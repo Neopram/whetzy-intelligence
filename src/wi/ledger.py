@@ -18,6 +18,21 @@ def canonical_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+_SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token", "password",
+                   "secret", "client_secret", "private_key", "authorization", "cookie", "set_cookie"}
+
+def _reject_secret_fields(value: Any, path: str = "payload") -> None:
+    if isinstance(value, dict):
+        for key, nested in value.items():
+            normalized = str(key).strip().lower().replace("-", "_")
+            if normalized in _SENSITIVE_KEYS:
+                raise ValueError(f"Sensitive field is not allowed in the event ledger: {path}.{key}")
+            _reject_secret_fields(nested, f"{path}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, nested in enumerate(value):
+            _reject_secret_fields(nested, f"{path}[{index}]")
+
+
 @dataclass(frozen=True)
 class LedgerEvent:
     event_id: int
@@ -72,6 +87,9 @@ class EventLedger:
         if not all(isinstance(v, str) and v.strip() for v in
                    (actor_id, actor_version, domain, event_type, aggregate_id, correlation_id)):
             raise ValueError("Event identity fields must be non-empty strings")
+        if not isinstance(payload, dict):
+            raise ValueError("Event payload must be a dictionary")
+        _reject_secret_fields(payload)
         timestamp = timestamp_utc or utc_now()
         payload_json = canonical_json(payload)
         with self._connect() as db:
