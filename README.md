@@ -1,24 +1,34 @@
 # Whetzy Intelligence (WI)
 
-Local-first, zero-budget-first, controlled-autonomy operating system for Whetzy and a separately governed Financial Intelligence division.
+Local-first, zero-budget-first, controlled-autonomy corporate operating system for Whetzy and independently governed divisions.
 
 ## Status
-**Architecture and Core Prototype — in development.** This branch adds the first executable Python core modules and repository CI definition. Runtime is not yet a complete operating system or production service.
+**Architecture and core prototype — in development.** The repository contains a first executable Python core, read-only Mission Control prototype, versioned agent roster and governance specifications. This is not yet a production autonomous company; agent runtimes, policy enforcement, integrations and notifications are still being built.
 
 - Budget: EUR 0 initially; no paid fallback without owner approval.
-- Autonomy: controlled; external side effects denied by default.
-- Current work branch: `architecture/evolution-memory-control-room`.
-- Whetzy and Financial Intelligence are separate security domains.
-- Financial work begins with research/backtesting/paper simulation; live trading is disabled.
+- Owner: final authority for reserved actions.
+- WI: permanent council member/adviser, proposed non-custodial treasurer and global director candidate; its director office is contestable.
+- External interaction: public observation first; posting, DMs, registration, uploads and invitations are approval-gated.
+- Financial: research/backtesting first; real trading disabled.
+- Wallets: owner-only custody; agents never receive private keys or signing authority.
+- Whetzy and Financial Intelligence are isolated security compartments.
 
 ## Direct GitHub working agreement
-The owner directed that WI development be performed by ChatGPT directly in this repository, without relying on the owner's local workstation or other AI coding agents. See [WORKING_AGREEMENT.md](WORKING_AGREEMENT.md).
+WI development is performed directly in this repository by ChatGPT, without owner local development or another AI coding agent. See [WORKING_AGREEMENT.md](WORKING_AGREEMENT.md).
 
-## Core specifications
+## Corporate constitution and specifications
 - [Complete implementation contract](docs/IMPLEMENTATION_CONTRACT.md)
 - [Master blueprint](docs/MASTER_BLUEPRINT.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY_MODEL.md)
+- [Clearance and compartmental security](docs/CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
+- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
+- [Wallet custody and crypto rewards](docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md)
+- [WI Treasury and 24/7 owner communication](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
+- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
+- [Complete initial agent directory](docs/AGENT_DIRECTORY.md)
+- [Agent Society governance](docs/AGENT_SOCIETY_GOVERNANCE.md)
 - [Leadership competition, including WI Director](docs/LEADERSHIP_COMPETITION.md)
 - [Agent psychology and team fit](docs/AGENT_PSYCHOLOGY_AND_TEAM_FIT.md)
 - [Historical memory and model continuity](docs/HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md)
@@ -27,22 +37,20 @@ The owner directed that WI development be performed by ChatGPT directly in this 
 - [Recreation and free-revenue lab](docs/ENTERTAINMENT_AND_FREE_REVENUE_LAB.md)
 - [Repository onboarding and startup](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
 - [Resource and budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
-- [Agent metrics and evaluation](docs/AGENT_METRICS_AND_EVALUATION.md)
 - [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
-- [Roadmap](docs/ROADMAP.md)
-- [ADRs](docs/adr/)
 
 ## Initial executable core
-- `src/wi/ledger.py`: SQLite append-only, hash-chained event ledger.
-- `src/wi/profiles.py`: versioned agent operational profiles; unobserved traits remain UNKNOWN.
-- `src/wi/leadership.py`: evidence-aware leadership scorecard with minimum sample/confidence gates and hard disqualifiers.
-- `src/wi/missions.py`: mission lifecycle with explicit owner-approval gate.
-- `src/wi/continuity.py`: historical chain verification.
-- `python -m wi init` and `python -m wi verify-history`.
-- `python -m wi.mission_control --data-dir .wi-data` starts a loopback-only, read-only local dashboard on port 8765.
+- SQLite append-only, hash-chained event ledger.
+- Versioned agent operational profiles and idempotent initial roster bootstrap.
+- Evidence-aware leadership scorecard.
+- Mission lifecycle with exact-action owner approval gate.
+- Historical continuity verification.
+- Loopback-only, read-only Mission Control prototype.
+
+Profiles and clearance labels do not mean agents are running or that permissions have been granted. The clearance system is currently a governance specification, not yet a complete runtime policy enforcement service.
 
 ## CI
-Standard-library unit tests run through GitHub Actions. A commit is not proof of execution; see Actions for actual workflow results.
+Standard-library unit tests are authored and GitHub Actions is configured. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
 
 ## Non-negotiable rules
-Evidence before claims. Human authority is final. Least privilege. No paid services without approval. No production deploy, DNS mutation, payment, external publication or live financial order without exact approval. Preserve the separate Whetzy repository and all user data. Never fabricate activity, progress or test results.
+Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.
