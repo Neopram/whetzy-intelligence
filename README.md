@@ -47,6 +47,10 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [WI System Architecture V2 — JARVIS-inspired orchestration, dynamic office and seven strategic systems](docs/WI_SYSTEM_ARCHITECTURE_V2.md)
 - [Open-source virtual office research](docs/OPEN_SOURCE_VIRTUAL_OFFICE_RESEARCH.md)
 - [WI Virtual Headquarters design](docs/WI_VIRTUAL_HEADQUARTERS_DESIGN.md)
+- [WI Headquarters operating and configuration guide](docs/WI_HEADQUARTERS_GUIDE.md)
+- [Versioned office layout](config/office_layout.json)
+- [Office layout schema](config/office_layout.schema.json)
+- [ADR 0007 — event-backed Headquarters](docs/adr/0007-event-backed-headquarters.md)
 
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
@@ -56,12 +60,15 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - Mission lifecycle with exact-action owner approval gate.
 - Historical continuity verification.
 - Lifetime agent career service and evidence-linked institutional CV (`src/wi/career.py`).
-- Loopback-only, read-only Mission Control prototype.
+- Loopback-only, read-only Mission Control and WI Headquarters prototype with three configurable floors, clickable room/workstation/agent inspectors, agent event-history endpoint and activity timeline.
 
 Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
 
+## WI Headquarters prototype
+Run `wi-mission-control` after `wi init` to open the local, read-only office at `http://127.0.0.1:8765`. The office has Whetzy HQ, Financial HQ and WI Core floor plans. Room geometry is configured in `config/office_layout.json`. See [the Headquarters guide](docs/WI_HEADQUARTERS_GUIDE.md). Agent markers currently represent registered profiles only; no live runtime or movement is claimed.
+
 ## CI
-Standard-library unit tests are authored and GitHub Actions is configured. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
+Standard-library unit and HTTP contract tests are authored and GitHub Actions is configured. The workflow also checks the frontend JavaScript syntax and office layout JSON. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
 
 ## Non-negotiable rules
 Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.
