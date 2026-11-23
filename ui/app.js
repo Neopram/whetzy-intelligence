@@ -72,7 +72,7 @@ function renderMap(){
  $("office-map").querySelectorAll("[data-kind]").forEach(node=>{
   const activate=()=>inspect(node.dataset.kind,node.dataset.id);
   node.addEventListener("click",e=>{if(node.dataset.kind==="agent")e.stopPropagation();activate()});
-  node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}});
+  node.addEventListener("keydown",e=>{if(node.dataset.kind==="agent")e.stopPropagation();if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}});
  });
 }
 function inspect(kind,id){
