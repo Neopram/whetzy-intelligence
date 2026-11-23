@@ -1,0 +1,50 @@
+# WI Headquarters — owner and developer guide
+
+## Current prototype boundary
+WI Headquarters is a local, read-only web interface served by wi-mission-control. It reads the local SQLite event ledger, registered agent profiles and mission records. It does not start agent runtimes, dispatch tasks, create meetings, or perform external actions.
+
+## Start
+From the repository root, after installing the package in editable mode:
+
+```powershell
+python -m pip install -e .
+wi init
+wi-mission-control
+```
+
+Open http://127.0.0.1:8765. Keep the service bound to loopback. Do not expose this prototype to a LAN, reverse proxy or public network. The prototype has no owner authentication and its API is deliberately read-only.
+
+## Interface
+- Choose Whetzy HQ, Financial HQ or WI Core from the division switcher.
+- Select a room to inspect its department area and associated registered profiles.
+- Select a workstation or agent marker to inspect identity, role, runtime version and matching event evidence.
+- Open the agent record to request up to 100 matching ledger events.
+- Use the mission board and activity timeline for organization-wide recorded state.
+- Refresh is automatic every ten seconds and can also be requested manually.
+
+## Layout customization (configuration-level)
+Edit config/office_layout.json to change floor names, department mapping, room names, room types and coordinates. Validate it against config/office_layout.schema.json. Coordinates use a 1000 × 610 viewBox. Keep room rectangles within those bounds and use unique room IDs per floor.
+
+This is configuration-file editing, not yet a graphical drag-and-drop builder. The Owner Configuration Center is a later phase and will add previews, validation, change history and rollback.
+
+## Activity truthfulness
+A registered profile is not a running agent. The current prototype displays static identity markers at their assigned visual workstations. It does not show walking or animate work. Actual presence and movement require a future authenticated runtime event contract, including agent ID, runtime generation, mission/correlation ID, location, timestamp and provenance. Stale connections must show last-confirmed state, never continue to imply live activity.
+
+## API contract
+- GET /api/health: read-only runtime and ledger-integrity status.
+- GET /api/agents: registered profile projection.
+- GET /api/missions: persisted mission projection.
+- GET /api/events: latest 100 ledger events.
+- GET /api/agents/{agent_id}/events: up to 100 matching agent/aggregate events, without event payloads.
+- GET /api/office-layout: versioned office layout configuration.
+- GET /, /app.js, /style.css: static interface assets.
+- All POST requests return 405. The server rejects non-loopback Host headers.
+
+## Evolution requirements
+Before adding 3D movement, meetings or direct actions:
+1. Define and version the event schema and runtime authentication.
+2. Add event provenance and stale-state behavior.
+3. Add tests for unauthorized, malformed, replayed and out-of-order events.
+4. Add browser interaction/accessibility and reduced-motion tests.
+5. Keep 2D and list views operational.
+6. Preserve model/runtime generation in every agent action record.
