@@ -73,7 +73,11 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200,content,ASSETS[asset])
 
     def do_POST(self):
-        self._send(405,"Read-only prototype: mutations are not exposed","text/plain; charset=utf-8")
+        # Apply the same Host guard to rejected mutations; this prototype is loopback-only.
+        if not self._host_allowed():
+            self._send(403, "Forbidden", "text/plain; charset=utf-8")
+            return
+        self._send(405, "Read-only prototype: mutations are not exposed", "text/plain; charset=utf-8")
 
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
