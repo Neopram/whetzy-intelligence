@@ -39,6 +39,9 @@ class PolicyTests(unittest.TestCase):
             resource="social:post",operation="create",payload={"text":"draft"},
             expires_at="2099-01-01T00:00:00+00:00",owner_id="owner")
         self.assertTrue(self.engine.authorize(Action(**{**action.__dict__,"approval_ref":"a1"})).allowed)
+        replay=self.engine.authorize(Action(**{**action.__dict__,"approval_ref":"a1"}))
+        self.assertFalse(replay.allowed)
+        self.assertIn("replayed",replay.reason)
         changed=Action("road-runner","m3","WHETZY","social:post","create","R3",{"text":"different"},"a1")
         self.assertFalse(self.engine.authorize(changed).allowed)
     def test_r5_is_never_authorized(self):
