@@ -96,7 +96,8 @@ class ProfileStore:
             domain=current.department, event_type="agent.profile.observation", aggregate_id=agent_id,
             correlation_id=agent_id, payload={"dimension": dimension, "value": value,
             "sample_size": sample_size, "confidence": confidence, "evidence_ref": evidence_ref})
+        observed[dimension]["source_event_ids"] = [event.event_id]
         with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE agent_profiles SET created_at=? WHERE agent_id=? AND profile_version=?",
-                       (event.timestamp_utc, agent_id, next_version))
+            db.execute("UPDATE agent_profiles SET observed_dimensions=?, created_at=? WHERE agent_id=? AND profile_version=?",
+                       (json.dumps(observed, sort_keys=True), event.timestamp_utc, agent_id, next_version))
         return self.get(agent_id)
