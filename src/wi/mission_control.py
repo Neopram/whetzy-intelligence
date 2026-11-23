@@ -43,7 +43,25 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
-        if path=="/api/office-layout":\n            try:\n                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))\n            except (OSError, json.JSONDecodeError):\n                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return\n            self._json(layout)\n            return\n        if path.startswith("/api/agents/") and path.endswith("/events"):\n            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))\n            if not agent_id or "/" in agent_id:\n                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return\n            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)\n                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]\n            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,\n                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,\n                "hash":e.event_hash} for e in events])\n            return\n        if path=="/api/events":
+        if path=="/api/office-layout":\n            try:\n                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))\n            except (OSError, json.JSONDecodeError):\n                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return\n            self._json(layout)\n            return\n        if path.startswith("/api/agents/") and path.endswith("/events"):\n            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))\n            if not agent_id or "/" in agent_id:\n                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return\n            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)\n                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]\n            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,\n                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,\n                "hash":e.event_hash} for e in events])\n            return\n        if path=="/api/presence":
+            # Only explicit runtime location/presence events may place an agent in a live room.
+            latest = {}
+            for event in self.server.ledger.list_events(limit=10000, latest=True):
+                if event.event_type not in {"agent.location.changed", "agent.presence.changed"}:
+                    continue
+                location_id = event.payload.get("location_id")
+                floor_id = event.payload.get("floor_id")
+                status = event.payload.get("status", "unknown")
+                if isinstance(location_id, str) and location_id.strip() and isinstance(floor_id, str):
+                    latest[event.aggregate_id] = {
+                        "agent_id": event.aggregate_id, "location_id": location_id,
+                        "floor_id": floor_id, "status": status,
+                        "mission_id": event.payload.get("mission_id"),
+                        "event_id": event.event_id, "time": event.timestamp_utc,
+                    }
+            self._json(list(latest.values()))
+            return
+        if path=="/api/events":
             events=self.server.ledger.list_events(limit=100,latest=True)
             self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,"version":e.actor_version,
                 "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,"payload":e.payload,
