@@ -18,6 +18,9 @@ class LedgerTests(unittest.TestCase):
     def test_events_are_ordered(self):
         self.add({"x":1}); self.add({"x":2})
         self.assertEqual([e.payload["x"] for e in self.ledger.list_events()],[1,2])
+    def test_latest_events_are_returned_newest_first(self):
+        self.add({"x":1}); self.add({"x":2}); self.add({"x":3})
+        self.assertEqual([e.payload["x"] for e in self.ledger.list_events(limit=2,latest=True)],[3,2])
     def test_reject_invalid_limit(self):
         with self.assertRaises(ValueError): self.ledger.list_events(limit=0)
 
