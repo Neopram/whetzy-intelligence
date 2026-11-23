@@ -95,14 +95,15 @@ class EventLedger:
         return LedgerEvent(event_id, timestamp, actor_id, actor_version, domain, event_type,
                            aggregate_id, correlation_id, payload, previous_hash, event_hash)
 
-    def list_events(self, *, aggregate_id: str | None = None, limit: int = 100) -> list[LedgerEvent]:
+    def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
+        order = "DESC" if latest else "ASC"
         with self._connect() as db:
             if aggregate_id is None:
-                rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id LIMIT ?", (limit,)).fetchall()
+                rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
             else:
-                rows = db.execute("SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id LIMIT ?",
+                rows = db.execute(f"SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id {order} LIMIT ?",
                                   (aggregate_id, limit)).fetchall()
         return [self._row_to_event(row) for row in rows]
 
