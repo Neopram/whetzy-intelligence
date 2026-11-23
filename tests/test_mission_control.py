@@ -1,0 +1,112 @@
+"""HTTP contract tests for the read-only, loopback WI Headquarters prototype."""
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from wi.continuity import inspect_history
+from wi.ledger import EventLedger
+from wi.mission_control import Handler
+from wi.profiles import ProfileStore
+
+
+class MissionControlHttpTests(unittest.TestCase):
+    """Exercise the browser-facing API without requiring a browser or external service."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.database = self.root / "wi.sqlite3"
+        self.ledger = EventLedger(self.database)
+        self.profiles = ProfileStore(self.database, self.ledger)
+        self.profiles.create(
+            agent_id="test-agent",
+            display_name="Test Agent",
+            department="whetzy",
+            role="quality assurance",
+            runtime_version="unassigned",
+        )
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="unassigned",
+            domain="whetzy",
+            event_type="test.evidence.recorded",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"evidence_ref": "fixture:test-1"},
+        )
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.server.ledger = self.ledger
+        self.server.database = str(self.database)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temp.cleanup()
+
+    def request(self, path: str, *, method: str = "GET", headers: dict | None = None):
+        request = Request(self.base + path, method=method, headers=headers or {})
+        return urlopen(request, timeout=3)
+
+    def test_health_reports_read_only_runtime_state(self) -> None:
+        with self.request("/api/health") as response:
+            data = json.loads(response.read())
+        self.assertEqual(data["status"], "read_only")
+        self.assertEqual(data["runtime"], "not_started")
+        self.assertTrue(data["history_chain_valid"])
+
+    def test_agents_endpoint_returns_registered_profile(self) -> None:
+        with self.request("/api/agents") as response:
+            agents = json.loads(response.read())
+        self.assertEqual(len(agents), 1)
+        self.assertEqual(agents[0]["id"], "test-agent")
+        self.assertEqual(agents[0]["runtime"], "unassigned")
+
+    def test_agent_history_endpoint_returns_matching_events_without_payload(self) -> None:
+        with self.request("/api/agents/test-agent/events") as response:
+            events = json.loads(response.read())
+        self.assertTrue(any(event["type"] == "test.evidence.recorded" for event in events))
+        self.assertNotIn("payload", events[0])
+
+    def test_office_layout_is_versioned_json(self) -> None:
+        with self.request("/api/office-layout") as response:
+            layout = json.loads(response.read())
+        self.assertEqual(layout["schema_version"], "1.0.0")
+        self.assertEqual(set(layout["floors"]), {"whetzy", "financial", "core"})
+        self.assertGreaterEqual(len(layout["floors"]["whetzy"]["rooms"]), 6)
+
+    def test_static_headquarters_is_served(self) -> None:
+        with self.request("/") as response:
+            html = response.read().decode("utf-8")
+        self.assertIn("WI Headquarters", html)
+        self.assertIn("/app.js", html)
+
+    def test_unknown_path_is_not_served(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/not-a-file")
+        self.assertEqual(raised.exception.code, 404)
+
+    def test_mutations_remain_disabled(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/missions", method="POST")
+        self.assertEqual(raised.exception.code, 405)
+
+    def test_non_loopback_host_header_is_rejected(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/health", headers={"Host": "untrusted.example"})
+        self.assertEqual(raised.exception.code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()
