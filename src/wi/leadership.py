@@ -33,7 +33,9 @@ def assess_candidate(candidate_id: str, metrics: dict[str, float], *, sample_siz
         reasons.append("out_of_range:" + ",".join(sorted(invalid)))
     if sample_size < minimum_sample:
         reasons.append("insufficient_sample")
-    if confidence < minimum_confidence:
+    if not 0 <= confidence <= 1:
+        reasons.append("invalid_confidence")
+    elif confidence < minimum_confidence:
         reasons.append("insufficient_confidence")
     severe = HARD_DISQUALIFIERS.intersection(disqualifiers)
     if severe:
