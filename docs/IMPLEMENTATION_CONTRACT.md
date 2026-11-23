@@ -43,3 +43,13 @@ Owner Desk is the canonical inbox. Critical/high/daily/weekly notifications rout
 
 ## Acceptance
 No feature is complete without tests, security boundaries, failure handling, observability, evidence, rollback and documentation. No claim of running agents or passing tests without runtime/CI evidence.
+
+
+## Lifetime career and skill governance
+Agent identity is immutable; profile and runtime bindings are versioned. CVs are projections from the append-only ledger. Skills require benchmark/rubric versions, evidence refs, sample size and an independent assessor. No self-certification. Rank, position, clearance and permissions are independent. Model upgrades preserve attribution and pass continuity suites.
+
+## Enterprise-grade operating discipline
+WI uses separate councils, independent audit, risk oversight, capital allocation, business continuity, unit economics, vendor-risk management, stage-gated venture incubation and documented kill criteria. "Billion-dollar-grade" describes design ambition, not a valuation or guarantee.
+
+## Whetzy alignment target
+Use the dedicated staged plan in [WHETZY_ALIGNMENT_PROGRAM.md](WHETZY_ALIGNMENT_PROGRAM.md). No Whetzy production changes during discovery. Read-only contracts and synthetic learner isolation precede any write integration.
