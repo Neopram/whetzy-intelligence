@@ -1,32 +1,27 @@
-# WI — Whetzy Intelligence
+# Whetzy Intelligence (WI)
 
-Local-first, zero-budget-first, controlled-autonomy operating system for Whetzy and a separately governed Financial Intelligence division.
+A local-first, zero-budget-first, controlled-autonomy operating system for Whetzy and future business units.
 
-## Invariants
-- Human owner retains final authority over strategy, capital, production and high-impact actions.
-- Evidence is required for material success claims.
-- External writes are denied by default and require action-specific approval.
-- No paid API/model/subscription/hosting/top-up under initial zero-spend policy.
-- Whetzy and Financial Intelligence have separate data, credentials, permissions and audit trails.
-- Logical agents do not imply one model process per agent.
-- Auditor is independent of implementer.
-- Agents may propose agents/roles but cannot self-approve or grant privileges.
-- Real-money trading disabled.
-- Whetzy source is not modified without a separate explicit owner-authorized mission.
+## Current status
+Phase 00 — Foundation and governance. This repository currently contains architecture and operating contracts, not a running WI system. No runtime feature should be claimed until implemented and tested.
 
-## Status
-Documentation/governance bootstrap only. Runtime not implemented; connectors not connected; agents are role specifications only. Zero authorized spend. Trading research/paper design only.
+- Autonomy: controlled; default deny for external side effects.
+- Initial budget: EUR 0.
+- Initial deployment: local Windows workstation with constrained RAM and disk.
+- First business unit: Whetzy.
+- Separate future unit: Financial Intelligence, research and paper-first.
+- Work branch: bootstrap/phase-00. Main remains untouched.
 
 ## Start here
-- [Master Blueprint](docs/MASTER_BLUEPRINT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Agent Society](docs/AGENT_SOCIETY_GOVERNANCE.md)
-- [Security](docs/SECURITY_MODEL.md)
-- [Zero-cost models](docs/ZERO_COST_MODEL_STRATEGY.md)
-- [Connectors](docs/CONNECTOR_REGISTRY.md)
-- [Roadmap](docs/ROADMAP.md)
-- [OpenCode build protocol](docs/BUILD_PROTOCOL.md)
+- docs/MASTER_BLUEPRINT.md
+- docs/ARCHITECTURE.md
+- docs/SECURITY_MODEL.md
+- docs/AGENT_SOCIETY.md
+- docs/MODELS_AND_SKILLS.md
+- docs/CONNECTORS.md
+- docs/ROADMAP.md
+- docs/ACCEPTANCE.md
+- .opencode/AGENTS.md
 
-First local instruction: perform P00 read-only preflight only. Inspect environment, model availability, disk/RAM, existing WI paths and repo separation. Do not install, download, delete, clean, deploy or modify Whetzy.
-
-Internal callsigns are fictional operational handles, not franchise affiliation.
+## Core principles
+Evidence before claims. Human authority is final. Least privilege. No paid services without approval. Whetzy and Financial domains remain isolated. All meaningful work is tested, audited and reproducible. No fabricated live activity or progress. WI must preserve the separate Whetzy repository and all user data.
