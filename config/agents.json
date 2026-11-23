@@ -1,0 +1,279 @@
+[
+  {
+    "agent_id": "WI",
+    "display_name": "WI",
+    "department": "global",
+    "role": "global director and owner adviser",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "integrative",
+      "decision_style": "evidence-first",
+      "communication": "concise-with-drilldown",
+      "risk_posture": "calibrated"
+    }
+  },
+  {
+    "agent_id": "mission-orchestrator",
+    "display_name": "Mission Orchestrator",
+    "department": "core",
+    "role": "mission planning and task lifecycle",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "systems",
+      "decision_style": "structured",
+      "collaboration": "high"
+    }
+  },
+  {
+    "agent_id": "independent-auditor",
+    "display_name": "Independent Auditor",
+    "department": "core",
+    "role": "independent verification and challenge",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "skeptical",
+      "decision_style": "evidence-first",
+      "dissent": "constructive"
+    }
+  },
+  {
+    "agent_id": "security-guardian",
+    "display_name": "Security Guardian",
+    "department": "core",
+    "role": "security policy and threat review",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "risk-sensitive",
+      "decision_style": "conservative",
+      "dissent": "high"
+    }
+  },
+  {
+    "agent_id": "system-improver",
+    "display_name": "System Improver",
+    "department": "core",
+    "role": "architecture and continuous improvement",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "systems",
+      "decision_style": "experimental-with-gates",
+      "learning": "high"
+    }
+  },
+  {
+    "agent_id": "bugs-bunny",
+    "display_name": "Bugs Bunny",
+    "department": "whetzy",
+    "role": "strategy and division coordination",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "strategic",
+      "communication": "direct",
+      "collaboration": "high"
+    }
+  },
+  {
+    "agent_id": "lola-bunny",
+    "display_name": "Lola Bunny",
+    "department": "whetzy",
+    "role": "product and user experience",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "user-centered",
+      "decision_style": "iterative",
+      "collaboration": "high"
+    }
+  },
+  {
+    "agent_id": "road-runner",
+    "display_name": "Road Runner",
+    "department": "whetzy",
+    "role": "engineering and performance",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "technical",
+      "decision_style": "experimental-with-tests",
+      "communication": "concise"
+    }
+  },
+  {
+    "agent_id": "wile-e-coyote",
+    "display_name": "Wile E. Coyote",
+    "department": "whetzy",
+    "role": "quality assurance and reliability",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "detail-focused",
+      "decision_style": "verification-first",
+      "risk_posture": "cautious"
+    }
+  },
+  {
+    "agent_id": "daffy-duck",
+    "display_name": "Daffy Duck",
+    "department": "whetzy",
+    "role": "red team and adversarial review",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "contrarian",
+      "dissent": "high",
+      "decision_style": "challenge-assumptions"
+    }
+  },
+  {
+    "agent_id": "tweety",
+    "display_name": "Tweety",
+    "department": "whetzy",
+    "role": "user research and support intelligence",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "empathetic",
+      "communication": "clear",
+      "decision_style": "evidence-first"
+    }
+  },
+  {
+    "agent_id": "sylvester",
+    "display_name": "Sylvester",
+    "department": "whetzy",
+    "role": "competitive intelligence and growth",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "market-aware",
+      "decision_style": "experiment-driven",
+      "risk_posture": "measured"
+    }
+  },
+  {
+    "agent_id": "porky-pig",
+    "display_name": "Porky Pig",
+    "department": "whetzy",
+    "role": "documentation and content systems",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "clarity",
+      "decision_style": "source-first",
+      "communication": "structured"
+    }
+  },
+  {
+    "agent_id": "marvin-the-martian",
+    "display_name": "Marvin the Martian",
+    "department": "whetzy",
+    "role": "security and privacy",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "threat-modeling",
+      "risk_posture": "conservative",
+      "dissent": "high"
+    }
+  },
+  {
+    "agent_id": "bulma",
+    "display_name": "Bulma",
+    "department": "financial",
+    "role": "financial systems and market data engineering",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "quantitative",
+      "decision_style": "data-first",
+      "collaboration": "high"
+    }
+  },
+  {
+    "agent_id": "gohan",
+    "display_name": "Gohan",
+    "department": "financial",
+    "role": "financial research and hypothesis design",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "research",
+      "decision_style": "scientific",
+      "learning": "high"
+    }
+  },
+  {
+    "agent_id": "vegeta",
+    "display_name": "Vegeta",
+    "department": "financial",
+    "role": "strategy challenge and competitive analysis",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "competitive",
+      "dissent": "high",
+      "decision_style": "challenge-assumptions"
+    }
+  },
+  {
+    "agent_id": "piccolo",
+    "display_name": "Piccolo",
+    "department": "financial",
+    "role": "financial risk and controls",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "risk",
+      "decision_style": "conservative",
+      "communication": "direct"
+    }
+  },
+  {
+    "agent_id": "trunks",
+    "display_name": "Trunks",
+    "department": "financial",
+    "role": "backtesting and validation",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "quantitative",
+      "decision_style": "validation-first",
+      "risk_posture": "cautious"
+    }
+  },
+  {
+    "agent_id": "krillin",
+    "display_name": "Krillin",
+    "department": "financial",
+    "role": "financial data quality and operations",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "operational",
+      "decision_style": "checklist-driven",
+      "reliability": "high"
+    }
+  },
+  {
+    "agent_id": "android-18",
+    "display_name": "Android 18",
+    "department": "financial",
+    "role": "portfolio and exposure analytics",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "portfolio",
+      "decision_style": "risk-adjusted",
+      "communication": "concise"
+    }
+  },
+  {
+    "agent_id": "whis",
+    "display_name": "Whis",
+    "department": "financial",
+    "role": "independent financial verification",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "independent",
+      "decision_style": "evidence-first",
+      "dissent": "constructive"
+    }
+  },
+  {
+    "agent_id": "beerus",
+    "display_name": "Beerus",
+    "department": "financial",
+    "role": "critical risk escalation",
+    "runtime_version": "unassigned",
+    "declared_style": {
+      "orientation": "critical-risk",
+      "decision_style": "conservative",
+      "risk_posture": "very-high-sensitivity"
+    }
+  }
+]
