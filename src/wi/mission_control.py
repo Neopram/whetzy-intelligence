@@ -15,8 +15,8 @@ ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; chars
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"
     def log_message(self,fmt,*args):
-        # Avoid logging query strings, which can contain accidental sensitive values.
-        super().log_message("%s",fmt.split("?")[0] if fmt else "")
+        # Request targets can contain secrets by mistake; keep HTTP access logs silent.
+        return
 
     def _send(self,status,body,content_type):
         payload=body if isinstance(body,bytes) else body.encode("utf-8")
