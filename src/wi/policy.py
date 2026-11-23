@@ -55,7 +55,10 @@ class PolicyEngine:
             db.execute("""CREATE TABLE IF NOT EXISTS action_approvals(
                 approval_ref TEXT PRIMARY KEY, mission_id TEXT NOT NULL, agent_id TEXT NOT NULL,
                 resource TEXT NOT NULL, operation TEXT NOT NULL, payload_digest TEXT NOT NULL,
-                expires_at TEXT NOT NULL, approved_by TEXT NOT NULL)""")
+                expires_at TEXT NOT NULL, approved_by TEXT NOT NULL, consumed_at TEXT)""")
+            approval_columns={row[1] for row in db.execute("PRAGMA table_info(action_approvals)").fetchall()}
+            if "consumed_at" not in approval_columns:
+                db.execute("ALTER TABLE action_approvals ADD COLUMN consumed_at TEXT")
             db.execute("""CREATE TABLE IF NOT EXISTS policy_audit(
                 audit_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, agent_id TEXT NOT NULL,
                 mission_id TEXT NOT NULL, resource TEXT NOT NULL, operation TEXT NOT NULL,
@@ -98,6 +101,7 @@ class PolicyEngine:
             return self._record(action,False,"prohibited_or_unknown_risk",None)
         digest=digest_payload(action.payload)
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
             rows=db.execute("""SELECT grant_id,risk,max_calls,calls_used,expires_at FROM capability_grants
                 WHERE agent_id=? AND mission_id=? AND compartment=? AND resource=? AND operation=? AND enabled=1
                 ORDER BY max_calls ASC""",(action.agent_id,action.mission_id,action.compartment,
@@ -110,12 +114,15 @@ class PolicyEngine:
             if action.risk in {"R3","R4"}:
                 if not action.approval_ref:
                     return self._record(action,False,"owner_approval_required",None,digest)
-                approval=db.execute("""SELECT mission_id,agent_id,resource,operation,payload_digest,expires_at,approved_by
+                approval=db.execute("""SELECT mission_id,agent_id,resource,operation,payload_digest,expires_at,approved_by,consumed_at
                     FROM action_approvals WHERE approval_ref=?""",(action.approval_ref,)).fetchone()
                 if (approval is None or approval[0]!=action.mission_id or approval[1]!=action.agent_id
                     or approval[2]!=action.resource or approval[3]!=action.operation
-                    or approval[4]!=digest or _utc(approval[5])<=at or approval[6]!=self.owner_id):
-                    return self._record(action,False,"approval_missing_expired_or_mismatched",None,digest)
+                    or approval[4]!=digest or _utc(approval[5])<=at or approval[6]!=self.owner_id
+                    or approval[7] is not None):
+                    return self._record(action,False,"approval_missing_expired_mismatched_or_replayed",None,digest)
+                db.execute("UPDATE action_approvals SET consumed_at=? WHERE approval_ref=? AND consumed_at IS NULL",
+                           (at.isoformat(),action.approval_ref))
             db.execute("UPDATE capability_grants SET calls_used=calls_used+1 WHERE grant_id=?",(match[0],))
         return self._record(action,True,"authorized_within_exact_grant",match[0],digest)
 
