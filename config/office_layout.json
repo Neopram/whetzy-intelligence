@@ -1,0 +1,375 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Declarative, non-authoritative floor-plan projection for WI Headquarters. Layout does not grant permissions or imply agent presence.",
+  "floors": {
+    "whetzy": {
+      "title": "WHETZY HEADQUARTERS",
+      "subtitle": "PRODUCT · ENGINEERING · LEARNING · GROWTH",
+      "caption": "FLOOR 02 · WHETZY DIVISION",
+      "departments": [
+        "whetzy",
+        "product",
+        "engineering",
+        "learning-science",
+        "creative-media",
+        "growth",
+        "enterprise-operations",
+        "core"
+      ],
+      "rooms": [
+        {
+          "id": "executive",
+          "name": "Executive suite",
+          "sub": "STRATEGY & PRODUCT",
+          "x": 34,
+          "y": 36,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "whetzy",
+            "product"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "engineering",
+          "name": "Engineering studio",
+          "sub": "SOFTWARE & SYSTEMS",
+          "x": 342,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "engineering",
+            "core"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "learning",
+          "name": "Learning science",
+          "sub": "CURRICULUM & ASSESSMENT",
+          "x": 664,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "learning-science"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "creative",
+          "name": "Creative studio",
+          "sub": "CONTENT & PRODUCTION",
+          "x": 34,
+          "y": 214,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "creative-media"
+          ],
+          "kind": "studio"
+        },
+        {
+          "id": "growth",
+          "name": "Growth & distribution",
+          "sub": "MARKETING & CHANNELS",
+          "x": 342,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "growth"
+          ],
+          "kind": "studio"
+        },
+        {
+          "id": "quality",
+          "name": "Quality & security",
+          "sub": "QA · REVIEW · RELIABILITY",
+          "x": 664,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "security",
+            "audit"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "collaboration",
+          "name": "Collaboration lounge",
+          "sub": "MEETINGS & CROSS-FUNCTIONAL WORK",
+          "x": 34,
+          "y": 392,
+          "w": 420,
+          "h": 150,
+          "dept": [
+            "enterprise-operations"
+          ],
+          "kind": "meeting"
+        },
+        {
+          "id": "library",
+          "name": "Knowledge library",
+          "sub": "RESEARCH & DOCUMENTATION",
+          "x": 476,
+          "y": 392,
+          "w": 488,
+          "h": 150,
+          "dept": [
+            "research-ventures"
+          ],
+          "kind": "library"
+        }
+      ]
+    },
+    "financial": {
+      "title": "FINANCIAL HEADQUARTERS",
+      "subtitle": "MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",
+      "caption": "FLOOR 03 · FINANCIAL DIVISION",
+      "departments": [
+        "financial",
+        "market-intelligence",
+        "quant",
+        "risk",
+        "trading",
+        "portfolio"
+      ],
+      "rooms": [
+        {
+          "id": "markets",
+          "name": "Market intelligence",
+          "sub": "MACRO · CRYPTO · FX · EQUITIES",
+          "x": 34,
+          "y": 36,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "financial",
+            "market-intelligence"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "quant",
+          "name": "Quant research lab",
+          "sub": "MODELS · DATA · BACKTESTING",
+          "x": 342,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "quant"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "strategy",
+          "name": "Strategy & portfolio",
+          "sub": "SCENARIOS · ALLOCATION",
+          "x": 664,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "portfolio"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "risk",
+          "name": "Independent risk office",
+          "sub": "LIMITS · CHALLENGE · AUDIT",
+          "x": 34,
+          "y": 214,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "risk",
+            "audit"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "trading",
+          "name": "Trading operations",
+          "sub": "PAPER TRADING ONLY",
+          "x": 342,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "trading"
+          ],
+          "kind": "operations"
+        },
+        {
+          "id": "warroom",
+          "name": "Research war room",
+          "sub": "REVIEWED EXPERIMENTS",
+          "x": 664,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "financial",
+            "quant"
+          ],
+          "kind": "meeting"
+        },
+        {
+          "id": "library",
+          "name": "Financial archive",
+          "sub": "SOURCES · DATASETS · DECISIONS",
+          "x": 34,
+          "y": 392,
+          "w": 420,
+          "h": 150,
+          "dept": [
+            "financial"
+          ],
+          "kind": "library"
+        },
+        {
+          "id": "lounge",
+          "name": "Strategy lounge",
+          "sub": "SCENARIO CHALLENGES & LEARNING",
+          "x": 476,
+          "y": 392,
+          "w": 488,
+          "h": 150,
+          "dept": [
+            "financial"
+          ],
+          "kind": "meeting"
+        }
+      ]
+    },
+    "core": {
+      "title": "WI CORE · EXECUTIVE CAMPUS",
+      "subtitle": "GLOBAL DIRECTION · GOVERNANCE · MEMORY · OPERATIONS",
+      "caption": "FLOOR 01 · WI CORE",
+      "departments": [
+        "global",
+        "core",
+        "security",
+        "audit",
+        "research-ventures",
+        "enterprise-operations"
+      ],
+      "rooms": [
+        {
+          "id": "owner",
+          "name": "Owner's executive office",
+          "sub": "OWNER AUTHORITY",
+          "x": 34,
+          "y": 36,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "global"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "director",
+          "name": "WI Director suite",
+          "sub": "GLOBAL ORCHESTRATION",
+          "x": 342,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "global",
+            "core"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "council",
+          "name": "Global council chamber",
+          "sub": "STRATEGY & DECISIONS",
+          "x": 664,
+          "y": 36,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "global"
+          ],
+          "kind": "meeting"
+        },
+        {
+          "id": "audit",
+          "name": "Independent audit",
+          "sub": "EVIDENCE & ASSURANCE",
+          "x": 34,
+          "y": 214,
+          "w": 286,
+          "h": 146,
+          "dept": [
+            "audit",
+            "security"
+          ],
+          "kind": "lab"
+        },
+        {
+          "id": "security",
+          "name": "Security operations",
+          "sub": "POLICY · INCIDENT RESPONSE",
+          "x": 342,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "security",
+            "core"
+          ],
+          "kind": "operations"
+        },
+        {
+          "id": "treasury",
+          "name": "Treasury & resources",
+          "sub": "READ-ONLY · ZERO-BUDGET",
+          "x": 664,
+          "y": 214,
+          "w": 300,
+          "h": 146,
+          "dept": [
+            "enterprise-operations"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "library",
+          "name": "Institutional library",
+          "sub": "MEMORY · KNOWLEDGE GRAPH",
+          "x": 34,
+          "y": 392,
+          "w": 420,
+          "h": 150,
+          "dept": [
+            "core",
+            "research-ventures"
+          ],
+          "kind": "library"
+        },
+        {
+          "id": "opportunity",
+          "name": "Opportunity & venture lab",
+          "sub": "DISCOVERY · PROTOTYPES",
+          "x": 476,
+          "y": 392,
+          "w": 488,
+          "h": 150,
+          "dept": [
+            "research-ventures"
+          ],
+          "kind": "studio"
+        }
+      ]
+    }
+  }
+}
