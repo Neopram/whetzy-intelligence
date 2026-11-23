@@ -1,0 +1,119 @@
+"""Invariant tests for the institutional graph, decision journal and opportunity pipeline."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.institutional import DecisionJournal, InstitutionalGraph, OpportunityRegistry
+from wi.ledger import EventLedger
+
+
+class InstitutionalGraphTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.graph = InstitutionalGraph(self.db, self.ledger)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_nodes_and_edges_preserve_provenance(self):
+        self.graph.add_node(node_id="agent:alpha", node_type="agent", label="Alpha",
+                            compartment="CORE", source_ref="roster:alpha")
+        self.graph.add_node(node_id="skill:python", node_type="skill", label="Python",
+                            compartment="CORE", source_ref="taxonomy:python")
+        edge = self.graph.add_edge(edge_id="edge:alpha-python", source_node="agent:alpha",
+                                   target_node="skill:python", relation="demonstrated_skill",
+                                   compartment="CORE", source_ref="assessment:42", confidence=0.8)
+        self.assertEqual(edge["relation"], "demonstrated_skill")
+        self.assertEqual(self.graph.neighbors("agent:alpha")[0]["neighbor_id"], "skill:python")
+
+    def test_graph_rejects_missing_provenance_and_unknown_endpoints(self):
+        with self.assertRaises(ValueError):
+            self.graph.add_node(node_id="x", node_type="fact", label="X",
+                                compartment="CORE", source_ref="")
+        with self.assertRaises(Exception):
+            self.graph.add_edge(edge_id="bad", source_node="missing", target_node="missing",
+                                relation="related_to", compartment="CORE", source_ref="test:1")
+
+    def test_graph_rejects_invalid_confidence(self):
+        with self.assertRaises(ValueError):
+            self.graph.add_node(node_id="x", node_type="fact", label="X",
+                                compartment="CORE", source_ref="test:1", confidence=1.1)
+
+
+class DecisionJournalTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
+        self.journal.create(decision_id="d1", question="Will experiment meet its target?",
+                            decision_owner="owner", options=["yes", "no"],
+                            evidence_refs=["report:baseline"], assumptions={"target": 0.8})
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_forecasts_are_locked_before_outcome_and_scored(self):
+        self.journal.add_forecast(forecast_id="f1", decision_id="d1", forecaster_id="agent-a",
+                                  runtime_version="model-a", probability=0.7,
+                                  forecast_key="target-hit", evidence_ref="analysis:a")
+        self.journal.resolve(decision_id="d1", outcome=1.0,
+                             evidence_ref="experiment:result", actor_id="owner")
+        self.assertAlmostEqual(self.journal.brier_scores("d1")[0]["brier_score"], 0.09)
+        with self.assertRaises(ValueError):
+            self.journal.add_forecast(forecast_id="f2", decision_id="d1", forecaster_id="agent-b",
+                                      runtime_version="model-b", probability=0.5,
+                                      forecast_key="target-hit", evidence_ref="analysis:b")
+
+    def test_only_owner_can_resolve_material_decision(self):
+        with self.assertRaises(PermissionError):
+            self.journal.resolve(decision_id="d1", outcome=0.0,
+                                 evidence_ref="experiment:result", actor_id="agent-a")
+
+    def test_forecast_probability_is_bounded(self):
+        with self.assertRaises(ValueError):
+            self.journal.add_forecast(forecast_id="f1", decision_id="d1", forecaster_id="agent-a",
+                                      runtime_version="model-a", probability=2.0,
+                                      forecast_key="target-hit", evidence_ref="analysis:a")
+
+
+class OpportunityRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.registry = OpportunityRegistry(self.db, self.ledger, owner_id="owner")
+        self.registry.create(opportunity_id="o1", title="Open-source bounty",
+                             source_url="https://example.org/bounty", description="Research-only lead",
+                             estimated_cost_eur=0, hidden_costs=["time"], probability=0.25,
+                             risk_level="medium", terms_reviewed=False,
+                             legal_notes="Terms not yet reviewed", created_by="research-agent")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_owner_approval_is_required_and_does_not_execute(self):
+        self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
+        self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
+        with self.assertRaises(PermissionError):
+            self.registry.transition("o1", "APPROVED", actor_id="research-agent")
+        approved = self.registry.transition("o1", "APPROVED", actor_id="owner")
+        self.assertEqual(approved["status"], "APPROVED")
+        self.assertEqual(approved["source_url"], "https://example.org/bounty")
+
+    def test_invalid_or_non_http_source_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.registry.create(opportunity_id="bad", title="Bad", source_url="javascript:alert(1)",
+                                 description="x", estimated_cost_eur=0, hidden_costs=[],
+                                 probability=0.2, risk_level="high", terms_reviewed=False,
+                                 legal_notes="not reviewed", created_by="agent")
+
+    def test_invalid_status_transition_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.registry.transition("o1", "VALIDATED", actor_id="owner")
+
+
+if __name__ == "__main__":
+    unittest.main()
