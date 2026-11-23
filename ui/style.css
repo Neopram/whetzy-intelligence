@@ -10,3 +10,5 @@
 
 /* Clickable registered-agent markers: static identity tokens until authenticated presence events exist. */
 .agent-token{cursor:pointer;outline:none}.avatar-token{fill:#315b83;stroke:#a4d3ff;stroke-width:1.3}.agent-token:hover .avatar-token,.agent-token:focus .avatar-token{fill:#477eaf;stroke:#e1f1ff;stroke-width:2}.avatar-initials{fill:#eff7ff;font-size:6px;font-weight:800;pointer-events:none}.avatar-state{fill:#9baec3;stroke:#14243a;stroke-width:1}
+
+.agent-token[data-live="true"] .avatar-token{fill:#286f62;stroke:#8be2c4}.agent-token[data-live="true"] .avatar-state{fill:#77e2b4}.agent-token[data-live="false"] .avatar-state{fill:#94a7bd}
