@@ -16,6 +16,7 @@ class ProfileLeadershipTests(unittest.TestCase):
         q=self.store.add_observation(agent_id=p.agent_id,runtime_version="model-b",dimension="calibration",value=.8,sample_size=12,confidence=.7,evaluator="auditor",evidence_ref="artifact:sha256:abc")
         self.assertEqual(q.profile_version,2); self.assertEqual(q.runtime_version,"model-b")
         self.assertEqual(q.observed_dimensions["calibration"]["value"],.8)
+        self.assertEqual(len(q.observed_dimensions["calibration"]["source_event_ids"]),1)
     def test_leadership_requires_sample_and_all_metrics(self):
         metrics={k:.8 for k in WEIGHTS}
         low=assess_candidate("candidate",metrics,sample_size=4,confidence=.9)
