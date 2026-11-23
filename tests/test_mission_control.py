@@ -41,6 +41,16 @@ class MissionControlHttpTests(unittest.TestCase):
             correlation_id="test-agent",
             payload={"evidence_ref": "fixture:test-1"},
         )
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="unassigned",
+            domain="whetzy",
+            event_type="agent.location.changed",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"location_id": "engineering", "floor_id": "whetzy",
+                     "status": "working", "mission_id": "mission:test"},
+        )
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.server.ledger = self.ledger
@@ -86,7 +96,15 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(set(layout["floors"]), {"whetzy", "financial", "core"})
         self.assertGreaterEqual(len(layout["floors"]["whetzy"]["rooms"]), 6)
 
-    def test_static_headquarters_is_served(self) -> None:
+
+    def test_presence_endpoint_uses_only_explicit_location_events(self) -> None:
+        with self.request("/api/presence") as response:
+            presence = json.loads(response.read())
+        self.assertEqual(len(presence), 1)
+        self.assertEqual(presence[0]["agent_id"], "test-agent")
+        self.assertEqual(presence[0]["location_id"], "engineering")
+        self.assertEqual(presence[0]["status"], "working")
+\n    def test_static_headquarters_is_served(self) -> None:
         with self.request("/") as response:
             html = response.read().decode("utf-8")
         self.assertIn("WI Headquarters", html)
