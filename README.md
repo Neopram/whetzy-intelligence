@@ -38,6 +38,7 @@ The owner directed that WI development be performed by ChatGPT directly in this 
 - `src/wi/missions.py`: mission lifecycle with explicit owner-approval gate.
 - `src/wi/continuity.py`: historical chain verification.
 - `python -m wi init` and `python -m wi verify-history`.
+- `python -m wi.mission_control --data-dir .wi-data` starts a loopback-only, read-only local dashboard on port 8765.
 
 ## CI
 Standard-library unit tests run through GitHub Actions. A commit is not proof of execution; see Actions for actual workflow results.
