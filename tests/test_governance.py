@@ -17,7 +17,7 @@ class GovernanceTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 self.gov.remove_member(council=c,agent_id="WI",actor_id="owner")
     def test_director_requires_both_councils_and_owner(self):
-        self.gov.propose_director_challenge(challenge_id="e1",candidate_id="candidate-x",
+        self.gov.propose_director_challenge(challenge_id="e1",candidate_id="candidate-x",assessment_ref="assessment:verified-1",
             evidence_refs=["artifact:portfolio"],actor_id="candidate-x")
         for c in ("whetzy","financial"):
             self.gov.vote(challenge_id="e1",council=c,voter_id="WI",vote="SUPPORT",rationale_ref="review:wi")
