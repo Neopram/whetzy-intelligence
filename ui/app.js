@@ -53,7 +53,7 @@ function roomSvg(room,agents){
  const list=agents.slice(0,4);
  const desks=list.map((a,i)=>{
   const x=room.x+28+(i%2)*116,y=room.y+62+Math.floor(i/2)*42;
-  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text></g>';
+  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text><g class="agent-token" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+10)+'" cy="'+(y+12)+'" r="10" class="avatar-token"/><text x="'+(x+10)+'" y="'+(y+15)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+18)+'" cy="'+(y+20)+'" r="3" class="avatar-state"/></g></g>';
  }).join("");
  const extra=agents.length>4?'<text x="'+(room.x+room.w-18)+'" y="'+(room.y+room.h-15)+'" text-anchor="end" class="room-more">+'+(agents.length-4)+' registered profiles</text>':"";
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/><text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+desks+extra+'</g>';
@@ -71,7 +71,7 @@ function renderMap(){
  document.querySelectorAll("[data-floor]").forEach(b=>{b.classList.toggle("active",b.dataset.floor===state.floor);b.classList.toggle("selected",b.classList.contains("division-link")&&b.dataset.floor===state.floor)});
  $("office-map").querySelectorAll("[data-kind]").forEach(node=>{
   const activate=()=>inspect(node.dataset.kind,node.dataset.id);
-  node.addEventListener("click",activate);
+  node.addEventListener("click",e=>{if(node.dataset.kind==="agent")e.stopPropagation();activate()});
   node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}});
  });
 }
@@ -97,10 +97,11 @@ function renderRoomInspector(room){
  $("inspector-content").innerHTML='<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div><div class="inspector-block"><small>ASSOCIATED PROFILES</small><strong>'+people.length+'</strong></div><div class="inspector-subhead">Assigned profiles</div>'+(people.length?people.map(a=>'<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>›</span></button>').join(""):'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+'<div class="inspector-note"><span>i</span><p>Room occupancy and meetings are not inferred. A future runtime will populate these from explicit room-presence events.</p></div>';
  $("inspector-content").querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>inspect("agent",b.dataset.person)));
 }
-function openModal(a){
+async function openModal(a){
  const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id);
  $("modal-body").innerHTML='<div class="eyebrow">INSTITUTIONAL AGENT RECORD</div><h2 id="modal-title">'+esc(a.name)+'</h2><p class="modal-lead">'+esc(a.role)+' · '+esc(a.department)+'</p><div class="modal-section"><h3>Identity & runtime</h3><p><b>Agent ID:</b> '+esc(a.id)+'</p><p><b>Runtime:</b> '+esc(a.runtime||"Unassigned")+'</p><p><b>Profile version:</b> '+esc(a.profile_version??"—")+'</p></div><div class="modal-section"><h3>Matching events in current ledger window</h3>'+(related.length?related.map(e=>'<p><time>'+esc(e.time)+'</time> · <b>'+esc(e.type)+'</b> · '+esc(e.domain)+' · '+esc(e.aggregate)+'</p>').join(""):'<p>No matching records in the returned event window.</p>')+'</div><div class="modal-section"><h3>Evidence boundary</h3><p>This view shows the records returned by WI Mission Control. It does not expose private model reasoning or imply unrecorded actions.</p></div>';
  $("detail-backdrop").hidden=false;
+ try{const history=await get("/api/agents/"+encodeURIComponent(a.id)+"/events");if(!$("detail-backdrop").hidden){const sections=$("modal-body").querySelectorAll(".modal-section");if(sections[1])sections[1].innerHTML="<h3>Full recorded history (up to 100 events)</h3>"+(history.length?history.map(e=>"<p><time>"+esc(e.time)+"</time> · <b>"+esc(e.type)+"</b> · "+esc(e.domain)+" · "+esc(e.aggregate)+"</p>").join(""):"<p>No matching events in the ledger.</p>")}}catch(error){const sections=$("modal-body").querySelectorAll(".modal-section");if(sections[1])sections[1].innerHTML="<h3>Recorded history</h3><p>Could not load history: "+esc(error.message)+"</p>"}
 }
 function renderLists(){
  const missions=state.missions;
