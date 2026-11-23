@@ -26,6 +26,8 @@ The owner directed that WI development be performed by ChatGPT directly in this 
 - [Recreation and free-revenue lab](docs/ENTERTAINMENT_AND_FREE_REVENUE_LAB.md)
 - [Repository onboarding and startup](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
 - [Resource and budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
+- [Agent metrics and evaluation](docs/AGENT_METRICS_AND_EVALUATION.md)
+- [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
 - [Roadmap](docs/ROADMAP.md)
 - [ADRs](docs/adr/)
 
