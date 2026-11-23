@@ -1,27 +1,34 @@
 # Whetzy Intelligence (WI)
 
-A local-first, zero-budget-first, controlled-autonomy operating system for Whetzy and future business units.
+Local-first, zero-budget-first, controlled-autonomy operating system for Whetzy and a separately governed Financial Intelligence division.
 
-## Current status
-Phase 00 — Foundation and governance. This repository currently contains architecture and operating contracts, not a running WI system. No runtime feature should be claimed until implemented and tested.
+## Status
+**Phase 00 — Foundation and governance.** Documentation and agent/skill specifications are present; no running WI runtime is claimed.
 
-- Autonomy: controlled; default deny for external side effects.
-- Initial budget: EUR 0.
-- Initial deployment: local Windows workstation with constrained RAM and disk.
-- First business unit: Whetzy.
-- Separate future unit: Financial Intelligence, research and paper-first.
-- Work branch: bootstrap/phase-00. Main remains untouched.
+- Budget: EUR 0 initially; no paid fallback without owner approval.
+- Autonomy: controlled; external side effects denied by default.
+- Work branch: `bootstrap/phase-00`; `main` remains untouched.
+- Whetzy and Financial Intelligence are separate security domains.
+- Financial work begins with research/backtesting/paper simulation; live trading is disabled.
 
-## Start here
-- docs/MASTER_BLUEPRINT.md
-- docs/ARCHITECTURE.md
-- docs/SECURITY_MODEL.md
-- docs/AGENT_SOCIETY.md
-- docs/MODELS_AND_SKILLS.md
-- docs/CONNECTORS.md
-- docs/ROADMAP.md
-- docs/ACCEPTANCE.md
-- .opencode/AGENTS.md
+## Core specifications
+- [Master blueprint](docs/MASTER_BLUEPRINT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security model](docs/SECURITY_MODEL.md)
+- [Build protocol](docs/BUILD_PROTOCOL.md)
+- [Zero-cost model strategy](docs/ZERO_COST_MODEL_STRATEGY.md)
+- [Agent Society governance](docs/AGENT_SOCIETY_GOVERNANCE.md)
+- [Connector registry](docs/CONNECTOR_REGISTRY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [ADRs](docs/adr/)
 
-## Core principles
-Evidence before claims. Human authority is final. Least privilege. No paid services without approval. Whetzy and Financial domains remain isolated. All meaningful work is tested, audited and reproducible. No fabricated live activity or progress. WI must preserve the separate Whetzy repository and all user data.
+## OpenCode assets
+- [Repository instructions](.opencode/AGENTS.md)
+- [Core agent specifications](agents/core/)
+- [Division rosters](agents/divisions/)
+- [System skills](skills/system/)
+
+Additional root-level WI_*.md files provide expanded specifications and cross-reference material.
+
+## Non-negotiable rules
+Evidence before claims. Human authority is final. Least privilege. No paid services without approval. No production deploy, DNS mutation, payment, external publication or live financial order without exact approval. Preserve the Whetzy repository and all user data. Never fabricate activity, progress or test results.
