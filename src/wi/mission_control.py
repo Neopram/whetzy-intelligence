@@ -44,10 +44,10 @@ class Handler(BaseHTTPRequestHandler):
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
         if path=="/api/events":
-            events=self.server.ledger.list_events(limit=100)
+            events=self.server.ledger.list_events(limit=100,latest=True)
             self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,"version":e.actor_version,
                 "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,"payload":e.payload,
-                "hash":e.event_hash} for e in reversed(events)])
+                "hash":e.event_hash} for e in events])
             return
         if path=="/api/agents":
             with sqlite3.connect(self.server.database) as db:
