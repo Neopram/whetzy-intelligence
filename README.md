@@ -21,6 +21,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Master blueprint](docs/MASTER_BLUEPRINT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Enterprise operating model](docs/ENTERPRISE_OPERATING_MODEL.md)
+- [Expansion portfolio and future divisions](docs/EXPANSION_PORTFOLIO_AND_FUTURE_DIVISIONS.md)
 - [Agent lifetime career and institutional CV](docs/AGENT_LIFETIME_CAREER_AND_CV.md)
 - [Agent capability ecosystem](docs/AGENT_CAPABILITY_ECOSYSTEM.md)
 - [Agent directory](docs/AGENT_DIRECTORY.md)
