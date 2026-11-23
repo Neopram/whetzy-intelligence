@@ -1,17 +1,144 @@
-async function load(path){const response=await fetch(path,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);return response.json()}
-function el(id){return document.getElementById(id)}
-function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderRows(target,items,empty,fn){target.innerHTML=items.length?items.map(fn).join(""):empty}
+/* WI Headquarters UI.
+ * This module is a projection of persisted WI records, never an agent runtime.
+ * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
+ */
+const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null};
+const floors={
+ whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
+ financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
+ core:{title:"WI CORE · EXECUTIVE CAMPUS",subtitle:"GLOBAL DIRECTION · GOVERNANCE · MEMORY · OPERATIONS",caption:"FLOOR 01 · WI CORE",departments:["global","core","security","audit","research-ventures","enterprise-operations"]}
+};
+const roomDefs={
+ whetzy:[
+  {id:"executive",name:"Executive suite",sub:"STRATEGY & PRODUCT",x:34,y:36,w:286,h:146,dept:["whetzy","product"],kind:"executive"},
+  {id:"engineering",name:"Engineering studio",sub:"SOFTWARE & SYSTEMS",x:342,y:36,w:300,h:146,dept:["engineering","core"],kind:"lab"},
+  {id:"learning",name:"Learning science",sub:"CURRICULUM & ASSESSMENT",x:664,y:36,w:300,h:146,dept:["learning-science"],kind:"lab"},
+  {id:"creative",name:"Creative studio",sub:"CONTENT & PRODUCTION",x:34,y:214,w:286,h:146,dept:["creative-media"],kind:"studio"},
+  {id:"growth",name:"Growth & distribution",sub:"MARKETING & CHANNELS",x:342,y:214,w:300,h:146,dept:["growth"],kind:"studio"},
+  {id:"quality",name:"Quality & security",sub:"QA · REVIEW · RELIABILITY",x:664,y:214,w:300,h:146,dept:["security","audit"],kind:"lab"},
+  {id:"collaboration",name:"Collaboration lounge",sub:"MEETINGS & CROSS-FUNCTIONAL WORK",x:34,y:392,w:420,h:150,dept:["enterprise-operations"],kind:"meeting"},
+  {id:"library",name:"Knowledge library",sub:"RESEARCH & DOCUMENTATION",x:476,y:392,w:488,h:150,dept:["research-ventures"],kind:"library"}
+ ],
+ financial:[
+  {id:"markets",name:"Market intelligence",sub:"MACRO · CRYPTO · FX · EQUITIES",x:34,y:36,w:286,h:146,dept:["financial","market-intelligence"],kind:"executive"},
+  {id:"quant",name:"Quant research lab",sub:"MODELS · DATA · BACKTESTING",x:342,y:36,w:300,h:146,dept:["quant"],kind:"lab"},
+  {id:"strategy",name:"Strategy & portfolio",sub:"SCENARIOS · ALLOCATION",x:664,y:36,w:300,h:146,dept:["portfolio"],kind:"executive"},
+  {id:"risk",name:"Independent risk office",sub:"LIMITS · CHALLENGE · AUDIT",x:34,y:214,w:286,h:146,dept:["risk","audit"],kind:"lab"},
+  {id:"trading",name:"Trading operations",sub:"PAPER TRADING ONLY",x:342,y:214,w:300,h:146,dept:["trading"],kind:"operations"},
+  {id:"warroom",name:"Research war room",sub:"REVIEWED EXPERIMENTS",x:664,y:214,w:300,h:146,dept:["financial","quant"],kind:"meeting"},
+  {id:"library",name:"Financial archive",sub:"SOURCES · DATASETS · DECISIONS",x:34,y:392,w:420,h:150,dept:["financial"],kind:"library"},
+  {id:"lounge",name:"Strategy lounge",sub:"SCENARIO CHALLENGES & LEARNING",x:476,y:392,w:488,h:150,dept:["financial"],kind:"meeting"}
+ ],
+ core:[
+  {id:"owner",name:"Owner's executive office",sub:"OWNER AUTHORITY",x:34,y:36,w:286,h:146,dept:["global"],kind:"executive"},
+  {id:"director",name:"WI Director suite",sub:"GLOBAL ORCHESTRATION",x:342,y:36,w:300,h:146,dept:["global","core"],kind:"executive"},
+  {id:"council",name:"Global council chamber",sub:"STRATEGY & DECISIONS",x:664,y:36,w:300,h:146,dept:["global"],kind:"meeting"},
+  {id:"audit",name:"Independent audit",sub:"EVIDENCE & ASSURANCE",x:34,y:214,w:286,h:146,dept:["audit","security"],kind:"lab"},
+  {id:"security",name:"Security operations",sub:"POLICY · INCIDENT RESPONSE",x:342,y:214,w:300,h:146,dept:["security","core"],kind:"operations"},
+  {id:"treasury",name:"Treasury & resources",sub:"READ-ONLY · ZERO-BUDGET",x:664,y:214,w:300,h:146,dept:["enterprise-operations"],kind:"executive"},
+  {id:"library",name:"Institutional library",sub:"MEMORY · KNOWLEDGE GRAPH",x:34,y:392,w:420,h:150,dept:["core","research-ventures"],kind:"library"},
+  {id:"opportunity",name:"Opportunity & venture lab",sub:"DISCOVERY · PROTOTYPES",x:476,y:392,w:488,h:150,dept:["research-ventures"],kind:"studio"}
+ ]};
+function $(id){return document.getElementById(id)}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function get(path){const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
+function shortId(s){return String(s||"").split(/[-_]/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase().slice(0,2)||"WI"}
+function agentRoom(agent,rooms){const dep=String(agent.department||"").toLowerCase();return rooms.find(r=>r.dept.includes(dep))||rooms[0]}
+function statusFor(agent){
+ const runtime=String(agent.runtime||"").toLowerCase();
+ if(runtime&&runtime!=="unassigned"&&runtime!=="none")return {label:"RUNTIME VERSION ASSIGNED",className:"status-assigned"};
+ return {label:"PROFILE REGISTERED · NOT RUNNING",className:"status-idle"};
+}
+function roomSvg(room,agents){
+ const list=agents.slice(0,4);
+ const desks=list.map((a,i)=>{
+  const x=room.x+28+(i%2)*116,y=room.y+62+Math.floor(i/2)*42;
+  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text></g>';
+ }).join("");
+ const extra=agents.length>4?'<text x="'+(room.x+room.w-18)+'" y="'+(room.y+room.h-15)+'" text-anchor="end" class="room-more">+'+(agents.length-4)+' registered profiles</text>':"";
+ return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/><text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+desks+extra+'</g>';
+}
+function renderMap(){
+ const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>floors[state.floor].departments.includes(String(a.department||"").toLowerCase()));
+ const grouped=new Map(rooms.map(r=>[r.id,[]]));
+ agents.forEach(a=>{const r=agentRoom(a,rooms);grouped.get(r.id).push(a)});
+ const roomMarkup=rooms.map(r=>roomSvg(r,grouped.get(r.id)||[])).join("");
+ const svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
+ $("office-map").innerHTML=svg;
+ $("office-map").style.transform="scale("+state.zoom+")";
+ $("floor-title").textContent=floors[state.floor].title;$("floor-subtitle").textContent=floors[state.floor].subtitle;$("floor-caption").textContent=floors[state.floor].caption;
+ $("breadcrumb-floor").textContent=state.floor==="whetzy"?"Whetzy Division":state.floor==="financial"?"Financial Division":"WI Core";
+ document.querySelectorAll("[data-floor]").forEach(b=>{b.classList.toggle("active",b.dataset.floor===state.floor);b.classList.toggle("selected",b.classList.contains("division-link")&&b.dataset.floor===state.floor)});
+ $("office-map").querySelectorAll("[data-kind]").forEach(node=>{
+  const activate=()=>inspect(node.dataset.kind,node.dataset.id);
+  node.addEventListener("click",activate);
+  node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}});
+ });
+}
+function inspect(kind,id){
+ state.selected={kind,id};
+ const agent=state.agents.find(a=>a.id===id);
+ if(kind==="desk"&&agent){renderAgentInspector(agent,true);return}
+ if(kind==="agent"&&agent){renderAgentInspector(agent,false);return}
+ const room=(roomDefs[state.floor]||[]).find(r=>r.id===id);
+ if(room)renderRoomInspector(room);
+}
+function renderAgentInspector(a,isDesk){
+ const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id).slice(0,8);
+ const status=statusFor(a);
+ $("inspector-kind").textContent=isDesk?"WORKSTATION":"AGENT PROFILE";
+ $("inspector-title").textContent=isDesk?"Assigned workstation":a.name;
+ $("inspector-content").innerHTML='<div class="agent-card"><div class="agent-avatar">'+esc(shortId(a.name))+'</div><div><h4>'+esc(a.name)+'</h4><p>'+esc(a.role)+' · '+esc(a.department)+'</p><span class="agent-status '+status.className+'">'+esc(status.label)+'</span></div></div><div class="inspector-block"><small>REGISTERED IDENTITY</small><strong>'+esc(a.id)+'</strong></div><div class="inspector-block"><small>RUNTIME VERSION</small><strong>'+esc(a.runtime||"Unassigned")+'</strong></div><div class="inspector-block"><small>PROFILE VERSION</small><strong>'+esc(a.profile_version??"—")+'</strong></div><div class="inspector-block"><small>RECORDED ACTIVITY</small><strong>'+related.length+' matching recent events</strong></div><div class="inspector-subhead">Recent evidence</div><div class="mini-events">'+(related.length?related.map(e=>'<div><time>'+esc(e.time)+'</time><strong>'+esc(e.type)+'</strong><small>'+esc(e.domain)+' · '+esc(e.aggregate)+'</small></div>').join(""):'<p class="muted-copy">No matching events in the recent event window. This is not evidence of activity outside the ledger.</p>')+'</div><div class="inspector-note"><span>i</span><p>Profile registration does not mean this agent is running. Live movement will be enabled only when a runtime emits authenticated location and mission events.</p></div><button class="outline-action" id="open-agent-history">Open full agent history ↗</button>';
+ $("open-agent-history")?.addEventListener("click",()=>openModal(a));
+}
+function renderRoomInspector(room){
+ const people=state.agents.filter(a=>room.dept.includes(String(a.department||"").toLowerCase()));
+ $("inspector-kind").textContent="OFFICE / ROOM";$("inspector-title").textContent=room.name;
+ $("inspector-content").innerHTML='<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div><div class="inspector-block"><small>ASSOCIATED PROFILES</small><strong>'+people.length+'</strong></div><div class="inspector-subhead">Assigned profiles</div>'+(people.length?people.map(a=>'<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>›</span></button>').join(""):'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+'<div class="inspector-note"><span>i</span><p>Room occupancy and meetings are not inferred. A future runtime will populate these from explicit room-presence events.</p></div>';
+ $("inspector-content").querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>inspect("agent",b.dataset.person)));
+}
+function openModal(a){
+ const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id);
+ $("modal-body").innerHTML='<div class="eyebrow">INSTITUTIONAL AGENT RECORD</div><h2 id="modal-title">'+esc(a.name)+'</h2><p class="modal-lead">'+esc(a.role)+' · '+esc(a.department)+'</p><div class="modal-section"><h3>Identity & runtime</h3><p><b>Agent ID:</b> '+esc(a.id)+'</p><p><b>Runtime:</b> '+esc(a.runtime||"Unassigned")+'</p><p><b>Profile version:</b> '+esc(a.profile_version??"—")+'</p></div><div class="modal-section"><h3>Matching events in current ledger window</h3>'+(related.length?related.map(e=>'<p><time>'+esc(e.time)+'</time> · <b>'+esc(e.type)+'</b> · '+esc(e.domain)+' · '+esc(e.aggregate)+'</p>').join(""):'<p>No matching records in the returned event window.</p>')+'</div><div class="modal-section"><h3>Evidence boundary</h3><p>This view shows the records returned by WI Mission Control. It does not expose private model reasoning or imply unrecorded actions.</p></div>';
+ $("detail-backdrop").hidden=false;
+}
+function renderLists(){
+ const missions=state.missions;
+ $("mission-list").className=missions.length?"data-list":"empty-state";
+ $("mission-list").innerHTML=missions.length?missions.slice(0,8).map(m=>'<div class="list-row"><div><strong>'+esc(m.title)+'</strong><small>'+esc(m.department)+' · '+esc(m.id)+'</small></div><span class="mission-status">'+esc(m.status)+'</span></div>').join(""):'No mission records are available.';
+ $("agent-list").className=state.agents.length?"data-list":"empty-state";
+ $("agent-list").innerHTML=state.agents.slice(0,10).map(a=>'<button class="list-row clickable-row" data-agent="'+esc(a.id)+'"><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.department)+' · '+esc(a.role)+'</small></div><span class="row-arrow">›</span></button>').join("")||"No agent profiles are available.";
+ $("agent-list").querySelectorAll("[data-agent]").forEach(b=>b.addEventListener("click",()=>{const a=state.agents.find(x=>x.id===b.dataset.agent);if(a){state.floor=floors.whetzy.departments.includes(String(a.department).toLowerCase())?"whetzy":floors.financial.departments.includes(String(a.department).toLowerCase())?"financial":"core";renderMap();inspect("agent",a.id)}}));
+ $("event-list").className=state.events.length?"timeline-list":"timeline-list empty-state";
+ $("event-list").innerHTML=state.events.slice(0,12).map(e=>'<div class="timeline-entry"><time>'+esc(e.time)+'</time><span class="timeline-actor">'+esc(e.actor)+' · '+esc(e.domain)+'</span><strong>'+esc(e.type)+'</strong><small>'+esc(e.aggregate)+'</small></div>').join("")||"No events have been recorded yet.";
+}
+function updateHealth(){
+ const h=state.health;if(!h)return;
+ $("connection-dot").classList.toggle("offline",false);$("connection-label").textContent="LOCAL CORE CONNECTED";
+ $("health-title").textContent=h.runtime==="not_started"?"Core available · Runtime not started":"Local core responding";
+ $("health-subtitle").textContent=h.external_connectors==="disabled"?"Read-only · External connectors disabled":"Connector state not verified";
+ $("runtime-chip").textContent="RUNTIME NOT STARTED";
+ $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.missions.filter(m=>!["COMPLETED","FAILED","CANCELLED"].includes(m.status)).length;
+ $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
+}
 async function refresh(){
  try{
-  const [health,agents,missions,events]=await Promise.all([load("/api/health"),load("/api/agents"),load("/api/missions"),load("/api/events")]);
-  el("system-state").textContent=health.runtime==="not_started"?"Core ready · Runtime not started":"System state";
-  el("system-sub").textContent=health.external_connectors==="disabled"?"Read-only · External connectors disabled":"Connector state unknown";
-  el("event-count").textContent=health.event_count;el("agent-count").textContent=agents.length;el("mission-count").textContent=missions.filter(m=>!["COMPLETED","FAILED","CANCELLED"].includes(m.status)).length;
-  el("integrity").textContent=health.history_chain_valid?"VALID":"CHECK";
-  renderRows(el("mission-list"),missions,"No missions recorded yet.",m=>'<div class="row-item"><div><strong>'+safe(m.title)+'</strong><small>'+safe(m.department)+' · '+safe(m.id)+'</small></div><span class="status">'+safe(m.status)+'</span></div>');
-  renderRows(el("agent-list"),agents,"No agent profiles registered yet.",a=>'<div class="row-item"><div><strong>'+safe(a.name)+'</strong><small>'+safe(a.department)+' · '+safe(a.role)+' · '+safe(a.runtime)+'</small></div><span class="status">v'+safe(a.profile_version)+'</span></div>');
-  renderRows(el("event-list"),events,"No events recorded yet.",e=>'<div class="event"><time>'+safe(e.time)+'</time><span class="actor">'+safe(e.actor)+' · '+safe(e.domain)+'</span><code>'+safe(e.type)+' · '+safe(e.aggregate)+'</code></div>');
- }catch(error){el("system-state").textContent="Local API unavailable";el("system-sub").textContent=error.message}
+  const [health,agents,missions,events]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.lastSync=new Date();
+  updateHealth();renderMap();renderLists();
+  $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
+ }catch(err){
+  $("connection-dot").classList.add("offline");$("connection-label").textContent="LOCAL CORE UNAVAILABLE";
+  $("health-title").textContent="Local API unavailable";$("health-subtitle").textContent=err.message;
+ }
 }
-refresh();setInterval(refresh,5000);
+function selectFloor(floor){if(!floors[floor])return;state.floor=floor;state.selected=null;renderMap();$("inspector-kind").textContent="OVERVIEW";$("inspector-title").textContent="Campus overview";$("inspector-content").innerHTML='<div class="overview-card"><div class="overview-orb">WI</div><h4>'+esc(floors[floor].title)+'</h4><p>Explore the offices, workstations and registered profiles in this division.</p></div><div class="inspector-note"><span>i</span><p>Only persisted records are displayed. Agent movement requires real runtime events.</p></div>'}
+document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventListener("click",()=>selectFloor(b.dataset.floor)));
+$("refresh-button").addEventListener("click",refresh);
+$("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);$("office-map").style.transform="scale("+state.zoom+")"});
+$("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);$("office-map").style.transform="scale("+state.zoom+")"});
+$("overview-button").addEventListener("click",()=>selectFloor(state.floor));
+$("modal-close").addEventListener("click",()=>$("detail-backdrop").hidden=true);
+$("detail-backdrop").addEventListener("click",e=>{if(e.target===$("detail-backdrop"))$("detail-backdrop").hidden=true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("detail-backdrop").hidden=true});
+refresh();setInterval(refresh,10000);
