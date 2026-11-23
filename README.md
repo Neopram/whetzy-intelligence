@@ -15,6 +15,7 @@ Local-first, zero-budget-first, controlled-autonomy operating system for Whetzy 
 The owner directed that WI development be performed by ChatGPT directly in this repository, without relying on the owner's local workstation or other AI coding agents. See [WORKING_AGREEMENT.md](WORKING_AGREEMENT.md).
 
 ## Core specifications
+- [Complete implementation contract](docs/IMPLEMENTATION_CONTRACT.md)
 - [Master blueprint](docs/MASTER_BLUEPRINT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY_MODEL.md)
