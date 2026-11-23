@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>WI Mission Control</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">W</span><div><strong>Whetzy Intelligence</strong><small>MISSION CONTROL</small></div></div>
+      <div class="nav-label">COMMAND</div>
+      <a class="nav active" href="#overview">◈ <span>Overview</span></a>
+      <a class="nav" href="#missions">▤ <span>Missions</span></a>
+      <a class="nav" href="#agents">◎ <span>Agent Society</span></a>
+      <a class="nav" href="#history">◷ <span>Knowledge & History</span></a>
+      <div class="nav-label">DIVISIONS</div>
+      <a class="nav" href="#whetzy">⌘ <span>Whetzy Floor</span></a>
+      <a class="nav" href="#financial">⌁ <span>Financial Floor</span></a>
+      <a class="nav" href="#recreation">✳ <span>Recreation Room</span></a>
+      <div class="nav-label">GOVERNANCE</div>
+      <a class="nav" href="#owner">⬡ <span>Owner Desk</span></a>
+      <a class="nav" href="#providers">⚙ <span>Provider Vault</span></a>
+      <div class="sidebar-bottom"><span class="pulse"></span><span>Local prototype · Read only</span></div>
+    </aside>
+    <main>
+      <header class="topbar"><div><span class="eyebrow">GLOBAL INTELLIGENCE</span><h1>Command Center</h1></div><div class="top-meta"><span class="pill">EUR 0 budget</span><span class="pill muted">External actions disabled</span></div></header>
+      <section class="hero">
+        <div><div class="eyebrow">OWNER OVERVIEW</div><h2>One intelligence system.<br><em>Every decision traceable.</em></h2><p>Observe real recorded state, review evidence and govern every consequential action.</p></div>
+        <div class="hero-status"><span class="status-dot"></span><div><strong id="system-state">Checking system…</strong><small id="system-sub">Connecting to local event ledger</small></div></div>
+      </section>
+      <section class="stats">
+        <article class="stat"><span>RECORDED EVENTS</span><strong id="event-count">—</strong><small>Persisted in local ledger</small></article>
+        <article class="stat"><span>REGISTERED AGENTS</span><strong id="agent-count">—</strong><small>Profiles, not simulated actors</small></article>
+        <article class="stat"><span>ACTIVE MISSIONS</span><strong id="mission-count">—</strong><small>Derived from mission store</small></article>
+        <article class="stat"><span>HISTORY INTEGRITY</span><strong id="integrity">—</strong><small>Hash-chain verification</small></article>
+      </section>
+      <section class="grid-two">
+        <article class="panel" id="missions"><div class="panel-head"><div><span class="eyebrow">WORK ORCHESTRATION</span><h3>Mission queue</h3></div><span class="tag">LIVE DATA</span></div><div id="mission-list" class="empty">No missions recorded yet.</div></article>
+        <article class="panel" id="agents"><div class="panel-head"><div><span class="eyebrow">AGENT SOCIETY</span><h3>Registered agents</h3></div><span class="tag">LIVE DATA</span></div><div id="agent-list" class="empty">No agent profiles registered yet.</div></article>
+      </section>
+      <section class="panel" id="history"><div class="panel-head"><div><span class="eyebrow">AUDIT TRAIL</span><h3>Recent recorded events</h3></div><span class="tag">APPEND-ONLY LEDGER</span></div><div id="event-list" class="event-list empty">No events recorded yet.</div></section>
+      <section class="grid-three">
+        <article class="division" id="whetzy"><span class="division-icon">⌘</span><span class="eyebrow">DIVISION 01</span><h3>Whetzy Intelligence</h3><p>Product · Engineering · Learning Science · Growth</p><span class="state">Architecture defined · Runtime not started</span></article>
+        <article class="division" id="financial"><span class="division-icon">⌁</span><span class="eyebrow">DIVISION 02</span><h3>Financial Intelligence</h3><p>Research · Quant · Backtesting · Risk</p><span class="state">Research-only design · Live trading disabled</span></article>
+        <article class="division" id="recreation"><span class="division-icon">✳</span><span class="eyebrow">OPTIONAL SPACE</span><h3>Recreation & Discovery</h3><p>Cross-training · Challenges · Free-revenue lab</p><span class="state">Disabled until scheduler and quotas exist</span></article>
+      </section>
+      <section class="panel" id="owner"><div class="panel-head"><div><span class="eyebrow">OWNER AUTHORITY</span><h3>Decision boundary</h3></div><span class="tag warning">OWNER CONTROL</span></div><div class="boundary"><div><strong>WI Director</strong><p>Permanent member of both councils and your principal adviser. The Director office remains contestable through measured performance and your ratification.</p></div><div><strong>Reserved to owner</strong><p>Strategy, capital, paid services, production changes, external publication, live financial activity and constitutional changes.</p></div></div></section>
+      <section class="panel" id="providers"><div class="panel-head"><div><div class="eyebrow">INTEGRATION CONTROL</div><h3>Universal Provider Vault</h3></div><span class="tag warning">NOT IMPLEMENTED</span></div><p class="muted-text">Provider-agnostic connections are designed but no API-key entry or secret storage is active in this prototype. Never paste credentials into this dashboard or chat.</p></section>
+      <footer>WI Mission Control · Prototype 0.1 · Read-only · No fabricated agent activity</footer>
+    </main>
+  </div>
+</body>
+</html>
