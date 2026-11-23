@@ -20,29 +20,28 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Complete implementation contract](docs/IMPLEMENTATION_CONTRACT.md)
 - [Master blueprint](docs/MASTER_BLUEPRINT.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Security model](docs/SECURITY_MODEL.md)
-- [Clearance and compartmental security](docs/CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
-- [Complete initial agent directory](docs/AGENT_DIRECTORY.md)
-- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
-- [Wallet custody and crypto rewards](docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md)
-- [WI Treasury and 24/7 owner communication](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
-- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
-- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
-- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
-- [Wallet custody and crypto rewards](docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md)
-- [WI Treasury and 24/7 owner communication](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
-- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
-- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
-- [Complete initial agent directory](docs/AGENT_DIRECTORY.md)
+- [Enterprise operating model](docs/ENTERPRISE_OPERATING_MODEL.md)
+- [Agent lifetime career and institutional CV](docs/AGENT_LIFETIME_CAREER_AND_CV.md)
+- [Agent capability ecosystem](docs/AGENT_CAPABILITY_ECOSYSTEM.md)
+- [Agent directory](docs/AGENT_DIRECTORY.md)
+- [Skill taxonomy](config/skill_taxonomy.json)
+- [Department registry](config/departments.json)
+- [Agent profile schema](config/agent_profile.schema.json)
 - [Agent Society governance](docs/AGENT_SOCIETY_GOVERNANCE.md)
 - [Leadership competition, including WI Director](docs/LEADERSHIP_COMPETITION.md)
 - [Agent psychology and team fit](docs/AGENT_PSYCHOLOGY_AND_TEAM_FIT.md)
 - [Historical memory and model continuity](docs/HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md)
 - [Mission Control surfaces](docs/MISSION_CONTROL_AND_PRODUCT_SURFACES.md)
-- [Owner Desk and Provider Vault](docs/OWNER_DESK_AND_PROVIDER_VAULT.md)
+- [Security model and clearance](docs/SECURITY_MODEL.md)
+- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
+- [Treasury, owner communication and wallet custody](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
+- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
+- [Whetzy final alignment program](docs/WHETZY_ALIGNMENT_PROGRAM.md)
 - [Recreation and free-revenue lab](docs/ENTERTAINMENT_AND_FREE_REVENUE_LAB.md)
-- [Repository onboarding and startup](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
-- [Resource and budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
+- [Owner Desk and Provider Vault](docs/OWNER_DESK_AND_PROVIDER_VAULT.md)
+- [Repository onboarding and autostart](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
+- [Resource and zero-budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
 - [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
 
 ## Initial executable core
@@ -52,6 +51,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - Evidence-aware leadership scorecard.
 - Mission lifecycle with exact-action owner approval gate.
 - Historical continuity verification.
+- Lifetime agent career service and evidence-linked institutional CV (`src/wi/career.py`).
 - Loopback-only, read-only Mission Control prototype.
 
 Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
