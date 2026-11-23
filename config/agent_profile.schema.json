@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Agent Operational Profile",
+  "type": "object",
+  "required": [
+    "agent_id",
+    "display_name",
+    "department",
+    "role",
+    "runtime_version",
+    "profile_version",
+    "declared_style",
+    "observed_dimensions"
+  ],
+  "properties": {
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "department": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime_version": {
+      "type": "string"
+    },
+    "profile_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "declared_style": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "observed_dimensions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status",
+          "sample_size"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "status": {
+            "enum": [
+              "UNKNOWN",
+              "DECLARED",
+              "OBSERVED",
+              "VERIFIED",
+              "DISPUTED",
+              "SUPERSEDED"
+            ]
+          },
+          "sample_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence_ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "career_state": {
+      "enum": [
+        "CANDIDATE",
+        "INCUBATING",
+        "APPRENTICE",
+        "ASSOCIATE",
+        "SPECIALIST",
+        "SENIOR_SPECIALIST",
+        "PRINCIPAL",
+        "FELLOW",
+        "EXECUTIVE_CANDIDATE",
+        "EXECUTIVE",
+        "SABBATICAL",
+        "DORMANT",
+        "RETIRED",
+        "ARCHIVED"
+      ]
+    },
+    "clearance": {
+      "type": "object",
+      "description": "Classification label only; never an executable permission grant."
+    }
+  },
+  "additionalProperties": false
+}
