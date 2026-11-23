@@ -12,3 +12,7 @@ dependencies = []
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.scripts]
+wi = "wi.cli:main"
+wi-mission-control = "wi.mission_control:main"
