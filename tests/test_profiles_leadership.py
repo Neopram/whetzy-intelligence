@@ -23,6 +23,10 @@ class ProfileLeadershipTests(unittest.TestCase):
         self.assertFalse(low.eligible); self.assertIn("insufficient_sample",low.reasons)
         good=assess_candidate("candidate",metrics,sample_size=50,confidence=.9)
         self.assertTrue(good.eligible); self.assertAlmostEqual(good.score,.8)
+    def test_confidence_out_of_range_is_rejected(self):
+        metrics={k:.9 for k in WEIGHTS}
+        result=assess_candidate("candidate",metrics,sample_size=100,confidence=1.5)
+        self.assertFalse(result.eligible); self.assertIn("invalid_confidence",result.reasons)
     def test_hard_disqualifier_blocks(self):
         metrics={k:.9 for k in WEIGHTS}
         result=assess_candidate("candidate",metrics,sample_size=100,confidence=.99,disqualifiers={"metric_manipulation"})
