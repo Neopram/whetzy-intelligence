@@ -22,6 +22,12 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY_MODEL.md)
 - [Clearance and compartmental security](docs/CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
+- [Complete initial agent directory](docs/AGENT_DIRECTORY.md)
+- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
+- [Wallet custody and crypto rewards](docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md)
+- [WI Treasury and 24/7 owner communication](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
+- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
 - [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
 - [Wallet custody and crypto rewards](docs/WALLET_CUSTODY_AND_CRYPTO_REWARDS.md)
 - [WI Treasury and 24/7 owner communication](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
@@ -40,6 +46,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
 
 ## Initial executable core
+- Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
 - SQLite append-only, hash-chained event ledger.
 - Versioned agent operational profiles and idempotent initial roster bootstrap.
 - Evidence-aware leadership scorecard.
@@ -47,7 +54,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - Historical continuity verification.
 - Loopback-only, read-only Mission Control prototype.
 
-Profiles and clearance labels do not mean agents are running or that permissions have been granted. The clearance system is currently a governance specification, not yet a complete runtime policy enforcement service.
+Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
 
 ## CI
 Standard-library unit tests are authored and GitHub Actions is configured. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
