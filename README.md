@@ -11,6 +11,9 @@ Local-first, zero-budget-first, controlled-autonomy operating system for Whetzy 
 - Whetzy and Financial Intelligence are separate security domains.
 - Financial work begins with research/backtesting/paper simulation; live trading is disabled.
 
+## Working agreement
+- [Direct GitHub implementation agreement](WORKING_AGREEMENT.md)
+
 ## Core specifications
 - [Master blueprint](docs/MASTER_BLUEPRINT.md)
 - [Architecture](docs/ARCHITECTURE.md)
