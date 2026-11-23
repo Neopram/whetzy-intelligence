@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null};
+const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null,presence:{}};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -43,7 +43,7 @@ function $(id){return document.getElementById(id)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function get(path){const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
 function shortId(s){return String(s||"").split(/[-_]/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase().slice(0,2)||"WI"}
-function agentRoom(agent,rooms){const dep=String(agent.department||"").toLowerCase();return rooms.find(r=>r.dept.includes(dep))||rooms[0]}
+function agentRoom(agent,rooms){const presence=state.presence[agent.id];if(presence&&presence.floor_id===state.floor){const live=rooms.find(r=>r.id===presence.location_id);if(live)return live}const dep=String(agent.department||"").toLowerCase();return rooms.find(r=>r.dept.includes(dep))||rooms[0]}
 function statusFor(agent){
  const runtime=String(agent.runtime||"").toLowerCase();
  if(runtime&&runtime!=="unassigned"&&runtime!=="none")return {label:"RUNTIME VERSION ASSIGNED",className:"status-assigned"};
@@ -59,7 +59,7 @@ function roomSvg(room,agents){
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/><text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+desks+extra+'</g>';
 }
 function renderMap(){
- const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>floors[state.floor].departments.includes(String(a.department||"").toLowerCase()));
+ const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>{const p=state.presence[a.id];if(p)return p.floor_id===state.floor&&rooms.some(r=>r.id===p.location_id);return floors[state.floor].departments.includes(String(a.department||"").toLowerCase())});
  const grouped=new Map(rooms.map(r=>[r.id,[]]));
  agents.forEach(a=>{const r=agentRoom(a,rooms);grouped.get(r.id).push(a)});
  const roomMarkup=rooms.map(r=>roomSvg(r,grouped.get(r.id)||[])).join("");
@@ -124,8 +124,8 @@ function updateHealth(){
 }
 async function refresh(){
  try{
-  const [health,agents,missions,events,layout]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;\n  // The checked-in, versioned layout is the editable source for floors and rooms.\n  floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));\n  roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));\n  state.lastSync=new Date();
+  const [health,agents,missions,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));\n  // The checked-in, versioned layout is the editable source for floors and rooms.\n  floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));\n  roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));\n  state.lastSync=new Date();
   updateHealth();renderMap();renderLists();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
