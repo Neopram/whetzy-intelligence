@@ -2,13 +2,13 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null};
-const floors={
+const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null};
+let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
  core:{title:"WI CORE · EXECUTIVE CAMPUS",subtitle:"GLOBAL DIRECTION · GOVERNANCE · MEMORY · OPERATIONS",caption:"FLOOR 01 · WI CORE",departments:["global","core","security","audit","research-ventures","enterprise-operations"]}
 };
-const roomDefs={
+let roomDefs={
  whetzy:[
   {id:"executive",name:"Executive suite",sub:"STRATEGY & PRODUCT",x:34,y:36,w:286,h:146,dept:["whetzy","product"],kind:"executive"},
   {id:"engineering",name:"Engineering studio",sub:"SOFTWARE & SYSTEMS",x:342,y:36,w:300,h:146,dept:["engineering","core"],kind:"lab"},
@@ -123,8 +123,8 @@ function updateHealth(){
 }
 async function refresh(){
  try{
-  const [health,agents,missions,events]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.lastSync=new Date();
+  const [health,agents,missions,events,layout]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;\n  // The checked-in, versioned layout is the editable source for floors and rooms.\n  floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));\n  roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));\n  state.lastSync=new Date();
   updateHealth();renderMap();renderLists();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
