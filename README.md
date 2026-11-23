@@ -44,6 +44,9 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Repository onboarding and autostart](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
 - [Resource and zero-budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
 - [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
+- [WI System Architecture V2 — JARVIS-inspired orchestration, dynamic office and seven strategic systems](docs/WI_SYSTEM_ARCHITECTURE_V2.md)
+- [Open-source virtual office research](docs/OPEN_SOURCE_VIRTUAL_OFFICE_RESEARCH.md)
+- [WI Virtual Headquarters design](docs/WI_VIRTUAL_HEADQUARTERS_DESIGN.md)
 
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
