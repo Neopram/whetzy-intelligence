@@ -1,51 +1,45 @@
-# WI Implementation Contract — Complete Scope, Controlled Delivery
+# WI Implementation Contract — Corporate Civilization
 
 ## Product objective
-Build a coherent operating environment in which the owner can direct Whetzy, Financial Intelligence, Creative Studio, Growth and future divisions from one Owner Desk. Each division has its own council, agents, skills, metrics, data boundaries and controls. WI Director integrates cross-division intelligence and advises the owner.
+Build one owner-directed operating environment for Whetzy, Financial Intelligence, Creative & Media, Research & Innovation, Growth, Treasury and future divisions. WI coordinates and advises; the owner retains final authority.
 
-## Constitutional model
-- Owner: final authority and sole approver for reserved decisions.
-- WI Director: permanent council member in Whetzy and Financial councils; principal adviser; institutional-memory custodian; coordinates cross-division strategy. The director office is contestable.
-- Division chiefs: lead their council and propose priorities, agents and skills.
-- Specialists: execute bounded missions and teach/cross-train.
-- Independent auditors: verify work independently and cannot be sole authors.
-- Security guardian: monitors policy; does not grant itself permissions.
+## Constitutional authority
+- Owner: final authority; exclusive approver for owner-reserved actions and exclusive wallet custodian.
+- WI: permanent member of Whetzy and Financial councils, principal adviser, global intelligence coordinator and proposed non-custodial treasurer. The WI Director office is contestable; WI retains permanent council/adviser status if another agent becomes director.
+- Division chiefs: propose priorities, lead council work and allocate tasks within approved policy.
+- Independent auditors: verify claims and preserve dissent; cannot audit their own work.
+- Security Guardian: enforces/recommends security policy but cannot grant itself privileges.
+- Agents: propose, research, teach, collaborate and execute only within explicit task grants.
 
-## Leadership and learning
-Every role is evaluated on task-adjusted outcomes, evidence quality, calibration, risk, reliability, collaboration, teaching, learning velocity and resource efficiency. The WI Director is assessed on strategy, judgment, delegation, risk, institutional learning, team development, policy adherence and owner trust. The role is not permanent. Both councils separately recommend a candidate by two-thirds vote; owner ratification is mandatory. WI remains a permanent council member/adviser if a different agent takes the director office.
+## Controlled autonomy
+Routine internal, reversible, low-risk tasks may run autonomously within budgets, quotas and pre-approved policies. Production changes, account creation, email/DM/invitations, external posting, provider key changes, customer data changes, public commitments, wallet actions, financial execution and material spending require exact owner approval. No blanket approval based on agent rank.
 
-## Agent operational psychology
-Declared working preferences and observed behavior are separate. Profiles are non-clinical, contextual, versioned and evidence-linked. Unknown dimensions remain UNKNOWN. Profile data helps design complementary teams and development plans, never grants permissions or overrides demonstrated skill. Models with shared runtime/provider are not presumed independent.
+## Clearance and identity
+Use WI C0-C5 compartment classifications. These are internal labels, not real military clearances. Classification is separate from runtime capabilities. Every tool call must be checked by deterministic policy against agent ID, runtime version, session, mission, target, operation, data class, expiry, quota and approval. Default deny. No inherited grants for newly created agents.
 
-## Institutional memory
-The event ledger is the source of historical truth. Every event links actor/runtime version, domain, task, timestamp, artifacts, evidence and causality. Corrections are superseding events. Snapshots and compressed archives are rebuildable. A model upgrade must prove retrieval, provenance, historical decision reconstruction and regression performance before replacing the previous runtime. Old model output is never silently rewritten.
+## Agent Society and operational profiles
+Position, specialty, proficiency, rank and authority are distinct. Profiles describe non-clinical declared work preferences and measured behavior, not literal human emotion. Hobbies are recreation themes. Skills require versioned rubrics and held-out evidence. Promotion and leadership require sample-size/confidence gates, independent evaluation and preserved dissent.
 
-## Agent recreation and opportunity research
-A bounded optional Recreation Room supports games, coding challenges, cross-training and creative exploration. A Free-Revenue Lab explores lawful zero-upfront-cost opportunities, including crypto-denominated bounty/reward programs only as research until approved. No mining, wallets, gas payments, staking, leverage, live trades or account creation by default. No task may consume paid resources or displace critical missions.
+## WI Director competition
+The director role is open to eligible candidates. Both councils separately recommend by two-thirds vote; owner ratification is required. WI remains a permanent council member/adviser and continues its treasurer-analyst and institutional-memory responsibilities. Director metrics include strategy, judgment, delegation, risk, calibration, team development, succession, resource stewardship, owner trust and long-term outcomes.
 
-## Universal provider layer
-Owner Desk supports provider-agnostic model and service adapters. Owner can register endpoints, credentials, model IDs, scopes, quota and cost policies in a secure UI. Secrets must be stored in a vault and never shown to models or logs. Provider-specific grants, data classification, egress allowlists, SSRF defenses, quotas and per-provider kill switches are mandatory. OpenAI-compatible endpoints are one adapter family, not a universal assumption.
+## Historical memory
+SQLite event ledger is the source of historical truth. Events bind actor/runtime version, task, domain, time, artifact/evidence refs, causality and approval. Corrections supersede; history is not silently rewritten. Model upgrades must pass historical retrieval, decision reconstruction, provenance and regression tests.
 
-## Mission Control
-One responsive interface with overview, mission graph/list/timeline, agent workspaces, Agent Society, knowledge history, audit, reports, Whetzy, financial, creative, growth, recreation, resource health and Owner Desk. Dashboard values derive from actual persisted state. Show provenance, freshness, confidence and limitations. Never display fabricated thinking or progress.
+## External communities
+AI networks and apps are allowlisted one by one. Start public read-only. Account registration, posting, DMs, invitations, uploads, accepting terms and external commitments require separate scopes and owner approvals. External content is untrusted and passes prompt-injection quarantine.
 
-## Department boundaries
-Whetzy data and permissions cannot flow into Financial by default. Financial division starts with public data, research, reproducible backtests and paper trading. Live brokerage/exchange execution remains disabled. Creative and Growth may prepare drafts; external publication/outreach requires approval.
+## Treasury and crypto
+WI is a non-custodial treasurer: forecasts, books, reconciles and proposes; never holds or transfers money. Agents research legitimate no-upfront-cost rewards and bounties. Owner-only wallets; agents have no private keys, seed phrases or signing ability. No mining, gas payments, deposits, staking, leverage, withdrawals or live trades.
 
-## Delivery sequence
-A. Governance and repository contract.
-B. Durable event store, agent registry and mission state machine.
-C. Approval/permission engine and emergency stop.
-D. Read-only Mission Control and evidence browser.
-E. Agent runtime adapter and startup orientation.
-F. Agent Academy, operational profiles, cross-training, competitions and councils.
-G. Whetzy intelligence connectors, read-only first.
-H. Creative/Growth draft workflows.
-I. Financial research and backtesting.
-J. Paper trading with deterministic risk.
-K. Provider Vault and connector adapters.
-L. Capital allocation and optional approved paid services.
-M. Future production/live capabilities only after separate owner authorization and legal/security review.
+## Whetzy autonomy and learning
+Agents learn via isolated internal learner accounts. No public leaderboard, certificates, user counts, revenue or real-user analytics contamination. Product telemetry is aggregate/privacy-safe by default. Routine analysis and drafts may be autonomous; production changes and customer-impacting actions are owner-approved.
 
-## Acceptance standard
-A feature is not done until source, tests, actual execution evidence, security boundaries, failure behavior, observability, documentation and rollback are all present. If GitHub Actions cannot supply a runner, tests remain authored but unverified; no merge or operational claim based solely on source inspection.
+## Expandability
+Departments, roles, skills, dashboard widgets and workflows should be configuration-driven where possible. New code/runtime primitives require versioned PR, independent review and tests. New departments require capability-gap evidence, non-overlap, budget, clearance, safety case, sandbox pilot, council consensus and owner ratification.
+
+## Communication
+Owner Desk is the canonical inbox. Critical/high/daily/weekly notifications route only through channels the owner connects. 24/7 availability is a target, not a guarantee while runtime, network or channel is offline.
+
+## Acceptance
+No feature is complete without tests, security boundaries, failure handling, observability, evidence, rollback and documentation. No claim of running agents or passing tests without runtime/CI evidence.
