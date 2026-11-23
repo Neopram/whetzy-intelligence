@@ -5,11 +5,11 @@ import json
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 
-UI_ROOT=Path(__file__).resolve().parents[2]/"ui"
+ROOT=Path(__file__).resolve().parents[2]\nUI_ROOT=ROOT/"ui"\nOFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8"}
 
 class Handler(BaseHTTPRequestHandler):
@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
-        if path=="/api/events":
+        if path=="/api/office-layout":\n            try:\n                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))\n            except (OSError, json.JSONDecodeError):\n                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return\n            self._json(layout)\n            return\n        if path.startswith("/api/agents/") and path.endswith("/events"):\n            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))\n            if not agent_id or "/" in agent_id:\n                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return\n            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)\n                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]\n            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,\n                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,\n                "hash":e.event_hash} for e in events])\n            return\n        if path=="/api/events":
             events=self.server.ledger.list_events(limit=100,latest=True)
             self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,"version":e.actor_version,
                 "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,"payload":e.payload,
