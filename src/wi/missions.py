@@ -37,7 +37,7 @@ class MissionStore:
                 mission_id TEXT PRIMARY KEY, title TEXT NOT NULL, department TEXT NOT NULL,
                 status TEXT NOT NULL, acceptance_json TEXT NOT NULL,
                 owner_approval_required INTEGER NOT NULL, approval_ref TEXT,
-                created_by TEXT NOT NULL, created_at TEXT NOT NULL)""")
+                created_by TEXT NOT NULL, updated_at TEXT NOT NULL)""")
 
     def create(self, *, mission_id: str, title: str, department: str,
                acceptance: list[str], created_by: str, owner_approval_required: bool = True) -> Mission:
