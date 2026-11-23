@@ -1,46 +1,38 @@
 # WI Master Blueprint
-Version 0.1.0 · Foundational baseline · Design only
+Version 0.2.0 · Corporate Civilization expansion · Design plus initial core prototype
 
 ## Mission
-Build a modular local-first multi-agent operating system to improve Whetzy first, then expand into creative production, marketing, distribution, business intelligence and a separately governed Financial Intelligence division. Design for future capability but start with existing hardware, local models, free tools and verified free tiers.
+Create a modular, owner-directed, local-first AI corporate operating system that can operate Whetzy within explicit grants, develop future business units, run a private research-only financial division, and evolve its own organization through evidence and governance.
 
-## Modules
-WI Director; Orchestrator; Agent Runtime; Independent Auditor; Evolution Engine; Agent Society; Mission Control; Memory/Knowledge; Policy/Approval Engine; Connector Gateway; Resource/Cost Guard; Whetzy and Financial Intelligence divisions.
+## Constitutional model
+Owner at top. WI is permanent council member/adviser and proposed non-custodial treasurer. Director office contestable. Independent security and audit are transversal. Whetzy, Financial, Creative & Media, Research & Innovation, Growth, Treasury and future divisions have their own councils and data compartments.
 
-## Objectives
-Convert owner goals into explicit missions; decompose into dependent tasks with acceptance criteria; coordinate specialists with bounded inference concurrency; persist state; link reports to evidence; surface uncertainty and stale data; evaluate by evidence; enable supervised cross-training; support leadership contests and succession; isolate divisions; remain useful offline.
+## Clearance
+Internal C0 Public, C1 Internal, C2 Department, C3 Restricted, C4 Executive, C5 Owner-reserved. These are WI classifications, not real military clearances. They do not grant capabilities. Deterministic policy checks each action and denies by default.
 
-## Non-goals
-WI is not AGI, financial adviser or profit guarantee. No initial real trading. No spending, subscriptions, billing changes, publication, bulk outreach, production mutation, DNS changes or customer-record changes without exact approval. No Whetzy modifications merely because GitHub access exists. Multiple personas on one model are not independent corroboration.
+## Agent Society
+Stable identities; separate position, skills, rank and authority; non-clinical operational profiles; declared recreation interests; evidence-based learning; cross-training; skill trials; independent audits; leadership elections; succession; Agent Foundry; retirement. Looney Tunes and Dragon Ball names remain internal callsigns only.
 
-## Architecture layers
-Experience; API; orchestration; agent runtime; governance; model gateway; connector gateway; knowledge; evidence; observability.
+## Memory
+Append-only SQLite event ledger, hash chain, evidence refs, model/runtime versions, compact snapshots and rebuildable projections. Preserve all historical model decisions and corrections. New runtimes pass continuity tests before promotion.
 
-## Initial technology
-Python 3.12, SQLite/FTS5, Pydantic, pytest, Ruff, existing Ollama, OpenCode and lightweight local UI after compatibility review. Start modular monolith; add heavy infrastructure only for measured need and ADR.
+## Mission Control
+Unified Owner Desk, mission board/timeline/graph, agent workspace, clearance viewer, external interaction log, Agent Society, Treasury, Whetzy floor, Financial floor, Creative Studio, Recreation Room, audit, reports, provider vault and resource health. All displayed activity derives from persisted real events.
 
-## Hardware constraints
-Previously reported Ryzen 5 7530U, 6 cores/12 threads, approximately 13.84 GB RAM; earlier free RAM 3.04 GB. Owner later reported approximately 18 GB free disk; recheck before installs. Disk is not RAM. Start one active local LLM inference unless measurement proves more safe. Bounded queue, deterministic parallel tasks, context/output caps, no automatic model downloads.
+## External networks
+Allowlisted public observation first; staged participation; platform terms and API policies checked; no impersonation, spam, fake engagement or prompt-injection obedience. Sensitive writes require owner approval.
 
-## Authority
-Human owner → WI Director → division councils → chiefs → department leads → specialists → tools. Policy/security/owner boundaries are not subject to agent votes. No agent elevates its own permissions or edits risk caps.
+## Whetzy
+Isolated internal learner accounts for agent training, excluded from real user metrics and public competition. Agents analyze privacy-safe aggregate telemetry and propose/test improvements. Production stewardship is bounded; reserved customer/security/payment/publication actions require owner approval.
 
-## Divisions
-Whetzy (Looney Tunes internal callsigns): product, engineering, learning science, content, support, growth, marketing, creative and revenue intelligence.
-Financial Intelligence (Dragon Ball internal callsigns): public-market research, data validation, quant, backtesting, paper trading, portfolio simulation and risk.
-Separate credentials, data scopes, connectors and logs.
+## Financial and wallets
+Research/backtesting/paper trading only. Real trading disabled. Owner-only wallet custody; agents never possess keys or sign transactions. Research legitimate zero-upfront-cost bounty/reward programs; no deposits, gas, mining, staking or leverage. WI treasurer is non-custodial.
 
-## Agent lifecycle
-Stable ID/version, callsign, division, role, mandate, specialties, skills, tool allowlist, data scope, model profile, resource budget, evaluations, audit/promotion history and retirement path. Proposed → sandboxed → evaluated → shadow → probationary → active → suspended/deprecated.
+## Expandability
+Configuration-driven departments, roles, skills, widgets, workflows and connector manifests. New runtime capabilities require code review. New department proposals require independent evidence, council consensus and owner ratification.
 
-## Mission lifecycle
-Objective, scope/exclusions, owner, division, tasks/dependencies, acceptance, risk, reversibility, tool permissions, resource/cost cap, approvals, evidence, rollback. States: draft, planned, queued, running, waiting-approval, blocked, failed, cancelled, completed-pending-audit, accepted, rejected, rolled-back.
+## Zero-budget and hardware
+No paid APIs, cloud services or automatic paid fallback at EUR 0. Local-first, bounded inference concurrency, no automatic model downloads. Resource pressure pauses recreation and noncritical research first.
 
-## Evidence
-Label claims verified fact, measured result, inference, hypothesis, recommendation or unknown. Link to evidence/time. Failed connector means visibility gap, not healthy status.
-
-## Evolution
-Proposals for agents/roles/skills require recurring capability gap, reason existing agents cannot cover it, measurable benefit, resource/cost/security impact, evaluation plan and retirement criteria. Proposer cannot evaluate/approve itself. Permanent roles and privileged changes require Council recommendation and owner approval. Initially agents are logical manifests sharing bounded runtime.
-
-## Acceptance
-Tested contracts; denied unauthorized actions; exact-payload approvals; independent kill switch; reproducible audits; real UI events; isolated divisions; no secrets in source/logs; paid fallback blocked; safe pause under resource pressure; docs match implementation.
+## Non-goals and prohibitions
+No AGI/sentience claims, guaranteed revenue, unbounded autonomy, wallet custody, autonomous money movement, live trading, unauthorized security testing, spam, secret exfiltration, production deployment or policy self-modification.
