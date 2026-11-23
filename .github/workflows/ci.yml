@@ -1,4 +1,4 @@
-name: WI Core CI
+name: WI Core and Headquarters CI
 on:
   push:
     branches: [main, 'bootstrap/**', 'architecture/**', 'feature/**']
@@ -10,13 +10,20 @@ permissions:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Compile source and tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile Python source and tests
         run: python -m compileall -q src tests
-      - name: Run standard-library unit tests
+      - name: Validate office layout JSON
+        run: python -c "import json; json.load(open('config/office_layout.json', encoding='utf-8')); json.load(open('config/office_layout.schema.json', encoding='utf-8'))"
+      - name: Check Headquarters JavaScript syntax
+        run: node --check ui/app.js
+      - name: Run standard-library unit and HTTP contract tests
         run: PYTHONPATH=src python -m unittest discover -s tests -v
