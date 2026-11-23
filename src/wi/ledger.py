@@ -1,0 +1,134 @@
+"""Append-only, hash-chained event ledger using only the Python standard library."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+@dataclass(frozen=True)
+class LedgerEvent:
+    event_id: int
+    timestamp_utc: str
+    actor_id: str
+    actor_version: str
+    domain: str
+    event_type: str
+    aggregate_id: str
+    correlation_id: str
+    payload: dict[str, Any]
+    previous_hash: str
+    event_hash: str
+
+
+class EventLedger:
+    """SQLite ledger. Corrections are new events; existing events are never updated."""
+
+    def __init__(self, database: str | Path):
+        self.database = str(database)
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database, timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA journal_mode = WAL")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS ledger_events (
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp_utc TEXT NOT NULL,
+                actor_id TEXT NOT NULL,
+                actor_version TEXT NOT NULL,
+                domain TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                aggregate_id TEXT NOT NULL,
+                correlation_id TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                previous_hash TEXT NOT NULL,
+                event_hash TEXT NOT NULL UNIQUE
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
+
+    def append(self, *, actor_id: str, actor_version: str, domain: str,
+               event_type: str, aggregate_id: str, correlation_id: str,
+               payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
+        if not all(isinstance(v, str) and v.strip() for v in
+                   (actor_id, actor_version, domain, event_type, aggregate_id, correlation_id)):
+            raise ValueError("Event identity fields must be non-empty strings")
+        timestamp = timestamp_utc or utc_now()
+        payload_json = canonical_json(payload)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = db.execute("SELECT event_hash FROM ledger_events ORDER BY event_id DESC LIMIT 1").fetchone()
+            previous_hash = previous["event_hash"] if previous else "GENESIS"
+            material = canonical_json({
+                "timestamp_utc": timestamp, "actor_id": actor_id, "actor_version": actor_version,
+                "domain": domain, "event_type": event_type, "aggregate_id": aggregate_id,
+                "correlation_id": correlation_id, "payload_json": payload_json,
+                "previous_hash": previous_hash,
+            })
+            event_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
+            cursor = db.execute("""INSERT INTO ledger_events
+                (timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id,
+                 correlation_id, payload_json, previous_hash, event_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (timestamp, actor_id, actor_version, domain, event_type, aggregate_id,
+                 correlation_id, payload_json, previous_hash, event_hash))
+            event_id = int(cursor.lastrowid)
+        return LedgerEvent(event_id, timestamp, actor_id, actor_version, domain, event_type,
+                           aggregate_id, correlation_id, payload, previous_hash, event_hash)
+
+    def list_events(self, *, aggregate_id: str | None = None, limit: int = 100) -> list[LedgerEvent]:
+        if not 1 <= limit <= 10000:
+            raise ValueError("limit must be between 1 and 10000")
+        with self._connect() as db:
+            if aggregate_id is None:
+                rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id LIMIT ?", (limit,)).fetchall()
+            else:
+                rows = db.execute("SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id LIMIT ?",
+                                  (aggregate_id, limit)).fetchall()
+        return [self._row_to_event(row) for row in rows]
+
+    @staticmethod
+    def _row_to_event(row: sqlite3.Row) -> LedgerEvent:
+        return LedgerEvent(row["event_id"], row["timestamp_utc"], row["actor_id"], row["actor_version"],
+                           row["domain"], row["event_type"], row["aggregate_id"], row["correlation_id"],
+                           json.loads(row["payload_json"]), row["previous_hash"], row["event_hash"])
+
+    def verify_chain(self) -> tuple[bool, int | None]:
+        """Return (valid, first_bad_event_id); hash chain is tamper-evident, not immutable storage."""
+        with self._connect() as db:
+            rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
+        previous_hash = "GENESIS"
+        for row in rows:
+            if row["previous_hash"] != previous_hash:
+                return False, int(row["event_id"])
+            material = canonical_json({
+                "timestamp_utc": row["timestamp_utc"], "actor_id": row["actor_id"],
+                "actor_version": row["actor_version"], "domain": row["domain"],
+                "event_type": row["event_type"], "aggregate_id": row["aggregate_id"],
+                "correlation_id": row["correlation_id"], "payload_json": row["payload_json"],
+                "previous_hash": row["previous_hash"],
+            })
+            expected = hashlib.sha256(material.encode("utf-8")).hexdigest()
+            if expected != row["event_hash"]:
+                return False, int(row["event_id"])
+            previous_hash = expected
+        return True, None
