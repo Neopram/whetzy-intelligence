@@ -36,3 +36,13 @@ No paid APIs, cloud services or automatic paid fallback at EUR 0. Local-first, b
 
 ## Non-goals and prohibitions
 No AGI/sentience claims, guaranteed revenue, unbounded autonomy, wallet custody, autonomous money movement, live trading, unauthorized security testing, spam, secret exfiltration, production deployment or policy self-modification.
+
+
+## Lifetime agent development
+Each agent has an immutable identity, versioned declared and observed work profile, lifetime institutional CV, career states, skill transcript, runtime generations, mentoring history, audit/appeal history and resource footprint. Promotions require independent evidence and never grant clearance. See [Agent Lifetime Career](AGENT_LIFETIME_CAREER_AND_CV.md) and [Capability Ecosystem](AGENT_CAPABILITY_ECOSYSTEM.md).
+
+## Enterprise portfolio
+Future divisions are incubated through evidence-backed stage gates, budgets, risk reviews and owner ratification. See [Enterprise Operating Model](ENTERPRISE_OPERATING_MODEL.md) and [Expansion Portfolio](EXPANSION_PORTFOLIO_AND_FUTURE_DIVISIONS.md).
+
+## Whetzy alignment
+The eventual integration is a dedicated, privacy-first program with separate contracts, synthetic learner tenants, read-only connectors first and governed engineering workflows. See [Whetzy Alignment Program](WHETZY_ALIGNMENT_PROGRAM.md).
