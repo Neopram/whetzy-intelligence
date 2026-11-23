@@ -25,7 +25,7 @@ class CouncilGovernance:
                 voting INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1,
                 PRIMARY KEY(council,agent_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS director_challenges(
-                challenge_id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL,
+                challenge_id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL, assessment_ref TEXT NOT NULL,
                 evidence_json TEXT NOT NULL, status TEXT NOT NULL,
                 created_by TEXT NOT NULL, created_at TEXT NOT NULL)""")
             db.execute("""CREATE TABLE IF NOT EXISTS director_votes(
@@ -65,17 +65,17 @@ class CouncilGovernance:
             event_type="council.member_removed",aggregate_id=agent_id,correlation_id=agent_id,payload={})
 
     def propose_director_challenge(self,*,challenge_id: str,candidate_id: str,
-                                   evidence_refs: list[str],actor_id: str):
-        if not all(x.strip() for x in (challenge_id,candidate_id,actor_id)) or not evidence_refs:
+                                   assessment_ref: str,evidence_refs: list[str],actor_id: str):
+        if not all(x.strip() for x in (challenge_id,candidate_id,assessment_ref,actor_id)) or not evidence_refs:
             raise ValueError("Challenge requires IDs and evidence references")
         if any(not isinstance(x,str) or not x.strip() for x in evidence_refs):
             raise ValueError("Evidence references must be non-empty strings")
         with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO director_challenges VALUES(?,?,?,'OPEN',?,?)",
-                (challenge_id,candidate_id,json.dumps(evidence_refs),actor_id,"pending"))
+            db.execute("INSERT INTO director_challenges VALUES(?,?,?,?,'OPEN',?,?)",
+                (challenge_id,candidate_id,assessment_ref,json.dumps(evidence_refs),actor_id,"pending"))
         event=self.ledger.append(actor_id=actor_id,actor_version="governance-v1",domain="global",
             event_type="director.challenge_proposed",aggregate_id=challenge_id,correlation_id=challenge_id,
-            payload={"candidate_id":candidate_id,"evidence_refs":evidence_refs})
+            payload={"candidate_id":candidate_id,"assessment_ref":assessment_ref,"evidence_refs":evidence_refs})
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE director_challenges SET created_at=? WHERE challenge_id=?",(event.timestamp_utc,challenge_id))
 
