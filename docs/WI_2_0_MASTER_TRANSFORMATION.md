@@ -234,3 +234,20 @@ Evidence:
 This is implementation and authored test evidence only. The new tests have **not** executed. The latest PR #10 workflow run `45381718368` failed; job `138402139389` returned no visible step list, and the available summary did not expose runner metadata. The underlying cause remains unconfirmed. Cross-host in-flight operations already authorized before rotation are not forcibly interrupted; this remains a separate lifecycle/cancellation control.
 
 No PR was merged, no production host or provider was activated, no secret was created or changed in any environment, and no Whetzy or main-branch file was modified.
+
+## 11. Durable tool-action idempotency — 24 November 2026
+
+The execution kernel now requires a printable 8–128 character idempotency key for every registered tool action. The key is scoped to the authenticated agent and bound to a SHA-256 digest of the canonical mission, tool name and input.
+
+- A completed duplicate returns the previously persisted result without calling the adapter again.
+- Reusing a key with different mission/tool/input is denied.
+- Concurrent or still-running duplicates are denied while the first request is in progress.
+- If the adapter raises or result persistence becomes uncertain, the request is marked `UNCERTAIN`; automatic replay with the same key is blocked to avoid accidental duplicate side effects.
+- A policy-denied request releases its reservation, allowing a later retry after a legitimate policy grant.
+
+Evidence:
+- PR #10 implementation: `f51dc814b22c9bc23189b029149f44f9f6314256`.
+- PR #10 tests: `071d42438220aff7032fce9805d12aa1cab3e64c`.
+- PR #14 receives the same runtime and test files in the continuation stack.
+
+Limitations: an `UNCERTAIN` action currently requires manual reconciliation; there is no adapter-specific query/reconciliation protocol yet. Idempotency is scoped to the runtime database and agent identity, so multiple hosts must share the same strongly consistent database. No successful test execution is claimed.
