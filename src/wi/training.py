@@ -7,7 +7,6 @@ The registry stores provenance and review state; it is not a license oracle.
 """
 from __future__ import annotations
 
-import hashlib
 import ipaddress
 import json
 import sqlite3
@@ -160,8 +159,10 @@ class KnowledgeRegistry:
 
     def assign_mentor(self, *, assignment_id: str, learner_id: str, mentor_id: str,
                       department: str, goal: str, mentor_evidence_ref: str,
-                      clearance_compatible: bool, actor_id: str) -> dict:
-        """Create a bounded mentorship relation; it never grants access or certifies skills."""
+                      clearance_compatible: bool, mentor_evidence_verified: bool,
+                      actor_id: str) -> dict:
+        """Create a bounded mentorship relation after evidence and compartment checks."""
+
         values = [ _required(v, n) for v, n in (
             (assignment_id, "assignment_id"), (learner_id, "learner_id"),
             (mentor_id, "mentor_id"), (department, "department"), (goal, "goal"),
@@ -172,6 +173,8 @@ class KnowledgeRegistry:
             raise ValueError("clearance_compatible must be a boolean policy result")
         if not clearance_compatible:
             raise PermissionError("Mentor and learner compartments are not compatible")
+        if not mentor_evidence_verified:
+            raise PermissionError("Mentor capability must be independently verified before assignment")
         created_at = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
