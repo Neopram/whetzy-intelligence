@@ -402,11 +402,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Scheduler timezone, missed-run, lease fencing and duplicate suppression tests",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "A dormant timezone-aware daily schedule registry now validates IANA zones, handles DST gaps/folds deterministically, supports SKIP and CATCH_UP_ONCE misfire policies, and atomically materializes unique occurrences with ledger evidence. Host provisioning is implemented. The remaining implementation gap is a policy-gated dispatch adapter that converts an approved materialized occurrence into a MissionStore-backed task without bypassing mission approvals. Tests are authored and deferred, not executed.",
+      "evidence": [
+        "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
+        "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
+        "tests/test_schedule_registry.py: 5 tests authored for timezone conversion, deduplication, misfire handling, DST gap and invalid inputs; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
