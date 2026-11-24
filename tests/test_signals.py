@@ -31,12 +31,18 @@ class SignalTests(unittest.TestCase):
         for desk in sorted(REQUIRED_DESKS):
             self.service.review(signal_id="sig1", desk=desk, reviewer_id=f"reviewer-{desk}",
                 decision="PASS", evidence_ref=f"evidence:{desk}", rationale="Reviewed")
-        for member in ("member-a", "member-b", "member-c"):
-            self.service.register_chamber_member(member_id=member, role="councillor", actor_id="FGT")
-        self.service.vote_chamber(signal_id="sig1", voter_id="member-a",
-            vote="APPROVE", rationale_ref="vote:1")
-        self.service.vote_chamber(signal_id="sig1", voter_id="member-b",
-            vote="APPROVE", rationale_ref="vote:2")
+        chamber_members = (
+            ("member-market", "market_intelligence"),
+            ("member-strategy", "strategy"),
+            ("member-quant", "quant"),
+            ("member-risk", "risk"),
+            ("member-verifier", "independent_verification"),
+        )
+        for member, role in chamber_members:
+            self.service.register_chamber_member(member_id=member, role=role, actor_id="FGT")
+        for index, (member, _) in enumerate(chamber_members[:4], start=1):
+            self.service.vote_chamber(signal_id="sig1", voter_id=member,
+                vote="APPROVE", rationale_ref=f"vote:{index}")
         result = self.service.present_to_owner(signal_id="sig1", actor_id="WI",
             required_fraction=0.667)
         self.assertEqual(result["status"], "PRESENTED_TO_FGT")
