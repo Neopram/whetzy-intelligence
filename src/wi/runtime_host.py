@@ -24,7 +24,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  if not entries:raise RuntimeHostUnavailable("No runtime principals are explicitly enabled")
  ledger=EventLedger(database);principals=[]
  with sqlite3.connect(database) as db:
-  profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT agent_id,department,runtime_version FROM agent_profiles")}
+  profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
    if item.get("enabled") is not True:continue
    agent=item.get("agent_id");version=item.get("runtime_version");departments=item.get("departments",[]);skills=item.get("skills",[])
