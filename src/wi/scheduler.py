@@ -292,17 +292,41 @@ class TaskScheduler:
                               (now,)).fetchall()
         recovered = []
         for row in rows:
-            next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
-            with sqlite3.connect(self.database) as db:
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                tables = {item[0] for item in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                reconciliation_required = False
+                if "runtime_action_requests" in tables:
+                    columns = {item[1] for item in db.execute(
+                        "PRAGMA table_info(runtime_action_requests)")}
+                    if "mission_id" not in columns:
+                        reconciliation_required = db.execute(
+                            "SELECT 1 FROM runtime_action_requests WHERE status IN ('IN_PROGRESS','UNCERTAIN') LIMIT 1"
+                        ).fetchone() is not None
+                    else:
+                        # Legacy rows with unknown mission scope block recovery conservatively.
+                        reconciliation_required = db.execute(
+                            """SELECT 1 FROM runtime_action_requests
+                               WHERE status IN ('IN_PROGRESS','UNCERTAIN')
+                               AND (mission_id=? OR mission_id IS NULL) LIMIT 1""",
+                            (row["mission_id"],)).fetchone() is not None
+                if reconciliation_required:
+                    next_status = "BLOCKED_RECONCILIATION"
+                    error_code = "action_reconciliation_required"
+                else:
+                    next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
+                    error_code = "lease_expired"
                 changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
-                    last_error='lease_expired', updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
-                    (next_status, now, row["task_id"], now)).rowcount
+                    last_error=?, updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
+                    (next_status, error_code, now, row["task_id"], now)).rowcount
             if not changed:
                 continue
             event = self.ledger.append(actor_id="WI-SCHEDULER", actor_version="core",
                 domain=row["department"], event_type="task.lease.expired",
                 aggregate_id=row["task_id"], correlation_id=row["mission_id"],
-                payload={"next_status": next_status, "attempt_count": row["attempt_count"]})
+                payload={"next_status": next_status, "attempt_count": row["attempt_count"],
+                         "reconciliation_required": reconciliation_required})
             recovered.append(self.get(row["task_id"]) | {"event_id": event.event_id})
         return recovered
 
