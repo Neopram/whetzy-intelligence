@@ -126,7 +126,8 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/tasks") as response:
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
-\n    def test_unknown_path_is_not_served(self) -> None:
+
+    def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
         self.assertEqual(raised.exception.code, 404)
