@@ -2,6 +2,8 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
+let ownerToken = "";
+let ownerThreadId = "";
 const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
@@ -202,6 +204,63 @@ function renderRuntime(){
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
 
+
+
+async function ownerRequest(path,options={}){
+ if(!ownerToken)throw new Error("Connect the Owner session first");
+ const response=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+ownerToken}});
+ if(!response.ok)throw new Error((await response.text())||("HTTP "+response.status));
+ return response.json();
+}
+function renderOwnerAgents(){
+ const select=$("owner-agent-select");
+ const current=select.value;
+ select.innerHTML='<option value="">Choose an agent…</option>'+state.agents.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.department)+'</option>').join("");
+ if(state.agents.some(a=>a.id===current))select.value=current;
+}
+function renderOwnerThread(messages){
+ const root=$("owner-thread");
+ root.innerHTML=messages.length?messages.map(m=>'<article class="owner-message"><div><strong>'+esc(m.sender_id)+'</strong><span>'+esc(m.priority)+' · '+esc(m.created_at)+'</span></div><b>'+esc(m.subject)+'</b><p>'+esc(m.body)+'</p><small>'+esc(m.status)+'</small></article>').join(""):'<div class="knowledge-empty">No messages in this conversation yet.</div>';
+ root.scrollTop=root.scrollHeight;
+}
+async function refreshOwnerThread(){
+ if(!ownerToken||!ownerThreadId)return;
+ const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
+ renderOwnerThread(messages);
+}
+$("owner-connect")?.addEventListener("click",async()=>{
+ ownerToken=$("owner-token").value.trim();
+ try{
+  const inbox=await ownerRequest("/api/owner/coordination/inbox");
+  $("owner-auth-status").textContent="Authenticated · "+inbox.length+" owner inbox messages";
+  $("owner-auth-status").classList.add("connected");
+  $("owner-send-message").disabled=false;
+  renderOwnerAgents();
+ }catch(error){
+  ownerToken="";
+  $("owner-auth-status").textContent="Authentication failed · "+error.message;
+  $("owner-auth-status").classList.remove("connected");
+  $("owner-send-message").disabled=true;
+ }
+});
+$("owner-agent-select")?.addEventListener("change",()=>{
+ ownerThreadId="";
+ $("owner-thread-state").textContent="New conversation";
+ $("owner-thread").textContent="Write a message to start a new conversation.";
+});
+$("owner-send-message")?.addEventListener("click",async()=>{
+ const recipient=$("owner-agent-select").value,subject=$("owner-message-subject").value.trim(),body=$("owner-message-body").value.trim();
+ if(!recipient||!subject||!body){$("owner-thread-state").textContent="Select an agent and complete the subject and message.";return;}
+ const button=$("owner-send-message");button.disabled=true;
+ try{
+  const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
+  ownerThreadId=sent.correlation_id;
+  $("owner-message-body").value="";
+  $("owner-thread-state").textContent="Stored · awaiting agent worker";
+  await refreshOwnerThread();
+ }catch(error){$("owner-thread-state").textContent="Could not send · "+error.message;}
+ finally{button.disabled=false;}
+});
 
 async function refreshCoordination(){
  const s=await get("/api/coordination/summary");
