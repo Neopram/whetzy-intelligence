@@ -2065,7 +2065,9 @@
         "src/wi/whetzy_gateway.py: grant stores approval_ref and policy_version; authorization rejects policy drift; legacy schema migration defaults to legacy-unbound and invalidates pre-migration grants",
         "tests/test_whetzy_gateway.py: policy-version drift regression test authored, NOT EXECUTED",
         "tests/test_whetzy_gateway.py: migration regression creates the prior schema and asserts legacy grants are invalidated; NOT EXECUTED",
-        "Regression inventory: 15 gateway tests + 15 reader/REST client tests (30 total), authored and NOT EXECUTED."
+        "Regression inventory: 15 gateway tests + 15 reader/REST client tests (30 total), authored and NOT EXECUTED.",
+        "src/wi/whetzy_integration_status.py + src/wi/mission_control.py: read-only /api/whetzy/integration-status exposes actual runtime gateway/reader configuration and explicitly reports no live data/metrics; effective autonomy remains observer-only",
+        "tests/test_whetzy_integration_status.py: 5 status and non-inference tests authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
