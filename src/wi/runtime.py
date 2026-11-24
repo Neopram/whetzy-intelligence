@@ -156,8 +156,11 @@ class AgentRuntime:
                 PRIMARY KEY(provider,usage_date))""")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_action_requests(
                 agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
-                status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
+                mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
                 PRIMARY KEY(agent_id,idempotency_key))""")
+            action_columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
+            if "mission_id" not in action_columns:
+                db.execute("ALTER TABLE runtime_action_requests ADD COLUMN mission_id TEXT")
     def execute_one(self,*,session_token:str)->dict[str,Any]|None:
         _,principal=self.sessions.verify(session_token)
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
@@ -258,8 +261,8 @@ class AgentRuntime:
                 if prior[1]=="COMPLETED" and prior[2] is not None:
                     return json.loads(prior[2])
                 raise RuntimeDenied("A matching action is already running or has an uncertain outcome; automatic retry is blocked")
-            db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,status,result_json,created_at,completed_at) VALUES(?,?,?,'IN_PROGRESS',NULL,?,NULL)",
-                (principal.agent_id,idempotency_key,request_hash,utc_now()))
+            db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,mission_id,status,result_json,created_at,completed_at) VALUES(?,?,?,?,'IN_PROGRESS',NULL,?,NULL)",
+                (principal.agent_id,idempotency_key,request_hash,mission_id,utc_now()))
         try:
             decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
                 compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
