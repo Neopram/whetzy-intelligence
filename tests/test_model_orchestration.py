@@ -73,7 +73,18 @@ class OrchestrationTests(unittest.TestCase):
   urgent_minor=WorkItem("u","U0","I4",now)
   self.assertGreater(strategic.priority_score(now),urgent_minor.priority_score(now))
   self.assertGreater(WorkItem("old","U4","I4",now-100000).priority_score(now),0)
- def test_allocator_skips_dependency_blocked_work(self):
+
+ def test_specialist_assignment_uses_skills_capacity_and_quality(self):
+  allocator=WorkloadAllocator()
+  items=[WorkItem("security-review","U1","I1",1,required_capabilities=frozenset({"security"})),
+         WorkItem("growth-research","U2","I2",2,required_capabilities=frozenset({"seo"}))]
+  agents=[AgentCapacity("generalist",frozenset({"seo"}),quality_score=.7,reliability_score=.8),
+          AgentCapacity("security",frozenset({"security"}),quality_score=.9,reliability_score=.9),
+          AgentCapacity("offline",frozenset({"security","seo"}),available=False)]
+  assigned=allocator.assign(items,agents)
+  self.assertEqual([(x.task_id,x.agent_id) for x in assigned],
+                   [("security-review","security"),("growth-research","generalist")])
+\n def test_allocator_skips_dependency_blocked_work(self):
   rows=[WorkItem("blocked","U0","I0",1,dependency_ready=False),WorkItem("ready","U3","I2",1)]
   self.assertEqual([x.task_id for x in WorkloadAllocator().order(rows)],["ready"])
 
