@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .ledger import EventLedger, utc_now
 
 
-SUBJECT_TYPES = {"agent", "department", "hierarchy", "mission", "wi_director", "owner_interface"}
+SUBJECT_TYPES = {"agent", "team", "department", "chamber", "hierarchy", "mission", "wi_director", "owner_interface"}
 SENTIMENTS = {"POSITIVE", "NEGATIVE", "IMPROVEMENT", "MIXED", "ABSTAIN"}
 
 
@@ -51,6 +52,13 @@ class InstitutionalPulse:
         if subject_type == "owner_interface" and created_by != self.owner_id:
             raise PermissionError("Only FGT can authorize a survey of the owner interface")
         created_at = utc_now()
+        if closes_at is not None:
+            try:
+                close_dt = datetime.fromisoformat(closes_at.replace("Z", "+00:00"))
+            except (AttributeError, ValueError):
+                raise ValueError("closes_at must be an ISO-8601 timestamp") from None
+            if close_dt.tzinfo is None or close_dt <= datetime.now(timezone.utc):
+                raise ValueError("closes_at must be a future timezone-aware timestamp")
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO pulse_surveys VALUES(?,?,?,?,?,?,?,'OPEN',?,?)",
                        (survey_id, subject_type, subject_id, created_by, question,
@@ -66,24 +74,30 @@ class InstitutionalPulse:
                 feedback: str, evidence_refs: list[str] | None = None,
                 score: int | None = None) -> dict:
         """Record one response per respondent; negative and critical feedback is valid."""
-        if not respondent_id.strip():
+        if not isinstance(respondent_id, str) or not respondent_id.strip():
             raise ValueError("respondent_id is required")
         if sentiment not in SENTIMENTS:
             raise ValueError("Invalid sentiment")
         if not isinstance(feedback, str) or not feedback.strip():
             raise ValueError("Feedback must not be empty")
-        if score is not None and (isinstance(score, bool) or not 1 <= score <= 5):
-            raise ValueError("score must be between 1 and 5")
+        if score is not None and (isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 5):
+            raise ValueError("score must be an integer between 1 and 5")
+        if len(feedback) > 2000:
+            raise ValueError("feedback must be no longer than 2000 characters")
         refs = evidence_refs or []
         if any(not isinstance(ref, str) or not ref.strip() for ref in refs):
             raise ValueError("Evidence references must be non-empty strings")
         with sqlite3.connect(self.database) as db:
-            survey = db.execute("SELECT status,subject_type FROM pulse_surveys WHERE survey_id=?",
+            survey = db.execute("SELECT status,subject_type,closes_at FROM pulse_surveys WHERE survey_id=?",
                                 (survey_id,)).fetchone()
             if survey is None:
                 raise KeyError(survey_id)
             if survey[0] != "OPEN":
                 raise ValueError("Survey is not open")
+            if survey[2]:
+                close_dt = datetime.fromisoformat(survey[2].replace("Z", "+00:00"))
+                if datetime.now(timezone.utc) >= close_dt:
+                    raise ValueError("Survey response window has expired")
             if survey[1] == "owner_interface" and sentiment == "ABSTAIN":
                 pass
             db.execute("INSERT INTO pulse_responses VALUES(?,?,?,?,?,?,?)",
@@ -113,8 +127,8 @@ class InstitutionalPulse:
 
     def summary(self, survey_id: str, *, minimum_sample: int = 3) -> dict:
         """Return counts and mean only when sample size meets the configured threshold."""
-        if minimum_sample < 1:
-            raise ValueError("minimum_sample must be positive")
+        if isinstance(minimum_sample, bool) or not isinstance(minimum_sample, int) or minimum_sample < 1:
+            raise ValueError("minimum_sample must be a positive integer")
         with sqlite3.connect(self.database) as db:
             survey = db.execute("SELECT subject_type,subject_id,status FROM pulse_surveys WHERE survey_id=?",
                                 (survey_id,)).fetchone()
