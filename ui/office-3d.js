@@ -1,7 +1,7 @@
 (function(){
  "use strict";
  const project=(x,y,z=0,yaw=0)=>{const a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-500,dy=y-305,rx=500+dx*c-dy*s,ry=305+dx*s+dy*c;return {x:500+(rx-ry)*.48,y:58+(rx+ry)*.255-z};};
- const pts=a=>a.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
+ const pts=a=>a.map(p=>point.x.toFixed(1)+","+point.y.toFixed(1)).join(" ");
  const poly=(a,cls)=>'<polygon class="'+cls+'" points="'+pts(a)+'"/>';
  const corners=(r,z=0,yaw=0)=>[project(r.x,r.y,z,yaw),project(r.x+r.w,r.y,z,yaw),project(r.x+r.w,r.y+r.h,z,yaw),project(r.x,r.y+r.h,z,yaw)];
  function room3d(room,agents,state,esc,shortId){
@@ -11,10 +11,10 @@
   const center=p(room.x+room.w/2,room.y+room.h/2,35);
   const title='<text class="iso-room-title" x="'+center.x+'" y="'+(center.y-7)+'" text-anchor="middle">'+esc(room.name)+'</text><text class="iso-room-sub" x="'+center.x+'" y="'+(center.y+7)+'" text-anchor="middle">'+esc(room.sub)+'</text><text class="iso-room-count" x="'+center.x+'" y="'+(center.y+20)+'" text-anchor="middle">'+agents.length+' REGISTERED PROFILES</text>';
   const desks=agents.slice(0,8).map((a,i)=>{
-   const col=i%3,row=Math.floor(i/3),p=p(room.x+room.w*.24+col*room.w*.24,room.y+room.h*.58+row*23,38);
+   const col=i%3,row=Math.floor(i/3),point=p(room.x+room.w*.24+col*room.w*.24,room.y+room.h*.58+row*23,38);
    const live=!!(state.presence[a.id]&&Date.now()-Date.parse(state.presence[a.id].time||"")<((state.layout?.presence_stale_after_seconds||90)*1000)&&!state.connectionStale);
    const id=esc(a.id),name=esc(shortId(a.name)),offline=live?"":" iso-avatar-offline";
-   return '<g data-kind="desk" data-id="'+id+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><path class="iso-desk-side" d="M '+(p.x-15)+' '+(p.y+4)+' l 27 -7 v 5 l -27 7 z"/><path class="iso-desk-top" d="M '+(p.x-15)+' '+(p.y-1)+' l 27 -7 v 5 l -27 7 z"/><path class="iso-monitor" d="M '+(p.x-4)+' '+(p.y-7)+' l 9 -2 v -8 l -9 2 z"/><circle class="iso-monitor-glow" cx="'+(p.x+.5)+'" cy="'+(p.y-11)+'" r="1.5"/><g class="iso-agent-object" data-kind="agent" data-id="'+id+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><ellipse cx="'+(p.x-18)+'" cy="'+(p.y+1)+'" rx="7" ry="3" fill="#07111d" opacity=".6"/><path class="iso-avatar-body'+offline+'" d="M '+(p.x-18)+' '+(p.y-1)+' q -7 5 -4 10 l 9 0 q 3 -6 -5 -10"/><circle class="iso-avatar-head'+offline+'" cx="'+(p.x-18)+'" cy="'+(p.y-5)+'" r="4.3"/><text x="'+(p.x-18)+'" y="'+(p.y-3.5)+'" text-anchor="middle" font-size="4" fill="#0b1a2a" font-weight="800">'+name+'</text></g></g>';
+   return '<g data-kind="desk" data-id="'+id+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><path class="iso-desk-side" d="M '+(point.x-15)+' '+(point.y+4)+' l 27 -7 v 5 l -27 7 z"/><path class="iso-desk-top" d="M '+(point.x-15)+' '+(point.y-1)+' l 27 -7 v 5 l -27 7 z"/><path class="iso-monitor" d="M '+(point.x-4)+' '+(point.y-7)+' l 9 -2 v -8 l -9 2 z"/><circle class="iso-monitor-glow" cx="'+(point.x+.5)+'" cy="'+(point.y-11)+'" r="1.5"/><g class="iso-agent-object" data-kind="agent" data-id="'+id+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><ellipse cx="'+(point.x-18)+'" cy="'+(point.y+1)+'" rx="7" ry="3" fill="#07111d" opacity=".6"/><path class="iso-avatar-body'+offline+'" d="M '+(point.x-18)+' '+(point.y-1)+' q -7 5 -4 10 l 9 0 q 3 -6 -5 -10"/><circle class="iso-avatar-head'+offline+'" cx="'+(point.x-18)+'" cy="'+(point.y-5)+'" r="4.3"/><text x="'+(point.x-18)+'" y="'+(point.y-3.5)+'" text-anchor="middle" font-size="4" fill="#0b1a2a" font-weight="800">'+name+'</text></g></g>';
   }).join("");
   return '<g class="iso-room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'">'+walls.join("")+poly(top,"iso-room-top "+esc(room.kind))+poly([p(room.x+room.w*.18,room.y+room.h*.18,34),p(room.x+room.w*.42,room.y+room.h*.18,34),p(room.x+room.w*.42,room.y+room.h*.22,34),p(room.x+room.w*.18,room.y+room.h*.22,34)],"iso-room-glass")+title+desks+"</g>";
  }
