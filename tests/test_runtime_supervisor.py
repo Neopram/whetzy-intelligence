@@ -203,9 +203,14 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.runtime.crash_on="token-agent-b"
         with self.assertRaises(KeyboardInterrupt):
             self.supervisor.run_once(owner_principal=self.owner,request_id="tick-reconcile-uncertain",max_agents=3)
+        with self.assertRaisesRegex(ValueError,"HOLD_FOR_MANUAL_REVIEW"):
+            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+                request_id="tick-reconcile-uncertain",decision="CLOSE_WITHOUT_REPLAY",
+                evidence_refs=["review:crash-window-reviewed"])
         result=self.supervisor.resolve_interrupted(owner_principal=self.owner,
             request_id="tick-reconcile-uncertain",decision="CLOSE_WITHOUT_REPLAY",
-            evidence_refs=["review:crash-window-reviewed"])
+            evidence_refs=["review:crash-window-reviewed"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["agent_in_flight"],"agent-b")
         self.assertEqual(result["completed_agents"],1)
         with sqlite3.connect(self.database) as db:
@@ -214,6 +219,49 @@ class RuntimeSupervisorTests(unittest.TestCase):
                 "AND aggregate_id='tick-reconcile-uncertain'").fetchone()[0])
         self.assertTrue(event["uncertain_side_effects_review_required"])
         self.assertFalse(event["automatic_replay"])
+
+
+    def test_uncertain_reconciliation_is_idempotent_and_immutable(self):
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-reconcile-idempotent","RUNNING",
+                 json.dumps({"request_id":"tick-reconcile-idempotent","results":[],
+                             "agent_in_flight":"agent-b"}),"2026-11-24T00:00:00Z",None))
+        kwargs=dict(owner_principal=self.owner,request_id="tick-reconcile-idempotent",
+            decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["review:manual-1"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        first=self.supervisor.resolve_interrupted(**kwargs)
+        second=self.supervisor.resolve_interrupted(**kwargs)
+        self.assertFalse(first["idempotent_replay"])
+        self.assertTrue(second["idempotent_replay"])
+        self.assertTrue(second["uncertain_side_effects_review_required"])
+        self.assertEqual(second["uncertain_side_effects_disposition"],"HOLD_FOR_MANUAL_REVIEW")
+        with self.assertRaisesRegex(ValueError,"immutable"):
+            self.supervisor.resolve_interrupted(**{**kwargs,"evidence_refs":["review:changed"]})
+        with sqlite3.connect(self.database) as db:
+            count=db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='runtime.supervisor.tick_reconciled' AND aggregate_id='tick-reconcile-idempotent'").fetchone()[0]
+        self.assertEqual(count,1)
+
+    def test_uncertain_reconciliation_rejects_false_disposition_and_duplicate_evidence(self):
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-reconcile-invalid","RUNNING",
+                 json.dumps({"request_id":"tick-reconcile-invalid","results":[],
+                             "agent_in_flight":"agent-c"}),"2026-11-24T00:00:00Z",None))
+        with self.assertRaisesRegex(ValueError,"only remain held"):
+            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+                request_id="tick-reconcile-invalid",decision="CLOSE_WITHOUT_REPLAY",
+                evidence_refs=["review:1"],uncertain_side_effects_disposition="CONFIRMED_NOT_EXECUTED")
+        with self.assertRaisesRegex(ValueError,"Duplicate"):
+            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+                request_id="tick-reconcile-invalid",decision="CLOSE_WITHOUT_REPLAY",
+                evidence_refs=["review:1","review:1"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-reconcile-invalid'").fetchone()[0]
+        self.assertEqual(status,"RUNNING")
 
     def test_non_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
