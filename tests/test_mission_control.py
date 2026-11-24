@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -286,6 +287,25 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as raised:
             self.request("/api/executive/summary", headers={"Authorization": "Bearer " + token})
         self.assertEqual(raised.exception.code, 401)
+    def test_owner_bootstrap_exchanges_static_credential_for_revocable_session(self):
+        old_token = os.environ.get("WI_OWNER_ACCESS_TOKEN")
+        old_owner = os.environ.get("WI_OWNER_ID")
+        os.environ["WI_OWNER_ACCESS_TOKEN"] = "bootstrap-owner-credential-for-tests-32-bytes"
+        os.environ["WI_OWNER_ID"] = "owner"
+        try:
+            request = Request(self.base + "/api/owner/session", data=b"{}", method="POST",
+                headers={"Authorization": "Bearer bootstrap-owner-credential-for-tests-32-bytes",
+                         "Content-Type": "application/json"})
+            with urlopen(request, timeout=3) as response:
+                issued = json.loads(response.read())
+            identity = self.server.owner_sessions.verify(issued["access_token"])
+            self.assertEqual(identity.owner_id, "owner")
+            self.assertEqual(issued["token_type"], "Bearer")
+        finally:
+            if old_token is None: os.environ.pop("WI_OWNER_ACCESS_TOKEN", None)
+            else: os.environ["WI_OWNER_ACCESS_TOKEN"] = old_token
+            if old_owner is None: os.environ.pop("WI_OWNER_ID", None)
+            else: os.environ["WI_OWNER_ID"] = old_owner
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
