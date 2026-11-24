@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "owner": "FGT",
+  "steward_agent": "themis",
+  "scope": [
+    "WI Core",
+    "Whetzy",
+    "Financial Intelligence"
+  ],
+  "status": "monitoring_design_only",
+  "departments": {
+    "whetzy": {
+      "accountable_chamber": "Whetzy Chamber",
+      "audit_agent": "whetzy-auditor",
+      "product_excellence_agent": "pixel",
+      "domains": [
+        "consumer protection",
+        "education claims",
+        "copyright and content licenses",
+        "GDPR and privacy",
+        "accessibility",
+        "marketing claims",
+        "email and advertising platform terms",
+        "software dependencies and open-source licenses",
+        "payments and tax operations"
+      ],
+      "release_gates": [
+        "privacy review",
+        "content/IP rights review",
+        "accessibility evidence",
+        "learning-claim substantiation",
+        "security review",
+        "owner approval for production mutation"
+      ]
+    },
+    "financial": {
+      "accountable_chamber": "Financial Markets Chamber",
+      "audit_agent": "whis",
+      "domains": [
+        "MiFID II perimeter",
+        "Market Abuse Regulation",
+        "investment recommendation communications",
+        "market-data licenses and redistribution",
+        "exchange and broker terms",
+        "cryptoasset and venue risk",
+        "algorithmic trading controls",
+        "financial promotion rules",
+        "tax and recordkeeping"
+      ],
+      "release_gates": [
+        "private research boundary",
+        "source and market-data rights",
+        "independent signal verification",
+        "risk approval",
+        "chamber vote",
+        "qualified counsel review before regulated service or public distribution"
+      ]
+    },
+    "core": {
+      "accountable_chamber": "Global Council",
+      "domains": [
+        "AI governance",
+        "privacy and data protection",
+        "cybersecurity",
+        "open-source and model licenses",
+        "vendor terms",
+        "consumer and platform terms",
+        "records and retention"
+      ],
+      "release_gates": [
+        "security review",
+        "license review",
+        "data compartment review",
+        "owner approval for external writes"
+      ]
+    }
+  },
+  "monitoring_sources": [
+    {
+      "id": "hcmc",
+      "url": "https://www.hcmc.gr",
+      "jurisdiction": "Greece",
+      "status": "candidate"
+    },
+    {
+      "id": "esma-mifid",
+      "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mifid-ii",
+      "jurisdiction": "EU",
+      "status": "candidate"
+    },
+    {
+      "id": "eurlex-mifid",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=celex:32014L0065",
+      "jurisdiction": "EU",
+      "status": "candidate"
+    },
+    {
+      "id": "edpb",
+      "url": "https://www.edpb.europa.eu",
+      "jurisdiction": "EU/EEA",
+      "status": "candidate"
+    }
+  ],
+  "rules": {
+    "agent_is_not_legal_counsel": true,
+    "legal_clearance_requires_qualified_counsel": true,
+    "unknown_license_blocks_dependency_adoption": true,
+    "public_market_recommendation_requires_mar_review": true,
+    "individualized_investment_recommendation_requires_mifid_perimeter_review": true,
+    "no_regulated_activity_without_required_authorization": true,
+    "source_capture_must_record_effective_date": true,
+    "regulatory_change_requires_impact_assessment": true
+  }
+}
