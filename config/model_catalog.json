@@ -42,7 +42,11 @@
       "quota_observed_at": null,
       "quota_evidence_ref": null,
       "benchmark_observed_at": null,
-      "benchmark_evidence_ref": null
+      "benchmark_evidence_ref": null,
+      "region_evidence_ref": null,
+      "region_verified_at": null,
+      "local_host_evidence_ref": null,
+      "local_host_verified_at": null
     },
     {
       "provider": "Google Gemini",
@@ -77,7 +81,11 @@
       "quota_observed_at": null,
       "quota_evidence_ref": null,
       "benchmark_observed_at": null,
-      "benchmark_evidence_ref": null
+      "benchmark_evidence_ref": null,
+      "region_evidence_ref": null,
+      "region_verified_at": null,
+      "local_host_evidence_ref": null,
+      "local_host_verified_at": null
     },
     {
       "provider": "Ollama Local",
@@ -111,7 +119,11 @@
       "quota_evidence_ref": null,
       "benchmark_observed_at": null,
       "benchmark_evidence_ref": null,
-      "local_execution": true
+      "local_execution": true,
+      "region_evidence_ref": null,
+      "region_verified_at": null,
+      "local_host_evidence_ref": null,
+      "local_host_verified_at": null
     }
   ]
 }
