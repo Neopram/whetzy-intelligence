@@ -215,17 +215,15 @@ class TaskScheduler:
         now_dt = datetime.now(timezone.utc)
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
         now = utc_now()
-        previous_expiry = task["lease_expires_at"]
-        with sqlite3.connect(self.database, timeout=10) as db:
+        def mutate(db):
             changed = db.execute("""UPDATE task_queue SET lease_expires_at=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (expires, now, task_id, agent_id, lease_token, now)).rowcount
-        if changed != 1:
-            raise PermissionError("Task lease expired or was superseded before heartbeat")
-        self._append_with_compensation(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
+            if changed != 1:
+                raise PermissionError("Task lease expired or was superseded before heartbeat")
+        self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.lease.renewed","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},
-            compensate=lambda: self._restore_heartbeat(task_id,agent_id,lease_token,now,previous_expiry))
+            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},mutate=mutate)
         return self.get(task_id)
 
     def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -240,17 +238,15 @@ class TaskScheduler:
         if task["lease_expires_at"] and task["lease_expires_at"] < now:
             raise PermissionError("Task lease has expired")
         digest = hashlib.sha256(artifact_ref.encode("utf-8")).hexdigest()
-        previous_ref, previous_hash = task["checkpoint_ref"], task["checkpoint_hash"]
-        with sqlite3.connect(self.database, timeout=10) as db:
+        def mutate(db):
             changed = db.execute("""UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (artifact_ref, digest, now, task_id, agent_id, lease_token, now)).rowcount
-        if changed != 1:
-            raise PermissionError("Task lease expired or was superseded before checkpoint")
-        event = self._append_with_compensation(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
+            if changed != 1:
+                raise PermissionError("Task lease expired or was superseded before checkpoint")
+        event = self._atomic_transition(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
             "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
-            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},
-            compensate=lambda: self._restore_checkpoint(task_id,agent_id,lease_token,now,previous_ref,previous_hash))
+            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
 
