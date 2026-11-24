@@ -12,6 +12,7 @@ import re
 import sqlite3
 import uuid
 from datetime import datetime, timezone
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -64,8 +65,20 @@ class DoubleEntryBook:
         db.execute("PRAGMA busy_timeout = 10000")
         return db
 
+    @contextmanager
+    def _connection(self):
+        db = self._connect()
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with self._connection() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, self.SCHEMA_VERSION):
                 raise AccountingError(f"Unsupported accounting schema version: {version}")
@@ -144,7 +157,7 @@ class DoubleEntryBook:
         normal = (normal_balance or expected).upper()
         if normal not in self.SIDES:
             raise AccountingError("Normal balance must be DEBIT or CREDIT")
-        with self._connect() as db:
+        with self._connection() as db:
             try:
                 db.execute(
                     "INSERT INTO accounts VALUES (?,?,?,?,1,?)",
