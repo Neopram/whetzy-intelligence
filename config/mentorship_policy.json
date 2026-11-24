@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "default_new_agent_permissions": [],
+  "max_primary_mentors": 1,
+  "max_secondary_mentors": 1,
+  "independent_assessment_required": true,
+  "mentor_self_certification": false,
+  "cross_domain_electives": true,
+  "clearance_checked": true,
+  "restricted_material_sanitization_required": true,
+  "workload_budget_required": true,
+  "mentor_assignment_requires": [
+    "mentor_skill_evidence",
+    "learner_goal",
+    "data_compartment_compatibility",
+    "available_capacity"
+  ],
+  "wi_general_mentor": {
+    "enabled_as_role": true,
+    "scope": "cross_division_learning_and_methodology",
+    "must_respect_compartments": true
+  },
+  "director_succession": {
+    "former_wi_role": "FOUNDING_STEWARD_FGT_LIAISON",
+    "permanent_council_participation": true,
+    "highest_advisory_priority": true,
+    "root_permissions": false,
+    "secret_custody": false,
+    "owner_policy_override": false,
+    "direct_owner_channel": "FGT"
+  }
+}
