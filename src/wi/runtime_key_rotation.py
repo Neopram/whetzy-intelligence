@@ -112,17 +112,26 @@ class RuntimeKeyRotationCoordinator:
                 aggregate_id=operation_id, correlation_id=operation_id,
                 payload={"secret_version": version, "revoked_session_count": revoked,
                          "all_previous_sessions_revoked": True})
-        restart = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
-                                                       timeout_seconds=timeout_seconds)
+        try:
+            raw_restart = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
+                                                               timeout_seconds=timeout_seconds)
+            if not isinstance(raw_restart, dict):
+                raise RuntimeError("Process manager returned an invalid restart result")
+            restart = {"accepted": raw_restart.get("accepted") is True,
+                       "manager": str(raw_restart.get("manager", "unknown"))[:64]}
+        except Exception:
+            restart = {"accepted": False, "manager": "adapter_error"}
+        final_status = "RESTART_REQUESTED" if restart["accepted"] else "RESTART_PENDING"
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE runtime_key_rotation_operations SET status='RESTART_REQUESTED',
+            db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
                 restart_result_json=? WHERE operation_id=? AND status='KEY_ROTATED'""",
-                (__import__("json").dumps(restart, sort_keys=True), operation_id))
+                (final_status, __import__("json").dumps(restart, sort_keys=True), operation_id))
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
-                domain="security", event_type="runtime.key_rotation.restart_requested",
+                domain="security", event_type="runtime.key_rotation.restart_result",
                 aggregate_id=operation_id, correlation_id=operation_id,
-                payload={"secret_version": version, "restart_requested": True})
+                payload={"secret_version": version, "restart_accepted": restart["accepted"],
+                         "manager": restart["manager"]})
         return {"operation_id": operation_id, "secret_version": version,
-                "status": "RESTART_REQUESTED", "revoked_session_count": revoked,
+                "status": final_status, "revoked_session_count": revoked,
                 "restart": restart, "secret_material_logged": False}
