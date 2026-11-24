@@ -322,3 +322,14 @@ PR #10 now contains `src/wi/reconciliation.py` and `tests/test_reconciliation.py
 - The audit history records every unresolved investigation and later final decision. It does not itself prove the external event; the Owner must provide and review the evidence reference.
 
 Seven regression tests have been authored for owner-only access, terminal outcomes, no automatic replay, in-progress restrictions, append-only history and evidence validation. **They have not been executed.** The implementation is therefore recorded as committed, with tests pending; it is not marked verified. This is a local SQLite control and does not yet provide an adapter-specific provider-status query or automated evidence verification.
+
+
+### Durable Owner session authentication and privileged-operation gates — 24 November 2026
+
+A host-side `OwnerSessionAuthority` now issues short-lived HMAC-signed Owner sessions with an explicit `wi-owner` audience. Session verification checks signature, audience, configured owner identity, expiry, maximum TTL, persistent nonce registration, revocation state and a database-backed signing-key fingerprint. Individual revocation, revoke-all and key rotation invalidate prior sessions; stale host instances fail closed after rotation.
+
+Authenticated wrappers were added for the privileged service operations that previously accepted a caller-supplied `owner_id`: action reconciliation and history, scheduler release of `BLOCKED_RECONCILIATION` tasks, and mission owner approval. Each wrapper derives the actor identity from the verified session rather than trusting a request field. PR #14 preserves its existing environment bearer-token verifier and adds the durable session authority alongside it.
+
+Evidence includes PR #10 commits `9676719ccf40102632e4735399c8d66bc712f46f`, `89f19736b4d0d715c59aa78a12876cb6464622e9`, `534ae6be2232e45828ea8336a9c42ea496a17e21`, `589e03640b81ff8cbdb2437c696ca3af4b9038ae` and associated tests; PR #14 equivalents are recorded in the acceptance registry.
+
+**Important boundary:** these are authenticated service wrappers and a host-side session authority, not a complete HTTP/JARVIS integration. The `issue()` method must only be called from a trusted bootstrap after the real human identity has been authenticated; it must never be exposed as an unauthenticated endpoint. Existing low-level methods that accept `owner_id` remain internal primitives and must not be directly exposed to clients. API routing, secure bootstrap, secret provisioning/rotation procedure and end-to-end integration remain pending. Tests are authored, not executed; no security certification or production readiness is claimed.
