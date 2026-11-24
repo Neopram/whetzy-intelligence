@@ -15,7 +15,10 @@
     "live_trading": false,
     "token_issuance": false,
     "external_money_movement": false,
-    "production_deploy": false
+    "production_deploy": false,
+    "github_actions_required": false,
+    "paid_ci_spend_eur": 0,
+    "local_verification_required": true
   },
   "status_vocabulary": [
     "NOT_STARTED",
@@ -101,7 +104,7 @@
       "id": "W11",
       "name": "Production integration",
       "status": "BLOCKED",
-      "exit": "Green CI, security validation, deployment controls, monitoring, backup/restore and recovery tests."
+      "exit": "Reproducible local verification, security validation, deployment controls, monitoring, backup/restore and recovery tests; hosted CI is optional and not required."
     }
   ],
   "capabilities": [
@@ -126,7 +129,10 @@
         "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
         "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
         "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
-        "PR #14 synchronized runtime and tests (implementation and regression coverage)"
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)",
+        "PR #10 local recovery hardening: mission-scoped action uncertainty blocks expired-lease auto-requeue (runtime c6ed9676e84a05580a4c6a7c21b7d306548c383d; scheduler a4bb3a3984c35a53e0df71b02f28d85c5accbf25; regression e7d14cf95213aa42be9f019cfbd140d3c84a67ec)",
+        "PR #10 required idempotency-key test call-site correction 610b082b9e9d2b822d24d80ac81c796e8c2eec01",
+        "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -135,7 +141,8 @@
         "Session revocation and agent-wide disablement persist across process restarts; key rotation invalidates all sessions.",
         "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded.",
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
-        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay."
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
+        "Expired task leases are not automatically re-queued when a mission has an IN_PROGRESS or UNCERTAIN tool action; the task is blocked for reconciliation."
       ]
     },
     {
@@ -319,7 +326,8 @@
         "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
         "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
         "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
-        "PR #14 synchronized runtime and tests (implementation and regression coverage)"
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)",
+        "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -339,11 +347,14 @@
       "evidence": [
         "main:.github/workflows/ci.yml",
         "PR #8 CI run 45310113079 failed",
-        "PR #10 CI run 45311330786 failed"
+        "PR #10 CI run 45311330786 failed",
+        "docs/LOCAL_VERIFICATION.md",
+        "scripts/verify_local.py"
       ],
       "acceptance": [
-        "All required CI suites run on actual runners and pass with accessible logs.",
-        "Deployment, monitoring, alerting, backup/restore, rollback and incident response are verified.",
+        "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
+        "Python compilation, all versioned JSON configuration, Headquarters JavaScript syntax, unit tests and HTTP contract tests pass locally.",
+        "Deployment, monitoring, alerting, backup/restore, rollback and incident response are verified separately before production readiness.",
         "Failure injection covers model/provider/database/credential/budget/event duplication and recovery."
       ]
     }
@@ -528,7 +539,15 @@
       "latest_action_idempotency_commit": "f51dc814b22c9bc23189b029149f44f9f6314256",
       "latest_action_idempotency_test_commit": "071d42438220aff7032fce9805d12aa1cab3e64c",
       "action_idempotency_tests_authored": true,
-      "action_idempotency_tests_executed": false
+      "action_idempotency_tests_executed": false,
+      "github_actions_used": false,
+      "github_actions_required": false,
+      "local_validation_command": "python scripts/verify_local.py",
+      "local_validation_status": "NOT_EXECUTED",
+      "latest_action_recovery_commit": "a4bb3a3984c35a53e0df71b02f28d85c5accbf25",
+      "latest_action_recovery_test_commit": "e7d14cf95213aa42be9f019cfbd140d3c84a67ec",
+      "latest_runtime_test_methods": 15,
+      "scheduler_test_methods": 6
     },
     "safety": {
       "paid_spend_eur": 0,
@@ -539,7 +558,8 @@
       "money_movement": false,
       "production_deployment": false,
       "whetzy_repository_modified": false,
-      "main_branch_modified": false
+      "main_branch_modified": false,
+      "github_actions_enabled": false
     }
   }
 }
