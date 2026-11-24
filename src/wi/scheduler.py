@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -60,8 +61,11 @@ class TaskScheduler:
                 department TEXT NOT NULL, assigned_agent_id TEXT NOT NULL, required_skill TEXT NOT NULL,
                 status TEXT NOT NULL, payload_json TEXT NOT NULL, checkpoint_ref TEXT,
                 checkpoint_hash TEXT, attempt_count INTEGER NOT NULL, max_attempts INTEGER NOT NULL,
-                lease_owner TEXT, lease_expires_at TEXT, evidence_refs_json TEXT NOT NULL,
+                lease_owner TEXT, lease_expires_at TEXT, lease_token TEXT, evidence_refs_json TEXT NOT NULL,
                 last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(task_queue)")}
+            if "lease_token" not in columns:
+                db.execute("ALTER TABLE task_queue ADD COLUMN lease_token TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
@@ -88,10 +92,14 @@ class TaskScheduler:
             raise PermissionError("Parent mission must be queued with all required approvals")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO task_queue VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("""INSERT INTO task_queue
+                (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
+                 payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
+                 lease_owner,lease_expires_at,lease_token,evidence_refs_json,last_error,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (task_id, mission_id, title, department, assigned_agent_id, required_skill,
                  "QUEUED", payload_json, None, None, 0, max_attempts,
-                 None, None, "[]", None, now, now))
+                 None, None, None, "[]", None, now, now))
         event = self.ledger.append(actor_id=actor_id, actor_version=actor_version, domain=department,
             event_type="task.queued", aggregate_id=task_id, correlation_id=mission_id,
             payload={"mission_id": mission_id, "assigned_agent_id": assigned_agent_id,
@@ -107,6 +115,7 @@ class TaskScheduler:
         now_dt = datetime.now(timezone.utc)
         now = now_dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        lease_token = secrets.token_urlsafe(32)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT task_id, mission_id, department, attempt_count
@@ -115,47 +124,60 @@ class TaskScheduler:
             if row is None:
                 return None
             changed = db.execute("""UPDATE task_queue SET status='RUNNING', lease_owner=?,
-                lease_expires_at=?, attempt_count=attempt_count+1, updated_at=?
-                WHERE task_id=? AND status='QUEUED'""", (agent_id, expires, now, row[0])).rowcount
+                lease_expires_at=?, lease_token=?, attempt_count=attempt_count+1, updated_at=?
+                WHERE task_id=? AND status='QUEUED'""",
+                (agent_id, expires, lease_token, now, row[0])).rowcount
             if not changed:
                 return None
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=row[2],
             event_type="task.lease.claimed", aggregate_id=row[0], correlation_id=row[1],
             payload={"lease_expires_at": expires, "attempt": row[3] + 1})
-        return self.get(row[0]) | {"event_id": event.event_id}
+        return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
-    def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any]:
-        """Extend a lease only for its current owner while the task is running."""
-        task = self.get(task_id)
-        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
-            raise PermissionError("Agent does not own an active task lease")
+    def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
+                  lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
+        """Extend a lease only with the unguessable token issued for this attempt."""
+        task = self._get(task_id, include_lease_token=True)
+        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
+                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+            raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds must be between 5 and 3600")
         now_dt = datetime.now(timezone.utc)
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE task_id=? AND lease_owner=?",
-                       (expires, utc_now(), task_id, agent_id))
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            changed = db.execute("""UPDATE task_queue SET lease_expires_at=?, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
+                (expires, now, task_id, agent_id, lease_token, now)).rowcount
+        if changed != 1:
+            raise PermissionError("Task lease expired or was superseded before heartbeat")
         self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
             event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"lease_expires_at": expires})
         return self.get(task_id)
 
-    def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str, artifact_ref: str) -> dict[str, Any]:
+    def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str,
+                   lease_token: str, artifact_ref: str) -> dict[str, Any]:
         """Persist an artifact reference and checksum, never raw private model context."""
         if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
             raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
-        task = self.get(task_id)
-        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
-            raise PermissionError("Agent does not own an active task lease")
-        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+        task = self._get(task_id, include_lease_token=True)
+        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
+                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+            raise PermissionError("Agent does not own the current fenced task lease")
+        now = utc_now()
+        if task["lease_expires_at"] and task["lease_expires_at"] < now:
             raise PermissionError("Task lease has expired")
         digest = hashlib.sha256(artifact_ref.encode("utf-8")).hexdigest()
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
-                       (artifact_ref, digest, utc_now(), task_id))
+        with sqlite3.connect(self.database, timeout=10) as db:
+            changed = db.execute("""UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
+                (artifact_ref, digest, now, task_id, agent_id, lease_token, now)).rowcount
+        if changed != 1:
+            raise PermissionError("Task lease expired or was superseded before checkpoint")
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
             event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"checkpoint_hash": digest})
@@ -163,11 +185,13 @@ class TaskScheduler:
 
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
-                          artifact_ref: str, artifact_hash: str, evidence_refs: list[str]) -> dict[str, Any]:
+                          lease_token: str, artifact_ref: str, artifact_hash: str,
+                          evidence_refs: list[str]) -> dict[str, Any]:
         """Release the execution lease and place immutable output into independent review."""
-        task = self.get(task_id)
-        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
-            raise PermissionError("Agent does not own an active task lease")
+        task = self._get(task_id, include_lease_token=True)
+        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
+                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+            raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
         if not artifact_ref or len(artifact_ref) > 1024 or not re.fullmatch(r"[a-f0-9]{64}", artifact_hash):
@@ -180,9 +204,11 @@ class TaskScheduler:
             db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?,?)",
                        (task_id, task["attempt_count"], agent_id, artifact_ref, artifact_hash, now, "PENDING"))
             changed = db.execute("""UPDATE task_queue SET status='AWAITING_REVIEW', lease_owner=NULL,
-                lease_expires_at=NULL, evidence_refs_json=?, checkpoint_ref=?, checkpoint_hash=?, updated_at=?
-                WHERE task_id=? AND status='RUNNING' AND lease_owner=?""",
-                (json.dumps(evidence_refs), artifact_ref, artifact_hash, now, task_id, agent_id)).rowcount
+                lease_expires_at=NULL, lease_token=NULL, evidence_refs_json=?, checkpoint_ref=?,
+                checkpoint_hash=?, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
+                (json.dumps(evidence_refs), artifact_ref, artifact_hash, now,
+                 task_id, agent_id, lease_token, now)).rowcount
             if not changed:
                 raise PermissionError("Task lease changed during submission")
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
@@ -221,12 +247,14 @@ class TaskScheduler:
             payload={"author_agent_id": row[0], "artifact_hash": row[2], "evidence_refs": evidence_refs, "resulting_status": status})
         return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
 
-    def complete(self, *, task_id: str, agent_id: str, runtime_version: str, evaluator_id: str, evaluator_version: str,
+    def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
+                 lease_token: str, evaluator_id: str, evaluator_version: str,
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
         """Complete only with independent acceptance evidence and the active lease."""
-        task = self.get(task_id)
-        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
-            raise PermissionError("Agent does not own an active task lease")
+        task = self._get(task_id, include_lease_token=True)
+        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
+                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+            raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
         if evaluator_id == agent_id:
@@ -237,9 +265,12 @@ class TaskScheduler:
             raise ValueError("Completion requires evidence references")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
-            db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
-                lease_owner=NULL, lease_expires_at=NULL, updated_at=? WHERE task_id=?""",
-                (json.dumps(evidence_refs), now, task_id))
+            changed = db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
+                lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
+                (json.dumps(evidence_refs), now, task_id, agent_id, lease_token, now)).rowcount
+        if changed != 1:
+            raise PermissionError("Task lease expired or was superseded before completion")
         event = self.ledger.append(actor_id=evaluator_id, actor_version=evaluator_version,
             domain=task["department"], event_type="task.accepted", aggregate_id=task_id,
             correlation_id=task["mission_id"], payload={"agent_id": agent_id,
@@ -247,19 +278,24 @@ class TaskScheduler:
                 "agent_runtime_version": runtime_version})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def fail(self, *, task_id: str, agent_id: str, runtime_version: str, error_code: str) -> dict[str, Any]:
+    def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
+             lease_token: str, error_code: str) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
-        task = self.get(task_id)
-        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
-            raise PermissionError("Agent does not own an active task lease")
+        task = self._get(task_id, include_lease_token=True)
+        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
+                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+            raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
         error_code = _safe_code(error_code, "error_code")
         next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
         with sqlite3.connect(self.database) as db:
-            db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
-                last_error=?, updated_at=? WHERE task_id=?""",
-                (next_status, error_code, utc_now(), task_id))
+            changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
+                lease_token=NULL, last_error=?, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
+                (next_status, error_code, utc_now(), task_id, agent_id, lease_token, utc_now())).rowcount
+        if changed != 1:
+            raise PermissionError("Task lease expired or was superseded before failure transition")
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
             domain=task["department"], event_type="task.failed", aggregate_id=task_id,
             correlation_id=task["mission_id"], payload={"error_code": error_code,
@@ -403,14 +439,20 @@ class TaskScheduler:
                      "automatic_execution": False})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def get(self, task_id: str) -> dict[str, Any]:
-        """Return a task's durable state and evidence references."""
+    def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
         if row is None:
             raise KeyError(task_id)
         result = dict(row)
+        token = result.pop("lease_token", None)
+        if include_lease_token:
+            result["lease_token"] = token
         result["payload"] = json.loads(result.pop("payload_json"))
         result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
         return result
+
+    def get(self, task_id: str) -> dict[str, Any]:
+        """Return task state without exposing the active lease capability."""
+        return self._get(task_id, include_lease_token=False)
