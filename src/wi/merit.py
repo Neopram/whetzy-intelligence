@@ -36,13 +36,16 @@ class MeritEngine:
         """Load and validate the owner-maintained, versioned merit rubric."""
         rubric = json.loads(self.rubric_path.read_text(encoding="utf-8"))
         weights = rubric.get("weights", {})
-        if not weights or abs(sum(weights.values()) - 1.0) > 1e-9:
-            raise ValueError("Merit rubric weights must sum to 1")
         if set(weights) != set(DEFAULT_WEIGHTS):
             raise ValueError("Merit rubric dimensions do not match the supported dimensions")
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+               for v in weights.values()) or abs(sum(weights.values()) - 1.0) > 1e-9:
+            raise ValueError("Merit rubric weights must be numeric, bounded and sum to 1")
         tiers = rubric.get("tiers", {})
-        if not tiers or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
-                            for v in tiers.values()):
+        if not tiers or "RECOGNIZED" not in tiers or tiers["RECOGNIZED"] != 0:
+            raise ValueError("Merit rubric requires a RECOGNIZED tier beginning at zero")
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+               for v in tiers.values()):
             raise ValueError("Merit tier thresholds must be between 0 and 1")
         if rubric.get("non_financial_only") is not True or rubric.get("never_grants_permissions") is not True:
             raise ValueError("Merit rubric cannot grant financial rewards or permissions")
