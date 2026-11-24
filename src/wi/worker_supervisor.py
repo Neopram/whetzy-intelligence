@@ -101,7 +101,11 @@ class WorkerSupervisor:
    with self._lock:
     if worked:self._counts[agent_id]+=1
     self._status[agent_id]="IDLE"
-   self._notify(agent_id,"WORKED" if worked else "IDLE")
+   heartbeat_ok=self._notify(agent_id,"WORKED" if worked else "IDLE")
+   if not heartbeat_ok and getattr(self.heartbeat,"required",False) is True:
+    with self._lock:
+     self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF";self._stop.set()
+    return agent_id,worked,True
    return agent_id,worked,False
   except Exception:
    with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
