@@ -88,12 +88,15 @@ class Handler(BaseHTTPRequestHandler):
                 location_id = event.payload.get("location_id")
                 floor_id = event.payload.get("floor_id")
                 status = event.payload.get("status", "UNKNOWN")
-                if (isinstance(location_id, str) and floor_id in valid_rooms
-                        and location_id in valid_rooms[floor_id] and status in allowed_statuses):
+                mission_id = event.payload.get("mission_id")
+                if (isinstance(location_id, str) and isinstance(floor_id, str)
+                        and isinstance(status, str) and (mission_id is None or isinstance(mission_id, str))
+                        and floor_id in valid_rooms and location_id in valid_rooms[floor_id]
+                        and status in allowed_statuses):
                     latest[event.aggregate_id] = {
                         "agent_id": event.aggregate_id, "location_id": location_id,
                         "floor_id": floor_id, "status": status,
-                        "mission_id": event.payload.get("mission_id"),
+                        "mission_id": mission_id,
                         "event_id": event.event_id, "time": event.timestamp_utc,
                     }
             self._json(list(latest.values()))
