@@ -134,7 +134,7 @@ The README explicitly describes the repository as **in development**, not a prod
 - PR descriptions for #14–#18 say tests were authored but not executed in the authoring session. The #20 branch now contains eight acceptance-registry tests, including two new consistency regressions, but none has a passing execution record. Static inspection is not a green suite.
 - The connector denied access to the combined commit-status endpoint (HTTP 403). Do not infer a green status from missing status data.
 
-## 5. Fifteen capability acceptance domains
+## 5. Sixteen capability acceptance domains
 
 The machine-readable source of truth is `config/wi_2_0_transformation_acceptance.json`. It deliberately distinguishes a working foundation from an accepted, end-to-end capability. The Founder-Owned Autonomous Wealth & Revenue Engine specification is `docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md`.
 
@@ -153,6 +153,7 @@ The machine-readable source of truth is `config/wi_2_0_transformation_acceptance
 13. Security, custody boundaries and risk controls.
 14. Production integration and recovery.
 15. Founder-Owned Autonomous Wealth & Revenue Engine (cross-cutting W2/W5/W6/W8/W10/W11; not a thirteenth wave).
+16. Institutional Portfolio, Adaptive Operating Model & Digital Twin (CAP-16; cross-cutting W0–W11; not a new wave).
 
 A capability may only become `VERIFIED` when all its required acceptance checks pass with reproducible evidence and independent review. `PRODUCTION_READY` additionally requires deployment, observability, security, backup/restore and recovery evidence. The acceptance registry currently records **zero fully accepted domains**; this is not a statement that the repository contains no useful implementation.
 
