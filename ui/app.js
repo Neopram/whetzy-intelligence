@@ -105,7 +105,7 @@ function renderMap(){
  }).join("");
  const svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+travelMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
  $("office-map").innerHTML=svg;
- $("office-map").style.transform="scale("+state.zoom+")";
+ $("office-map").style.transform=state.perspective?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")":"scale("+state.zoom+")";
  $("floor-title").textContent=floors[state.floor].title;$("floor-subtitle").textContent=floors[state.floor].subtitle;$("floor-caption").textContent=floors[state.floor].caption;
  $("breadcrumb-floor").textContent=state.floor==="whetzy"?"Whetzy Division":state.floor==="financial"?"Financial Division":"WI Core";
  document.querySelectorAll("[data-floor]").forEach(b=>{b.classList.toggle("active",b.dataset.floor===state.floor);b.classList.toggle("selected",b.classList.contains("division-link")&&b.dataset.floor===state.floor)});
