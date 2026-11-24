@@ -15,7 +15,6 @@ class WhetzyGovernanceGateway:
     POLICY_VERSION = "whetzy-read-v1"
     ALLOWED_RESOURCES = {
         "github.repository.metadata", "github.repository.source",
-        "github.pull_request.metadata", "github.issue.metadata",
     }
     ALLOWED_DATA_CLASSES = {"public", "internal"}
     MAX_GRANT_TTL_SECONDS = 86400
