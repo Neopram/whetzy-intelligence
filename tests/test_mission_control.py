@@ -18,6 +18,7 @@ from wi.profiles import ProfileStore
 from wi.operations import OperationsStore
 from wi.research_intelligence import ResearchIntelligence
 from wi.coordination import CoordinationFabric
+from wi.public_web_research import PublicWebResearch
 
 
 class MissionControlHttpTests(unittest.TestCase):
@@ -33,6 +34,7 @@ class MissionControlHttpTests(unittest.TestCase):
             department_catalog=Path(__file__).resolve().parents[1]/"config"/"departments.json")
         self.research_intelligence = ResearchIntelligence(self.database,self.ledger,owner_id="owner")
         self.coordination = CoordinationFabric(self.database,self.ledger,verify_token=lambda token: {"actor_id":"owner","role":"OWNER"}, agent_directory=lambda: {"test-agent":{}},owner_id="owner")
+        self.public_web_research = PublicWebResearch(self.database,self.ledger,daily_limit=2)
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -70,6 +72,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.operations = self.operations
         self.server.research_intelligence = self.research_intelligence
         self.server.coordination = self.coordination
+        self.server.public_web_research = self.public_web_research
         self.server.database = str(self.database)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
