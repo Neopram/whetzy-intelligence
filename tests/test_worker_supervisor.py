@@ -52,6 +52,11 @@ class WorkerSupervisorTests(unittest.TestCase):
    result=supervisor.run_until_stopped(max_tasks_per_agent=1)
    self.assertEqual(result[0]["completed_runs"],1)
    self.assertEqual(heartbeat.recent()[0]["status"],"WORKED")
+   with sqlite3.connect(db) as conn:
+    payloads=[row[0] for row in conn.execute(
+     "SELECT payload_json FROM ledger_events WHERE event_type='runtime.worker.heartbeat' ORDER BY event_id")]
+   self.assertEqual([__import__("json").loads(item)["status"] for item in payloads],
+    ["WORKING","WORKED"])
 
  def test_round_robin_visits_all_agents_with_bounded_concurrency(self):
   class OneTaskRuntime:
