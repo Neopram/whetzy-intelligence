@@ -28,7 +28,7 @@ def _utc_now() -> datetime:
 
 
 def _iso(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat(timespec="seconds")
+    return value.astimezone(timezone.utc).isoformat(timespec="microseconds")
 
 
 def _digest(value: dict[str, Any]) -> str:
@@ -95,6 +95,15 @@ class AgentMailbox:
                 CREATE TRIGGER IF NOT EXISTS prevent_agent_message_delete
                 BEFORE DELETE ON agent_messages
                 BEGIN SELECT RAISE(ABORT, 'agent messages cannot be deleted'); END;
+                CREATE TRIGGER IF NOT EXISTS enforce_agent_message_status_transitions
+                BEFORE UPDATE OF status ON agent_messages
+                WHEN NOT (
+                  OLD.status = NEW.status
+                  OR (OLD.status = 'QUEUED' AND NEW.status IN ('CLAIMED','EXPIRED'))
+                  OR (OLD.status = 'CLAIMED' AND NEW.status IN ('CLAIMED','READ','ANSWERED','EXPIRED'))
+                  OR (OLD.status = 'READ' AND NEW.status IN ('ANSWERED','EXPIRED'))
+                )
+                BEGIN SELECT RAISE(ABORT, 'invalid agent message status transition'); END;
                 CREATE TRIGGER IF NOT EXISTS prevent_agent_message_event_update
                 BEFORE UPDATE ON agent_message_events
                 BEGIN SELECT RAISE(ABORT, 'agent message events are append-only'); END;
