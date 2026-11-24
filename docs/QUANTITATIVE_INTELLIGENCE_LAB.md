@@ -202,3 +202,30 @@ Independent security, licensing, model-risk and Greece/EU legal review. Any live
 ## 13. Current truth
 
 This document defines a target design. It does not mean the lab is staffed by running agents, has live feeds, has proprietary data, has a validated strategy, has broker access or can trade. Initial agent profiles are role seeds and start UNASSESSED. Every capability must be implemented, tested and evidenced before being marked operational.
+
+
+## 12. Local Quantitative Research Workbench
+
+The first interactive AQIL surface is available through the loopback Mission Control server at `/quant-lab.html` (navigation: Headquarters → Quant Research Lab). It is a browser-only analysis surface; it does not fetch market data, send files to a server, persist source datasets or connect to a broker.
+
+### Accepted input and validation
+- CSV with required `timestamp` and `close` columns; optional `open`, `high`, `low`, `volume`.
+- Maximum input size: 25 MB; minimum 40 valid observations.
+- Timestamps must parse as dates, be strictly increasing and unique.
+- Prices must be finite and positive; volume must be finite and non-negative; supplied OHLC fields must be internally consistent.
+- SHA-256 digest is computed in the browser over the exact source text. The exported artifact does not contain the source CSV.
+
+### Computed diagnostics
+- Historical log-return distribution, normalized cumulative path, total return, CAGR estimate, annualized volatility and descriptive Sharpe.
+- Maximum drawdown, lag-1 autocorrelation, skewness and excess kurtosis.
+- A chronological 70/30 split against historical-mean and zero-return baselines.
+- Expanding-window walk-forward diagnostics using only the historical-mean baseline; no shuffled folds.
+- Circular moving-block-bootstrap scenario quantiles and a 95% interval for mean per-period return.
+
+### Limitations and safeguards
+- Annualization uses the median observed timestamp interval; irregular spacing is reported and may make annualized metrics unreliable.
+- A single 70/30 holdout and simple expanding folds are diagnostics, not nested walk-forward model selection, independent replication or evidence of alpha.
+- Bootstrap scenario frequencies are not calibrated probabilities. They assume historical blocks are informative and do not model regime change, spread, slippage, CFD basis, financing, liquidity, market impact or counterparty risk.
+- No signal classification, directional recommendation, entry/exit, stop, target, leverage, position sizing or order path is exposed.
+- Data is processed in browser memory and is not uploaded or persisted. The research JSON export contains metadata and metrics, not the original CSV.
+- This workbench is an exploratory tool. Production research still requires licensed point-in-time data, versioned dataset snapshots, preregistered hypotheses, locked holdouts, cost models and independent reproduction.
