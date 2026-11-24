@@ -21,6 +21,7 @@ from .schedule_registry import ScheduleRegistry
 from .resource_budgets import ResourceBudgetLedger
 from .context_registry import ContextRegistry
 from .artifact_vault import EncryptedArtifactVault
+from .read_only_pilot import ReadOnlyPilot
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
@@ -335,6 +336,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  resource_budgets=ResourceBudgetLedger(database=database,ledger=ledger,owner_id=owner_id)
  context_registry=ContextRegistry(database=database,ledger=ledger,owner_id=owner_id)
  artifact_vault=EncryptedArtifactVault(database=database,root=database.parent/"protected-artifacts",ledger=ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
+ read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools,resource_budgets=resource_budgets,context_registry=context_registry)
@@ -363,7 +365,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger)
  return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
