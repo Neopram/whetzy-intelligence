@@ -418,3 +418,10 @@ A bounded supervisory control layer has been added above the existing runtime ex
 - Headquarters exposes a manual **Run one supervised batch** action. It reports tasks claimed, items awaiting independent review, idle agents and errors. The UI and API distinguish a dormant prepared host from active execution.
 
 This is not a background scheduler or continuous autonomous operation. No agent result is auto-approved, no external actions are authorized, and no production deployment is claimed. Tests are authored but not executed. CAP-01/CAP-02 remain IN_PROGRESS and accepted capability count remains unchanged.
+
+
+### Local host resource telemetry — 24 November 2026
+
+Mission Control now exposes a dependency-free, read-only host capacity snapshot at `GET /api/runtime/resources`. The Headquarters runtime card displays logical CPU cores, system RAM available/total and free capacity on the WI data filesystem. System load average is returned where the OS supports it. CPU utilization is deliberately reported as not sampled; no percentage is fabricated. Unsupported values are labeled unavailable, absolute paths are not exposed, and no telemetry leaves the local host. This does not yet provide process-level profiling, GPU metrics or model latency telemetry.
+
+The implementation uses the Python standard library and has authored unit/HTTP contract tests. Tests remain unexecuted. CAP-01 and CAP-02 remain IN_PROGRESS and accepted capability count remains unchanged.
