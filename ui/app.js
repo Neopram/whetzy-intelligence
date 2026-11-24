@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null,presence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -57,7 +57,9 @@ function roomSvg(room,agents){
  const list=agents.slice(0,4);
  const desks=list.map((a,i)=>{
   const x=room.x+28+(i%2)*116,y=room.y+62+Math.floor(i/2)*42;
-  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text><g class="agent-token" data-live="'+(presenceFresh(state.presence[a.id])?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+10)+'" cy="'+(y+12)+'" r="10" class="avatar-token"/><text x="'+(x+10)+'" y="'+(y+15)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+18)+'" cy="'+(y+20)+'" r="3" class="avatar-state"/></g></g>';
+  const prior=state.previousPresence[a.id],current=state.presence[a.id];
+  const arrived=Boolean(prior&&current&&prior.event_id!==current.event_id&&(prior.floor_id!==current.floor_id||prior.location_id!==current.location_id));
+  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text><g class="agent-token" data-live="'+(presenceFresh(state.presence[a.id])?"true":"false")+'" data-arrival="'+(arrived?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+10)+'" cy="'+(y+12)+'" r="10" class="avatar-token"/><text x="'+(x+10)+'" y="'+(y+15)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+18)+'" cy="'+(y+20)+'" r="3" class="avatar-state"/></g></g>';
  }).join("");
  const extra=agents.length>4?'<text x="'+(room.x+room.w-18)+'" y="'+(room.y+room.h-15)+'" text-anchor="end" class="room-more">+'+(agents.length-4)+' registered profiles</text>':"";
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/><text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+desks+extra+'</g>';
@@ -131,7 +133,7 @@ function updateHealth(){
 async function refresh(){
  try{
   const [health,agents,missions,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
