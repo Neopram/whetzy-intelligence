@@ -572,3 +572,13 @@ Added a test fixture using the prior Whetzy grant schema. Gateway initialization
 ### W1.11 — Mission Control integration status projection
 
 Added `GET /api/whetzy/integration-status` backed by a pure read-only status projection. It reports configuration facts only, not fabricated Whetzy operations, agents, customers, revenue or metrics. Reader injection is labeled unverified until a real successful read is evidenced. Effective autonomy remains level 1 observer-only; level 2 is the target starting mandate, level 5 the long-term target. No write/production/finance/model-ingestion capability is enabled.
+
+
+### W1.12 — Status endpoint dependency isolation
+
+The integration-status GET route is evaluated before accessing the Whetzy proposal store, allowing it to report a missing runtime host without requiring stewardship initialization. It remains read-only.
+
+
+### W1.13 — Consolidated regression inventory
+
+Authored regression coverage totals 15 gateway tests, 15 reader/REST client tests and 5 integration-status tests (35 total). All remain NOT EXECUTED.
