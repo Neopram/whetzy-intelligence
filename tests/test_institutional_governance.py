@@ -163,6 +163,37 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 decision="RATIFY", rationale_ref="owner:second",
             )
 
+    def test_motion_author_cannot_vote_on_own_motion(self):
+        self._open_docket()
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["chair"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="self-vote",
+            )
+
+    def test_chair_can_suspend_and_resume_docket(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-3",
+            body_id="global", title="Suspension", question="Pause?",
+            evidence_refs=["evidence:1"],
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-3")
+        self.engine.suspend_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-3",
+            reason_ref="suspension:reason",
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-3")
+        self.assertEqual(self.engine.get_resolution("docket-3")["status"], "CONVENED")
+
+    def test_attending_agent_can_submit_evidence_backed_amendment(self):
+        self._open_docket()
+        self.engine.submit_amendment(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", amendment_id="amendment-1",
+            text="Add a safety condition", evidence_refs=["evidence:amendment"],
+        )
+        self.assertTrue(self.ledger.verify_chain()[0])
+
 
 if __name__ == "__main__":
     unittest.main()
