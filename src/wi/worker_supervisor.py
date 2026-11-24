@@ -81,6 +81,7 @@ class WorkerSupervisor:
   with self._lock:
    if self._stop.is_set():return agent_id,False,False
    self._status[agent_id]="WORKING"
+  self._notify(agent_id,"WORKING")
   try:
    # A claimed execution is cooperative/in-flight and cannot be forcibly interrupted.
    active_token=self.session_issuer(agent_id) if self.session_issuer else token
