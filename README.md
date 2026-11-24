@@ -135,8 +135,8 @@ Profiles and clearance labels do not mean agents are running. The first determin
 ## WI Headquarters prototype
 Run `wi-mission-control` after `wi init` to open the local, read-only office at `http://127.0.0.1:8765`. The office has Whetzy HQ, Financial HQ and WI Core floor plans. Room geometry is configured in `config/office_layout.json`. See [the Headquarters guide](docs/WI_HEADQUARTERS_GUIDE.md). No agent runtime is started by this prototype. Registered profiles appear at assigned desks; real location changes and arrival cues require valid, fresh runtime presence events. The UI never invents work or movement.
 
-## CI
-Standard-library unit and HTTP contract tests are authored and GitHub Actions is configured. The workflow also checks the frontend JavaScript syntax and office layout JSON. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
+## Zero-cost local verification
+WI does not require GitHub Actions, hosted runners, paid CI minutes or CI billing. Run `python scripts/verify_local.py` from the repository root to compile Python, validate versioned JSON, check Headquarters JavaScript syntax and execute the complete standard-library unit/HTTP contract suite. Requirements and evidence rules are documented in [Local Verification](docs/LOCAL_VERIFICATION.md). The current runner is authored but has not yet been executed; no passing result is claimed.
 
 ## Non-negotiable rules
 Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.
