@@ -129,6 +129,7 @@ class TaskSchedulerTests(unittest.TestCase):
             decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:confirmed-not-executed"])
         self.assertEqual(result["status"], "QUEUED")
         self.assertIn("provider:confirmed-not-executed", result["evidence_refs"])
+        # Releasing the queue does not execute a model or tool.
         self.assertEqual(result["attempt_count"], 1)
 
     def test_requeue_rejects_missing_evidence_and_exhausted_attempts(self):
