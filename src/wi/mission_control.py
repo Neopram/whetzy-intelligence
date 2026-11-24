@@ -166,6 +166,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             thread_id=unquote(path[len("/api/owner/coordination/thread/"):])
             self._json(self.server.coordination.thread(token=token,correlation_id=thread_id,limit=100)); return
+        if path=="/api/owner/runtime/supervisor/runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            supervisor=host.get("supervisor") if host else None
+            if supervisor is None:
+                self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+            self._json(supervisor.recent_runs(limit=50)); return
         if path=="/api/executive/summary":
             try: token=self._owner_token()
             except PermissionError:
@@ -355,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -390,6 +399,17 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 result=supervisor.run_once(owner_principal=principal,
                     request_id=request_id,max_agents=max_agents)
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                supervisor=host.get("supervisor") if host else None
+                if supervisor is None:
+                    self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                result=supervisor.resolve_interrupted(owner_principal=principal,
+                    request_id=payload.get("request_id"),decision=payload.get("decision"),
+                    evidence_refs=payload.get("evidence_refs"))
                 self._json(result)
                 return
             if request_path=="/api/owner/research/search":
