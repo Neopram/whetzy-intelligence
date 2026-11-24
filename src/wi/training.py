@@ -159,7 +159,8 @@ class KnowledgeRegistry:
         created_at = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
-                       (*values, 1, created_at))
+                       (values[0], values[1], values[2], values[3], values[4], values[5],
+                        1, created_at))
         self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain=department,
             event_type="mentorship.assigned", aggregate_id=assignment_id, correlation_id=assignment_id,
             payload={"learner_id": learner_id, "mentor_id": mentor_id, "goal": goal,
