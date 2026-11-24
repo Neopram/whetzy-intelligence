@@ -37,6 +37,13 @@ class GitHubTokenProvider(Protocol):
     def get_read_only_credential(self, *, repository: str) -> GitHubReadOnlyCredential: ...
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Never forward a credential-bearing GitHub request through an HTTP redirect."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class GitHubRESTContentsClient:
     """Explicitly invoked GitHub REST client; token is supplied by an external secret provider."""
 
@@ -49,7 +56,7 @@ class GitHubRESTContentsClient:
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 30:
             raise ValueError("GitHub request timeout must be between 1 and 30 seconds")
         self.token_provider = token_provider
-        self.opener = opener or urllib.request.urlopen
+        self.opener = opener or urllib.request.build_opener(_NoRedirectHandler()).open
         self.timeout_seconds = timeout_seconds
 
     def fetch_file(self, *, repository: str, path: str, ref: str) -> Mapping[str, Any]:
