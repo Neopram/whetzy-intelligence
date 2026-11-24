@@ -32,7 +32,7 @@
   ],
   "overall_status": "IN_PROGRESS",
   "accepted_capabilities": 0,
-  "total_capabilities": 16,
+  "total_capabilities": 18,
   "waves": [
     {
       "id": "W0",
@@ -542,6 +542,90 @@
         "W0 exit is not granted until the canonical architecture, branch/PR map, capability baseline, governance invariants and no-duplicate integration plan have reproducible evidence.",
         "No capability is marked VERIFIED or PRODUCTION_READY from documentation, authored-but-unrun tests, mock data or proposed integrations alone."
       ]
+    },
+    {
+      "id": "CAP-17",
+      "name": "Autonomous Commerce & Distribution Engine",
+      "wave": "W6",
+      "cross_cutting_waves": [
+        "W5",
+        "W6",
+        "W8",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §16 — Autonomous Commerce, Distribution & Institutional Capability Expansion",
+        "Existing foundations: VentureFoundry, AssetRegistry, ProductLifecycle, CommercialEvidenceLedger and Accounting on continuation branches; integrations and tests remain incomplete."
+      ],
+      "acceptance": [
+        "Commercial lifecycle covers market research, opportunity qualification, venture mandate, product readiness, packaging, channel selection, Owner release approval, order, entitlement, customer support, revenue assurance, accounting and portfolio learning.",
+        "Market claims, buyer research, competitor intelligence and demand signals preserve source, timestamp, geography, confidence, lawful collection basis and evidence gaps.",
+        "Product catalog binds each offer to an Owner-authorized venture, registered asset, immutable version, artifact digest, license/rights evidence and independent QA.",
+        "Pricing supports one-time, subscription, usage-based, seat-based, enterprise license, API and bundle models with explicit entitlement, cancellation, refund, tax and accounting rules.",
+        "Channel adapters are isolated and record provider terms, fees, data flows, payout timing, dispute process, exportability, fallback and concentration risk.",
+        "Store listings, campaigns, price changes, territory changes and paid promotion require exact, scoped, expiring Owner authorization.",
+        "Order, payment authorization, capture, provider payout, bank settlement, invoice, refund, chargeback, entitlement and accounting states remain distinct.",
+        "Payment/provider events verify signatures, timestamps, idempotency, event ordering and replay resistance; uncertain outcomes are quarantined for reconciliation.",
+        "Entitlement provisioning and revocation are version-bound, idempotent, auditable and recoverable without duplicate charges.",
+        "Customer data is minimized, purpose-limited, compartmentalized, access-controlled and governed by lawful basis, retention, deletion and incident workflows.",
+        "Routine customer support uses approved product facts and policies; legal, privacy, security, payment and high-impact complaints escalate appropriately.",
+        "Subscriptions support renewal, grace periods, plan changes, cancellation, failed payment and entitlement state without treating a subscription record as collected revenue.",
+        "Refunds, chargebacks and exceptions follow reviewed policies and monetary/volume limits; out-of-policy or above-threshold decisions require Owner approval.",
+        "Revenue reports distinguish gross orders, captured payments, provider payouts, bank settlements, refunds, fees, taxes, recognized revenue, costs, contribution, profit and distributable cash.",
+        "Commercial Evidence Ledger is not treated as bank settlement proof or statutory accounting; source-to-settlement evidence links to the accounting journal.",
+        "Per-venture/product/channel economics include acquisition, payment fees, infrastructure, support, refunds, taxes/liabilities and shared-cost allocation with unknowns explicit.",
+        "Customer-facing growth excludes spam, deceptive patterns, fake reviews, review manipulation, unlawful scraping and platform-policy circumvention.",
+        "Commercial operations have tested support escalation, complaints, cancellation, outage handling, kill switches, rollback and incident records.",
+        "A sandbox or simulated transaction is never reported as a real customer sale, collected cash or production operation.",
+        "No paid channel, provider, payment processing, customer outreach, publication, advertising or external commitment is activated under the EUR 0 default without explicit Owner approval.",
+        "Whetzy remains a separate legal, technical, financial and data compartment and is never silently imported as a WI product, customer base, funding source or asset.",
+        "Commercial capability is not VERIFIED until end-to-end lifecycle tests, independent security/privacy/license review, provider contract checks and reconciliation evidence pass."
+      ]
+    },
+    {
+      "id": "CAP-18",
+      "name": "Adaptive Institution, Agent Workforce & Open-Ended Capability Evolution",
+      "wave": "W4",
+      "cross_cutting_waves": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §16.8–16.9 — Adaptive Workforce, Virtual Headquarters and Digital Twin"
+      ],
+      "acceptance": [
+        "Departments, roles, agent identities, teams and Venture Cells have canonical registries, lifecycle states, accountable owners and non-duplicated source-of-truth boundaries.",
+        "New department/role/agent proposals include unmet need, measurable outcome, alternatives, dependencies, capacity, budget request, data access, threat model, tests and retirement plan.",
+        "Agent identities bind stable ID, profile/version, department, capabilities, memory scope, workload limits, mentor and lifecycle state.",
+        "Agent personas and character presentation are explicitly separated from verified availability, runtime execution, competence and authorization.",
+        "Agent career progression uses practical evidence, independent assessment, calibration, appeals and expiry.",
+        "XP, reputation, seniority, persona, model identity and certification never grant or expand RBAC/ABAC permissions.",
+        "Agent lifecycle supports onboarding, probation, availability, workload limits, suspension, retraining, reassignment, succession and retirement.",
+        "Temporary teams can form around Venture Cells and dissolve without losing approved evidence, provenance or institutional lessons.",
+        "Department creation, merger, reorganization and retirement have demand evidence, service ownership, consumers, capacity/cost profile and exit criteria.",
+        "WI can discover capabilities absent from the current catalogs and prepare isolated proposals without modifying protected policy or authority.",
+        "Recursive capability changes require versioned proposals, isolated implementation, independent functional/technical/security/privacy/license review, reproducible tests and rollback.",
+        "Protected Owner authority, permission boundaries, budget ceilings, audit immutability, Whetzy separation, secrets and external-action gates cannot be self-modified.",
+        "Virtual Headquarters displays only source-backed agent, department, venture, asset, mission, resource and financial states with freshness and unknown-state indicators.",
+        "Interactive desks and agent conversations use authenticated runtime sessions and cannot bypass the common authorization boundary.",
+        "Resource and model telemetry states sampling source, timestamp and unavailable/unknown values; it does not fabricate CPU utilization, GPU availability or provider health.",
+        "Institutional succession prevents single-agent, single-model and single-provider dependencies from becoming unacknowledged critical failure points.",
+        "Workforce and department changes preserve decision history, access revocation, memory/data retention and financial/legal obligations.",
+        "A new capability is not considered active until implementation, integration, verification and operational evidence meet the applicable acceptance level."
+      ]
     }
   ],
   "ci_observations": [
@@ -758,6 +842,8 @@
     },
     "local_validation_status": "NOT_EXECUTED",
     "tests_executed": false,
-    "tests_passed": false
+    "tests_passed": false,
+    "last_scope_update": "2026-11-24",
+    "last_scope_update_note": "Added CAP-17 Autonomous Commerce & Distribution Engine and CAP-18 Adaptive Institution, Agent Workforce & Open-Ended Capability Evolution; all remain IN_PROGRESS and unverified."
   }
 }
