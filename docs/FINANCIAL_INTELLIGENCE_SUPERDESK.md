@@ -58,3 +58,20 @@ Before external distribution, monetization, individualized recommendations or re
 
 ## Engine strategy
 Do not build a proprietary backtester from scratch before proving need. Evaluate NautilusTrader for event-driven multi-asset simulation, order-book/tick realism and research architecture; evaluate LEAN for broad asset-class research; use vectorized tools for rapid hypothesis exploration. Candidates are not automatic dependencies. Pin versions, audit licenses, isolate plugins and keep execution adapters physically disabled initially.
+
+## Legal and market-communications clarification (Greece / EU)
+The initial WI mode is private internal research for FGT, not a public signal channel, broker, portfolio manager or investment-advice business. This is a conservative operating boundary, not a legal conclusion that every private signal is outside regulation.
+
+Before offering individualized instrument-specific recommendations, managing portfolios, transmitting/executing orders, publishing market recommendations to the public, charging for signals, or integrating broker execution, Themis must prepare a jurisdiction-specific perimeter memo and qualified Greek/EU counsel must review it. MiFID II requires prior authorization for investment services/activities carried on as a regular professional business; the Hellenic Capital Market Commission is the Greek competent authority. ESMA explains that personal recommendations concerning transactions in particular financial instruments may fall within MiFID II depending on the applicable tests. Separately, MAR's investment-recommendation regime can apply to public communications, including social-media posts, with source, identity, objectivity and conflict-disclosure requirements. A disclaimer does not automatically remove these obligations.
+
+Official starting points (not a substitute for legal advice):
+- HCMC: https://www.hcmc.gr
+- EUR-Lex MiFID II: https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=celex:32014L0065
+- ESMA MiFID II advice perimeter briefing: https://www.esma.europa.eu/press-news/esma-news/esma-updates-its-guidance-definition-advice-supervisory-briefing
+- ESMA investment recommendations on social media: https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media
+- ESMA MiFID II algorithmic trading Article 17: https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mifid-ii/article-17-algorithmic-trading
+
+Themis monitors these sources and records changes, but is not a lawyer and cannot issue legal clearance. The Financial division remains research-only; no broker credentials or order routes are configured.
+
+## Market-data rights and coverage truth
+Coverage taxonomy is not a market-data subscription. Publicly viewable quotes are not automatically licensed for automated collection, storage, derived products, redistribution or commercial display. Every feed needs provider and exchange terms review, permitted users, delayed/real-time status, display/derived-data rights, retention, attribution, territory and fee analysis. Instruments without verified feeds are marked UNAVAILABLE or RESEARCH_WITH_CACHED_PUBLIC_DATA, never represented as live.
