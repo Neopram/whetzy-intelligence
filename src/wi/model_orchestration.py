@@ -190,7 +190,7 @@ class UniversalModelOrchestrator:
             if adapter is None: reason="ADAPTER_NOT_REGISTERED"; continue
             reservation=None
             try:
-                reservation=self.quota_manager.reserve(request_id=request_id,task=task,provider_id=m.provider_id)
+                reservation=self.quota_manager.reserve(request_id=f"{request_id}:attempt:{attempts + 1}",task=task,provider_id=m.provider_id)
                 attempts+=1
                 response=adapter.generate(model_id=m.model_id,task=task,prompt=prompt,max_output_tokens=min(max_output_tokens,m.max_output_tokens))
                 answer=response.get("text") if isinstance(response,Mapping) else None
