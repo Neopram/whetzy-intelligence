@@ -1,0 +1,130 @@
+# WI Institutional Governance — Unified Integration Blueprint
+
+**Architecture:** WI 2.0 — Autonomous Institutional Intelligence & Venture Ecosystem  
+**Scope:** transversal governance integrated into W0–W11; no new wave and no parallel institution.  
+**Implementation status:** architecture reconciled; unified runtime engine NOT IMPLEMENTED; end-to-end operation NOT VERIFIED.  
+**Baseline:** `main` at `3390553a993cfed5b0e81482a9c477b0021bdc23` (2026-11-24).
+
+## 1. Repository audit findings
+
+The merged PR #2 is the source of the current institutional society baseline. It is merged into `main`; it is not an open Draft PR. The historical `docs/WI_V2_IMPLEMENTATION_STATUS.md` incorrectly describes PR #2 as Draft and must not be used as current GitHub state without this correction.
+
+The canonical `main` configuration contains:
+- 39 agent profile seeds in `config/agents.json` (identities/configuration, not 39 running agents).
+- 22 departments in `config/departments.json`.
+- Five configured institutional bodies in `config/chamber_governance.json`: Global Congress, Whetzy Chamber, Financial Markets Chamber, Audit & Risk Committee, Capital & Treasury Committee.
+- Quorum/majority policy, reserved seats, financial specialist roles, Owner identity FGT and an explicit statement that votes never grant permissions.
+
+Existing services in `main`:
+- `CouncilGovernance` in `src/wi/governance.py`: two hard-coded councils only (`whetzy`, `financial`), permanent WI adviser, director challenge, votes and owner ratification.
+- `ResearchSignalService` in `src/wi/signals.py`: specialized financial research dossier/review workflow.
+- `InstitutionalPulse` in `src/wi/pulse.py`: survey/feedback service, not an election or binding vote.
+- `MeritEngine`, `CareerService`, `SuccessionRegistry`: evidence-oriented merit, career and succession primitives.
+- `Mission Control` in `src/wi/mission_control.py`: loopback/read-only prototype; POST mutations return 405.
+
+## 2. Material gaps established by code inspection
+
+1. `CouncilGovernance` only accepts two council identifiers and does not consume `chamber_governance.json`; the configured five bodies are not instantiated through a common policy engine.
+2. The governance constructor stores an `owner_id` string. Its member-management, vote and ratification methods do not themselves verify a signed runtime session. Actor/voter identifiers are caller-provided values.
+3. Council membership is not bootstrapped from the 39-agent registry. The constructor ensures only WI's permanent adviser seat. The nine-person council rosters described in prior proposals are not proven by the canonical member table.
+4. The governance model lacks a general session/docket/motion/amendment/meeting/minutes lifecycle.
+5. The financial signal workflow is specialized and should remain so; it should be adapted to common docket/evidence/decision contracts, not rewritten as generic votes.
+6. Career, merit and succession services are separate from seat eligibility and appointment. Their evidence must inform eligibility, never grant permissions.
+7. Mission Control is not a functioning deliberative workspace. Existing event projections do not prove live authenticated participation.
+8. The existing implementation-status document carries stale PR #2 Draft language.
+
+## 3. PR and branch topology observed
+
+At audit time:
+- PR #2 is merged into `main`; `main` SHA is `3390553a993cfed5b0e81482a9c477b0021bdc23`.
+- PR #10 is an open Draft based directly on `main`.
+- PR #11 is stacked on PR #10; #12 on #11; #13 on #12; #14 on #13. These are a dependent implementation chain, not four independent merge candidates.
+- PR #14 head is `434bc134c315e1d11dd638745ce7dc551bacb301` at the time of this continuation and is 410 commits ahead of main by GitHub compare. It contains runtime/operations work but no unified governance engine.
+- PR #15 and #16 are separate open Draft children of the PR #14 implementation line. PR #17 is stacked on #16; PR #18 on #17.
+- PR #20 is an independent open Draft based on `main`, containing the master transformation/acceptance baseline.
+- PR #19 is another independent transformation-document branch; its PR file listing was empty at audit time, so its exact contribution requires reconciliation rather than assumption.
+- PR #8 is an independent open Draft on knowledge/evidence.
+- `architecture/evolution-memory-control-room` is the merged #2 source branch but is now substantially behind/diverged from `main`; do not use it as the integration base.
+- `feature/wi-2.0-master-transformation` and `program/wi-2.0-master-transformation` are separate documentation branches; #20 is the canonical current master-plan candidate for this program.
+- No PR was merged, branch rewritten, or main modified during this audit.
+
+Always re-fetch PR heads and base SHAs before subsequent writes. Never cherry-pick an ancestor branch into its descendant without checking the merge base and changed-file overlap.
+
+## 4. Canonical constitutional model
+
+### Founder / Owner
+FGT is the constitutional authority. Owner-reserved actions cannot be delegated by a council vote, merit score, agent role or JARVIS recommendation. Ratification requires a verified Owner session from the runtime authority, not a caller-supplied `owner_id`.
+
+### Executive and constitutional office
+WI Core/JARVIS coordinates policy, institutional memory, agendas, docket routing, decision queues and execution follow-through. It has no ability to override FGT or bypass independent controls.
+
+### Councils
+- Whetzy Council: the existing nine-member proposal is retained as a target roster only after reconciling the canonical agent IDs and explicit appointment evidence.
+- Financial Council: same treatment; preserve existing proposed membership, but do not claim nine active voters until verified.
+- Councils advise and decide only within delegated, non-reserved competences.
+
+### Congress and chambers
+- Global Congress: cross-division constitutional and strategy deliberation.
+- Whetzy Chamber: Whetzy product, engineering, learning science, growth and commercial readiness.
+- Financial Markets Chamber: research, quant, risk and signal dossier review.
+- Agent Assembly is a representative function inside Global Congress, not a separate hierarchy or database of duplicate members.
+
+### Committees
+- Audit & Risk Committee: independent review and documented safety/control objection. A committee veto is a fail-closed safety gate within defined scope, not authority to rewrite Owner policy.
+- Capital & Treasury Committee: budget/capital recommendations and oversight; no custody, payment, trading or transfer authority.
+- Contribution & Merit Committee: integrates MeritEngine evidence and contribution appeals; no authority grants.
+- Nominations & Succession Committee: integrates CareerService and SuccessionRegistry evidence, term limits and concentration checks; appointment follows the constitution and FGT reserved powers.
+
+The last two are functional committees to be registered in the common registry; do not duplicate the existing merit/career/succession services.
+
+## 5. One engine, policy profiles
+
+Implement a shared `InstitutionalGovernanceEngine` with versioned policy profiles loaded from the canonical constitutional configuration. The engine owns:
+- body/seat/mandate registry and appointment history;
+- authenticated principal-to-seat binding;
+- meeting, attendance and docket lifecycle;
+- source packs, evidence references, motions, amendments and dissent;
+- conflict declarations, recusals and reviewer independence;
+- policy-driven quorum and majority calculation;
+- immutable votes, resolutions, Owner ratification and decision events;
+- task creation references and post-implementation reviews.
+
+Specialist services remain bounded adapters:
+- `CouncilGovernance` migrates to or delegates to common council/seat/decision contracts.
+- `ResearchSignalService` keeps its seven specialist reviews and risk/verifier unanimity; the engine receives its verified dossier result.
+- `InstitutionalPulse` remains survey/feedback, never a binding election.
+- `MeritEngine`, `CareerService`, `SuccessionRegistry` provide eligibility evidence; they do not grant seats or RBAC/ABAC permissions.
+- Venture Foundry, release readiness, channel governance and financial operations consume resolutions as additional evidence, while existing Owner gates remain mandatory.
+
+## 6. Security and integrity invariants
+
+- Every action binds to a verified runtime session and principal; no raw actor ID is trusted.
+- A seat is valid only if active, within mandate dates, in scope, and held by that principal.
+- One principal cannot vote for another; one seat cannot cast multiple votes per docket.
+- Conflicted authors, reviewers or beneficiaries are recused from incompatible decisions.
+- Quorum and thresholds are computed from eligible voting seats under the policy version frozen when the docket opens.
+- Abstentions are explicit; no quorum by proxy or implicit attendance.
+- Votes and minutes are append-only; corrections are compensating events.
+- A resolution cannot grant permissions, override security denials, alter budget or authorize custody/money movement.
+- Owner ratification is cryptographically/session authenticated and bound to the exact docket, policy version and decision digest.
+- Independent reviewers cannot be selected by the author of the proposal under review.
+- Runtime presence in Mission Control is projected only from authenticated, timestamped runtime events.
+
+## 7. Implementation sequence within W0–W11
+
+1. W0: reconcile constitution, agent/dept IDs, policy versions, PR ancestry and stale status docs.
+2. W1: bind governance actions to runtime SessionAuthority and persistent principal identities.
+3. W2: implement the common engine, policy resolver, dockets, meetings, votes and resolution workflow.
+4. W3: persist append-only minutes, evidence, dissent, decision digests and post-implementation reviews in the institutional ledger.
+5. W4: connect verified merit/career/succession evidence to nominations and term lifecycle.
+6. W5: adapt research dossiers, signals and Pulse without conflating research review with general elections.
+7. W6: gate Venture Cell and product lifecycle decisions through approved resolutions plus independent QA and Owner release approval.
+8. W7: enable bounded agent representation and contribution governance without token or reputation privilege escalation.
+9. W8: treasury and financial decisions remain recommendation/approval workflows; no custody, payments or transfers.
+10. W9: any token governance remains optional, legally conditioned and subordinate to FGT and security.
+11. W10: Founder Wealth decisions remain read-only/recommendation-first with explicit Owner authorization.
+12. W11: Mission Control exposes actual meetings and event projections; adversarial, concurrency, restore and runtime tests precede operational status.
+
+## 8. Required acceptance evidence
+
+The acceptance registry adds explicit controls for repository reconciliation, constitutional source-of-truth, authenticated principal binding, common engine, seats/mandates, sessions, deliberation/voting, append-only decisions, career/succession, research adapters, venture gates and Mission Control. These are tracked as NOT_STARTED/IN_PROGRESS until implemented and evidenced. No governance operation is declared production-operational by this blueprint.
