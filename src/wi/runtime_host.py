@@ -48,6 +48,7 @@ class RuntimeHostLifecycle:
   self.shutdown_lock=threading.RLock()
   self.last_checks={"database":"NOT_CHECKED","ledger":"NOT_CHECKED"}
   self.process_session_id=uuid.uuid4().hex
+  self.process_id=os.getpid()
   self.recovery_status="NOT_CHECKED"
   self.interrupted_sessions=[]
  def _open_process_session(self):
@@ -56,15 +57,20 @@ class RuntimeHostLifecycle:
    db.execute("BEGIN IMMEDIATE")
    db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
     session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
-    stopped_at TEXT,interrupted_by TEXT)""")
-   rows=db.execute("SELECT session_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
+    stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
+   columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
+   rows=db.execute("SELECT session_id,process_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
+   active=[row[0] for row in rows if row[1] is not None and self._process_is_alive(row[1])]
+   if active:
+    raise RuntimeHostUnavailable("Another WI runtime host process is already active; refusing duplicate startup")
    interrupted=[row[0] for row in rows]
    if interrupted:
     db.execute("""UPDATE runtime_host_sessions SET status='INTERRUPTED',
      stopped_at=?,interrupted_by=? WHERE status='RUNNING'""",(utc_now(),self.process_session_id))
    started=utc_now()
-   db.execute("INSERT INTO runtime_host_sessions(session_id,status,started_at) VALUES(?,?,?)",
-    (self.process_session_id,"RUNNING",started))
+   db.execute("INSERT INTO runtime_host_sessions(session_id,status,started_at,process_id) VALUES(?,?,?,?)",
+    (self.process_session_id,"RUNNING",started,self.process_id))
    if interrupted:
     self.ledger.append_in_transaction(db,actor_id="wi-runtime-host",actor_version="runtime-host",
      domain="operations",event_type="runtime.host.previous_process_interrupted",
@@ -79,6 +85,17 @@ class RuntimeHostLifecycle:
   self.interrupted_sessions=interrupted
   self.recovery_status="INTERRUPTED_SESSIONS_DETECTED" if interrupted else "CLEAN_START"
   return started
+ def _process_is_alive(self,pid):
+  try:
+   os.kill(int(pid),0)
+   return True
+  except ProcessLookupError:
+   return False
+  except PermissionError:
+   return True
+  except OSError as exc:
+   # Unknown OS errors are treated as alive: fail closed rather than steal a live lease.
+   return getattr(exc,"errno",None)!=3
  def _close_process_session(self):
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
