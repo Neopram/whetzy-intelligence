@@ -478,3 +478,8 @@ G6-14 is now IN_PROGRESS, not accepted. This completes a first internal governan
 ### Institutional Governance Engine — implementation slice
 
 A first authenticated shared governance engine is implemented in `src/wi/institutional_governance.py` and conditionally exposed by the provisioned runtime host. It supports configured bodies, council/committee registries, Owner-controlled seats, authenticated agent dockets, attendance, recusals, motions, votes, quorum/majority calculation, resolution digests and Owner ratification. Eleven regression tests are authored but remain unexecuted. The engine is not yet the complete constitutional workflow: legacy services are not migrated, council rosters are not constituted, Mission Control is not connected, and amendments/appeals/succession automation remain open.
+
+
+## Runtime identity administration — 24 November 2026
+
+Added an Owner-gated runtime administration service. Authenticated Owner sessions authorize individual session revocation and principal-wide revocation; existing sessions are invalidated, future issuance is denied, and a non-secret audit event is appended to the shared ledger. The service is only exposed by the explicitly provisioned runtime host when OwnerSessionAuthority is injected. Four tests are authored but NOT EXECUTED. Key rotation remains unexposed pending a trusted secret-management and host-rollover adapter. G1-02 remains IN_PROGRESS.
