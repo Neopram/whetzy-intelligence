@@ -86,3 +86,14 @@ The coverage registry currently enumerates 38 asset classes and 40 strategy fami
 Financial Intelligence's quantitative research function is organized as the **Apex Quantitative Intelligence Lab**. AQIL expands the existing specialist desks into a research federation covering point-in-time market data, systematic alpha discovery, microstructure and execution science, derivatives and volatility, portfolio construction, alternative data, machine learning, independent model-risk review and research synthesis.
 
 Its detailed operating charter is [docs/QUANTITATIVE_INTELLIGENCE_LAB.md](QUANTITATIVE_INTELLIGENCE_LAB.md), with research-only intent recorded in [config/quant_lab_policy.json](../config/quant_lab_policy.json) and its [JSON schema](../config/quant_lab_policy.schema.json). AQIL is a chartered target, not a staffed live desk: all agent profiles remain unassessed until independent evaluation; no live feed, broker, order route, wallet or paid data service is assumed or enabled. The lab's lifecycle stops at paper-only research.
+
+
+## Crypto CFD Signal Observatory — AQIL research extension
+
+The Crypto CFD Signal Science & Projection System is a dedicated research-only workstream. It distinguishes the underlying crypto market from each provider's CFD quote and terms. Every instrument requires timestamped provider quotes, versioned contract terms, explicit spread/commission/slippage/basis/financing assumptions, and an instrument-specific legal classification.
+
+The initial deterministic Python research engine is `src/wi/crypto_cfd_signals.py`. It validates OHLCV/time ordering, blocks stale underlying candles and stale provider quotes, calculates limited transparent features, produces moving-block-bootstrap scenario envelopes and scores pre-outcome binary forecasts with Brier score, log loss and calibration error. Bootstrap frequencies remain explicitly **NOT CALIBRATED** until evaluated in chronological walk-forward and locked holdout tests. Annualized volatility is omitted unless the bars-per-year assumption is explicitly supplied.
+
+Signal states are research hypotheses only: `LONG_HYPOTHESIS`, `SHORT_HYPOTHESIS`, `NO_CLEAR_EDGE`, `STALE_DATA`, `INSUFFICIENT_EVIDENCE`, and future `MODEL_DISAGREEMENT`. The crypto-CFD card does not generate personal entry prices, stops, take-profit levels, leverage instructions or position sizes. No data feed, broker, wallet, order route or paid provider is enabled.
+
+See [the full research charter](CRYPTO_CFD_SIGNAL_SCIENCE.md), [policy](../config/crypto_cfd_signal_policy.json), and [policy schema](../config/crypto_cfd_signal_policy.schema.json). This is an analytical module, not yet a live signal service: no live data adapter, walk-forward harness, calibration dataset, paper feed or browser UI has been connected.
