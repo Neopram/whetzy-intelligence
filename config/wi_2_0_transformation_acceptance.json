@@ -123,7 +123,10 @@
         "PR #14 continuation host/runtime sync commit d3fb058bfb6b3d574b9dcb9161d7797f34c285db",
         "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
         "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
-        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45"
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
+        "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
+        "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -131,7 +134,8 @@
         "Cancellation, retries, leases, idempotency, quota and failure recovery are tested.",
         "Session revocation and agent-wide disablement persist across process restarts; key rotation invalidates all sessions.",
         "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded.",
-        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected."
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay."
       ]
     },
     {
@@ -312,7 +316,10 @@
         "PR #10 durable session and agent revocation implementation b08eb409d60c1a18dbf4974db7bce709fa069e02",
         "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
         "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
-        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45"
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45",
+        "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
+        "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
+        "PR #14 synchronized runtime and tests (implementation and regression coverage)"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -320,7 +327,8 @@
         "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed.",
         "Revocation is durable across restarts, agent disablement prevents token re-issuance, and key rotation invalidates prior sessions.",
         "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls.",
-        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected."
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay."
       ]
     },
     {
@@ -516,7 +524,11 @@
       "latest_workflow_run_id": 45381718368,
       "latest_workflow_job_id": 138402139389,
       "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
-      "latest_ci_runner_metadata": "UNAVAILABLE"
+      "latest_ci_runner_metadata": "UNAVAILABLE",
+      "latest_action_idempotency_commit": "f51dc814b22c9bc23189b029149f44f9f6314256",
+      "latest_action_idempotency_test_commit": "071d42438220aff7032fce9805d12aa1cab3e64c",
+      "action_idempotency_tests_authored": true,
+      "action_idempotency_tests_executed": false
     },
     "safety": {
       "paid_spend_eur": 0,
