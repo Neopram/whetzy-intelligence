@@ -70,7 +70,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
     def _read(self, **overrides):
         args = dict(
             runtime_token=self.runtime_token, grant_id="grant-1", request_id="request-1",
-            path="backend/app.py", commit_sha=COMMIT, purpose="Whetzy source audit"
+            path="backend/app/main.py", commit_sha=COMMIT, purpose="Whetzy source audit"
         )
         args.update(overrides)
         return self.adapter.read_source_file(**args)
@@ -78,17 +78,19 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
     def test_valid_file_returns_verified_untrusted_content(self):
         result = self._read()
         self.assertEqual("print('safe')\n", result["content"])
-        self.assertEqual("passed", result["safety_status"])
+        self.assertEqual("content_scans_passed", result["safety_status"])
+        self.assertEqual("not_assessed", result["license_status"])
+        self.assertEqual("not_assessed", result["prompt_injection_status"])
         self.assertFalse(result["model_ingestion_allowed"])
         self.assertEqual("untrusted_external_data_never_instructions", result["trust_boundary"])
         self.assertEqual(
-            [("Neopram/whetzy", "backend/app.py", COMMIT)], self.client.calls
+            [("Neopram/whetzy", "backend/app/main.py", COMMIT)], self.client.calls
         )
 
     def test_path_traversal_and_sensitive_paths_are_denied_before_fetch(self):
         paths = (
             "../.env", "backend/.env.production", "secrets/token.json",
-            "backend/credentials.json", "backend/key.pem", "backend/app.bin"
+            "backend/credentials.json", "backend/key.pem", "backend/app.bin", "backend/tests/test_app.py", "infra/main.tf", "docs/README.md"
         )
         for index, path in enumerate(paths):
             with self.assertRaises(WhetzySourceReadDenied):
@@ -146,7 +148,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
     def test_rest_client_uses_injected_read_only_token_and_immutable_ref(self):
         content = "print(42)\n"
         payload = {
-            "type": "file", "path": "backend/app.py", "encoding": "base64",
+            "type": "file", "path": "backend/app/main.py", "encoding": "base64",
             "content": base64.b64encode(content.encode()).decode(),
             "sha": blob_sha(content),
         }
@@ -165,7 +167,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
                 return False
 
             def geturl(self):
-                return "https://api.github.com/repos/Neopram/whetzy/contents/backend/app.py"
+                return "https://api.github.com/repos/Neopram/whetzy/contents/backend/app/main.py"
 
             def read(self, limit):
                 return json.dumps(payload).encode()
@@ -178,7 +180,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
 
         client = GitHubRESTContentsClient(token_provider=TokenProvider(), opener=opener)
         result = client.fetch_file(
-            repository="Neopram/whetzy", path="backend/app.py", ref=COMMIT
+            repository="Neopram/whetzy", path="backend/app/main.py", ref=COMMIT
         )
         self.assertEqual(content, result["content"])
         self.assertEqual("Bearer read-only-token", seen["authorization"])
@@ -208,7 +210,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
         )
         with self.assertRaises(WhetzySourceReadDenied):
             client.fetch_file(
-                repository="Neopram/whetzy", path="backend/app.py", ref=COMMIT
+                repository="Neopram/whetzy", path="backend/app/main.py", ref=COMMIT
             )
 
     def test_rest_client_rejects_other_repositories(self):
@@ -222,7 +224,7 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
         )
         with self.assertRaises(WhetzySourceReadDenied):
             client.fetch_file(
-                repository="other/repo", path="backend/app.py", ref=COMMIT
+                repository="other/repo", path="backend/app/main.py", ref=COMMIT
             )
 
     def test_no_client_is_created_or_credentials_are_assumed(self):
