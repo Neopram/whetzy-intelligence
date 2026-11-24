@@ -14,6 +14,13 @@ Module: src/wi/scheduler.py. This is a durable queue and lease manager, not an a
 - Only the configured owner can cancel a queued or running task.
 - Task payloads reject secret-bearing keys and are capped at 32 KiB. Error and cancellation metadata must be short machine codes.
 
+## Reconciliation release contract
+
+- Expired leases with mission-scoped `IN_PROGRESS` or `UNCERTAIN` external actions enter `BLOCKED_RECONCILIATION`; they are never blindly requeued.
+- The configured owner can explicitly cancel a blocked task with evidence, or explicitly requeue it after all mission-scoped actions are terminal, evidence is supplied, and the bounded attempt budget remains.
+- Owner requeue changes queue eligibility only. It does not call a model, invoke a tool, or replay an external action; a later worker claim is a separate operation under the normal runtime and policy gates.
+- Legacy action rows without mission scope are handled conservatively and prevent requeue while unresolved.
+
 ## Required integration before production
 - Authenticate runtime sessions and bind agent identity, model/runtime generation and session to a trusted principal before claim or any task action.
 - Run deterministic policy checks before a worker receives task data or invokes a tool.
