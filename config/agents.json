@@ -104,7 +104,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "director"
   },
   {
     "agent_id": "mission-orchestrator",
@@ -202,7 +203,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "director"
   },
   {
     "agent_id": "independent-auditor",
@@ -301,7 +303,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "audit"
   },
   {
     "agent_id": "security-guardian",
@@ -401,7 +404,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "security"
   },
   {
     "agent_id": "system-improver",
@@ -499,7 +503,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "library"
   },
   {
     "agent_id": "bugs-bunny",
@@ -596,7 +601,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "executive"
   },
   {
     "agent_id": "lola-bunny",
@@ -694,7 +700,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "executive"
   },
   {
     "agent_id": "road-runner",
@@ -793,7 +800,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "engineering"
   },
   {
     "agent_id": "wile-e-coyote",
@@ -890,7 +898,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quality"
   },
   {
     "agent_id": "daffy-duck",
@@ -987,7 +996,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quality"
   },
   {
     "agent_id": "tweety",
@@ -1084,7 +1094,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "learning"
   },
   {
     "agent_id": "sylvester",
@@ -1182,7 +1193,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "growth"
   },
   {
     "agent_id": "porky-pig",
@@ -1279,7 +1291,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "library"
   },
   {
     "agent_id": "marvin-the-martian",
@@ -1377,7 +1390,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quality"
   },
   {
     "agent_id": "bulma",
@@ -1475,7 +1489,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quant"
   },
   {
     "agent_id": "gohan",
@@ -1572,7 +1587,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "vegeta",
@@ -1674,7 +1690,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "chief-suite"
   },
   {
     "agent_id": "piccolo",
@@ -1773,7 +1790,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "risk"
   },
   {
     "agent_id": "trunks",
@@ -1870,7 +1888,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quant"
   },
   {
     "agent_id": "krillin",
@@ -1967,7 +1986,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "android-18",
@@ -2064,7 +2084,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "strategy"
   },
   {
     "agent_id": "whis",
@@ -2161,7 +2182,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "risk"
   },
   {
     "agent_id": "beerus",
@@ -2257,7 +2279,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "risk"
   },
   {
     "agent_id": "felix",
@@ -2354,7 +2377,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "treasury-felix"
   },
   {
     "agent_id": "pixel",
@@ -2453,7 +2477,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "product-excellence"
   },
   {
     "agent_id": "whetzy-auditor",
@@ -2552,7 +2577,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "division-audit"
   },
   {
     "agent_id": "themis",
@@ -2653,7 +2679,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "compliance"
   },
   {
     "agent_id": "atlas",
@@ -2753,7 +2780,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "orion",
@@ -2853,7 +2881,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "terra",
@@ -2954,7 +2983,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "vega",
@@ -3054,7 +3084,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quant"
   },
   {
     "agent_id": "mercury",
@@ -3154,7 +3185,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quant"
   },
   {
     "agent_id": "quanta",
@@ -3254,7 +3286,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "quant"
   },
   {
     "agent_id": "cipher",
@@ -3354,7 +3387,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "hermes",
@@ -3454,7 +3488,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "aster",
@@ -3554,7 +3589,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "sable",
@@ -3654,7 +3690,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "markets"
   },
   {
     "agent_id": "mosaic",
@@ -3754,7 +3791,8 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "library"
   },
   {
     "agent_id": "aegis",
@@ -3854,6 +3892,7 @@
         "sample_size": 0,
         "confidence": null
       }
-    }
+    },
+    "office_room": "risk"
   }
 ]
