@@ -37,6 +37,10 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - [Bounded autonomy policy](config/autonomy_policy.json) and [delegated authority grant schema](config/delegated_authority.schema.json).
 - [Ten-leap completion roadmap](docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md).
 
+## Commercial Experiment and Revenue Evidence
+- [Commercial evidence ledger contract](docs/COMMERCIAL_EVIDENCE_LEDGER.md)
+- Zero-budget experiments, pseudonymous buyer records, consent references, evidence-gated pipeline stages and distinct collected/refunded metrics. No outreach, contracts, invoicing or payments are automated.
+
 ## Institutional Asset Registry
 - [Registry contract and lifecycle](docs/INSTITUTIONAL_ASSET_REGISTRY.md)
 - SQLite-backed inventory for products, services, tools, providers, datasets, technology resources and divisions. Owner-gated lifecycle, metadata hashes, evidence references and append-only lifecycle events. It does not provision or connect assets.
