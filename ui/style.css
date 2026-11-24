@@ -50,3 +50,6 @@
 .iso-avatar-body{fill:#76b9ed;stroke:#d9efff;stroke-width:1.2}.iso-avatar-head{fill:#c5e2fb;stroke:#f2f8ff;stroke-width:1}.iso-avatar-offline{fill:#8296ac}.iso-agent-object{cursor:pointer;outline:none}.iso-agent-object:hover .iso-avatar-head,.iso-agent-object:focus .iso-avatar-head{fill:#fff;stroke:#72c6ff;stroke-width:2}
 .iso-room-count{fill:#8faecc;font-size:7px}.iso-corridor{fill:#0b1725;stroke:#2d4966;stroke-width:1;opacity:.9}.iso-building-label{fill:#a8c9e8;font-size:9px;letter-spacing:2px;font-weight:800}
 @media(max-width:680px){.office-canvas[data-view="3d"]{min-height:300px}.office-canvas[data-view="3d"] svg{min-height:300px}}
+
+.canvas-tools button{min-width:28px;cursor:pointer}
+.canvas-tools button:hover{border-color:#75b9ed;color:#e7f5ff}
