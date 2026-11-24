@@ -354,7 +354,8 @@
         "src/wi/runtime_supervisor.py: bounded run_once accepts an optional cancellation Event, passes it to cancellation-aware AgentRuntime implementations, stops dispatching remaining agents, and closes the tick as CANCELLED with an atomic ledger event. Legacy runtimes are checked before and after their call; blocking I/O is not force-interrupted.",
         "tests/test_runtime_supervisor.py: 15 test methods authored, NOT EXECUTED; includes per-agent event ordering, progress audit rollback, crash with an in-flight agent, explicit reconciliation evidence and bounded cancellation.",
         "src/wi/worker_supervisor.py: DurableWorkerHeartbeat persists latest per-agent status, UTC timestamp and monotonic sequence with runtime.worker.heartbeat in one SQLite transaction; rejects database/ledger mismatch and unsupported statuses. It is an injectable adapter and is not automatically wired into or started by RuntimeHost.",
-        "tests/test_worker_supervisor.py: 12 test methods authored, NOT EXECUTED; covers heartbeat persistence, ledger-outage rollback, invalid status/database mismatch and explicit use by a bounded WorkerSupervisor."
+        "tests/test_worker_supervisor.py: 12 test methods authored, NOT EXECUTED; covers heartbeat persistence, ledger-outage rollback, invalid status/database mismatch and explicit use by a bounded WorkerSupervisor.",
+        "src/wi/worker_supervisor.py: WorkerSupervisor emits WORKING before execution and WORKED/IDLE or ERROR_BACKOFF after completion; when wired to DurableWorkerHeartbeat these lifecycle transitions are durably recorded. tests/test_worker_supervisor.py asserts WORKING→WORKED event order; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
