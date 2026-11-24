@@ -145,16 +145,24 @@ class RuntimeKeyRotationCoordinator:
             raise PermissionError("Canonical Owner identity required")
         if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
             raise ValueError("timeout_seconds must be between 10 and 600")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT secret_version,status FROM runtime_key_rotation_operations WHERE operation_id=?",
                              (operation_id,)).fetchone()
-        if row is None:
-            raise KeyError(operation_id)
-        if row[1] == "RESTART_REQUESTED":
-            return {"operation_id": operation_id, "secret_version": row[0],
-                    "status": "RESTART_REQUESTED", "restart": {"accepted": True, "manager": "previously_accepted"}}
-        if row[1] != "RESTART_PENDING":
-            raise ValueError("Only a rotation with a pending restart can be retried")
+            if row is None:
+                raise KeyError(operation_id)
+            if row["status"] == "RESTART_REQUESTED":
+                return {"operation_id": operation_id, "secret_version": row["secret_version"],
+                        "status": "RESTART_REQUESTED",
+                        "restart": {"accepted": True, "manager": "previously_accepted"}}
+            if row["status"] not in {"KEY_ROTATED", "RESTART_PENDING"}:
+                raise ValueError("Only a key-rotated operation with no accepted restart can be retried")
+            changed = db.execute("""UPDATE runtime_key_rotation_operations SET status='RESTARTING'
+                WHERE operation_id=? AND status=?""", (operation_id, row["status"])).rowcount
+            if changed != 1:
+                raise ValueError("Restart retry was claimed concurrently")
+            version = row["secret_version"]
         try:
             raw = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
                                                        timeout_seconds=timeout_seconds)
@@ -167,13 +175,13 @@ class RuntimeKeyRotationCoordinator:
         status = "RESTART_REQUESTED" if result["accepted"] else "RESTART_PENDING"
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=? WHERE operation_id=? AND status='RESTART_PENDING'",
-                       (status, __import__("json").dumps(result, sort_keys=True), operation_id))
+            db.execute("""UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=?
+                WHERE operation_id=? AND status='RESTARTING'""",
+                (status, __import__("json").dumps(result, sort_keys=True), operation_id))
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.restart_retry",
                 aggregate_id=operation_id, correlation_id=operation_id,
-                payload={"secret_version": row[0], "restart_accepted": result["accepted"],
+                payload={"secret_version": version, "restart_accepted": result["accepted"],
                          "manager": result["manager"]})
-        return {"operation_id": operation_id, "secret_version": row[0],
+        return {"operation_id": operation_id, "secret_version": version,
                 "status": status, "restart": result}
-
