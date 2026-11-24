@@ -18,6 +18,7 @@ from .owner_auth import verify_owner_token
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
+from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -90,6 +91,8 @@ class Handler(BaseHTTPRequestHandler):
             try: wallet=json.loads((ROOT/"config"/"wallet_connection_manifest.json").read_text(encoding="utf-8"))
             except (OSError,json.JSONDecodeError): wallet={"wallet_connection_mode":"UNAVAILABLE"}
             self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
+        if path=="/api/learning/summary":
+            self._json(self.server.learning_memory.summary()); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
         if path=="/api/owner/research/searches":
@@ -335,6 +338,7 @@ def main():
         return directory
     httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_owner_token,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
+    httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
