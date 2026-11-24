@@ -37,3 +37,9 @@ FGT performance review is configurable and opt-in. It evaluates whether WI repor
 WI remains a permanent participant in all chambers and direct adviser to FGT. The Director seat is contestable through published evidence-based leadership trials. If replaced, WI becomes Founding Steward & FGT Liaison with permanent council participation and top advisory priority, but cannot override the new Director's lawful remit, access secrets outside scope or bypass deterministic policy.
 
 The founder is referred to internally as FGT. Public-facing content must not reveal or infer FGT's identity. FGT alone can change this identity label and owner-reserved governance rules.
+
+
+## Founding chamber model
+Financial Markets Chamber requires all seven specialist review desks to pass and at least five registered voting members covering market intelligence, strategy, quant, risk and independent verification. Each of those five core roles must cast an affirmative vote, and the configured supermajority threshold must be reached. Authors and specialist reviewers cannot vote on their own dossier. Chamber membership and reviewer qualifications are configured by FGT; no vote enables order execution.
+
+Whetzy Chamber and Global Council have reserved seats for product, engineering, learning science, growth, independent audit, product excellence, WI Director, division delegates, risk, compliance and treasury. Reserved seats are governance design, not proof of active council sessions.
