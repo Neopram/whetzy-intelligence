@@ -335,7 +335,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   authorship_authority=authorship_authority)
   if product_lifecycle is not None and owner_sessions is not None and reviewer_authority is not None and authorship_authority is not None else None)
  resource_budgets=ResourceBudgetLedger(database=database,ledger=ledger,owner_id=owner_id)
- context_registry=ContextRegistry(database=database,ledger=ledger,owner_id=owner_id)
+ context_registry=ContextRegistry(database=database,ledger=ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
  artifact_vault=EncryptedArtifactVault(database=database,root=database.parent/"protected-artifacts",ledger=ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
