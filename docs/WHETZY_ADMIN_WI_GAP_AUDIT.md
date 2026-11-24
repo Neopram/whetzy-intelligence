@@ -16,6 +16,21 @@ frontend/src/pages/AdminScreen.tsx; frontend/src/components/command/CommandCente
 ## Not proven
 This audit does not prove production deployment health, live database integrity, mail delivery, billing-provider configuration, DNS, Cloudflare, secrets, production owner 2FA state or end-to-end success against production services. Repository tests/mocks do not prove production integrations. No production credentials or private runtime configuration were inspected. No claim is made that Admin is 100% functional.
 
+
+## Additional verification — 2026-11-24
+
+### Access-control correction
+The historical note in `docs/design/auth-hardening.md` stating that 2FA was only partially enforced is stale relative to current `master`. The current `backend/app/api/v1/endpoints/admin.py` implementations of both `require_owner` and `require_admin` reject non-owner roles and require `user_has_2fa(user.id, db)`; `require_owner_2fa` in `admin_users.py` aliases the same guard. The `CommandCenter` UI handles forbidden and `2fa_required` responses but explicitly is not the security boundary. This confirms the code path, not the live production 2FA enrollment state or a successful production login.
+
+### Contract coverage
+The backend contract test reads `backend/tests/fixtures/admin_contract.json`, checks each declared response field/type against empty-database responses, and has a seeded-data test for nested/list fields. The frontend Vitest contract test asserts that the client reads exactly the contract endpoints and that the screen triggers the reads across tabs. These are meaningful authored checks; this repository inspection did not execute them. The E2E and CI execution status still needs a runner and staging environment.
+
+### Audit log semantics
+`admin_action_log` is a distinct administrative record from the security `audit_log`. The current model/service add rows and the model documentation says no application route edits or deletes them; this is application-level append-only behavior, not proof of cryptographic immutability or protection from privileged database modification. Retention and privacy handling remain relevant: the backend map documents IP nulling after 90 days.
+
+### WI integration boundary
+WI should not reuse the owner's browser session, JWT, 2FA session or admin key. A future WI integration must use a separate service identity and explicit read-only scopes first. Any write path must be a separate reviewed capability with exact action, target, reason, expiry/quota, owner approval and an auditable event. UI visibility, agent rank, clearance labels and successful research do not grant authorization.
+
 ## WI integration recommendation
 Treat WI as a separate service principal with read-only access first. Add versioned contracts for product/curriculum metadata and skills; aggregate privacy-minimized learning telemetry; content-quality/language-parity reports; application health/release/incident metadata; admin configuration status without secrets; and owner-approved improvement proposals as drafts.
 
