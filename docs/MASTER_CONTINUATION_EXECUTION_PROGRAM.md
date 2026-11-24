@@ -552,3 +552,8 @@ Restricted source paths to `backend/app/**` and `frontend/src/**` in addition to
 ### W1.7 — GitHub credential least-privilege envelope
 
 `GitHubRESTContentsClient` now requires a structured `GitHubReadOnlyCredential` from an injected provider. It validates exact repository, credential ID, timezone-aware expiry within 30 days and exactly `contents:read` + `metadata:read`; any extra permission or expired/invalid credential is denied before network access. The raw token is never logged, ledgered or returned. The provider must independently attest actual GitHub token settings; the envelope is not cryptographic proof of remote permissions. Regression tests are authored, NOT EXECUTED.
+
+
+### W1.8 — Policy version binding and schema migration
+
+Persisted each grant's approval evidence reference and policy version. Every authorization requires exact current policy version and a non-empty non-legacy approval reference. Existing databases missing these columns are migrated with `legacy-unbound` defaults, intentionally invalidating old grants fail-closed. Added policy-drift regression coverage; tests NOT EXECUTED.
