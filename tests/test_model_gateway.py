@@ -26,7 +26,7 @@ class ModelGatewayTests(unittest.TestCase):
                  "free_quota_remaining": 1000, "terms_verified": True, "context_window": 64000,
                  "allowed_data_classes": ["PUBLIC", "CORE"], "capabilities": ["tools", "reasoning"],
                  "benchmark_version": "bench:1",
-                 "benchmarks": {"planning": {"quality": 1, "reliability": 1, "latency_score": 1}}}
+                 "benchmarks": {"planning": {"quality": 1, "reliability": 1, "latency_score": 1}}},
                 {"provider": "quality-provider", "model_id": "quality-first", "enabled": True,
                  "available": True, "price_per_million_tokens_eur": 0,
                  "free_quota_remaining": 1000, "terms_verified": True, "context_window": 32000,
@@ -54,7 +54,8 @@ class ModelGatewayTests(unittest.TestCase):
                                      data_class="CORE", required_capabilities={"tools"},
                                      director_priority=False)
         self.assertEqual(choice.model_id, "best-free")
-\n    def test_paid_or_unverified_models_are_never_fallback(self):
+
+    def test_paid_or_unverified_models_are_never_fallback(self):
         self.catalog["models"] = [self.catalog["models"][1]]
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
