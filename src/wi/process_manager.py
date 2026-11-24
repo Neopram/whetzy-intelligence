@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import time
 from typing import Any
 
 
@@ -58,13 +59,29 @@ class WindowsServiceProcessManager:
             raise ValueError("timeout_seconds must be between 10 and 600")
         if sys.platform != "win32":
             raise ServiceManagerUnavailable("Windows Service Control Manager adapter is available only on Windows")
+        deadline = time.monotonic() + timeout_seconds
         try:
             stopped = subprocess.run([self.executable, "stop", self.service_name],
-                check=False, capture_output=True, text=True, timeout=timeout_seconds)
+                check=False, capture_output=True, text=True, timeout=min(15, timeout_seconds))
+            if stopped.returncode not in {0, 1062}:
+                return {"accepted": False, "manager": "windows-scm", "reason_code": "service_stop_failed"}
+            is_stopped = False
+            while time.monotonic() < deadline:
+                remaining = max(1, min(5, int(deadline - time.monotonic())))
+                query = subprocess.run([self.executable, "query", self.service_name],
+                    check=False, capture_output=True, text=True, timeout=remaining)
+                if query.returncode == 0 and re.search(r"STATE\\s*:\\s*1\\s+STOPPED",
+                                                       query.stdout, re.IGNORECASE):
+                    is_stopped = True
+                    break
+                time.sleep(0.25)
+            if not is_stopped:
+                return {"accepted": False, "manager": "windows-scm", "reason_code": "service_stop_timeout"}
+            remaining = max(1, int(deadline - time.monotonic()))
             started = subprocess.run([self.executable, "start", self.service_name],
-                check=False, capture_output=True, text=True, timeout=timeout_seconds)
+                check=False, capture_output=True, text=True, timeout=remaining)
         except (OSError, subprocess.TimeoutExpired):
             return {"accepted": False, "manager": "windows-scm", "reason_code": "service_command_failed"}
-        accepted = stopped.returncode == 0 and started.returncode == 0
+        accepted = started.returncode == 0
         return {"accepted": accepted, "manager": "windows-scm",
-                "reason_code": reason_code if accepted else "service_command_failed"}
+                "reason_code": reason_code if accepted else "service_start_failed"}
