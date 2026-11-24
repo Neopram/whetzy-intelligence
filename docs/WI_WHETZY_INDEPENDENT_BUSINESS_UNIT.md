@@ -150,3 +150,8 @@ Added `src/wi/whetzy_github_reader.py`. It consumes a previously authorized gran
 The adapter applies a strict extension/path allowlist, excludes environment/secret/credential/key/certificate/backup/dump/upload paths and dependency lockfiles, enforces a 256 KiB limit, rejects binary/invalid text, verifies the Git blob SHA-1 against the returned content, and scans for common secret patterns, email addresses and phone-like personal data. A rejected read returns no content and attempts an append-only rejection event. Successful reads also receive an append-only event with repository/ref/path, hashes and byte count; source content itself is not copied into the event ledger.
 
 The adapter does not feed content to a model. Model ingestion still requires a separate provenance/licensing review and prompt-injection isolation. The scanner is conservative pattern-based defense-in-depth, not a guarantee that every secret or personal datum is detected. No live GitHub client or credential is configured.
+
+
+### W1.4 — Runtime injection and untrusted-content contract
+
+The runtime host accepts an optional, explicitly supplied `whetzy_github_client` and only constructs the reader when both the trusted Owner session and client are supplied. With the default `None`, no client is created and the reader remains unavailable. Successful source results are explicitly marked `untrusted_external_data_never_instructions` with `model_ingestion_allowed=False`; this reader is not registered as an AgentRuntime model tool. The consumer must preserve this boundary and perform a separately approved provenance/licensing and prompt-injection review before any model use.
