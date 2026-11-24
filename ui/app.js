@@ -262,6 +262,21 @@ $("owner-send-message")?.addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 
+
+async function refreshInstitutionalReadiness(){
+ const [providers,academy,wallet]=await Promise.all([get("/api/providers/status"),get("/api/academy/competency-audit"),get("/api/wallet/readiness")]);
+ $("provider-count").textContent=(providers.enabled_models||0)+" enabled";
+ $("provider-list").innerHTML=(providers.providers||[]).map(p=>'<div class="knowledge-row"><strong>'+esc(p.provider)+'</strong><span>'+esc(p.model_id||"model not selected")+'</span><em>'+esc(p.activation)+'</em><small>Credential: '+(p.credential_configured===true?"configured":p.credential_configured===false?"missing":"not required / local")+' · Benchmark: '+esc(p.benchmark_version||"none")+'</small></div>').join("")||'<div class="knowledge-empty">No provider candidates registered.</div>';
+ $("academy-count").textContent="ASSESSMENT REQUIRED";
+ $("academy-agents").textContent=academy.registered_agents??"—";
+ $("academy-status").textContent=academy.status==="AUDIT_PLAN_ONLY"?"Universal skills and department specialties are mapped for independent assessment. No agent is self-certified.":"Assessment plan unavailable.";
+ const domains=academy.agents?.[0]?.assessment_plan||[];
+ $("academy-domains").innerHTML=domains.map(d=>'<span>'+esc(d.domain)+' · '+esc(d.skills.length)+' skills</span>').join("");
+ $("wallet-state").textContent=wallet.connected?"CONNECTED":"DISABLED";
+ $("wallet-mode").textContent=wallet.mode||"Not connected";
+ $("wallet-permission").textContent=(wallet.permission||"No permissions")+" · "+(wallet.custody||"No custody");
+}
+
 async function refreshCoordination(){
  const s=await get("/api/coordination/summary");
  $("coord-messages").textContent=s.messages??"—";
@@ -287,7 +302,7 @@ async function refresh(){
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});refreshInstitutionalReadiness().catch(()=>{});
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
