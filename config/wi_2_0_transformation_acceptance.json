@@ -88,7 +88,7 @@
     {
       "id": "W9",
       "name": "Token readiness",
-      "status": "APPROVAL_REQUIRED",
+      "status": "IN_PROGRESS",
       "exit": "Utility evidence, tokenomics, vesting, legal classification, audited contracts and explicit launch approval."
     },
     {
@@ -232,7 +232,7 @@
       "id": "CAP-09",
       "name": "Token ecosystem & launch readiness",
       "wave": "W9",
-      "status": "APPROVAL_REQUIRED",
+      "status": "IN_PROGRESS",
       "evidence": [
         "PR #17 paper-only token proposal agent",
         "PR #18 decimal validation hardening"
@@ -240,7 +240,8 @@
       "acceptance": [
         "Tokenomics and vesting simulations reconcile to the proposed maximum supply.",
         "Utility, legal classification, issuer obligations, tax, custody and marketing are reviewed.",
-        "Contracts are independently audited and launch remains disabled until explicit Owner approval."
+        "Contracts are independently audited and launch remains disabled until explicit Owner approval.",
+        "Issuance, distribution, public sale and liquidity remain separately APPROVAL_REQUIRED and disabled."
       ]
     },
     {
