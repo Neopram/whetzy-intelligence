@@ -9,7 +9,9 @@ from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 
-ROOT=Path(__file__).resolve().parents[2]\nUI_ROOT=ROOT/"ui"\nOFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
+ROOT=Path(__file__).resolve().parents[2]
+UI_ROOT=ROOT/"ui"
+OFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8"}
 
 class Handler(BaseHTTPRequestHandler):
@@ -43,7 +45,24 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
-        if path=="/api/office-layout":\n            try:\n                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))\n            except (OSError, json.JSONDecodeError):\n                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return\n            self._json(layout)\n            return\n        if path.startswith("/api/agents/") and path.endswith("/events"):\n            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))\n            if not agent_id or "/" in agent_id:\n                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return\n            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)\n                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]\n            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,\n                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,\n                "hash":e.event_hash} for e in events])\n            return\n        if path=="/api/presence":
+        if path=="/api/office-layout":
+            try:
+                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return
+            self._json(layout)
+            return
+        if path.startswith("/api/agents/") and path.endswith("/events"):
+            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))
+            if not agent_id or "/" in agent_id:
+                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return
+            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)
+                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]
+            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,
+                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,
+                "hash":e.event_hash} for e in events])
+            return
+        if path=="/api/presence":
             # Only explicit runtime location/presence events may place an agent in a live room.
             latest = {}
             try:
