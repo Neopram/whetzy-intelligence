@@ -1,6 +1,6 @@
 """Explicitly provisioned local runtime host; never auto-started by Mission Control."""
 from __future__ import annotations
-import json,os,sqlite3,threading,signal,uuid
+import errno,json,os,sqlite3,threading,signal,uuid
 from pathlib import Path
 from .ledger import EventLedger,utc_now
 from .missions import MissionStore
@@ -95,7 +95,7 @@ class RuntimeHostLifecycle:
    return True
   except OSError as exc:
    # Unknown OS errors are treated as alive: fail closed rather than steal a live lease.
-   return getattr(exc,"errno",None)!=3
+   return getattr(exc,"errno",None)!=errno.ESRCH
  def _close_process_session(self):
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
