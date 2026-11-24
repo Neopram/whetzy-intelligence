@@ -232,10 +232,12 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "An explicit host lifecycle state machine now provides PREPARED_NOT_STARTED, STARTING, READY, DEGRADED, STOPPING and STOPPED transitions, with database connectivity and event-ledger integrity gates before readiness. It does not start workers/providers and is not yet wired to an OS service manager, process signal handling, heartbeat watchdog, dependency-specific liveness, or crash/restart orchestration. Tests authored but NOT EXECUTED.",
+      "blocker": "RuntimeHostLifecycle, durable process sessions, cooperative shutdown, explicit SIGINT/SIGTERM bridge and a provisioned explicitly-polled RuntimeWatchdog now cover lifecycle, process-session recovery evidence and dependency/heartbeat health recommendations. The watchdog does not auto-restart or kill processes. Remaining implementation: OS service-manager adapter, watchdog scheduling/host integration, restart/rollover orchestration and dependency-specific operational liveness. Tests authored and deferred.",
       "evidence": [
         "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
-        "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED)."
+        "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED).",
+        "src/wi/runtime_watchdog.py + src/wi/runtime_host.py: explicit polling checks lifecycle readiness, database, ledger integrity and optional worker heartbeat freshness; emits INVESTIGATE/RESTART_RECOMMENDED/OWNER_INTERVENTION_REQUIRED without restarting or terminating processes.",
+        "tests/test_runtime_watchdog.py: 4 tests authored for healthy, stale heartbeat threshold, host degraded and corrupt-ledger no-append behavior; NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -487,7 +489,8 @@
       "evidence": [
         "src/wi/read_only_pilot.py: bounded 2–4 principal pilot preparation and Owner-gated independent-pass evidence registry; no agent execution is started.",
         "src/wi/runtime_host.py: provisions and returns read_only_pilot harness.",
-        "tests/test_read_only_pilot.py: 5 tests authored for participant bounds, read-only capabilities, disabled side effects, independent review and Owner authorization; NOT EXECUTED."
+        "tests/test_read_only_pilot.py: 5 tests authored for participant bounds, read-only capabilities, disabled side effects, independent review and Owner authorization; NOT EXECUTED.",
+        "src/wi/read_only_pilot.py: independent reviewer must not be Owner or one of the pilot principals; read-only capability allowlist is fixed and external/financial effects must be false."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
