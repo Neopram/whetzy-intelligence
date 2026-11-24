@@ -9,6 +9,8 @@ from wi.model_gateway import ModelGateway
 from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied
 
 class FakeModel:
+    daily_request_limit=5
+    allowed_data_classes=("PUBLIC",)
     def generate(self,**kwargs): return {"text":"Evidence-backed draft","citations":["source:1"]}
 class FakeTool:
     def execute(self,*,input): return {"ok":True,"input":input}
@@ -51,6 +53,10 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(second["status"],"AWAITING_REVIEW")
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:accept"])
         self.assertEqual(accepted["status"],"COMPLETED")
+
+    def test_parallel_execution_rejects_duplicate_agent_sessions(self):
+        with self.assertRaises(ValueError):
+            self.runtime.execute_parallel(session_tokens=[self.worker,self.worker])
     def test_author_cannot_review_own_result(self):
         self.runtime.execute_one(session_token=self.worker)
         with self.assertRaises(PermissionError):
