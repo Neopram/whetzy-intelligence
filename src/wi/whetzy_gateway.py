@@ -165,12 +165,12 @@ class WhetzyGovernanceGateway:
         self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
             domain="whetzy-access",event_type="whetzy.read_authorized",aggregate_id=grant_id,
             correlation_id=request_id,payload={"business_unit_id":self.BUSINESS_UNIT,"target_repository":target_repository,
-                "target_ref":target_ref,"resource":resource,"target_repository":target_repository,"target_ref":target_ref,
+                "target_ref":target_ref,"resource":resource,
             "operation":"read","environment":environment,"purpose":purpose,
                 "data_class":data_class,"request_id":request_id,"runtime_nonce":claims["nonce"],
                 "policy_version":self.POLICY_VERSION})
         return {"authorized":True,"business_unit_id":self.BUSINESS_UNIT,
             "principal_id":principal.agent_id,"grant_id":grant_id,"request_id":request_id,
-            "resource":resource,"operation":"read","environment":environment,"purpose":purpose,
+            "target_repository":target_repository,"target_ref":target_ref,"resource":resource,"operation":"read","environment":environment,"purpose":purpose,
             "data_class":data_class,"policy_version":self.POLICY_VERSION,
             "note":"Authorization only; no connector or data retrieval was executed."}
