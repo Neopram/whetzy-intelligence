@@ -151,7 +151,11 @@
         "PR #14 mailbox runtime contract: docs/AGENT_MAILBOX.md commit e03f2eafd8a7590a90d7e8d1ef2f99fae05689d2",
         "PR #14 Owner-to-agent coordination bridge: src/wi/owner_coordination_bridge.py commit 745d05460556813f323ab6a9567d362d3970a177; Mission Control explicit host attachment and single-message route commit e6a05030d292e1133523d00495c5de355295e029",
         "PR #14 explicit runtime preparation opt-in WI_PREPARE_RUNTIME_HOST=true, dormant-host telemetry and no-worker-start boundary in Mission Control commit e6a05030d292e1133523d00495c5de355295e029",
-        "PR #14 bridge regression tests: tests/test_owner_coordination_bridge.py commit 016fc109a61d8d2881326f31efc21c201d6ff495"
+        "PR #14 bridge regression tests: tests/test_owner_coordination_bridge.py commit 016fc109a61d8d2881326f31efc21c201d6ff495",
+        "PR #14 bounded Owner-invoked runtime supervisor: src/wi/runtime_supervisor.py commit 0c10a1987964368396105966c67c695beaa257d8; at most one task per selected enabled agent, sequentially, with per-agent progress persisted.",
+        "PR #14 runtime-host integration: src/wi/runtime_host.py commit b0c0f37bf1a25be5b9ed9086ccb00de778364107; supervisor is constructed only inside explicitly prepared dormant host.",
+        "PR #14 crash-safe tick semantics: same supervisor source; stable request IDs return persisted results/partial progress and interrupted ticks are never automatically replayed.",
+        "PR #14 evidence-gated interrupted tick closure: RuntimeSupervisor.resolve_interrupted supports CLOSE_WITHOUT_REPLAY only, requiring Owner identity and evidence references."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -174,7 +178,10 @@
         "Mailbox response generation treats sender content as untrusted data, does not grant tools or permissions, enforces PUBLIC data-class eligibility and consumes the provider's atomic daily request quota.",
         "A prepared runtime host can be attached explicitly to Mission Control; runtime agent sessions are verified as agent principals with department compartments while Owner sessions retain the existing Owner authentication path.",
         "An authenticated Owner can explicitly request one reply for a specific Owner-originated coordination message. The recipient must be an enabled runtime principal; response generation uses the runtime gateway, and the reply is posted under the agent's own runtime identity into the original thread with a deterministic message ID to prevent duplicate model calls.",
-        "Host preparation is opt-in via WI_PREPARE_RUNTIME_HOST=true and remains dormant. No worker loop, polling, automatic task execution or background agent startup is enabled."
+        "Host preparation is opt-in via WI_PREPARE_RUNTIME_HOST=true and remains dormant. No worker loop, polling, automatic task execution or background agent startup is enabled.",
+        "A verified Owner can request a single bounded supervisor batch. Each enabled agent is considered at most once per tick, sequentially, and can claim at most one already-approved queued task through the existing runtime/scheduler path.",
+        "Supervisor tick IDs are idempotent; progress is persisted after each agent. Interrupted ticks are surfaced without automatic replay and may only be closed after Owner reconciliation with evidence; no task or external action is silently retried.",
+        "The supervisor is not a daemon and does not poll or start itself. Batch size is capped at eight agents, and results remain subject to independent review."
       ]
     },
     {
@@ -193,7 +200,11 @@
         "PR #14 JARVIS agent mailbox worker path: AgentMailboxWorker + AgentRuntime.generate_mailbox_reply + runtime-host dormant worker mapping; exact commits recorded under CAP-01 and docs/AGENT_MAILBOX.md",
         "PR #14 Headquarters one-message response control: ui/index.html commit ad5364e7859e7f1039dc960b0d6165fccd3e7202; ui/app.js commit 9170d46c7ebadddf2cc27d6e551d636dd7bb461b",
         "PR #14 Mission Control API POST /api/owner/coordination/process and explicit runtime-host attachment documented in docs/JARVIS_EXECUTIVE_RUNTIME.md commit 9021f7c6d0cf479c1c41e5278275fffb2fea2d4b",
-        "PR #14 Headquarters static contract assertions: tests/test_mission_control.py commit d91f2a901ab0a37e9d97a2b4f4c766e702013655"
+        "PR #14 Headquarters static contract assertions: tests/test_mission_control.py commit d91f2a901ab0a37e9d97a2b4f4c766e702013655",
+        "PR #14 authenticated Mission Control supervisor endpoint and Owner reconciliation endpoints: src/wi/mission_control.py commit 494490f903c07acfca155dd65480f2219e002ba1.",
+        "PR #14 Headquarters supervised-batch control: ui/index.html commit 6fc513d083717da7a0257ec458222d938671d3b7; ui/app.js commit f4c9879e43bea49c125a9c198e6d6fc2dce69596.",
+        "PR #14 regression coverage: tests/test_runtime_supervisor.py commit d4b56ade15ab2df286fe46724df98b5e5a0a67a5; tests/test_mission_control.py commit c01e88b05d8918b553412280ab199aa4b7671e5e.",
+        "PR #14 operational contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55."
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
@@ -205,7 +216,10 @@
         "The valid Headquarters stylesheet is restored on the continuation branch; the corrupted stylesheet containing Python test source was replaced with the verified runtime-branch stylesheet plus executive-console styles.",
         "The internal agent mailbox has a model-backed response path with correlated replies; this is not yet the FGT-to-agent Mission Control path, which remains on the separate coordination store pending a secure bridge and attached runtime host.",
         "Headquarters exposes an explicit Owner action to request exactly one agent response; it reports unavailable if no prepared runtime host is attached and refreshes the original thread after a reply.",
-        "Owner-to-agent execution remains manually invoked and model/provider dependent; continuous autonomous operations, background workers and production deployment are not included in this acceptance."
+        "Owner-to-agent execution remains manually invoked and model/provider dependent; continuous autonomous operations, background workers and production deployment are not included in this acceptance.",
+        "Headquarters exposes a manual Owner action to run one bounded supervisor batch and displays task claims, review queue, idle agents and errors.",
+        "Owner can inspect recent supervisor ticks and reconcile interrupted ticks only by closing without replay and supplying evidence.",
+        "UI and APIs never imply that a dormant host or prepared worker is continuously active; no background loop or production deployment is included."
       ]
     },
     {
