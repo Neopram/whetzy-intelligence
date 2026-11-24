@@ -105,9 +105,9 @@
           "name": "Collaboration lounge",
           "sub": "MEETINGS & CROSS-FUNCTIONAL WORK",
           "x": 34,
-          "y": 392,
+          "y": 390,
           "w": 420,
-          "h": 150,
+          "h": 125,
           "dept": [
             "enterprise-operations"
           ],
@@ -118,9 +118,9 @@
           "name": "Knowledge library",
           "sub": "RESEARCH & DOCUMENTATION",
           "x": 476,
-          "y": 392,
+          "y": 390,
           "w": 488,
-          "h": 150,
+          "h": 125,
           "dept": [
             "research-ventures"
           ],
@@ -131,12 +131,13 @@
           "name": "Product Excellence & Gamification",
           "sub": "PIXEL · UX · ACCESSIBILITY · LEARNING LOOPS",
           "x": 34,
-          "y": 545,
+          "y": 530,
           "w": 286,
-          "h": 70,
+          "h": 75,
           "dept": [
             "whetzy",
-            "product"
+            "product",
+            "whetzy-product-excellence"
           ],
           "kind": "studio"
         },
@@ -145,12 +146,13 @@
           "name": "Whetzy Independent Audit",
           "sub": "QUALITY · EVIDENCE · RELEASE GATES",
           "x": 342,
-          "y": 545,
+          "y": 530,
           "w": 300,
-          "h": 70,
+          "h": 75,
           "dept": [
             "whetzy",
-            "audit"
+            "audit",
+            "whetzy-audit"
           ],
           "kind": "lab"
         }
@@ -257,9 +259,9 @@
           "name": "Financial archive",
           "sub": "SOURCES · DATASETS · DECISIONS",
           "x": 34,
-          "y": 392,
+          "y": 390,
           "w": 420,
-          "h": 150,
+          "h": 125,
           "dept": [
             "financial"
           ],
@@ -270,9 +272,9 @@
           "name": "Strategy lounge",
           "sub": "SCENARIO CHALLENGES & LEARNING",
           "x": 476,
-          "y": 392,
+          "y": 390,
           "w": 488,
-          "h": 150,
+          "h": 125,
           "dept": [
             "financial"
           ],
@@ -283,9 +285,9 @@
           "name": "Chief of Global Markets Suite",
           "sub": "VEGETA · CROSS-ASSET STRATEGY",
           "x": 664,
-          "y": 545,
+          "y": 530,
           "w": 300,
-          "h": 70,
+          "h": 75,
           "dept": [
             "financial",
             "trading"
@@ -395,9 +397,9 @@
           "name": "Institutional library",
           "sub": "MEMORY · KNOWLEDGE GRAPH",
           "x": 34,
-          "y": 392,
+          "y": 390,
           "w": 420,
-          "h": 150,
+          "h": 125,
           "dept": [
             "core",
             "research-ventures"
@@ -409,9 +411,9 @@
           "name": "Opportunity & venture lab",
           "sub": "DISCOVERY · PROTOTYPES",
           "x": 476,
-          "y": 392,
+          "y": 390,
           "w": 488,
-          "h": 150,
+          "h": 125,
           "dept": [
             "research-ventures"
           ],
@@ -422,11 +424,12 @@
           "name": "Felix Treasury Office",
           "sub": "RECONCILIATION · RUNWAY · READ-ONLY",
           "x": 34,
-          "y": 545,
+          "y": 530,
           "w": 286,
-          "h": 70,
+          "h": 75,
           "dept": [
-            "enterprise-operations"
+            "enterprise-operations",
+            "treasury"
           ],
           "kind": "executive"
         },
@@ -435,9 +438,9 @@
           "name": "WI Congress & Chambers",
           "sub": "GLOBAL · WHETZY · FINANCIAL",
           "x": 342,
-          "y": 545,
+          "y": 530,
           "w": 300,
-          "h": 70,
+          "h": 75,
           "dept": [
             "global"
           ],
@@ -448,9 +451,9 @@
           "name": "Regulatory & Licensing Office",
           "sub": "EU · GREECE · IP · DATA · PLATFORM TERMS",
           "x": 664,
-          "y": 545,
+          "y": 530,
           "w": 300,
-          "h": 70,
+          "h": 75,
           "dept": [
             "compliance",
             "global"
