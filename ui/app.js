@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,viewMode:"3d",cameraYaw:0,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -91,9 +91,8 @@ function roomSvg(room,agents){
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/>'+windowStrip+'<text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+furniture+desks+extra+'</g>';
 }
 function applyMapTransform(){
- $("office-map").style.transform=state.perspective
-  ?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")"
-  :"scale("+state.zoom+")";
+ $("office-map").style.transform=state.viewMode==="3d"?"scale("+state.zoom+")":state.perspective?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")":"scale("+state.zoom+")";
+ $("office-canvas").dataset.view=state.viewMode;
 }
 function renderMap(){
  const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>{const p=state.presence[a.id];if(p)return p.floor_id===state.floor&&rooms.some(r=>r.id===p.location_id);return floors[state.floor].departments.includes(String(a.department||"").toLowerCase())});
@@ -108,7 +107,14 @@ function renderMap(){
   const x1=from.x+from.w/2,y1=from.y+from.h/2,x2=to.x+to.w/2,y2=to.y+to.h/2;
   return '<g class="travel-marker"><circle r="7" class="travel-avatar"><animateMotion dur=".85s" begin="0s" fill="freeze" path="M '+x1+' '+y1+' L '+x2+' '+y2+'"/></circle><circle r="2" class="travel-core"><animateMotion dur=".85s" begin="0s" fill="freeze" path="M '+x1+' '+y1+' L '+x2+' '+y2+'"/></circle></g>';
  }).join("");
- const svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+travelMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
+ let svg;
+ if(state.viewMode==="3d"&&window.WIOffice3D){
+  $("office-map").setAttribute("viewBox","0 0 1000 560");
+  svg=window.WIOffice3D.render({rooms,grouped,state,esc,shortId});
+ }else{
+  $("office-map").setAttribute("viewBox","0 0 1000 610");
+  svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+travelMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
+ }
  $("office-map").innerHTML=svg;
  applyMapTransform();
  $("floor-title").textContent=floors[state.floor].title;$("floor-subtitle").textContent=floors[state.floor].subtitle;$("floor-caption").textContent=floors[state.floor].caption;
@@ -198,12 +204,17 @@ document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventL
 $("refresh-button").addEventListener("click",refresh);
 $("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);applyMapTransform()});
 $("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);applyMapTransform()});
+$("camera-left")?.addEventListener("click",()=>{state.cameraYaw=Math.max(-18,state.cameraYaw-6);renderMap()});
+$("camera-right")?.addEventListener("click",()=>{state.cameraYaw=Math.min(18,state.cameraYaw+6);renderMap()});
+$("camera-reset")?.addEventListener("click",()=>{state.cameraYaw=0;state.zoom=1;applyMapTransform();renderMap()});
+
 $("overview-button").addEventListener("click",()=>selectFloor(state.floor));
 $("perspective-button")?.addEventListener("click",()=>{
- state.perspective=!state.perspective;
- $("perspective-button").setAttribute("aria-pressed",String(state.perspective));
- $("perspective-button").querySelector("span").textContent=state.perspective?"Top-down view":"Angled view";
- applyMapTransform();
+ state.viewMode=state.viewMode==="3d"?"2d":"3d";
+ state.perspective=false;
+ $("perspective-button").setAttribute("aria-pressed",String(state.viewMode==="3d"));
+ $("perspective-button").querySelector("span").textContent=state.viewMode==="3d"?"2D floor plan":"3D isometric";
+ renderMap();
 });
 $("modal-close").addEventListener("click",()=>$("detail-backdrop").hidden=true);
 $("detail-backdrop").addEventListener("click",e=>{if(e.target===$("detail-backdrop"))$("detail-backdrop").hidden=true});

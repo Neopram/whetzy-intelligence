@@ -7,6 +7,7 @@
   <meta name="description" content="WI Headquarters — an evidence-led, interactive virtual corporate office.">
   <title>WI Headquarters · Mission Control</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/office-3d.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -73,7 +74,7 @@
             <button class="floor-button" data-floor="financial">Financial</button>
             <button class="floor-button" data-floor="core">WI Core</button>
           </div>
-          <div class="view-mode-group"><button class="view-button" id="perspective-button" aria-pressed="false">◇ <span>Angled view</span></button><button class="view-button" id="overview-button">⌗ <span>Overview</span></button></div>
+          <div class="view-mode-group"><button class="view-button" id="perspective-button" aria-pressed="true">◇ <span>2D floor plan</span></button><button class="view-button" id="overview-button">⌗ <span>Overview</span></button></div>
         </div>
       </div>
 
@@ -81,7 +82,7 @@
         <div class="office-canvas-wrap">
           <div class="canvas-topline">
             <div><span class="live-indicator"></span><strong id="floor-title">WHETZY HEADQUARTERS</strong><small id="floor-subtitle">PRODUCT · ENGINEERING · LEARNING · GROWTH</small></div>
-            <div class="canvas-tools"><span class="map-key"><i class="key-agent"></i> Agent profile</span><span class="map-key"><i class="key-desk"></i> Workstation</span><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+            <div class="canvas-tools"><span class="map-key"><i class="key-agent"></i> Agent profile</span><span class="map-key"><i class="key-desk"></i> Workstation</span><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="camera-left" aria-label="Rotate campus left">↶</button><button id="camera-right" aria-label="Rotate campus right">↷</button><button id="camera-reset" aria-label="Reset camera">◎</button></div>
           </div>
           <div class="office-canvas" id="office-canvas">
             <div class="canvas-grid"></div>
