@@ -59,7 +59,8 @@
       "asset_id": "avatar-WI",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for WI, global director and owner adviser"
+      "alt_text": "Original symbolic avatar for WI, global director and owner adviser",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "FGT",
@@ -76,6 +77,33 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -135,7 +163,8 @@
       "asset_id": "avatar-mission-orchestrator",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle"
+      "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -152,6 +181,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -212,7 +262,8 @@
       "asset_id": "avatar-independent-auditor",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge"
+      "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "Themis",
@@ -229,6 +280,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -290,7 +362,8 @@
       "asset_id": "avatar-security-guardian",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review"
+      "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
@@ -307,6 +380,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -366,7 +460,8 @@
       "asset_id": "avatar-system-improver",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement"
+      "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -383,6 +478,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "learning": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -441,7 +557,8 @@
       "asset_id": "avatar-bugs-bunny",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination"
+      "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -458,6 +575,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -517,7 +655,8 @@
       "asset_id": "avatar-lola-bunny",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience"
+      "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "bugs-bunny",
@@ -534,6 +673,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -594,7 +754,8 @@
       "asset_id": "avatar-road-runner",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Road Runner, engineering and performance"
+      "alt_text": "Original symbolic avatar for Road Runner, engineering and performance",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "system-improver",
@@ -611,6 +772,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -669,7 +851,8 @@
       "asset_id": "avatar-wile-e-coyote",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability"
+      "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "road-runner",
@@ -686,6 +869,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -744,7 +948,8 @@
       "asset_id": "avatar-daffy-duck",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review"
+      "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
@@ -761,6 +966,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -819,7 +1045,8 @@
       "asset_id": "avatar-tweety",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence"
+      "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "lola-bunny",
@@ -836,6 +1063,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -895,7 +1143,8 @@
       "asset_id": "avatar-sylvester",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth"
+      "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "bugs-bunny",
@@ -912,6 +1161,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -970,7 +1240,8 @@
       "asset_id": "avatar-porky-pig",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems"
+      "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "tweety",
@@ -987,6 +1258,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1046,7 +1338,8 @@
       "asset_id": "avatar-marvin-the-martian",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy"
+      "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "security-guardian",
@@ -1063,6 +1356,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1122,7 +1436,8 @@
       "asset_id": "avatar-bulma",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering"
+      "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -1139,6 +1454,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1197,7 +1533,8 @@
       "asset_id": "avatar-gohan",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design"
+      "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "vegeta",
@@ -1214,6 +1551,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "learning": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1277,7 +1635,8 @@
       "asset_id": "avatar-vegeta",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor"
+      "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -1294,6 +1653,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1354,7 +1734,8 @@
       "asset_id": "avatar-piccolo",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls"
+      "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
@@ -1371,6 +1752,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1429,7 +1831,8 @@
       "asset_id": "avatar-trunks",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Trunks, backtesting and validation"
+      "alt_text": "Original symbolic avatar for Trunks, backtesting and validation",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "bulma",
@@ -1446,6 +1849,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1504,7 +1928,8 @@
       "asset_id": "avatar-krillin",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations"
+      "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "bulma",
@@ -1521,6 +1946,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "reliability": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1579,7 +2025,8 @@
       "asset_id": "avatar-android-18",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics"
+      "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "vegeta",
@@ -1596,6 +2043,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "communication": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1654,7 +2122,8 @@
       "asset_id": "avatar-whis",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Whis, independent financial verification"
+      "alt_text": "Original symbolic avatar for Whis, independent financial verification",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
@@ -1671,6 +2140,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "dissent": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1728,7 +2218,8 @@
       "asset_id": "avatar-beerus",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Beerus, critical risk escalation"
+      "alt_text": "Original symbolic avatar for Beerus, critical risk escalation",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "piccolo",
@@ -1745,6 +2236,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "risk_posture": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1803,7 +2315,8 @@
       "asset_id": "avatar-felix",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original black-cat treasury mascot for Felix; not a reproduction of the copyrighted Felix the Cat character"
+      "alt_text": "Original black-cat treasury mascot for Felix; not a reproduction of the copyrighted Felix the Cat character",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "WI",
@@ -1820,6 +2333,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1880,7 +2414,8 @@
       "asset_id": "avatar-pixel",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Pixel, product visual excellence and gamification lead"
+      "alt_text": "Original symbolic avatar for Pixel, product visual excellence and gamification lead",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "lola-bunny",
@@ -1897,6 +2432,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -1957,7 +2513,8 @@
       "asset_id": "avatar-whetzy-auditor",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Whetzy Auditor, independent division auditor"
+      "alt_text": "Original symbolic avatar for Whetzy Auditor, independent division auditor",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
@@ -1974,6 +2531,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2036,7 +2614,8 @@
       "asset_id": "avatar-themis",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward"
+      "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "mentorship": {
       "role_mentor": "security-guardian",
@@ -2053,6 +2632,27 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "profile_version": 1,
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2121,7 +2721,8 @@
       "asset_id": "avatar-atlas",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist"
+      "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2132,6 +2733,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2200,7 +2821,8 @@
       "asset_id": "avatar-orion",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist"
+      "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2211,6 +2833,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2280,7 +2922,8 @@
       "asset_id": "avatar-terra",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist"
+      "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2291,6 +2934,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2359,7 +3022,8 @@
       "asset_id": "avatar-vega",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist"
+      "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2370,6 +3034,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2438,7 +3122,8 @@
       "asset_id": "avatar-mercury",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist"
+      "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2449,6 +3134,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2517,7 +3222,8 @@
       "asset_id": "avatar-quanta",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist"
+      "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2528,6 +3234,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2596,7 +3322,8 @@
       "asset_id": "avatar-cipher",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist"
+      "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2607,6 +3334,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2675,7 +3422,8 @@
       "asset_id": "avatar-hermes",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist"
+      "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2686,6 +3434,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2754,7 +3522,8 @@
       "asset_id": "avatar-aster",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist"
+      "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2765,6 +3534,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2833,7 +3622,8 @@
       "asset_id": "avatar-sable",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist"
+      "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2844,6 +3634,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2912,7 +3722,8 @@
       "asset_id": "avatar-mosaic",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist"
+      "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -2923,6 +3734,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   },
   {
@@ -2991,7 +3822,8 @@
       "asset_id": "avatar-aegis",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
-      "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist"
+      "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
     },
     "interests": {
       "declared": [
@@ -3002,6 +3834,26 @@
       "observed": [],
       "validated": [],
       "status": "DECLARED_UNVERIFIED"
+    },
+    "observed_dimensions": {
+      "orientation": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "decision_style": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      },
+      "collaboration": {
+        "value": null,
+        "status": "UNKNOWN",
+        "sample_size": 0,
+        "confidence": null
+      }
     }
   }
 ]
