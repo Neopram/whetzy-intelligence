@@ -79,6 +79,10 @@ class Handler(BaseHTTPRequestHandler):
             for event in self.server.ledger.list_events(limit=10000, latest=True):
                 if event.event_type not in {"agent.location.changed", "agent.presence.changed"}:
                     continue
+                if event.actor_id != event.aggregate_id or event.actor_version in {"", "unknown"}:
+                    continue
+                if event.payload.get("schema_version") != "1.0.0":
+                    continue
                 location_id = event.payload.get("location_id")
                 floor_id = event.payload.get("floor_id")
                 status = str(event.payload.get("status", "UNKNOWN")).upper()
