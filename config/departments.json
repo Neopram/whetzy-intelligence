@@ -87,6 +87,46 @@
       "purpose": "Finance operations, vendors, reliability, continuity and governance support.",
       "treasury_steward_agent_id": "felix",
       "treasury_mode": "non_custodial_read_only"
+    },
+    {
+      "id": "whetzy-product-excellence",
+      "name": "Whetzy Product Excellence & Gamification",
+      "status": "initial_controlled",
+      "council": "Whetzy Council",
+      "compartment": "WHETZY",
+      "purpose": "Pixel audits and proposes UX, visual-system, accessibility and ethical gamification improvements for FGT approval."
+    },
+    {
+      "id": "whetzy-audit",
+      "name": "Whetzy Independent Audit",
+      "status": "initial_controlled",
+      "council": "Whetzy Council",
+      "compartment": "WHETZY-AUDIT",
+      "purpose": "Independent release, privacy, quality, evidence and learning-claims assurance."
+    },
+    {
+      "id": "financial-audit",
+      "name": "Financial Independent Audit",
+      "status": "initial_controlled",
+      "council": "Financial Council",
+      "compartment": "FINANCIAL-AUDIT",
+      "purpose": "Independent replication, signal validation, model-risk review and market-data quality assurance."
+    },
+    {
+      "id": "compliance",
+      "name": "Regulatory & Licensing Office",
+      "status": "initial_controlled",
+      "council": "Global Council",
+      "compartment": "GLOBAL-COMPLIANCE",
+      "purpose": "Cross-division regulatory horizon scanning, licensing, IP, data rights and platform-terms review."
+    },
+    {
+      "id": "treasury",
+      "name": "Treasury & Capital Intelligence",
+      "status": "initial_controlled",
+      "council": "Global Council",
+      "compartment": "TREASURY-READ",
+      "purpose": "Cash-flow, obligations, reconciliation, runway and budget intelligence without custody or payment authority."
     }
   ],
   "creation_policy": {
