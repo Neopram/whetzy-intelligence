@@ -27,7 +27,7 @@ class OwnerSessionAuthorityTests(unittest.TestCase):
         token = self.auth.issue()
         with self.assertRaises(OwnerAuthenticationError):
             self.auth.verify(token + "x")
-        other = OwnerSessionAuthority(b"different-owner-secret-32-bytes-long!!", self.db,
+        other = OwnerSessionAuthority(self.secret, self.db,
                                       owner_id="OTHER", ttl_seconds=300)
         with self.assertRaises(OwnerAuthenticationError):
             other.verify(token)
