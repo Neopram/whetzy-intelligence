@@ -1987,7 +1987,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "trading"
   },
   {
     "agent_id": "android-18",
@@ -2984,7 +2984,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "warroom"
   },
   {
     "agent_id": "vega",
@@ -3186,7 +3186,7 @@
         "confidence": null
       }
     },
-    "office_room": "quant"
+    "office_room": "trading"
   },
   {
     "agent_id": "quanta",
@@ -3388,7 +3388,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "library"
   },
   {
     "agent_id": "hermes",
@@ -3489,7 +3489,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "warroom"
   },
   {
     "agent_id": "aster",
@@ -3590,7 +3590,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "strategy"
   },
   {
     "agent_id": "sable",
@@ -3691,7 +3691,7 @@
         "confidence": null
       }
     },
-    "office_room": "markets"
+    "office_room": "library"
   },
   {
     "agent_id": "mosaic",
