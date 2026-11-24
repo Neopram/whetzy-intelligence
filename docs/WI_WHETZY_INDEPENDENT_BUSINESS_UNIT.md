@@ -242,3 +242,8 @@ The authenticated Founder Console now renders the Whetzy status projection retur
 ### W1.19 — Runtime provisioning requires canonical FGT identity
 
 A final integration review found that the Mission Control Owner session may be configured with a non-canonical default identity (for example, `owner`). In that case, the Whetzy gateway would be instantiated but every grant-administration attempt would be denied, while a status projection could misleadingly imply that the authorization gateway was available. The runtime host now exposes the Whetzy gateway only when the injected OwnerSessionAuthority identifies exactly `FGT`; otherwise the gateway and dependent reader remain unavailable. Mission Control deployments intending to administer Whetzy must explicitly configure `WI_OWNER_ID=FGT` before preparing the runtime host. A regression test covers absent, non-FGT and FGT authorities. Test is authored, NOT EXECUTED. This change does not alter the broader WI Owner identity or automatically change environment configuration.
+
+
+### W1.20 — Revocation survives audit-ledger outage
+
+Added a regression proving that an Owner-requested grant revocation disables the grant in durable storage before the audit append is attempted. If the ledger append fails, the operation reports the audit failure but the grant remains disabled and cannot authorize a subsequent read. This preserves fail-closed access semantics during audit outages; it does not claim a complete audit trail when the ledger is unavailable. Test authored, NOT EXECUTED.
