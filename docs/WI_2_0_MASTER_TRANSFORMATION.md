@@ -214,3 +214,23 @@ Whetzy and WI remain separate legal, technical, financial and data compartments.
 - `PRODUCTION_READY`: verified plus deployment, security, observability, backup and recovery requirements satisfied.
 
 Never use a percentage inferred by an LLM as measured progress. Progress is calculated only from the versioned acceptance registry and its evidence.
+
+## 10. Runtime session-key rotation hardening — 24 November 2026
+
+A further review found that revoking all persisted sessions during key rotation was insufficient by itself: an already-running host retaining the retired in-memory secret could otherwise attempt to issue fresh sessions. The runtime now stores a SHA-256 fingerprint of the active signing key in the shared SQLite database.
+
+- Host initialization fails closed when its configured secret does not match the persisted fingerprint.
+- Session issuance checks the fingerprint inside the same `BEGIN IMMEDIATE` transaction used for durable agent-revocation checks.
+- Session verification checks the fingerprint against the shared database, so a stale host cannot continue authorizing sessions after another host rotates the key.
+- Rotation serializes the update, revokes all active sessions, and updates the fingerprint atomically before the rotating authority adopts the new secret.
+- Regression coverage was authored for an old live host, a new host using the rotated key, and restart with the retired key.
+
+Evidence:
+- PR #10 runtime implementation: `e9a229cce0d9358c3e592680d4b788eb36c470cd`.
+- PR #10 regression tests: `44b8b918de98089f49e433c369f578499370a0c8`.
+- PR #14 synchronized runtime and tests: `3420228582493f3292d63ac2bdf4ff83bef7b917`, `6f59f7f55054e41993549d72742f53c2b0d5ba45`.
+- PR #20 acceptance registry update: `893ebfb071ab7ccf7d368a75613fbe7b5158cb20`.
+
+This is implementation and authored test evidence only. The new tests have **not** executed. The latest PR #10 workflow run `45381718368` failed; job `138402139389` returned no visible step list, and the available summary did not expose runner metadata. The underlying cause remains unconfirmed. Cross-host in-flight operations already authorized before rotation are not forcibly interrupted; this remains a separate lifecycle/cancellation control.
+
+No PR was merged, no production host or provider was activated, no secret was created or changed in any environment, and no Whetzy or main-branch file was modified.
