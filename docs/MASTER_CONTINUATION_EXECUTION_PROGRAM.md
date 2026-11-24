@@ -452,3 +452,10 @@ Added `src/wi/commercial_orders.py`, registered as a dormant-capable internal se
 - No checkout, payment, refund, payout, fulfillment, customer PII processing or external endpoint is active.
 
 The continuation acceptance registry now has 103 checks. G8-10 and G8-11 are IN_PROGRESS, not accepted. All new tests are authored but NOT EXECUTED.
+
+
+## Channel governance foundation — 24 November 2026
+
+Added `src/wi/channel_governance.py`, registered behind authenticated Owner sessions, with six authored tests (NOT EXECUTED). Channel registration requires provider terms, fee schedule, privacy and data-processing terms, refund policy, consumer-rights review, jurisdiction review and security review. Owner approval yields only `CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED`. A listing draft can bind an approved offer to an approved channel but remains `LISTING_READY_NOT_PUBLISHED`. No account, credential, remote adapter, network call or publication is configured.
+
+G6-14 is now IN_PROGRESS, not accepted. This completes a first internal governance foundation for channel configuration; actual storefront and marketplace integration remains unimplemented and blocked on provider-specific, legal, security and Owner approval.
