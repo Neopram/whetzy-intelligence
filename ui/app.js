@@ -237,12 +237,14 @@ $("owner-connect")?.addEventListener("click",async()=>{
  $("owner-token").value="";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
+  $("research-search-button").disabled=false;
   renderOwnerAgents();
  }catch(error){
   ownerToken="";
   $("owner-auth-status").textContent="Authentication failed · "+error.message;
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
+  $("research-search-button").disabled=true;
  }
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
@@ -278,6 +280,20 @@ async function refreshInstitutionalReadiness(){
  $("wallet-mode").textContent=wallet.mode||"Not connected";
  $("wallet-permission").textContent=(wallet.permission||"No permissions")+" · "+(wallet.custody||"No custody");
 }
+
+
+$("research-search-button")?.addEventListener("click",async()=>{
+ const query=$("research-query").value.trim();
+ if(!query){$("research-search-status").textContent="Enter a public research query.";return;}
+ const button=$("research-search-button");button.disabled=true;button.textContent="Searching…";
+ $("research-search-status").textContent="Searching public sources. Results will remain quarantined.";
+ try{
+  const result=await ownerRequest("/api/owner/research/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})});
+  $("research-search-status").textContent=result.result_count+" candidate sources · SHA-256 "+result.results_hash.slice(0,16)+"… · "+result.status;
+  $("research-results").innerHTML=(result.results||[]).map(r=>'<article class="research-result"><div><strong>'+esc(r.title||r.publisher_domain)+'</strong><span>'+esc(r.publisher_domain)+' · '+esc(r.published_date||"date unknown")+'</span></div><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a><p>'+esc(r.snippet)+'</p><small>Perspective: NOT ASSESSED · Claim: UNVERIFIED · Intake: QUARANTINED</small></article>').join("")||'<div class="knowledge-empty">No eligible HTTPS source results returned.</div>';
+ }catch(error){$("research-search-status").textContent="Search unavailable · "+error.message;}
+ finally{button.disabled=!ownerToken;button.textContent="Search the web";}
+});
 
 async function refreshCoordination(){
  const s=await get("/api/coordination/summary");
