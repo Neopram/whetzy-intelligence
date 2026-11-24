@@ -221,6 +221,18 @@
       <div class="inspector-note"><span>i</span><p>Free-tier model providers can have changing quotas and data-use terms. Gemini's published free tier may use submitted content to improve Google's products; keep it disabled for confidential data. Local Ollama needs a model installed on your machine. No provider is automatically activated.</p></div>
     </section>
 
+
+    <section class="surface-card runtime-card" id="public-research-console">
+      <div class="card-heading"><div><div class="eyebrow">WORLD INTELLIGENCE NETWORK</div><h3>Public web research desk</h3><p>Search the public web, preserve provenance and quarantine unreviewed findings.</p></div><span class="subtle-tag">TAVILY · OWNER INVOKED</span></div>
+      <div class="research-search-bar">
+        <input id="research-query" type="search" maxlength="1000" placeholder="Search a public question, market, technology or research topic…" aria-label="Public research query">
+        <button id="research-search-button" type="button" disabled>Search the web</button>
+      </div>
+      <div id="research-search-status" class="research-search-status">Authenticate the Owner session and configure the optional Tavily free-tier key to enable searches.</div>
+      <div id="research-results" class="research-results"><div class="knowledge-empty">No web research runs recorded in this local database.</div></div>
+      <div class="inspector-note"><span>i</span><p>Search snippets are untrusted leads, not facts. Sources remain quarantined; political/editorial perspective is recorded separately from evidence quality. No content is promoted into institutional memory automatically.</p></div>
+    </section>
+
     <footer class="footer"><span>WI HEADQUARTERS · V0.2</span><span>Evidence before animation. Governance before autonomy.</span><span id="last-updated">Not yet synchronized</span></footer>
   </main>
 </div>
