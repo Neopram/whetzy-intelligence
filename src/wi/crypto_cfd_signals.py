@@ -229,6 +229,8 @@ def build_crypto_cfd_signal(
     clean = validate_candles(candles, as_of=as_of)
     if holding_days < 0 or not math.isfinite(holding_days):
         raise ValueError("holding_days must be finite and non-negative")
+    if bars_per_year is not None and (isinstance(bars_per_year, bool) or bars_per_year <= 0):
+        raise ValueError("bars_per_year must be a positive explicit assumption")
     if not 0.5 < minimum_edge_frequency < 1:
         raise ValueError("minimum_edge_frequency must be between 0.5 and 1")
     cutoff = _parse_time(as_of)
