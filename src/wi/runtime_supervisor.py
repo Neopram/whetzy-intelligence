@@ -32,14 +32,31 @@ class RuntimeSupervisor:
                 request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
                 result_json TEXT, started_at TEXT NOT NULL, completed_at TEXT)""")
 
+    def _persist_progress(self, *, request_id: str, payload: dict[str, Any],
+                          event_type: str, event_payload: dict[str, Any]) -> None:
+        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""UPDATE runtime_supervisor_runs SET result_json=?
+                WHERE request_id=? AND status='RUNNING'""",
+                (json.dumps(payload, sort_keys=True), request_id)).rowcount
+            if changed != 1:
+                raise RuntimeError("Supervisor tick is no longer running")
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain="operations",event_type=event_type,aggregate_id=request_id,
+                correlation_id=request_id,payload=event_payload)
+
     def run_once(self, *, owner_principal: dict[str, Any], request_id: str,
-                 max_agents: int = 4) -> dict[str, Any]:
+                 max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
         if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only the authenticated configured Owner may invoke supervision")
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded idempotency request_id is required")
         if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= 8:
             raise ValueError("max_agents must be 1–8")
+        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
@@ -51,60 +68,77 @@ class RuntimeSupervisor:
                 return {"request_id": request_id, "status": "IN_PROGRESS_OR_INTERRUPTED",
                         "partial_results": partial.get("results", []),
                         "agents_completed": len(partial.get("results", [])),
+                        "agent_in_flight": partial.get("agent_in_flight"),
                         "automatic_replay": False}
-            if Path(self.ledger.database).resolve() != Path(self.database).resolve():
-                raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
-                       (request_id, "RUNNING", None, utc_now(), None))
+                       (request_id, "RUNNING", json.dumps({"request_id":request_id,"results":[],
+                        "agents_considered":0,"agent_in_flight":None,"continuous_supervision":False},
+                        sort_keys=True), utc_now(), None))
             self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_started",
                 aggregate_id=request_id,correlation_id=request_id,
                 payload={"max_agents":max_agents,"configured_agents":len(self.agent_ids),
                          "continuous_supervision":False})
-        results = []
+        results: list[dict[str, Any]] = []
         for agent_id in self.agent_ids[:max_agents]:
+            if cancellation_event is not None and cancellation_event.is_set():
+                break
+            partial = {"request_id":request_id,"status":"RUNNING","agents_considered":len(results),
+                "results":results,"agent_in_flight":agent_id,"continuous_supervision":False}
+            self._persist_progress(request_id=request_id,payload=partial,
+                event_type="runtime.supervisor.agent_started",
+                event_payload={"agent_id":agent_id,"completed_agents":len(results)})
             try:
                 token = self.session_issuer(agent_id)
-                result = self.runtime.execute_one(session_token=token)
-                results.append({"agent_id": agent_id,
-                    "status": "IDLE" if result is None else result.get("status", "UNKNOWN"),
-                    "task_id": None if result is None else result.get("task_id"),
-                    "run_id": None if result is None else result.get("run_id"),
-                    "artifact_hash": None if result is None else result.get("artifact_hash"),
-                    "error": None})
+                if cancellation_event is not None and cancellation_event.is_set():
+                    raise RuntimeError("supervisor_cancelled_before_agent_execution")
+                if getattr(self.runtime,"supports_cancellation_event",False) is True:
+                    result = self.runtime.execute_one(session_token=token,cancellation_event=cancellation_event)
+                else:
+                    result = self.runtime.execute_one(session_token=token)
+                if cancellation_event is not None and cancellation_event.is_set():
+                    raise RuntimeError("supervisor_cancelled_after_agent_execution")
+                item = {"agent_id":agent_id,
+                    "status":"IDLE" if result is None else result.get("status","UNKNOWN"),
+                    "task_id":None if result is None else result.get("task_id"),
+                    "run_id":None if result is None else result.get("run_id"),
+                    "artifact_hash":None if result is None else result.get("artifact_hash"),
+                    "error":None}
             except Exception as exc:
-                results.append({"agent_id": agent_id, "status": "ERROR",
-                    "task_id": None, "run_id": None, "artifact_hash": None,
-                    "error": type(exc).__name__})
-            partial = {"request_id": request_id, "status": "RUNNING",
-                "agents_considered": len(results), "results": results,
-                "continuous_supervision": False}
-            with sqlite3.connect(self.database, timeout=10) as db:
-                db.execute("UPDATE runtime_supervisor_runs SET result_json=? WHERE request_id=? AND status='RUNNING'",
-                    (json.dumps(partial, sort_keys=True), request_id))
-        summary = {"request_id": request_id, "status": "COMPLETED",
-            "agents_considered": len(results),
-            "tasks_claimed": sum(1 for item in results if item["task_id"]),
-            "awaiting_review": sum(1 for item in results if item["status"] == "AWAITING_REVIEW"),
-            "idle_agents": sum(1 for item in results if item["status"] == "IDLE"),
-            "errors": sum(1 for item in results if item["status"] == "ERROR"),
-            "results": results, "continuous_supervision": False}
-        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
-            raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
+                item = {"agent_id":agent_id,"status":"ERROR","task_id":None,
+                    "run_id":None,"artifact_hash":None,"error":type(exc).__name__}
+            results.append(item)
+            partial = {"request_id":request_id,"status":"RUNNING","agents_considered":len(results),
+                "results":results,"agent_in_flight":None,"continuous_supervision":False}
+            self._persist_progress(request_id=request_id,payload=partial,
+                event_type="runtime.supervisor.agent_finished",
+                event_payload={"agent_id":agent_id,"status":item["status"],
+                    "task_id":item["task_id"],"run_id":item["run_id"],
+                    "artifact_hash":item["artifact_hash"],"error":item["error"],
+                    "completed_agents":len(results)})
+        cancelled = cancellation_event is not None and cancellation_event.is_set()
+        summary = {"request_id":request_id,"status":"CANCELLED" if cancelled else "COMPLETED",
+            "agents_considered":len(results),
+            "tasks_claimed":sum(1 for item in results if item["task_id"]),
+            "awaiting_review":sum(1 for item in results if item["status"]=="AWAITING_REVIEW"),
+            "idle_agents":sum(1 for item in results if item["status"]=="IDLE"),
+            "errors":sum(1 for item in results if item["status"]=="ERROR"),
+            "results":results,"agent_in_flight":None,"continuous_supervision":False}
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            changed = db.execute("""UPDATE runtime_supervisor_runs
-                SET status='COMPLETED',result_json=?,completed_at=?
-                WHERE request_id=? AND status='RUNNING'""",
-                (json.dumps(summary, sort_keys=True), utc_now(), request_id)).rowcount
+            changed=db.execute("""UPDATE runtime_supervisor_runs
+                SET status=?,result_json=?,completed_at=? WHERE request_id=? AND status='RUNNING'""",
+                (summary["status"],json.dumps(summary,sort_keys=True),utc_now(),request_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Supervisor tick state changed unexpectedly")
             self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
-                domain="operations",event_type="runtime.supervisor.tick_completed",
+                domain="operations",event_type="runtime.supervisor.tick_cancelled" if cancelled
+                    else "runtime.supervisor.tick_completed",
                 aggregate_id=request_id,correlation_id=request_id,
                 payload={"agents_considered":summary["agents_considered"],
                     "tasks_claimed":summary["tasks_claimed"],"awaiting_review":summary["awaiting_review"],
-                    "idle_agents":summary["idle_agents"],"errors":summary["errors"]})
+                    "idle_agents":summary["idle_agents"],"errors":summary["errors"],
+                    "automatic_replay":False})
         return summary
 
     def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
