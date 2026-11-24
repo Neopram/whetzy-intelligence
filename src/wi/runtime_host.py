@@ -29,6 +29,7 @@ from .channel_governance import ChannelGovernanceService
 from .subscription_operations import SubscriptionOperations
 from .customer_success import CustomerSuccessService
 from .revenue_assurance import RevenueAssurance
+from .institutional_governance import InstitutionalGovernanceEngine
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -101,6 +102,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
+ institutional_governance=(InstitutionalGovernanceEngine(database,ledger,
+  chamber_config=root/"config"/"chamber_governance.json",
+  agent_config=root/"config"/"agents.json",owner_sessions=owner_sessions,
+  runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None)
  mailbox=AgentMailbox(database,sessions)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
  commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
@@ -141,7 +146,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
+ return {"runtime":runtime,"sessions":sessions,"institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
