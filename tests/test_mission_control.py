@@ -14,6 +14,7 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
 from wi.mission_control import Handler
+from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
 from wi.operations import OperationsStore
 from wi.research_intelligence import ResearchIntelligence
@@ -77,6 +78,18 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.public_web_research = self.public_web_research
         self.server.learning_memory = self.learning_memory
         self.server.database = str(self.database)
+        self.server.owner_sessions = OwnerSessionAuthority(
+            b"mission-control-owner-session-secret-32bytes", self.database,
+            owner_id="owner", ttl_seconds=300)
+        def verify_principal(token):
+            try:
+                identity = self.server.owner_sessions.verify(token)
+                return {"actor_id": identity.owner_id, "role": "OWNER", "compartments": ["GLOBAL"]}
+            except OwnerAuthenticationError:
+                raise PermissionError("Invalid owner session")
+        self.server.verify_principal = verify_principal
+        self.coordination.verify_token = verify_principal
+        self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_port}"
@@ -245,6 +258,34 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(summary["web_fetcher"],"NOT_CONFIGURED")
         self.assertFalse(summary["automatic_memory_ingestion"])
 
+    def test_executive_summary_requires_and_accepts_durable_owner_session(self):
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/executive/summary")
+        self.assertEqual(raised.exception.code, 401)
+        with self.request("/api/executive/summary", headers={"Authorization": "Bearer " + self.owner_session}) as response:
+            summary = json.loads(response.read())
+        self.assertTrue(summary["authenticated"])
+        self.assertEqual(summary["owner_id"], "owner")
+        self.assertIn("coordination", summary)
+
+    def test_owner_coordination_acknowledgement_requires_verified_session(self):
+        self.coordination.send(token=self.owner_session, message_id="msg-session-1",
+            recipient_id="owner", message_type="MESSAGE", priority="NORMAL",
+            subject="Status", body="Agent report", correlation_id="thread-session-1")
+        payload = json.dumps({"message_id": "msg-session-1"}).encode("utf-8")
+        request = Request(self.base + "/api/owner/coordination/acknowledge", data=payload,
+            method="POST", headers={"Authorization": "Bearer " + self.owner_session,
+            "Content-Type": "application/json"})
+        with urlopen(request, timeout=3) as response:
+            result = json.loads(response.read())
+        self.assertEqual(result["status"], "ACKNOWLEDGED")
+
+    def test_revoked_session_is_denied_by_mission_control(self):
+        token = self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(token)
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/executive/summary", headers={"Authorization": "Bearer " + token})
+        self.assertEqual(raised.exception.code, 401)
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
