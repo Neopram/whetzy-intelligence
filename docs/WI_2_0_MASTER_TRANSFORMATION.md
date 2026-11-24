@@ -96,8 +96,8 @@ The README explicitly describes the repository as **in development**, not a prod
 - Main contains `.github/workflows/ci.yml`, which compiles Python, parses JSON configuration, checks Headquarters JavaScript syntax and runs standard-library unit/HTTP contract tests.
 - The workflow run associated with PR #10 head `554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822` was observed as failed: run `45311330786`, job `unit-tests`.
 - The workflow run associated with PR #8 head `3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f` was observed as failed: run `45310113079`, job `unit-tests`.
-- The GitHub job responses exposed `steps: null`; the connector could not provide decoded logs for the attempted retrieval. The root cause is therefore **unknown**, not diagnosed.
-- No PR-triggered workflow run was returned for PR #18 head at audit time.
+- All three observed failed jobs (#8, #10 and this Wave 0 PR #20) completed in about two seconds with `runner_id: 0`, empty `runner_name` and `steps: []`. The workflow steps never started. This establishes **runner not assigned** as the immediate failure mode; the underlying reason (repository Actions policy, hosted-runner availability/eligibility, quota/billing, or platform issue) remains unconfirmed. The logs endpoint returned no content.
+- PR #20 Wave 0 CI run `45325579663` also failed before any step executed; job `138214259606` reports `runner_id: 0`, empty runner name and no steps. No PR-triggered workflow run was returned for PR #18 head at audit time.
 - PR descriptions for #14–#18 explicitly say tests were authored but not executed in the authoring session. This is not evidence of passing tests.
 - The connector denied access to the combined commit-status endpoint (HTTP 403). Do not infer a green status from missing status data.
 
