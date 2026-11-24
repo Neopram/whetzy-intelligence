@@ -36,6 +36,62 @@
       "provider_data_review": "pending",
       "observed_at": "2026-11-24T00:00:00Z",
       "notes": "Candidate for Director's public-information workloads only. Free tier is rate-limited; no EU in-region or data-policy-based routing. Do not send private Whetzy, personal, financial-account or confidential WI data. Enable only after current terms, retention and privacy review, account quota confirmation and WI benchmark suite."
+    },
+    {
+      "provider": "Google Gemini",
+      "model_id": "gemini-3.8-flash",
+      "enabled": false,
+      "available": false,
+      "price_per_million_tokens_eur": 0,
+      "free_quota_remaining": 0,
+      "terms_verified": false,
+      "context_window": 1000000,
+      "allowed_data_classes": [
+        "PUBLIC"
+      ],
+      "capabilities": [
+        "reasoning",
+        "long_context",
+        "tool_calling",
+        "research",
+        "planning"
+      ],
+      "benchmark_version": "not_evaluated",
+      "benchmarks": {},
+      "free_daily_limit": null,
+      "free_requests_per_minute": null,
+      "eu_in_region_routing": false,
+      "data_policy_based_routing": false,
+      "provider_data_review": "OWNER_REVIEW_REQUIRED",
+      "observed_at": "2026-11-24T00:00:00Z",
+      "notes": "Official pricing page lists a free tier for selected Gemini models. Free-tier content may be used to improve Google's products; public-information workloads only until privacy/terms review. Quota and model access are account/project dependent. Disabled until Owner reviews current terms, confirms model availability and benchmarks quality. No paid fallback."
+    },
+    {
+      "provider": "Ollama Local",
+      "model_id": "OWNER_INSTALLED_MODEL",
+      "enabled": false,
+      "available": false,
+      "price_per_million_tokens_eur": 0,
+      "free_quota_remaining": 0,
+      "terms_verified": true,
+      "context_window": 8192,
+      "allowed_data_classes": [
+        "PUBLIC"
+      ],
+      "capabilities": [
+        "reasoning",
+        "research",
+        "planning"
+      ],
+      "benchmark_version": "not_evaluated",
+      "benchmarks": {},
+      "free_daily_limit": 1000,
+      "free_requests_per_minute": 10,
+      "eu_in_region_routing": true,
+      "data_policy_based_routing": true,
+      "provider_data_review": "LOCAL_HOST_REVIEW_REQUIRED",
+      "observed_at": "2026-11-24T00:00:00Z",
+      "notes": "Fixed loopback endpoint only at 127.0.0.1:11434. Requires Ollama installed and a model pulled locally. No cloud account or API key. Disabled until local host verifies model availability, privacy posture and benchmark suite."
     }
   ]
 }
