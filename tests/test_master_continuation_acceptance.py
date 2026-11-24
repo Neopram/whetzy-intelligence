@@ -35,6 +35,18 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
                 if item["status"] == "WAIVED":
                     self.assertIsNotNone(item["waiver"], "WAIVED requires an explicit waiver record")
 
+
+    def test_independent_review_requires_trusted_identity_and_provenance(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertIn("trusted live session", items["G6-11"]["requirement"])
+        self.assertIn("version-bound provenance", items["G6-12"]["requirement"])
+        self.assertIn("distinct category reviewers", items["G6-12"]["requirement"])
+
+    def test_commercial_settlement_and_release_are_separate_gates(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertIn("bank settlement", items["G8-08"]["requirement"])
+        self.assertIn("separate explicit Owner authorization", items["G9-11"]["requirement"])
+
     def test_reserved_actions_remain_disabled(self):
         controls = self.registry["global_controls"]
         self.assertTrue(controls["owner_reserved_actions"])
