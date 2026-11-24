@@ -45,8 +45,10 @@ class ProductLifecycleTests(unittest.TestCase):
         self.db = Path(self.temp.name) / "wi.sqlite3"
         self.asset = {"asset_id":"product:one","owner_id":"FGT","lifecycle_state":"APPROVED",
             "version":3,"metadata":{"permissions":{"network":False,"publication":False,"deployment":False}}}
+        plan_data = {"asset_id":"product:one","asset_version":3,"execution":"NOT_AUTHORIZED"}
+        plan_raw = __import__("json").dumps(plan_data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         self.plan = {"plan_id":"dev-" + "a"*32,"asset_id":"product:one","asset_version":3,
-            "status":"PLANNED","plan":{"asset_id":"product:one","execution":"NOT_AUTHORIZED"}}
+            "status":"PLANNED","plan":plan_data,"plan_sha256":hashlib.sha256(plan_raw.encode("utf-8")).hexdigest()}
         self.lifecycle = ProductLifecycle(self.db, registry=Registry(self.asset),
             development=Development(self.plan), owner_sessions=Sessions(), owner_id="FGT")
 
