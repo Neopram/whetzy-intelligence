@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle now records durable process sessions and detects abandoned RUNNING sessions on a later explicit start. Dead prior PIDs are marked INTERRUPTED with hash-chained evidence; a still-live or unverifiable PID blocks duplicate startup. Recovery registration and audit evidence are atomic, and no task/tick/provider work is replayed. The opt-in SIGINT/SIGTERM bridge remains cooperative. External OS service manager/watchdog/restart orchestration, task-level crash reconciliation, host-integrated worker drain, transport abort, recovery drills across real process termination, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "RuntimeHostLifecycle records durable process sessions, detects abandoned sessions, rejects duplicate live/unverifiable PIDs and records recovery evidence without replay. An already-running WorkerSupervisor can be explicitly attached; host shutdown requests stop and waits within a shared 0–300 second deadline, remaining STOPPING and preserving the process session if drain is not confirmed. The opt-in SIGINT/SIGTERM bridge remains cooperative. External OS service manager/watchdog/restart orchestration, automatic worker construction/start, forced transport abort, task-level crash reconciliation, real process-kill recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -384,7 +384,9 @@
         "tests/test_runtime_supervisor.py: pre-existing shutdown regression asserts no durable tick and no agent invocation; 17 methods authored, NOT EXECUTED. RuntimeHost signal bridge tests remain authored, NOT EXECUTED.",
         "tests/test_runtime_supervisor.py: added shutdown/admission race regression using the shared lock and signal Event; asserts the new tick leaves no durable row and invokes no agent when shutdown is observed before admission; 18 test methods authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: runtime_host_sessions persists session_id, status, timestamps, interrupted_by and process_id. Explicit lifecycle start atomically detects abandoned sessions, rejects duplicate live/unverifiable PIDs, marks dead-PID sessions INTERRUPTED, registers the new process and appends hash-chained recovery/start events. Graceful shutdown atomically closes the process session with a stop event.",
-        "tests/test_runtime_host.py: added graceful session closure, simulated abandoned-process detection/no-replay, audit-append rollback and duplicate-live-process rejection; 15 test methods authored, NOT EXECUTED."
+        "tests/test_runtime_host.py: added graceful session closure, simulated abandoned-process detection/no-replay, audit-append rollback and duplicate-live-process rejection; 15 test methods authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py: RuntimeHostLifecycle.attach_worker_supervisor() accepts only an already-running pool; shutdown(timeout_seconds=0..300) stops attached pools, uses a shared monotonic deadline, remains STOPPING and keeps its process session RUNNING when drain is unconfirmed, and closes the durable process session only after all pools report stopped.",
+        "tests/test_runtime_host.py: regressions cover bounded drain timeout, retrying shutdown after drain completes, process-session closure only after drain, and rejection of unstarted worker pools; 17 test methods authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
