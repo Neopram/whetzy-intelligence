@@ -407,3 +407,21 @@ The machine-readable continuation checklist now adds five stable checks (98 tota
 - G9-11: immutable four-category QA, rights evidence, version/hash-bound release manifest and separate Founder release authorization.
 
 All five checks remain NOT_STARTED. QA implementation is recorded in this program, but the trusted reviewer and authorship adapters are not connected, tests are not executed, and no release is authorized.
+
+
+## Trusted QA authorities and Founder release gate — implementation update, 24 November 2026
+
+Added `src/wi/review_authorities.py`:
+- Reviewer sessions are verified by the runtime's HMAC SessionAuthority.
+- Reviewer permissions are granted/revoked only through authenticated Owner sessions; grants and revocations are append-only.
+- Grants are limited to explicit categories and exact asset scopes. Wildcards, conflicting clearances/scopes and missing grants fail closed.
+- Artifact authorship is resolved only from exact matching durable `runtime_runs` artifact reference + SHA-256 records. Missing/ambiguous/mismatched records fail closed.
+- Added eight authority tests; authored, NOT EXECUTED.
+
+Added `src/wi/release_readiness.py`:
+- Founder release readiness requires complete four-category independent QA, exact version/hash match, verified content-addressed artifact, rights evidence and a complete release manifest.
+- The immutable result is only `OWNER_RELEASE_APPROVED_NOT_PUBLISHED`; no publication, distribution, deployment, sales or payment is performed.
+- Runtime host exposes this service only when the required authenticated authorities and QA/lifecycle components are present.
+- Added six release-readiness tests; authored, NOT EXECUTED.
+
+G6-11, G6-12 and G9-11 have moved from NOT_STARTED to IN_PROGRESS. They are not accepted. The runtime host remains PREPARED_NOT_STARTED; no real reviewers have been granted authority, no asset has been reviewed, and no release has been approved. Local tests remain deferred as requested.
