@@ -379,5 +379,106 @@
       "incentives": 3
     },
     "legal_effect": "DESIGN_ONLY_NOT_ISSUED_NOT_A_RIGHT_NOT_APPROVED_FOR_DISTRIBUTION"
+  },
+  "execution_snapshot": {
+    "as_of": "2026-11-24",
+    "main_branch": "UNCHANGED",
+    "main_sha": "3390553a993cfed5b0e81482a9c477b0021bdc23",
+    "open_pull_requests": 12,
+    "duplicate_master_program_prs": [
+      19,
+      20
+    ],
+    "branch_reconciliation": [
+      {
+        "pr": 14,
+        "head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "integration_commit": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "parent_head": "36840f7c4444cb814cc1e42e609728094c32ce6c",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 15,
+        "head": "2a6145880e71d22a6e3ea2e5f9af5dd7330c0690",
+        "integration_commit": "2a6145880e71d22a6e3ea2e5f9af5dd7330c0690",
+        "parent_head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 16,
+        "head": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "integration_commit": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "parent_head": "668f17945ff281ea853a4c7cb75f42ce73c0ec92",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 17,
+        "head": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "integration_commit": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "parent_head": "b2fd694a14425bb6a5825137161377cd956b5397",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      },
+      {
+        "pr": 18,
+        "head": "4c37ae8137927c4e051acc1f5615d59e723d46b7",
+        "integration_commit": "4c37ae8137927c4e051acc1f5615d59e723d46b7",
+        "parent_head": "59bcfec53f61f48c4d803015666955e6a06c44dd",
+        "mergeable": true,
+        "method": "two-parent merge commit; fast-forward ref update"
+      }
+    ],
+    "hardening_commits": [
+      {
+        "pr": 14,
+        "commit": "3be4b7bf78e1e668878263b2cac096acfeabb4a5",
+        "scope": "accounting normal-balance enforcement, signed-64-bit amount and side-total bounds, deterministic connection closure"
+      },
+      {
+        "pr": 14,
+        "commit": "27f2a01b80bf85e51c4a7db9f1c0bc8d18f8f77a",
+        "scope": "accounting regression tests for invalid normal balances and integer overflow"
+      },
+      {
+        "pr": 15,
+        "commit": "460baa7236e8850c5a8772f4621318f429c6773c",
+        "scope": "unique quota reservation key per provider fallback attempt"
+      },
+      {
+        "pr": 15,
+        "commit": "13489ff184b42c7f4961806e0c9fbb833932fe25",
+        "scope": "unit regression test for two provider-attempt quota reservations; repaired escaped newline artifacts and missing AgentCapacity import"
+      },
+      {
+        "pr": 15,
+        "commit": "6af309b490a9d64d37ac85c3bc461f4b4ad7b03d",
+        "scope": "E2E fallback quota assertion; removed undefined placeholder assertion"
+      }
+    ],
+    "verification": {
+      "tests_authored": true,
+      "tests_executed": false,
+      "tests_passed": false,
+      "workflow_run_id": 45325656532,
+      "workflow_job_id": 138214514648,
+      "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
+      "job_steps": [],
+      "underlying_runner_cause": "UNCONFIRMED",
+      "blocker_issue": 21
+    },
+    "safety": {
+      "paid_spend_eur": 0,
+      "providers_activated": false,
+      "token_issued": false,
+      "live_trading": false,
+      "wallet_signing": false,
+      "money_movement": false,
+      "production_deployment": false,
+      "whetzy_repository_modified": false,
+      "main_branch_modified": false
+    }
   }
 }
