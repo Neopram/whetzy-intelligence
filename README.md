@@ -174,6 +174,11 @@ Standard-library unit and HTTP contract tests are authored and GitHub Actions is
 Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.
 
 
+## Financial Operations — initial accounting core
+- [Double-entry accounting core and implementation limitations](docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md)
+- [Illustrative chart of accounts template](config/chart_of_accounts.template.json)
+- SQLite journal prototype enforces per-currency balance, integer minor units, idempotency and posted-entry immutability. It is not statutory accounting or tax software; no bank, exchange, wallet, payment or filing integration is enabled.
+
 ## Master Continuation execution program
 - [Master Continuation — phased execution program, gates and definition of done](docs/MASTER_CONTINUATION_EXECUTION_PROGRAM.md)
 - [Machine-readable acceptance checklist (93 verifiable checks)](config/master_continuation_acceptance.json)
