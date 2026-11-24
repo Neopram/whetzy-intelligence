@@ -19,7 +19,7 @@ The asset carries references to the venture dossier, source evidence, prototype,
 
 ## Runtime boundary
 
-The explicitly built runtime host exposes `host["venture_asset_intake"]`, backed by the existing OwnerSessionAuthority, VentureFoundry and AssetRegistry. No Mission Control endpoint exposes this service. The host remains opt-in and dormant; no agents start.
+The explicitly built runtime host exposes `host["venture_asset_intake"]` when a live `OwnerSessionAuthority` is supplied. Mission Control passes its configured authority into `build_runtime_host`; if Owner sessions are not configured, the intake service remains unavailable (`None`) rather than falling back to caller-supplied identity. No Mission Control endpoint exposes the intake service. The host remains opt-in and dormant; no agents start.
 
 ## Tests
 
