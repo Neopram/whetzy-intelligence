@@ -31,16 +31,31 @@ class ToolDefinition:
 
 class SessionAuthority:
     """Short-lived HMAC sessions. Signing secret is injected by the trusted host."""
-    def __init__(self,secret:bytes,principals:list[AgentPrincipal],ttl_seconds:int=900):
+    def __init__(self,secret:bytes,principals:list[AgentPrincipal],database:str|Path,ttl_seconds:int=900):
         if not isinstance(secret,bytes) or len(secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
         if not 60<=ttl_seconds<=3600: raise ValueError("Session TTL must be 60–3600 seconds")
         self._secret=secret; self._principals={p.agent_id:p for p in principals}; self.ttl=ttl_seconds
+        self.database=str(database)
         if len(self._principals)!=len(principals): raise ValueError("Duplicate agent identity")
+        Path(self.database).parent.mkdir(parents=True,exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
+                nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
+                expires_at INTEGER NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_sessions_agent ON runtime_sessions(agent_id,revoked_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_agent_revocations(
+                agent_id TEXT PRIMARY KEY, revoked_at TEXT NOT NULL, reason TEXT NOT NULL)""")
     def issue(self,agent_id:str)->str:
         p=self._principals.get(agent_id)
         if p is None or not p.enabled: raise RuntimeDenied("Agent is not enabled")
-        payload={"agent_id":p.agent_id,"runtime_version":p.runtime_version,"expires_at":int(time.time())+self.ttl,"nonce":secrets.token_hex(16)}
+        now=int(time.time()); nonce=secrets.token_hex(16); expires=now+self.ttl
+        payload={"agent_id":p.agent_id,"runtime_version":p.runtime_version,"expires_at":expires,"nonce":nonce}
         raw=canonical_json(payload).encode(); sig=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            if db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(agent_id,)).fetchone():
+                raise RuntimeDenied("Agent identity is durably revoked")
+            db.execute("INSERT INTO runtime_sessions(nonce,agent_id,runtime_version,expires_at,created_at,revoked_at) VALUES(?,?,?,?,?,NULL)",
+                (nonce,p.agent_id,p.runtime_version,expires,utc_now()))
         return base64.urlsafe_b64encode(raw).decode().rstrip("=")+"."+sig
     def verify(self,token:str)->tuple[dict[str,Any],AgentPrincipal]:
         try:
@@ -48,9 +63,37 @@ class SessionAuthority:
             expected=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
             if not hmac.compare_digest(sig,expected): raise ValueError()
             data=json.loads(raw); p=self._principals[data["agent_id"]]
-            if not p.enabled or p.runtime_version!=data["runtime_version"] or int(data["expires_at"])<=int(time.time()): raise ValueError()
+            nonce=data["nonce"]; expires=int(data["expires_at"])
+            if (not isinstance(nonce,str) or len(nonce)!=32 or not p.enabled or
+                p.runtime_version!=data["runtime_version"] or expires<=int(time.time())): raise ValueError()
+            with sqlite3.connect(self.database) as db:
+                row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
+                agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
+            if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or row[2]!=expires: raise ValueError()
             return data,p
-        except Exception as exc: raise RuntimeDenied("Invalid, expired or revoked runtime session") from exc
+        except Exception as exc: raise RuntimeDenied("Invalid, expired, revoked or unknown runtime session") from exc
+    def revoke_session(self,token:str)->None:
+        data,_=self.verify(token)
+        with sqlite3.connect(self.database) as db:
+            changed=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE nonce=? AND revoked_at IS NULL",
+                (utc_now(),data["nonce"])).rowcount
+        if changed!=1: raise RuntimeDenied("Runtime session is already revoked or unknown")
+    def revoke_agent(self,agent_id:str,reason:str="owner_revoked")->int:
+        if agent_id not in self._principals: raise RuntimeDenied("Unknown agent identity")
+        if not isinstance(reason,str) or not reason.strip() or len(reason)>240: raise ValueError("A concise revocation reason is required")
+        now=utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_agent_revocations(agent_id,revoked_at,reason) VALUES(?,?,?) ON CONFLICT(agent_id) DO NOTHING",
+                (agent_id,now,reason.strip()))
+            cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE agent_id=? AND revoked_at IS NULL",
+                (now,agent_id))
+            return cursor.rowcount
+    def rotate_secret(self,new_secret:bytes)->int:
+        if not isinstance(new_secret,bytes) or len(new_secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
+        with sqlite3.connect(self.database) as db:
+            cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
+        self._secret=new_secret
+        return cursor.rowcount
 
 class ModelAdapter(Protocol):
     def generate(self,*,model_id:str,system:str,prompt:str,max_output_tokens:int)->dict[str,Any]: ...
