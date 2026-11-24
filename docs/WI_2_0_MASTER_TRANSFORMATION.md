@@ -65,10 +65,10 @@ This is a point-in-time inventory, not a claim that every branch has been code-r
 - Default branch: `main`.
 - Current main SHA observed during audit: `3390553a993cfed5b0e81482a9c477b0021bdc23`.
 - GitHub connector reports admin/push access.
-- 21 branches were returned across two pages.
-- 10 open PRs were found: #8 and #10–#18.
-- The open PRs are Draft. PRs #10–#18 report mergeable; PR #8 reports non-mergeable.
+- 12 open PRs were returned: #8 and #10–#20. All 12 are Draft and none is merged.
+- PR #8 reports `mergeable=false` / `dirty`; PRs #10–#20 report `mergeable=true` at this snapshot. Mergeability is not a test, review or production-readiness result.
 - PR #9 is confirmed merged into `main`; earlier closed PRs must still be checked individually before treating them as integrated.
+- #19 and #20 are independent proposals based on `main`. Both add `docs/WI_2_0_MASTER_TRANSFORMATION.md`, so they conflict conceptually and by path and must be reconciled into one authoritative baseline.
 
 ### Open PR dependency map
 
@@ -82,8 +82,10 @@ This is a point-in-time inventory, not a claim that every branch has been code-r
 - #17 `feature/token-launch-market-agent` → base PR #16 branch.
 - #18 `feature/token-agent-decimal-hardening` → base PR #17 branch.
 - #8 `feature/knowledge-evidence-engine` → base `main`; currently reports non-mergeable and requires separate conflict/dependency review.
+- #19 `feature/wi-2.0-master-transformation` → base `main`; transformation roadmap and wave registry.
+- #20 `program/wi-2.0-master-transformation` → base `main`; transformation acceptance registry and its test.
 
-Do not merge these branches as one blind batch. First review each diff, parent relationship, overlapping files, tests and CI. Resolve the PR #8 conflict independently. Treat #15 and #16 as sibling workstreams after #14; #17 and #18 are stacked on #16.
+Do not merge these branches as one blind batch. First review each diff, parent relationship, overlapping files, tests and CI. Resolve the PR #8 conflict independently. Treat #15 and #16 as sibling workstreams after #14; #17 and #18 are stacked. Reconcile #19 and #20 before selecting one authoritative transformation document and acceptance registry.
 
 ### Main-branch foundations observed
 
@@ -94,11 +96,11 @@ The README explicitly describes the repository as **in development**, not a prod
 ### CI baseline and limits of current evidence
 
 - Main contains `.github/workflows/ci.yml`, which compiles Python, parses JSON configuration, checks Headquarters JavaScript syntax and runs standard-library unit/HTTP contract tests.
-- The workflow run associated with PR #10 head `554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822` was observed as failed: run `45311330786`, job `unit-tests`.
-- The workflow run associated with PR #8 head `3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f` was observed as failed: run `45310113079`, job `unit-tests`.
-- All three observed failed jobs (#8, #10 and this Wave 0 PR #20) completed in about two seconds with `runner_id: 0`, empty `runner_name` and `steps: []`. The workflow steps never started. This establishes **runner not assigned** as the immediate failure mode; the underlying reason (repository Actions policy, hosted-runner availability/eligibility, quota/billing, or platform issue) remains unconfirmed. The logs endpoint returned no content.
-- PR #20 Wave 0 CI run `45325579663` also failed before any step executed; job `138214259606` reports `runner_id: 0`, empty runner name and no steps. No PR-triggered workflow run was returned for PR #18 head at audit time.
-- PR descriptions for #14–#18 explicitly say tests were authored but not executed in the authoring session. This is not evidence of passing tests.
+- PR #19 head `e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6`: run `45325383446` failed; job `138213600270` exposes `steps: null`.
+- PR #20 head `f4c7d7bf53e12466c60cc7fe64c1cbcf3d05d270`: run `45327246427` failed; job `138219687163` exposes `steps: null`.
+- The latest observed PR #14 run at this audit, `45375301663`, failed; job `138379823877` reports `runner_id: 0`, empty `runner_name` and `steps: []`. The workflow never reached a test step.
+- Earlier PR #8 and #10 runs (`45310113079` and `45311330786`) also failed before exposing test steps. These observations establish **runner not assigned / no steps executed** as the immediate failure pattern; the underlying cause (repository Actions policy, hosted-runner availability/eligibility, quota/billing or platform issue) remains unconfirmed. The workflow definition on `main` itself contains the expected checkout, Python compile, JSON validation, Node syntax and unittest steps, but those steps have not run in the observed failures.
+- PR descriptions for #14–#18 explicitly say tests were authored but not executed in the authoring session. PR #19/#20 also have no passing test evidence. Do not treat authored tests, failed runner initialization or static inspection as a green suite.
 - The connector denied access to the combined commit-status endpoint (HTTP 403). Do not infer a green status from missing status data.
 
 ## 5. Fourteen capability acceptance domains
