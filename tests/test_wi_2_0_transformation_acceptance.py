@@ -1,0 +1,60 @@
+import json
+import unittest
+from pathlib import Path
+
+REGISTRY = Path(__file__).parents[1] / "config" / "wi_2_0_transformation_acceptance.json"
+ALLOWED = {
+    "NOT_STARTED", "IN_PROGRESS", "IMPLEMENTED", "TESTED",
+    "VERIFIED", "BLOCKED", "APPROVAL_REQUIRED", "PRODUCTION_READY",
+}
+
+
+class WI20TransformationAcceptanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads(REGISTRY.read_text(encoding="utf-8"))
+
+    def test_wave_sequence_is_complete_and_ordered(self):
+        waves = self.data["waves"]
+        self.assertEqual([f"W{i}" for i in range(12)], [wave["id"] for wave in waves])
+        self.assertEqual(len({wave["name"] for wave in waves}), 12)
+
+    def test_fourteen_capability_domains_have_unique_ids(self):
+        caps = self.data["capabilities"]
+        self.assertEqual(14, len(caps))
+        ids = [cap["id"] for cap in caps]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual({f"CAP-{i:02d}" for i in range(1, 15)}, set(ids))
+
+    def test_statuses_and_wave_references_are_valid(self):
+        wave_ids = {wave["id"] for wave in self.data["waves"]}
+        for item in [*self.data["waves"], *self.data["capabilities"]]:
+            self.assertIn(item["status"], ALLOWED)
+        for cap in self.data["capabilities"]:
+            self.assertIn(cap["wave"], wave_ids)
+            self.assertTrue(cap["acceptance"])
+
+    def test_no_capability_is_claimed_verified_without_evidence(self):
+        for cap in self.data["capabilities"]:
+            if cap["status"] in {"VERIFIED", "PRODUCTION_READY"}:
+                self.assertTrue(cap.get("evidence"))
+        self.assertEqual(0, self.data["accepted_capabilities"])
+
+    def test_zero_budget_and_reserved_actions_remain_disabled(self):
+        policy = self.data["policy"]
+        self.assertEqual(0, policy["new_spend_eur"])
+        for key in (
+            "main_branch_writes", "merge_without_owner_approval", "whetzy_repo_access",
+            "live_trading", "token_issuance", "external_money_movement", "production_deploy",
+        ):
+            self.assertIs(policy[key], False)
+
+    def test_token_allocation_and_profit_inputs_are_design_only(self):
+        econ = self.data["economic_design_inputs"]
+        self.assertEqual(100, sum(econ["token_allocation_percent"].values()))
+        self.assertEqual(100, sum(econ["proposed_distributable_profit_percent"].values()))
+        self.assertIn("DESIGN_ONLY", econ["legal_effect"])
+
+
+if __name__ == "__main__":
+    unittest.main()
