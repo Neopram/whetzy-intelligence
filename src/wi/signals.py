@@ -42,6 +42,8 @@ class ResearchSignalService:
                 desk TEXT NOT NULL, reviewer_id TEXT NOT NULL, decision TEXT NOT NULL,
                 evidence_ref TEXT NOT NULL, rationale TEXT NOT NULL, created_at TEXT NOT NULL,
                 PRIMARY KEY(signal_id,desk))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_members(
+                member_id TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
             db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_votes(
                 signal_id TEXT NOT NULL REFERENCES research_signals(signal_id),
                 voter_id TEXT NOT NULL, vote TEXT NOT NULL, rationale_ref TEXT NOT NULL,
@@ -107,16 +109,36 @@ class ResearchSignalService:
             payload={"desk": desk, "decision": decision, "evidence_ref": evidence_ref})
         return self.review_status(signal_id)
 
+    def register_chamber_member(self, *, member_id: str, role: str, actor_id: str) -> dict:
+        """Register an eligible chamber voter; only the configured owner may change membership."""
+        if actor_id != self.owner_id:
+            raise PermissionError("Only FGT can configure Financial Markets Chamber membership")
+        if not member_id.strip() or not role.strip():
+            raise ValueError("member_id and role are required")
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO signal_chamber_members(member_id,role,active) VALUES(?,?,1)",
+                       (member_id, role))
+        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.chamber_member_registered", aggregate_id=member_id,
+            correlation_id=member_id, payload={"role": role})
+        return {"member_id": member_id, "role": role, "active": True}
+
     def vote_chamber(self, *, signal_id: str, voter_id: str, vote: str, rationale_ref: str) -> dict:
-        """Record a Financial Markets Chamber vote only after every specialist desk passes."""
+        """Record a vote only from a registered, active chamber member after specialist review."""
         if vote not in {"APPROVE", "REJECT", "ABSTAIN"}:
             raise ValueError("Invalid chamber vote")
+        if not rationale_ref.strip():
+            raise ValueError("Vote rationale is required")
         with sqlite3.connect(self.database) as db:
             row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
             if row is None:
                 raise KeyError(signal_id)
             if row[0] != "IN_REVIEW":
                 raise ValueError("Signal is not in review")
+            member = db.execute("SELECT active FROM signal_chamber_members WHERE member_id=?",
+                                (voter_id,)).fetchone()
+            if member is None or not member[0]:
+                raise PermissionError("Voter is not a registered active chamber member")
             reviews = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?",
                                  (signal_id,)).fetchall()
             passed = {desk for desk, decision in reviews if decision == "PASS"}
@@ -130,9 +152,9 @@ class ResearchSignalService:
         return self.chamber_status(signal_id)
 
     def present_to_owner(self, *, signal_id: str, actor_id: str,
-                         eligible_voters: int, required_fraction: float = 0.667) -> dict:
-        """Publish an approved research dossier to FGT; this never executes a trade."""
-        if eligible_voters < 1 or not 0.5 < required_fraction <= 1:
+                         required_fraction: float = 0.667) -> dict:
+        """Publish an approved research dossier to FGT; denominator comes from registered membership."""
+        if not 0.5 < required_fraction <= 1:
             raise ValueError("Invalid chamber threshold")
         reviews = self.review_status(signal_id)
         if reviews["passed_desks"] != sorted(REQUIRED_DESKS):
@@ -140,7 +162,12 @@ class ResearchSignalService:
         if not reviews["risk_pass"] or not reviews["independent_verification_pass"]:
             raise PermissionError("Risk and independent verification must both pass")
         votes = self.chamber_status(signal_id)
-        if votes["approval_votes"] < 1 or votes["approval_votes"] / eligible_voters < required_fraction:
+        with sqlite3.connect(self.database) as db:
+            eligible_voters = db.execute(
+                "SELECT COUNT(*) FROM signal_chamber_members WHERE active=1").fetchone()[0]
+        if eligible_voters < 3:
+            raise PermissionError("Financial Markets Chamber requires at least three registered voting members")
+        if votes["approval_votes"] / eligible_voters < required_fraction:
             raise PermissionError("Financial Markets Chamber threshold not reached")
         with sqlite3.connect(self.database) as db:
             row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
