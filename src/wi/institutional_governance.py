@@ -102,6 +102,12 @@ class InstitutionalGovernanceEngine:
                 seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
                 agent_id TEXT NOT NULL, text TEXT NOT NULL, evidence_json TEXT NOT NULL,
                 created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS governance_amendments(
+                amendment_id TEXT PRIMARY KEY, docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                motion_id TEXT NOT NULL REFERENCES governance_motions(motion_id),
+                seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
+                agent_id TEXT NOT NULL, text TEXT NOT NULL, evidence_json TEXT NOT NULL,
+                created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS governance_recusals(
                 docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
                 seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
@@ -279,6 +285,56 @@ class InstitutionalGovernanceEngine:
         self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
             event_type="governance.attendance_recorded", aggregate_id=docket_id,
             correlation_id=docket_id, payload={"seat_id": seat["seat_id"]})
+
+    def suspend_docket(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
+        actor = self._agent(agent_token)
+        if not reason_ref.strip():
+            raise ValueError("Suspension rationale is required")
+        with self._connect() as db:
+            row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                             (docket_id,)).fetchone()
+            if row is None:
+                raise KeyError(docket_id)
+            if row["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Only a convened docket can be suspended")
+            seat = self._seat(db, body_id=row["body_id"], agent_id=actor)
+            if seat["seat_type"] not in {"chair", "presiding", "secretary"}:
+                raise PermissionError("Only the presiding officer may suspend a docket")
+            db.execute("UPDATE governance_dockets SET status='SUSPENDED',updated_at=? WHERE docket_id=?",
+                       (utc_now(), docket_id))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=row["body_id"],
+            event_type="governance.docket_suspended", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"reason_ref": reason_ref})
+
+    def submit_amendment(self, *, agent_token: str, docket_id: str, motion_id: str,
+                         amendment_id: str, text: str, evidence_refs: list[str]) -> None:
+        actor = self._agent(agent_token)
+        if not all(isinstance(x, str) and x.strip() for x in (amendment_id, text)):
+            raise ValueError("Amendment identity and text are required")
+        if not isinstance(evidence_refs, list) or not evidence_refs or any(
+            not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("Amendment evidence references are required")
+        with self._connect() as db:
+            docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Amendments require a convened docket")
+            if not db.execute("SELECT 1 FROM governance_motions WHERE docket_id=? AND motion_id=?",
+                              (docket_id, motion_id)).fetchone():
+                raise KeyError(motion_id)
+            seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
+                              (docket_id, seat["seat_id"])).fetchone():
+                raise PermissionError("Amendment author must be recorded as attending")
+            db.execute("INSERT INTO governance_amendments VALUES(?,?,?,?,?,?,?,?)",
+                       (amendment_id, docket_id, motion_id, seat["seat_id"], actor,
+                        text.strip(), canonical_json(evidence_refs), utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.amendment_submitted", aggregate_id=docket_id,
+            correlation_id=amendment_id, payload={"motion_id": motion_id,
+            "amendment_id": amendment_id, "evidence_refs": evidence_refs})
 
     def recuse(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
         actor = self._agent(agent_token)
