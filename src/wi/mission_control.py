@@ -5,6 +5,8 @@ import json
 import os
 import sqlite3
 import secrets
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -24,6 +26,9 @@ from .providers import TavilySearchAdapter, ProviderUnavailable
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
 OFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
+_OWNER_AUTH_FAILURES={}
+_OWNER_AUTH_LOCK=threading.Lock()
+
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 class Handler(BaseHTTPRequestHandler):
@@ -53,7 +58,19 @@ class Handler(BaseHTTPRequestHandler):
         if not header.startswith("Bearer "):
             raise PermissionError("Owner bearer token required")
         token=header[7:]
-        verify_owner_token(token)
+        client=self.client_address[0] if self.client_address else "unknown"
+        now=time.monotonic()
+        with _OWNER_AUTH_LOCK:
+            attempts=[stamp for stamp in _OWNER_AUTH_FAILURES.get(client,[]) if now-stamp<60]
+            _OWNER_AUTH_FAILURES[client]=attempts
+            if len(attempts)>=20:
+                raise PermissionError("Owner authentication rate limit exceeded")
+        try:
+            verify_owner_token(token)
+        except PermissionError:
+            with _OWNER_AUTH_LOCK:
+                _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
+            raise
         return token
 
     def do_GET(self):
