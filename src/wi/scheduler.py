@@ -81,6 +81,10 @@ class TaskScheduler:
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
                 artifact_hash TEXT NOT NULL, submitted_at TEXT NOT NULL, review_status TEXT NOT NULL,
                 PRIMARY KEY(task_id,attempt_count))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS task_lease_reconciliations(
+                task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, decision TEXT NOT NULL,
+                disposition TEXT NOT NULL, evidence_refs_json TEXT NOT NULL, recorded_at TEXT NOT NULL,
+                PRIMARY KEY(task_id,attempt_count))""")
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
@@ -372,12 +376,11 @@ class TaskScheduler:
                                WHERE status IN ('IN_PROGRESS','UNCERTAIN')
                                AND (mission_id=? OR mission_id IS NULL) LIMIT 1""",
                             (row["mission_id"],)).fetchone() is not None
-                if reconciliation_required:
-                    next_status = "BLOCKED_RECONCILIATION"
-                    error_code = "action_reconciliation_required"
-                else:
-                    next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
-                    error_code = "lease_expired"
+                # An expired lease cannot prove whether a provider/tool side effect occurred.
+                # Never replay automatically, even when no action row is visible.
+                reconciliation_required = True
+                next_status = "BLOCKED_RECONCILIATION"
+                error_code = "action_reconciliation_required"
                 changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL,
                     last_error=?, updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
                     (next_status, error_code, now, row["task_id"], now)).rowcount
@@ -393,14 +396,16 @@ class TaskScheduler:
 
     def owner_release_after_reconciliation_authenticated(self, *, owner_sessions: Any,
             owner_session: str, task_id: str, decision: str,
-            evidence_refs: list[str]) -> dict[str, Any]:
+            evidence_refs: list[str], uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
         """Verify a durable owner session before changing a blocked task's queue state."""
         identity = owner_sessions.verify(owner_session)
         return self.owner_release_after_reconciliation(task_id=task_id,
-            owner_id=identity.owner_id, decision=decision, evidence_refs=evidence_refs)
+            owner_id=identity.owner_id, decision=decision, evidence_refs=evidence_refs,
+            uncertain_side_effects_disposition=uncertain_side_effects_disposition)
 
     def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
-                                            decision: str, evidence_refs: list[str]) -> dict[str, Any]:
+                                            decision: str, evidence_refs: list[str],
+                                            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
         """Owner explicitly cancels or requeues a reconciliation-blocked task.
 
         Requeue is never automatic: the owner must explicitly request it, supply
@@ -411,6 +416,8 @@ class TaskScheduler:
             raise PermissionError("Only the configured owner may release reconciliation-blocked work")
         if decision not in {"CANCEL", "REQUEUE_AFTER_RECONCILIATION"}:
             raise ValueError("Unsupported reconciliation release decision")
+        if uncertain_side_effects_disposition != "HOLD_FOR_MANUAL_REVIEW":
+            raise ValueError("Explicit HOLD_FOR_MANUAL_REVIEW disposition is required")
         if (not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32
                 or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
                        or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)):
@@ -424,6 +431,14 @@ class TaskScheduler:
                 raise KeyError(task_id)
             if task["status"] != "BLOCKED_RECONCILIATION":
                 raise ValueError("Task is not blocked for reconciliation")
+            evidence_json = canonical_json(evidence_refs)
+            prior = db.execute("""SELECT decision,disposition,evidence_refs_json
+                FROM task_lease_reconciliations WHERE task_id=? AND attempt_count=?""",
+                (task_id, task["attempt_count"])).fetchone()
+            if prior:
+                if prior[0] == decision and prior[1] == uncertain_side_effects_disposition and prior[2] == evidence_json:
+                    return self.get(task_id)
+                raise ValueError("Expired-lease reconciliation is immutable once recorded")
             if decision == "REQUEUE_AFTER_RECONCILIATION":
                 tables = {row[0] for row in db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}
@@ -457,10 +472,15 @@ class TaskScheduler:
                  canonical_json(merged_refs), now, task_id)).rowcount
             if changed != 1:
                 raise ValueError("Task state changed during owner reconciliation release")
+            db.execute("INSERT INTO task_lease_reconciliations VALUES(?,?,?,?,?,?)",
+                (task_id, task["attempt_count"], decision, uncertain_side_effects_disposition,
+                 evidence_json, now))
             event = self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
                 domain=task["department"],event_type=event_type,aggregate_id=task_id,
                 correlation_id=task["mission_id"],
-                payload={"decision":decision,"evidence_refs":evidence_refs,"automatic_execution":False})
+                payload={"decision":decision,"evidence_refs":evidence_refs,
+                         "uncertain_side_effects_disposition":uncertain_side_effects_disposition,
+                         "automatic_replay":False,"automatic_execution":False})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
