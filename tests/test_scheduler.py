@@ -408,5 +408,36 @@ class TaskSchedulerTests(unittest.TestCase):
             runtime_version="model:v2", lease_token=second["lease_token"])
         self.assertEqual(renewed["status"], "RUNNING")
 
+    def test_expired_lease_reconciliation_is_idempotent_and_evidence_immutable(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        expired = self.scheduler.reap_expired()
+        self.assertEqual(expired[0]["status"], "BLOCKED_RECONCILIATION")
+        decision = dict(task_id="t1", owner_id="owner", decision="CANCEL",
+            evidence_refs=["incident:reviewed"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        first = self.scheduler.owner_release_after_reconciliation(**decision)
+        second = self.scheduler.owner_release_after_reconciliation(**decision)
+        self.assertEqual(first["status"], "CANCELLED")
+        self.assertEqual(second["status"], "CANCELLED")
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(**(decision | {
+                "evidence_refs":["incident:changed"]}))
+        with sqlite3.connect(self.db) as db:
+            count = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='task.reconciliation.owner_cancelled' AND aggregate_id='t1'""").fetchone()[0]
+        self.assertEqual(count, 1)
+
+    def test_expired_lease_cannot_be_replayed_without_explicit_hold(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.scheduler.reap_expired()
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:1"])
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
 if __name__ == "__main__":
     unittest.main()
