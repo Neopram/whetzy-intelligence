@@ -52,7 +52,10 @@
         "research-publication"
       ],
       "acting_chief_agent_id": "vegeta",
-      "signal_mode": "chamber_approved_research_only"
+      "signal_mode": "chamber_approved_research_only",
+      "independent_auditor_agent_id": "whis",
+      "audit_compartment": "FINANCIAL-AUDIT",
+      "signal_chief_agent_id": "vegeta"
     },
     {
       "id": "creative-media",
@@ -126,7 +129,8 @@
       "status": "initial_controlled",
       "council": "Global Council",
       "compartment": "TREASURY-READ",
-      "purpose": "Cash-flow, obligations, reconciliation, runway and budget intelligence without custody or payment authority."
+      "purpose": "Cash-flow, obligations, reconciliation, runway and budget intelligence without custody or payment authority.",
+      "treasury_steward_agent_id": "felix"
     }
   ],
   "creation_policy": {
