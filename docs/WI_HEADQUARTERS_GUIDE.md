@@ -52,3 +52,19 @@ Before adding 3D movement, meetings or direct actions:
 4. Add browser interaction/accessibility and reduced-motion tests.
 5. Keep 2D and list views operational.
 6. Preserve model/runtime generation in every agent action record.
+
+
+## V2 departmental campus
+The Whetzy floor now reserves named work areas for Product Excellence & Gamification (Pixel) and Whetzy Independent Audit. The Financial floor reserves the Chief of Global Markets suite (Vegeta) alongside market intelligence, quant, strategy/portfolio, independent risk, trading research and the research war room. The WI Core floor includes the Felix Treasury Office, WI Congress & Chambers and Regulatory & Licensing Office.
+
+These are configured office locations and role assignments, not proof that an agent process is running or physically active. Presence is still driven only by authenticated runtime events; unassigned or stale agents remain visibly offline/last-confirmed. Agent avatar IDs are registry references until original or licensed artwork is supplied and verified.
+
+## Interacting with the new offices
+- Product Excellence opens Whetzy UI findings, visual/UX proposals, accessibility evidence and FGT decision status.
+- Whetzy Audit shows independent release checks and unresolved findings.
+- Financial Chief Suite opens strategy coverage, mentor graph, research dossiers and chamber decisions.
+- Felix Treasury opens read-only actual/forecast reconciliation, runway and exceptions.
+- Congress opens chamber dockets, votes, audit results, dissent and FGT ratification.
+- Regulatory & Licensing opens source/license registers and jurisdictional review queues.
+
+The current prototype is primarily observational and read-only. These descriptions are target workspace contracts; not every drawer or live data integration is implemented yet.
