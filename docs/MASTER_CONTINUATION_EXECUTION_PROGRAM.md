@@ -557,3 +557,8 @@ Restricted source paths to `backend/app/**` and `frontend/src/**` in addition to
 ### W1.8 — Policy version binding and schema migration
 
 Persisted each grant's approval evidence reference and policy version. Every authorization requires exact current policy version and a non-empty non-legacy approval reference. Existing databases missing these columns are migrated with `legacy-unbound` defaults, intentionally invalidating old grants fail-closed. Added policy-drift regression coverage; tests NOT EXECUTED.
+
+
+### W1.9 — Legacy schema fail-closed regression
+
+Added a test fixture using the prior Whetzy grant schema. Gateway initialization adds the new approval/policy columns with `legacy-unbound` values and the old grant is denied. This is authored coverage only; tests remain NOT EXECUTED.
