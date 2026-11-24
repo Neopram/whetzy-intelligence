@@ -493,3 +493,6 @@ Updated ModelGateway to reject stale or missing evidence for price, provider ter
 ## Task scheduler lease fencing — 24 November 2026
 
 Added unguessable per-attempt lease capabilities to TaskScheduler. Every worker mutation now validates the active token and performs a conditional database update against the current lease; stale attempts cannot mutate a reclaimed task. The token is redacted from ordinary reads and cleared on recovery/cancellation/completion. Twelve scheduler tests are authored but NOT EXECUTED. In-flight provider cancellation, process-restart recovery and full concurrent fault-injection remain open; G1-05 remains IN_PROGRESS.
+
+
+The AgentRuntime execution path was updated to pass the exact lease token from its atomic claim into submission and failure transitions. Lease tokens are not included in event payloads or artifacts. This closes the direct API compatibility gap introduced by fencing; runtime and scheduler tests remain authored but unexecuted.
