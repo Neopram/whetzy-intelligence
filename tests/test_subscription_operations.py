@@ -1,6 +1,11 @@
 import json,sqlite3,tempfile,unittest
 from pathlib import Path
+from types import SimpleNamespace
 from wi.subscription_operations import SubscriptionOperations,SubscriptionError,SubscriptionUnavailable
+class Owner:
+ def verify(self,t):
+  if t!="owner": raise PermissionError("bad owner session")
+  return SimpleNamespace(owner_id="FGT")
 class Verify:
  def verify(self,*,provider,raw_body,signature,headers):
   if signature!="valid": raise ValueError("bad signature")
@@ -15,8 +20,8 @@ class SubscriptionTests(unittest.TestCase):
    INSERT INTO commercial_orders VALUES('ord-1','provider','of-1','EUR',1200,'SETTLED');
    INSERT INTO commercial_offers VALUES('of-1','MONTHLY');
    """)
-  self.s=SubscriptionOperations(self.db,event_verifier=Verify())
-  self.sub=self.s.register_from_settled_order(order_id="ord-1",provider_subscription_ref="ps-1",current_period_end="2026-12-24")
+  self.s=SubscriptionOperations(self.db,owner_sessions=Owner(),owner_id="FGT",event_verifier=Verify())
+  self.sub=self.s.register_from_settled_order(owner_session="owner",order_id="ord-1",provider_subscription_ref="ps-1",current_period_end="2026-12-24")
  def tearDown(self): self.tmp.cleanup()
  def event(self,ref,kind):
   body=json.dumps({"provider_event_ref":ref,"provider_subscription_ref":"ps-1","event_type":kind,"currency":"EUR","amount_minor":1200}).encode()
@@ -29,10 +34,10 @@ class SubscriptionTests(unittest.TestCase):
   self.assertEqual("ACTIVE",self.event("e4","RENEWAL_PAID")["status"])
  def test_cancellation_is_only_a_recorded_request(self):
   self.event("e5","SUBSCRIPTION_ACTIVATED")
-  self.assertIn("NOT_SENT",self.s.request_cancellation(subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:decision")["status"])
+  self.assertIn("NOT_SENT",self.s.request_cancellation(owner_session="owner",subscription_id=self.sub["subscription_id"],owner_decision_ref="owner:decision")["status"])
  def test_missing_verifier_fails_closed(self):
   with self.assertRaises(SubscriptionUnavailable):
-   SubscriptionOperations(self.db).receive_event(provider="p",raw_body=b"{}",signature="",headers={})
+   SubscriptionOperations(self.db,owner_sessions=Owner(),owner_id="FGT").receive_event(provider="p",raw_body=b"{}",signature="",headers={})
  def test_nonrecurring_order_rejected(self):
   with sqlite3.connect(self.db) as d: d.execute("UPDATE commercial_offers SET billing_interval='ONE_TIME'")
   with self.assertRaises(SubscriptionError):
