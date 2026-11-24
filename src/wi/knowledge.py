@@ -106,7 +106,7 @@ class KnowledgeStore:
                 publisher TEXT NOT NULL, published_at TEXT, retrieved_at TEXT NOT NULL,
                 content_type TEXT NOT NULL, byte_count INTEGER NOT NULL, sha256 TEXT NOT NULL,
                 extracted_text TEXT NOT NULL, metadata_json TEXT NOT NULL,
-                rights_status TEXT NOT NULL, review_status TEXT NOT NULL DEFAULT 'QUARANTINED',
+                rights_status TEXT NOT NULL, content_blob BLOB NOT NULL, review_status TEXT NOT NULL DEFAULT 'QUARANTINED',
                 reviewed_by TEXT, review_reason TEXT, created_at TEXT NOT NULL,
                 UNIQUE(source_id, sha256)
             );
@@ -138,6 +138,9 @@ class KnowledgeStore:
                 evidence_refs_json TEXT NOT NULL, created_at TEXT NOT NULL
             );
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(knowledge_documents)").fetchall()}
+            if "content_blob" not in columns:
+                db.execute("ALTER TABLE knowledge_documents ADD COLUMN content_blob BLOB NOT NULL DEFAULT X''")
 
     def register_source(self, *, source_id: str, url: str, publisher: str,
                         license_status: str, purpose: str, department: str,
@@ -247,10 +250,10 @@ class KnowledgeStore:
             db.execute("""INSERT OR IGNORE INTO knowledge_documents
                 (document_id,source_id,requested_url,canonical_url,title,publisher,published_at,
                  retrieved_at,content_type,byte_count,sha256,extracted_text,metadata_json,
-                 rights_status,review_status,created_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'QUARANTINED',?)""",
+                 rights_status,content_blob,review_status,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'QUARANTINED',?)""",
                 (document_id,source_id,requested_url,canonical_url,title,publisher,published_at,
-                 retrieved_at,content_type,len(raw),digest,extracted,metadata_json,rights_status,retrieved_at))
+                 retrieved_at,content_type,len(raw),digest,extracted,metadata_json,rights_status,raw,retrieved_at))
             row = db.execute("SELECT * FROM knowledge_documents WHERE source_id=? AND sha256=?",
                              (source_id,digest)).fetchone()
         self.ledger.append(actor_id=actor_id, actor_version="connector", domain="knowledge",
