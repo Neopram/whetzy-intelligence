@@ -320,7 +320,9 @@
         "src/wi/scheduler.py: per-claim secrets.token_urlsafe lease_token, constant-time fencing checks, conditional SQL updates, lease-token clearing and redacted get()",
         "tests/test_scheduler.py: stale worker cannot mutate a reclaimed lease (authored, NOT EXECUTED)",
         "src/wi/runtime.py: AgentRuntime.execute_one forwards the exact claim token into submit_for_review and fail transitions",
-        "tests/test_scheduler.py: 12 tests authored including stale heartbeat/checkpoint/fail attempts; NOT EXECUTED"
+        "tests/test_scheduler.py: 12 tests authored including stale heartbeat/checkpoint/fail attempts; NOT EXECUTED",
+        "src/wi/worker_supervisor.py: stop requests are no longer cleared at startup; stop and task-claim are serialized; queued workers skip after stop; claimed work drains cooperatively; supervisor instances are single-use.",
+        "tests/test_worker_supervisor.py: added pre-start stop, single-use lifecycle and queued-work suppression regressions (authored, NOT EXECUTED)."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
