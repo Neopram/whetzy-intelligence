@@ -277,7 +277,38 @@ A phase is not complete if a mandatory critical item is BLOCKED, FAILED or lacks
 9. Extend AQIL only with licensed data, reproducible research and paper execution.
 10. Keep live financial execution, wallet signing, custody and production deployment disabled.
 
-## 8. Definition of done for this program
+
+
+## 9. Implementation log — 24 November 2026
+
+This log records code added after the initial program draft. It does not convert implementation into an acceptance PASS.
+
+### Runtime communication and worker resilience
+- Added `src/wi/mailbox.py`: persistent SQLite agent inbox, short-lived session authentication, shared-department routing, idempotent send/reply, claim leases, expiry, read acknowledgement and correlated responses.
+- Integrated the mailbox into the explicitly invoked runtime host return object. Host state remains `PREPARED_NOT_STARTED`; runtime principals remain empty by default.
+- Added `tests/test_mailbox.py` and `docs/AGENT_MAILBOX.md`.
+- Hardened the worker supervisor so telemetry/heartbeat exceptions are counted and cannot crash or conceal a task outcome; added a regression test.
+- This is not a public messaging transport. Encryption at rest, rate limiting, retention enforcement, multi-process fault testing and independent security review remain required.
+
+### Financial Operations
+- Added an SQLite double-entry journal with integer minor units, per-currency balance validation, immutable posted entries, idempotency, reversal entries and overflow-safe Python aggregation.
+- Added tests for balancing, reversal, immutability, idempotency, currency isolation, inactive-account history, input bounds and cumulative overflow.
+- Added an illustrative chart of accounts and a limitations/runbook document.
+- This is a development subledger primitive, not statutory accounting. No bank/exchange import, reconciliation, tax filing, invoice issuance or money movement is connected.
+
+### Validation boundary
+- Selected versioned JSON files (acceptance registry, chart template, runtime principals, agent/dept catalogs, model catalog, skill taxonomy and research provider catalog) were fetched and parsed successfully.
+- Python compile, full unit suite, Node syntax and end-to-end tests have **not** run in a trusted execution environment.
+- Latest inspected Actions run `45373050081`: job `138371937518` completed failure in approximately two seconds; the REST job payload reports `runner_id=0`, empty `runner_name`, `runner_group_id=0`, `labels=["ubuntu-latest"]` and `steps=[]`. The log endpoint returns 404/BlobNotFound. This proves no runner executed the job; it does not establish why GitHub did not assign one. The required next step is Owner-side inspection of repository/org Actions availability, hosted-runner policy, billing/usage and concurrency restrictions. Do not change the workflow's runner label speculatively.
+
+### Current gate status
+- G0-01: PASS for the current PR metadata snapshot only.
+- G0-04 and G0-08: BLOCKED by missing runner assignment.
+- G1-02, G1-04, G1-05, G1-07: IN_PROGRESS; evidence and remaining blockers are in the machine-readable registry.
+- G4-03 and G4-04: IN_PROGRESS; implementation and tests exist but are not executed or professionally reviewed.
+- All other checks remain NOT_STARTED unless the registry records otherwise.
+
+## 10. Definition of done for this program
 
 This document and checklist are a control framework, not proof that WI is already operational. The program is complete only when the acceptance registry is evidence-backed, each phase gate is passed, the Owner has approved reserved actions, and the institution has completed a controlled operating pilot with independently reviewed results.
 
