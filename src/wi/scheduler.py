@@ -429,17 +429,13 @@ class TaskScheduler:
                 changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL,
                     last_error=?, updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
                     (next_status, error_code, now, row["task_id"], now)).rowcount
-            if not changed:
-                continue
-            snapshot = dict(row)
-            snapshot["evidence_refs"] = json.loads(snapshot.pop("evidence_refs_json"))
-            event = self._append_and_restore_task(
-                event_kwargs={"actor_id":"WI-SCHEDULER","actor_version":"core","domain":row["department"],
-                    "event_type":"task.lease.expired","aggregate_id":row["task_id"],
-                    "correlation_id":row["mission_id"],
-                    "payload":{"next_status":next_status,"attempt_count":row["attempt_count"],
-                               "reconciliation_required":reconciliation_required}},
-                snapshot=snapshot,changed_at=now)
+                if not changed:
+                    continue
+                event = self.ledger.append_in_transaction(db,actor_id="WI-SCHEDULER",actor_version="core",
+                    domain=row["department"],event_type="task.lease.expired",aggregate_id=row["task_id"],
+                    correlation_id=row["mission_id"],
+                    payload={"next_status":next_status,"attempt_count":row["attempt_count"],
+                             "reconciliation_required":reconciliation_required})
             recovered.append(self.get(row["task_id"]) | {"event_id": event.event_id})
         return recovered
 
@@ -509,13 +505,10 @@ class TaskScheduler:
                  canonical_json(merged_refs), now, task_id)).rowcount
             if changed != 1:
                 raise ValueError("Task state changed during owner reconciliation release")
-        snapshot = dict(task)
-        snapshot["evidence_refs"] = json.loads(snapshot.pop("evidence_refs_json"))
-        event = self._append_and_restore_task(
-            event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
-                "event_type":event_type,"aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"decision":decision,"evidence_refs":evidence_refs,"automatic_execution":False}},
-            snapshot=snapshot,changed_at=now)
+            event = self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                domain=task["department"],event_type=event_type,aggregate_id=task_id,
+                correlation_id=task["mission_id"],
+                payload={"decision":decision,"evidence_refs":evidence_refs,"automatic_execution":False})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def _get(self, task_id: str, *, include_lease_token: bool = False) -> dict[str, Any]:
