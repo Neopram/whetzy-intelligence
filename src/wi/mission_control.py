@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,6 +10,8 @@ from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 from .whetzy_stewardship import WhetzyStewardship
+from .operations import OperationsStore
+from .research_intelligence import ResearchIntelligence
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -54,6 +57,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(stewardship.list(limit=100)); return
             self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
 
+        if path=="/api/institution/departments":
+            self._json(self.server.operations.department_inventory()); return
+        if path=="/api/operations/plans":
+            self._json(self.server.operations.list_plans()); return
+        if path=="/api/ventures":
+            self._json(self.server.operations.list_opportunities()); return
+        if path=="/api/research/summary":
+            self._json(self.server.research_intelligence.summary()); return
         if path=="/api/runtime/status":
             model_file=ROOT/"config"/"model_catalog.json"
             try:
@@ -220,6 +231,9 @@ def main():
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
+    httpd.operations=OperationsStore(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"),
+        department_catalog=ROOT/"config"/"departments.json")
+    httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
