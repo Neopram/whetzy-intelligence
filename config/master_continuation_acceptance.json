@@ -2017,7 +2017,9 @@
         "Reader output distinguishes content_scans_passed from unassessed license/prompt-injection checks; model ingestion remains disabled.",
         "GitHubReadOnlyCredential: exact repository, credential ID, exact Contents/Metadata read permissions, <=30-day expiry; excess permissions denied before network",
         "Provider must independently verify GitHub fine-grained token settings; envelope is not treated as cryptographic proof of remote scope.",
-        "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED",
+        "src/wi/whetzy_gateway.py: grant stores approval_ref and policy_version; authorization rejects policy drift; legacy schema migration defaults to legacy-unbound and invalidates pre-migration grants",
+        "tests/test_whetzy_gateway.py: policy-version drift regression test authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2057,7 +2059,9 @@
         "Reader output distinguishes content_scans_passed from unassessed license/prompt-injection checks; model ingestion remains disabled.",
         "GitHubReadOnlyCredential: exact repository, credential ID, exact Contents/Metadata read permissions, <=30-day expiry; excess permissions denied before network",
         "Provider must independently verify GitHub fine-grained token settings; envelope is not treated as cryptographic proof of remote scope.",
-        "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED",
+        "src/wi/whetzy_gateway.py: grant stores approval_ref and policy_version; authorization rejects policy drift; legacy schema migration defaults to legacy-unbound and invalidates pre-migration grants",
+        "tests/test_whetzy_gateway.py: policy-version drift regression test authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
