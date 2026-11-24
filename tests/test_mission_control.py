@@ -15,6 +15,8 @@ from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
 from wi.mission_control import Handler
 from wi.profiles import ProfileStore
+from wi.operations import OperationsStore
+from wi.research_intelligence import ResearchIntelligence
 
 
 class MissionControlHttpTests(unittest.TestCase):
@@ -26,6 +28,9 @@ class MissionControlHttpTests(unittest.TestCase):
         self.database = self.root / "wi.sqlite3"
         self.ledger = EventLedger(self.database)
         self.whetzy_stewardship = WhetzyStewardship(self.database, self.ledger, owner_id=None)
+        self.operations = OperationsStore(self.database,self.ledger,owner_id="owner",
+            department_catalog=Path(__file__).resolve().parents[1]/"config"/"departments.json")
+        self.research_intelligence = ResearchIntelligence(self.database,self.ledger,owner_id="owner")
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -60,6 +65,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.daemon_threads = True
         self.server.ledger = self.ledger
         self.server.whetzy_stewardship = self.whetzy_stewardship
+        self.server.operations = self.operations
+        self.server.research_intelligence = self.research_intelligence
         self.server.database = str(self.database)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -167,6 +174,20 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(status["execution_enabled"])
         with self.request("/api/runtime/runs") as response:
             self.assertEqual(json.loads(response.read()), [])
+
+
+    def test_operations_and_research_read_only_endpoints(self) -> None:
+        with self.request("/api/institution/departments") as response:
+            inventory=json.loads(response.read())
+        self.assertGreaterEqual(inventory["total"],15)
+        with self.request("/api/operations/plans") as response:
+            self.assertEqual(json.loads(response.read()),[])
+        with self.request("/api/ventures") as response:
+            self.assertEqual(json.loads(response.read()),[])
+        with self.request("/api/research/summary") as response:
+            summary=json.loads(response.read())
+        self.assertEqual(summary["web_fetcher"],"NOT_CONFIGURED")
+        self.assertFalse(summary["automatic_memory_ingestion"])
 
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
