@@ -24,6 +24,7 @@ from .public_web_research import PublicWebResearch
 from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
 from .resource_telemetry import resource_snapshot
+from .whetzy_integration_status import whetzy_integration_status
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -113,6 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/api/whetzy/"):
             stewardship = self.server.whetzy_stewardship
+            if path == "/api/whetzy/integration-status":
+                runtime_host = getattr(self.server, "runtime_host", None)
+                self._json(whetzy_integration_status(runtime_host)); return
             if path == "/api/whetzy/summary":
                 self._json(stewardship.summary()); return
             if path == "/api/whetzy/proposals":
