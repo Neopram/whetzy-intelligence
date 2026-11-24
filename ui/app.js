@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,whetzySummary:null,whetzyProposals:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -187,15 +187,29 @@ function renderWhetzyStewardship(){
  const rows=state.whetzyProposals.map(p=>'<div class="knowledge-row"><strong>'+esc(p.title)+'</strong><span>'+esc(p.proposal_type)+' · '+esc(p.product_area)+' · '+esc(p.risk_level)+'</span><em>'+esc(p.stage)+'</em><span>'+esc(p.hypothesis)+'</span></div>').join("");
  $("whetzy-proposal-list").innerHTML=rows||'<div class="knowledge-empty">No proposals recorded. The pipeline is ready for evidence-backed improvement proposals.</div>';
 }
+
+function renderRuntime(){
+ const s=state.runtimeStatus||{};
+ $("runtime-kernel-state").textContent=s.kernel||"UNKNOWN";
+ $("runtime-models").textContent=s.provider_candidates_enabled??"—";
+ $("runtime-adapters").textContent=s.live_model_adapters??"—";
+ $("runtime-sessions").textContent=s.active_agent_sessions??"—";
+ $("runtime-runs").textContent=s.recorded_runs??"—";
+ $("runtime-reviews").textContent=s.awaiting_review??"—";
+ $("runtime-execution-state").textContent=s.execution_enabled===false?"Execution inactive":s.execution_enabled==="HOST_ADAPTER_REQUIRED"?"Host adapter required":"Runtime status";
+ $("runtime-execution-note").textContent=s.note||"No runtime telemetry available.";
+ const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
+ $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
+}
 async function refresh(){
  try{
-  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
