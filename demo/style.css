@@ -39,3 +39,4 @@
 
 /* Public demo disclosure */
 .topbar:after{content:"PUBLIC DEMO · FICTIONAL DATA · NO LIVE AGENTS";position:fixed;right:18px;bottom:12px;z-index:20;padding:7px 11px;border:1px solid #6c5630;border-radius:8px;background:#241c10;color:#f0c77e;font-size:10px;font-weight:800;letter-spacing:.08em;box-shadow:0 6px 24px #0008}
+\n/* Directory search: local filtering over the explicitly fictional demo dataset. */\n.directory-search{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:8px 10px;border:1px solid #293e57;border-radius:9px;background:#0b1625;color:#8fa7c3}.directory-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:10px}.directory-search input::placeholder{color:#7187a2}.directory-search kbd{font:8px;letter-spacing:.1em;color:#7892af;border:1px solid #2b4058;border-radius:4px;padding:3px 5px}\n
