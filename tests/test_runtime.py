@@ -82,9 +82,11 @@ class RuntimeTests(unittest.TestCase):
 
     def test_agent_revocation_invalidates_all_issued_sessions(self):
         first=self.sessions.issue("researcher"); second=self.sessions.issue("researcher")
-        self.assertEqual(self.sessions.revoke_agent("researcher"),2)
+        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),2)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(first)
         with self.assertRaises(RuntimeDenied): self.sessions.verify(second)
+        restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
+        with self.assertRaises(RuntimeDenied): restarted.issue("researcher")
 
     def test_secret_rotation_revokes_existing_sessions_and_invalidates_signatures(self):
         token=self.sessions.issue("researcher")
