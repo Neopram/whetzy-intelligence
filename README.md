@@ -78,6 +78,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Crypto CFD Signal Science & Projection System](docs/CRYPTO_CFD_SIGNAL_SCIENCE.md)
 - [Crypto CFD research-only policy](config/crypto_cfd_signal_policy.json)
 - [Crypto CFD research engine](src/wi/crypto_cfd_signals.py)
+- [Proposed crypto CFD research role seeds](agents/divisions/financial/crypto-cfd-research-roster.md)
 - [Whetzy Admin ↔ WI integration audit](docs/WHETZY_ADMIN_WI_GAP_AUDIT.md)
 - [Knowledge source registry](config/knowledge_sources.json)
 - [Market coverage registry](config/market_coverage.json)
