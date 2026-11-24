@@ -10,12 +10,14 @@
     "legal_and_operational_independence": true
   },
   "mandate": {
-    "starting_level": 2,
+    "starting_level": 1,
     "target_level": 5,
     "executive_role": "whetzy-executive-director",
     "reports_to": "WI",
     "ultimate_accountability": "FGT",
-    "role_status": "proposed_not_assigned"
+    "role_status": "proposed_not_assigned",
+    "effective_level": 1,
+    "initial_target_level": 2
   },
   "ownership": {
     "owner": "FGT",
@@ -263,13 +265,16 @@
     }
   ],
   "autonomy_rules": {
-    "initial_level": 2,
+    "initial_level": 1,
     "no_automatic_level_promotion": true,
     "grants_are_per_action_scope_environment_and_duration": true,
     "default_deny": true,
     "agent_reputation_never_grants_permissions": true,
     "independent_review_for_sensitive_changes": true,
-    "rollback_and_kill_switch_required_for_level_4_and_5": true
+    "rollback_and_kill_switch_required_for_level_4_and_5": true,
+    "effective_level": 1,
+    "initial_target_level": 2,
+    "target_level": 5
   },
   "founder_reserved_actions": [
     "spending_or_committing_funds_outside_explicit_preapproved_budget",
