@@ -5,9 +5,49 @@ agent one execution opportunity while at most max_workers calls run concurrently
 The supervisor never issues identities or starts automatically at import time.
 """
 from __future__ import annotations
-import threading,time
+import threading,time,sqlite3
+from pathlib import Path
+from .ledger import EventLedger,utc_now
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable,Any
+
+
+class DurableWorkerHeartbeat:
+ """Persist worker status and its audit event atomically; never starts workers."""
+ def __init__(self,*,database:str|Path,ledger:EventLedger):
+  self.database=str(database);self.ledger=ledger
+  if Path(self.ledger.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("Worker heartbeat store and ledger must share one database")
+  Path(self.database).parent.mkdir(parents=True,exist_ok=True)
+  with sqlite3.connect(self.database) as db:
+   db.execute("""CREATE TABLE IF NOT EXISTS worker_heartbeats(
+    agent_id TEXT PRIMARY KEY,status TEXT NOT NULL,updated_at TEXT NOT NULL,
+    sequence INTEGER NOT NULL)""")
+ def __call__(self,agent_id:str,status:str)->None:
+  if not isinstance(agent_id,str) or not agent_id.strip() or len(agent_id)>128:
+   raise ValueError("A bounded agent identity is required")
+  allowed={"WORKING","WORKED","IDLE","ERROR_BACKOFF","STOPPED"}
+  if status not in allowed:raise ValueError("Unsupported worker heartbeat status")
+  timestamp=utc_now()
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
+   row=db.execute("SELECT sequence FROM worker_heartbeats WHERE agent_id=?",(agent_id,)).fetchone()
+   sequence=1 if row is None else row[0]+1
+   db.execute("""INSERT INTO worker_heartbeats(agent_id,status,updated_at,sequence)
+    VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET
+    status=excluded.status,updated_at=excluded.updated_at,sequence=excluded.sequence""",
+    (agent_id,status,timestamp,sequence))
+   self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="worker-supervisor",
+    domain="operations",event_type="runtime.worker.heartbeat",aggregate_id=agent_id,
+    correlation_id=f"worker:{agent_id}",
+    payload={"status":status,"sequence":sequence,"timestamp_utc":timestamp})
+ def recent(self,*,limit:int=32)->list[dict]:
+  if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=128:
+   raise ValueError("limit must be 1–128")
+  with sqlite3.connect(self.database) as db:
+   rows=db.execute("SELECT agent_id,status,updated_at,sequence FROM worker_heartbeats "
+    "ORDER BY updated_at DESC LIMIT ?",(limit,)).fetchall()
+  return [{"agent_id":r[0],"status":r[1],"updated_at":r[2],"sequence":r[3]} for r in rows]
 
 class WorkerSupervisor:
  def __init__(self,runtime:Any,*,workers:dict[str,str],max_workers:int=8,
