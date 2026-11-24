@@ -64,5 +64,17 @@
       "purpose": "MIT-licensed offline PDF/document parsing candidate",
       "review_status": "CANDIDATE_NOT_CONNECTED"
     }
-  ]
+  ],
+  "approved_hosts": [],
+  "fetch_policy": {
+    "https_only": true,
+    "exact_host_allowlist": true,
+    "dns_public_ip_pinning": true,
+    "redirects_revalidated": true,
+    "max_bytes": 25000000,
+    "timeout_seconds": 15,
+    "max_redirects": 3,
+    "require_pdf_magic_header": true,
+    "send_credentials": false
+  }
 }
