@@ -60,6 +60,22 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for WI, global director and owner adviser"
+    },
+    "mentorship": {
+      "role_mentor": "FGT",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -123,8 +139,19 @@
     },
     "mentorship": {
       "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -188,9 +215,20 @@
       "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge"
     },
     "mentorship": {
-      "role_mentor": "WI",
+      "role_mentor": "Themis",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -256,8 +294,19 @@
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -321,8 +370,19 @@
     },
     "mentorship": {
       "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -385,8 +445,19 @@
     },
     "mentorship": {
       "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -450,8 +521,19 @@
     },
     "mentorship": {
       "role_mentor": "bugs-bunny",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -515,9 +597,20 @@
       "alt_text": "Original symbolic avatar for Road Runner, engineering and performance"
     },
     "mentorship": {
-      "role_mentor": "bugs-bunny",
+      "role_mentor": "system-improver",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -579,9 +672,20 @@
       "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability"
     },
     "mentorship": {
-      "role_mentor": "independent-auditor",
+      "role_mentor": "road-runner",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -644,8 +748,19 @@
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -708,8 +823,19 @@
     },
     "mentorship": {
       "role_mentor": "lola-bunny",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -773,8 +899,19 @@
     },
     "mentorship": {
       "role_mentor": "bugs-bunny",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -836,9 +973,20 @@
       "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems"
     },
     "mentorship": {
-      "role_mentor": "WI",
+      "role_mentor": "tweety",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -902,8 +1050,19 @@
     },
     "mentorship": {
       "role_mentor": "security-guardian",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -966,9 +1125,20 @@
       "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering"
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1031,8 +1201,19 @@
     },
     "mentorship": {
       "role_mentor": "vegeta",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1100,8 +1281,19 @@
     },
     "mentorship": {
       "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1165,9 +1357,20 @@
       "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls"
     },
     "mentorship": {
-      "role_mentor": "whis",
+      "role_mentor": "independent-auditor",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1230,8 +1433,19 @@
     },
     "mentorship": {
       "role_mentor": "bulma",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1294,8 +1508,19 @@
     },
     "mentorship": {
       "role_mentor": "bulma",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1357,9 +1582,20 @@
       "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics"
     },
     "mentorship": {
-      "role_mentor": "whis",
+      "role_mentor": "vegeta",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1422,8 +1658,19 @@
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1484,9 +1731,20 @@
       "alt_text": "Original symbolic avatar for Beerus, critical risk escalation"
     },
     "mentorship": {
-      "role_mentor": "whis",
+      "role_mentor": "piccolo",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1549,8 +1807,19 @@
     },
     "mentorship": {
       "role_mentor": "WI",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1615,8 +1884,19 @@
     },
     "mentorship": {
       "role_mentor": "lola-bunny",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1681,8 +1961,19 @@
     },
     "mentorship": {
       "role_mentor": "independent-auditor",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "learning science",
+        "product design",
+        "software quality and accessibility"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1748,9 +2039,20 @@
       "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward"
     },
     "mentorship": {
-      "role_mentor": "independent-auditor",
+      "role_mentor": "security-guardian",
+      "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
+    },
+    "interests": {
+      "declared": [
+        "systems thinking",
+        "organizational governance",
+        "security and evidence methods"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1813,13 +2115,23 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-atlas",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1879,16 +2191,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "atlas",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-orion",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -1949,16 +2271,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "atlas",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-terra",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2018,16 +2350,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "quanta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-vega",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2087,16 +2429,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "bulma",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-mercury",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2156,16 +2508,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "bulma",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-quanta",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2225,16 +2587,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "bulma",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-cipher",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2294,16 +2666,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "gohan",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-hermes",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2363,16 +2745,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "gohan",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-aster",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2432,16 +2824,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "atlas",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-sable",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2501,16 +2903,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "bulma",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-mosaic",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   },
   {
@@ -2570,16 +2982,26 @@
       "self_certification": false
     },
     "mentorship": {
-      "role_mentor": "vegeta",
+      "role_mentor": "whis",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": true
+      "clearance_checked": false
     },
     "avatar": {
       "asset_id": "avatar-aegis",
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist"
+    },
+    "interests": {
+      "declared": [
+        "cross-asset market research",
+        "statistics and probability",
+        "risk and decision theory"
+      ],
+      "observed": [],
+      "validated": [],
+      "status": "DECLARED_UNVERIFIED"
     }
   }
 ]
