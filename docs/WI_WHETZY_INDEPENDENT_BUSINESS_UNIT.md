@@ -1,0 +1,124 @@
+# WI–Whetzy Independent Business Unit & Executive Delegation Boundary
+
+**Architecture:** WI 2.0 — Autonomous Institutional Intelligence & Venture Ecosystem  
+**Status:** approved architectural target; implementation NOT VERIFIED  
+**Owner:** FGT  
+**Scope:** W0–W11, integrated into existing waves; no additional wave and no second institution.
+
+## 1. Constitutional relationship
+
+FGT remains the ultimate owner and retains all reserved decisions. WI is the institutional intelligence and delegated executive operator. Whetzy remains an independent business unit and business asset, not a WI-owned venture, token treasury, agent asset, or subsidiary by assumption.
+
+WI's mandate is to help Whetzy become more capable, reliable, useful and economically sustainable. It does not transfer legal title, equity, intellectual property, brand ownership, customer relationships, bank accounts, contracts or beneficial ownership to WI or its agents.
+
+The existing `whetzy` department in `config/departments.json` is extended rather than duplicated. Its existing Whetzy Council and independent audit concepts remain subject to the common institutional governance engine. The proposed Whetzy Executive Director is a role, not a new institution, agent seed, or proof of an appointed/live executive.
+
+## 2. Executive delegation model
+
+The target is level 5 delegated executive operations, but the initial authority is level 2: advisor and approved executor.
+
+| Level | Mode | Permitted capability |
+|---|---|---|
+| 1 | Observer | Authorized read-only audits, monitoring and reporting |
+| 2 | Advisor / approved executor | Recommendations, drafts, PRs and explicitly approved tasks |
+| 3 | Technical executor | Allowlisted branch changes, PRs, non-production tests and release candidates |
+| 4 | Bounded operator | Preapproved low-risk workflows with quantitative limits, monitoring and rollback |
+| 5 | Delegated executive operator | Daily coordination and optimization inside a signed, revocable mandate |
+
+Levels are not automatic promotions. Each grant is specific to principal, action, business unit, data class, scope, environment, budget, duration and policy version. Role, rank, reputation, XP, merit, Academy credentials or council votes never grant runtime permissions.
+
+Level 4/5 requires tested kill switch, rollback, incident escalation, independent audit, operating limits and a signed FGT delegation mandate. No blanket repository, production, finance or customer-data access is implied.
+
+## 3. Whetzy Executive Director
+
+Create the institutional role `whetzy-executive-director`, reporting to WI and accountable to FGT. It coordinates Product & Engineering, Education & Research, Growth & Marketing, Sales & Monetization, Customer Intelligence, Finance & Revenue Operations, Security & Compliance liaison and Independent Division Audit.
+
+Its status remains `proposed_not_assigned` until a real principal is appointed, trained, authenticated and granted scoped permissions. JARVIS remains the global coordinator; this role is not a second JARVIS or a parallel governance engine.
+
+## 4. Whetzy Institutional Control Plane
+
+One integration boundary with five adapters:
+
+1. **GitHub Integration:** repository metadata, issues, branches, commits, PRs and authorized branch changes. Default read-only; branch-scoped writes; PR-first; no main writes by default.
+2. **Product Intelligence:** authorized, minimized product analytics, performance, errors and learning outcomes. Read-only initially; data purpose, legal basis and retention must be documented.
+3. **Business Intelligence:** orders, subscriptions, payment events, refunds, fees, revenue and costs. Evidence/read-only first; no payment, refund or payout authority.
+4. **Operational Control:** tasks, incidents, support, maintenance and release workflows. Allowlisted actions, idempotency, bounded execution, rollback and escalation.
+5. **Governance Gateway:** principal identity, mandate, policy, approvals, budget, audit and revocation. Default deny.
+
+Every action carries principal ID, Whetzy business-unit ID, action, scope, environment, purpose, policy version, approval reference, idempotency key, evidence references and result reference. Every action is append-only audited. Whetzy remains canonical for Whetzy-owned business records; WI holds scoped projections and references, not competing master records.
+
+No connector, credential, API, deployment, payment provider or external service is considered connected merely because its adapter or configuration exists.
+
+## 5. Department mapping
+
+Use existing WI departments and capabilities; do not instantiate a duplicate company inside Whetzy.
+
+- Global Executive Office / JARVIS: strategy, coordination and Founder reporting.
+- Product & Engineering: architecture, UX, software, QA and release candidates.
+- Education & Research: curriculum, learning science, tracks, lessons, questions and pedagogical QA.
+- Growth & Distribution: SEO, acquisition, positioning and campaign preparation.
+- Sales & Monetization: offer design, conversion, subscriptions and pricing research.
+- Customer Intelligence / Support: feedback, incidents, retention and customer needs.
+- Financial Intelligence: costs, revenue evidence, margin, reconciliation and forecasts.
+- Audit & Risk / Compliance: independent review, privacy, licensing, security and release assurance.
+
+The independent Whetzy auditor cannot approve its own work or be selected solely by the proposal author.
+
+## 6. Founder-reserved actions
+
+Unless FGT separately grants a narrow, revocable delegation with legal review and explicit limits, WI must not:
+- spend or commit funds, procure services or hire;
+- sign contracts, accept terms or make legal commitments;
+- change production prices, publish campaigns or deploy production releases;
+- transfer IP, equity, brand, assets, company control or customer relationships;
+- access/process personal data beyond verified purpose, legal basis and scope;
+- execute refunds, payouts, bank transfers, withdrawals, custody, signing or live trading;
+- issue or allocate tokens;
+- alter constitutional authority, access grants or the separation between WI and Whetzy.
+
+Even where a bounded low-risk operation is later delegated, the policy must specify limits, evidence, monitoring, rollback and escalation. Financial and legal decisions remain reserved unless a separate lawful mandate is expressly approved.
+
+## 7. Data, security and finance boundaries
+
+- Least privilege, purpose limitation, tenant isolation, minimization and retention/deletion rules.
+- No customer personal data in model prompts by default; aggregate or pseudonymize first.
+- No model training on customer data without explicit legal basis and authorization.
+- Separate Whetzy and WI books, accounts, beneficial ownership and cost allocation.
+- Reconciliation must distinguish gross/net, VAT/tax, provider fees, refunds, chargebacks and settlement timing.
+- WI cannot claim Whetzy revenue as WI revenue or treat Whetzy funds as its operating budget.
+- EU/Greece legal, tax, privacy and consumer obligations require qualified review; this document is not legal advice.
+
+## 8. Virtual Headquarters representation
+
+Whetzy appears as an independent business-unit building/floor in the existing Virtual Headquarters. Its views are projections from canonical records: real agent availability, departments, work queues, reports, incidents, metrics and pending decisions. No simulated presence, invented staffing, fabricated customer count or unverified revenue.
+
+Interactions may include department workspaces, agent inspectors, reports, task queues, governance dockets, metrics and FGT approval queue. The interface is read-only until a corresponding authenticated backend action and permission exist.
+
+## 9. Integration into the 12 master waves
+
+- **W0:** audit Whetzy boundary, ownership, repositories, data classes, legal context and integration inventory.
+- **W1:** identity, runtime, GitHub adapter and scoped Governance Gateway.
+- **W2:** JARVIS coordination and Whetzy Executive Director function.
+- **W3:** Whetzy decision memory, provenance and business learning.
+- **W4:** role-specific Academy and independently evidenced competencies.
+- **W5:** market, customer, competitor and opportunity intelligence.
+- **W6:** product/content lifecycle, commercial workflows and bounded operations.
+- **W7:** internal WI agent incentives only; no Whetzy equity or asset rights.
+- **W8:** separate Whetzy financial evidence, accounting integration and reconciled reporting.
+- **W9:** optional token readiness; Whetzy explicitly excluded from WI token ownership/economy.
+- **W10:** Founder Wealth Intelligence receives only authorized, legally separated reporting.
+- **W11:** production operation only after independent security, legal, privacy, recovery, operational and Founder approval.
+
+## 10. Acceptance gates
+
+Whetzy level 5 is not achieved by configuration, documents, agent seeds or a dashboard. It requires:
+1. Verified Whetzy legal/ownership and data-controller boundary.
+2. Connected, least-privilege adapters with real authentication and revocation.
+3. Scoped and tested action policies for each environment.
+4. End-to-end audit evidence and idempotent workflows.
+5. Independent security, privacy, legal and financial reviews.
+6. Tested rollback, kill switch, backup/recovery and incident escalation.
+7. Measured real operations and business outcomes, not synthetic metrics.
+8. Explicit FGT signature of the delegation mandate.
+
+Until then, WI is at the highest level actually proven, not the target level. Whetzy repository changes remain separately authorized and are not part of this WI-only architectural commit.
