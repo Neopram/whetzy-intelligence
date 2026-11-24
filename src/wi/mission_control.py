@@ -377,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/tasks/reconcile-expired"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -423,6 +423,20 @@ class Handler(BaseHTTPRequestHandler):
                 result=supervisor.resolve_interrupted(owner_principal=principal,
                     request_id=payload.get("request_id"),decision=payload.get("decision"),
                     evidence_refs=payload.get("evidence_refs"),
+                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/tasks/reconcile-expired":
+                host=getattr(self.server,"runtime_host",None)
+                scheduler=host.get("scheduler") if host else None
+                if scheduler is None:
+                    self._send(503,"Prepared task scheduler is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=scheduler.owner_release_after_reconciliation(
+                    task_id=payload.get("task_id"),owner_id=principal.get("actor_id"),
+                    decision=payload.get("decision"),evidence_refs=payload.get("evidence_refs"),
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
                 self._json(result)
                 return
