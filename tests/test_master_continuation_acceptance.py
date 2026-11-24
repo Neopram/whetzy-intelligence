@@ -60,6 +60,18 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertEqual("IN_PROGRESS", items["G9-11"]["status"])
         self.assertIn("separate explicit Owner authorization", items["G9-11"]["requirement"])
 
+
+    def test_commercial_catalogue_requires_release_and_owner_gate(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G6-13"]["status"])
+        self.assertIn("Founder-approved releases", items["G6-13"]["requirement"])
+        self.assertEqual("NOT_STARTED", items["G6-14"]["status"])
+
+    def test_payment_integrity_requires_signed_idempotent_events(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("NOT_STARTED", items["G8-09"]["status"])
+        self.assertIn("provider signature verification", items["G8-09"]["requirement"])
+
     def test_reserved_actions_remain_disabled(self):
         controls = self.registry["global_controls"]
         self.assertTrue(controls["owner_reserved_actions"])
