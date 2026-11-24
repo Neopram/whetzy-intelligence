@@ -40,6 +40,19 @@ class WorkerSupervisorTests(unittest.TestCase):
    with self.assertRaises(ValueError):heartbeat("agent-a","UNKNOWN")
    with self.assertRaises(ValueError):DurableWorkerHeartbeat(database=other,ledger=ledger)
 
+
+ def test_worker_supervisor_can_use_durable_heartbeat_adapter(self):
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token):return {"status":"AWAITING_REVIEW"}
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   heartbeat=DurableWorkerHeartbeat(database=db,ledger=ledger)
+   supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"agent-a":"token"},
+    max_workers=1,idle_sleep_seconds=.25,heartbeat=heartbeat)
+   result=supervisor.run_until_stopped(max_tasks_per_agent=1)
+   self.assertEqual(result[0]["completed_runs"],1)
+   self.assertEqual(heartbeat.recent()[0]["status"],"WORKED")
+
  def test_round_robin_visits_all_agents_with_bounded_concurrency(self):
   class OneTaskRuntime:
    def execute_one(self,*,session_token): return {"status":"AWAITING_REVIEW"}
