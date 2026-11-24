@@ -15,7 +15,10 @@ class MeritEngineTests(unittest.TestCase):
         self.rubric = Path(self.temp.name) / "rubric.json"
         self.rubric.write_text(
             '{"schema_version":"1.0.0","weights":{"correctness":0.3,"reproducibility":0.2,'
-            '"robustness":0.2,"error_detection":0.15,"collaboration":0.1,"efficiency":0.05}}',
+            '"robustness":0.2,"error_detection":0.15,"collaboration":0.1,"efficiency":0.05},'
+            '"tiers":{"RECOGNIZED":0,"BRONZE":0.7,"SILVER":0.8,"GOLD":0.9,"DIAMOND":0.95},'
+            '"invalidating_flags":["fabricated_evidence"],"non_financial_only":true,'
+            '"never_grants_permissions":true}',
             encoding="utf-8")
         self.engine = MeritEngine(self.ledger, self.rubric)
         self.dimensions = {"correctness": 1, "reproducibility": 1, "robustness": 1,
