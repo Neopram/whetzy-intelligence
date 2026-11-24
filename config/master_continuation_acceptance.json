@@ -246,7 +246,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-gated session/principal revocation is now provisioned through RuntimeAdministration and recorded in the event ledger. Runtime key rotation remains a low-level primitive only; safe rotation requires an approved secret-management adapter, host restart/rollover procedure and independent review. Regression tests authored but not executed.",
+      "blocker": "Owner-gated session/principal revocation is now provisioned through RuntimeAdministration and recorded in the event ledger. Runtime key rotation remains a low-level primitive only; safe rotation requires an approved secret-management adapter, host restart/rollover procedure and independent review. Regression tests authored but not executed. Audit-outage revocation behavior now has authored regression coverage; independent execution/review and key-rotation operational drills remain outstanding.",
       "evidence": [
         "src/wi/runtime.py:SessionAuthority",
         "src/wi/runtime_host.py",
@@ -255,7 +255,8 @@
         "src/wi/runtime.py:SessionAuthority.revoke_session/revoke_agent/rotate_secret",
         "src/wi/runtime_administration.py:Owner-gated revocation service",
         "src/wi/runtime_host.py:conditional runtime_administration provisioning",
-        "tests/test_runtime_administration.py (authored, NOT EXECUTED)"
+        "tests/test_runtime_administration.py (authored, NOT EXECUTED)",
+        "tests/test_runtime_administration.py: added regressions proving agent-wide and single-session revocations remain effective when the append-only audit ledger is unavailable; tests authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
