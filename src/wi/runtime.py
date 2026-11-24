@@ -52,6 +52,7 @@ class SessionAuthority:
         payload={"agent_id":p.agent_id,"runtime_version":p.runtime_version,"expires_at":expires,"nonce":nonce}
         raw=canonical_json(payload).encode(); sig=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(agent_id,)).fetchone():
                 raise RuntimeDenied("Agent identity is durably revoked")
             db.execute("INSERT INTO runtime_sessions(nonce,agent_id,runtime_version,expires_at,created_at,revoked_at) VALUES(?,?,?,?,?,NULL)",
