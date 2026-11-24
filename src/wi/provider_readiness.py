@@ -19,3 +19,13 @@ def provider_readiness(catalog_path:str|Path,environment=None)->dict:
  return {"status":"CONFIGURATION_ONLY","providers":rows,
   "enabled_models":sum(1 for x in rows if x["activation"]=="ENABLED"),
   "secret_values_exposed":False}
+
+
+def research_provider_readiness(catalog_path:str|Path,environment=None)->dict:
+ env=environment if environment is not None else os.environ
+ catalog=json.loads(Path(catalog_path).read_text(encoding="utf-8"))
+ providers=[]
+ for item in catalog.get("providers",[]):
+  key=item.get("credential_env")
+  providers.append({"provider":item.get("provider"),"credential_configured":bool(env.get(key)) if key else None,"activation":item.get("status","DISABLED"),"free_credits_per_month":item.get("free_credits_per_month"),"no_credit_card_required":item.get("no_credit_card_required"),"allowed_data_classes":item.get("allowed_data_classes",["PUBLIC"])})
+ return {"status":"CONFIGURATION_ONLY","providers":providers,"secret_values_exposed":False}
