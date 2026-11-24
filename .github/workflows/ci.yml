@@ -21,8 +21,8 @@ jobs:
           node-version: '20'
       - name: Compile Python source and tests
         run: python -m compileall -q src tests
-      - name: Validate versioned JSON configuration
-        run: python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ['config/office_layout.json', 'config/office_layout.schema.json', 'config/model_catalog.json', 'config/model_catalog.schema.json', 'config/agent_presence_event.schema.json', 'config/merit_rubric.json', 'config/merit_rubric.schema.json']]"
+      - name: Validate every versioned JSON configuration
+        run: python -c "import json; from pathlib import Path; files=list(Path('config').rglob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print(f'Validated {len(files)} JSON files')"
       - name: Check Headquarters JavaScript syntax
         run: node --check ui/app.js
       - name: Run standard-library unit and HTTP contract tests
