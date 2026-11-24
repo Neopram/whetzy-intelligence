@@ -356,6 +356,32 @@
         "audit-trail-integrity",
         "incident-response"
       ]
+    },
+    {
+      "id": "universal-institutional-competencies",
+      "label": "Universal institutional competencies",
+      "skills": [
+        "calibrated-uncertainty",
+        "written-communication",
+        "collaboration",
+        "handoff-quality",
+        "decision-documentation",
+        "task-planning",
+        "quality-assurance",
+        "risk-escalation",
+        "project-management",
+        "evidence-synthesis",
+        "stakeholder-management",
+        "conflict-resolution",
+        "mentoring",
+        "time-management",
+        "systems-thinking",
+        "critical-thinking",
+        "ethical-reasoning",
+        "feedback-integration",
+        "meeting-facilitation",
+        "cross-functional-coordination"
+      ]
     }
   ],
   "assessment": {
