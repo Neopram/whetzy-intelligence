@@ -37,6 +37,8 @@ A registered profile is not a running agent. The current prototype displays stat
 - GET /api/events: latest 100 ledger events.
 - GET /api/agents/{agent_id}/events: up to 100 matching agent/aggregate events, without event payloads.
 - GET /api/office-layout: versioned office layout configuration.
+- GET /api/presence: latest explicit, valid agent location events; only configured rooms and known presence statuses are projected.
+- Presence event contract: config/agent_presence_event.schema.json.
 - GET /, /app.js, /style.css: static interface assets.
 - All POST requests return 405. The server rejects non-loopback Host headers.
 
