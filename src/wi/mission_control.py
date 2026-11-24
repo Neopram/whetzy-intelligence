@@ -16,6 +16,7 @@ from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
+from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
 from .owner_auth import verify_owner_token, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
@@ -30,6 +31,33 @@ _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+
+def attach_runtime_host(server, runtime_host):
+    """Attach a prepared host explicitly; never called by Mission Control startup."""
+    if getattr(server,"runtime_host",None) is not None:
+        raise RuntimeError("A runtime host is already attached")
+    original_verifier=server.verify_principal
+    sessions=runtime_host["sessions"]
+    owner_id=server.coordination.owner_id
+    def verify_with_runtime(token):
+        try:
+            return original_verifier(token)
+        except PermissionError:
+            try:
+                _,principal=sessions.verify(token)
+            except Exception:
+                raise PermissionError("Invalid or expired WI principal session") from None
+            return {"actor_id":principal.agent_id,"role":"AGENT",
+                "departments":list(principal.departments),
+                "compartments":list(principal.departments)}
+    server.verify_principal=verify_with_runtime
+    server.coordination.verify_token=verify_with_runtime
+    server.runtime_host=runtime_host
+    server.owner_coordination_bridge=OwnerCoordinationBridge(
+        coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
+    return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
+        "owner_bridge":"ATTACHED","workers_started":False}
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"
@@ -319,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -334,6 +362,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(message_id,str) or not message_id.strip():
                     raise ValueError("message_id is required")
                 self._json(self.server.coordination.acknowledge(token=token,message_id=message_id))
+                return
+            if request_path=="/api/owner/coordination/process":
+                bridge=getattr(self.server,"owner_coordination_bridge",None)
+                if bridge is None:
+                    self._send(503,"Runtime host is not explicitly attached","text/plain; charset=utf-8"); return
+                message_id=payload.get("message_id")
+                if not isinstance(message_id,str) or not message_id.strip():
+                    raise ValueError("message_id is required")
+                self._json(bridge.process_one(owner_token=token,message_id=message_id))
                 return
             if request_path=="/api/owner/research/search":
                 query=payload.get("query")
