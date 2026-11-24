@@ -1,5 +1,5 @@
 """Tests for authenticated task execution and independent review."""
-import json,tempfile,unittest
+import json,sqlite3,tempfile,unittest
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
@@ -54,6 +54,19 @@ class RuntimeTests(unittest.TestCase):
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:accept"])
         self.assertEqual(accepted["status"],"COMPLETED")
 
+
+    def test_provider_daily_quota_is_persisted_and_fails_closed(self):
+        self.runtime.adapters["fake"].daily_request_limit=1
+        self.runtime.execute_one(session_token=self.worker)
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Second task",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Second public comparison",
+            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},
+            actor_id="owner",actor_version="owner")
+        with self.assertRaises(Exception):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider='fake'").fetchone()[0]
+        self.assertEqual(used,1)
     def test_parallel_execution_rejects_duplicate_agent_sessions(self):
         with self.assertRaises(ValueError):
             self.runtime.execute_parallel(session_tokens=[self.worker,self.worker])
