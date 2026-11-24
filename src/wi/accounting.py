@@ -280,9 +280,13 @@ class DoubleEntryBook:
             if entry["status"] == "POSTED":
                 return
             lines = db.execute(
-                "SELECT side,amount_minor FROM journal_lines WHERE entry_id=?",
+                """SELECT l.side,l.amount_minor,a.active,a.account_code
+                   FROM journal_lines l JOIN accounts a ON a.account_code=l.account_code
+                   WHERE l.entry_id=?""",
                 (entry_id,),
             ).fetchall()
+            if any(line["active"] != 1 for line in lines):
+                raise AccountingError("A draft journal cannot be posted with an inactive account")
             debits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "DEBIT")
             credits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "CREDIT")
             if (len(lines) < 2 or debits <= 0 or debits != credits
