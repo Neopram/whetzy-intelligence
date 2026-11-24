@@ -132,15 +132,18 @@ class WhetzyGitHubReadAdapter:
             if isinstance(exc, WhetzySourceReadDenied):
                 raise
             raise WhetzySourceReadDenied("Source retrieval failed; no content returned") from None
-        self.gateway.ledger.append(
-            actor_id=authorization["principal_id"], actor_version="runtime",
-            domain="whetzy-access", event_type="whetzy.source_read_completed",
-            aggregate_id=grant_id, correlation_id=request_id,
-            payload={"business_unit_id":"whetzy","target_repository":self.REPOSITORY,
-                "target_ref":commit_sha,"path":safe_path,"content_sha256":hashlib.sha256(encoded).hexdigest(),
-                "git_blob_sha":expected_blob_sha,"bytes":len(encoded),
-                "policy_version":authorization["policy_version"]},
-        )
+        try:
+            self.gateway.ledger.append(
+                actor_id=authorization["principal_id"], actor_version="runtime",
+                domain="whetzy-access", event_type="whetzy.source_read_completed",
+                aggregate_id=grant_id, correlation_id=request_id,
+                payload={"business_unit_id":"whetzy","target_repository":self.REPOSITORY,
+                    "target_ref":commit_sha,"path":safe_path,"content_sha256":hashlib.sha256(encoded).hexdigest(),
+                    "git_blob_sha":expected_blob_sha,"bytes":len(encoded),
+                    "policy_version":authorization["policy_version"]},
+            )
+        except Exception:
+            raise WhetzySourceReadDenied("Read audit could not be committed; content withheld") from None
         return {"repository":self.REPOSITORY,"path":safe_path,"commit_sha":commit_sha,
             "git_blob_sha":expected_blob_sha,"content_sha256":hashlib.sha256(encoded).hexdigest(),
             "bytes":len(encoded),"content":content,"safety_status":"passed",
