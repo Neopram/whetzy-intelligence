@@ -103,7 +103,7 @@ class CommercialCatalogService:
                 revision = previous[2] + 1
             offer_id = "of-" + uuid.uuid4().hex
             created = _now()
-            db.execute("""INSERT INTO commercial_offers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO commercial_offers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (offer_id,revision,previous_offer_id,approval[0],version_id,approval[2],product_type,
                  title.strip(),description.strip(),currency,amount_minor,billing_interval,
                  fulfillment_type,fulfillment_ref.strip(),terms_ref.strip(),support_policy_ref.strip(),
