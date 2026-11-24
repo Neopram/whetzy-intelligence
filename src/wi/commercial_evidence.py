@@ -119,6 +119,56 @@ class CommercialEvidenceLedger:
                 CREATE TRIGGER IF NOT EXISTS prevent_commercial_event_delete
                 BEFORE DELETE ON commercial_events
                 BEGIN SELECT RAISE(ABORT, 'commercial events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_evidence_update
+                BEFORE UPDATE ON commercial_evidence
+                BEGIN SELECT RAISE(ABORT, 'commercial evidence is immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_evidence_delete
+                BEFORE DELETE ON commercial_evidence
+                BEGIN SELECT RAISE(ABORT, 'commercial evidence cannot be deleted'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_experiment_payload_update
+                BEFORE UPDATE ON commercial_experiments
+                WHEN OLD.experiment_id IS NOT NEW.experiment_id
+                  OR OLD.venture_id IS NOT NEW.venture_id
+                  OR OLD.title IS NOT NEW.title
+                  OR OLD.hypothesis IS NOT NEW.hypothesis
+                  OR OLD.target_buyer IS NOT NEW.target_buyer
+                  OR OLD.metric IS NOT NEW.metric
+                  OR OLD.cohort IS NOT NEW.cohort
+                  OR OLD.stop_rule IS NOT NEW.stop_rule
+                  OR OLD.currency IS NOT NEW.currency
+                  OR OLD.max_cost_minor IS NOT NEW.max_cost_minor
+                  OR OLD.created_by IS NOT NEW.created_by
+                  OR OLD.created_at IS NOT NEW.created_at
+                BEGIN SELECT RAISE(ABORT, 'commercial experiment definition is immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS enforce_commercial_experiment_states
+                BEFORE UPDATE OF state ON commercial_experiments
+                WHEN NOT (
+                  OLD.state = NEW.state
+                  OR (OLD.state = 'DRAFT' AND NEW.state = 'APPROVED')
+                  OR (OLD.state = 'APPROVED' AND NEW.state IN ('ACTIVE','STOPPED'))
+                  OR (OLD.state = 'ACTIVE' AND NEW.state IN ('STOPPED','COMPLETED'))
+                )
+                BEGIN SELECT RAISE(ABORT, 'invalid commercial experiment state transition'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_buyer_identity_update
+                BEFORE UPDATE ON commercial_buyers
+                WHEN OLD.buyer_ref IS NOT NEW.buyer_ref
+                  OR OLD.experiment_id IS NOT NEW.experiment_id
+                  OR OLD.consent_ref IS NOT NEW.consent_ref
+                  OR OLD.currency IS NOT NEW.currency
+                  OR OLD.created_at IS NOT NEW.created_at
+                BEGIN SELECT RAISE(ABORT, 'commercial buyer identity is immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS enforce_commercial_buyer_states
+                BEFORE UPDATE OF pipeline_state ON commercial_buyers
+                WHEN NOT (
+                  OLD.pipeline_state = NEW.pipeline_state
+                  OR (OLD.pipeline_state = 'LEAD' AND NEW.pipeline_state IN ('QUALIFIED','LOST'))
+                  OR (OLD.pipeline_state = 'QUALIFIED' AND NEW.pipeline_state IN ('PROPOSAL','LOST'))
+                  OR (OLD.pipeline_state = 'PROPOSAL' AND NEW.pipeline_state IN ('SIGNED','LOST'))
+                  OR (OLD.pipeline_state = 'SIGNED' AND NEW.pipeline_state IN ('INVOICED','LOST'))
+                  OR (OLD.pipeline_state = 'INVOICED' AND NEW.pipeline_state IN ('COLLECTED','LOST'))
+                  OR (OLD.pipeline_state = 'COLLECTED' AND NEW.pipeline_state = 'REFUNDED')
+                )
+                BEGIN SELECT RAISE(ABORT, 'invalid commercial buyer pipeline transition'); END;
             """)
 
     def _connect(self) -> sqlite3.Connection:
