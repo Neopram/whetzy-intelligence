@@ -1712,11 +1712,15 @@
       "phase": "G1",
       "title": "Authenticated institutional principal binding",
       "requirement": "Every governance action binds a verified runtime principal, session, agent identity, seat, mandate and scope; raw actor IDs are insufficient.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1726,11 +1730,15 @@
       "phase": "G2",
       "title": "Unified institutional governance engine",
       "requirement": "One durable engine coordinates councils, chambers and committees through shared contracts while preserving specialist services.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1740,11 +1748,15 @@
       "phase": "G2",
       "title": "Seat, mandate and representation registry",
       "requirement": "Seats have explicit eligibility, appointment evidence, tenure, voting scope, conflicts, recusal and succession history.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1754,11 +1766,15 @@
       "phase": "G2",
       "title": "Meeting and docket lifecycle",
       "requirement": "Create, convene, suspend, resume and close sessions with agendas, source packs, motions, amendments, attendance and minutes.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1768,11 +1784,15 @@
       "phase": "G2",
       "title": "Deliberation and voting integrity",
       "requirement": "Enforce policy-driven quorum, thresholds, abstention, recusal, no self-review, immutable vote identity and concurrent duplicate-vote protection.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1782,11 +1802,15 @@
       "phase": "G3",
       "title": "Decision ledger and implementation follow-through",
       "requirement": "Resolutions, dissent, evidence, Owner ratification, implementation tasks and post-implementation reviews are linked and append-only.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "src/wi/institutional_governance.py",
+        "src/wi/runtime_host.py",
+        "tests/test_institutional_governance.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
