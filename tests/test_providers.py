@@ -7,6 +7,12 @@ class ProviderAdapterTests(unittest.TestCase):
     def test_arbitrary_provider_hosts_are_rejected(self):
         with self.assertRaises(ValueError):
             OpenAICompatibleAdapter(provider="custom-host",api_key="x",daily_request_limit=1)
+    def test_provider_transport_timeout_is_bounded(self):
+        minimum=OpenAICompatibleAdapter(provider="GroqCloud",api_key="test",daily_request_limit=1,timeout_seconds=5)
+        self.assertEqual(minimum.timeout,5)
+        with self.assertRaises(ValueError):
+            OpenAICompatibleAdapter(provider="GroqCloud",api_key="test",daily_request_limit=1,timeout_seconds=91)
+
     def test_daily_limit_is_mandatory_and_bounded(self):
         with self.assertRaises(ValueError):
             OpenAICompatibleAdapter(provider="GroqCloud",api_key="x",daily_request_limit=0)
