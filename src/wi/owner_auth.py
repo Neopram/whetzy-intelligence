@@ -19,6 +19,15 @@ from pathlib import Path
 from .ledger import canonical_json, utc_now
 
 
+def verify_owner_token(token: str) -> dict:
+    """Validate the separately provisioned bootstrap bearer credential."""
+    expected = os.environ.get("WI_OWNER_ACCESS_TOKEN", "")
+    if len(expected) < 32 or not isinstance(token, str) or not hmac.compare_digest(token, expected):
+        raise PermissionError("Owner bootstrap credential is not configured or is invalid")
+    return {"actor_id": os.environ.get("WI_OWNER_ID", "FGT"),
+            "role": "OWNER", "compartments": ["GLOBAL"]}
+
+
 class OwnerAuthenticationError(PermissionError):
     """Owner session is invalid, expired, revoked, or signed by a stale key."""
 
