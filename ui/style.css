@@ -17,3 +17,17 @@
 @keyframes wi-agent-arrival{from{opacity:.35;transform:translate(-18px,0) scale(.92)}to{opacity:1;transform:translate(0,0) scale(1)}}
 .agent-token[data-arrival="true"]{animation:wi-agent-arrival .75s cubic-bezier(.2,.75,.25,1) both}
 @media(prefers-reduced-motion:reduce){.agent-token[data-arrival="true"]{animation:none}}
+
+
+/* WI Headquarters V2: architectural details and event-backed movement. */
+.room-window{fill:#27435e;stroke:#5e8caf;stroke-width:.8;opacity:.9}
+.office-plant{fill:#2d796b;stroke:#74c7a9;stroke-width:1}
+.meeting-table{fill:#344c65;stroke:#607f9e;stroke-width:1}
+.library-shelves rect{fill:#31475f;stroke:#6c88a5;stroke-width:.8}
+.library-shelves path{stroke:#8fa9c4;stroke-width:.8}
+.compact-agent-name{fill:#d8e7f7;font-size:5.8px;font-weight:650;pointer-events:none}
+.compact-desk .desk-surface{fill:#1b344d;stroke:#547392}
+.travel-marker{pointer-events:none}
+.travel-avatar{fill:#77d9c0;stroke:#e4fff7;stroke-width:2;filter:drop-shadow(0 0 5px #69d7c0)}
+.travel-core{fill:#f2ffff}
+@media(prefers-reduced-motion:reduce){.travel-marker{display:none}}
