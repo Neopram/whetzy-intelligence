@@ -18,6 +18,9 @@ class DepartmentControlTests(unittest.TestCase):
                 self.assertIn(control["audit_owner"], agents)
                 self.assertIn(control["audit_backup"], agents)
                 self.assertNotEqual(control["audit_owner"], control["audit_backup"])
+                self.assertNotEqual(agents[control["audit_owner"]]["department"], department_id)
+                self.assertNotEqual(agents[control["audit_backup"]]["department"], department_id)
+                self.assertIn("scope", control)
                 self.assertFalse(control["status"] == "RUNNING")
 
 
