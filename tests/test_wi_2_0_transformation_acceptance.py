@@ -26,6 +26,14 @@ class WI20TransformationAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual({f"CAP-{i:02d}" for i in range(1, 16)}, set(ids))
 
+    def test_founder_owned_revenue_engine_is_cross_cutting_not_a_new_wave(self):
+        cap = next(item for item in self.data["capabilities"] if item["id"] == "CAP-15")
+        self.assertEqual("Founder-Owned Autonomous Wealth & Revenue Engine", cap["name"])
+        self.assertEqual("W5", cap["wave"])
+        self.assertEqual("IN_PROGRESS", cap["status"])
+        self.assertGreaterEqual(len(cap["acceptance"]), 8)
+        self.assertEqual(12, len(self.data["waves"]))
+
     def test_statuses_and_wave_references_are_valid(self):
         wave_ids = {wave["id"] for wave in self.data["waves"]}
         for item in [*self.data["waves"], *self.data["capabilities"]]:
