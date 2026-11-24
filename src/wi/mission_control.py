@@ -46,13 +46,25 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/office-layout":\n            try:\n                layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))\n            except (OSError, json.JSONDecodeError):\n                self._send(503,"Office layout configuration unavailable","text/plain; charset=utf-8"); return\n            self._json(layout)\n            return\n        if path.startswith("/api/agents/") and path.endswith("/events"):\n            agent_id=unquote(path[len("/api/agents/"):-len("/events")].strip("/"))\n            if not agent_id or "/" in agent_id:\n                self._send(400,"Invalid agent identifier","text/plain; charset=utf-8"); return\n            events=[e for e in self.server.ledger.list_events(limit=10000,latest=True)\n                    if e.actor_id==agent_id or e.aggregate_id==agent_id][:100]\n            self._json([{"id":e.event_id,"time":e.timestamp_utc,"actor":e.actor_id,\n                "domain":e.domain,"type":e.event_type,"aggregate":e.aggregate_id,\n                "hash":e.event_hash} for e in events])\n            return\n        if path=="/api/presence":
             # Only explicit runtime location/presence events may place an agent in a live room.
             latest = {}
+            try:
+                layout = json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                self._send(503, "Office layout configuration unavailable", "text/plain; charset=utf-8")
+                return
+            allowed_statuses = {"WORKING", "RESEARCHING", "REVIEWING", "IN_MEETING",
+                                "WAITING", "BLOCKED", "IDLE", "RECREATION", "OFFLINE"}
+            valid_rooms = {
+                floor_id: {room["id"] for room in floor.get("rooms", [])}
+                for floor_id, floor in layout.get("floors", {}).items()
+            }
             for event in self.server.ledger.list_events(limit=10000, latest=True):
                 if event.event_type not in {"agent.location.changed", "agent.presence.changed"}:
                     continue
                 location_id = event.payload.get("location_id")
                 floor_id = event.payload.get("floor_id")
-                status = event.payload.get("status", "unknown")
-                if isinstance(location_id, str) and location_id.strip() and isinstance(floor_id, str):
+                status = str(event.payload.get("status", "UNKNOWN")).upper()
+                if (isinstance(location_id, str) and floor_id in valid_rooms
+                        and location_id in valid_rooms[floor_id] and status in allowed_statuses):
                     latest[event.aggregate_id] = {
                         "agent_id": event.aggregate_id, "location_id": location_id,
                         "floor_id": floor_id, "status": status,
