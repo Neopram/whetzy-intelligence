@@ -20,6 +20,12 @@ class LearningMemoryTests(unittest.TestCase):
   promoted=self.memory.promote(proposal_id="p1",memory_id="python-typing",approval_ref="owner-approval",owner_id="owner")
   self.assertEqual(promoted["version"],1)
   self.assertEqual(len(self.memory.list_memory(reader_id="agent-b",compartments={"WHETZY"})),1)
+ def test_summary_counts_proposals_and_active_memory(self):
+  self.memory.propose(**self.args)
+  summary=self.memory.summary()
+  self.assertEqual(summary["proposals"],1)
+  self.assertEqual(summary["proposed"],1)
+  self.assertEqual(summary["active_memory_versions"],0)
  def test_rejection_blocks_promotion(self):
   self.memory.propose(**self.args)
   self.memory.review(proposal_id="p1",reviewer_id="r1",decision="REJECT",evaluation_ref="eval:negative")
