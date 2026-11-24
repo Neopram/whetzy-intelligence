@@ -36,9 +36,3 @@
 #office-map{transform-origin:50% 50%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.2,.7,.2,1)}
 #perspective-button[aria-pressed="true"]{border-color:#5d9cc8;color:#d9efff;background:#18334c}
 @media(prefers-reduced-motion:reduce){#office-map{transition:none}}
-
-
-/* Whetzy Product Stewardship pipeline */
-.stewardship-card{margin-top:18px}
-.stewardship-card .card-heading p{color:var(--muted);font-size:12px;margin:6px 0 0}
-.stewardship-card #whetzy-proposal-list{margin-top:14px}
