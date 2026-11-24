@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Agent Presence Event",
+  "description": "Authenticated runtime event used to project a real agent location into the virtual office. Never emit from the UI.",
+  "type": "object",
+  "required": ["schema_version", "agent_id", "runtime_version", "floor_id", "location_id", "status", "occurred_at", "mission_id"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "agent_id": {"type": "string", "minLength": 1},
+    "runtime_version": {"type": "string", "minLength": 1},
+    "floor_id": {"enum": ["whetzy", "financial", "core"]},
+    "location_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["WORKING", "RESEARCHING", "REVIEWING", "IN_MEETING", "WAITING", "BLOCKED", "IDLE", "RECREATION", "OFFLINE"]},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "mission_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}
