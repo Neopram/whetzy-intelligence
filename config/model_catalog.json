@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Owner-maintained, evidence-bearing model catalog. Empty by default: WI will not assume a provider has a free tier or valid terms.",
+  "selection_policy": {
+    "require_terms_verified": true,
+    "no_paid_fallback": true,
+    "director_priority": "best verified eligible free model; priority does not grant authority",
+    "benchmark_policy": "versioned held-out evaluations; no self-reported model quality"
+  },
+  "models": []
+}
