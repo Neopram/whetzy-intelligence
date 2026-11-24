@@ -120,6 +120,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -181,6 +186,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -243,6 +253,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review"
+    },
+    "mentorship": {
+      "role_mentor": "independent-auditor",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -303,6 +318,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -362,6 +382,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -422,6 +447,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience"
+    },
+    "mentorship": {
+      "role_mentor": "bugs-bunny",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -483,6 +513,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Road Runner, engineering and performance"
+    },
+    "mentorship": {
+      "role_mentor": "bugs-bunny",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -542,6 +577,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability"
+    },
+    "mentorship": {
+      "role_mentor": "independent-auditor",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -601,6 +641,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review"
+    },
+    "mentorship": {
+      "role_mentor": "independent-auditor",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -660,6 +705,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence"
+    },
+    "mentorship": {
+      "role_mentor": "lola-bunny",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -720,6 +770,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth"
+    },
+    "mentorship": {
+      "role_mentor": "bugs-bunny",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -779,6 +834,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -839,6 +899,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy"
+    },
+    "mentorship": {
+      "role_mentor": "security-guardian",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -899,6 +964,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering"
+    },
+    "mentorship": {
+      "role_mentor": "vegeta",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -958,6 +1028,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design"
+    },
+    "mentorship": {
+      "role_mentor": "vegeta",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1022,6 +1097,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor"
+    },
+    "mentorship": {
+      "role_mentor": "WI",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1083,6 +1163,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls"
+    },
+    "mentorship": {
+      "role_mentor": "whis",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1142,6 +1227,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Trunks, backtesting and validation"
+    },
+    "mentorship": {
+      "role_mentor": "bulma",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1201,6 +1291,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations"
+    },
+    "mentorship": {
+      "role_mentor": "bulma",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1260,6 +1355,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics"
+    },
+    "mentorship": {
+      "role_mentor": "whis",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1319,6 +1419,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Whis, independent financial verification"
+    },
+    "mentorship": {
+      "role_mentor": "independent-auditor",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1377,6 +1482,11 @@
       "style": "original_vector_identity",
       "license_status": "original_artwork_required",
       "alt_text": "Original symbolic avatar for Beerus, critical risk escalation"
+    },
+    "mentorship": {
+      "role_mentor": "whis",
+      "cross_domain_electives_allowed": true,
+      "clearance_checked": true
     }
   },
   {
@@ -1703,7 +1813,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-atlas",
@@ -1772,7 +1882,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-orion",
@@ -1842,7 +1952,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-terra",
@@ -1911,7 +2021,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-vega",
@@ -1980,7 +2090,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-mercury",
@@ -2049,7 +2159,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-quanta",
@@ -2118,7 +2228,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-cipher",
@@ -2187,7 +2297,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-hermes",
@@ -2256,7 +2366,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-aster",
@@ -2325,7 +2435,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-sable",
@@ -2394,7 +2504,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-mosaic",
@@ -2463,7 +2573,7 @@
       "role_mentor": "vegeta",
       "status": "PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW",
       "cross_domain_electives_allowed": true,
-      "clearance_checked": false
+      "clearance_checked": true
     },
     "avatar": {
       "asset_id": "avatar-aegis",
