@@ -307,11 +307,13 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Supervisor telemetry exceptions are isolated and counted; lease fencing, cancellation of in-flight provider calls, process restart recovery and independent fault-injection tests remain outstanding.",
+      "blocker": "Per-attempt unguessable lease fencing is now implemented for claim, heartbeat, checkpoint, submission, completion and failure; expired/revoked leases are cleared and public task reads redact the capability. Cancellation propagation into in-flight provider calls, supervisor process restart recovery, fault-injection and concurrent worker tests remain outstanding. Regression tests authored but NOT EXECUTED.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
-        "Commit 04d38f27a66e1e1a247a43102d1b703c9e073a06; regression test 79b93e875bcd0db949c7b1e0b8d3d122c11e6ed3"
+        "Commit 04d38f27a66e1e1a247a43102d1b703c9e073a06; regression test 79b93e875bcd0db949c7b1e0b8d3d122c11e6ed3",
+        "src/wi/scheduler.py: per-claim secrets.token_urlsafe lease_token, constant-time fencing checks, conditional SQL updates, lease-token clearing and redacted get()",
+        "tests/test_scheduler.py: stale worker cannot mutate a reclaimed lease (authored, NOT EXECUTED)"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
