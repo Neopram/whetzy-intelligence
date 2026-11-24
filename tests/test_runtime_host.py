@@ -14,3 +14,19 @@ class RuntimeHostTests(unittest.TestCase):
    root=Path(td);(root/"config").mkdir()
    with patch.dict(os.environ,{"WI_RUNTIME_SESSION_SECRET":"short"},clear=True):
     with self.assertRaises(RuntimeHostUnavailable):build_runtime_host(root=root,database=root/"wi.sqlite3")
+
+ def test_runtime_grants_must_exist_in_known_catalogs(self):
+  departments,skills=validate_runtime_catalog_grants(
+   departments=["core"],skills=["python"],
+   known_departments={"core","whetzy"},known_skills={"python","testing"})
+  self.assertEqual(departments,("core",))
+  self.assertEqual(skills,("python",))
+  with self.assertRaises(RuntimeHostUnavailable):
+   validate_runtime_catalog_grants(departments=["unknown"],skills=["python"],
+    known_departments={"core"},known_skills={"python"})
+  with self.assertRaises(RuntimeHostUnavailable):
+   validate_runtime_catalog_grants(departments=["core"],skills=["unknown"],
+    known_departments={"core"},known_skills={"python"})
+  with self.assertRaises(RuntimeHostUnavailable):
+   validate_runtime_catalog_grants(departments=["core","core"],skills=["python"],
+    known_departments={"core"},known_skills={"python"})
