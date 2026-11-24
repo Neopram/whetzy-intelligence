@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "TaskScheduler's 11 state-changing paths and RuntimeSupervisor tick creation/completion/reconciliation now atomically commit state with their ledger events on one SQLite database. Tests are authored, NOT EXECUTED. Remaining: cancellation propagation into in-flight provider calls (currently cooperative only at worker-loop boundaries), durable per-agent progress/heartbeat audit and restart reconciliation review, crash/fault/concurrency test execution after implementation waves, independent review and operational lifecycle integration.",
+      "blocker": "Scheduler's 11 state-changing transitions and RuntimeSupervisor tick start/completion/reconciliation are transactionally coupled to ledger events. Cooperative cancellation now propagates from WorkerSupervisor into AgentRuntime at safe boundaries, but cannot interrupt a blocking provider HTTP call mid-request; provider transport cancellation and bounded shutdown deadlines remain. Runtime supervisor progress/heartbeat audit, restart reconciliation review, test execution after all implementation waves and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -344,7 +344,11 @@
         "tests/test_scheduler.py: audit-outage regressions for enqueue, claim, heartbeat, checkpoint, submit, review, complete, fail, cancel, reap and owner reconciliation now inject failures into append_in_transaction() to assert transaction rollback; 24 test methods authored, NOT EXECUTED.",
         "tests/test_ledger.py: atomic append rollback regression authored, NOT EXECUTED.",
         "src/wi/runtime_supervisor.py: tick creation plus runtime.supervisor.tick_started event now share one SQLite transaction; tick completion plus runtime.supervisor.tick_completed and Owner reconciliation plus runtime.supervisor.tick_reconciled also share atomic transactions. Runtime supervisor refuses operation when its database path differs from the ledger database.",
-        "tests/test_runtime_supervisor.py: added transactional audit-failure regressions for tick creation, tick completion and interrupted-tick reconciliation; 10 test methods authored, NOT EXECUTED. Completion audit failure leaves a durable RUNNING/interrupted tick with partial results and prevents automatic replay."
+        "tests/test_runtime_supervisor.py: added transactional audit-failure regressions for tick creation, tick completion and interrupted-tick reconciliation; 10 test methods authored, NOT EXECUTED. Completion audit failure leaves a durable RUNNING/interrupted tick with partial results and prevents automatic replay.",
+        "src/wi/runtime.py: AgentRuntime advertises supports_cancellation_event and checks the shared stop signal before claiming work, before quota reservation, before provider invocation, after provider return, before artifact persistence and before submission. RuntimeCancelled enters the bounded scheduler failure path with execution_cancelled evidence.",
+        "src/wi/worker_supervisor.py: cancellation-aware runtimes receive the supervisor stop Event; legacy runtime adapters retain the existing execute_one(session_token=...) call shape. The supervisor still does not force-kill in-flight provider network calls.",
+        "tests/test_runtime.py: added cancellation-after-claim regression proving no provider quota is reserved or provider called, and the task returns to its bounded retry queue. 18 test methods authored, NOT EXECUTED.",
+        "tests/test_worker_supervisor.py: added in-flight cancellation propagation regression; 8 test methods authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
