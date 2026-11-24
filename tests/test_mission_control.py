@@ -48,7 +48,7 @@ class MissionControlHttpTests(unittest.TestCase):
             event_type="agent.location.changed",
             aggregate_id="test-agent",
             correlation_id="test-agent",
-            payload={"location_id": "engineering", "floor_id": "whetzy",
+            payload={"schema_version": "1.0.0", "location_id": "engineering", "floor_id": "whetzy",
                      "status": "working", "mission_id": "mission:test"},
         )
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
