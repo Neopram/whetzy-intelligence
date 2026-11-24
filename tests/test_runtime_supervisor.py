@@ -10,8 +10,11 @@ from wi.runtime_supervisor import RuntimeSupervisor
 class FakeRuntime:
     def __init__(self):
         self.calls=[]
+        self.crash_on=None
     def execute_one(self,*,session_token):
         self.calls.append(session_token)
+        if session_token==self.crash_on:
+            raise KeyboardInterrupt("simulated process interruption")
         if session_token=="token-agent-a":
             return {"run_id":"run-a","task_id":"task-a","status":"AWAITING_REVIEW","artifact_hash":"a"*64}
         return None
@@ -56,6 +59,18 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(result["status"],"IN_PROGRESS_OR_INTERRUPTED")
         self.assertFalse(result["automatic_replay"])
         self.assertEqual(self.runtime.calls,[])
+
+    def test_partial_progress_survives_process_interruption_without_replay(self):
+        self.runtime.crash_on="token-agent-b"
+        with self.assertRaises(KeyboardInterrupt):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-partial",max_agents=3)
+        self.runtime.crash_on=None
+        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-partial",max_agents=3)
+        self.assertEqual(result["status"],"IN_PROGRESS_OR_INTERRUPTED")
+        self.assertEqual(result["agents_completed"],1)
+        self.assertEqual(result["partial_results"][0]["task_id"],"task-a")
+        self.assertFalse(result["automatic_replay"])
+        self.assertEqual(self.runtime.calls,["token-agent-a","token-agent-b"])
 
     def test_owner_can_close_interrupted_tick_only_with_evidence_without_replay(self):
         import sqlite3
