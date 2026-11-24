@@ -119,6 +119,8 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Safe RSS/Atom Feed Monitoring](docs/SAFE_FEED_MONITORING.md)
 - [Knowledge Engine policy](config/knowledge_engine_policy.json)
 - [Knowledge Engine policy schema](config/knowledge_engine_policy.schema.json)
+- [External model provider radar](docs/EXTERNAL_MODEL_PROVIDER_RADAR_2026-11-24.md)
+- [Disabled model provider candidates](config/model_provider_candidates.json)
 - SQLite evidence registry, quarantined documents, reviewed claims and publisher-level source perspective records.
 - Bounded RSS 2.0 and Atom feed parsing for approved-source monitoring.
 - Headquarters read-only Knowledge Observatory panel and API.
