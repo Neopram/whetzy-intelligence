@@ -80,7 +80,12 @@
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": "GitHub Actions runner/authoritative job logs unavailable; requires Owner or platform-side runner availability.",
-      "evidence": [],
+      "evidence": [
+        "GitHub Actions run 45318785046 on branch feature/master-continuation-execution-program, commit 72ae1373daa46f0f0092d7767a7774f56c4a65b7: failed; unit-tests job 138191963130 reported steps=null.",
+        "fetch_workflow_job_steps for job 138191963130 returned an empty steps array.",
+        "Job log retrieval for earlier failed run returned NOT_FOUND; underlying runner/dispatch cause remains unconfirmed.",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/45318785046"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -136,7 +141,12 @@
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": "GitHub Actions runner/authoritative job logs unavailable; requires Owner or platform-side runner availability.",
-      "evidence": [],
+      "evidence": [
+        "GitHub Actions run 45318785046 on branch feature/master-continuation-execution-program, commit 72ae1373daa46f0f0092d7767a7774f56c4a65b7: failed; unit-tests job 138191963130 reported steps=null.",
+        "fetch_workflow_job_steps for job 138191963130 returned an empty steps array.",
+        "Job log retrieval for earlier failed run returned NOT_FOUND; underlying runner/dispatch cause remains unconfirmed.",
+        "https://github.com/Neopram/whetzy-intelligence/actions/runs/45318785046"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
