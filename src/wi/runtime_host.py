@@ -85,7 +85,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
    search=TavilyResearchTool(daily_request_limit=30)
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
- sessions=SessionAuthority(secret_bytes,principals)
+ sessions=SessionAuthority(secret_bytes,principals,database=database)
  mailbox=AgentMailbox(database,sessions)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
  commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
