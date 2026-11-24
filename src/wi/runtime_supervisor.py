@@ -88,6 +88,46 @@ class RuntimeSupervisor:
                 "idle_agents": summary["idle_agents"], "errors": summary["errors"]})
         return summary
 
+    def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
+                             decision: str, evidence_refs: list[str]) -> dict[str, Any]:
+        """Close a stuck tick only after Owner review; never replay its agent work."""
+        if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
+            raise PermissionError("Only the authenticated configured Owner may reconcile a supervisor tick")
+        if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
+            raise ValueError("A bounded request_id is required")
+        if decision != "CLOSE_WITHOUT_REPLAY":
+            raise ValueError("Only CLOSE_WITHOUT_REPLAY is supported")
+        if not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32:
+            raise ValueError("One to 32 reconciliation evidence references are required")
+        if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
+               or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs):
+            raise ValueError("Reconciliation evidence references are invalid")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
+                             (request_id,)).fetchone()
+            if row is None:
+                raise KeyError(request_id)
+            if row[0] != "RUNNING":
+                raise ValueError("Only an interrupted RUNNING tick can be reconciled")
+            payload = json.loads(row[1]) if row[1] else {}
+            payload.update({"status": "RECONCILED_NO_REPLAY",
+                "reconciliation_evidence_refs": evidence_refs,
+                "automatic_replay": False})
+            changed = db.execute("""UPDATE runtime_supervisor_runs
+                SET status='RECONCILED_NO_REPLAY',result_json=?,completed_at=?
+                WHERE request_id=? AND status='RUNNING'""",
+                (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
+            if changed != 1:
+                raise ValueError("Supervisor tick changed during reconciliation")
+        self.ledger.append(actor_id=self.owner_id, actor_version="owner-session",
+            domain="operations", event_type="runtime.supervisor.tick_reconciled",
+            aggregate_id=request_id, correlation_id=request_id,
+            payload={"decision": decision, "evidence_refs": evidence_refs,
+                "automatic_replay": False})
+        return {"request_id": request_id, "status": "RECONCILED_NO_REPLAY",
+            "evidence_refs": evidence_refs, "automatic_replay": False}
+
     def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("limit must be 1–100")
