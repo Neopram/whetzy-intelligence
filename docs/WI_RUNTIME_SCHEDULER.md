@@ -21,6 +21,9 @@ Module: src/wi/scheduler.py. This is a durable queue and lease manager, not an a
 - Owner requeue changes queue eligibility only. It does not call a model, invoke a tool, or replay an external action; a later worker claim is a separate operation under the normal runtime and policy gates.
 - Legacy action rows without mission scope are handled conservatively and prevent requeue while unresolved.
 
+
+**Authentication boundary:** these service methods enforce equality against the configured `owner_id`; they do not authenticate a human. Any production/API integration must derive the owner identity from a verified owner session or equivalent trusted authentication context and must never accept a client-supplied `owner_id` as proof. The owner channel and scheduler are storage/service primitives, not standalone authentication endpoints.
+
 ## Required integration before production
 - Authenticate runtime sessions and bind agent identity, model/runtime generation and session to a trusted principal before claim or any task action.
 - Run deterministic policy checks before a worker receives task data or invokes a tool.
