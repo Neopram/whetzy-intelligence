@@ -30,6 +30,14 @@ class FakeProcessManager:
         return {"accepted": True, "manager": "test-adapter"}
 
 
+class FlakyProcessManager:
+    def __init__(self):
+        self.calls = 0
+    def request_restart(self, *, reason_code, timeout_seconds):
+        self.calls += 1
+        return {"accepted": self.calls > 1, "manager": "flaky-test"}
+
+
 class RuntimeKeyRotationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -71,6 +79,24 @@ class RuntimeKeyRotationTests(unittest.TestCase):
             events=db.execute("SELECT payload_json FROM ledger_events WHERE event_type LIKE 'runtime.key_rotation.%'").fetchall()
         self.assertTrue(events)
         self.assertTrue(all("secret_material" not in row[0] for row in events))
+
+    def test_pending_restart_can_be_retried_without_rotating_key_again(self):
+        secret_manager = FakeSecretManager()
+        process_manager = FlakyProcessManager()
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=secret_manager,process_manager=process_manager)
+        first = coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-retry",timeout_seconds=30)
+        self.assertEqual(first["status"],"RESTART_PENDING")
+        second = coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-retry",timeout_seconds=30)
+        self.assertEqual(second["status"],"RESTART_REQUESTED")
+        third = coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-retry",timeout_seconds=30)
+        self.assertEqual(third["status"],"RESTART_REQUESTED")
+        self.assertEqual(process_manager.calls,2)
+        self.assertEqual(secret_manager.active,"v2")
 
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
