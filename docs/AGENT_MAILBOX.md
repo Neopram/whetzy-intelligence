@@ -23,7 +23,7 @@ Provide durable, authenticated, department-scoped communication between explicit
 
 ## Host integration
 
-When `build_runtime_host()` is explicitly called and the principal/model/provider activation checks pass, its returned host object now includes `mailbox`. This does not start the host, create principals, enable a model, or launch workers. The runtime host remains `PREPARED_NOT_STARTED`.
+When `build_runtime_host()` is explicitly called and the principal/model/provider activation checks pass, its returned host object includes `mailbox` and a dormant `mailbox_workers` mapping for each explicitly enabled principal. Each worker renews its short-lived session for every message and uses `AgentRuntime.generate_mailbox_reply()`; the response is generated through the existing zero-cost, terms-verified model gateway, consumes the provider's daily request budget, is stored as a content-addressed artifact, and is returned as an idempotent correlated mailbox response. This does not start the host or launch workers. The runtime host remains `PREPARED_NOT_STARTED`.
 
 ## API sketch
 
@@ -46,11 +46,11 @@ host["mailbox"].acknowledge_read(
 )
 ```
 
-A recipient can use `respond()` to send a correlated response. An agent must not treat mailbox content as trusted instructions: task authorization and tool permissions remain enforced separately by the runtime and policy engine.
+A recipient can use `respond()` to send a correlated response. The trusted host can explicitly call `host["mailbox_workers"][agent_id].process_one()` to process at most one message; this call is not made automatically and no worker starts at import or server startup. A processing failure leaves the message claimed until its lease expires, allowing a later retry. An agent must not treat mailbox content as trusted instructions: task authorization and tool permissions remain enforced separately by the runtime and policy engine.
 
 ## Tests
 
-`tests/test_mailbox.py` covers authenticated send/claim/read/reply, stable idempotent retries, cross-department isolation, wrong-recipient denial, expiry, lease recovery and invalid input/session handling. Tests are authored but not claimed passing until a functioning CI runner executes them.
+`tests/test_mailbox.py` covers authenticated send/claim/read/reply, stable idempotent retries, cross-department isolation, wrong-recipient denial, expiry, lease recovery and invalid input/session handling. `tests/test_mailbox_worker.py` covers one-message processing, renewed sessions, correlated responses, and fail-closed handling when generation or response validation fails. Tests are authored but not claimed passing until a functioning validation runner executes them.
 
 ## Production requirements not yet met
 
