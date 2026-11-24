@@ -25,6 +25,12 @@ class ProviderAdapterTests(unittest.TestCase):
             adapter=OpenAICompatibleAdapter.from_environment("Ollama Local",daily_request_limit=5)
         self.assertEqual(adapter.endpoint,"http://127.0.0.1:11434/v1/chat/completions")
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
+    def test_tavily_search_adapter_is_public_only_and_fixed_host(self):
+        from wi.providers import TavilySearchAdapter
+        adapter=TavilySearchAdapter(api_key="test-key",daily_request_limit=10)
+        self.assertEqual(adapter.endpoint,"https://api.tavily.com/search")
+        self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
+        with self.assertRaises(ValueError): adapter.search(query="x",max_results=11)
     def test_adapter_is_public_only_and_uses_fixed_https_endpoint(self):
         adapter=OpenAICompatibleAdapter(provider="GroqCloud",api_key="not-a-real-key",daily_request_limit=5)
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
