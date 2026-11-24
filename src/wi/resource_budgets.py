@@ -96,6 +96,8 @@ class ResourceBudgetLedger:
                           existing["reserved_units"])
                 if actual != expected:
                     raise ResourceBudgetDenied("Idempotency key was reused with different reservation data")
+                if existing["status"] != "RESERVED":
+                    raise ResourceBudgetDenied("Reservation is already settled or released; provider call must not be replayed")
                 return dict(existing)
             for dimension, scope_id in scopes.items():
                 limit = db.execute("""SELECT max_units FROM resource_budget_limits
