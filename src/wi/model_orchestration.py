@@ -95,7 +95,9 @@ class ModelRouter:
             if not (m.enabled and m.available and m.terms_verified and m.quota_verified and m.quota_remaining>0): continue
             if m.context_window<task.required_context or task.data_class not in m.allowed_data_classes: continue
             if not task.required_capabilities.issubset(m.capabilities) or m.quality_score<task.min_quality: continue
-            if m.cost_per_million_input_micros+m.cost_per_million_output_micros>task.max_cost_micros: continue
+            estimated_cost_micros = (m.cost_per_million_input_micros * task.required_context
+                + m.cost_per_million_output_micros * m.max_output_tokens + 999_999) // 1_000_000
+            if estimated_cost_micros > task.max_cost_micros: continue
             score=.50*m.quality_score+.35*m.reliability_score+.15*m.latency_score
             eligible.append((score,m))
         eligible.sort(key=lambda x:(-x[0],x[1].provider_id,x[1].model_id))
