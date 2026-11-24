@@ -380,3 +380,18 @@ Implementation sequence for this continuation branch:
 10. Validate with deterministic local tests and independent review when the Owner-authorized local verification phase begins. Hosted GitHub Actions remains unavailable/unrequired under the zero-spend constraint; no CI pass is claimed.
 
 Non-negotiable execution boundaries: EUR 0 new spend; no Whetzy access; no main writes or merges; no production deployment; no paid provider/runner activation; no customer outreach, public publication, advertising, contracts, payment/refund activation, bank/exchange connection, custody, transfer, withdrawal, live trading or token issuance. A sandbox transaction is test evidence only. No new CAP is accepted until its required tests actually execute, independent review passes and reproducible evidence is recorded.
+
+
+## Independent Review & Quality Assurance implementation — 24 November 2026
+
+Added a fail-closed review service boundary on this continuation branch:
+- `src/wi/asset_review.py` defines `ReviewerEligibilityAuthority` and `ArtifactAuthorshipAuthority` protocols plus typed trusted identity results.
+- A review case is bound to the immutable ProductLifecycle version ID, asset ID, product version, artifact reference, artifact SHA-256 and source metadata hash. Author identity and evidence must come from the authorship authority.
+- Required categories are FUNCTIONAL, TECHNICAL, SECURITY and LICENSE. Each category has one immutable decision and requires a distinct reviewer identity; the artifact author cannot review their own artifact.
+- Decisions require evidence references, findings and rationale. REJECTED and REWORK_REQUIRED are preserved; rework requires a new artifact/version and new review case.
+- Four distinct APPROVED decisions yield only `READY_FOR_OWNER_RELEASE_APPROVAL`. The review service has no release, publication, deployment, distribution, payment or customer-contact operation.
+- Review cases, decisions and events are append-only. Case status is derived from immutable decisions rather than mutating the case record.
+- `src/wi/runtime_host.py` exposes `asset_review` only when Owner sessions and both trusted authority adapters are explicitly injected. With the current host defaults and no established production reviewer-clearance or artifact-authorship adapter, `asset_review` remains `None`/unavailable.
+- Added `tests/test_asset_review.py` for distinct reviewers, author conflict, duplicate categories, rework, missing authorship and append-only decisions. Tests are authored but NOT EXECUTED.
+
+This is an implemented fail-closed boundary, not a verified production QA capability. The reviewer and authorship authorities remain integration blockers. Founder release approval is a separate next work package.
