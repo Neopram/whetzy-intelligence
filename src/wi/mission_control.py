@@ -12,6 +12,7 @@ from .continuity import inspect_history
 from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
+from .coordination import CoordinationFabric
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -65,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.operations.list_opportunities()); return
         if path=="/api/research/summary":
             self._json(self.server.research_intelligence.summary()); return
+        if path=="/api/coordination/summary":
+            self._json(self.server.coordination.summary()); return
         if path=="/api/runtime/status":
             model_file=ROOT/"config"/"model_catalog.json"
             try:
@@ -234,6 +237,7 @@ def main():
     httpd.operations=OperationsStore(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"),
         department_catalog=ROOT/"config"/"departments.json")
     httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=lambda token: {},agent_directory=lambda: {},owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
