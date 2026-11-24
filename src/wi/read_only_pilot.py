@@ -52,8 +52,11 @@ class ReadOnlyPilot:
         if not isinstance(scope, dict) or not scope:
             raise ValueError("An exact bounded read-only scope is required")
         requested = scope.get("capabilities")
-        if not isinstance(requested, list) or not requested or not set(requested) <= READ_ONLY_CAPABILITIES:
-            raise PermissionError("Pilot scope contains an unsupported or mutating capability")
+        if (not isinstance(requested, list) or not requested
+                or any(not isinstance(x, str) or not x.strip() for x in requested)
+                or len(set(requested)) != len(requested)
+                or not set(requested) <= READ_ONLY_CAPABILITIES):
+            raise PermissionError("Pilot scope contains an unsupported, duplicate or mutating capability")
         if scope.get("external_effects") is not False or scope.get("financial_actions") is not False:
             raise PermissionError("Pilot must explicitly disable external and financial effects")
         now = utc_now()
