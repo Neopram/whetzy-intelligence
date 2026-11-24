@@ -14,7 +14,9 @@
         "creative-media",
         "growth",
         "enterprise-operations",
-        "core"
+        "core",
+        "whetzy-product-excellence",
+        "whetzy-audit"
       ],
       "rooms": [
         {
@@ -164,7 +166,8 @@
         "quant",
         "risk",
         "trading",
-        "portfolio"
+        "portfolio",
+        "financial-audit"
       ],
       "rooms": [
         {
@@ -217,7 +220,8 @@
           "h": 146,
           "dept": [
             "risk",
-            "audit"
+            "audit",
+            "financial-audit"
           ],
           "kind": "lab"
         },
@@ -300,7 +304,9 @@
         "security",
         "audit",
         "research-ventures",
-        "enterprise-operations"
+        "enterprise-operations",
+        "compliance",
+        "treasury"
       ],
       "rooms": [
         {
@@ -436,6 +442,20 @@
             "global"
           ],
           "kind": "meeting"
+        },
+        {
+          "id": "compliance",
+          "name": "Regulatory & Licensing Office",
+          "sub": "EU · GREECE · IP · DATA · PLATFORM TERMS",
+          "x": 664,
+          "y": 545,
+          "w": 300,
+          "h": 70,
+          "dept": [
+            "compliance",
+            "global"
+          ],
+          "kind": "lab"
         }
       ]
     }
