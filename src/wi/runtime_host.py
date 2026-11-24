@@ -31,6 +31,7 @@ from .customer_success import CustomerSuccessService
 from .revenue_assurance import RevenueAssurance
 from .institutional_governance import InstitutionalGovernanceEngine
 from .runtime_administration import RuntimeAdministration
+from .whetzy_gateway import WhetzyGovernanceGateway
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -106,6 +107,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
  runtime_administration=(RuntimeAdministration(owner_sessions=owner_sessions,
   runtime_sessions=sessions,ledger=ledger,owner_id=os.environ.get("WI_OWNER_ID","FGT"))
   if owner_sessions is not None else None)
+ whetzy_governance_gateway=(WhetzyGovernanceGateway(database,owner_sessions=owner_sessions,
+  runtime_sessions=sessions,ledger=ledger,owner_id=owner_id)
+  if owner_sessions is not None else None)
  institutional_governance=(InstitutionalGovernanceEngine(database,ledger,
   chamber_config=root/"config"/"chamber_governance.json",
   agent_config=root/"config"/"agents.json",owner_sessions=owner_sessions,
@@ -150,7 +154,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- return {"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,
+ return {"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
