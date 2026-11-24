@@ -22,6 +22,11 @@ class OrganizationConfigTests(unittest.TestCase):
             self.assertIn(agent["department"], departments)
             self.assertIn("career_seed", agent)
             self.assertEqual(agent["career_seed"]["permissions"], "none_by_default")
+            self.assertEqual(agent["profile_version"], 1)
+            self.assertIsInstance(agent["observed_dimensions"], dict)
+            self.assertEqual(agent["avatar"]["asset_status"], "BRIEF_ONLY_NOT_RENDERED")
+            self.assertIn("mentorship", agent)
+            self.assertIn("interests", agent)
 
     def test_avatar_registry_keeps_one_hundred_future_slots_reserved(self):
         registry = load("avatar_registry.json")
