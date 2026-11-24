@@ -79,6 +79,7 @@ class RuntimeTests(unittest.TestCase):
             self.runtime.execute_one(session_token=self.worker)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+            db.execute("UPDATE task_queue SET status='FAILED' WHERE task_id='t1'")
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Bad token limit",department="research",
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Valid prompt",
             "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"],
