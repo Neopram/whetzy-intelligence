@@ -377,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -437,6 +437,19 @@ class Handler(BaseHTTPRequestHandler):
                     request_id=payload.get("request_id"),decision=payload.get("decision"),
                     evidence_refs=payload.get("evidence_refs"),
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/resource-budgets/set":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=budgets.set_limit(owner_id=principal.get("actor_id"),
+                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
+                    period=payload.get("period"),max_units=payload.get("max_units"))
                 self._json(result)
                 return
             if request_path=="/api/owner/schedules/register":
