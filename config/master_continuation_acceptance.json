@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle records durable process sessions, detects abandoned sessions, rejects duplicate live/unverifiable PIDs and records recovery evidence without replay. Owner reconciliation now requires explicit HOLD_FOR_MANUAL_REVIEW acknowledgement for an uncertain in-flight agent, accepts only unique evidence references, is idempotent for identical decisions, and rejects post-closure evidence/decision changes. An already-running WorkerSupervisor can be explicitly attached and drained within a shared bounded deadline. External OS service-manager/watchdog/restart orchestration, automatic worker construction/start, forced transport abort, task-level crash reconciliation beyond the supervisor tick, real process-kill recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. Every expired RUNNING task now blocks for Owner reconciliation; replay is never automatic, explicit HOLD_FOR_MANUAL_REVIEW plus unique evidence is required, and identical reconciliation retries are idempotent. Remaining implementation gaps: OS service-manager/watchdog/restart integration, automatic worker construction/start orchestration, forced transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review are deferred until after W11.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -391,7 +391,11 @@
         "src/wi/runtime_supervisor.py: identical reconciliation retries are idempotent without a second ledger event; changed evidence/decision after closure and duplicate evidence refs are rejected.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/runtime/reconcile forwards the explicit uncertain-side-effect disposition.",
         "tests/test_runtime_supervisor.py: authored regressions cover required uncertainty hold, idempotent replay, immutable evidence/decision, false disposition rejection and duplicate evidence rejection; NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: documents explicit uncertainty hold, idempotent reconciliation and immutable evidence semantics; no external side-effect state is inferred."
+        "docs/RUNTIME_SUPERVISION.md: documents explicit uncertainty hold, idempotent reconciliation and immutable evidence semantics; no external side-effect state is inferred.",
+        "src/wi/scheduler.py: reap_expired always moves an expired lease to BLOCKED_RECONCILIATION; no replay occurs even when no action row is visible.",
+        "src/wi/scheduler.py: Owner release requires HOLD_FOR_MANUAL_REVIEW, unique evidence and explicit decision; per-task/attempt reconciliation is immutable and idempotent, with atomic ledger event.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/tasks/reconcile-expired exposes the bounded reconciliation transition.",
+        "tests/test_scheduler.py: added expired-lease no-auto-replay, explicit hold, idempotency and immutable-evidence regressions; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -476,11 +480,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Bounded 2–4 principal read-only pilot passes independent review",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "A bounded read-only pilot harness is implemented and host-provisioned. It accepts 2–4 unique principals, explicit Owner approval, exact read-only capabilities only, and explicit disabled external/financial effects. Independent pass recording requires a separate reviewer and unique evidence references. The actual pilot has not been run, no principals have been selected, and no independent review evidence exists; those operational steps are intentionally deferred.",
+      "evidence": [
+        "src/wi/read_only_pilot.py: bounded 2–4 principal pilot preparation and Owner-gated independent-pass evidence registry; no agent execution is started.",
+        "src/wi/runtime_host.py: provisions and returns read_only_pilot harness.",
+        "tests/test_read_only_pilot.py: 5 tests authored for participant bounds, read-only capabilities, disabled side effects, independent review and Owner authorization; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
