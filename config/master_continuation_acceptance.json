@@ -1991,7 +1991,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "A fail-closed read-only authorization gateway is implemented and conditionally provisioned in the trusted runtime host. External connector, service principal, independent review and test execution remain outstanding.",
+      "blocker": "Fail-closed authorization-only gateway implemented for exact Neopram/whetzy repository/ref and repository metadata/source reads. External connector, secret/DLP/provenance scanning, independent review and test execution remain outstanding.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
         "config/whetzy_integration.json",
@@ -2000,7 +2000,9 @@
         "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
         "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED",
         "src/wi/whetzy_gateway.py: exact target repository Neopram/whetzy and exact master/commit ref bound to every grant and authorization request",
-        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED",
+        "Initial resource allowlist narrowed to repository metadata/source only; PR/issue content excluded due potential personal/confidential content.",
+        "config/whetzy_integration.json: content safety gates required before any source-to-model flow."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2014,7 +2016,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "A fail-closed read-only authorization gateway is implemented and conditionally provisioned in the trusted runtime host. External connector, service principal, independent review and test execution remain outstanding.",
+      "blocker": "Fail-closed authorization-only gateway implemented for exact Neopram/whetzy repository/ref and repository metadata/source reads. External connector, secret/DLP/provenance scanning, independent review and test execution remain outstanding.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
         "config/whetzy_integration.json",
@@ -2023,7 +2025,9 @@
         "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
         "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED",
         "src/wi/whetzy_gateway.py: exact target repository Neopram/whetzy and exact master/commit ref bound to every grant and authorization request",
-        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED",
+        "Initial resource allowlist narrowed to repository metadata/source only; PR/issue content excluded due potential personal/confidential content.",
+        "config/whetzy_integration.json: content safety gates required before any source-to-model flow."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
