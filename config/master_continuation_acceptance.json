@@ -1988,14 +1988,17 @@
       "phase": "G1",
       "title": "Scoped Whetzy control-plane contracts",
       "requirement": "Versioned contracts exist for GitHub, product intelligence, business intelligence, operational control and governance.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Architecture defined; implementation and verification pending.",
+      "blocker": "A fail-closed read-only authorization gateway is implemented and conditionally provisioned in the trusted runtime host. External connector, service principal, independent review and test execution remain outstanding.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
         "config/whetzy_integration.json",
-        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping",
+        "src/wi/whetzy_gateway.py: Owner/runtime session verification, exact resource/purpose/environment/data-class scope, expiry, quota, replay protection, revocation and append-only audit",
+        "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
+        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2006,14 +2009,17 @@
       "phase": "G1",
       "title": "Authenticated principal and revocation",
       "requirement": "Every Whetzy action binds an authenticated runtime principal, scoped mandate, expiry and revocation path.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Architecture defined; implementation and verification pending.",
+      "blocker": "A fail-closed read-only authorization gateway is implemented and conditionally provisioned in the trusted runtime host. External connector, service principal, independent review and test execution remain outstanding.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
         "config/whetzy_integration.json",
-        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping",
+        "src/wi/whetzy_gateway.py: Owner/runtime session verification, exact resource/purpose/environment/data-class scope, expiry, quota, replay protection, revocation and append-only audit",
+        "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
+        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
