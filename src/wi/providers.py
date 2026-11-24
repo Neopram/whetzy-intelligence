@@ -112,3 +112,37 @@ class TavilySearchAdapter:
                 "published_date":item.get("published_date")})
         return {"query":query.strip(),"results":results,"answer":None,
             "usage_credits":data.get("usage",{}).get("credits"),"data_class":"PUBLIC"}
+
+
+def configured_model_adapters(catalog_path:str,*,default_daily_limit:int=30)->dict[str,OpenAICompatibleAdapter]:
+    """Construct only adapters whose model catalog entries are explicitly enabled and available."""
+    catalog=json.loads(open(catalog_path,encoding="utf-8").read())
+    if catalog.get("schema_version")!="1.0.0" or not isinstance(catalog.get("models"),list):
+        raise ValueError("Unsupported provider model catalog")
+    adapters={}
+    for item in catalog["models"]:
+        provider=item.get("provider")
+        if item.get("enabled") is not True or item.get("available") is not True or provider in adapters:
+            continue
+        if item.get("price_per_million_tokens_eur")!=0 or item.get("terms_verified") is not True:
+            continue
+        quota=item.get("free_quota_remaining",0)
+        if not isinstance(quota,int) or quota<=0:continue
+        daily=item.get("free_daily_limit") or default_daily_limit
+        try:adapters[provider]=OpenAICompatibleAdapter.from_environment(provider,daily_request_limit=min(int(daily),1000))
+        except ProviderUnavailable:continue
+    return adapters
+
+class TavilyResearchTool:
+    """Policy-compatible public-only search tool for AgentRuntime ToolDefinition registration."""
+    resource="public_web_research"
+    operation="search"
+    risk="R1"
+    compartment="KNOWLEDGE-SOURCE"
+    allowed_data_classes=("PUBLIC",)
+    def __init__(self,*,daily_request_limit:int=30):
+        self.adapter=TavilySearchAdapter.from_environment(daily_request_limit=daily_request_limit)
+    def execute(self,*,input:dict)->dict:
+        if not isinstance(input,dict) or input.get("data_class","PUBLIC")!="PUBLIC":
+            raise PermissionError("Tavily research tool accepts PUBLIC data only")
+        return self.adapter.search(query=input.get("query",""),max_results=input.get("max_results",5))
