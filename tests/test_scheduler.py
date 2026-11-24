@@ -194,6 +194,14 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
                 runtime_version="model:v1", lease_token=first["lease_token"])
+        with self.assertRaises(PermissionError):
+            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
+                runtime_version="model:v1", lease_token=first["lease_token"],
+                artifact_ref="artifact:stale")
+        with self.assertRaises(PermissionError):
+            self.scheduler.fail(task_id="t1", agent_id="agent-a",
+                runtime_version="model:v1", lease_token=first["lease_token"],
+                error_code="stale_attempt")
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
             runtime_version="model:v2", lease_token=second["lease_token"])
         self.assertEqual(renewed["status"], "RUNNING")
