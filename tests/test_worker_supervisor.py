@@ -58,6 +58,22 @@ class WorkerSupervisorTests(unittest.TestCase):
    self.assertEqual([__import__("json").loads(item)["status"] for item in payloads],
     ["WORKING","WORKED"])
 
+
+ def test_required_heartbeat_audit_failure_prevents_worker_execution(self):
+  calls=[]
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token):calls.append(session_token);return {"status":"AWAITING_REVIEW"}
+  class RequiredBrokenHeartbeat:
+   required=True
+   def __call__(self,agent,status):raise OSError("ledger unavailable")
+  supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"agent-a":"token"},
+   max_workers=1,idle_sleep_seconds=.25,heartbeat=RequiredBrokenHeartbeat())
+  result=supervisor.run_until_stopped(max_tasks_per_agent=1)
+  self.assertEqual(calls,[])
+  self.assertEqual(result[0]["completed_runs"],0)
+  self.assertEqual(result[0]["errors"],1)
+  self.assertEqual(supervisor.status()["heartbeat_errors"],1)
+
  def test_round_robin_visits_all_agents_with_bounded_concurrency(self):
   class OneTaskRuntime:
    def execute_one(self,*,session_token): return {"status":"AWAITING_REVIEW"}
