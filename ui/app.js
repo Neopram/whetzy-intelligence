@@ -266,6 +266,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
+  $("owner-process-message").disabled=false;
   $("owner-inbox-refresh").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
@@ -274,6 +275,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").textContent="Authentication failed · "+error.message;
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
+  $("owner-process-message").disabled=true;
   $("owner-inbox-refresh").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
@@ -295,12 +297,28 @@ $("owner-send-message")?.addEventListener("click",async()=>{
   const sent=await ownerRequest("/api/owner/coordination/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient_id:recipient,subject,body,priority:$("owner-message-priority").value})});
   ownerThreadId=sent.correlation_id;
   $("owner-message-body").value="";
-  $("owner-thread-state").textContent="Stored · awaiting agent worker";
+  $("owner-thread-state").textContent="Stored · ready for an explicitly requested response if runtime host is attached";
+  $("owner-process-message").disabled=false;
   await refreshOwnerThread();
  }catch(error){$("owner-thread-state").textContent="Could not send · "+error.message;}
  finally{button.disabled=false;}
 });
 
+
+$("owner-process-message")?.addEventListener("click",async()=>{
+ if(!ownerToken||!ownerThreadId){$("owner-thread-state").textContent="Authenticate and select a conversation first.";return;}
+ const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
+ const original=messages.find(m=>m.sender_id==="FGT"||m.sender_id==="owner");
+ if(!original){$("owner-thread-state").textContent="Owner message not found in this thread.";return;}
+ const button=$("owner-process-message");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/coordination/process",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message_id:original.message_id})});
+  $("owner-thread-state").textContent=result.status==="ANSWERED"?"Agent response generated · evidence artifact recorded":"Agent already answered · existing response returned";
+  await refreshOwnerThread();
+ }catch(error){
+  $("owner-thread-state").textContent="No response generated · "+error.message;
+ }finally{button.disabled=false;}
+});
 
 async function refreshInstitutionalReadiness(){
  const [providers,researchProviders,academy,wallet,learning]=await Promise.all([get("/api/providers/status"),get("/api/research/providers/status"),get("/api/academy/competency-audit"),get("/api/wallet/readiness"),get("/api/learning/summary")]);
