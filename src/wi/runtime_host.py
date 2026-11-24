@@ -13,6 +13,7 @@ from .profiles import ProfileStore
 from .training import KnowledgeRegistry
 from .mailbox import AgentMailbox
 from .asset_registry import AssetRegistry
+from .commercial_evidence import CommercialEvidenceLedger
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -87,9 +88,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  sessions=SessionAuthority(secret_bytes,principals)
  mailbox=AgentMailbox(database,sessions)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
+ commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
- return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"asset_registry":asset_registry,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
+ return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
