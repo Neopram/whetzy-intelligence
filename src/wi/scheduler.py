@@ -264,7 +264,7 @@ class TaskScheduler:
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Evidence references required")
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?,?)",
                        (task_id, task["attempt_count"], agent_id, artifact_ref, artifact_hash, now, "PENDING"))
@@ -272,16 +272,14 @@ class TaskScheduler:
                 lease_expires_at=NULL, lease_token=NULL, evidence_refs_json=?, checkpoint_ref=?,
                 checkpoint_hash=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
-                (json.dumps(evidence_refs), artifact_ref, artifact_hash, now,
+                (canonical_json(evidence_refs), artifact_ref, artifact_hash, now,
                  task_id, agent_id, lease_token, now)).rowcount
             if not changed:
                 raise PermissionError("Task lease changed during submission")
-        event = self._append_and_restore_task(
-            event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,"domain":task["department"],
-                "event_type":"task.submitted_for_review","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"artifact_hash":artifact_hash,"evidence_refs":evidence_refs}},
-            snapshot=task, changed_at=now,
-            after_append_failure=lambda: self._delete_submission(task_id,task["attempt_count"]))
+            event = self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
+                domain=task["department"],event_type="task.submitted_for_review",aggregate_id=task_id,
+                correlation_id=task["mission_id"],
+                payload={"artifact_hash":artifact_hash,"evidence_refs":evidence_refs})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def review_submission(self, *, task_id: str, reviewer_id: str, reviewer_version: str,
@@ -310,13 +308,11 @@ class TaskScheduler:
                 (status, None if decision == "ACCEPT" else "independent_review_rejected", reviewed_at, task_id)).rowcount
             if not changed:
                 raise ValueError("Task review state changed concurrently")
-        event = self._append_and_restore_task(
-            event_kwargs={"actor_id":reviewer_id,"actor_version":reviewer_version,
-                "domain":task["department"],"event_type":"task.independent_review."+decision.lower(),
-                "aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"author_agent_id":row[0],"artifact_hash":row[2],"evidence_refs":evidence_refs,"resulting_status":status}},
-            snapshot=task,changed_at=reviewed_at,
-            after_append_failure=lambda: self._restore_submission_review(task_id,task["attempt_count"],row[3]))
+            event = self.ledger.append_in_transaction(db,actor_id=reviewer_id,actor_version=reviewer_version,
+                domain=task["department"],event_type="task.independent_review."+decision.lower(),
+                aggregate_id=task_id,correlation_id=task["mission_id"],
+                payload={"author_agent_id":row[0],"artifact_hash":row[2],"evidence_refs":evidence_refs,
+                         "resulting_status":status})
         return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
 
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
