@@ -1,0 +1,60 @@
+# Financial Intelligence — Global Markets Superdesk
+Version 1.0 · Research-only charter · No live trading
+
+## Mandate
+Build a multidisciplinary research institution across global markets, not a broker, exchange or autonomous trading bot. Output is reproducible research, scenario analysis, portfolio/risk intelligence and carefully qualified market signals. Live trading, order placement, leverage, custody, withdrawals and money movement are disabled.
+
+## Full market coverage map
+The research universe is modular:
+- Equities: global listed shares, ADRs/GDRs, sectors, indices, corporate actions, earnings and ownership disclosures.
+- Funds: ETFs, ETNs, mutual funds, closed-end funds, index products and fund flows.
+- Rates/fixed income: sovereign, agency, corporate, municipal, high-yield, investment-grade, inflation-linked, bills, notes, bonds, yield curves, credit spreads and duration.
+- FX: spot, forwards, swaps, NDFs, currency baskets and carry.
+- Commodities: energy, power, gas, oil, refined products, metals, agriculture, livestock, softs, freight and carbon instruments; spot and listed derivatives where data/legal access permits.
+- Derivatives: listed options, futures, options on futures, swaps, swaptions, volatility products, structured payoffs, warrants and convertibles. OTC valuation is model-based unless verified quotes are licensed.
+- Digital assets: spot crypto, tokens, stablecoins, perpetuals, dated futures, options, funding, basis, on-chain activity, token unlocks, protocol risk and venue/counterparty risk. DeFi lending, staking, bridges and prediction markets are research-only and high-risk.
+- Macro/cross-asset: central-bank policy, inflation, growth, labor, liquidity, sovereign risk, rates, volatility, correlations, commodities, currencies and geopolitical/event risk.
+- Alternative data: public filings, official statistics, public blockchain data, public procurement, weather/energy data and other sources only where lawful, licensed and methodologically sound.
+- Private/non-traditional exposures: private equity, venture, private credit, real estate, REITs, infrastructure, collectibles and event contracts; research-only with explicit valuation uncertainty.
+
+A market is not "covered" merely because it appears here. Each instrument/venue needs an approved source, data-quality profile, calendar, trading hours, currency, tick/lot rules, fees, liquidity, corporate-action/roll methodology and legal/availability assessment.
+
+## Strategy and time-horizon taxonomy
+Research tracks: scalping and microstructure (sub-minute to minutes); intraday/day; overnight/multi-session; swing (days to weeks); weekly and position; medium/long-term investing and strategic allocation; trend/momentum, breakout, mean reversion, carry, value, quality, growth, factor and macro; pairs/statistical arbitrage, relative value, dispersion, volatility, event-driven, merger/arbitrage, market-making and liquidity provision; options income, directional options, volatility surface, Greeks/hedging and structured payoffs; systematic, discretionary, quantitative, fundamental, technical, sentiment, flow and hybrid research; portfolio construction, hedging, risk parity, factor neutrality and tail-risk.
+
+Each strategy is a hypothesis with market, timeframe, data requirements, execution assumptions, capacity, failure regimes and kill criteria. No strategy is presumed to work across all assets or horizons.
+
+## Chief of Global Markets
+The acting appointment is Vegeta (internal call sign), selected by WI for initial organizational bootstrapping. This is an acting role, not proof of expert proficiency. Its curriculum synthesizes:
+- Graham/Dodd: value and margin of safety;
+- Buffett/Munger: business quality, compounding and opportunity cost;
+- Soros: reflexivity and regime shifts;
+- Druckenmiller: macro synthesis and asymmetric risk;
+- Livermore: price/volume behavior and tape discipline;
+- Wyckoff: market structure and supply/demand;
+- Ed Thorp: probability, position-sizing theory and risk of ruin;
+- Jim Simons: systematic discovery and statistical validation;
+- Dalio: macro regimes, diversification and risk balance;
+- modern microstructure: execution, liquidity, spread and slippage.
+
+These are frameworks to study and compare, not impersonations or claims that historical methods can be replicated. The Chief must recruit and mentor specialists, publish disagreements, and pass independent cross-asset, multi-horizon, risk and calibration assessments before validation. No single generalist is presumed world-class in every strategy.
+
+## Specialist desks
+Global macro/central banks; equities/fundamentals/earnings; FX/rates/fixed income; commodities/energy; digital assets/on-chain; derivatives/volatility/options; quantitative research/statistics/ML; market microstructure/liquidity/execution simulation; portfolio construction/factor exposures/hedging; data engineering/provenance/calendars; independent risk/model validation/red-team; research publication/signal quality control.
+
+## Research-to-signal process
+FGT selects a market/universe or requests a broad scan. Market Intelligence verifies source coverage, freshness, venue and data quality. Specialists generate independent hypotheses. Quant tests leakage, survivorship, overfitting, multiple testing, walk-forward stability and regime dependence. Execution research models spread, commissions, slippage, latency, liquidity, funding, borrow, roll, financing, taxes where relevant and realistic fills. Risk runs volatility, drawdown, tail, correlation, concentration, gap, liquidity, counterparty and stress scenarios. Red team falsifies the thesis. Independent verifier reproduces from raw/normalized data and versioned code. Financial Markets Chamber reviews evidence, quorum and dissent. Only then is a signal dossier presented to FGT. FGT decides what to do; WI does not execute.
+
+## Signal dossier
+Every signal shows instrument/venue; direction or neutral stance; timestamp/timezone; horizon; source freshness/delay; thesis; catalyst; entry zone as research scenario; invalidation; stop/target scenarios where meaningful; calibrated confidence; expected return distribution rather than a promise; estimated costs/liquidity; risk factors; counter-thesis; backtest and out-of-sample windows; regime sensitivity; model/data versions; chamber vote/dissent; expiry. "No signal" is valid.
+
+No "high confidence" label without calibrated historical record for that task class. Never hide data gaps or cherry-pick charts.
+
+## Validation
+Point-in-time data; no look-ahead/leakage/survivorship bias; corporate actions and contract rolls handled; train/validation/test separation and locked out-of-sample period; walk-forward and regime splits; costs, spread, slippage, borrow, financing, funding and taxes; Monte Carlo/bootstrap and parameter stability; multiple-hypothesis correction; capacity/liquidity/market impact; timestamped paper tracking without orders; independent reproduction and post-signal scorecard. Positive backtest alone never validates a strategy.
+
+## Legal and licensing gate
+Before external distribution, monetization, individualized recommendations or regulated activity, obtain Greece/EU legal review. MiFID II sets suitability/appropriateness and knowledge/competence obligations for investment firms and distinguishes information from investment advice. A disclaimer alone does not remove regulatory obligations. Review market-data vendor terms, exchange redistribution rights, database rights, privacy, crypto-asset rules and venue terms. Initial mode is private, read-only research for FGT pending specific legal analysis.
+
+## Engine strategy
+Do not build a proprietary backtester from scratch before proving need. Evaluate NautilusTrader for event-driven multi-asset simulation, order-book/tick realism and research architecture; evaluate LEAN for broad asset-class research; use vectorized tools for rapid hypothesis exploration. Candidates are not automatic dependencies. Pin versions, audit licenses, isolate plugins and keep execution adapters physically disabled initially.
