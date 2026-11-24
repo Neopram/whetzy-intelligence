@@ -72,6 +72,17 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertEqual("NOT_STARTED", items["G8-09"]["status"])
         self.assertIn("provider signature verification", items["G8-09"]["requirement"])
 
+
+    def test_commercial_order_and_payment_integrity_are_tracked(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G8-10"]["status"])
+        self.assertIn("replay protection", items["G8-10"]["requirement"])
+
+    def test_settlement_precedes_fulfillment(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G8-11"]["status"])
+        self.assertIn("remain undelivered", items["G8-11"]["requirement"])
+
     def test_reserved_actions_remain_disabled(self):
         controls = self.registry["global_controls"]
         self.assertTrue(controls["owner_reserved_actions"])
