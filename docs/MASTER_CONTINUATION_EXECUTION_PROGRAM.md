@@ -358,3 +358,25 @@ A targeted read-only inspection of the continuation branch's identity, profile, 
 Therefore the next QA implementation must not accept reviewer_id, clearance, department, role or evaluator identity supplied by the caller as proof. It must use a trusted adapter that verifies the live runtime session and separately resolves the reviewer's current assurance eligibility, scope/compartment and conflict status. Artifact authorship must likewise be derived from authoritative provenance, not a caller-supplied author label.
 
 If either authoritative reviewer eligibility or artifact authorship provenance is unavailable, the QA service must fail closed and remain unavailable through the runtime host. Unit tests may use explicit fake authorities to test the boundary, but such fixtures are not production evidence. No review may be marked APPROVED and no release may be enabled until the real authority sources are connected and independently verified.
+
+## Commercial Engine & adaptive institution execution alignment — 24 November 2026
+
+The canonical master plan in PR #20 has been extended in §16 and its machine-readable acceptance registry now contains 18 capability domains. This is a scope expansion within the existing twelve waves, not a new WI program or wave.
+
+New canonical domains:
+- **CAP-17 — Autonomous Commerce & Distribution Engine:** W5 opportunity intelligence; W6 product packaging, channel adapters, catalog, pricing, subscriptions, orders, entitlement delivery, customer support and controlled distribution; W8 settlement/reconciliation/accounting/revenue assurance; W11 production operations and resilience.
+- **CAP-18 — Adaptive Institution, Agent Workforce & Open-Ended Capability Evolution:** cross-cutting W0–W11 department/role/agent lifecycle, workforce evidence, dynamic team/Venture Cell formation, Virtual Headquarters truthfulness, succession and controlled creation/reorganization/retirement of capabilities.
+
+Implementation sequence for this continuation branch:
+1. Finish Independent Review & Quality Assurance with trusted reviewer eligibility and artifact authorship provenance. If either authority source is missing, QA remains unavailable/fail-closed.
+2. Implement Release Readiness as a distinct gate bound to asset/version/hash, completed review set, rights evidence, release manifest and explicit Founder authorization. QA approval alone never publishes.
+3. Connect venture → asset → development plan → product version → review → release-readiness records without duplicating canonical identities or allowing caller-supplied actor labels to confer authority.
+4. Extend commercial evidence from opportunity/pipeline records into a version-bound product/catalog and channel-readiness model. Do not yet enable payment acceptance, customer outreach, publication or paid providers.
+5. Define order/payment/settlement/entitlement state contracts and provider-adapter interfaces with signature verification, idempotency, replay handling and reconciliation. Keep adapters dormant until credentials, terms, legal review and Owner authorization exist.
+6. Add customer lifecycle/support and privacy/retention contracts with minimal data collection, escalation and tested kill-switch behavior.
+7. Extend accounting/revenue assurance only after authoritative provider payout and bank settlement evidence can be ingested and reconciled. Never infer settled cash from an order, webhook, invoice or commercial-evidence record.
+8. Implement adaptive department/agent proposals using canonical registries, workload/capacity, competency evidence, lifecycle, succession and retirement controls. Persona/UI representation remains separate from runtime availability and authorization.
+9. Connect the Virtual Headquarters/Digital Twin as read models over authoritative registries and runtime events; stale, unknown, dormant, simulated and production states must be explicit.
+10. Validate with deterministic local tests and independent review when the Owner-authorized local verification phase begins. Hosted GitHub Actions remains unavailable/unrequired under the zero-spend constraint; no CI pass is claimed.
+
+Non-negotiable execution boundaries: EUR 0 new spend; no Whetzy access; no main writes or merges; no production deployment; no paid provider/runner activation; no customer outreach, public publication, advertising, contracts, payment/refund activation, bank/exchange connection, custody, transfer, withdrawal, live trading or token issuance. A sandbox transaction is test evidence only. No new CAP is accepted until its required tests actually execute, independent review passes and reproducible evidence is recorded.
