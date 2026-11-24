@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0.0",
+  "principle": "Skills are evidence-backed and separate from permissions, clearance, position and rank.",
+  "levels": [
+    {
+      "id": "L0",
+      "label": "Unassessed"
+    },
+    {
+      "id": "L1",
+      "label": "Foundation"
+    },
+    {
+      "id": "L2",
+      "label": "Practitioner"
+    },
+    {
+      "id": "L3",
+      "label": "Independent"
+    },
+    {
+      "id": "L4",
+      "label": "Advanced"
+    },
+    {
+      "id": "L5",
+      "label": "Principal"
+    }
+  ],
+  "domains": [
+    {
+      "id": "executive-governance",
+      "label": "Executive strategy and governance",
+      "skills": [
+        "strategic-planning",
+        "decision-analysis",
+        "governance-design",
+        "leadership",
+        "succession-planning",
+        "capital-allocation"
+      ]
+    },
+    {
+      "id": "software-engineering",
+      "label": "Software engineering",
+      "skills": [
+        "python",
+        "typescript",
+        "api-design",
+        "database-design",
+        "testing",
+        "reliability-engineering",
+        "performance-engineering",
+        "devops",
+        "architecture"
+      ]
+    },
+    {
+      "id": "ai-systems",
+      "label": "AI and agent systems",
+      "skills": [
+        "llm-evaluation",
+        "agent-orchestration",
+        "rag",
+        "memory-systems",
+        "model-routing",
+        "prompt-injection-defense",
+        "human-in-the-loop"
+      ]
+    },
+    {
+      "id": "security-privacy",
+      "label": "Security and privacy",
+      "skills": [
+        "threat-modeling",
+        "identity-access",
+        "secret-management",
+        "application-security",
+        "privacy-engineering",
+        "incident-response",
+        "supply-chain-security"
+      ]
+    },
+    {
+      "id": "education-science",
+      "label": "Education science",
+      "skills": [
+        "learning-science",
+        "curriculum-design",
+        "assessment-design",
+        "knowledge-tracing",
+        "spaced-repetition",
+        "psychometrics",
+        "accessibility"
+      ]
+    },
+    {
+      "id": "product-ux",
+      "label": "Product and UX",
+      "skills": [
+        "product-discovery",
+        "ux-research",
+        "interaction-design",
+        "product-analytics",
+        "experimentation",
+        "accessibility-design"
+      ]
+    },
+    {
+      "id": "research",
+      "label": "Research and evidence",
+      "skills": [
+        "source-evaluation",
+        "systematic-review",
+        "experimental-design",
+        "statistics",
+        "reproducibility",
+        "causal-inference",
+        "forecasting-calibration"
+      ]
+    },
+    {
+      "id": "marketing-growth",
+      "label": "Marketing and growth",
+      "skills": [
+        "seo",
+        "content-strategy",
+        "distribution",
+        "funnel-analysis",
+        "retention",
+        "partnerships",
+        "community-operations",
+        "crm"
+      ]
+    },
+    {
+      "id": "sales-customer",
+      "label": "Sales and customer success",
+      "skills": [
+        "customer-discovery",
+        "solution-design",
+        "sales-operations",
+        "customer-support",
+        "account-management"
+      ]
+    },
+    {
+      "id": "finance-treasury",
+      "label": "Finance, accounting and treasury",
+      "skills": [
+        "bookkeeping",
+        "reconciliation",
+        "cash-forecasting",
+        "unit-economics",
+        "tax-issue-spotting",
+        "budgeting",
+        "financial-controls"
+      ]
+    },
+    {
+      "id": "quant-finance",
+      "label": "Quantitative finance",
+      "skills": [
+        "time-series",
+        "market-microstructure",
+        "backtesting",
+        "portfolio-theory",
+        "risk-modeling",
+        "execution-quality",
+        "market-data-quality",
+        "equities-research",
+        "fixed-income",
+        "yield-curve-analysis",
+        "foreign-exchange",
+        "commodity-research",
+        "crypto-market-structure",
+        "derivatives-pricing",
+        "options-greeks",
+        "volatility-surface",
+        "futures-roll-analysis",
+        "fundamental-analysis",
+        "technical-analysis",
+        "market-profile",
+        "order-book-analysis",
+        "execution-cost-modeling",
+        "slippage-modeling",
+        "portfolio-optimization",
+        "factor-models",
+        "event-study",
+        "walk-forward-validation",
+        "multiple-testing-control",
+        "survivorship-bias-control",
+        "liquidity-risk",
+        "counterparty-risk",
+        "tail-risk",
+        "stress-testing",
+        "risk-of-ruin",
+        "paper-trading"
+      ]
+    },
+    {
+      "id": "creative-media",
+      "label": "Cinematic and media production",
+      "skills": [
+        "screenwriting",
+        "story-development",
+        "storyboarding",
+        "cinematography-planning",
+        "voice-production",
+        "editing",
+        "sound-design",
+        "localization",
+        "rights-clearance"
+      ]
+    },
+    {
+      "id": "legal-compliance",
+      "label": "Legal and compliance issue spotting",
+      "skills": [
+        "contract-issue-spotting",
+        "privacy-compliance",
+        "platform-terms-review",
+        "regulatory-mapping",
+        "records-management"
+      ]
+    },
+    {
+      "id": "operations",
+      "label": "Operations and resilience",
+      "skills": [
+        "workflow-design",
+        "service-management",
+        "business-continuity",
+        "vendor-risk",
+        "incident-command",
+        "quality-management"
+      ]
+    },
+    {
+      "id": "venture",
+      "label": "Entrepreneurship and venture design",
+      "skills": [
+        "opportunity-discovery",
+        "market-sizing",
+        "business-model-design",
+        "customer-validation",
+        "portfolio-prioritization",
+        "venture-experimentation"
+      ]
+    },
+    {
+      "id": "communication",
+      "label": "Communication and languages",
+      "skills": [
+        "technical-writing",
+        "executive-briefing",
+        "negotiation",
+        "teaching",
+        "facilitation",
+        "multilingual-localization"
+      ]
+    },
+    {
+      "id": "live-document-intelligence",
+      "label": "Live document and knowledge intelligence",
+      "skills": [
+        "pdf-forensics",
+        "ocr-quality-assessment",
+        "citation-preservation",
+        "source-provenance",
+        "license-review",
+        "retrieval-evaluation",
+        "knowledge-graph-curation",
+        "freshness-monitoring",
+        "prompt-injection-defense"
+      ]
+    }
+  ],
+  "assessment": {
+    "required_fields": [
+      "rubric_version",
+      "benchmark_version",
+      "evidence_ref",
+      "assessor_id",
+      "runtime_version",
+      "sample_size",
+      "result",
+      "limitations"
+    ],
+    "self_certification": false,
+    "rank_grants_permissions": false
+  }
+}

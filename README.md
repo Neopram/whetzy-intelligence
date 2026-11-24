@@ -1,1 +1,106 @@
-# whetzy-intelligence
+# Whetzy Intelligence (WI)
+
+Local-first, zero-budget-first, controlled-autonomy corporate operating system for Whetzy and independently governed divisions.
+
+## Status
+**Architecture and core prototype — in development.** The repository contains a first executable Python core, read-only Mission Control prototype, versioned agent roster and governance specifications. V2 adds design/configuration contracts for live knowledge ingestion, cross-domain mentorship, departmental chambers, Institutional Pulse, the global markets research desk and Whetzy read-only integration; these are not yet running production services. This is not yet a production autonomous company; agent runtimes, policy enforcement, integrations and notifications are still being built.
+
+- Budget: EUR 0 initially; no paid fallback without owner approval.
+- Owner: final authority for reserved actions.
+- WI: permanent council member/adviser, proposed non-custodial treasurer and global director candidate; its director office is contestable.
+- External interaction: public observation first; posting, DMs, registration, uploads and invitations are approval-gated.
+- Financial: research/backtesting first; real trading disabled.
+- Wallets: owner-only custody; agents never receive private keys or signing authority.
+- Whetzy and Financial Intelligence are isolated security compartments.
+
+## Direct GitHub working agreement
+WI development is performed directly in this repository by ChatGPT, without owner local development or another AI coding agent. See [WORKING_AGREEMENT.md](WORKING_AGREEMENT.md).
+
+## Corporate constitution and specifications
+- [Complete implementation contract](docs/IMPLEMENTATION_CONTRACT.md)
+- [Master blueprint](docs/MASTER_BLUEPRINT.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Enterprise operating model](docs/ENTERPRISE_OPERATING_MODEL.md)
+- [Expansion portfolio and future divisions](docs/EXPANSION_PORTFOLIO_AND_FUTURE_DIVISIONS.md)
+- [Agent lifetime career and institutional CV](docs/AGENT_LIFETIME_CAREER_AND_CV.md)
+- [Agent capability ecosystem](docs/AGENT_CAPABILITY_ECOSYSTEM.md)
+- [Agent directory](docs/AGENT_DIRECTORY.md)
+- [Skill taxonomy](config/skill_taxonomy.json)
+- [Department registry](config/departments.json)
+- [Agent profile schema](config/agent_profile.schema.json)
+- [Agent Society governance](docs/AGENT_SOCIETY_GOVERNANCE.md)
+- [Leadership competition, including WI Director](docs/LEADERSHIP_COMPETITION.md)
+- [Agent psychology and team fit](docs/AGENT_PSYCHOLOGY_AND_TEAM_FIT.md)
+- [Historical memory and model continuity](docs/HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md)
+- [Mission Control surfaces](docs/MISSION_CONTROL_AND_PRODUCT_SURFACES.md)
+- [Security model and clearance](docs/SECURITY_MODEL.md)
+- [External AI communities and social operations](docs/EXTERNAL_AI_COMMUNITIES_AND_SOCIAL_OPERATIONS.md)
+- [Treasury, owner communication and wallet custody](docs/WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Expandable organization and Agent Foundry](docs/EXPANDABLE_ORG_AND_AGENT_FOUNDRY.md)
+- [Whetzy autonomy and agent learning](docs/WHETZY_AUTONOMY_AND_AGENT_LEARNING.md)
+- [Whetzy final alignment program](docs/WHETZY_ALIGNMENT_PROGRAM.md)
+- [Recreation and free-revenue lab](docs/ENTERTAINMENT_AND_FREE_REVENUE_LAB.md)
+- [Owner Desk and Provider Vault](docs/OWNER_DESK_AND_PROVIDER_VAULT.md)
+- [Repository onboarding and autostart](docs/REPOSITORY_ONBOARDING_AND_AUTOSTART.md)
+- [Resource and zero-budget governance](docs/RESOURCE_AND_BUDGET_GOVERNANCE.md)
+- [Open-source reference review](docs/OPEN_SOURCE_REFERENCE_REVIEW.md)
+- [WI System Architecture V2 — JARVIS-inspired orchestration, dynamic office and seven strategic systems](docs/WI_SYSTEM_ARCHITECTURE_V2.md)
+- [Open-source virtual office research](docs/OPEN_SOURCE_VIRTUAL_OFFICE_RESEARCH.md)
+- [WI Virtual Headquarters design](docs/WI_VIRTUAL_HEADQUARTERS_DESIGN.md)
+- [WI Headquarters operating and configuration guide](docs/WI_HEADQUARTERS_GUIDE.md)
+- [Versioned office layout](config/office_layout.json)
+- [Office layout schema](config/office_layout.schema.json)
+- [Agent presence event schema](config/agent_presence_event.schema.json)
+- [ADR 0007 — event-backed Headquarters](docs/adr/0007-event-backed-headquarters.md)
+- [Institutional Intelligence Services](docs/WI_INSTITUTIONAL_INTELLIGENCE_SERVICES.md)
+- [Owner Manual Configuration Map](docs/OWNER_MANUAL_CONFIGURATION_MAP.md)
+- [WI Runtime Scheduler](docs/WI_RUNTIME_SCHEDULER.md)
+- [ADR 0008 — institutional intelligence services](docs/adr/0008-institutional-intelligence-services.md)
+- [Departmental compliance and licensing matrix](config/compliance_matrix.json)
+- [Independent audit owner and backup for every department](config/department_controls.json)
+- [Avatar registry and 100 reserved future slots](config/avatar_registry.json)
+- [Global market coverage taxonomy](config/market_coverage.json)
+- [Knowledge source policy and official candidates](config/knowledge_sources.json)
+- [Chamber governance and Institutional Pulse](config/chamber_governance.json)
+- [Model catalog](config/model_catalog.json)
+- [Model catalog schema](config/model_catalog.schema.json)
+- [Director free-model and privacy policy](docs/MODEL_SELECTION_AND_FREE_TIER_POLICY.md)
+- [Merit rubric](config/merit_rubric.json)
+- [Merit rubric schema](config/merit_rubric.schema.json)
+- [WI Enterprise Evolution V2](docs/WI_ENTERPRISE_EVOLUTION_V2.md)
+- [Knowledge Academy and live PDF research](docs/KNOWLEDGE_ACADEMY_AND_LIVE_RESEARCH.md)
+- [Mentorship, cross-domain learning and avatar policy](docs/MENTORSHIP_CROSS_DOMAIN_AND_AVATAR_POLICY.md)
+- [WI Congress and Institutional Pulse](docs/WI_CONGRESS_AND_INSTITUTIONAL_PULSE.md)
+- [Financial Intelligence Global Markets Superdesk](docs/FINANCIAL_INTELLIGENCE_SUPERDESK.md)
+- [Whetzy Admin ↔ WI integration audit](docs/WHETZY_ADMIN_WI_GAP_AUDIT.md)
+- [Knowledge source registry](config/knowledge_sources.json)
+- [Market coverage registry](config/market_coverage.json)
+- [Avatar registry](config/avatar_registry.json)
+- [Mentorship policy](config/mentorship_policy.json)
+- [Institutional Pulse policy](config/institutional_pulse.json)
+- [Chamber governance](config/chamber_governance.json)
+- [Whetzy read-only integration manifest](config/whetzy_integration_manifest.json)
+
+
+## Initial executable core
+- Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
+- SQLite append-only, hash-chained event ledger.
+- Versioned agent operational profiles and idempotent initial roster bootstrap.
+- Evidence-aware leadership scorecard.
+- Mission lifecycle with exact-action owner approval gate.
+- Historical continuity verification.
+- Lifetime agent career service and evidence-linked institutional CV (`src/wi/career.py`).
+- Loopback-only, read-only Mission Control and WI Headquarters prototype with three configurable floors, clickable room/workstation/agent inspectors, versioned PresenceService producer and event-backed presence projection with stale-state handling, agent event-history endpoint, durable task queue panel and activity timeline.
+- Evidence-led Knowledge Academy registry and mentorship assignments (`src/wi/training.py`); allowlisted PDF fetcher and optional offline Docling parser (`src/wi/pdf_ingestion.py`); internal FGT owner inbox (`src/wi/owner_channel.py`); Institutional Pulse surveys (`src/wi/pulse.py`); committee-gated research signal dossiers (`src/wi/signals.py`).
+- Institutional graph, decision journal with pre-outcome forecasts, opportunity registry, deterministic Digital Twin calculators, evidence-gated succession, JARVIS-inspired plan validation and specialist routing, a zero-budget model gateway, non-financial merit engine, stage-gated zero-budget venture foundry, and durable lease-based task scheduler.
+
+Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
+
+## WI Headquarters prototype
+Run `wi-mission-control` after `wi init` to open the local, read-only office at `http://127.0.0.1:8765`. The office has Whetzy HQ, Financial HQ and WI Core floor plans. Room geometry is configured in `config/office_layout.json`. See [the Headquarters guide](docs/WI_HEADQUARTERS_GUIDE.md). No agent runtime is started by this prototype. Registered profiles appear at assigned desks; real location changes and arrival cues require valid, fresh runtime presence events. The UI never invents work or movement.
+
+## CI
+Standard-library unit and HTTP contract tests are authored and GitHub Actions is configured. The workflow also checks the frontend JavaScript syntax and office layout JSON. Actual execution has not been verified because current runs terminate before a runner is assigned. No passing result is claimed.
+
+## Non-negotiable rules
+Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.

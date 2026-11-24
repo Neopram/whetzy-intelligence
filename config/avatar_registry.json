@@ -1,0 +1,316 @@
+{
+  "schema_version": "1.1.0",
+  "capacity": 160,
+  "reserved_slots": 100,
+  "slots_used": 39,
+  "default_style": "original_vector_identity",
+  "allow_franchise_artwork": false,
+  "require_commercial_license_for_external_assets": true,
+  "unknown_license_status": "QUARANTINE",
+  "avatars": [
+    {
+      "agent_id": "WI",
+      "asset_id": "avatar-WI",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for WI, global director and owner adviser",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "mission-orchestrator",
+      "asset_id": "avatar-mission-orchestrator",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "independent-auditor",
+      "asset_id": "avatar-independent-auditor",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "security-guardian",
+      "asset_id": "avatar-security-guardian",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "system-improver",
+      "asset_id": "avatar-system-improver",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "bugs-bunny",
+      "asset_id": "avatar-bugs-bunny",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "lola-bunny",
+      "asset_id": "avatar-lola-bunny",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "road-runner",
+      "asset_id": "avatar-road-runner",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Road Runner, engineering and performance",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "wile-e-coyote",
+      "asset_id": "avatar-wile-e-coyote",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "daffy-duck",
+      "asset_id": "avatar-daffy-duck",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "tweety",
+      "asset_id": "avatar-tweety",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "sylvester",
+      "asset_id": "avatar-sylvester",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "porky-pig",
+      "asset_id": "avatar-porky-pig",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "marvin-the-martian",
+      "asset_id": "avatar-marvin-the-martian",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "bulma",
+      "asset_id": "avatar-bulma",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "gohan",
+      "asset_id": "avatar-gohan",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "vegeta",
+      "asset_id": "avatar-vegeta",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "piccolo",
+      "asset_id": "avatar-piccolo",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "trunks",
+      "asset_id": "avatar-trunks",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Trunks, backtesting and validation",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "krillin",
+      "asset_id": "avatar-krillin",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "android-18",
+      "asset_id": "avatar-android-18",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "whis",
+      "asset_id": "avatar-whis",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Whis, independent financial verification",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "beerus",
+      "asset_id": "avatar-beerus",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Beerus, critical risk escalation",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "felix",
+      "asset_id": "avatar-felix",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original black-cat treasury mascot for Felix; not a reproduction of the copyrighted Felix the Cat character",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "pixel",
+      "asset_id": "avatar-pixel",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Pixel, product visual excellence and gamification lead",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "whetzy-auditor",
+      "asset_id": "avatar-whetzy-auditor",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Whetzy Auditor, independent division auditor",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "themis",
+      "asset_id": "avatar-themis",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "atlas",
+      "asset_id": "avatar-atlas",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "orion",
+      "asset_id": "avatar-orion",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "terra",
+      "asset_id": "avatar-terra",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "vega",
+      "asset_id": "avatar-vega",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "mercury",
+      "asset_id": "avatar-mercury",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "quanta",
+      "asset_id": "avatar-quanta",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "cipher",
+      "asset_id": "avatar-cipher",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "hermes",
+      "asset_id": "avatar-hermes",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "aster",
+      "asset_id": "avatar-aster",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "sable",
+      "asset_id": "avatar-sable",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "mosaic",
+      "asset_id": "avatar-mosaic",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    },
+    {
+      "agent_id": "aegis",
+      "asset_id": "avatar-aegis",
+      "license_status": "original_artwork_required",
+      "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist",
+      "asset_status": "BRIEF_ONLY_NOT_RENDERED"
+    }
+  ],
+  "reserved_identity_ids": [
+    "WI",
+    "mission-orchestrator",
+    "independent-auditor",
+    "security-guardian",
+    "system-improver",
+    "bugs-bunny",
+    "lola-bunny",
+    "road-runner",
+    "wile-e-coyote",
+    "daffy-duck",
+    "tweety",
+    "sylvester",
+    "porky-pig",
+    "marvin-the-martian",
+    "bulma",
+    "gohan",
+    "vegeta",
+    "piccolo",
+    "trunks",
+    "krillin",
+    "android-18",
+    "whis",
+    "beerus",
+    "felix",
+    "pixel",
+    "whetzy-auditor",
+    "themis"
+  ],
+  "future_slot_policy": "At least 100 of the 160 registry slots remain reserved for future approved agent identities. Slot reservation is not an asset or an agent activation.",
+  "notes": "Avatar IDs are reserved for the 39 configured agent profiles. No artwork is approved yet; all slots remain QUARANTINE until original assets are created or commercial licenses are verified."
+}

@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "departments": [
+    {
+      "id": "global",
+      "name": "WI Global Executive Office",
+      "status": "foundation",
+      "council": "Global Council",
+      "compartment": "GLOBAL",
+      "purpose": "Owner communication, WI Director, cross-division coordination and constitutional governance."
+    },
+    {
+      "id": "core",
+      "name": "WI Core",
+      "status": "foundation",
+      "council": "Global Council",
+      "compartment": "CORE",
+      "purpose": "Identity, orchestration, memory, policy, observability and platform engineering."
+    },
+    {
+      "id": "whetzy",
+      "name": "Whetzy Learning Systems",
+      "status": "initial_business",
+      "council": "Whetzy Council",
+      "compartment": "WHETZY",
+      "purpose": "Product, learning science, engineering, content, support, growth and commercial operations.",
+      "teams": [
+        "product-strategy",
+        "product-excellence-and-gamification",
+        "learning-science",
+        "engineering",
+        "content-and-curriculum",
+        "growth-and-distribution",
+        "support-intelligence",
+        "independent-division-audit"
+      ],
+      "product_excellence_lead_agent_id": "pixel",
+      "independent_auditor_agent_id": "whetzy-auditor"
+    },
+    {
+      "id": "financial",
+      "name": "Financial Intelligence",
+      "status": "research_only",
+      "council": "Financial Council",
+      "compartment": "FINANCIAL-RESEARCH",
+      "purpose": "Public market research, quant experiments, risk analysis and paper trading.",
+      "teams": [
+        "market-intelligence",
+        "global-macro",
+        "equities-and-funds",
+        "fx-and-rates",
+        "commodities-and-energy",
+        "digital-assets",
+        "derivatives-and-volatility",
+        "quant-research",
+        "microstructure-and-execution-research",
+        "portfolio-and-hedging",
+        "risk-and-model-validation",
+        "data-engineering",
+        "research-publication"
+      ],
+      "acting_chief_agent_id": "vegeta",
+      "signal_mode": "chamber_approved_research_only",
+      "independent_auditor_agent_id": "whis",
+      "audit_compartment": "FINANCIAL-AUDIT",
+      "signal_chief_agent_id": "vegeta"
+    },
+    {
+      "id": "creative-media",
+      "name": "Creative & Cinematic Studio",
+      "status": "incubator",
+      "council": "Creative Council",
+      "compartment": "CREATIVE",
+      "purpose": "Script, story, audiovisual production, editing, localization and distribution."
+    },
+    {
+      "id": "growth",
+      "name": "Global Growth & Distribution",
+      "status": "incubator",
+      "council": "Growth Council",
+      "compartment": "GROWTH",
+      "purpose": "SEO, acquisition, partnerships, community, conversion and retention."
+    },
+    {
+      "id": "research-ventures",
+      "name": "Research & Venture Foundry",
+      "status": "incubator",
+      "council": "Innovation Council",
+      "compartment": "RESEARCH",
+      "purpose": "Research, opportunity validation, prototypes, venture theses and IP."
+    },
+    {
+      "id": "enterprise-operations",
+      "name": "Enterprise Operations",
+      "status": "incubator",
+      "council": "Operations Council",
+      "compartment": "OPERATIONS",
+      "purpose": "Finance operations, vendors, reliability, continuity and governance support.",
+      "treasury_steward_agent_id": "felix",
+      "treasury_mode": "non_custodial_read_only"
+    },
+    {
+      "id": "whetzy-product-excellence",
+      "name": "Whetzy Product Excellence & Gamification",
+      "status": "initial_controlled",
+      "council": "Whetzy Council",
+      "compartment": "WHETZY",
+      "purpose": "Pixel audits and proposes UX, visual-system, accessibility and ethical gamification improvements for FGT approval."
+    },
+    {
+      "id": "whetzy-audit",
+      "name": "Whetzy Independent Audit",
+      "status": "initial_controlled",
+      "council": "Whetzy Council",
+      "compartment": "WHETZY-AUDIT",
+      "purpose": "Independent release, privacy, quality, evidence and learning-claims assurance."
+    },
+    {
+      "id": "financial-audit",
+      "name": "Financial Independent Audit",
+      "status": "initial_controlled",
+      "council": "Financial Council",
+      "compartment": "FINANCIAL-AUDIT",
+      "purpose": "Independent replication, signal validation, model-risk review and market-data quality assurance."
+    },
+    {
+      "id": "compliance",
+      "name": "Regulatory & Licensing Office",
+      "status": "initial_controlled",
+      "council": "Global Council",
+      "compartment": "GLOBAL-COMPLIANCE",
+      "purpose": "Cross-division regulatory horizon scanning, licensing, IP, data rights and platform-terms review."
+    },
+    {
+      "id": "treasury",
+      "name": "Treasury & Capital Intelligence",
+      "status": "initial_controlled",
+      "council": "Global Council",
+      "compartment": "TREASURY-READ",
+      "purpose": "Cash-flow, obligations, reconciliation, runway and budget intelligence without custody or payment authority.",
+      "treasury_steward_agent_id": "felix"
+    },
+    {
+      "id": "global-audit",
+      "name": "Global Independent Audit Office",
+      "status": "foundation",
+      "council": "Global Council",
+      "compartment": "GLOBAL-AUDIT",
+      "purpose": "Independent assurance of WI Core, cross-division controls and institutional governance."
+    }
+  ],
+  "creation_policy": {
+    "requires": "capability-gap evidence, charter, budget, risk assessment, independent audit, relevant council vote and owner ratification",
+    "new_identity_permissions": "none_by_default"
+  },
+  "transversal_functions": [
+    {
+      "id": "regulatory-licensing",
+      "agent_id": "themis",
+      "scope": "cross_division_issue_spotting_and_license_registry",
+      "legal_advice": false
+    },
+    {
+      "id": "general_mentorship",
+      "agent_id": "WI",
+      "scope": "cross_division_learning_with_compartment_controls"
+    }
+  ]
+}

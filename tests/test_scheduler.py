@@ -1,0 +1,104 @@
+"""Tests for durable leases, retries, checkpoints and task acceptance."""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.ledger import EventLedger
+from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+
+
+class TaskSchedulerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
+        self.missions.create(mission_id="m1", title="Build feature", department="whetzy",
+                             acceptance=["tests pass"], created_by="owner",
+                             owner_approval_required=False)
+        self.missions.transition("m1", "PLANNED", actor_id="owner")
+        self.missions.transition("m1", "QUEUED", actor_id="owner")
+        self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
+        self.scheduler.enqueue(task_id="t1", mission_id="m1", title="Implement module",
+                               department="whetzy", assigned_agent_id="agent-a",
+                               required_skill="engineering", payload={"objective": "write module"},
+                               max_attempts=2, actor_id="owner", actor_version="owner")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_claim_checkpoint_heartbeat_and_independent_completion(self):
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
+        task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.assertEqual(task["status"], "RUNNING")
+        checkpoint = self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
+                                               runtime_version="model:v1",
+                                               artifact_ref="artifact:checkpoint-1")
+        self.assertTrue(checkpoint["checkpoint_hash"])
+        renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
+                                           runtime_version="model:v1", lease_seconds=90)
+        self.assertEqual(renewed["lease_owner"], "agent-a")
+        with self.assertRaises(ValueError):
+            self.scheduler.complete(task_id="t1", agent_id="agent-a",
+                                    runtime_version="model:v1", evaluator_id="agent-a",
+                                    evaluator_version="model:v1", evidence_refs=["test:1"],
+                                    acceptance_passed=True)
+        completed = self.scheduler.complete(task_id="t1", agent_id="agent-a",
+                                            runtime_version="model:v1", evaluator_id="auditor",
+                                            evaluator_version="reviewer:v1", evidence_refs=["test:1"],
+                                            acceptance_passed=True)
+        self.assertEqual(completed["status"], "COMPLETED")
+        self.assertIsNone(completed["lease_owner"])
+
+    def test_retry_budget_is_bounded(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        first = self.scheduler.fail(task_id="t1", agent_id="agent-a",
+                                     runtime_version="model:v1", error_code="transient_error")
+        self.assertEqual(first["status"], "QUEUED")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        second = self.scheduler.fail(task_id="t1", agent_id="agent-a",
+                                      runtime_version="model:v2", error_code="repeat_error")
+        self.assertEqual(second["status"], "FAILED")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+
+    def test_expired_lease_is_recovered_and_attempt_limit_applies(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        recovered = self.scheduler.reap_expired()
+        self.assertEqual(recovered[0]["status"], "QUEUED")
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        recovered = self.scheduler.reap_expired()
+        self.assertEqual(recovered[0]["status"], "FAILED")
+
+    def test_owner_cancellation_and_lease_ownership_are_enforced(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with self.assertRaises(PermissionError):
+            self.scheduler.cancel(task_id="t1", owner_id="agent-a", reason_code="stop")
+        cancelled = self.scheduler.cancel(task_id="t1", owner_id="owner", reason_code="owner_stop")
+        self.assertEqual(cancelled["status"], "CANCELLED")
+
+    def test_secret_payloads_and_unapproved_missions_are_rejected(self):
+        with self.assertRaises(ValueError):
+            self.scheduler.enqueue(task_id="secret", mission_id="m1", title="Secret",
+                                    department="whetzy", assigned_agent_id="agent-a",
+                                    required_skill="engineering", payload={"nested": {"api_key": "x"}},
+                                    actor_id="owner", actor_version="owner")
+        self.missions.create(mission_id="m2", title="Approval required", department="whetzy",
+                             acceptance=["review"], created_by="owner")
+        self.missions.transition("m2", "PLANNED", actor_id="owner")
+        with self.assertRaises(PermissionError):
+            self.missions.transition("m2", "QUEUED", actor_id="owner")
+        with self.assertRaises(PermissionError):
+            self.scheduler.enqueue(task_id="t2", mission_id="m2", title="Should not queue",
+                                   department="whetzy", assigned_agent_id="agent-a",
+                                   required_skill="engineering", payload={},
+                                   actor_id="owner", actor_version="owner")
+
+
+if __name__ == "__main__":
+    unittest.main()

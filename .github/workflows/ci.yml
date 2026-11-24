@@ -1,0 +1,29 @@
+name: WI Core and Headquarters CI
+on:
+  push:
+    branches: [main, 'bootstrap/**', 'architecture/**', 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile Python source and tests
+        run: python -m compileall -q src tests
+      - name: Validate every versioned JSON configuration
+        run: python -c "import json; from pathlib import Path; files=list(Path('config').rglob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print(f'Validated {len(files)} JSON files')"
+      - name: Check Headquarters JavaScript syntax
+        run: node --check ui/app.js
+      - name: Run standard-library unit and HTTP contract tests
+        run: PYTHONPATH=src python -m unittest discover -s tests -v

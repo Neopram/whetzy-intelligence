@@ -1,0 +1,153 @@
+"""HTTP contract tests for the read-only, loopback WI Headquarters prototype."""
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from wi.continuity import inspect_history
+from wi.ledger import EventLedger
+from wi.mission_control import Handler
+from wi.profiles import ProfileStore
+
+
+class MissionControlHttpTests(unittest.TestCase):
+    """Exercise the browser-facing API without requiring a browser or external service."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.database = self.root / "wi.sqlite3"
+        self.ledger = EventLedger(self.database)
+        self.profiles = ProfileStore(self.database, self.ledger)
+        self.profiles.create(
+            agent_id="test-agent",
+            display_name="Test Agent",
+            department="whetzy",
+            role="quality assurance",
+            runtime_version="unassigned",
+            metadata={"avatar":{"asset_id":"avatar-test","asset_status":"BRIEF_ONLY_NOT_RENDERED"},
+                      "mentorship":{"role_mentor":"WI","status":"PROPOSED"},
+                      "interests":{"declared":["testing"],"observed":[]}},
+        )
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="model:test",
+            domain="whetzy",
+            event_type="test.evidence.recorded",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"evidence_ref": "fixture:test-1"},
+        )
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="model:test",
+            domain="whetzy",
+            event_type="agent.location.changed",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"schema_version": "1.0.0", "session_ref": "session:test-1", "location_id": "engineering", "floor_id": "whetzy",
+                     "status": "WORKING", "mission_id": "mission:test"},
+        )
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.server.ledger = self.ledger
+        self.server.database = str(self.database)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temp.cleanup()
+
+    def request(self, path: str, *, method: str = "GET", headers: dict | None = None):
+        request = Request(self.base + path, method=method, headers=headers or {})
+        return urlopen(request, timeout=3)
+
+    def test_health_reports_read_only_runtime_state(self) -> None:
+        with self.request("/api/health") as response:
+            data = json.loads(response.read())
+        self.assertEqual(data["status"], "read_only")
+        self.assertEqual(data["runtime"], "not_started")
+        self.assertTrue(data["history_chain_valid"])
+
+    def test_agents_endpoint_returns_registered_profile(self) -> None:
+        with self.request("/api/agents") as response:
+            agents = json.loads(response.read())
+        self.assertEqual(len(agents), 1)
+        self.assertEqual(agents[0]["id"], "test-agent")
+        self.assertEqual(agents[0]["runtime"], "unassigned")
+        self.assertEqual(agents[0]["metadata"]["avatar"]["asset_id"], "avatar-test")
+        self.assertEqual(agents[0]["metadata"]["mentorship"]["role_mentor"], "WI")
+        self.assertEqual(agents[0]["metadata_version"], 1)
+
+    def test_agent_history_endpoint_returns_matching_events_without_payload(self) -> None:
+        with self.request("/api/agents/test-agent/events") as response:
+            events = json.loads(response.read())
+        self.assertTrue(any(event["type"] == "test.evidence.recorded" for event in events))
+        self.assertNotIn("payload", events[0])
+
+    def test_office_layout_is_versioned_json(self) -> None:
+        with self.request("/api/office-layout") as response:
+            layout = json.loads(response.read())
+        self.assertEqual(layout["schema_version"], "1.0.0")
+        self.assertEqual(set(layout["floors"]), {"whetzy", "financial", "core"})
+        self.assertGreaterEqual(len(layout["floors"]["whetzy"]["rooms"]), 6)
+
+
+    def test_presence_endpoint_uses_latest_explicit_location_event(self) -> None:
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="model:test",
+            domain="whetzy",
+            event_type="agent.location.changed",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"schema_version": "1.0.0", "session_ref": "session:test-2", "location_id": "quality",
+                     "floor_id": "whetzy", "status": "REVIEWING", "mission_id": "mission:review"},
+        )
+        with self.request("/api/presence") as response:
+            presence = json.loads(response.read())
+        self.assertEqual(len(presence), 1)
+        self.assertEqual(presence[0]["agent_id"], "test-agent")
+        self.assertEqual(presence[0]["location_id"], "quality")
+        self.assertEqual(presence[0]["status"], "REVIEWING")
+
+    def test_static_headquarters_is_served(self) -> None:
+        with self.request("/") as response:
+            html = response.read().decode("utf-8")
+        self.assertIn("WI Headquarters", html)
+        self.assertIn("/app.js", html)
+
+
+    def test_task_queue_endpoint_is_sanitized_and_handles_empty_queue(self) -> None:
+        with self.request("/api/tasks") as response:
+            tasks = json.loads(response.read())
+        self.assertEqual(tasks, [])
+
+    def test_unknown_path_is_not_served(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/not-a-file")
+        self.assertEqual(raised.exception.code, 404)
+
+    def test_mutations_remain_disabled(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/missions", method="POST")
+        self.assertEqual(raised.exception.code, 405)
+
+    def test_non_loopback_host_header_is_rejected(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/health", headers={"Host": "untrusted.example"})
+        self.assertEqual(raised.exception.code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()
