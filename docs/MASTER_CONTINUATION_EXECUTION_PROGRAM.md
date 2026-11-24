@@ -527,3 +527,8 @@ Added 11 tests in `tests/test_whetzy_gateway.py`; tests are authored but NOT EXE
 The initial allowlist is now only `github.repository.metadata` and `github.repository.source`; PR and issue content are excluded because they can contain personal or confidential information. Grants are bound to exact repository `Neopram/whetzy` and either `master` or a full lowercase commit SHA. Before any source is passed to a model, a separate connector must implement file allowlisting, secret scanning, personal-data exclusion, license/provenance review and prompt-injection isolation. If the append-only grant-creation event cannot be written, the grant is disabled fail-closed. The gateway still does not fetch data or establish a GitHub connection.
 
 Current Whetzy integration acceptance: WH-01 NOT_STARTED (legal/ownership evidence outstanding); WH-02 IN_PROGRESS (source inventory complete, live state/contracts outstanding); WH-03/WH-04 IN_PROGRESS (authorization-only gateway implemented, connector and independent verification outstanding); WH-05..WH-12 NOT_STARTED.
+
+
+### W1.3 — Whetzy GitHub read adapter
+
+Implemented `src/wi/whetzy_github_reader.py` as an injected-client adapter behind `WhetzyGovernanceGateway`. It is pinned to immutable full commit SHAs, validates a narrow file extension/path allowlist, excludes sensitive paths and dependency lockfiles, enforces 256 KiB maximum content, rejects binary/invalid text, verifies the Git blob SHA-1 and quarantines content matching common secret/email/phone patterns. Successful and rejected reads are recorded in the append-only ledger without storing source content. Eight regression tests are authored, NOT EXECUTED. No live client, credentials, route, network access or model ingestion is enabled.
