@@ -96,35 +96,62 @@ class PolicyEngine:
             db.execute("UPDATE capability_grants SET enabled=0 WHERE grant_id=?",(grant_id,))
 
     def authorize(self,action:Action,*,now:str|None=None)->Decision:
+        """Atomically decide, consume quota/approval, and append the audit record.
+
+        A single BEGIN IMMEDIATE transaction serializes competing requests for the
+        same grant. Audit writes share that transaction, avoiding nested SQLite
+        writers and preventing quota consumption without its corresponding audit.
+        """
         at=_utc(now)
-        if action.risk not in RISK_ORDER or action.risk=="R5":
-            return self._record(action,False,"prohibited_or_unknown_risk",None)
         digest=digest_payload(action.payload)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+
+            def decide(allowed:bool,reason:str,grant_id:str|None=None)->Decision:
+                db.execute("""INSERT INTO policy_audit(at,agent_id,mission_id,resource,operation,
+                    decision,reason,action_digest) VALUES(?,?,?,?,?,?,?,?)""",
+                    (at.isoformat(),action.agent_id,action.mission_id,action.resource,
+                     action.operation,"ALLOW" if allowed else "DENY",reason,digest))
+                return Decision(allowed,reason,grant_id,digest)
+
+            if action.risk not in RISK_ORDER or action.risk=="R5":
+                return decide(False,"prohibited_or_unknown_risk")
+
             rows=db.execute("""SELECT grant_id,risk,max_calls,calls_used,expires_at FROM capability_grants
                 WHERE agent_id=? AND mission_id=? AND compartment=? AND resource=? AND operation=? AND enabled=1
-                ORDER BY max_calls ASC""",(action.agent_id,action.mission_id,action.compartment,
-                action.resource,action.operation)).fetchall()
+                ORDER BY max_calls ASC, grant_id ASC""",
+                (action.agent_id,action.mission_id,action.compartment,action.resource,action.operation)).fetchall()
             match=None
             for row in rows:
-                if RISK_ORDER.get(row[1],99)>=RISK_ORDER[action.risk] and _utc(row[4])>at and row[3]<row[2]:
-                    match=row;break
-            if match is None:return self._record(action,False,"no_matching_active_capability",None,digest)
+                if (RISK_ORDER.get(row[1],99)>=RISK_ORDER[action.risk]
+                    and _utc(row[4])>at and row[3]<row[2]):
+                    match=row
+                    break
+            if match is None:
+                return decide(False,"no_matching_active_capability")
+
             if action.risk in {"R3","R4"}:
                 if not action.approval_ref:
-                    return self._record(action,False,"owner_approval_required",None,digest)
-                approval=db.execute("""SELECT mission_id,agent_id,resource,operation,payload_digest,expires_at,approved_by,consumed_at
-                    FROM action_approvals WHERE approval_ref=?""",(action.approval_ref,)).fetchone()
+                    return decide(False,"owner_approval_required")
+                approval=db.execute("""SELECT mission_id,agent_id,resource,operation,payload_digest,
+                    expires_at,approved_by,consumed_at FROM action_approvals WHERE approval_ref=?""",
+                    (action.approval_ref,)).fetchone()
                 if (approval is None or approval[0]!=action.mission_id or approval[1]!=action.agent_id
                     or approval[2]!=action.resource or approval[3]!=action.operation
                     or approval[4]!=digest or _utc(approval[5])<=at or approval[6]!=self.owner_id
                     or approval[7] is not None):
-                    return self._record(action,False,"approval_missing_expired_mismatched_or_replayed",None,digest)
-                db.execute("UPDATE action_approvals SET consumed_at=? WHERE approval_ref=? AND consumed_at IS NULL",
-                           (at.isoformat(),action.approval_ref))
-            db.execute("UPDATE capability_grants SET calls_used=calls_used+1 WHERE grant_id=?",(match[0],))
-        return self._record(action,True,"authorized_within_exact_grant",match[0],digest)
+                    return decide(False,"approval_missing_expired_mismatched_or_replayed")
+                consumed=db.execute("""UPDATE action_approvals SET consumed_at=?
+                    WHERE approval_ref=? AND consumed_at IS NULL""",
+                    (at.isoformat(),action.approval_ref)).rowcount
+                if consumed!=1:
+                    return decide(False,"approval_missing_expired_mismatched_or_replayed")
+
+            updated=db.execute("""UPDATE capability_grants SET calls_used=calls_used+1
+                WHERE grant_id=? AND enabled=1 AND calls_used<max_calls""",(match[0],)).rowcount
+            if updated!=1:
+                return decide(False,"capability_quota_exhausted")
+            return decide(True,"authorized_within_exact_grant",match[0])
 
     def _record(self,action:Action,allowed:bool,reason:str,grant_id:str|None,digest:str|None=None)->Decision:
         value=digest or digest_payload(action.payload)
