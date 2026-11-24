@@ -86,3 +86,17 @@ class RuntimeHostTests(unittest.TestCase):
    with self.assertRaises(RuntimeHostUnavailable):host.start()
    self.assertEqual(host.shutdown()["state"],"STOPPED")
    self.assertTrue(host.status()["shutdown_requested"])
+ def test_shutdown_requested_during_readiness_check_prevents_ready_state(self):
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3"
+   ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   original=ledger.verify_chain
+   def request_during_check():
+    host.request_shutdown()
+    return original()
+   ledger.verify_chain=request_during_check
+   with self.assertRaises(RuntimeHostUnavailable):host.start()
+   self.assertEqual(host.status()["state"],"STOPPED")
+   self.assertFalse(host.readiness()["ready"])
+   self.assertTrue(host.status()["shutdown_requested"])
