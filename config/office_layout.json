@@ -307,7 +307,8 @@
         "research-ventures",
         "enterprise-operations",
         "compliance",
-        "treasury"
+        "treasury",
+        "global-audit"
       ],
       "rooms": [
         {
@@ -360,7 +361,8 @@
           "h": 146,
           "dept": [
             "audit",
-            "security"
+            "security",
+            "global-audit"
           ],
           "kind": "lab"
         },
