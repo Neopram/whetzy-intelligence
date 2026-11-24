@@ -13,6 +13,11 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Wallets: owner-only custody; agents never receive private keys or signing authority.
 - Whetzy and Financial Intelligence are isolated security compartments.
 
+## Autonomous Operations & Research
+- [Autonomous Operations Layer](docs/AUTONOMOUS_OPERATIONS_LAYER.md)
+- Governed department inventory, cross-functional DAG plans, Venture Foundry stage gates, evidence-first source provenance and independent claim review.
+- [Operations Catalog](config/operations_catalog.json) contains Whetzy lesson, interface evolution and revenue-discovery mission templates plus product and institutional asset taxonomy.
+
 ## Executable Agent Runtime
 - [Agent Runtime Execution Kernel](docs/AGENT_RUNTIME_EXECUTION_KERNEL.md)
 - [External Model Adapters](docs/EXTERNAL_MODEL_ADAPTERS.md)
