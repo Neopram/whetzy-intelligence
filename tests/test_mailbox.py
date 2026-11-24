@@ -95,6 +95,12 @@ class AgentMailboxTests(unittest.TestCase):
             status = db.execute("SELECT status FROM agent_messages WHERE message_id=?",
                                 (message["message_id"],)).fetchone()[0]
         self.assertEqual(status, "EXPIRED")
+        with sqlite3.connect(self.database) as db:
+            event = db.execute(
+                "SELECT event_type FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC LIMIT 1",
+                (message["message_id"],),
+            ).fetchone()
+        self.assertEqual(event[0], "MESSAGE_EXPIRED")
 
     def test_claim_lease_can_be_recovered_after_expiry(self):
         message = self.send()
