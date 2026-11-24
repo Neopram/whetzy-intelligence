@@ -26,6 +26,18 @@ class OwnerChannelTests(unittest.TestCase):
         result = self.channel.acknowledge(message_id="m1", actor_id="FGT")
         self.assertEqual(result["status"], "ACKNOWLEDGED")
 
+    def test_fgt_can_send_to_agent_and_only_that_agent_can_acknowledge(self):
+        self.channel.send_from_owner(message_id="m4", recipient_id="agent-a",
+            priority="IMPORTANT", subject="Please review", body="Check the new research docket.")
+        inbox = self.channel.list_for_agent(requester_id="agent-a")
+        self.assertEqual(inbox[0]["body"], "Check the new research docket.")
+        with self.assertRaises(PermissionError):
+            self.channel.list_for_agent(requester_id="agent-b")
+        with self.assertRaises(PermissionError):
+            self.channel.acknowledge_for_agent(message_id="m4", actor_id="agent-b")
+        self.assertEqual(self.channel.acknowledge_for_agent(
+            message_id="m4", actor_id="agent-a")["status"], "ACKNOWLEDGED")
+
     def test_agents_cannot_read_or_acknowledge_owner_inbox(self):
         self.channel.send_to_owner(message_id="m2", sender_id="agent", recipient_id="FGT",
             priority="NORMAL", subject="Update", body="A progress update.")
