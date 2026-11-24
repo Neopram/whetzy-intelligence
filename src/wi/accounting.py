@@ -279,16 +279,15 @@ class DoubleEntryBook:
                 raise AccountingError("Unknown journal entry")
             if entry["status"] == "POSTED":
                 return
-            totals = db.execute(
-                """SELECT
-                  COALESCE(SUM(CASE WHEN side='DEBIT' THEN amount_minor ELSE 0 END),0) AS debits,
-                  COALESCE(SUM(CASE WHEN side='CREDIT' THEN amount_minor ELSE 0 END),0) AS credits,
-                  COUNT(*) AS line_count
-                  FROM journal_lines WHERE entry_id=?""",
+            lines = db.execute(
+                "SELECT side,amount_minor FROM journal_lines WHERE entry_id=?",
                 (entry_id,),
-            ).fetchone()
-            if totals["line_count"] < 2 or totals["debits"] <= 0 or totals["debits"] != totals["credits"]:
-                raise AccountingError("Journal is not balanced; debits must equal credits and be positive")
+            ).fetchall()
+            debits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "DEBIT")
+            credits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "CREDIT")
+            if (len(lines) < 2 or debits <= 0 or debits != credits
+                    or debits > self.MAX_MINOR_UNITS or credits > self.MAX_MINOR_UNITS):
+                raise AccountingError("Journal is not balanced or exceeds the supported signed-64-bit total")
             db.execute(
                 "UPDATE journal_entries SET status='POSTED',posted_at=? WHERE entry_id=?",
                 (_now(), entry_id),
@@ -335,28 +334,37 @@ class DoubleEntryBook:
         return result
 
     def trial_balance(self, *, currency: str) -> list[dict[str, Any]]:
+        """Return posted balances for one currency, aggregating safely in Python integers."""
         curr = _currency(currency)
         with self._connection() as db:
-            rows = db.execute(
-                """SELECT a.account_code,a.name,a.account_type,a.normal_balance,a.active,
-                   COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='DEBIT' THEN l.amount_minor ELSE 0 END),0) AS debits,
-                   COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='CREDIT' THEN l.amount_minor ELSE 0 END),0) AS credits
-                   FROM accounts a
-                   LEFT JOIN journal_lines l ON l.account_code=a.account_code
-                   LEFT JOIN journal_entries e ON e.entry_id=l.entry_id
-                     AND e.status='POSTED' AND e.currency=?
-                   GROUP BY a.account_code,a.name,a.account_type,a.normal_balance,a.active
-                   ORDER BY a.account_code""",
+            accounts = db.execute(
+                """SELECT account_code,name,account_type,normal_balance,active
+                   FROM accounts ORDER BY account_code"""
+            ).fetchall()
+            lines = db.execute(
+                """SELECT l.account_code,l.side,l.amount_minor
+                   FROM journal_lines l
+                   JOIN journal_entries e ON e.entry_id=l.entry_id
+                   WHERE e.status='POSTED' AND e.currency=?
+                   ORDER BY l.account_code,l.line_number""",
                 (curr,),
             ).fetchall()
+        totals: dict[str, dict[str, int]] = {}
+        for line in lines:
+            bucket = totals.setdefault(line["account_code"], {"debits": 0, "credits": 0})
+            key = "debits" if line["side"] == "DEBIT" else "credits"
+            bucket[key] += int(line["amount_minor"])
         result = []
-        for row in rows:
-            debit, credit = int(row["debits"]), int(row["credits"])
-            net = debit - credit if row["normal_balance"] == "DEBIT" else credit - debit
+        for account in accounts:
+            bucket = totals.get(account["account_code"], {"debits": 0, "credits": 0})
+            debit, credit = bucket["debits"], bucket["credits"]
+            if debit > self.MAX_MINOR_UNITS or credit > self.MAX_MINOR_UNITS:
+                raise AccountingError(f"Account balance exceeds supported integer range: {account['account_code']}")
+            net = debit - credit if account["normal_balance"] == "DEBIT" else credit - debit
             result.append({
-                "account_code": row["account_code"], "name": row["name"],
-                "account_type": row["account_type"], "currency": curr,
-                "active": bool(row["active"]),
+                "account_code": account["account_code"], "name": account["name"],
+                "account_type": account["account_type"], "currency": curr,
+                "active": bool(account["active"]),
                 "debits_minor": debit, "credits_minor": credit,
                 "normal_balance_minor": net,
             })
@@ -366,20 +374,25 @@ class DoubleEntryBook:
         """Return structural integrity and posted-entry balance checks."""
         with self._connection() as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
-            unbalanced = db.execute(
-                """SELECT e.entry_id,e.currency,
-                   SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE 0 END) AS debits,
-                   SUM(CASE WHEN l.side='CREDIT' THEN l.amount_minor ELSE 0 END) AS credits,
-                   COUNT(l.line_id) AS line_count
-                   FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
-                   WHERE e.status='POSTED' GROUP BY e.entry_id,e.currency
-                   HAVING debits != credits OR debits <= 0 OR line_count < 2"""
+            entries = db.execute(
+                "SELECT entry_id FROM journal_entries WHERE status='POSTED' ORDER BY entry_id"
             ).fetchall()
+            invalid_entries = []
+            for entry in entries:
+                lines = db.execute(
+                    "SELECT side,amount_minor FROM journal_lines WHERE entry_id=?",
+                    (entry["entry_id"],),
+                ).fetchall()
+                debits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "DEBIT")
+                credits = sum(int(line["amount_minor"]) for line in lines if line["side"] == "CREDIT")
+                if (len(lines) < 2 or debits <= 0 or debits != credits
+                        or debits > self.MAX_MINOR_UNITS or credits > self.MAX_MINOR_UNITS):
+                    invalid_entries.append(entry["entry_id"])
             foreign_key_errors = db.execute("PRAGMA foreign_key_check").fetchall()
         return {
             "integrity_check": integrity,
-            "posted_entries_balanced": len(unbalanced) == 0,
-            "unbalanced_entry_ids": [row["entry_id"] for row in unbalanced],
+            "posted_entries_balanced": len(invalid_entries) == 0,
+            "unbalanced_entry_ids": invalid_entries,
             "foreign_key_errors": len(foreign_key_errors),
-            "ok": integrity == "ok" and not unbalanced and not foreign_key_errors,
+            "ok": integrity == "ok" and not invalid_entries and not foreign_key_errors,
         }
