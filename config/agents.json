@@ -222,7 +222,8 @@
       "compartments": [
         "CORE",
         "AUDIT",
-        "SECURITY-METADATA"
+        "SECURITY-METADATA",
+        "FINANCIAL-AUDIT"
       ],
       "default_access": "read-and-audit",
       "note": "Proposed WI compartment classification; not a real-world military clearance and not an executable permission grant."
