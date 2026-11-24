@@ -108,7 +108,7 @@ class ScheduleRegistry:
                 title=title, department=row["department"], assigned_agent_id=assigned_agent_id,
                 required_skill=required_skill, payload=payload, max_attempts=max_attempts,
                 actor_id=owner_id, actor_version="owner")
-        except (ValueError, sqlite3.IntegrityError):
+        except sqlite3.IntegrityError:
             # A crash may occur after task enqueue but before occurrence status commit.
             # Reuse only the deterministic task if its immutable binding matches exactly.
             task = self.scheduler.get(task_id)
