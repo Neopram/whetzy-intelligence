@@ -111,7 +111,8 @@
           ".sql"
         ],
         "required_checks": [
-          "path_allowlist",
+          "approved_path_prefix",
+          "extension_allowlist",
           "secret_scan",
           "personal_data_scan",
           "git_blob_sha1_integrity",
@@ -141,7 +142,12 @@
           "max_transport_response_bytes": 524288,
           "max_decoded_file_bytes": 262144
         },
-        "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host"
+        "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host",
+        "allowed_path_prefixes": [
+          "backend/app/",
+          "frontend/src/"
+        ],
+        "license_and_prompt_injection_status": "not_assessed; no model ingestion permitted"
       }
     }
   },
