@@ -22,10 +22,10 @@
     "wi_ownership": false,
     "wi_custody": false,
     "wi_equity_or_token_claim": false,
-    "wh_etzy_assets_remain_separate": true,
     "ip_transfer_prohibited": true,
     "customer_data_controller": "Whetzy legal entity or its verified controller",
-    "funds_beneficial_owner": "Whetzy legal entity or its verified account holder"
+    "funds_beneficial_owner": "Whetzy legal entity or its verified account holder",
+    "whetzy_assets_remain_separate": true
   },
   "control_plane": {
     "id": "whetzy-institutional-control-plane",
