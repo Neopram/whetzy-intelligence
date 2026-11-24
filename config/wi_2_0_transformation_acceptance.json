@@ -145,7 +145,10 @@
         "PR #10 runtime model admission validation: prompt and max_output_tokens (1–4096 integer) are validated before provider request-slot reservation; implementation ac65a1f913564b1a1675f7556bc70058fe24e11f and regression test a8e92b63adc86ed76f34244e3134c0831c279587",
         "PR #14 synchronized model admission validation ac65a1f913564b1a1675f7556bc70058fe24e11f-equivalent implementation commit 6535b4fd3beeb1ba2425e8e42a159a3699a41319 and test correction 80f03676989047038a3880899e3be669e698b348",
         "Provider request-slot admission is an atomic request-count ceiling, not token/euro cost metering; uncertain outbound attempts are conservatively not refunded, and catalog free_quota_remaining is an owner-maintained snapshot.",
-        "PR #14 scheduler test synchronization commit f45f3f9584992fac28f350e059265f4964c026a9; PR #10 and PR #14 scheduler test contents aligned after synchronization."
+        "PR #14 scheduler test synchronization commit f45f3f9584992fac28f350e059265f4964c026a9; PR #10 and PR #14 scheduler test contents aligned after synchronization.",
+        "PR #14 authenticated mailbox worker integration: src/wi/mailbox_worker.py commit a73a90c8c4d3ff1ee0fb528c7e44530c222bb601; runtime mailbox response generation and provider-budget reservation in src/wi/runtime.py commit 84353d98ee79e9dc97f19a1659e0ea84eece6cec; dormant worker provisioning in src/wi/runtime_host.py commit 25b387abf655b18cd6606932c4dfa1a0906b1288",
+        "PR #14 mailbox worker regression tests: tests/test_mailbox_worker.py commits f41721ebea8d1c9624245658a8201c1204ff6493 and 21074a115b1b6367ffefaa451ea52c05c45e8fbd",
+        "PR #14 mailbox runtime contract: docs/AGENT_MAILBOX.md commit e03f2eafd8a7590a90d7e8d1ef2f99fae05689d2"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -163,7 +166,9 @@
         "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked.",
         "A BLOCKED_RECONCILIATION task can only be cancelled or explicitly requeued by the configured owner with evidence; requeue requires no unresolved mission-scoped actions and remaining retry budget, and only changes queue state.",
         "Malformed prompts and invalid output-token bounds are rejected before provider quota reservation; provider request slots are reserved atomically and are conservatively not refunded after outbound attempts.",
-        "Owner-only scheduler/reconciliation service methods are exposed only through an API that authenticates the Owner session; caller-supplied owner_id is never treated as authentication. API authentication integration remains a separate acceptance gate."
+        "Owner-only scheduler/reconciliation service methods are exposed only through an API that authenticates the Owner session; caller-supplied owner_id is never treated as authentication. API authentication integration remains a separate acceptance gate.",
+        "An explicitly enabled runtime principal can claim one durable mailbox message, renew a short-lived session, generate a bounded response through the zero-cost/terms-verified ModelGateway, persist a content-addressed response artifact and send an idempotent correlated reply; workers remain dormant unless the trusted host explicitly invokes process_one().",
+        "Mailbox response generation treats sender content as untrusted data, does not grant tools or permissions, enforces PUBLIC data-class eligibility and consumes the provider's atomic daily request quota."
       ]
     },
     {
@@ -178,7 +183,8 @@
         "PR #14 executive API regression tests: tests/test_mission_control.py commits e345437daf06864a41269398e9d0929af7723436 and 0096ac6e9f2e8611b178c335e9a97727d137bdf7",
         "PR #14 executive runtime contract: docs/JARVIS_EXECUTIVE_RUNTIME.md commit 67a21a34668a551a234b2acbf21e3f4d2454ec4d",
         "PR #14 Headquarters Owner console UI: ui/index.html commit 3a4ba438529a83f8bd740c8028e40751b8014a20; ui/app.js commit 0e5ae79fcf2d6875cb9fa1034be51f754786b954; ui/style.css restored from runtime UI and extended commit ae9d119d56dbe61d4b41eb9b27e354f014d9737a",
-        "PR #14 UI contract regression tests: tests/test_mission_control.py commit d3670f4480830e6ed343574bab91188c80556f82"
+        "PR #14 UI contract regression tests: tests/test_mission_control.py commit d3670f4480830e6ed343574bab91188c80556f82",
+        "PR #14 JARVIS agent mailbox worker path: AgentMailboxWorker + AgentRuntime.generate_mailbox_reply + runtime-host dormant worker mapping; exact commits recorded under CAP-01 and docs/AGENT_MAILBOX.md"
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
@@ -187,7 +193,8 @@
         "Loopback Mission Control can exchange the configured bootstrap bearer credential for a short-lived, revocable HMAC Owner session; Owner-authenticated executive summary and coordination acknowledgement routes accept verified sessions; coordination fabric verifies session-derived Owner principal and preserves existing compartment checks.",
         "The executive summary reports persisted mission/task/runtime counts, coordination summary and ledger-chain status without representing inactive workers as live.",
         "Headquarters Owner console exchanges the bootstrap credential for a short-lived session in memory, renders executive counters and the authenticated coordination inbox, and allows Owner acknowledgement of messages; the UI does not persist credentials in browser storage.",
-        "The valid Headquarters stylesheet is restored on the continuation branch; the corrupted stylesheet containing Python test source was replaced with the verified runtime-branch stylesheet plus executive-console styles."
+        "The valid Headquarters stylesheet is restored on the continuation branch; the corrupted stylesheet containing Python test source was replaced with the verified runtime-branch stylesheet plus executive-console styles.",
+        "The internal agent mailbox has a model-backed response path with correlated replies; this is not yet the FGT-to-agent Mission Control path, which remains on the separate coordination store pending a secure bridge and attached runtime host."
       ]
     },
     {
