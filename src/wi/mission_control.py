@@ -80,7 +80,8 @@ class Handler(BaseHTTPRequestHandler):
                 if event.event_type not in {"agent.location.changed", "agent.presence.changed"}:
                     continue
                 if event.aggregate_id in latest:
-                    continue  # Events arrive newest-first; preserve the first valid event per agent.\n                if event.actor_id != event.aggregate_id or event.actor_version in {"", "unknown"}:
+                    continue  # Events arrive newest-first; preserve the first valid event per agent.
+                if event.actor_id != event.aggregate_id or event.actor_version in {"", "unknown"}:
                     continue
                 if event.payload.get("schema_version") != "1.0.0":
                     continue
