@@ -57,13 +57,43 @@
         "portfolio-and-hedging",
         "risk-and-model-validation",
         "data-engineering",
-        "research-publication"
+        "research-publication",
+        "market-data-observability",
+        "systematic-alpha-discovery",
+        "derivatives-volatility",
+        "alternative-data-causal-research",
+        "machine-learning-statistics",
+        "research-synthesis-decision-journal"
       ],
       "acting_chief_agent_id": "vegeta",
       "signal_mode": "chamber_approved_research_only",
       "independent_auditor_agent_id": "whis",
       "audit_compartment": "FINANCIAL-AUDIT",
-      "signal_chief_agent_id": "vegeta"
+      "signal_chief_agent_id": "vegeta",
+      "research_labs": [
+        {
+          "id": "aqil",
+          "name": "Apex Quantitative Intelligence Lab",
+          "status": "charter_proposed",
+          "policy": "config/quant_lab_policy.json",
+          "charter": "docs/QUANTITATIVE_INTELLIGENCE_LAB.md",
+          "mode": "private_research_simulation_paper_only",
+          "audit_owner": "whis",
+          "teams": [
+            "market-data-observability",
+            "global-macro-cross-asset",
+            "systematic-alpha-discovery",
+            "microstructure-execution-science",
+            "derivatives-volatility",
+            "portfolio-construction",
+            "digital-asset-intelligence",
+            "alternative-data-causal-research",
+            "machine-learning-statistics",
+            "independent-model-risk-red-team",
+            "research-synthesis-decision-journal"
+          ]
+        }
+      ]
     },
     {
       "id": "creative-media",

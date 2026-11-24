@@ -274,6 +274,30 @@
         "freshness-monitoring",
         "prompt-injection-defense"
       ]
+    },
+    {
+      "id": "quantitative-finance",
+      "label": "Quantitative finance and market systems",
+      "skills": [
+        "market-microstructure",
+        "point-in-time-data-engineering",
+        "financial-time-series",
+        "statistical-arbitrage",
+        "factor-research",
+        "bayesian-inference",
+        "volatility-modeling",
+        "derivatives-pricing",
+        "portfolio-construction",
+        "execution-cost-modeling",
+        "backtest-validation",
+        "multiple-testing-control",
+        "market-risk",
+        "liquidity-risk",
+        "model-risk-validation",
+        "alternative-data-research",
+        "forecast-calibration",
+        "paper-trading-reconciliation"
+      ]
     }
   ],
   "assessment": {

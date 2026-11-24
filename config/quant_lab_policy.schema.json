@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wi.local/schemas/quant_lab_policy.schema.json",
+  "title": "WI AQIL Research-Only Policy",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "parent_department_id",
+    "status",
+    "operating_mode",
+    "compartment",
+    "audit_compartment",
+    "independent_audit_owner",
+    "teams",
+    "lifecycle",
+    "research_allowed",
+    "prohibited",
+    "promotion_gates",
+    "permissions_from_rank_or_xp",
+    "live_market_data_assumed",
+    "broker_connectivity",
+    "live_execution",
+    "paid_fallback",
+    "owner_reserved_actions_require_exact_approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "id": {
+      "const": "aqil"
+    },
+    "name": {
+      "const": "Apex Quantitative Intelligence Lab"
+    },
+    "parent_department_id": {
+      "const": "financial"
+    },
+    "status": {
+      "enum": [
+        "charter_proposed",
+        "research_only",
+        "paper_only",
+        "suspended"
+      ]
+    },
+    "operating_mode": {
+      "const": "private_research_simulation_paper_only"
+    },
+    "compartment": {
+      "const": "FINANCIAL-RESEARCH"
+    },
+    "audit_compartment": {
+      "const": "FINANCIAL-AUDIT"
+    },
+    "independent_audit_owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audit_backup": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chief_agent_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "staffing_policy": {
+      "type": "string"
+    },
+    "teams": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "mandate"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "mandate": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lifecycle": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "IDEA",
+          "REGISTERED",
+          "RESEARCH",
+          "VALIDATION",
+          "REJECTED",
+          "PAPER_ONLY",
+          "RETIRED"
+        ]
+      }
+    },
+    "research_allowed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prohibited": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "string"
+      }
+    },
+    "promotion_gates": {
+      "type": "array",
+      "minItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "mandatory_metrics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "no_universal_performance_thresholds": {
+      "type": "boolean"
+    },
+    "permissions_from_rank_or_xp": {
+      "const": false
+    },
+    "live_market_data_assumed": {
+      "const": false
+    },
+    "broker_connectivity": {
+      "const": false
+    },
+    "live_execution": {
+      "const": false
+    },
+    "paid_fallback": {
+      "const": false
+    },
+    "owner_reserved_actions_require_exact_approval": {
+      "const": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

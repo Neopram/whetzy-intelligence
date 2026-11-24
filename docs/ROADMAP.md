@@ -19,6 +19,7 @@ All implementation is performed directly in this repository. Main remains unchan
 | 11 | Growth, marketing, partnerships, CRM and commercial operations | Draft/review workflows, no spam, outreach approvals |
 | 12 | Institutional graph, decision journal, opportunity registry and financial public-data research | Provenance, temporal validity, pre-outcome forecasts, Brier scoring, licensing and freshness |
 | 13 | Corporate Digital Twin, quant lab, backtesting, out-of-sample and paper trading | Explicit assumptions, sensitivity tests, cost/slippage/funding models and deterministic risk tests |
+| 13A | Apex Quantitative Intelligence Lab: point-in-time data, strategy foundry, microstructure, derivatives, ML, portfolio/risk and independent model validation | Preregistered experiments, locked holdouts, multiple-testing controls, net-of-costs validation, clean-room reproduction, independent risk veto and paper-only tracking |
 | 14 | Owner Desk, Provider Vault and universal connector catalog | Secret isolation, SSRF/egress, quota and revocation tests |
 | 15 | Treasury ledger, reconciliation, reserves and capital allocation | Independent reconciliation; owner-only money movement |
 | 16 | Owner-only wallet watch, bounty/reward research and verified receipts | No agent key custody/signing; legal/tax/terms review |
