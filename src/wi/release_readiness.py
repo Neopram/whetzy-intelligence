@@ -87,6 +87,10 @@ class ReleaseReadinessService:
             value != "APPROVED" for value in decisions.values()
         ):
             raise ReleaseReadinessError("Complete independent approval set is required")
+        license_review = next(item for item in case["decisions"] if item["category"] == "LICENSE")
+        license_evidence = set(license_review["evidence_refs"])
+        if not set(rights_evidence_refs) <= license_evidence:
+            raise ReleaseReadinessError("Owner rights evidence must be included in the approved LICENSE review evidence")
         try:
             self.artifact_store.get(version["artifact_ref"])
         except Exception as exc:
