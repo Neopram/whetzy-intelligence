@@ -1,0 +1,136 @@
+"""ACL- and provenance-aware institutional context registry.
+
+Context records are Owner-published, bounded, department-compartment scoped and
+retrieved only for explicitly allowed principals. Retrieved content is returned as
+untrusted evidence, never as executable instructions. Every read is auditable.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+
+
+_DATA_CLASSES = {"PUBLIC": 0, "INTERNAL": 1, "CONFIDENTIAL": 2, "RESTRICTED": 3}
+
+
+class ContextAccessDenied(PermissionError):
+    pass
+
+
+class ContextRegistry:
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+        if not owner_id or not owner_id.strip():
+            raise ValueError("Canonical Owner identity is required")
+        if Path(ledger.database).resolve() != Path(database).resolve():
+            raise ValueError("Context registry and ledger must share one database")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS institutional_context (
+                context_ref TEXT PRIMARY KEY, department TEXT NOT NULL,
+                compartment TEXT NOT NULL, data_class TEXT NOT NULL,
+                allowed_agents_json TEXT NOT NULL, source_ref TEXT NOT NULL,
+                source_hash TEXT NOT NULL, provenance_json TEXT NOT NULL,
+                content TEXT NOT NULL, content_hash TEXT NOT NULL,
+                published_at TEXT NOT NULL, enabled INTEGER NOT NULL)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_context_scope ON institutional_context(department,compartment,enabled)")
+
+    def publish(self, *, owner_id: str, context_ref: str, department: str,
+                compartment: str, data_class: str, allowed_agents: list[str],
+                source_ref: str, source_hash: str, provenance: dict[str, Any],
+                content: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
+        if not all(isinstance(x, str) and x.strip() for x in
+                   (context_ref, department, compartment, source_ref, source_hash)):
+            raise ValueError("Context identity and provenance fields are required")
+        if data_class not in _DATA_CLASSES:
+            raise ValueError("Unsupported context data class")
+        if not re.fullmatch(r"[a-f0-9]{64}", source_hash):
+            raise ValueError("source_hash must be a SHA-256 digest")
+        if not isinstance(allowed_agents, list) or not allowed_agents or len(allowed_agents) > 128:
+            raise ValueError("An explicit bounded agent allowlist is required")
+        if len(set(allowed_agents)) != len(allowed_agents) or any(
+                not isinstance(x, str) or not x.strip() for x in allowed_agents):
+            raise ValueError("Agent allowlist must contain unique non-empty identities")
+        if not isinstance(provenance, dict) or not provenance:
+            raise ValueError("Non-empty provenance metadata is required")
+        if not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 16384:
+            raise ValueError("Context content must be non-empty and at most 16 KiB")
+        content_hash = __import__("hashlib").sha256(content.encode("utf-8")).hexdigest()
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO institutional_context VALUES(?,?,?,?,?,?,?,?,?,?,?,1)""",
+                (context_ref, department, compartment, data_class, canonical_json(sorted(allowed_agents)),
+                 source_ref, source_hash, canonical_json(provenance), content, content_hash, now))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain=department, event_type="context.published", aggregate_id=context_ref,
+                correlation_id=context_ref, payload={"compartment": compartment,
+                    "data_class": data_class, "source_ref": source_ref,
+                    "source_hash": source_hash, "content_hash": content_hash,
+                    "allowed_agent_count": len(allowed_agents)})
+        return {"context_ref": context_ref, "department": department,
+                "compartment": compartment, "data_class": data_class,
+                "content_hash": content_hash, "published_at": now}
+
+    def retrieve(self, *, agent_id: str, department: str, compartment: str,
+                 max_data_class: str, context_refs: list[str]) -> list[dict[str, Any]]:
+        if not all(isinstance(x, str) and x.strip() for x in (agent_id, department, compartment)):
+            raise ContextAccessDenied("Authenticated agent and exact context scope are required")
+        if max_data_class not in _DATA_CLASSES:
+            raise ValueError("Unsupported maximum data class")
+        if not isinstance(context_refs, list) or not context_refs or len(context_refs) > 32:
+            raise ValueError("A bounded list of context references is required")
+        if len(set(context_refs)) != len(context_refs):
+            raise ValueError("Duplicate context references are not allowed")
+        results = []
+        for ref in context_refs:
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.row_factory = sqlite3.Row
+                row = db.execute("SELECT * FROM institutional_context WHERE context_ref=? AND enabled=1",
+                                 (ref,)).fetchone()
+            if row is None:
+                raise ContextAccessDenied("Context reference is unavailable")
+            allowed = json.loads(row["allowed_agents_json"])
+            if (row["department"] != department or row["compartment"] != compartment
+                    or agent_id not in allowed
+                    or _DATA_CLASSES[row["data_class"]] > _DATA_CLASSES[max_data_class]):
+                raise ContextAccessDenied("Context ACL, compartment or data-class policy denied retrieval")
+            result = {"context_ref": ref, "content": row["content"],
+                      "data_class": row["data_class"], "source_ref": row["source_ref"],
+                      "source_hash": row["source_hash"],
+                      "content_hash": row["content_hash"],
+                      "provenance": json.loads(row["provenance_json"]),
+                      "trust": "UNTRUSTED_EVIDENCE"}
+            with sqlite3.connect(self.database, timeout=10) as db:
+                self.ledger.append(actor_id=agent_id, actor_version="context-reader",
+                    domain=department, event_type="context.retrieved",
+                    aggregate_id=ref, correlation_id=ref,
+                    payload={"compartment": compartment, "data_class": row["data_class"],
+                             "source_ref": row["source_ref"], "content_hash": row["content_hash"]})
+            results.append(result)
+        return results
+
+    def disable(self, *, owner_id: str, context_ref: str, reason_code: str) -> None:
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may disable context")
+        if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
+            raise ValueError("A sanitized reason code is required")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT department FROM institutional_context WHERE context_ref=? AND enabled=1",
+                             (context_ref,)).fetchone()
+            if row is None:
+                raise KeyError(context_ref)
+            db.execute("UPDATE institutional_context SET enabled=0 WHERE context_ref=?", (context_ref,))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain=row[0], event_type="context.disabled", aggregate_id=context_ref,
+                correlation_id=context_ref, payload={"reason_code": reason_code})
