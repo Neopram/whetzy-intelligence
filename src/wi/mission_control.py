@@ -422,7 +422,8 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 result=supervisor.resolve_interrupted(owner_principal=principal,
                     request_id=payload.get("request_id"),decision=payload.get("decision"),
-                    evidence_refs=payload.get("evidence_refs"))
+                    evidence_refs=payload.get("evidence_refs"),
+                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
                 self._json(result)
                 return
             if request_path=="/api/owner/research/search":
