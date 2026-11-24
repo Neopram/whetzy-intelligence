@@ -96,8 +96,6 @@ class RuntimeSupervisor:
                     result = self.runtime.execute_one(session_token=token,cancellation_event=cancellation_event)
                 else:
                     result = self.runtime.execute_one(session_token=token)
-                if cancellation_event is not None and cancellation_event.is_set():
-                    raise RuntimeError("supervisor_cancelled_after_agent_execution")
                 item = {"agent_id":agent_id,
                     "status":"IDLE" if result is None else result.get("status","UNKNOWN"),
                     "task_id":None if result is None else result.get("task_id"),
