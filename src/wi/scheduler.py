@@ -330,6 +330,71 @@ class TaskScheduler:
             recovered.append(self.get(row["task_id"]) | {"event_id": event.event_id})
         return recovered
 
+    def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
+                                            decision: str, evidence_refs: list[str]) -> dict[str, Any]:
+        """Owner explicitly cancels or requeues a reconciliation-blocked task.
+
+        Requeue is never automatic: the owner must explicitly request it, supply
+        evidence, and all mission-scoped external actions must already be terminal.
+        This method only changes queue state; it never invokes a model or tool.
+        """
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the configured owner may release reconciliation-blocked work")
+        if decision not in {"CANCEL", "REQUEUE_AFTER_RECONCILIATION"}:
+            raise ValueError("Unsupported reconciliation release decision")
+        if (not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32
+                or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
+                       or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)):
+            raise ValueError("One or more bounded evidence references are required")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
+            if task is None:
+                raise KeyError(task_id)
+            if task["status"] != "BLOCKED_RECONCILIATION":
+                raise ValueError("Task is not blocked for reconciliation")
+            if decision == "REQUEUE_AFTER_RECONCILIATION":
+                tables = {row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                if "runtime_action_requests" in tables:
+                    columns = {row[1] for row in db.execute(
+                        "PRAGMA table_info(runtime_action_requests)")}
+                    if "mission_id" not in columns:
+                        unresolved = db.execute(
+                            "SELECT 1 FROM runtime_action_requests WHERE status IN ('IN_PROGRESS','UNCERTAIN') LIMIT 1"
+                        ).fetchone()
+                    else:
+                        unresolved = db.execute("""SELECT 1 FROM runtime_action_requests
+                            WHERE status IN ('IN_PROGRESS','UNCERTAIN')
+                            AND (mission_id=? OR mission_id IS NULL) LIMIT 1""",
+                            (task["mission_id"],)).fetchone()
+                    if unresolved:
+                        raise ValueError("Mission still has an unresolved external action")
+                if task["attempt_count"] >= task["max_attempts"]:
+                    raise ValueError("Task retry budget is exhausted")
+                next_status = "QUEUED"
+                event_type = "task.reconciliation.owner_requeued"
+            else:
+                next_status = "CANCELLED"
+                event_type = "task.reconciliation.owner_cancelled"
+            existing_refs = json.loads(task["evidence_refs_json"])
+            merged_refs = list(dict.fromkeys(existing_refs + evidence_refs))
+            changed = db.execute("""UPDATE task_queue SET status=?,lease_owner=NULL,
+                lease_expires_at=NULL,last_error=?,evidence_refs_json=?,updated_at=?
+                WHERE task_id=? AND status='BLOCKED_RECONCILIATION'""",
+                (next_status, "owner_reconciliation_" + decision.lower(),
+                 canonical_json(merged_refs), now, task_id)).rowcount
+            if changed != 1:
+                raise ValueError("Task state changed during owner reconciliation release")
+        event = self.ledger.append(actor_id=owner_id, actor_version="owner",
+            domain=task["department"], event_type=event_type, aggregate_id=task_id,
+            correlation_id=task["mission_id"],
+            payload={"decision": decision, "evidence_refs": evidence_refs,
+                     "automatic_execution": False})
+        return self.get(task_id) | {"event_id": event.event_id}
+
     def get(self, task_id: str) -> dict[str, Any]:
         """Return a task's durable state and evidence references."""
         with sqlite3.connect(self.database) as db:
