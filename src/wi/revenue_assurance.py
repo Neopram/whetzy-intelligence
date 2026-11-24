@@ -23,7 +23,7 @@ class RevenueAssurance:
   return {"order_id":order_id,"currency":row[0],"order_amount_minor":row[1],
     "order_status":row[2],"captured_or_settled_gross_minor":row[3],
     "provider_fee_minor":row[4],"reconciled_net_minor":row[5],
-    "settlement_evidence_ref":row[6],"verified_settlement":settled,
-    "documented_cost_minor":total,"contribution_before_tax_minor":(row[5]-total if settled else None),
+    "settlement_evidence_ref":row[6],"settlement_recorded":settled,\n    "reconciliation_status":("RECORDED_EVIDENCE_REFERENCE_NOT_INDEPENDENTLY_VERIFIED" if settled else "NO_SETTLEMENT_RECORD"),
+    "documented_cost_minor":total,"provisional_contribution_before_tax_minor":(row[5]-total if settled else None),
     "cost_evidence_refs":refs,
     "limitations":["No bank statement reconciliation","No VAT/tax determination","No accounting journal posting","No cash-distribution calculation"]}
