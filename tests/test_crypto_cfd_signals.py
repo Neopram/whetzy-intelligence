@@ -89,6 +89,7 @@ class CryptoCFDSignalTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "STALE_DATA")
         self.assertEqual(result["signal_classification"], "UNAVAILABLE")
+        self.assertIsNone(result["projection"])
 
     def test_stale_provider_quote_blocks_signal_classification(self):
         candles = make_candles()
@@ -102,6 +103,7 @@ class CryptoCFDSignalTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "STALE_DATA")
         self.assertEqual(result["signal_classification"], "UNAVAILABLE")
+        self.assertIsNone(result["projection"])
 
     def test_costs_are_explicit_and_non_negative(self):
         contract = make_contract()
