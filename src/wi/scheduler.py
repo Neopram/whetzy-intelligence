@@ -125,6 +125,8 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
+        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+            raise PermissionError("Task lease has expired")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds must be between 5 and 3600")
         now_dt = datetime.now(timezone.utc)
@@ -132,8 +134,8 @@ class TaskScheduler:
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE task_id=? AND lease_owner=?",
                        (expires, utc_now(), task_id, agent_id))
-        self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=task["department"],
-            actor_version=runtime_version, domain=task["department"],\n            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
+        self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
+            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"lease_expires_at": expires})
         return self.get(task_id)
 
@@ -149,7 +151,8 @@ class TaskScheduler:
             db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
                        (artifact_ref, digest, utc_now(), task_id))
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
-            actor_version=runtime_version, domain=task["department"],\n            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
+            actor_version=runtime_version, domain=task["department"],
+            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"checkpoint_hash": digest})
         return self.get(task_id) | {"event_id": event.event_id}
 
@@ -173,7 +176,8 @@ class TaskScheduler:
         event = self.ledger.append(actor_id=evaluator_id, actor_version=evaluator_version,
             domain=task["department"], event_type="task.accepted", aggregate_id=task_id,
             correlation_id=task["mission_id"], payload={"agent_id": agent_id,
-                "evidence_refs": evidence_refs, "acceptance_passed": True})
+                "evidence_refs": evidence_refs, "acceptance_passed": True,
+                "agent_runtime_version": runtime_version})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str, error_code: str) -> dict[str, Any]:
@@ -187,7 +191,7 @@ class TaskScheduler:
             db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
                 last_error=?, updated_at=? WHERE task_id=?""",
                 (next_status, error_code, utc_now(), task_id))
-        event = self.ledger.append(actor_id=agent_id, actor_version="runtime",
+        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
             domain=task["department"], event_type="task.failed", aggregate_id=task_id,
             correlation_id=task["mission_id"], payload={"error_code": error_code,
                 "next_status": next_status, "attempt_count": task["attempt_count"]})
