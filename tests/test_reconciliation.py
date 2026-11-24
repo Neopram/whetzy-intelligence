@@ -27,6 +27,26 @@ class ActionReconciliationTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_authenticated_owner_session_can_reconcile(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        result = self.reconciler.resolve_authenticated(owner_sessions=auth,
+            owner_session=auth.issue(), agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_COMPLETED", evidence_ref="provider:verified-receipt")
+        self.assertEqual(result["status"], "RECONCILED_COMPLETED")
+
+    def test_revoked_owner_session_cannot_reconcile(self):
+        from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        token = auth.issue()
+        auth.revoke(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.reconciler.resolve_authenticated(owner_sessions=auth, owner_session=token,
+                agent_id="agent-a", idempotency_key="action-key-0001",
+                decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt")
+
     def test_only_owner_can_reconcile(self):
         with self.assertRaises(PermissionError):
             self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
