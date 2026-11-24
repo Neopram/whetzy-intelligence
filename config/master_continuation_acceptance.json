@@ -81,9 +81,9 @@
       "independent_reviewer": null,
       "blocker": "GitHub Actions job 138371937518 reports runner_id=0, runner_name empty, runner_group_id=0 and steps=[] for runs-on ubuntu-latest. Logs are unavailable (404). The repository code cannot provision a GitHub-hosted runner; Owner/repository Actions availability and runner provisioning must be checked in GitHub settings/support.",
       "evidence": [
-        "Latest Actions run 45374851369: https://github.com/Neopram/whetzy-intelligence/actions/runs/45374851369",
-        "Job 138378206687: conclusion=failure, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[].",
-        "Repeated runs 45373050081, 45373625838 and 45374710786 show the same no-runner/no-steps pattern. Job logs return 404/BlobNotFound.",
+        "Latest Actions run 45375226353: https://github.com/Neopram/whetzy-intelligence/actions/runs/45375226353",
+        "Job 138379533089: conclusion=failure, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[].",
+        "Repeated runs 45373050081, 45373625838, 45374710786 and 45374851369 show the same no-runner/no-steps pattern. Job logs return 404/BlobNotFound.",
         "No Python, JSON workflow step, Node syntax check, unit test or E2E test was executed."
       ],
       "last_verified": "2026-11-24",
@@ -142,9 +142,9 @@
       "independent_reviewer": null,
       "blocker": "GitHub Actions job 138371937518 reports runner_id=0, runner_name empty, runner_group_id=0 and steps=[] for runs-on ubuntu-latest. Logs are unavailable (404). The repository code cannot provision a GitHub-hosted runner; Owner/repository Actions availability and runner provisioning must be checked in GitHub settings/support.",
       "evidence": [
-        "Latest Actions run 45374851369: https://github.com/Neopram/whetzy-intelligence/actions/runs/45374851369",
-        "Job 138378206687: conclusion=failure, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[].",
-        "Repeated runs 45373050081, 45373625838 and 45374710786 show the same no-runner/no-steps pattern. Job logs return 404/BlobNotFound.",
+        "Latest Actions run 45375226353: https://github.com/Neopram/whetzy-intelligence/actions/runs/45375226353",
+        "Job 138379533089: conclusion=failure, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[].",
+        "Repeated runs 45373050081, 45373625838, 45374710786 and 45374851369 show the same no-runner/no-steps pattern. Job logs return 404/BlobNotFound.",
         "No Python, JSON workflow step, Node syntax check, unit test or E2E test was executed."
       ],
       "last_verified": "2026-11-24",
