@@ -2,6 +2,14 @@
   "schema_version": "1.0.0",
   "departments": [
     {
+      "id": "global",
+      "name": "WI Global Executive Office",
+      "status": "foundation",
+      "council": "Global Council",
+      "compartment": "GLOBAL",
+      "purpose": "Owner communication, WI Director, cross-division coordination and constitutional governance."
+    },
+    {
       "id": "core",
       "name": "WI Core",
       "status": "foundation",
