@@ -14,6 +14,7 @@ from typing import Callable,Any
 
 class DurableWorkerHeartbeat:
  """Persist worker status and its audit event atomically; never starts workers."""
+ required=True
  def __init__(self,*,database:str|Path,ledger:EventLedger):
   self.database=str(database);self.ledger=ledger
   if Path(self.ledger.database).resolve()!=Path(self.database).resolve():
@@ -68,10 +69,13 @@ class WorkerSupervisor:
  def stop(self)->None:
   # Serialize stop with task-claiming: claimed calls are in-flight; queued calls skip.
   with self._lock:self._stop.set()
- def _notify(self,agent_id:str,status:str)->None:
-  try:self.heartbeat(agent_id,status)
+ def _notify(self,agent_id:str,status:str)->bool:
+  try:
+   self.heartbeat(agent_id,status)
+   return True
   except Exception:
    with self._lock:self._heartbeat_errors+=1
+   return False
  def status(self)->dict:
   with self._lock:return {"supervisor":"STOPPED" if self._finished else "STOPPING" if self._stop.is_set() and self._started else "RUNNING" if self._started else "STOP_REQUESTED" if self._stop.is_set() else "READY_NOT_STARTED",
    "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k]} for k in self.workers],
@@ -81,7 +85,9 @@ class WorkerSupervisor:
   with self._lock:
    if self._stop.is_set():return agent_id,False,False
    self._status[agent_id]="WORKING"
-  self._notify(agent_id,"WORKING")
+  if not self._notify(agent_id,"WORKING") and getattr(self.heartbeat,"required",False) is True:
+   with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
+   return agent_id,False,True
   try:
    # A claimed execution is cooperative/in-flight and cannot be forcibly interrupted.
    active_token=self.session_issuer(agent_id) if self.session_issuer else token
