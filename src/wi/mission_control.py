@@ -194,8 +194,10 @@ class Handler(BaseHTTPRequestHandler):
                 except sqlite3.OperationalError: counts["awaiting_owner_review"]=0
             report=inspect_history(self.server.ledger)
             attached=getattr(self.server,"runtime_host",None)
+            whetzy_status=whetzy_integration_status(attached,self.server.ledger)
             self._json({"authenticated":True,"owner_id":self.server.verify_principal(token)["actor_id"],
                 "counts":counts,"coordination":self.server.coordination.summary(),
+                "whetzy_integration":whetzy_status,
                 "history_chain_valid":report.chain_valid,
                 "runtime_state":"PREPARED_DORMANT" if attached else "NOT_STARTED_OR_NOT_ATTACHED",
                 "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
