@@ -131,7 +131,17 @@
           "uploads"
         ],
         "dependency_lockfiles": "excluded",
-        "note": "Client is dependency-injected; no credentials, network connection or runtime client is provisioned by WI."
+        "note": "Client is dependency-injected; no credentials, network connection or runtime client is provisioned by WI.",
+        "client": {
+          "module": "wi.whetzy_github_reader.GitHubRESTContentsClient",
+          "transport": "stdlib urllib; request occurs only when explicitly invoked",
+          "credential_source": "injected read-only token provider; no environment fallback or stored token",
+          "required_repository_permission": "Contents: read-only, only Neopram/whetzy",
+          "timeout_seconds": 10,
+          "max_transport_response_bytes": 524288,
+          "max_decoded_file_bytes": 262144
+        },
+        "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host"
       }
     }
   },
