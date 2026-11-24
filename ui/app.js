@@ -130,7 +130,7 @@ function updateHealth(){
  $("health-title").textContent=h.runtime==="not_started"?"Core available · Runtime not started":"Local core responding";
  $("health-subtitle").textContent=h.external_connectors==="disabled"?"Read-only · External connectors disabled":"Connector state not verified";
  $("runtime-chip").textContent="RUNTIME NOT STARTED";
- $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.missions.filter(m=>!["COMPLETED","FAILED","CANCELLED"].includes(m.status)).length;
+ $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.tasks.filter(t=>["QUEUED","RUNNING"].includes(t.status)).length;
  $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
 }
 async function refresh(){
