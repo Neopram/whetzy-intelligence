@@ -198,10 +198,16 @@ class Handler(BaseHTTPRequestHandler):
                 if "runtime_runs" in tables:
                     runs=db.execute("SELECT COUNT(*) FROM runtime_runs").fetchone()[0]
                     pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
-            self._json({"kernel":"AVAILABLE_IN_CODE","executor":"NOT_ATTACHED_TO_MISSION_CONTROL",
-                "provider_candidates_enabled":len(enabled),"live_model_adapters":0,"active_agent_sessions":0,
-                "recorded_runs":runs,"awaiting_review":pending,"execution_enabled":False if not enabled else "HOST_ADAPTER_REQUIRED",
-                "note":"The runtime kernel is implemented, but this read-only Headquarters process does not host or activate model workers."})
+            attached=getattr(self.server,"runtime_host",None)
+            self._json({"kernel":"AVAILABLE_IN_CODE",
+                "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
+                "provider_candidates_enabled":len(enabled),
+                "live_model_adapters":len(attached.get("model_adapters",[])) if attached else 0,
+                "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
+                "recorded_runs":runs,"awaiting_review":pending,
+                "execution_enabled":"OWNER_REQUESTED_SINGLE_MESSAGE_ONLY" if attached else False,
+                "workers_started":False,
+                "note":"A prepared host is dormant. One message is processed only after an authenticated Owner request; no polling loop or background worker is started." if attached else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
         if path=="/api/runtime/runs":
             with sqlite3.connect(self.server.database) as db:
@@ -450,6 +456,12 @@ def main():
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
+    # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
+    if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
+        from .runtime_host import build_runtime_host
+        prepared=build_runtime_host(root=ROOT,database=database)
+        attachment=attach_runtime_host(httpd,prepared)
+        print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
     print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
