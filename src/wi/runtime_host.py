@@ -17,6 +17,7 @@ from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
 from .runtime_supervisor import RuntimeSupervisor
 from .worker_supervisor import DurableWorkerHeartbeat
+from .schedule_registry import ScheduleRegistry
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
@@ -353,9 +354,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
+ schedule_registry=ScheduleRegistry(database=database,ledger=ledger)
  return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
