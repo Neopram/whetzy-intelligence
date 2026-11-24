@@ -106,7 +106,7 @@ class CommercialOrderService:
                 raise OrderIntegrityError("Order requires an Owner-approved commercial offer")
             order_id = "ord-" + uuid.uuid4().hex
             created = _now()
-            db.execute("""INSERT INTO commercial_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO commercial_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (order_id,offer_id,offer[0],offer[1],offer[2],provider,provider_order_ref,
                  buyer_ref_hash,offer[3],offer[4],"PENDING_PAYMENT",created,created))
         return {"order_id":order_id,"offer_id":offer_id,"currency":offer[3],
