@@ -567,3 +567,8 @@ Added a test fixture using the prior Whetzy grant schema. Gateway initialization
 ### W1.10 — Consolidated Whetzy regression inventory
 
 15 gateway tests + 15 reader/REST-client tests = 30 authored regression tests. All are NOT EXECUTED pending the planned validation stage. No wave or acceptance control is promoted to PASS based on unexecuted tests.
+
+
+### W1.11 — Mission Control integration status projection
+
+Added `GET /api/whetzy/integration-status` backed by a pure read-only status projection. It reports configuration facts only, not fabricated Whetzy operations, agents, customers, revenue or metrics. Reader injection is labeled unverified until a real successful read is evidenced. Effective autonomy remains level 1 observer-only; level 2 is the target starting mandate, level 5 the long-term target. No write/production/finance/model-ingestion capability is enabled.
