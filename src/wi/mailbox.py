@@ -209,9 +209,6 @@ class AgentMailbox:
             ).fetchone()
             if original is None or original["recipient_id"] != recipient.agent_id:
                 raise RuntimeDenied("Only the addressed recipient can respond to this message")
-            if original["status"] not in {"CLAIMED", "READ"} or original["expires_at"] <= _iso(_utc_now()):
-                raise MailboxError("Only a claimed or read, unexpired message can be answered")
-            sender_token = None
             sender_id = original["sender_id"]
             sender_principal = self.sessions._principals.get(sender_id)
             if sender_principal is None or not sender_principal.enabled:
@@ -231,7 +228,7 @@ class AgentMailbox:
             payload = {
                 "sender_id": recipient.agent_id, "recipient_id": sender_id,
                 "subject": subject.strip(), "body": body,
-                "correlation_id": original["correlation_id"], "expires_at": _iso(expires),
+                "correlation_id": original["correlation_id"], "ttl_seconds": ttl_seconds,
                 "response_to": message_id,
             }
             payload_hash = _digest(payload)
@@ -245,6 +242,8 @@ class AgentMailbox:
                 if existing["payload_sha256"] != payload_hash:
                     raise MailboxError("Idempotency key was already used for a different response")
                 return self._get(db, existing["message_id"])
+            if original["status"] not in {"CLAIMED", "READ"} or original["expires_at"] <= _iso(now):
+                raise MailboxError("Only a claimed or read, unexpired message can be answered")
             try:
                 db.execute(
                     """INSERT INTO agent_messages
