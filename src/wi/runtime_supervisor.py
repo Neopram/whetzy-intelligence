@@ -82,19 +82,22 @@ class RuntimeSupervisor:
             "idle_agents": sum(1 for item in results if item["status"] == "IDLE"),
             "errors": sum(1 for item in results if item["status"] == "ERROR"),
             "results": results, "continuous_supervision": False}
+        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_supervisor_runs
                 SET status='COMPLETED',result_json=?,completed_at=?
                 WHERE request_id=? AND status='RUNNING'""",
                 (json.dumps(summary, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Supervisor tick state changed unexpectedly")
-        self.ledger.append(actor_id=self.owner_id, actor_version="owner-session",
-            domain="operations", event_type="runtime.supervisor.tick_completed",
-            aggregate_id=request_id, correlation_id=request_id,
-            payload={"agents_considered": summary["agents_considered"],
-                "tasks_claimed": summary["tasks_claimed"], "awaiting_review": summary["awaiting_review"],
-                "idle_agents": summary["idle_agents"], "errors": summary["errors"]})
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain="operations",event_type="runtime.supervisor.tick_completed",
+                aggregate_id=request_id,correlation_id=request_id,
+                payload={"agents_considered":summary["agents_considered"],
+                    "tasks_claimed":summary["tasks_claimed"],"awaiting_review":summary["awaiting_review"],
+                    "idle_agents":summary["idle_agents"],"errors":summary["errors"]})
         return summary
 
     def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
@@ -111,6 +114,8 @@ class RuntimeSupervisor:
         if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
                or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs):
             raise ValueError("Reconciliation evidence references are invalid")
+        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
@@ -129,11 +134,10 @@ class RuntimeSupervisor:
                 (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise ValueError("Supervisor tick changed during reconciliation")
-        self.ledger.append(actor_id=self.owner_id, actor_version="owner-session",
-            domain="operations", event_type="runtime.supervisor.tick_reconciled",
-            aggregate_id=request_id, correlation_id=request_id,
-            payload={"decision": decision, "evidence_refs": evidence_refs,
-                "automatic_replay": False})
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain="operations",event_type="runtime.supervisor.tick_reconciled",
+                aggregate_id=request_id,correlation_id=request_id,
+                payload={"decision":decision,"evidence_refs":evidence_refs,"automatic_replay":False})
         return {"request_id": request_id, "status": "RECONCILED_NO_REPLAY",
             "evidence_refs": evidence_refs, "automatic_replay": False}
 
