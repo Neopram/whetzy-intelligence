@@ -1,7 +1,7 @@
 (function(){
  "use strict";
  const project=(x,y,z=0,yaw=0)=>{const a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-500,dy=y-305,rx=500+dx*c-dy*s,ry=305+dx*s+dy*c;return {x:500+(rx-ry)*.48,y:58+(rx+ry)*.255-z};};
- const pts=a=>a.map(p=>point.x.toFixed(1)+","+point.y.toFixed(1)).join(" ");
+ const pts=a=>a.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
  const poly=(a,cls)=>'<polygon class="'+cls+'" points="'+pts(a)+'"/>';
  const corners=(r,z=0,yaw=0)=>[project(r.x,r.y,z,yaw),project(r.x+r.w,r.y,z,yaw),project(r.x+r.w,r.y+r.h,z,yaw),project(r.x,r.y+r.h,z,yaw)];
  function room3d(room,agents,state,esc,shortId){
