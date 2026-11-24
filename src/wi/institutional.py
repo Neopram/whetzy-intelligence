@@ -194,7 +194,9 @@ class DecisionJournal:
                 actor_id: str) -> dict[str, Any]:
         """Record a sourced outcome once; forecasts remain immutable."""
         outcome = _probability(outcome, "outcome")
-        if outcome not in (0.0, 1.0):\n            raise ValueError("Brier outcome must be binary: 0 or 1")\n        evidence_ref = _required(evidence_ref, "evidence_ref")
+        if outcome not in (0.0, 1.0):
+            raise ValueError("Brier outcome must be binary: 0 or 1")
+        evidence_ref = _required(evidence_ref, "evidence_ref")
         actor_id = _required(actor_id, "actor_id")
         decision = self.get(decision_id)
         if decision["outcome"] is not None:
@@ -302,7 +304,12 @@ class OpportunityRegistry:
         record = self.get(opportunity_id)
         if target not in OPPORTUNITY_TRANSITIONS.get(record["status"], set()):
             raise ValueError(f"Invalid opportunity transition: {record['status']} -> {target}")
-        if target == "APPROVED" and actor_id != self.owner_id:\n            raise PermissionError("Only the owner can approve an opportunity proposal")\n        if target == "APPROVED" and not record["terms_reviewed"]:\n            raise ValueError("Terms must be reviewed before an opportunity can be approved")\n        if target == "APPROVED" and record["estimated_cost_eur"] != 0:\n            raise ValueError("Zero-budget mode cannot approve opportunities with upfront EUR cost")
+        if target == "APPROVED" and actor_id != self.owner_id:
+            raise PermissionError("Only the owner can approve an opportunity proposal")
+        if target == "APPROVED" and not record["terms_reviewed"]:
+            raise ValueError("Terms must be reviewed before an opportunity can be approved")
+        if target == "APPROVED" and record["estimated_cost_eur"] != 0:
+            raise ValueError("Zero-budget mode cannot approve opportunities with upfront EUR cost")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE opportunities SET status=?, updated_at=? WHERE opportunity_id=?",
