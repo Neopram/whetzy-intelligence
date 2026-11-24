@@ -45,6 +45,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
+        if path.startswith("/api/whetzy/"):
+            stewardship = self.server.whetzy_stewardship
+            if path == "/api/whetzy/summary":
+                self._json(stewardship.summary()); return
+            if path == "/api/whetzy/proposals":
+                self._json(stewardship.list(limit=100)); return
+            self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
         if path=="/api/office-layout":
             try:
                 layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
