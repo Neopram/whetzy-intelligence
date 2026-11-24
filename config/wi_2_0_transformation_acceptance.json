@@ -161,7 +161,8 @@
         "PR #14 bounded supervisor contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55.",
         "PR #14 local host resource telemetry: src/wi/resource_telemetry.py commit 1840fabbc0134ca7c4e19cf112da9efdfaa9838e; standard-library CPU core/load, RAM and WI data filesystem capacity snapshot without exposing paths.",
         "PR #14 resource endpoint: src/wi/mission_control.py commit 22844e13fb63125934f05f0d105992fce3cc13ea; GET /api/runtime/resources is read-only.",
-        "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2."
+        "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2.",
+        "PR #14 runtime-host venture integration commit 3ce5ba22d844d03a276f884de33d831e959800c0: prepared host exposes the existing VentureFoundry service alongside asset and commercial-evidence registries; still dormant and unverified."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -464,7 +465,8 @@
         "PR #14 docs/INSTITUTIONAL_ASSET_REGISTRY.md and src/wi/asset_registry.py",
         "PR #14 docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md and src/wi/accounting.py",
         "PR #16 docs/FOUNDER_WEALTH_AGENT_ECONOMY.md",
-        "PR #20 docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md"
+        "PR #20 docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md",
+        "PR #14 src/wi/runtime_host.py commit 3ce5ba22d844d03a276f884de33d831e959800c0: VentureFoundry is now instantiated in the explicitly prepared dormant host and exposed as venture_foundry; no worker starts or external action is enabled."
       ],
       "acceptance": [
         "Opportunity discovery, evidence qualification, cost/risk review and stop rules are integrated and reproducible.",
