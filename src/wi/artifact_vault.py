@@ -116,10 +116,10 @@ class EncryptedArtifactVault:
                              (digest,)).fetchone()
         if row is None:
             raise ArtifactAccessDenied("Artifact is unavailable")
-        return self.get(artifact_ref=artifact_ref, agent_id=self.owner_id,
+        return self._get_authorized(artifact_ref=artifact_ref, agent_id=self.owner_id,
                         department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id)
 
-    def get(self, *, artifact_ref: str, agent_id: str, department: str,
+    def _get_authorized(self, *, artifact_ref: str, agent_id: str, department: str,
             max_data_class: str = "INTERNAL", owner_id: str | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
@@ -150,9 +150,16 @@ class EncryptedArtifactVault:
                 payload={"data_class": row["data_class"], "byte_length": row["byte_length"]})
         return json.loads(plaintext.decode("utf-8"))
 
-    def get(self, artifact_ref: str) -> dict[str, Any]:
-        """Owner-only compatibility read for release-readiness services."""
-        return self.get_owner(artifact_ref)
+    def get(self, artifact_ref: str, agent_id: str | None = None,
+            department: str | None = None, max_data_class: str = "INTERNAL",
+            owner_id: str | None = None) -> dict[str, Any]:
+        """ACL-checked agent read, or Owner-only compatibility read when no agent is supplied."""
+        if agent_id is None and department is None:
+            return self.get_owner(artifact_ref)
+        if not agent_id or not department:
+            raise ArtifactAccessDenied("Agent and department must be supplied together")
+        return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
+            department=department, max_data_class=max_data_class, owner_id=owner_id)
 
     def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
         if owner_id != self.owner_id:
