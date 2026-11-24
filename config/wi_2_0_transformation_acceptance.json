@@ -133,7 +133,8 @@
         "PR #10 local recovery hardening: mission-scoped action uncertainty blocks expired-lease auto-requeue (runtime c6ed9676e84a05580a4c6a7c21b7d306548c383d; scheduler a4bb3a3984c35a53e0df71b02f28d85c5accbf25; regression e7d14cf95213aa42be9f019cfbd140d3c84a67ec)",
         "PR #10 required idempotency-key test call-site correction 610b082b9e9d2b822d24d80ac81c796e8c2eec01",
         "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978",
-        "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d"
+        "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d",
+        "Read-only call-site audit across all 65 Python files on PR #10 runtime branch: execute_tool is defined in runtime and invoked only in tests/test_runtime.py; all seven test invocations supply idempotency_key."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -550,7 +551,10 @@
       "latest_action_recovery_commit": "a4bb3a3984c35a53e0df71b02f28d85c5accbf25",
       "latest_action_recovery_test_commit": "53b73fc33111fc235b2a72d0dd786acc5060ef2d",
       "latest_runtime_test_methods": 16,
-      "scheduler_test_methods": 6
+      "scheduler_test_methods": 6,
+      "runtime_call_site_audit_files": 65,
+      "runtime_tool_test_invocations": 7,
+      "runtime_tool_test_invocations_with_idempotency_key": 7
     },
     "safety": {
       "paid_spend_eur": 0,
