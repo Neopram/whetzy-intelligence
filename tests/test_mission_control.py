@@ -48,7 +48,7 @@ class MissionControlHttpTests(unittest.TestCase):
             event_type="agent.location.changed",
             aggregate_id="test-agent",
             correlation_id="test-agent",
-            payload={"schema_version": "1.0.0", "location_id": "engineering", "floor_id": "whetzy",
+            payload={"schema_version": "1.0.0", "session_ref": "session:test-1", "location_id": "engineering", "floor_id": "whetzy",
                      "status": "WORKING", "mission_id": "mission:test"},
         )
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -105,7 +105,7 @@ class MissionControlHttpTests(unittest.TestCase):
             event_type="agent.location.changed",
             aggregate_id="test-agent",
             correlation_id="test-agent",
-            payload={"schema_version": "1.0.0", "location_id": "quality",
+            payload={"schema_version": "1.0.0", "session_ref": "session:test-2", "location_id": "quality",
                      "floor_id": "whetzy", "status": "REVIEWING", "mission_id": "mission:review"},
         )
         with self.request("/api/presence") as response:
