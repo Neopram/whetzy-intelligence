@@ -9,472 +9,238 @@
   "unknown_license_status": "QUARANTINE",
   "avatars": [
     {
-      "asset_id": "avatar-WI",
       "agent_id": "WI",
-      "display_name": "WI",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for WI, global director and owner adviser",
-      "visual_brief": "Create an original, non-franchise global identity using the motif integrative constellation compass, with blue-silver accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-WI",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for WI, global director and owner adviser"
     },
     {
-      "asset_id": "avatar-mission-orchestrator",
       "agent_id": "mission-orchestrator",
-      "display_name": "Mission Orchestrator",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle",
-      "visual_brief": "Create an original, non-franchise core identity using the motif interlocking route planner, with cyan accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-mission-orchestrator",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Mission Orchestrator, mission planning and task lifecycle"
     },
     {
-      "asset_id": "avatar-independent-auditor",
       "agent_id": "independent-auditor",
-      "display_name": "Independent Auditor",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge",
-      "visual_brief": "Create an original, non-franchise core identity using the motif precision prism and verification mark, with silver accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-independent-auditor",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Independent Auditor, independent verification and challenge"
     },
     {
-      "asset_id": "avatar-security-guardian",
       "agent_id": "security-guardian",
-      "display_name": "Security Guardian",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review",
-      "visual_brief": "Create an original, non-franchise core identity using the motif faceted shield, with ice-blue accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-security-guardian",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Security Guardian, security policy and threat review"
     },
     {
-      "asset_id": "avatar-system-improver",
       "agent_id": "system-improver",
-      "display_name": "System Improver",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement",
-      "visual_brief": "Create an original, non-franchise core identity using the motif evolutionary spiral, with violet accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-system-improver",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for System Improver, architecture and continuous improvement"
     },
     {
-      "asset_id": "avatar-bugs-bunny",
       "agent_id": "bugs-bunny",
-      "display_name": "Bugs Bunny",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif strategic compass, with amber accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-bugs-bunny",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Bugs Bunny, strategy and division coordination"
     },
     {
-      "asset_id": "avatar-lola-bunny",
       "agent_id": "lola-bunny",
-      "display_name": "Lola Bunny",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif product experience prism, with rose accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-lola-bunny",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Lola Bunny, product and user experience"
     },
     {
-      "asset_id": "avatar-road-runner",
       "agent_id": "road-runner",
-      "display_name": "Road Runner",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Road Runner, engineering and performance",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif kinetic engineering bolt, with electric-blue accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-road-runner",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Road Runner, engineering and performance"
     },
     {
-      "asset_id": "avatar-wile-e-coyote",
       "agent_id": "wile-e-coyote",
-      "display_name": "Wile E. Coyote",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif reliability wrench and test lens, with copper accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-wile-e-coyote",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Wile E. Coyote, quality assurance and reliability"
     },
     {
-      "asset_id": "avatar-daffy-duck",
       "agent_id": "daffy-duck",
-      "display_name": "Daffy Duck",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif adversarial split mirror, with magenta accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-daffy-duck",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Daffy Duck, red team and adversarial review"
     },
     {
-      "asset_id": "avatar-tweety",
       "agent_id": "tweety",
-      "display_name": "Tweety",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif user insight signal, with gold accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-tweety",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Tweety, user research and support intelligence"
     },
     {
-      "asset_id": "avatar-sylvester",
       "agent_id": "sylvester",
-      "display_name": "Sylvester",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif growth orbit, with emerald accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-sylvester",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Sylvester, competitive intelligence and growth"
     },
     {
-      "asset_id": "avatar-porky-pig",
       "agent_id": "porky-pig",
-      "display_name": "Porky Pig",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif documentation quill, with coral accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-porky-pig",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Porky Pig, documentation and content systems"
     },
     {
-      "asset_id": "avatar-marvin-the-martian",
       "agent_id": "marvin-the-martian",
-      "display_name": "Marvin the Martian",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif privacy orbit shield, with indigo accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-marvin-the-martian",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Marvin the Martian, security and privacy"
     },
     {
-      "asset_id": "avatar-bulma",
       "agent_id": "bulma",
-      "display_name": "Bulma",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif market data crystal, with turquoise accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-bulma",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Bulma, financial systems and market data engineering"
     },
     {
-      "asset_id": "avatar-gohan",
       "agent_id": "gohan",
-      "display_name": "Gohan",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif research star and open book, with gold accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-gohan",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Gohan, financial research and hypothesis design"
     },
     {
-      "asset_id": "avatar-vegeta",
       "agent_id": "vegeta",
-      "display_name": "Vegeta",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif cross-asset command star, with royal-blue accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-vegeta",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Vegeta, acting chief of global markets; cross-strategy mentor"
     },
     {
-      "asset_id": "avatar-piccolo",
       "agent_id": "piccolo",
-      "display_name": "Piccolo",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif risk shield and balance scale, with green accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-piccolo",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Piccolo, financial risk and controls"
     },
     {
-      "asset_id": "avatar-trunks",
       "agent_id": "trunks",
-      "display_name": "Trunks",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Trunks, backtesting and validation",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif backtest timeline blade, with violet accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-trunks",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Trunks, backtesting and validation"
     },
     {
-      "asset_id": "avatar-krillin",
       "agent_id": "krillin",
-      "display_name": "Krillin",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif data quality hexagon, with orange accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-krillin",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Krillin, financial data quality and operations"
     },
     {
-      "asset_id": "avatar-android-18",
       "agent_id": "android-18",
-      "display_name": "Android 18",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif portfolio balance rings, with platinum accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-android-18",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Android 18, portfolio and exposure analytics"
     },
     {
-      "asset_id": "avatar-whis",
       "agent_id": "whis",
-      "display_name": "Whis",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Whis, independent financial verification",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif independent verification hourglass, with white-gold accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-whis",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Whis, independent financial verification"
     },
     {
-      "asset_id": "avatar-beerus",
       "agent_id": "beerus",
-      "display_name": "Beerus",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Beerus, critical risk escalation",
-      "visual_brief": "Create an original, non-franchise financial identity using the motif critical risk eclipse, with amethyst accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-beerus",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Beerus, critical risk escalation"
     },
     {
-      "asset_id": "avatar-felix",
       "agent_id": "felix",
-      "display_name": "Felix",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Felix, treasury steward and reconciliation analyst",
-      "visual_brief": "Create an original, non-franchise enterprise-operations identity using the motif original black-cat treasury mascot, not the copyrighted Felix the Cat character, with black-silver accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-felix",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original black-cat treasury mascot for Felix; not a reproduction of the copyrighted Felix the Cat character"
     },
     {
-      "asset_id": "avatar-pixel",
       "agent_id": "pixel",
-      "display_name": "Pixel",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Pixel, product visual excellence and gamification lead",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif visual design pixel prism, with electric-cyan accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-pixel",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Pixel, product visual excellence and gamification lead"
     },
     {
-      "asset_id": "avatar-whetzy-auditor",
       "agent_id": "whetzy-auditor",
-      "display_name": "Whetzy Auditor",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Whetzy Auditor, independent division auditor",
-      "visual_brief": "Create an original, non-franchise whetzy identity using the motif independent product quality lens, with steel-blue accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-whetzy-auditor",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Whetzy Auditor, independent division auditor"
     },
     {
-      "asset_id": "avatar-themis",
       "agent_id": "themis",
-      "display_name": "Themis",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward",
-      "visual_brief": "Create an original, non-franchise core identity using the motif regulatory scales and legal compass, with ivory-gold accent, premium restrained 3D/vector finish, readable at 32px. Do not imitate any existing character, logo, costume, silhouette or voice.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-themis",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Themis, regulatory and licensing steward"
     },
     {
-      "asset_id": "avatar-atlas",
       "agent_id": "atlas",
-      "display_name": "Atlas",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist",
-      "visual_brief": "Create an original premium professional identity for the macro desk: central banks, inflation, growth. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-atlas",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Atlas, Global macro and regime research specialist"
     },
     {
-      "asset_id": "avatar-orion",
       "agent_id": "orion",
-      "display_name": "Orion",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist",
-      "visual_brief": "Create an original premium professional identity for the fx-rates desk: spot FX, forwards, NDFs. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-orion",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Orion, FX and currency markets specialist"
     },
     {
-      "asset_id": "avatar-terra",
       "agent_id": "terra",
-      "display_name": "Terra",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist",
-      "visual_brief": "Create an original premium professional identity for the commodities desk: oil, gas, power. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-terra",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Terra, Commodities and energy markets specialist"
     },
     {
-      "asset_id": "avatar-vega",
       "agent_id": "vega",
-      "display_name": "Vega",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist",
-      "visual_brief": "Create an original premium professional identity for the derivatives-volatility desk: options pricing, Greeks, volatility surfaces. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-vega",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Vega, Options, derivatives and volatility specialist"
     },
     {
-      "asset_id": "avatar-mercury",
       "agent_id": "mercury",
-      "display_name": "Mercury",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist",
-      "visual_brief": "Create an original premium professional identity for the microstructure desk: order books, spread, slippage. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-mercury",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Mercury, Market microstructure and execution research specialist"
     },
     {
-      "asset_id": "avatar-quanta",
       "agent_id": "quanta",
-      "display_name": "Quanta",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist",
-      "visual_brief": "Create an original premium professional identity for the quant-stat-arb desk: time series, causal inference, statistical arbitrage. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-quanta",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Quanta, Quantitative research and statistical arbitrage specialist"
     },
     {
-      "asset_id": "avatar-cipher",
       "agent_id": "cipher",
-      "display_name": "Cipher",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist",
-      "visual_brief": "Create an original premium professional identity for the digital-assets desk: crypto spot, perpetuals, funding. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-cipher",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Cipher, Digital assets and on-chain research specialist"
     },
     {
-      "asset_id": "avatar-hermes",
       "agent_id": "hermes",
-      "display_name": "Hermes",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist",
-      "visual_brief": "Create an original premium professional identity for the event-driven desk: earnings, mergers, corporate actions. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-hermes",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Hermes, Event-driven and corporate actions specialist"
     },
     {
-      "asset_id": "avatar-aster",
       "agent_id": "aster",
-      "display_name": "Aster",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist",
-      "visual_brief": "Create an original premium professional identity for the equities desk: financial statements, valuation, earnings quality. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-aster",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Aster, Equity fundamentals and sector research specialist"
     },
     {
-      "asset_id": "avatar-sable",
       "agent_id": "sable",
-      "display_name": "Sable",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist",
-      "visual_brief": "Create an original premium professional identity for the fixed-income desk: yield curves, duration, credit spreads. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-sable",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Sable, Fixed income and credit research specialist"
     },
     {
-      "asset_id": "avatar-mosaic",
       "agent_id": "mosaic",
-      "display_name": "Mosaic",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist",
-      "visual_brief": "Create an original premium professional identity for the alternative-data desk: official statistics, public filings, weather and energy data. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-mosaic",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Mosaic, Alternative data research and provenance specialist"
     },
     {
-      "asset_id": "avatar-aegis",
       "agent_id": "aegis",
-      "display_name": "Aegis",
-      "style": "original_vector_identity",
-      "license_status": "original_artwork_required",
-      "asset_status": "BRIEF_ONLY_NOT_RENDERED",
-      "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist",
-      "visual_brief": "Create an original premium professional identity for the red-team desk: strategy falsification, backtest leakage, market manipulation patterns. Use a distinctive abstract scientific/market motif, subtle metallic and electric-blue finish, readable at 32px. No existing franchise or company likeness.",
-      "source_url": null,
-      "license_id": null
+      "asset_id": "avatar-aegis",
+      "license_status": "QUARANTINE",
+      "alt_text": "Original symbolic avatar for Aegis, Independent financial red-team specialist"
     }
   ],
   "reserved_identity_ids": [
@@ -507,5 +273,5 @@
     "themis"
   ],
   "future_slot_policy": "At least 100 of the 160 registry slots remain reserved for future approved agent identities. Slot reservation is not an asset or an agent activation.",
-  "notes": "All current avatar entries are art briefs only, not rendered assets. Internal franchise-derived call signs do not authorize franchise artwork. Felix uses an original black-cat treasury mascot, not the copyrighted Felix the Cat likeness."
+  "notes": "Avatar IDs are reserved for the 39 configured agent profiles. No artwork is approved yet; all slots remain QUARANTINE until original assets are created or commercial licenses are verified."
 }
