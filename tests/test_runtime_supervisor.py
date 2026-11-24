@@ -2,6 +2,7 @@
 from __future__ import annotations
 import tempfile
 import unittest
+import json
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.runtime_supervisor import RuntimeSupervisor
@@ -133,6 +134,69 @@ class RuntimeSupervisorTests(unittest.TestCase):
             status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-reconcile-audit'").fetchone()[0]
         self.assertEqual(status,"RUNNING")
         self.ledger.append_in_transaction=original
+    def test_per_agent_start_and_completion_are_audited_with_durable_progress(self):
+        import sqlite3
+        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-agent-events",max_agents=2)
+        self.assertEqual(result["status"],"COMPLETED")
+        with sqlite3.connect(self.database) as db:
+            events=[row[0] for row in db.execute(
+                "SELECT event_type FROM ledger_events WHERE aggregate_id='tick-agent-events' ORDER BY event_id")]
+            payload=json.loads(db.execute(
+                "SELECT result_json FROM runtime_supervisor_runs WHERE request_id='tick-agent-events'").fetchone()[0])
+        self.assertEqual(events,["runtime.supervisor.tick_started",
+            "runtime.supervisor.agent_started","runtime.supervisor.agent_finished",
+            "runtime.supervisor.agent_started","runtime.supervisor.agent_finished",
+            "runtime.supervisor.tick_completed"])
+        self.assertIsNone(payload["agent_in_flight"])
+        self.assertEqual(payload["agents_considered"],2)
+
+    def test_process_interruption_records_agent_in_flight_for_owner_review(self):
+        import sqlite3,json
+        self.runtime.crash_on="token-agent-b"
+        with self.assertRaises(KeyboardInterrupt):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-crash-inflight",max_agents=3)
+        with sqlite3.connect(self.database) as db:
+            payload=json.loads(db.execute(
+                "SELECT result_json FROM runtime_supervisor_runs WHERE request_id='tick-crash-inflight'").fetchone()[0])
+        self.assertEqual(payload["agent_in_flight"],"agent-b")
+        self.assertEqual(len(payload["results"]),1)
+        self.assertEqual(self.runtime.calls,["token-agent-a","token-agent-b"])
+
+    def test_cancellation_stops_remaining_agents_and_closes_tick_audited(self):
+        import threading,sqlite3
+        cancellation=threading.Event()
+        class CancellingRuntime:
+            supports_cancellation_event=True
+            def __init__(self): self.calls=[]
+            def execute_one(self,*,session_token,cancellation_event):
+                self.calls.append(session_token)
+                cancellation_event.set()
+                return None
+        runtime=CancellingRuntime()
+        self.supervisor.runtime=runtime
+        result=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-cancel",max_agents=3,
+            cancellation_event=cancellation)
+        self.assertEqual(result["status"],"CANCELLED")
+        self.assertEqual(runtime.calls,["token-agent-a"])
+        with sqlite3.connect(self.database) as db:
+            event=db.execute("SELECT event_type FROM ledger_events WHERE aggregate_id='tick-cancel' ORDER BY event_id DESC LIMIT 1").fetchone()[0]
+        self.assertEqual(event,"runtime.supervisor.tick_cancelled")
+
+    def test_agent_progress_audit_failure_rolls_back_progress(self):
+        import sqlite3,json
+        original=self._fail_atomic_event("runtime.supervisor.agent_finished")
+        with self.assertRaises(OSError):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-agent-audit",max_agents=1)
+        with sqlite3.connect(self.database) as db:
+            payload=json.loads(db.execute(
+                "SELECT result_json FROM runtime_supervisor_runs WHERE request_id='tick-agent-audit'").fetchone()[0])
+            events=[row[0] for row in db.execute(
+                "SELECT event_type FROM ledger_events WHERE aggregate_id='tick-agent-audit' ORDER BY event_id")]
+        self.assertEqual(payload["agent_in_flight"],"agent-a")
+        self.assertEqual(payload["results"],[])
+        self.assertEqual(events,["runtime.supervisor.tick_started","runtime.supervisor.agent_started"])
+        self.ledger.append_in_transaction=original
+
     def test_non_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
