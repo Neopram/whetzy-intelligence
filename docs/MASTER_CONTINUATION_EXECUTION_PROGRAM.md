@@ -520,3 +520,10 @@ WH-02 moved to IN_PROGRESS because source-level inventory is captured. WH-01 rem
 Added `src/wi/whetzy_gateway.py` and conditionally provisioned it in `src/wi/runtime_host.py`. The service is a fail-closed authorization decision point only, not a data connector. FGT Owner sessions create/revoke grants; authenticated WI runtime sessions request authorization. Grants bind one principal, read-only resource, `github_read_only` environment, purpose, public/internal data class, expiry (maximum 24 hours), bounded quota and unique request IDs. Personal, financial, secret, unknown and mutating scopes are denied. Grant/authorization events are appended to the institutional ledger. No route exposes the service and no Whetzy API/GitHub credential is provisioned.
 
 Added 11 tests in `tests/test_whetzy_gateway.py`; tests are authored but NOT EXECUTED. WH-03 and WH-04 remain IN_PROGRESS. This does not connect to Whetzy or grant any live agent access.
+
+
+### W1.2 — Narrowed and hardened Whetzy authorization boundary
+
+The initial allowlist is now only `github.repository.metadata` and `github.repository.source`; PR and issue content are excluded because they can contain personal or confidential information. Grants are bound to exact repository `Neopram/whetzy` and either `master` or a full lowercase commit SHA. Before any source is passed to a model, a separate connector must implement file allowlisting, secret scanning, personal-data exclusion, license/provenance review and prompt-injection isolation. If the append-only grant-creation event cannot be written, the grant is disabled fail-closed. The gateway still does not fetch data or establish a GitHub connection.
+
+Current Whetzy integration acceptance: WH-01 NOT_STARTED (legal/ownership evidence outstanding); WH-02 IN_PROGRESS (source inventory complete, live state/contracts outstanding); WH-03/WH-04 IN_PROGRESS (authorization-only gateway implemented, connector and independent verification outstanding); WH-05..WH-12 NOT_STARTED.
