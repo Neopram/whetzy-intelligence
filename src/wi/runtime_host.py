@@ -36,6 +36,10 @@ from .whetzy_github_reader import WhetzyGitHubReadAdapter
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
+def whetzy_owner_authority_ready(owner_sessions):
+ """Whetzy grant administration requires the canonical authenticated FGT identity."""
+ return owner_sessions is not None and getattr(owner_sessions,"owner_id",None)=="FGT"
+
 def validate_runtime_catalog_grants(*,departments,skills,known_departments,known_skills):
  """Reject manifest grants that are absent from the versioned institutional catalogs."""
  if not isinstance(departments,list) or not departments or len(departments)>10:
@@ -110,7 +114,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if owner_sessions is not None else None)
  whetzy_governance_gateway=(WhetzyGovernanceGateway(database,owner_sessions=owner_sessions,
   runtime_sessions=sessions,ledger=ledger,owner_id="FGT")
-  if owner_sessions is not None else None)
+  if whetzy_owner_authority_ready(owner_sessions) else None)
  whetzy_github_reader=(WhetzyGitHubReadAdapter(gateway=whetzy_governance_gateway,client=whetzy_github_client)
   if whetzy_governance_gateway is not None and whetzy_github_client is not None else None)
  institutional_governance=(InstitutionalGovernanceEngine(database,ledger,
