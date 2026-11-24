@@ -233,3 +233,8 @@ The initial Python module provides deterministic moving-block bootstrap scenario
 ## 16. Forecast registration and temporal validation
 
 `src/wi/forecast_validation.py` provides immutable forecast registration, separate outcome settlement events, SHA-256 tamper checks and a chronological out-of-sample evaluator. The evaluator purges training records whose outcome windows overlap the test boundary and defaults the embargo to the maximum registered target horizon. It compares model Brier score against a training-prevalence climatology baseline and a neutral 0.5 baseline. The event chain is verified for continuity. This is an in-memory validation primitive; durable append-only storage, rolling-origin evaluation, multiple-testing correction and independent locked-holdout governance remain required before any claim of predictive edge.
+
+
+## 17. Multiple-testing and strategy-selection controls
+
+`src/wi/quant_statistics.py` adds Benjamini-Hochberg false-discovery-rate correction, Holm-Bonferroni family-wise error control, moving-block bootstrap intervals for mean net returns and a finite-sample probabilistic Sharpe approximation. These tools are deliberately separate from the signal generator. They require point-in-time, net-of-cost observations and do not establish an exploitable edge by themselves. Correlated strategy trials, non-stationarity, overlapping labels and researcher degrees of freedom remain explicit threats; the correction method and hypothesis family must be preregistered.
