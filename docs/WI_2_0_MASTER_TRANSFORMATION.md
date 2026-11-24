@@ -333,3 +333,18 @@ Authenticated wrappers were added for the privileged service operations that pre
 Evidence includes PR #10 commits `9676719ccf40102632e4735399c8d66bc712f46f`, `89f19736b4d0d715c59aa78a12876cb6464622e9`, `534ae6be2232e45828ea8336a9c42ea496a17e21`, `589e03640b81ff8cbdb2437c696ca3af4b9038ae` and associated tests; PR #14 equivalents are recorded in the acceptance registry.
 
 **Important boundary:** these are authenticated service wrappers and a host-side session authority, not a complete HTTP/JARVIS integration. The `issue()` method must only be called from a trusted bootstrap after the real human identity has been authenticated; it must never be exposed as an unauthenticated endpoint. Existing low-level methods that accept `owner_id` remain internal primitives and must not be directly exposed to clients. API routing, secure bootstrap, secret provisioning/rotation procedure and end-to-end integration remain pending. Tests are authored, not executed; no security certification or production readiness is claimed.
+
+
+### JARVIS Executive Runtime — authenticated Mission Control boundary — 24 November 2026
+
+PR #14 now connects the durable Owner session authority to the existing loopback Mission Control and coordination fabric rather than creating a parallel messaging subsystem.
+
+- `POST /api/owner/session` exchanges the configured bootstrap bearer credential for a short-lived HMAC Owner session. Session issuance requires the bootstrap credential; there is no unauthenticated token-minting route.
+- Mission Control's Owner authentication accepts either the existing bootstrap credential or a verified HMAC session. The coordination fabric uses the same server-side principal resolver, so the session's verified Owner identity reaches the communication authorization layer.
+- `GET /api/executive/summary` returns persisted mission, task and runtime counts, coordination totals and ledger-chain status. It explicitly reports runtime state without pretending workers are active.
+- `POST /api/owner/coordination/acknowledge` provides an authenticated acknowledgement path for messages addressed to the Owner. Existing authenticated inbox, thread and agent-message routes remain in place.
+- Existing loopback Host checks, same-origin POST guard and failed-authentication throttling are retained. No external notifications or paid providers are activated.
+
+The detailed contract and secret requirements are in `docs/JARVIS_EXECUTIVE_RUNTIME.md`. Bootstrap is a shared bearer-secret mechanism, not MFA or a full human identity provider. The deployment must set independent `WI_OWNER_ACCESS_TOKEN` and `WI_OWNER_SESSION_SECRET` values and the intended `WI_OWNER_ID` (FGT); secrets must remain outside source control and browser bundles.
+
+Regression tests were authored for executive summary authorization, session-based coordination acknowledgement, revoked-session rejection and bootstrap exchange. They have **not** been executed. API integration is committed but not deployed or security-certified; external delivery, public exposure and live agent workers remain disabled.
