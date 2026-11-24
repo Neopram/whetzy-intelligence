@@ -75,6 +75,56 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         with self.assertRaises(WhetzyAccessDenied):
             self._authorize(target_ref="a" * 40)
 
+    def test_legacy_database_grants_are_invalidated_by_migration(self):
+        legacy_db = Path(self.temp.name) / "legacy.sqlite3"
+        legacy_owner = OwnerSessionAuthority(
+            b"legacy-owner-test-secret-at-least-32-bytes", legacy_db, owner_id="FGT"
+        )
+        legacy_runtime = SessionAuthority(
+            b"legacy-runtime-test-secret-at-least-32-bytes",
+            [AgentPrincipal("agent-a", "v1", ("product-engineering",), ("python",))],
+            database=legacy_db,
+        )
+        legacy_token = legacy_runtime.issue("agent-a")
+        legacy_ledger = EventLedger(legacy_db)
+        expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE whetzy_access_grants(
+                grant_id TEXT PRIMARY KEY, business_unit_id TEXT NOT NULL,
+                agent_id TEXT NOT NULL, target_repository TEXT NOT NULL, target_ref TEXT NOT NULL,
+                resource TEXT NOT NULL, operation TEXT NOT NULL, environment TEXT NOT NULL,
+                purpose TEXT NOT NULL, data_class TEXT NOT NULL,
+                max_calls INTEGER NOT NULL, calls_used INTEGER NOT NULL DEFAULT 0,
+                expires_at TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+                created_by TEXT NOT NULL, created_at TEXT NOT NULL,
+                revoked_at TEXT, revocation_ref TEXT)""")
+            db.execute("""INSERT INTO whetzy_access_grants
+                (grant_id,business_unit_id,agent_id,target_repository,target_ref,resource,operation,
+                 environment,purpose,data_class,max_calls,calls_used,expires_at,enabled,
+                 created_by,created_at,revoked_at,revocation_ref)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL)""",
+                ("legacy-grant","whetzy","agent-a","Neopram/whetzy",
+                 "ea3e11b59f472bb0e8842dd56ab1f740af5a4855","github.repository.source",
+                 "read","github_read_only","Whetzy source audit","internal",2,
+                 expiry,"FGT",datetime.now(timezone.utc).isoformat()))
+        gateway = WhetzyGovernanceGateway(
+            legacy_db, owner_sessions=legacy_owner, runtime_sessions=legacy_runtime,
+            ledger=legacy_ledger, owner_id="FGT"
+        )
+        with sqlite3.connect(legacy_db) as db:
+            row = db.execute(
+                "SELECT approval_ref,policy_version FROM whetzy_access_grants WHERE grant_id=?",
+                ("legacy-grant",)
+            ).fetchone()
+        self.assertEqual(("legacy-unbound","legacy-unbound"), row)
+        with self.assertRaises(WhetzyAccessDenied):
+            gateway.authorize_read(
+                runtime_token=legacy_token, grant_id="legacy-grant", request_id="legacy-request",
+                resource="github.repository.source", target_repository="Neopram/whetzy",
+                target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+                environment="github_read_only", purpose="Whetzy source audit", data_class="internal"
+            )
+
     def test_policy_version_drift_invalidates_existing_grants(self):
         self._grant()
         with sqlite3.connect(self.db) as db:
