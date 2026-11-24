@@ -36,10 +36,6 @@ class RuntimeSupervisor:
 
     def _persist_progress(self, *, request_id: str, payload: dict[str, Any],
                           event_type: str, event_payload: dict[str, Any]) -> None:
-        if cancellation_event is None:
-            cancellation_event = self.shutdown_event
-        if cancellation_event is not None and cancellation_event.is_set():
-            raise RuntimeError("supervisor_shutdown_requested_before_tick_start")
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -78,6 +74,10 @@ class RuntimeSupervisor:
                         "agents_completed": len(partial.get("results", [])),
                         "agent_in_flight": partial.get("agent_in_flight"),
                         "automatic_replay": False}
+            # Reject a new tick before any durable row or ledger event is created.
+            # Existing request IDs above remain readable/idempotent during shutdown.
+            if cancellation_event is not None and cancellation_event.is_set():
+                raise RuntimeError("supervisor_shutdown_requested_before_tick_start")
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                        (request_id, "RUNNING", json.dumps({"request_id":request_id,"results":[],
                         "agents_considered":0,"agent_in_flight":None,"continuous_supervision":False},
