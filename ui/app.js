@@ -308,7 +308,7 @@ $("owner-send-message")?.addEventListener("click",async()=>{
 $("owner-process-message")?.addEventListener("click",async()=>{
  if(!ownerToken||!ownerThreadId){$("owner-thread-state").textContent="Authenticate and select a conversation first.";return;}
  const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
- const original=messages.find(m=>m.sender_id==="FGT"||m.sender_id==="owner");
+ const original=messages.find(m=>m.recipient_id===$("owner-agent-select").value);
  if(!original){$("owner-thread-state").textContent="Owner message not found in this thread.";return;}
  const button=$("owner-process-message");button.disabled=true;
  try{
