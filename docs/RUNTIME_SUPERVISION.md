@@ -32,9 +32,17 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 - `DurableWorkerHeartbeat` persists each agent's latest status, UTC timestamp and sequence with `runtime.worker.heartbeat` in one transaction. `WorkerSupervisor` emits `WORKING` before execution and `WORKED`, `IDLE` or `ERROR_BACKOFF` afterwards. The RuntimeHost exposes this adapter but does not instantiate or start a WorkerSupervisor loop.
 - When the durable heartbeat callback is explicitly marked required, failure to persist the initial `WORKING` event prevents the worker from invoking the runtime and stops the worker pool. Optional telemetry callbacks remain non-blocking.
 
+## Durable host process recovery
+
+- Each explicit `RuntimeHostLifecycle.start()` registers a process session in `runtime_host_sessions` and appends `runtime.host.process_started` in the same SQLite transaction. A graceful `shutdown()` closes that session and appends `runtime.host.process_stopped` atomically.
+- On a later start, prior `RUNNING` sessions whose recorded process IDs are no longer alive are marked `INTERRUPTED`. The new process records `runtime.host.previous_process_interrupted` with the interrupted session IDs, `automatic_recovery=false`, `automatic_replay=false` and `owner_reconciliation_required=true`.
+- A prior session whose process ID is still alive (or cannot be proven dead) blocks duplicate host startup. The host fails closed instead of stealing a live session. This is a conservative local PID check, not a distributed lease or a substitute for an external process manager.
+- Process-session state and its hash-chained ledger events share one transaction. An audit append failure rolls back registration/closure. The lifecycle exposes `process_session_id`, `recovery_status` and interrupted session IDs in its status projection.
+- This detects abandoned host sessions; it does not recover task execution, determine whether a provider side effect completed, replay a task, restart a process, or reconcile an interrupted supervisor tick. Those remain explicit Owner-reviewed workflows.
+
 ## Explicit non-capabilities
 
-- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is wired to Owner-invoked RuntimeSupervisor ticks, but remains cooperative: no OS service manager, signal-handler installation, watchdog, process restart, forced provider abort or bounded worker-drain controller is implemented.
+- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is wired to Owner-invoked RuntimeSupervisor ticks, but remains cooperative. The opt-in signal bridge and durable process-session detector do not install an OS service manager, watchdog or restart policy; forced provider abort and host-integrated worker-drain orchestration remain unimplemented.
 - No more than 8 agents per Owner-invoked batch; sequential execution avoids unbounded concurrency.
 - No automatic approval of results; no mission approval, policy change, provider enablement, payment, trading, wallet signing, deployment, external publication or Whetzy mutation.
 - A model call may be made only through the configured runtime gateway and consumes the adapter's Owner-configured daily request allowance. The €0 policy remains authoritative.
