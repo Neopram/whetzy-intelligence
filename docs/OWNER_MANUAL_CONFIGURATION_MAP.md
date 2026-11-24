@@ -14,6 +14,13 @@ This is the current manual configuration surface. Edit only declarative configur
 | Merit & rewards | config/merit_rubric.json | Evidence dimensions, score weights, reward tiers and invalidating integrity flags |
 | Merit contract | config/merit_rubric.schema.json | Merit rubric shape and safety invariants |
 | Presence events | config/agent_presence_event.schema.json | Runtime-to-office location event payload contract |
+| Live knowledge sources | config/knowledge_sources.json | Source allowlist, legal status, compartments, PDF limits and freshness |
+| Market coverage | config/market_coverage.json | Research-only market universe, strategies and signal gates |
+| Avatar registry | config/avatar_registry.json | Avatar capacity, reserved slots and licensing policy |
+| Mentorship | config/mentorship_policy.json | Mentor assignment, cross-domain learning and WI succession |
+| Institutional Pulse | config/institutional_pulse.json | Survey subjects, question types, privacy and retention |
+| Chamber governance | config/chamber_governance.json | Congress chambers, quorum and financial signal approval |
+| Whetzy integration | config/whetzy_integration_manifest.json | Read-only service principal and allowed/forbidden scopes |
 
 ## Safe editing procedure
 1. Make a branch or edit in a separate pull request.
@@ -24,11 +31,12 @@ This is the current manual configuration surface. Edit only declarative configur
 6. Keep a known-good prior version for rollback.
 
 ## Current limitations
-- There is no graphical Owner Configuration Center yet. These settings are edited as repository configuration.
+- There is no graphical Owner Configuration Center yet; V2 registries are declarative configuration and are not yet wired to a production editor. These settings are edited as repository configuration.
 - The current office renderer reads the office layout from the repository configuration; it does not provide drag-and-drop editing.
-- Model catalog is intentionally empty until free terms, quota, data retention and benchmark evidence are checked. Do not invent model scores or set free status based on marketing claims.
+- Model catalog and knowledge-source allowlist are intentionally empty until free terms, quota, data retention, licenses and benchmark evidence are checked. Do not invent model scores or set free status based on marketing claims.
 - Agent presence events must be emitted by an authenticated runtime. PresenceService validates the event shape but does not authenticate the caller.
-- Do not edit security invariants, wallet custody boundaries or policy engine rules through ordinary configuration.
+- Do not edit security invariants, wallet custody boundaries, live-trading prohibition or policy engine rules through ordinary configuration.
+- Market coverage taxonomy does not imply live data coverage or permission to trade; every instrument and venue needs its own verified data and license record.
 - The Owner remains the only authority for reserved external, financial and venture-pilot decisions.
 
 ## Future Owner Configuration Center
