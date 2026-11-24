@@ -56,6 +56,8 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [ADR 0008 — institutional intelligence services](docs/adr/0008-institutional-intelligence-services.md)
 - [Model catalog](config/model_catalog.json)
 - [Model catalog schema](config/model_catalog.schema.json)
+- [Merit rubric](config/merit_rubric.json)
+- [Merit rubric schema](config/merit_rubric.schema.json)
 
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
@@ -66,7 +68,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - Historical continuity verification.
 - Lifetime agent career service and evidence-linked institutional CV (`src/wi/career.py`).
 - Loopback-only, read-only Mission Control and WI Headquarters prototype with three configurable floors, clickable room/workstation/agent inspectors, event-backed presence projection, agent event-history endpoint and activity timeline.
-- Institutional graph, decision journal with pre-outcome forecasts, opportunity registry, deterministic Digital Twin calculators, evidence-gated succession, JARVIS-inspired plan validation and specialist routing, and a zero-budget model gateway.
+- Institutional graph, decision journal with pre-outcome forecasts, opportunity registry, deterministic Digital Twin calculators, evidence-gated succession, JARVIS-inspired plan validation and specialist routing, a zero-budget model gateway, non-financial merit engine, and stage-gated zero-budget venture foundry.
 
 Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
 
