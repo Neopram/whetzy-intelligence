@@ -204,8 +204,8 @@ class WhetzyStewardship:
         record=self.get(proposal_id)
         if record["stage"] != "INDEPENDENT_REVIEW":
             raise ValueError("Proposal is not awaiting independent review")
-        if reviewer_id != record["independent_reviewer"] or reviewer_id == record["created_by"]:
-            raise PermissionError("Only the designated independent reviewer may review this proposal")
+        if actor_id != reviewer_id or reviewer_id != record["independent_reviewer"] or reviewer_id == record["created_by"]:
+            raise PermissionError("Authenticated actor must be the designated independent reviewer")
         if decision not in {"PASS","REVISE","FAIL"}:
             raise ValueError("Review decision must be PASS, REVISE or FAIL")
         audit_ref=_required(audit_ref,"audit_ref",500)
@@ -269,8 +269,8 @@ class WhetzyStewardship:
         record=self.get(proposal_id)
         if record["stage"] != "RELEASE_REVIEW":
             raise ValueError("Proposal is not awaiting release review")
-        if reviewer_id != record["independent_reviewer"] or reviewer_id == record["created_by"]:
-            raise PermissionError("Designated independent reviewer is required")
+        if actor_id != reviewer_id or reviewer_id != record["independent_reviewer"] or reviewer_id == record["created_by"]:
+            raise PermissionError("Authenticated designated independent reviewer is required")
         if decision not in {"PASS","REVISE","FAIL"}:
             raise ValueError("Unsupported release review decision")
         audit_ref=_required(audit_ref,"audit_ref",500)
