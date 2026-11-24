@@ -70,6 +70,24 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider='fake'").fetchone()[0]
         self.assertEqual(used,1)
+    def test_invalid_model_request_is_rejected_before_provider_quota_reservation(self):
+        with sqlite3.connect(self.db) as db:
+            payload=json.dumps({"prompt":"   ","task_category":"research","data_class":"PUBLIC",
+                "required_capabilities":["reasoning"]})
+            db.execute("UPDATE task_queue SET payload_json=? WHERE task_id='t1'",(payload,))
+        with self.assertRaises(ValueError):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Bad token limit",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Valid prompt",
+            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"],
+            "max_output_tokens":0},actor_id="owner",actor_version="owner")
+        with self.assertRaises(ValueError):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+
     def test_parallel_execution_rejects_duplicate_agent_sessions(self):
         with self.assertRaises(ValueError):
             self.runtime.execute_parallel(session_tokens=[self.worker,self.worker])
