@@ -1,0 +1,480 @@
+"""Unified, evidence-first institutional governance engine.
+
+This module coordinates councils, chambers and committees without replacing their
+specialist services. Every mutation requires a verified Owner or runtime session.
+A resolution is a governance record only; it never grants runtime permissions or
+executes financial, deployment, publication or custody actions.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+
+
+class InstitutionalGovernanceError(RuntimeError):
+    """A governance transition or authority check failed."""
+
+
+class InstitutionalGovernanceEngine:
+    """Policy-driven governance workflow backed by SQLite and the event ledger."""
+
+    EXTRA_BODIES = {
+        "whetzy-council": ("Whetzy Council", "council"),
+        "financial-council": ("Financial Council", "council"),
+        "contribution-merit": ("Contribution & Merit Committee", "committee"),
+        "nominations-succession": ("Nominations & Succession Committee", "committee"),
+    }
+
+    def __init__(
+        self,
+        database: str | Path,
+        ledger: EventLedger,
+        *,
+        chamber_config: str | Path,
+        agent_config: str | Path,
+        owner_sessions: Any,
+        runtime_sessions: Any,
+        owner_id: str = "FGT",
+    ):
+        if owner_sessions is None or runtime_sessions is None:
+            raise ValueError("Trusted Owner and runtime session authorities are required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        self.owner_id = owner_id
+        self.policy = json.loads(Path(chamber_config).read_text(encoding="utf-8"))
+        agents = json.loads(Path(agent_config).read_text(encoding="utf-8"))
+        if not isinstance(agents, list):
+            raise ValueError("Agent configuration must be a list")
+        self.agent_ids = {
+            item.get("agent_id") for item in agents
+            if isinstance(item, dict) and isinstance(item.get("agent_id"), str)
+        }
+        if not self.agent_ids:
+            raise ValueError("No registered agent identities were found")
+        if self.policy.get("owner_identity") != owner_id:
+            raise ValueError("Constitutional Owner identity does not match runtime Owner")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+        self._register_configured_bodies()
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA journal_mode=WAL")
+        return db
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            db.executescript("""
+            CREATE TABLE IF NOT EXISTS governance_bodies(
+                body_id TEXT PRIMARY KEY, name TEXT NOT NULL, body_type TEXT NOT NULL,
+                policy_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+            CREATE TABLE IF NOT EXISTS governance_seats(
+                seat_id TEXT PRIMARY KEY, body_id TEXT NOT NULL REFERENCES governance_bodies(body_id),
+                agent_id TEXT NOT NULL, seat_type TEXT NOT NULL, voting INTEGER NOT NULL,
+                scope_json TEXT NOT NULL, appointment_ref TEXT NOT NULL,
+                starts_at TEXT NOT NULL, ends_at TEXT, active INTEGER NOT NULL DEFAULT 1,
+                appointed_by TEXT NOT NULL, created_at TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_gov_seats_body ON governance_seats(body_id,active,voting);
+            CREATE TABLE IF NOT EXISTS governance_dockets(
+                docket_id TEXT PRIMARY KEY, body_id TEXT NOT NULL REFERENCES governance_bodies(body_id),
+                title TEXT NOT NULL, question TEXT NOT NULL, impact TEXT NOT NULL,
+                policy_json TEXT NOT NULL, author_id TEXT NOT NULL, evidence_json TEXT NOT NULL,
+                status TEXT NOT NULL, requires_owner INTEGER NOT NULL,
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS governance_attendance(
+                docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
+                agent_id TEXT NOT NULL, attended_at TEXT NOT NULL,
+                PRIMARY KEY(docket_id,seat_id));
+            CREATE TABLE IF NOT EXISTS governance_motions(
+                motion_id TEXT PRIMARY KEY, docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
+                agent_id TEXT NOT NULL, text TEXT NOT NULL, evidence_json TEXT NOT NULL,
+                created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS governance_recusals(
+                docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
+                reason_ref TEXT NOT NULL, declared_by TEXT NOT NULL, created_at TEXT NOT NULL,
+                PRIMARY KEY(docket_id,seat_id));
+            CREATE TABLE IF NOT EXISTS governance_votes(
+                docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                motion_id TEXT NOT NULL REFERENCES governance_motions(motion_id),
+                seat_id TEXT NOT NULL REFERENCES governance_seats(seat_id),
+                agent_id TEXT NOT NULL, choice TEXT NOT NULL, rationale_ref TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY(docket_id,motion_id,seat_id));
+            CREATE TABLE IF NOT EXISTS governance_resolutions(
+                docket_id TEXT PRIMARY KEY REFERENCES governance_dockets(docket_id),
+                motion_id TEXT NOT NULL, outcome TEXT NOT NULL, tally_json TEXT NOT NULL,
+                decision_digest TEXT NOT NULL, owner_decision TEXT,
+                owner_rationale_ref TEXT, resolved_at TEXT NOT NULL);
+            """)
+
+    def _register_configured_bodies(self) -> None:
+        configured = self.policy.get("chambers", [])
+        if not isinstance(configured, list):
+            raise ValueError("chambers must be a list")
+        bodies: dict[str, tuple[str, str, dict[str, Any]]] = {}
+        for item in configured:
+            body_id, name = item.get("id"), item.get("name")
+            if not isinstance(body_id, str) or not body_id or not isinstance(name, str) or not name:
+                raise ValueError("Every configured body needs an id and name")
+            profile = dict(item)
+            body_type = "committee" if item.get("independent") or item.get("no_custody") else "chamber"
+            bodies[body_id] = (name, body_type, profile)
+        for body_id, (name, body_type) in self.EXTRA_BODIES.items():
+            bodies.setdefault(body_id, (name, body_type, {
+                "quorum_percent": 50, "ordinary_majority": 0.5,
+                "high_impact_majority": 0.667,
+            }))
+        with self._connect() as db:
+            for body_id, (name, body_type, profile) in bodies.items():
+                db.execute("""INSERT INTO governance_bodies(body_id,name,body_type,policy_json,active)
+                    VALUES(?,?,?,?,1) ON CONFLICT(body_id) DO UPDATE SET
+                    name=excluded.name,body_type=excluded.body_type,policy_json=excluded.policy_json""",
+                    (body_id, name, body_type, canonical_json(profile)))
+
+    def _owner(self, token: str) -> str:
+        identity = self.owner_sessions.verify(token)
+        if identity.owner_id != self.owner_id:
+            raise PermissionError("Authenticated session is not the constitutional Owner")
+        return identity.owner_id
+
+    def _agent(self, token: str) -> str:
+        _claims, principal = self.runtime_sessions.verify(token)
+        agent_id = getattr(principal, "agent_id", None)
+        if not isinstance(agent_id, str) or agent_id not in self.agent_ids:
+            raise PermissionError("Runtime principal is not a registered institutional agent")
+        return agent_id
+
+    def _seat(self, db: sqlite3.Connection, *, body_id: str, agent_id: str,
+              voting: bool | None = None) -> sqlite3.Row:
+        row = db.execute("""SELECT * FROM governance_seats
+            WHERE body_id=? AND agent_id=? AND active=1
+            AND starts_at<=? AND (ends_at IS NULL OR ends_at>?)
+            ORDER BY created_at DESC LIMIT 1""",
+            (body_id, agent_id, utc_now(), utc_now())).fetchone()
+        if row is None or (voting is True and not row["voting"]):
+            raise PermissionError("Agent has no active seat with the required scope")
+        return row
+
+    def appoint_seat(self, *, owner_token: str, seat_id: str, body_id: str,
+                     agent_id: str, seat_type: str, voting: bool,
+                     appointment_ref: str, scope: list[str] | None = None,
+                     starts_at: str | None = None, ends_at: str | None = None) -> None:
+        actor = self._owner(owner_token)
+        if not all(isinstance(x, str) and x.strip() for x in
+                   (seat_id, body_id, agent_id, seat_type, appointment_ref)):
+            raise ValueError("Seat, body, agent, type and appointment evidence are required")
+        if agent_id not in self.agent_ids:
+            raise ValueError("Agent identity is not present in the canonical 39-profile registry")
+        if not isinstance(voting, bool):
+            raise ValueError("voting must be boolean")
+        scope = scope or ["BODY"]
+        if not isinstance(scope, list) or not scope or any(not isinstance(x, str) or not x.strip() for x in scope):
+            raise ValueError("Seat scope must contain non-empty strings")
+        start = starts_at or utc_now()
+        with self._connect() as db:
+            if not db.execute("SELECT 1 FROM governance_bodies WHERE body_id=? AND active=1",
+                              (body_id,)).fetchone():
+                raise KeyError(body_id)
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO governance_seats
+                (seat_id,body_id,agent_id,seat_type,voting,scope_json,appointment_ref,
+                 starts_at,ends_at,active,appointed_by,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,1,?,?)""",
+                (seat_id, body_id, agent_id, seat_type, int(voting), canonical_json(scope),
+                 appointment_ref, start, ends_at, actor, utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="owner-session", domain=body_id,
+            event_type="governance.seat_appointed", aggregate_id=seat_id,
+            correlation_id=seat_id, payload={"agent_id": agent_id, "seat_type": seat_type,
+            "voting": voting, "appointment_ref": appointment_ref, "scope": scope})
+
+    def revoke_seat(self, *, owner_token: str, seat_id: str, reason_ref: str) -> None:
+        actor = self._owner(owner_token)
+        if not reason_ref.strip():
+            raise ValueError("Revocation evidence is required")
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("UPDATE governance_seats SET active=0 WHERE seat_id=? AND active=1",
+                                 (seat_id,)).rowcount
+            if changed != 1:
+                raise KeyError(seat_id)
+            body = db.execute("SELECT body_id FROM governance_seats WHERE seat_id=?", (seat_id,)).fetchone()[0]
+        self.ledger.append(actor_id=actor, actor_version="owner-session", domain=body,
+            event_type="governance.seat_revoked", aggregate_id=seat_id,
+            correlation_id=seat_id, payload={"reason_ref": reason_ref})
+
+    def create_docket(self, *, agent_token: str, docket_id: str, body_id: str,
+                      title: str, question: str, evidence_refs: list[str],
+                      impact: str = "ORDINARY", requires_owner: bool = True) -> None:
+        actor = self._agent(agent_token)
+        if not all(isinstance(x, str) and x.strip() for x in
+                   (docket_id, body_id, title, question)):
+            raise ValueError("Docket identity, title and question are required")
+        if impact not in {"ORDINARY", "HIGH", "CRITICAL"}:
+            raise ValueError("Unsupported impact class")
+        if not isinstance(evidence_refs, list) or not evidence_refs or any(
+            not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("At least one evidence reference is required")
+        now = utc_now()
+        with self._connect() as db:
+            body = db.execute("SELECT policy_json FROM governance_bodies WHERE body_id=? AND active=1",
+                              (body_id,)).fetchone()
+            if body is None:
+                raise KeyError(body_id)
+            db.execute("""INSERT INTO governance_dockets
+                (docket_id,body_id,title,question,impact,policy_json,author_id,evidence_json,
+                 status,requires_owner,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (docket_id, body_id, title.strip(), question.strip(), impact,
+                 body["policy_json"], actor, canonical_json(evidence_refs),
+                 "DRAFT", int(bool(requires_owner or impact in {"HIGH", "CRITICAL"})), now, now))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=body_id,
+            event_type="governance.docket_created", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"title": title, "impact": impact,
+            "evidence_refs": evidence_refs, "requires_owner": bool(requires_owner)})
+
+    def convene(self, *, agent_token: str, docket_id: str) -> None:
+        actor = self._agent(agent_token)
+        with self._connect() as db:
+            row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                             (docket_id,)).fetchone()
+            if row is None:
+                raise KeyError(docket_id)
+            if row["status"] not in {"DRAFT", "SUSPENDED"}:
+                raise InstitutionalGovernanceError("Docket cannot be convened from its current state")
+            seat = self._seat(db, body_id=row["body_id"], agent_id=actor)
+            if seat["seat_type"] not in {"chair", "presiding", "secretary"}:
+                raise PermissionError("Only an appointed chair, presiding officer or secretary may convene")
+            db.execute("UPDATE governance_dockets SET status='CONVENED',updated_at=? WHERE docket_id=?",
+                       (utc_now(), docket_id))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=row["body_id"],
+            event_type="governance.docket_convened", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"presiding_seat": seat["seat_id"]})
+
+    def attend(self, *, agent_token: str, docket_id: str) -> None:
+        actor = self._agent(agent_token)
+        with self._connect() as db:
+            docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Attendance is only recorded for a convened docket")
+            seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            db.execute("INSERT INTO governance_attendance VALUES(?,?,?,?)",
+                       (docket_id, seat["seat_id"], actor, utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.attendance_recorded", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"seat_id": seat["seat_id"]})
+
+    def recuse(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
+        actor = self._agent(agent_token)
+        if not reason_ref.strip():
+            raise ValueError("Conflict-of-interest evidence is required")
+        with self._connect() as db:
+            docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            db.execute("INSERT INTO governance_recusals VALUES(?,?,?,?,?)",
+                       (docket_id, seat["seat_id"], reason_ref, actor, utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.member_recused", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"seat_id": seat["seat_id"], "reason_ref": reason_ref})
+
+    def submit_motion(self, *, agent_token: str, docket_id: str, motion_id: str,
+                      text: str, evidence_refs: list[str]) -> None:
+        actor = self._agent(agent_token)
+        if not all(isinstance(x, str) and x.strip() for x in (motion_id, text)):
+            raise ValueError("Motion identity and text are required")
+        if not isinstance(evidence_refs, list) or not evidence_refs or any(
+            not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("Motion evidence references are required")
+        with self._connect() as db:
+            docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Motions require a convened docket")
+            seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
+                              (docket_id, seat["seat_id"])).fetchone():
+                raise PermissionError("Motion author must be recorded as attending")
+            db.execute("INSERT INTO governance_motions VALUES(?,?,?,?,?,?,?)",
+                       (motion_id, docket_id, seat["seat_id"], actor, text.strip(),
+                        canonical_json(evidence_refs), utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.motion_submitted", aggregate_id=docket_id,
+            correlation_id=motion_id, payload={"motion_id": motion_id, "evidence_refs": evidence_refs})
+
+    def vote(self, *, agent_token: str, docket_id: str, motion_id: str,
+             choice: str, rationale_ref: str) -> None:
+        actor = self._agent(agent_token)
+        if choice not in {"FOR", "AGAINST", "ABSTAIN"} or not rationale_ref.strip():
+            raise ValueError("Vote choice and rationale are required")
+        with self._connect() as db:
+            docket = db.execute("SELECT body_id,status,author_id FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Votes require a convened docket")
+            if actor == docket["author_id"]:
+                raise PermissionError("Docket authors cannot vote on their own proposal")
+            motion = db.execute("SELECT 1 FROM governance_motions WHERE docket_id=? AND motion_id=?",
+                                (docket_id, motion_id)).fetchone()
+            if motion is None:
+                raise KeyError(motion_id)
+            seat = self._seat(db, body_id=docket["body_id"], agent_id=actor, voting=True)
+            if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
+                              (docket_id, seat["seat_id"])).fetchone():
+                raise PermissionError("Voting requires recorded attendance")
+            if db.execute("SELECT 1 FROM governance_recusals WHERE docket_id=? AND seat_id=?",
+                          (docket_id, seat["seat_id"])).fetchone():
+                raise PermissionError("Recused seats cannot vote")
+            db.execute("INSERT INTO governance_votes VALUES(?,?,?,?,?,?,?)",
+                       (docket_id, motion_id, seat["seat_id"], actor, choice, rationale_ref, utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.vote_cast", aggregate_id=docket_id,
+            correlation_id=motion_id, payload={"seat_id": seat["seat_id"], "choice": choice,
+            "rationale_ref": rationale_ref})
+
+    def close_docket(self, *, agent_token: str, docket_id: str, motion_id: str) -> dict[str, Any]:
+        actor = self._agent(agent_token)
+        with self._connect() as db:
+            docket = db.execute("SELECT * FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Only a convened docket can be closed")
+            chair = self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            if chair["seat_type"] not in {"chair", "presiding", "secretary"}:
+                raise PermissionError("Only the presiding officer may close a docket")
+            if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
+                              (docket_id, chair["seat_id"])).fetchone():
+                raise PermissionError("Presiding officer must be recorded as attending")
+            motion = db.execute("SELECT * FROM governance_motions WHERE docket_id=? AND motion_id=?",
+                                (docket_id, motion_id)).fetchone()
+            if motion is None:
+                raise KeyError(motion_id)
+            policy = json.loads(docket["policy_json"])
+            eligible = db.execute("""SELECT COUNT(*) FROM governance_seats
+                WHERE body_id=? AND active=1 AND voting=1 AND starts_at<=?
+                AND (ends_at IS NULL OR ends_at>?)""",
+                (docket["body_id"], utc_now(), utc_now())).fetchone()[0]
+            attendance = db.execute("""SELECT COUNT(*) FROM governance_attendance a
+                JOIN governance_seats s ON s.seat_id=a.seat_id
+                WHERE a.docket_id=? AND s.voting=1 AND s.active=1
+                AND s.starts_at<=? AND (s.ends_at IS NULL OR s.ends_at>?)
+                AND NOT EXISTS(SELECT 1 FROM governance_recusals r
+                    WHERE r.docket_id=a.docket_id AND r.seat_id=a.seat_id)""",
+                (docket_id, utc_now(), utc_now())).fetchone()[0]
+            votes = db.execute("""SELECT v.choice,COUNT(*) FROM governance_votes v
+                JOIN governance_seats s ON s.seat_id=v.seat_id
+                WHERE v.docket_id=? AND v.motion_id=? AND s.active=1
+                AND s.starts_at<=? AND (s.ends_at IS NULL OR s.ends_at>?)
+                AND NOT EXISTS(SELECT 1 FROM governance_recusals r
+                    WHERE r.docket_id=v.docket_id AND r.seat_id=v.seat_id)
+                GROUP BY v.choice""", (docket_id, motion_id, utc_now(), utc_now())).fetchall()
+            tally = {row[0]: row[1] for row in votes}
+            quorum_percent = float(policy.get("quorum_percent", 50))
+            quorum_required = max(1, math.ceil(eligible * quorum_percent / 100))
+            quorum_met = eligible > 0 and attendance >= quorum_required
+            cast = tally.get("FOR", 0) + tally.get("AGAINST", 0)
+            threshold = float(policy.get("high_impact_majority", 0.667)
+                              if docket["impact"] in {"HIGH", "CRITICAL"}
+                              else policy.get("ordinary_majority", 0.5))
+            passed = quorum_met and cast > 0 and tally.get("FOR", 0) / cast >= threshold
+            outcome = "APPROVED_PENDING_OWNER" if passed and docket["requires_owner"] else (
+                "APPROVED" if passed else "REJECTED")
+            digest_material = {"docket_id": docket_id, "motion_id": motion_id,
+                "policy": policy, "eligible": eligible, "attendance": attendance,
+                "tally": tally, "quorum_met": quorum_met, "threshold": threshold,
+                "outcome": outcome}
+            import hashlib
+            digest = hashlib.sha256(canonical_json(digest_material).encode("utf-8")).hexdigest()
+            db.execute("UPDATE governance_dockets SET status='CLOSED',updated_at=? WHERE docket_id=?",
+                       (utc_now(), docket_id))
+            db.execute("""INSERT INTO governance_resolutions
+                (docket_id,motion_id,outcome,tally_json,decision_digest,owner_decision,
+                 owner_rationale_ref,resolved_at) VALUES(?,?,?,?,?,NULL,NULL,?)""",
+                (docket_id, motion_id, outcome, canonical_json({**tally, "eligible": eligible,
+                 "attendance": attendance, "quorum_met": quorum_met, "threshold": threshold}),
+                 digest, utc_now()))
+        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
+            event_type="governance.docket_resolved", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"motion_id": motion_id, "outcome": outcome,
+            "decision_digest": digest, "tally": tally, "quorum_met": quorum_met})
+        return {"docket_id": docket_id, "outcome": outcome, "decision_digest": digest,
+                "tally": tally, "eligible": eligible, "attendance": attendance,
+                "quorum_met": quorum_met, "threshold": threshold}
+
+    def ratify_resolution(self, *, owner_token: str, docket_id: str,
+                          decision: str, rationale_ref: str) -> None:
+        actor = self._owner(owner_token)
+        if decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
+            raise ValueError("Unsupported Owner decision")
+        if not rationale_ref.strip():
+            raise ValueError("Owner rationale evidence is required")
+        with self._connect() as db:
+            row = db.execute("""SELECT r.outcome,r.decision_digest,d.body_id,d.requires_owner
+                FROM governance_resolutions r JOIN governance_dockets d USING(docket_id)
+                WHERE r.docket_id=?""", (docket_id,)).fetchone()
+            if row is None:
+                raise KeyError(docket_id)
+            if row["outcome"] != "APPROVED_PENDING_OWNER" or not row["requires_owner"]:
+                raise InstitutionalGovernanceError("Resolution is not awaiting Owner ratification")
+            final = "RATIFIED" if decision == "RATIFY" else (
+                "OWNER_REJECTED" if decision == "REJECT" else "REASSESSMENT_REQUESTED")
+            db.execute("""UPDATE governance_resolutions SET outcome=?,owner_decision=?,
+                owner_rationale_ref=? WHERE docket_id=? AND owner_decision IS NULL""",
+                (final, decision, rationale_ref, docket_id))
+            if db.execute("SELECT changes()").fetchone()[0] != 1:
+                raise InstitutionalGovernanceError("Resolution already received an Owner decision")
+        self.ledger.append(actor_id=actor, actor_version="owner-session", domain=row["body_id"],
+            event_type="governance.owner_ratification", aggregate_id=docket_id,
+            correlation_id=docket_id, payload={"decision": decision,
+            "rationale_ref": rationale_ref, "decision_digest": row["decision_digest"],
+            "final_status": final})
+
+    def get_resolution(self, docket_id: str) -> dict[str, Any]:
+        with self._connect() as db:
+            row = db.execute("""SELECT d.docket_id,d.body_id,d.title,d.status,
+                r.motion_id,r.outcome,r.tally_json,r.decision_digest,r.owner_decision,
+                r.owner_rationale_ref,r.resolved_at
+                FROM governance_dockets d LEFT JOIN governance_resolutions r USING(docket_id)
+                WHERE d.docket_id=?""", (docket_id,)).fetchone()
+        if row is None:
+            raise KeyError(docket_id)
+        return dict(row) | {"tally": json.loads(row["tally_json"]) if row["tally_json"] else None}
+
+    def list_bodies(self) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            rows = db.execute("SELECT body_id,name,body_type,policy_json,active FROM governance_bodies ORDER BY body_id").fetchall()
+        return [{"body_id": row["body_id"], "name": row["name"], "body_type": row["body_type"],
+                 "policy": json.loads(row["policy_json"]), "active": bool(row["active"])} for row in rows]
+
+    def list_seats(self, body_id: str) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            rows = db.execute("""SELECT seat_id,agent_id,seat_type,voting,scope_json,
+                appointment_ref,starts_at,ends_at,active,appointed_by
+                FROM governance_seats WHERE body_id=? ORDER BY created_at,seat_id""", (body_id,)).fetchall()
+        return [{"seat_id": row["seat_id"], "agent_id": row["agent_id"], "seat_type": row["seat_type"],
+                 "voting": bool(row["voting"]), "scope": json.loads(row["scope_json"]),
+                 "appointment_ref": row["appointment_ref"], "starts_at": row["starts_at"],
+                 "ends_at": row["ends_at"], "active": bool(row["active"]),
+                 "appointed_by": row["appointed_by"]} for row in rows]
