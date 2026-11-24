@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle records durable process sessions, detects abandoned sessions, rejects duplicate live/unverifiable PIDs and records recovery evidence without replay. An already-running WorkerSupervisor can be explicitly attached; host shutdown requests stop and waits within a shared 0–300 second deadline, remaining STOPPING and preserving the process session if drain is not confirmed. The opt-in SIGINT/SIGTERM bridge remains cooperative. External OS service manager/watchdog/restart orchestration, automatic worker construction/start, forced transport abort, task-level crash reconciliation, real process-kill recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "RuntimeHostLifecycle records durable process sessions, detects abandoned sessions, rejects duplicate live/unverifiable PIDs and records recovery evidence without replay. Owner reconciliation now requires explicit HOLD_FOR_MANUAL_REVIEW acknowledgement for an uncertain in-flight agent, accepts only unique evidence references, is idempotent for identical decisions, and rejects post-closure evidence/decision changes. An already-running WorkerSupervisor can be explicitly attached and drained within a shared bounded deadline. External OS service-manager/watchdog/restart orchestration, automatic worker construction/start, forced transport abort, task-level crash reconciliation beyond the supervisor tick, real process-kill recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -386,7 +386,12 @@
         "src/wi/runtime_host.py: runtime_host_sessions persists session_id, status, timestamps, interrupted_by and process_id. Explicit lifecycle start atomically detects abandoned sessions, rejects duplicate live/unverifiable PIDs, marks dead-PID sessions INTERRUPTED, registers the new process and appends hash-chained recovery/start events. Graceful shutdown atomically closes the process session with a stop event.",
         "tests/test_runtime_host.py: added graceful session closure, simulated abandoned-process detection/no-replay, audit-append rollback and duplicate-live-process rejection; 15 test methods authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: RuntimeHostLifecycle.attach_worker_supervisor() accepts only an already-running pool; shutdown(timeout_seconds=0..300) stops attached pools, uses a shared monotonic deadline, remains STOPPING and keeps its process session RUNNING when drain is unconfirmed, and closes the durable process session only after all pools report stopped.",
-        "tests/test_runtime_host.py: regressions cover bounded drain timeout, retrying shutdown after drain completes, process-session closure only after drain, and rejection of unstarted worker pools; 17 test methods authored, NOT EXECUTED."
+        "tests/test_runtime_host.py: regressions cover bounded drain timeout, retrying shutdown after drain completes, process-session closure only after drain, and rejection of unstarted worker pools; 17 test methods authored, NOT EXECUTED.",
+        "src/wi/runtime_supervisor.py: resolve_interrupted now requires explicit HOLD_FOR_MANUAL_REVIEW acknowledgement when agent_in_flight is present; it never permits an assertion that an external side effect did or did not occur, persists the hold disposition and keeps automatic_replay=false.",
+        "src/wi/runtime_supervisor.py: identical reconciliation retries are idempotent without a second ledger event; changed evidence/decision after closure and duplicate evidence refs are rejected.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/runtime/reconcile forwards the explicit uncertain-side-effect disposition.",
+        "tests/test_runtime_supervisor.py: authored regressions cover required uncertainty hold, idempotent replay, immutable evidence/decision, false disposition rejection and duplicate evidence rejection; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: documents explicit uncertainty hold, idempotent reconciliation and immutable evidence semantics; no external side-effect state is inferred."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
