@@ -137,7 +137,7 @@
           "module": "wi.whetzy_github_reader.GitHubRESTContentsClient",
           "transport": "stdlib urllib; request occurs only when explicitly invoked",
           "credential_source": "injected read-only token provider; no environment fallback or stored token",
-          "required_repository_permission": "Contents: read-only, only Neopram/whetzy",
+          "required_repository_permission": "Contents: read and Metadata: read, only Neopram/whetzy",
           "timeout_seconds": 10,
           "max_transport_response_bytes": 524288,
           "max_decoded_file_bytes": 262144,
