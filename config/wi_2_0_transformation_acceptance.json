@@ -32,7 +32,7 @@
   ],
   "overall_status": "IN_PROGRESS",
   "accepted_capabilities": 0,
-  "total_capabilities": 14,
+  "total_capabilities": 15,
   "waves": [
     {
       "id": "W0",
@@ -452,6 +452,29 @@
         "Python compilation, all versioned JSON configuration, Headquarters JavaScript syntax, unit tests and HTTP contract tests pass locally.",
         "Deployment, monitoring, alerting, backup/restore, rollback and incident response are verified separately before production readiness.",
         "Failure injection covers model/provider/database/credential/budget/event duplication and recovery."
+      ]
+    },
+    {
+      "id": "CAP-15",
+      "name": "Founder-Owned Autonomous Wealth & Revenue Engine",
+      "wave": "W5",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #14 docs/COMMERCIAL_EVIDENCE_LEDGER.md and src/wi/commercial_evidence.py",
+        "PR #14 docs/INSTITUTIONAL_ASSET_REGISTRY.md and src/wi/asset_registry.py",
+        "PR #14 docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md and src/wi/accounting.py",
+        "PR #16 docs/FOUNDER_WEALTH_AGENT_ECONOMY.md",
+        "PR #20 docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md"
+      ],
+      "acceptance": [
+        "Opportunity discovery, evidence qualification, cost/risk review and stop rules are integrated and reproducible.",
+        "Every venture links to owned assets, immutable versions, license/provenance, costs, permissions, rollback and lifecycle evidence.",
+        "Build, independent product/security/license review, release and distribution pipelines are connected without self-approval.",
+        "External publication, customer contact, paid promotion, contracts, payment configuration and refunds remain default-deny and Owner-gated.",
+        "Collections, bank settlement, refunds, fees, tax liabilities and accounting entries are separately evidenced and reconciled.",
+        "Institutional and founder personal assets, accounts, liabilities and ledgers remain isolated; no cross-domain transfers or netting.",
+        "Founder distributions derive only from reconciled legally distributable cash after obligations, solvency and independent review.",
+        "Forecast-vs-actual learning preserves historical evidence and supports rollback; end-to-end acceptance has reproducible tests."
       ]
     }
   ],
