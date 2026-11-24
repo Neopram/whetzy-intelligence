@@ -18,7 +18,7 @@ class FakeReview:
     def get_case(self, *, owner_session, case_id):
         return {"status":"READY_FOR_OWNER_RELEASE_APPROVAL","version_id":"pv-"+"1"*32,
                 "artifact_sha256":"a"*64,
-                "decisions":[{"category":c,"decision":"APPROVED"} for c in
+                "decisions":[{"category":c,"decision":"APPROVED","evidence_refs":["rights:1"] if c == "LICENSE" else [f"qa:{c}"]} for c in
                     ("FUNCTIONAL","TECHNICAL","SECURITY","LICENSE")]}
 
 
