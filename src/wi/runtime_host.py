@@ -44,6 +44,8 @@ class RuntimeHostLifecycle:
   self.database=str(database);self.ledger=ledger
   self.state="PREPARED_NOT_STARTED";self.started_at=None;self.stopped_at=None
   self.shutdown_event=threading.Event()
+  # Shared admission lock linearizes shutdown requests against supervisor tick creation.
+  self.shutdown_lock=threading.RLock()
   self.last_checks={"database":"NOT_CHECKED","ledger":"NOT_CHECKED"}
  def start(self):
   if self.shutdown_event.is_set():
@@ -62,18 +64,20 @@ class RuntimeHostLifecycle:
     self.state="DEGRADED"
     raise RuntimeHostUnavailable(f"Event ledger integrity check failed at event {bad_event}")
    self.last_checks["ledger"]="PASS"
-   if self.shutdown_event.is_set():
-    self.state="STOPPED";self.stopped_at=utc_now()
-    raise RuntimeHostUnavailable("Host shutdown was requested during startup")
-   self.state="READY"
+   with self.shutdown_lock:
+    if self.shutdown_event.is_set():
+     self.state="STOPPED";self.stopped_at=utc_now()
+     raise RuntimeHostUnavailable("Host shutdown was requested during startup")
+    self.state="READY"
   except Exception:
    if self.state=="STARTING":self.state="DEGRADED"
    raise
   return self.status()
  def request_shutdown(self):
-  """Signal cooperative shutdown without blocking or starting any worker."""
-  self.shutdown_event.set()
-  return self.status()
+  """Signal shutdown, serialized against admission of a new supervisor tick."""
+  with self.shutdown_lock:
+   self.shutdown_event.set()
+   return self.status()
  def liveness(self):
   return {"live":self.state in {"STARTING","READY","DEGRADED","STOPPING"},"state":self.state}
  def readiness(self):
@@ -259,7 +263,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
-  shutdown_event=lifecycle.shutdown_event)
+  shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
