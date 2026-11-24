@@ -44,6 +44,26 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
     def test_missing_grant_denies(self):
         with self.assertRaises(WhetzyAccessDenied): self._authorize()
 
+    def test_non_fgt_owner_identity_cannot_administer_whetzy_grants(self):
+        non_fgt_owner = OwnerSessionAuthority(
+            b"owner-whetzy-test-secret-at-least-32-bytes", self.db, owner_id="other-owner"
+        )
+        restricted_gateway = WhetzyGovernanceGateway(
+            self.db, owner_sessions=non_fgt_owner, runtime_sessions=self.runtime,
+            ledger=self.ledger, owner_id="FGT"
+        )
+        with self.assertRaises(WhetzyAccessDenied):
+            restricted_gateway.create_read_grant(
+                owner_token=non_fgt_owner.issue(), grant_id="other-owner-grant",
+                agent_id="agent-a", resource="github.repository.source",
+                target_repository="Neopram/whetzy",
+                target_ref="ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+                environment="github_read_only", purpose="Whetzy source audit",
+                data_class="internal",
+                expires_at=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat(),
+                max_calls=1, reason_ref="other-owner:approval"
+            )
+
     def test_owner_session_required_to_create_grant(self):
         with self.assertRaises(Exception):
             self.gateway.create_read_grant(owner_token="FGT",grant_id="g",agent_id="agent-a",
