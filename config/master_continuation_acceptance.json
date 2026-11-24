@@ -264,11 +264,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Model gateway verifies terms, price, quota, region, data class and benchmark",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "ModelGateway now requires fresh timestamped terms, zero-price, free-quota, rate-limit and benchmark evidence; region and non-public data routing/review are enforced. Provider discovery/probing, live quota verification, account limits, data residency attestation and external independent benchmark execution remain absent. All catalog candidates remain disabled; tests authored but NOT EXECUTED.",
+      "evidence": [
+        "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
+        "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
+        "tests/test_model_gateway.py: 8 regression tests authored, NOT EXECUTED"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
