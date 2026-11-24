@@ -1,0 +1,61 @@
+"""Tests for the gated, zero-budget WI Venture Foundry."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.ledger import EventLedger
+from wi.venture import VentureFoundry
+
+
+class VentureFoundryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.foundry = VentureFoundry(self.db, self.ledger, owner_id="owner")
+        self.foundry.propose(venture_id="v1", title="Learning analytics tool",
+                             problem_statement="A validated problem hypothesis",
+                             evidence_refs=["research:1"], cost_ceiling_eur=0,
+                             created_by="research-agent")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_zero_budget_stage_gates_and_owner_approval(self):
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        self.foundry.attach_validation(venture_id="v1", validation_plan="Falsifiable synthetic-user test",
+                                       actor_id="research-agent", evidence_refs=["research:2"])
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:prototype-1",
+                                      actor_id="engineer", cost_eur=0)
+        self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
+        self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
+                                evidence_ref="audit:passed")
+        with self.assertRaises(PermissionError):
+            self.foundry.transition("v1", "APPROVED_PILOT", actor_id="director",
+                                    evidence_ref="approval:1")
+        approved = self.foundry.transition("v1", "APPROVED_PILOT", actor_id="owner",
+                                           evidence_ref="approval:1")
+        self.assertEqual(approved["stage"], "APPROVED_PILOT")
+        self.assertEqual(approved["cost_ceiling_eur"], 0)
+
+    def test_paid_prototype_is_rejected(self):
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        self.foundry.attach_validation(venture_id="v1", validation_plan="test",
+                                       actor_id="research-agent", evidence_refs=["evidence:1"])
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        with self.assertRaises(ValueError):
+            self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:1",
+                                          actor_id="engineer", cost_eur=1)
+
+    def test_initial_proposal_rejects_nonzero_budget(self):
+        with self.assertRaises(ValueError):
+            self.foundry.propose(venture_id="v2", title="Paid idea",
+                                 problem_statement="x", evidence_refs=["evidence:1"],
+                                 cost_ceiling_eur=5, created_by="agent")
+
+
+if __name__ == "__main__":
+    unittest.main()
