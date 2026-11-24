@@ -18,6 +18,12 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Governed department inventory, cross-functional DAG plans, Venture Foundry stage gates, evidence-first source provenance and independent claim review.
 - [Operations Catalog](config/operations_catalog.json) contains Whetzy lesson, interface evolution and revenue-discovery mission templates plus product and institutional asset taxonomy.
 
+## Continuous Intelligence & Coordination
+- [Coordination layer](docs/CONTINUOUS_INTELLIGENCE_COORDINATION.md)
+- Authenticated, compartment-aware agent messaging, priority inboxes, handoffs, decision threads and metadata-only event ledger. Transport is not yet attached to Headquarters.
+- [Bounded autonomy policy](config/autonomy_policy.json) and [delegated authority grant schema](config/delegated_authority.schema.json).
+- [Ten-leap completion roadmap](docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md).
+
 ## Executable Agent Runtime
 - [Agent Runtime Execution Kernel](docs/AGENT_RUNTIME_EXECUTION_KERNEL.md)
 - [External Model Adapters](docs/EXTERNAL_MODEL_ADAPTERS.md)
@@ -26,6 +32,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Model adapters and agent identities are injected by a trusted host; no providers or agents are activated by default.
 
 ## Financial Intelligence & AQIL
+- [Digital asset execution and risk charter](docs/AQIL_DIGITAL_ASSET_EXECUTION_AND_RISK_CHARTER.md)
 - [AQIL institutional research charter](docs/QUANTITATIVE_INTELLIGENCE_LAB.md)
 - [Crypto CFD signal science and validation](docs/CRYPTO_CFD_SIGNAL_SCIENCE.md)
 - [Technology intelligence and adaptation doctrine](docs/TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md)
