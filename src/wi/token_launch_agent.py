@@ -9,6 +9,7 @@ import hashlib
 import json
 import sqlite3
 import uuid
+from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,6 +27,18 @@ def _bounded(value: str, field: str, limit: int = 500) -> str:
     if not result or len(result) > limit:
         raise TokenAgentError(f"{field} is required and must be <= {limit} characters")
     return result
+
+
+def _positive_decimal(value: str, field: str, *, allow_zero: bool = False) -> Decimal:
+    raw = _bounded(value, field, 80)
+    try:
+        number = Decimal(raw)
+    except (InvalidOperation, ValueError) as exc:
+        raise TokenAgentError(f"{field} must be a finite decimal string") from exc
+    if not number.is_finite() or (number < 0 if allow_zero else number <= 0):
+        qualifier = "non-negative" if allow_zero else "positive"
+        raise TokenAgentError(f"{field} must be a finite {qualifier} decimal")
+    return number
 
 
 def _sha(value: str) -> str:
@@ -148,11 +161,7 @@ class TokenLaunchAgent:
         proposer = _bounded(proposer_id, "proposer_id", 160)
         if not symbol.replace("_", "").isalnum():
             raise TokenAgentError("Symbol must contain only letters, digits, or underscore")
-        try:
-            if float(supply) <= 0:
-                raise ValueError
-        except ValueError as exc:
-            raise TokenAgentError("max_supply must be a positive numeric string") from exc
+        _positive_decimal(supply, "max_supply")
         if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 18:
             raise TokenAgentError("decimals must be an integer from 0 to 18")
         proposal_id = str(uuid.uuid4())
@@ -242,11 +251,8 @@ class TokenLaunchAgent:
             raise TokenAgentError("Paper side must be BUY or SELL")
         qty = _bounded(quantity, "quantity", 80)
         price = _bounded(reference_price, "reference_price", 80)
-        try:
-            if float(qty) <= 0 or float(price) < 0:
-                raise ValueError
-        except ValueError as exc:
-            raise TokenAgentError("quantity must be positive and reference_price non-negative") from exc
+        _positive_decimal(qty, "quantity")
+        _positive_decimal(price, "reference_price", allow_zero=True)
         rationale = _sha(rationale_sha256)
         order_id = str(uuid.uuid4())
         with self._connect() as db:
