@@ -1,6 +1,7 @@
 """Tests for durable leases, retries, checkpoints and task acceptance."""
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -202,6 +203,27 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(task["last_error"],"needs_review")
         self.assertEqual(task["evidence_refs"],[])
         self.ledger.append = original
+    def test_concurrent_claimers_cannot_obtain_duplicate_leases(self):
+        barrier = threading.Barrier(2)
+        results = []
+        errors = []
+        def claim():
+            try:
+                barrier.wait(timeout=5)
+                results.append(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:concurrent"))
+            except Exception as exc:
+                errors.append(exc)
+        workers = [threading.Thread(target=claim) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(timeout=10)
+        self.assertFalse(any(worker.is_alive() for worker in workers))
+        self.assertEqual(errors,[])
+        leases = [item for item in results if item is not None]
+        self.assertEqual(len(leases),1)
+        self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
+        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
     def test_claim_checkpoint_heartbeat_and_independent_completion(self):
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
