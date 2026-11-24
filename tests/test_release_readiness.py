@@ -1,0 +1,94 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wi.release_readiness import ReleaseReadinessService, ReleaseReadinessError
+
+
+class FakeOwner:
+    def verify(self, token):
+        if token != "owner":
+            raise PermissionError("bad owner")
+        return SimpleNamespace(owner_id="FGT", nonce="n"*32)
+
+
+class FakeReview:
+    def get_case(self, *, owner_session, case_id):
+        return {"status":"READY_FOR_OWNER_RELEASE_APPROVAL","version_id":"pv-"+"1"*32,
+                "artifact_sha256":"a"*64,
+                "decisions":[{"category":c,"decision":"APPROVED"} for c in
+                    ("FUNCTIONAL","TECHNICAL","SECURITY","LICENSE")]}
+
+
+class FakeLifecycle:
+    def get_version(self, *, owner_session, version_id):
+        return {"asset_id":"asset-1","artifact_ref":"sha256:"+"a"*64,
+                "artifact_sha256":"a"*64}
+
+
+class FakeArtifacts:
+    def get(self, ref):
+        if ref != "sha256:"+"a"*64:
+            raise ValueError("bad ref")
+        return {}
+
+
+class ReleaseReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.db=str(Path(self.tmp.name)/"wi.sqlite")
+        self.service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
+            asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
+            artifact_store=FakeArtifacts())
+        self.manifest={"distribution_unit":"product:1","package_ref":"package:1",
+            "package_sha256":"b"*64,"dependency_manifest_sha256":"c"*64,
+            "build_provenance_ref":"build:1","rollback_ref":"rollback:1",
+            "release_notes_ref":"notes:1"}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_owner_approval_is_not_publication(self):
+        result=self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+        self.assertEqual("OWNER_RELEASE_APPROVED_NOT_PUBLISHED",result["status"])
+
+    def test_invalid_owner_is_rejected(self):
+        with self.assertRaises(PermissionError):
+            self.service.approve(owner_session="bad",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+
+    def test_missing_rights_evidence_is_rejected(self):
+        with self.assertRaises(ReleaseReadinessError):
+            self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=[],release_manifest=self.manifest)
+
+    def test_manifest_hash_is_required(self):
+        bad=dict(self.manifest);bad["package_sha256"]="not-a-hash"
+        with self.assertRaises(ReleaseReadinessError):
+            self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=bad)
+
+    def test_qa_must_be_complete(self):
+        class PendingReview(FakeReview):
+            def get_case(self, **kwargs):
+                return {"status":"PENDING_REVIEW"}
+        service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
+            asset_review=PendingReview(),owner_sessions=FakeOwner(),owner_id="FGT",
+            artifact_store=FakeArtifacts())
+        with self.assertRaises(ReleaseReadinessError):
+            service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+
+    def test_approval_records_are_append_only(self):
+        self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM owner_release_approvals")
+
+
+if __name__ == "__main__":
+    unittest.main()
