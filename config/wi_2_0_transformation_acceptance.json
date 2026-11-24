@@ -136,7 +136,9 @@
         "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d",
         "Read-only call-site audit across all 65 Python files on PR #10 runtime branch: execute_tool is defined in runtime and invoked only in tests/test_runtime.py; all seven test invocations supply idempotency_key.",
         "PR #10 transactional policy authorization and audit commit d086fffbc9641950589d3fadb88929740713a4f8; synchronized to PR #14 as de99b515e814a58af9a31748b3369528934d319c",
-        "PR #10 policy regression tests for default-deny audit atomicity and 12-way concurrent quota enforcement commit 105ba6285e1b68c71e5902f56f0edea6c7ef260a; synchronized to PR #14 as 6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6"
+        "PR #10 policy regression tests for default-deny audit atomicity and 12-way concurrent quota enforcement commit 105ba6285e1b68c71e5902f56f0edea6c7ef260a; synchronized to PR #14 as 6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6",
+        "PR #10 owner-controlled action reconciliation implementation aea56d191b508a495d485aff1ea0f744de58fce8 and seven regression tests d758c976c6fc8c8edecbea2b4099fc992cc2d058",
+        "PR #14 synchronized owner-controlled action reconciliation implementation 4bd7e826bc207ba5f74910f706c0858eb502db0b and seven regression tests 4a6b44d7a17c9d499a21535e687bf285e5f55401"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -150,7 +152,8 @@
         "Existing action-ledger databases migrate additively; legacy uncertain rows without mission scope are treated conservatively and block expired-lease recovery.",
         "Capability quota consumption, one-time approval consumption and the corresponding allow/deny audit record commit atomically in one SQLite transaction.",
         "Concurrent authorization attempts cannot exceed the exact grant's max_calls quota; regression test asserts one allow from 12 concurrent requests and 12 durable audit records.",
-        "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once."
+        "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once.",
+        "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked."
       ]
     },
     {
@@ -336,7 +339,8 @@
         "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
         "PR #14 synchronized runtime and tests (implementation and regression coverage)",
         "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14",
-        "PR #10 legacy action-ledger migration and mission-scope regression tests 53b73fc33111fc235b2a72d0dd786acc5060ef2d; synchronized to PR #14"
+        "PR #10 legacy action-ledger migration and mission-scope regression tests 53b73fc33111fc235b2a72d0dd786acc5060ef2d; synchronized to PR #14",
+        "PR #10 owner-only action reconciliation and append-only decision history implementation aea56d191b508a495d485aff1ea0f744de58fce8; synchronized to PR #14 as 4bd7e826bc207ba5f74910f706c0858eb502db0b"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -345,7 +349,8 @@
         "Revocation is durable across restarts, agent disablement prevents token re-issuance, and key rotation invalidates prior sessions.",
         "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls.",
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
-        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay."
+        "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
+        "Uncertain external actions require an exact owner decision and evidence reference; reconciliation never causes automatic replay or transfer."
       ]
     },
     {
