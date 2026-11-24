@@ -229,8 +229,10 @@ def build_crypto_cfd_signal(
     clean = validate_candles(candles, as_of=as_of)
     if holding_days < 0 or not math.isfinite(holding_days):
         raise ValueError("holding_days must be finite and non-negative")
-    if bars_per_year is not None and (isinstance(bars_per_year, bool) or bars_per_year <= 0):
-        raise ValueError("bars_per_year must be a positive explicit assumption")
+    if bars_per_year is not None and (
+        isinstance(bars_per_year, bool) or not isinstance(bars_per_year, int) or bars_per_year <= 0
+    ):
+        raise ValueError("bars_per_year must be a positive integer assumption")
     if not 0.5 < minimum_edge_frequency < 1:
         raise ValueError("minimum_edge_frequency must be between 0.5 and 1")
     cutoff = _parse_time(as_of)
@@ -246,6 +248,22 @@ def build_crypto_cfd_signal(
         status = "INSUFFICIENT_HISTORY"
     else:
         status = "RESEARCH_ONLY"
+    if status != "RESEARCH_ONLY":
+        return {
+            "status": status,
+            "signal_classification": "UNAVAILABLE",
+            "instrument": contract.provider_symbol,
+            "underlying": contract.underlying_symbol,
+            "as_of": cutoff.isoformat(),
+            "source_candle_asof": clean[-1].timestamp,
+            "data_age_seconds": age_seconds,
+            "provider_quote_asof": contract.quote_asof,
+            "provider_quote_age_seconds": quote_age_seconds,
+            "reason": "Stale data or insufficient history suppresses all scenario projections.",
+            "projection": None,
+            "execution_enabled": False,
+            "personalized_advice": False,
+        }
     closes = [candle.close for candle in clean]
     returns = _log_returns(closes)
     if len(returns) < 30:
