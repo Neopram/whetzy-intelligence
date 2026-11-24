@@ -115,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/whetzy/"):
             if path == "/api/whetzy/integration-status":
                 runtime_host = getattr(self.server, "runtime_host", None)
-                self._json(whetzy_integration_status(runtime_host)); return
+                self._json(whetzy_integration_status(runtime_host, self.server.ledger)); return
             stewardship = self.server.whetzy_stewardship
             if path == "/api/whetzy/summary":
                 self._json(stewardship.summary()); return
