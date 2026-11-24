@@ -1,6 +1,6 @@
 """Explicitly provisioned local runtime host; never auto-started by Mission Control."""
 from __future__ import annotations
-import json,os,sqlite3,threading,signal
+import json,os,sqlite3,threading,signal,uuid
 from pathlib import Path
 from .ledger import EventLedger,utc_now
 from .missions import MissionStore
@@ -47,6 +47,48 @@ class RuntimeHostLifecycle:
   # Shared admission lock linearizes shutdown requests against supervisor tick creation.
   self.shutdown_lock=threading.RLock()
   self.last_checks={"database":"NOT_CHECKED","ledger":"NOT_CHECKED"}
+  self.process_session_id=uuid.uuid4().hex
+  self.recovery_status="NOT_CHECKED"
+  self.interrupted_sessions=[]
+ def _open_process_session(self):
+  """Atomically detect abandoned host sessions and register this process; never replay work."""
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
+   db.execute("""CREATE TABLE IF NOT EXISTS runtime_host_sessions(
+    session_id TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,
+    stopped_at TEXT,interrupted_by TEXT)""")
+   rows=db.execute("SELECT session_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
+   interrupted=[row[0] for row in rows]
+   if interrupted:
+    db.execute("""UPDATE runtime_host_sessions SET status='INTERRUPTED',
+     stopped_at=?,interrupted_by=? WHERE status='RUNNING'""",(utc_now(),self.process_session_id))
+   started=utc_now()
+   db.execute("INSERT INTO runtime_host_sessions(session_id,status,started_at) VALUES(?,?,?)",
+    (self.process_session_id,"RUNNING",started))
+   if interrupted:
+    self.ledger.append_in_transaction(db,actor_id="wi-runtime-host",actor_version="runtime-host",
+     domain="operations",event_type="runtime.host.previous_process_interrupted",
+     aggregate_id=self.process_session_id,correlation_id=self.process_session_id,
+     payload={"new_session_id":self.process_session_id,"interrupted_session_ids":interrupted,
+      "automatic_recovery":False,"automatic_replay":False,"owner_reconciliation_required":True})
+   self.ledger.append_in_transaction(db,actor_id="wi-runtime-host",actor_version="runtime-host",
+    domain="operations",event_type="runtime.host.process_started",
+    aggregate_id=self.process_session_id,correlation_id=self.process_session_id,
+    payload={"session_id":self.process_session_id,"interrupted_sessions":len(interrupted),
+     "automatic_replay":False})
+  self.interrupted_sessions=interrupted
+  self.recovery_status="INTERRUPTED_SESSIONS_DETECTED" if interrupted else "CLEAN_START"
+  return started
+ def _close_process_session(self):
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
+   changed=db.execute("""UPDATE runtime_host_sessions SET status='STOPPED',stopped_at=?
+    WHERE session_id=? AND status='RUNNING'""",(utc_now(),self.process_session_id)).rowcount
+   if changed:
+    self.ledger.append_in_transaction(db,actor_id="wi-runtime-host",actor_version="runtime-host",
+     domain="operations",event_type="runtime.host.process_stopped",
+     aggregate_id=self.process_session_id,correlation_id=self.process_session_id,
+     payload={"session_id":self.process_session_id,"automatic_replay":False})
  def start(self):
   if self.shutdown_event.is_set():
    raise RuntimeHostUnavailable("Host shutdown was requested; this lifecycle instance cannot restart")
@@ -68,6 +110,7 @@ class RuntimeHostLifecycle:
     if self.shutdown_event.is_set():
      self.state="STOPPED";self.stopped_at=utc_now()
      raise RuntimeHostUnavailable("Host shutdown was requested during startup")
+    self.started_at=self._open_process_session()
     self.state="READY"
   except Exception:
    if self.state=="STARTING":self.state="DEGRADED"
@@ -87,7 +130,9 @@ class RuntimeHostLifecycle:
    "ready":self.readiness()["ready"],"started_at":self.started_at,
    "stopped_at":self.stopped_at,"checks":dict(self.last_checks),
    "workers_started":False,"providers_called":False,
-   "shutdown_requested":self.shutdown_event.is_set()}
+   "shutdown_requested":self.shutdown_event.is_set(),
+   "process_session_id":self.process_session_id,"recovery_status":self.recovery_status,
+   "interrupted_sessions":list(self.interrupted_sessions),"automatic_replay":False}
  def shutdown(self):
   self.request_shutdown()
   if self.state=="STOPPED":return self.status()
@@ -96,6 +141,7 @@ class RuntimeHostLifecycle:
   if self.state not in {"READY","DEGRADED"}:
    raise RuntimeHostUnavailable("Host lifecycle cannot shut down from its current state")
   self.state="STOPPING"
+  self._close_process_session()
   self.state="STOPPED";self.stopped_at=utc_now()
   return self.status()
 
