@@ -31,11 +31,14 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Re-fetch PR #8 and #10–#13 metadata and immutable head/base SHAs",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
-      "evidence": [],
+      "evidence": [
+        "GitHub PR metadata snapshot: #8 head 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f; #10 head 554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822; #11 head 5b9d763256bc96415e7abe0217ef72d6564dc384; #12 head 5296279df29c3e0516bbe4c2eb934b1c62e79de1; #13 head cecc21ed7c817e629ac19af17bf6967c0124d7be; #14 head 8ec66e5fc26455881dcae4170f8801f687c5a8fe",
+        "https://github.com/Neopram/whetzy-intelligence/pulls"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -591,11 +594,16 @@
       "phase": "G4",
       "title": "Financial Operations and Accounting",
       "requirement": "Double-entry journal enforces per-currency balance and immutable posting",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Implementation and tests are authored; execution, independent review, migrations, access controls and production hardening remain unverified.",
+      "evidence": [
+        "src/wi/accounting.py",
+        "tests/test_accounting.py",
+        "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md",
+        "Commit 8ea4a86820b1ef8dc0609a2119d1a550323fee5e (accounting core); 230595034a73f9abce2618dc5ddc5f83e9bb1656 (accounting tests)"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -605,11 +613,16 @@
       "phase": "G4",
       "title": "Financial Operations and Accounting",
       "requirement": "Corrections use reversal entries and preserve original journal history",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Implementation and tests are authored; execution, independent review, migrations, access controls and production hardening remain unverified.",
+      "evidence": [
+        "src/wi/accounting.py",
+        "tests/test_accounting.py",
+        "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md",
+        "Commit 8ea4a86820b1ef8dc0609a2119d1a550323fee5e (accounting core); 230595034a73f9abce2618dc5ddc5f83e9bb1656 (accounting tests)"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
