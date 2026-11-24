@@ -101,6 +101,20 @@ The two transformation PRs were inspected at their current heads on 2026-11-24:
 The authoritative sequence is W0 audit; W1 runtime; W2 JARVIS; W3 memory/evolution; W4 Academy; W5 Opportunity Engine; W6 Business Studio/Marketplace; W7 Agent DAO; W8 Financial Operations; W9 Token readiness; W10 Founder Wealth/Capital Intelligence; W11 Production integration. Token research/simulation may be parallelized, but token issuance, distribution, sale and liquidity remain gated.
 
 
+### Focused runtime review — PR #10 and the stacked host in PR #14
+
+A targeted source inspection was performed on 2026-11-24. This is a static code review, not an executed security test:
+
+- PR #10 adds an authenticated execution kernel, HMAC-signed short-lived sessions, content-addressed artifacts, model selection, task submission for independent review and scoped tool authorization.
+- Its own documentation explicitly says the kernel is not a live deployed multi-agent service; no provider or agent is activated by default.
+- The PR #14 runtime host requires a host-injected session secret, enabled principal manifest entries, profile/version matching, Owner approval references and independently assessed skills. It returns PREPARED_NOT_STARTED, not RUNNING.
+- The runtime host fails closed when no enabled zero-cost model adapter with host credentials is configured. This is consistent with the zero-budget boundary.
+- **Security gap requiring closure before pilot:** SessionAuthority.verify validates HMAC, expiry, enabled state and runtime version, but the inspected implementation does not consume the session nonce, expose a revocation operation, or consult a durable revocation record. A valid bearer token can therefore be replayed until expiry; immediate session revocation is not demonstrated. Add durable revocation/rotation and replay-risk tests before enabling workers.
+- **Operational gap:** the reviewed code and README do not establish that a runtime host or worker supervisor is deployed, continuously supervised, monitored or recoverable. Keep Mission Control status explicitly inactive until a real host is started and end-to-end evidence exists.
+- **Evidence gap:** the PR #10 tests are authored but no successful GitHub Actions run is available. The latest observed Actions job for PR #20 has status failure with null step records and no retrievable logs. Do not count the tests as passed.
+
+Required W1 follow-up: implement host-managed durable session revocation and rotation, test revoked/replayed/expired tokens and host restart behavior, then demonstrate a single bounded read-only mission from authenticated claim through independent review with traceable logs and recovery. Keep provider activation and worker startup disabled until the Owner explicitly authorizes a pilot.
+
 ### Main-branch foundations observed
 
 The main tree already contains Python modules and tests for policy, ledger, governance, institutional graph, profiles, missions, orchestration, scheduler, model gateway, Mission Control, training, succession, venture discovery, Whetzy stewardship, quantitative research, forecast validation and other services. It also contains extensive institutional specifications, configuration registries and a Headquarters UI prototype.
