@@ -57,6 +57,21 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertFalse(result["automatic_replay"])
         self.assertEqual(self.runtime.calls,[])
 
+    def test_owner_can_close_interrupted_tick_only_with_evidence_without_replay(self):
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-reconcile","RUNNING",None,"2026-11-24T00:00:00Z",None))
+        result=self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            request_id="tick-reconcile",decision="CLOSE_WITHOUT_REPLAY",
+            evidence_refs=["artifact:sha256:"+("b"*64)])
+        self.assertEqual(result["status"],"RECONCILED_NO_REPLAY")
+        self.assertFalse(result["automatic_replay"])
+        self.assertEqual(self.runtime.calls,[])
+        with self.assertRaises(ValueError):
+            self.supervisor.resolve_interrupted(owner_principal=self.owner,
+                request_id="tick-reconcile",decision="REQUEUE",evidence_refs=["evidence"])
+
     def test_non_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
