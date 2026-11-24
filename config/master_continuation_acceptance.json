@@ -251,7 +251,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-gated session/principal revocation is now provisioned through RuntimeAdministration and recorded in the event ledger. Runtime key rotation remains a low-level primitive only; safe rotation requires an approved secret-management adapter, host restart/rollover procedure and independent review. Regression tests authored but not executed. Audit-outage revocation behavior now has authored regression coverage; independent execution/review and key-rotation operational drills remain outstanding. Canonical FGT identity is now checked at host composition; signing-key rotation still lacks an approved secret-management adapter, restart/rollover orchestration and operational validation.",
+      "blocker": "Owner-gated session/principal revocation and canonical FGT host identity are implemented. A two-phase RuntimeKeyRotationCoordinator now defines injected secret-manager and process-manager contracts, durable staged/rotated/restart states, revokes previous runtime sessions, sanitizes results and leaves restart failures pending. Mission Control exposes an Owner-authenticated rotation route. No approved secret manager or process manager adapter is configured, so rotation remains disabled. Remaining work: production adapters, recovery from partial activation/audit failure, host rollover drills and independent review.",
       "evidence": [
         "src/wi/runtime.py:SessionAuthority",
         "src/wi/runtime_host.py",
@@ -263,7 +263,10 @@
         "tests/test_runtime_administration.py (authored, NOT EXECUTED)",
         "tests/test_runtime_administration.py: added regressions proving agent-wide and single-session revocations remain effective when the append-only audit ledger is unavailable; tests authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: runtime host now validates canonical WI_OWNER_ID=FGT and rejects a mismatched injected OwnerSessionAuthority before provisioning owner-gated runtime administration; RuntimeAdministration receives the same validated owner_id used by MissionStore, scheduler, policy and supervisor.",
-        "tests/test_runtime_host.py: added positive FGT identity and negative split-identity/noncanonical-owner cases (authored, NOT EXECUTED)."
+        "tests/test_runtime_host.py: added positive FGT identity and negative split-identity/noncanonical-owner cases (authored, NOT EXECUTED).",
+        "src/wi/runtime_key_rotation.py: Owner-authenticated two-phase key rollover with staged secret version, prior-session revocation, restart request and sanitized durable status; no key material is logged.",
+        "src/wi/runtime_host.py + src/wi/mission_control.py: optional adapter injection and Owner-authenticated POST /api/owner/runtime/rotate-key; disabled without both adapters.",
+        "tests/test_runtime_key_rotation.py: 3 tests authored for disabled mode, successful adapter-driven rollover/session revocation and wrong Owner; NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
