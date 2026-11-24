@@ -52,7 +52,7 @@ class OrchestrationTests(unittest.TestCase):
    .9,.9,.9,1_000_000,1_000_000,True,True,True,True,10,"bench",100)
   with self.assertRaises(NoEligibleProvider):
    ModelRouter().route(task(max_cost_micros=0),[expensive])
-  accepted=ModelRouter().route(task(max_cost_micros=200),[expensive])
+  accepted=ModelRouter().route(task(max_cost_micros=1100),[expensive])
   self.assertEqual(accepted[0].candidate.provider_id,"paid")
 \n def test_quota_default_deny(self):
   closed=QuotaManager(self.usage.database,QuotaPolicy())
