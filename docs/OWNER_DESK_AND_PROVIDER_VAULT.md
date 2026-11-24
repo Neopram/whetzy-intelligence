@@ -24,4 +24,4 @@ Never ask for API keys in chat or commit them. Never place secret values in URL 
 
 
 ## Direct FGT channel
-`src/wi/owner_channel.py` stores a persistent internal inbox for WI and agents to communicate with FGT, with priority, evidence references and owner acknowledgements. This is a local storage service, not a live transport: authenticated API, notifications, mobile/desktop delivery, encryption-at-rest and rate limits must be completed before describing it as always-on communication. Message bodies are stored separately from the append-only event ledger; the ledger records metadata only.
+`src/wi/owner_channel.py` stores a persistent two-way internal inbox: WI/agents can message FGT, and FGT can send instructions or replies to a specific agent, with priority, evidence references and recipient acknowledgements. This is a local storage service, not a live transport: authenticated API, notifications, mobile/desktop delivery, encryption-at-rest and rate limits must be completed before describing it as always-on communication. Message bodies are stored separately from the append-only event ledger; the ledger records metadata only.
