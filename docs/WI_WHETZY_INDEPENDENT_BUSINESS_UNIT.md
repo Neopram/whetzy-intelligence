@@ -162,3 +162,8 @@ The runtime host accepts an optional, explicitly supplied `whetzy_github_client`
 Added `GitHubRESTContentsClient`, implemented with Python's standard-library HTTPS client. It accepts an explicit token-provider dependency and makes a request only when `fetch_file` is invoked. It is hard-bound to `Neopram/whetzy`, immutable full commit SHA, validated source path, 10-second timeout and bounded response/file sizes. It requests only the GitHub Contents endpoint with GET, requires a single file response encoded as base64, and returns decoded UTF-8 plus the Git blob SHA for the adapter's independent integrity check.
 
 The required credential is a fine-grained, repository-scoped token with Contents: read-only permission. No token provider, token, service principal or live client is configured in WI. The runtime remains dormant unless FGT explicitly injects a client and an Owner session. The implementation and tests do not perform network access.
+
+
+### W1.6 — Narrow path prefixes and honest scan status
+
+The reader's file allowlist is now restricted to `backend/app/**` and `frontend/src/**`, plus the existing extension allowlist. Tests, infrastructure, CI workflows, content datasets, docs, migrations and root configuration are excluded from the first source ingestion scope. The result no longer says generic `safety_status=passed`: it reports `content_scans_passed`, while license and prompt-injection status remain explicitly `not_assessed`. Model ingestion remains disabled.
