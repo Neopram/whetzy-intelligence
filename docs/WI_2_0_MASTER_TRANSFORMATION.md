@@ -97,10 +97,11 @@ The README explicitly describes the repository as **in development**, not a prod
 
 - Main contains `.github/workflows/ci.yml`, which compiles Python, parses JSON configuration, checks Headquarters JavaScript syntax and runs standard-library unit/HTTP contract tests.
 - PR #19 head `e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6`: run `45325383446` failed; job `138213600270` exposes `steps: null`.
-- PR #20 head `f4c7d7bf53e12466c60cc7fe64c1cbcf3d05d270`: run `45327246427` failed; job `138219687163` exposes `steps: null`.
-- The latest observed PR #14 run at this audit, `45375301663`, failed; job `138379823877` reports `runner_id: 0`, empty `runner_name` and `steps: []`. The workflow never reached a test step.
-- Earlier PR #8 and #10 runs (`45310113079` and `45311330786`) also failed before exposing test steps. These observations establish **runner not assigned / no steps executed** as the immediate failure pattern; the underlying cause (repository Actions policy, hosted-runner availability/eligibility, quota/billing or platform issue) remains unconfirmed. The workflow definition on `main` itself contains the expected checkout, Python compile, JSON validation, Node syntax and unittest steps, but those steps have not run in the observed failures.
-- PR descriptions for #14–#18 explicitly say tests were authored but not executed in the authoring session. PR #19/#20 also have no passing test evidence. Do not treat authored tests, failed runner initialization or static inspection as a green suite.
+- PR #20's earlier head `f4c7d7bf53e12466c60cc7fe64c1cbcf3d05d270`: run `45327246427` failed; job `138219687163` exposes `steps: null`.
+- After the Wave 0 document, registry and regression-test updates, commit `73e3cb4fea6005d794898dfb889c0b8c3e9a6ace` triggered run `45377164654`. It failed; job `138386397402` exposes `steps: null`. The job-log endpoint returned HTTP 404 / `BlobNotFound`, so there is no usable test output.
+- The latest observed PR #14 run, `45375301663`, failed; job `138379823877` reports `runner_id: 0`, empty `runner_name` and `steps: []`. Earlier PR #8 and #10 runs (`45310113079` and `45311330786`) also failed before exposing test steps.
+- The observed pattern is **workflow job failed before any visible test step**. Runner assignment is explicit in the #14 job; for the latest #20 job, runner metadata is absent rather than conclusively identifying the cause. Repository Actions policy, hosted-runner availability/eligibility, quota/billing or platform issue remain unconfirmed.
+- PR descriptions for #14–#18 say tests were authored but not executed in the authoring session. The #20 branch now contains eight acceptance-registry tests, including two new consistency regressions, but none has a passing execution record. Static inspection is not a green suite.
 - The connector denied access to the combined commit-status endpoint (HTTP 403). Do not infer a green status from missing status data.
 
 ## 5. Fourteen capability acceptance domains
