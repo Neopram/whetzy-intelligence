@@ -15,6 +15,8 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_auth import verify_owner_token
+from .provider_readiness import provider_readiness
+from .competency_audit import audit_agent_competencies
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -76,6 +78,14 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.operations.list_opportunities()); return
         if path=="/api/research/summary":
             self._json(self.server.research_intelligence.summary()); return
+        if path=="/api/providers/status":
+            self._json(provider_readiness(ROOT/"config"/"model_catalog.json")); return
+        if path=="/api/academy/competency-audit":
+            self._json(audit_agent_competencies(agents_path=ROOT/"config"/"agents.json",skills_path=ROOT/"config"/"skill_taxonomy.json",departments_path=ROOT/"config"/"departments.json")); return
+        if path=="/api/wallet/readiness":
+            try: wallet=json.loads((ROOT/"config"/"wallet_connection_manifest.json").read_text(encoding="utf-8"))
+            except (OSError,json.JSONDecodeError): wallet={"wallet_connection_mode":"UNAVAILABLE"}
+            self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
         if path=="/api/owner/coordination/inbox":
