@@ -31,6 +31,15 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(adapter.endpoint,"https://api.tavily.com/search")
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
         with self.assertRaises(ValueError): adapter.search(query="x",max_results=11)
+    def test_model_adapter_factory_never_activates_disabled_catalog_entry(self):
+        import json,tempfile
+        from pathlib import Path
+        from wi.providers import configured_model_adapters
+        with tempfile.TemporaryDirectory() as td:
+            catalog=Path(td)/"models.json"
+            catalog.write_text(json.dumps({"schema_version":"1.0.0","models":[{"provider":"Google Gemini","model_id":"gemini-3.8-flash","enabled":False,"available":False,"price_per_million_tokens_eur":0,"terms_verified":False,"free_quota_remaining":0}]}))
+            with patch.dict(os.environ,{"WI_GEMINI_API_KEY":"secret"},clear=True):
+                self.assertEqual(configured_model_adapters(str(catalog)),{})
     def test_adapter_is_public_only_and_uses_fixed_https_endpoint(self):
         adapter=OpenAICompatibleAdapter(provider="GroqCloud",api_key="not-a-real-key",daily_request_limit=5)
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
