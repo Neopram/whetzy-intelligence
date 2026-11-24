@@ -39,7 +39,13 @@ class WhetzyGovernanceGateway:
                 max_calls INTEGER NOT NULL, calls_used INTEGER NOT NULL DEFAULT 0,
                 expires_at TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
                 created_by TEXT NOT NULL, created_at TEXT NOT NULL,
-                revoked_at TEXT, revocation_ref TEXT)""")
+                revoked_at TEXT, revocation_ref TEXT,
+                approval_ref TEXT NOT NULL, policy_version TEXT NOT NULL)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(whetzy_access_grants)")}
+            if "approval_ref" not in columns:
+                db.execute("ALTER TABLE whetzy_access_grants ADD COLUMN approval_ref TEXT NOT NULL DEFAULT 'legacy-unbound'")
+            if "policy_version" not in columns:
+                db.execute("ALTER TABLE whetzy_access_grants ADD COLUMN policy_version TEXT NOT NULL DEFAULT 'legacy-unbound'")
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_access_requests(
                 request_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL, agent_id TEXT NOT NULL,
                 resource TEXT NOT NULL, operation TEXT NOT NULL, environment TEXT NOT NULL,
@@ -90,17 +96,18 @@ class WhetzyGovernanceGateway:
             db.execute("""INSERT INTO whetzy_access_grants
                 (grant_id,business_unit_id,agent_id,target_repository,target_ref,resource,operation,
                  environment,purpose,data_class,max_calls,calls_used,expires_at,enabled,
-                 created_by,created_at,revoked_at,revocation_ref)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL)""",
+                 created_by,created_at,revoked_at,revocation_ref,approval_ref,policy_version)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL,?,?)""",
                 (grant_id,self.BUSINESS_UNIT,agent_id,target_repository,target_ref,resource,"read",
-                 environment,purpose,data_class,max_calls,expiry.isoformat(),actor,utc_now()))
+                 environment,purpose,data_class,max_calls,expiry.isoformat(),actor,utc_now(),
+                 reason_ref.strip(),self.POLICY_VERSION))
         try:
             self.ledger.append(actor_id=actor, actor_version="owner-session", domain="whetzy-access",
                 event_type="whetzy.read_grant_created", aggregate_id=grant_id, correlation_id=grant_id,
                 payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,
                     "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
                     "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
-                    "max_calls":max_calls,"expires_at":expiry.isoformat(),"reason_ref":reason_ref,
+                    "max_calls":max_calls,"expires_at":expiry.isoformat(),"approval_ref":reason_ref.strip(),
                     "policy_version":self.POLICY_VERSION})
         except Exception:
             # A grant without its append-only creation event must never remain active.
@@ -145,14 +152,15 @@ class WhetzyGovernanceGateway:
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT agent_id,target_repository,target_ref,resource,operation,environment,purpose,data_class,
-                max_calls,calls_used,expires_at,enabled,revoked_at
+                max_calls,calls_used,expires_at,enabled,revoked_at,policy_version,approval_ref
                 FROM whetzy_access_grants WHERE grant_id=? AND business_unit_id=?""",
                 (grant_id,self.BUSINESS_UNIT)).fetchone()
             if row is None:
                 raise WhetzyAccessDenied("No matching Whetzy grant")
             if (row[0]!=principal.agent_id or row[1]!=target_repository or row[2]!=target_ref
                 or row[3]!=resource or row[4]!="read" or row[5]!=environment
-                or row[6]!=purpose or row[7]!=data_class or not row[11] or row[12] is not None):
+                or row[6]!=purpose or row[7]!=data_class or not row[11] or row[12] is not None
+                or row[13]!=self.POLICY_VERSION or not row[14] or row[14]=="legacy-unbound"):
                 raise WhetzyAccessDenied("Whetzy grant scope mismatch or revoked")
             if self._timestamp(row[10]) <= now:
                 raise WhetzyAccessDenied("Whetzy grant expired")
@@ -182,4 +190,5 @@ class WhetzyGovernanceGateway:
             "principal_id":principal.agent_id,"grant_id":grant_id,"request_id":request_id,
             "target_repository":target_repository,"target_ref":target_ref,"resource":resource,"operation":"read","environment":environment,"purpose":purpose,
             "data_class":data_class,"policy_version":self.POLICY_VERSION,
+            "approval_ref":row[14],
             "note":"Authorization only; no connector or data retrieval was executed."}
