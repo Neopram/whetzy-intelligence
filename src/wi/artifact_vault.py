@@ -180,6 +180,42 @@ class EncryptedArtifactVault:
         return {"manifest_sha256": hashlib.sha256(encoded).hexdigest(),
                 "artifact_count": len(manifest_rows), "destination": str(destination)}
 
+    def restore_backup(self, *, owner_id: str, source: str | Path) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may restore artifact backups")
+        if not self.protection_ready:
+            raise RuntimeError("Artifact restore is disabled until encryption is configured")
+        source = Path(source)
+        verified = self.verify_backup(source)
+        manifest = json.loads((source / "manifest.json").read_text("utf-8"))
+        restored = 0
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            for item in manifest["artifacts"]:
+                relative = Path(item["relative_path"])
+                if relative.is_absolute() or ".." in relative.parts:
+                    raise ValueError("Backup contains an unsafe artifact path")
+                src = source / relative
+                target = self.root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if not target.exists():
+                    shutil.copy2(src, target)
+                db.execute("""INSERT INTO protected_artifacts
+                    (digest,relative_path,department,data_class,allowed_agents_json,created_at,
+                     expires_at,byte_length,encryption_state,enabled)
+                    VALUES(?,?,?,?,?,?,?,?,?,1)
+                    ON CONFLICT(digest) DO UPDATE SET enabled=1""",
+                    (item["digest"], item["relative_path"], item["department"], item["data_class"],
+                     item["allowed_agents_json"], item["created_at"], item["expires_at"],
+                     item["byte_length"], item["encryption_state"]))
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain=item["department"], event_type="artifact.backup.restored",
+                    aggregate_id=item["digest"], correlation_id=item["digest"],
+                    payload={"backup_manifest_sha256": verified["manifest_sha256"],
+                             "ciphertext_sha256": item["ciphertext_sha256"]})
+                restored += 1
+        return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
+
     def verify_backup(self, source: str | Path) -> dict[str, Any]:
         source = Path(source)
         manifest_path = source / "manifest.json"
