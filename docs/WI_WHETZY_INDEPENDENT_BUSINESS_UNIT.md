@@ -187,3 +187,8 @@ A migration regression now constructs the previous grant-table schema, upgrades 
 ### W1.10 — Consolidated regression inventory
 
 The Whetzy authorization gateway has 15 authored regression tests and the GitHub source reader/REST client has 15 authored regression tests (30 total). They cover exact scope, authenticated sessions, quotas, revocation, policy drift, legacy schema invalidation, immutable refs, path allowlists, content scanning, blob integrity, audit failure, credential permissions/expiry and redirect isolation. All 30 remain NOT EXECUTED.
+
+
+### W1.11 — Mission Control/JARVIS-facing integration status
+
+Added a read-only `GET /api/whetzy/integration-status` endpoint backed by `whetzy_integration_status`. It reports only the actual runtime-host attachment, gateway availability and whether an explicit reader object was injected. It never infers live connectivity, Whetzy users, revenue, active agents or business metrics. Until a real read and a separately approved delegation are evidenced, effective autonomy remains level 1 (observer-only), even though level 2 is the initial target and level 5 the long-term target. Writes, production, financial access and model ingestion remain disabled.
