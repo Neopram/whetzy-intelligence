@@ -91,6 +91,19 @@ class CryptoCFDSignalTests(unittest.TestCase):
         self.assertEqual(result["signal_classification"], "UNAVAILABLE")
         self.assertIsNone(result["projection"])
 
+    def test_provider_quote_after_historical_cutoff_is_rejected(self):
+        candles = make_candles()
+        historical_cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+        future_contract = CFDContract(**{
+            **make_contract().__dict__,
+            "quote_asof": datetime.now(timezone.utc).isoformat(),
+        })
+        with self.assertRaises(ValueError):
+            build_crypto_cfd_signal(
+                candles, future_contract, as_of=historical_cutoff.isoformat(),
+                horizon_bars=6, holding_days=0, paths=500,
+            )
+
     def test_stale_provider_quote_blocks_signal_classification(self):
         candles = make_candles()
         old_contract = CFDContract(**{
