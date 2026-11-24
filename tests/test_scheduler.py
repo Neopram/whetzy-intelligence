@@ -91,6 +91,58 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(recovered[0]["last_error"], "action_reconciliation_required")
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
 
+    def test_only_owner_can_release_reconciliation_blocked_task(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        with self.assertRaises(PermissionError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="agent-a",
+                decision="CANCEL", evidence_refs=["case:reviewed"])
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
+    def test_owner_may_cancel_blocked_task_with_evidence(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            decision="CANCEL", evidence_refs=["case:closed"])
+        self.assertEqual(result["status"], "CANCELLED")
+        self.assertIn("case:closed", result["evidence_refs"])
+
+    def test_requeue_requires_all_mission_actions_terminal_and_is_explicit(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,
+                completed_at TEXT,PRIMARY KEY(agent_id,idempotency_key))""")
+            db.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
+                VALUES('agent-a','uncertain-01','hash','m1','UNCERTAIN','now')""")
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:checked"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE runtime_action_requests SET status='RECONCILED_NOT_EXECUTED' WHERE idempotency_key='uncertain-01'")
+        result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:confirmed-not-executed"])
+        self.assertEqual(result["status"], "QUEUED")
+        self.assertIn("provider:confirmed-not-executed", result["evidence_refs"])
+        self.assertEqual(result["attempt_count"], 1)
+
+    def test_requeue_rejects_missing_evidence_and_exhausted_attempts(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',attempt_count=max_attempts,lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=[])
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:complete"])
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
     def test_owner_cancellation_and_lease_ownership_are_enforced(self):
         self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with self.assertRaises(PermissionError):
