@@ -151,7 +151,6 @@ class TaskScheduler:
             db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
                        (artifact_ref, digest, utc_now(), task_id))
         event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
-            actor_version=runtime_version, domain=task["department"],
             event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"checkpoint_hash": digest})
         return self.get(task_id) | {"event_id": event.event_id}
