@@ -245,6 +245,21 @@ async function refreshOwnerExecutive(){
  $("owner-exec-tasks").textContent=counts.tasks??"—";
  $("owner-exec-reviews").textContent=counts.awaiting_owner_review??"—";
  $("owner-exec-unread").textContent=inbox.filter(m=>m.status==="UNREAD").length;
+ const wi=summary.whetzy_integration||{};
+ const whetzyLabels={
+  not_connected:"Not connected",
+  authorization_gateway_ready:"Authorization only · no source client",
+  client_injected_unverified:"Client injected · connection unverified",
+  read_observed_current_connectivity_unverified:"Historical read observed · current connection unverified"
+ };
+ $("owner-whetzy-status").textContent=(whetzyLabels[wi.status]||"Status unavailable")+" · "+(wi.effective_autonomy_label||"observer_only").replaceAll("_"," ");
+ const auditLabel=wi.successful_source_read_observed?"Historical source-read evidence exists":
+  wi.audit_observation_status==="unavailable"?"Audit evidence unavailable":"No successful source-read event observed";
+ $("owner-whetzy-detail").textContent=[
+  wi.github_reader_injected?"GitHub reader injected":"No GitHub reader injected",
+  auditLabel,
+  "Business metrics unavailable · current connectivity unverified"
+ ].join(" · ");
  const root=$("owner-inbox");
  root.innerHTML=inbox.length?inbox.map(m=>'<article class="owner-message"><div><strong>'+esc(m.sender_id)+'</strong><span>'+esc(m.priority)+' · '+esc(m.created_at)+'</span></div><b>'+esc(m.subject)+'</b><p>'+esc(m.body)+'</p><small>'+esc(m.status)+'</small>'+(m.status==="UNREAD"?'<button type="button" class="owner-ack-button" data-message-id="'+esc(m.message_id)+'">Acknowledge</button>':'')+'</article>').join(""):'<div class="knowledge-empty">No messages addressed to FGT.</div>';
  root.querySelectorAll("[data-message-id]").forEach(button=>button.addEventListener("click",async()=>{
