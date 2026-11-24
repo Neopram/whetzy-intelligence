@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,viewMode:"3d",lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,viewMode:"3d",cameraYaw:0,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -204,12 +204,16 @@ document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventL
 $("refresh-button").addEventListener("click",refresh);
 $("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);applyMapTransform()});
 $("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);applyMapTransform()});
+$("camera-left")?.addEventListener("click",()=>{state.cameraYaw=Math.max(-18,state.cameraYaw-6);renderMap()});
+$("camera-right")?.addEventListener("click",()=>{state.cameraYaw=Math.min(18,state.cameraYaw+6);renderMap()});
+$("camera-reset")?.addEventListener("click",()=>{state.cameraYaw=0;state.zoom=1;applyMapTransform();renderMap()});
+
 $("overview-button").addEventListener("click",()=>selectFloor(state.floor));
 $("perspective-button")?.addEventListener("click",()=>{
  state.viewMode=state.viewMode==="3d"?"2d":"3d";
  state.perspective=false;
  $("perspective-button").setAttribute("aria-pressed",String(state.viewMode==="3d"));
- $("perspective-button").querySelector("span").textContent=state.viewMode==="3d"?"2D floor plan":"3D office";
+ $("perspective-button").querySelector("span").textContent=state.viewMode==="3d"?"2D floor plan":"3D isometric";
  renderMap();
 });
 $("modal-close").addEventListener("click",()=>$("detail-backdrop").hidden=true);
