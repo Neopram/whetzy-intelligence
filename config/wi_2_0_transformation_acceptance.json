@@ -141,7 +141,10 @@
         "PR #14 synchronized owner-controlled action reconciliation implementation 4bd7e826bc207ba5f74910f706c0858eb502db0b and seven regression tests 4a6b44d7a17c9d499a21535e687bf285e5f55401",
         "PR #10 owner-gated scheduler release for BLOCKED_RECONCILIATION tasks: implementation fd2e827a832eb0cb7a94a30503397785365bdc63 and tests ce832b3f9dd91731b041153d3e051d5967dba0b9",
         "PR #14 synchronized owner-gated scheduler release implementation 2c54eb477b774a5c4b80f3c930c6be806579acb0 and tests 907fda4922fe3d673afb2c17810c6637b421e09d",
-        "Owner release contract documented on runtime branches; requeue is explicit, evidence-backed, requires all mission-scoped actions terminal and remaining retry budget, and never invokes tools/models."
+        "Owner release contract documented on runtime branches; requeue is explicit, evidence-backed, requires all mission-scoped actions terminal and remaining retry budget, and never invokes tools/models.",
+        "PR #10 runtime model admission validation: prompt and max_output_tokens (1–4096 integer) are validated before provider request-slot reservation; implementation ac65a1f913564b1a1675f7556bc70058fe24e11f and regression test a8e92b63adc86ed76f34244e3134c0831c279587",
+        "PR #14 synchronized model admission validation ac65a1f913564b1a1675f7556bc70058fe24e11f-equivalent implementation commit 6535b4fd3beeb1ba2425e8e42a159a3699a41319 and test correction 80f03676989047038a3880899e3be669e698b348",
+        "Provider request-slot admission is an atomic request-count ceiling, not token/euro cost metering; uncertain outbound attempts are conservatively not refunded, and catalog free_quota_remaining is an owner-maintained snapshot."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -157,7 +160,8 @@
         "Concurrent authorization attempts cannot exceed the exact grant's max_calls quota; regression test asserts one allow from 12 concurrent requests and 12 durable audit records.",
         "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once.",
         "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked.",
-        "A BLOCKED_RECONCILIATION task can only be cancelled or explicitly requeued by the configured owner with evidence; requeue requires no unresolved mission-scoped actions and remaining retry budget, and only changes queue state."
+        "A BLOCKED_RECONCILIATION task can only be cancelled or explicitly requeued by the configured owner with evidence; requeue requires no unresolved mission-scoped actions and remaining retry budget, and only changes queue state.",
+        "Malformed prompts and invalid output-token bounds are rejected before provider quota reservation; provider request slots are reserved atomically and are conservatively not refunded after outbound attempts."
       ]
     },
     {
