@@ -66,7 +66,7 @@ class TaskScheduler:
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
-                max_attempts: int = 3, actor_id: str) -> dict[str, Any]:
+                max_attempts: int = 3, actor_id: str, actor_version: str) -> dict[str, Any]:
         """Queue a task only after its parent mission has reached QUEUED."""
         fields = (task_id, mission_id, title, department, assigned_agent_id, required_skill, actor_id)
         if any(not isinstance(value, str) or not value.strip() for value in fields):
@@ -88,13 +88,13 @@ class TaskScheduler:
                 (task_id, mission_id, title, department, assigned_agent_id, required_skill,
                  "QUEUED", payload_json, None, None, 0, max_attempts,
                  None, None, "[]", None, now, now))
-        event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain=department,
+        event = self.ledger.append(actor_id=actor_id, actor_version=actor_version, domain=department,
             event_type="task.queued", aggregate_id=task_id, correlation_id=mission_id,
             payload={"mission_id": mission_id, "assigned_agent_id": assigned_agent_id,
                      "required_skill": required_skill, "max_attempts": max_attempts})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def claim_next(self, *, agent_id: str, lease_seconds: int = 60) -> dict[str, Any] | None:
+    def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
         """Atomically lease the oldest queued task assigned to the requesting agent."""
         if not agent_id.strip():
             raise ValueError("agent_id is required")
@@ -115,12 +115,12 @@ class TaskScheduler:
                 WHERE task_id=? AND status='QUEUED'""", (agent_id, expires, now, row[0])).rowcount
             if not changed:
                 return None
-        event = self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=row[2],
+        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=row[2],
             event_type="task.lease.claimed", aggregate_id=row[0], correlation_id=row[1],
             payload={"lease_expires_at": expires, "attempt": row[3] + 1})
         return self.get(row[0]) | {"event_id": event.event_id}
 
-    def heartbeat(self, *, task_id: str, agent_id: str, lease_seconds: int = 60) -> dict[str, Any]:
+    def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only for its current owner while the task is running."""
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
@@ -133,11 +133,11 @@ class TaskScheduler:
             db.execute("UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE task_id=? AND lease_owner=?",
                        (expires, utc_now(), task_id, agent_id))
         self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=task["department"],
-            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
+            actor_version=runtime_version, domain=task["department"],\n            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"lease_expires_at": expires})
         return self.get(task_id)
 
-    def checkpoint(self, *, task_id: str, agent_id: str, artifact_ref: str) -> dict[str, Any]:
+    def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str, artifact_ref: str) -> dict[str, Any]:
         """Persist an artifact reference and checksum, never raw private model context."""
         if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
             raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
@@ -148,12 +148,12 @@ class TaskScheduler:
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
                        (artifact_ref, digest, utc_now(), task_id))
-        event = self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=task["department"],
-            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
+        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
+            actor_version=runtime_version, domain=task["department"],\n            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
             payload={"checkpoint_hash": digest})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def complete(self, *, task_id: str, agent_id: str, evaluator_id: str,
+    def complete(self, *, task_id: str, agent_id: str, runtime_version: str, evaluator_id: str, evaluator_version: str,
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
         """Complete only with independent acceptance evidence and the active lease."""
         task = self.get(task_id)
@@ -170,13 +170,13 @@ class TaskScheduler:
             db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
                 lease_owner=NULL, lease_expires_at=NULL, updated_at=? WHERE task_id=?""",
                 (json.dumps(evidence_refs), now, task_id))
-        event = self.ledger.append(actor_id=evaluator_id, actor_version="reviewer",
+        event = self.ledger.append(actor_id=evaluator_id, actor_version=evaluator_version,
             domain=task["department"], event_type="task.accepted", aggregate_id=task_id,
             correlation_id=task["mission_id"], payload={"agent_id": agent_id,
                 "evidence_refs": evidence_refs, "acceptance_passed": True})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def fail(self, *, task_id: str, agent_id: str, error_code: str) -> dict[str, Any]:
+    def fail(self, *, task_id: str, agent_id: str, runtime_version: str, error_code: str) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
