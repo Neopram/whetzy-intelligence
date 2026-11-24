@@ -30,7 +30,7 @@ class RuntimeTests(unittest.TestCase):
             "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
             "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",)),
-            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))])
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
         self.policy=PolicyEngine(self.db,owner_id="owner")
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
@@ -74,6 +74,33 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.execute_one(session_token=self.worker)
         with self.assertRaises(PermissionError):
             self.runtime.review(reviewer_token=self.worker,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
+    def test_revoked_session_is_rejected_and_revocation_persists(self):
+        token=self.sessions.issue("researcher")
+        self.sessions.revoke_session(token)
+        restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
+        with self.assertRaises(RuntimeDenied): restarted.verify(token)
+
+    def test_agent_revocation_invalidates_all_issued_sessions(self):
+        first=self.sessions.issue("researcher"); second=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),2)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(first)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(second)
+        restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
+        with self.assertRaises(RuntimeDenied): restarted.issue("researcher")
+
+    def test_secret_rotation_revokes_existing_sessions_and_invalidates_signatures(self):
+        token=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(token)
+        fresh=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
+
+    def test_unknown_or_tampered_session_is_rejected(self):
+        token=self.sessions.issue("researcher")
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(token+"x")
+        self.sessions.revoke_session(token)
+        with self.assertRaises(RuntimeDenied): self.sessions.revoke_session(token)
+
     def test_invalid_session_rejected(self):
         with self.assertRaises(RuntimeDenied): self.runtime.execute_one(session_token="bad")
     def test_disabled_model_fails_closed_and_releases_lease(self):
