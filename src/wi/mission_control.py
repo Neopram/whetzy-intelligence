@@ -16,7 +16,7 @@ from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
-from .owner_auth import verify_owner_token
+from .owner_auth import verify_owner_token, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(attempts)>=20:
                 raise PermissionError("Owner authentication rate limit exceeded")
         try:
-            verify_owner_token(token)
+            self.server.verify_principal(token)
         except PermissionError:
             with _OWNER_AUTH_LOCK:
                 _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
@@ -138,6 +138,24 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             thread_id=unquote(path[len("/api/owner/coordination/thread/"):])
             self._json(self.server.coordination.thread(token=token,correlation_id=thread_id,limit=100)); return
+        if path=="/api/executive/summary":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            with sqlite3.connect(self.server.database) as db:
+                counts={}
+                for table,key in (("missions","missions"),("task_queue","tasks"),("runtime_runs","runtime_runs")):
+                    try: counts[key]=db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
+                    except sqlite3.OperationalError: counts[key]=0
+                try: counts["awaiting_owner_review"]=db.execute(
+                    "SELECT COUNT(*) FROM missions WHERE status IN ('AWAITING_OWNER_REVIEW','AWAITING_REVIEW')").fetchone()[0]
+                except sqlite3.OperationalError: counts["awaiting_owner_review"]=0
+            report=inspect_history(self.server.ledger)
+            self._json({"authenticated":True,"owner_id":self.server.verify_principal(token)["actor_id"],
+                "counts":counts,"coordination":self.server.coordination.summary(),
+                "history_chain_valid":report.chain_valid,"runtime_state":"NOT_STARTED_OR_NOT_ATTACHED",
+                "external_delivery":"DISABLED"})
+            return
         if path=="/api/runtime/status":
             model_file=ROOT/"config"/"model_catalog.json"
             try:
@@ -289,7 +307,19 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search"}:
+        if request_path=="/api/owner/session":
+            authority=getattr(self.server,"owner_sessions",None)
+            if authority is None:
+                self._send(503,"Owner session authority is not configured","text/plain; charset=utf-8"); return
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Owner bootstrap credential required","text/plain; charset=utf-8"); return
+            try: issued=authority.issue_from_bootstrap(header[7:])
+            except PermissionError:
+                self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
+            self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
+            return
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -299,6 +329,12 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=16000: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/coordination/acknowledge":
+                message_id=payload.get("message_id")
+                if not isinstance(message_id,str) or not message_id.strip():
+                    raise ValueError("message_id is required")
+                self._json(self.server.coordination.acknowledge(token=token,message_id=message_id))
+                return
             if request_path=="/api/owner/research/search":
                 query=payload.get("query")
                 if not isinstance(query,str):raise ValueError("Public research query is required")
@@ -306,7 +342,7 @@ class Handler(BaseHTTPRequestHandler):
                 tavily_enabled=any(x.get("provider")=="Tavily Search" and x.get("status")=="ENABLED" for x in research_catalog.get("providers",[]))
                 if not tavily_enabled:raise ProviderUnavailable("Tavily remains disabled in the Owner-reviewed research provider catalog")
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
-                result=self.server.public_web_research.search(query=query,actor_id=verify_owner_token(token)["actor_id"],adapter=adapter)
+                result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter)
                 self._json(result);return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
@@ -360,7 +396,20 @@ def main():
             clearance=metadata.get("clearance",{}) if isinstance(metadata,dict) else {}
             directory[agent_id]={"compartments":clearance.get("compartments",[]) if isinstance(clearance,dict) else []}
         return directory
-    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_owner_token,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    session_secret=os.environ.get("WI_OWNER_SESSION_SECRET","").encode("utf-8")
+    httpd.owner_sessions=(OwnerSessionAuthority(session_secret,database,
+        owner_id=os.environ.get("WI_OWNER_ID","owner"))
+        if len(session_secret)>=32 else None)
+    def verify_principal(token):
+        if httpd.owner_sessions is not None:
+            try:
+                identity=httpd.owner_sessions.verify(token)
+                return {"actor_id":identity.owner_id,"role":"OWNER","compartments":["GLOBAL"]}
+            except OwnerAuthenticationError:
+                pass
+        return verify_owner_token(token)
+    httpd.verify_principal=verify_principal
+    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
