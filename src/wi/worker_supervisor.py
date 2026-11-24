@@ -24,11 +24,18 @@ class WorkerSupervisor:
   self.session_issuer=session_issuer
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
   self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
+  self._heartbeat_errors=0
  def stop(self)->None:self._stop.set()
+ def _notify(self,agent_id:str,status:str)->None:
+  try:self.heartbeat(agent_id,status)
+  except Exception:
+   # Telemetry failure must never crash a worker cycle or hide the task outcome.
+   with self._lock:self._heartbeat_errors+=1
  def status(self)->dict:
   with self._lock:return {"supervisor":"STOPPED" if self._finished else "STOPPING" if self._stop.is_set() and self._started else "RUNNING" if self._started else "READY_NOT_STARTED",
    "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k]} for k in self.workers],
-   "active_workers":sum(1 for x in self._status.values() if x=="WORKING")}
+   "active_workers":sum(1 for x in self._status.values() if x=="WORKING"),
+   "heartbeat_errors":self._heartbeat_errors}
  def _run_once(self,agent_id:str,token:str)->tuple[str,bool,bool]:
   if self._stop.is_set():return agent_id,False,False
   with self._lock:self._status[agent_id]="WORKING"
@@ -43,11 +50,11 @@ class WorkerSupervisor:
    with self._lock:
     if worked:self._counts[agent_id]+=1
     self._status[agent_id]="IDLE"
-   self.heartbeat(agent_id,"WORKED" if worked else "IDLE")
+   self._notify(agent_id,"WORKED" if worked else "IDLE")
    return agent_id,worked,False
   except Exception:
    with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
-   self.heartbeat(agent_id,"ERROR_BACKOFF")
+   self._notify(agent_id,"ERROR_BACKOFF")
    return agent_id,False,True
  def run_until_stopped(self,*,max_tasks_per_agent:int|None=None)->list[dict]:
   if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or max_tasks_per_agent<1):
