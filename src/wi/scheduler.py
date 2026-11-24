@@ -161,6 +161,36 @@ class TaskScheduler:
             raise
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
+    def _restore_task_snapshot(self, snapshot: dict[str, Any], changed_at: str) -> None:
+        """Restore a task only if no later transition replaced this mutation."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("""UPDATE task_queue SET status=?,checkpoint_ref=?,checkpoint_hash=?,
+                lease_owner=?,lease_expires_at=?,lease_token=?,evidence_refs_json=?,last_error=?,updated_at=?
+                WHERE task_id=? AND updated_at=?""",
+                (snapshot["status"],snapshot.get("checkpoint_ref"),snapshot.get("checkpoint_hash"),
+                 snapshot.get("lease_owner"),snapshot.get("lease_expires_at"),snapshot.get("lease_token"),
+                 canonical_json(snapshot["evidence_refs"]),snapshot.get("last_error"),utc_now(),
+                 snapshot["task_id"],changed_at))
+
+    def _delete_submission(self, task_id: str, attempt_count: int) -> None:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("DELETE FROM task_submissions WHERE task_id=? AND attempt_count=? AND review_status='PENDING'",
+                       (task_id,attempt_count))
+
+    def _restore_submission_review(self, task_id: str, attempt_count: int, previous_status: str) -> None:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND attempt_count=?",
+                       (previous_status,task_id,attempt_count))
+
+    def _append_and_restore_task(self, *, event_kwargs: dict[str, Any], snapshot: dict[str, Any],
+                                 changed_at: str, after_append_failure=None) -> Any:
+        try:
+            return self.ledger.append(**event_kwargs)
+        except Exception:
+            if after_append_failure is not None:
+                after_append_failure()
+            self._restore_task_snapshot(snapshot, changed_at)
+            raise
     def _append_with_compensation(self, *, event_kwargs: dict[str, Any], compensate) -> Any:
         """Append audit evidence or restore prior state if the append fails."""
         try:
@@ -257,9 +287,12 @@ class TaskScheduler:
                  task_id, agent_id, lease_token, now)).rowcount
             if not changed:
                 raise PermissionError("Task lease changed during submission")
-        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
-            domain=task["department"], event_type="task.submitted_for_review", aggregate_id=task_id,
-            correlation_id=task["mission_id"], payload={"artifact_hash": artifact_hash, "evidence_refs": evidence_refs})
+        event = self._append_and_restore_task(
+            event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,"domain":task["department"],
+                "event_type":"task.submitted_for_review","aggregate_id":task_id,"correlation_id":task["mission_id"],
+                "payload":{"artifact_hash":artifact_hash,"evidence_refs":evidence_refs}},
+            snapshot=task, changed_at=now,
+            after_append_failure=lambda: self._delete_submission(task_id,task["attempt_count"]))
         return self.get(task_id) | {"event_id": event.event_id}
 
     def review_submission(self, *, task_id: str, reviewer_id: str, reviewer_version: str,
@@ -281,16 +314,20 @@ class TaskScheduler:
             if row[0] == reviewer_id:
                 raise PermissionError("Author cannot review own submission")
             status = "COMPLETED" if decision == "ACCEPT" else ("QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED")
+            reviewed_at = utc_now()
             db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND attempt_count=? AND review_status='PENDING'",
                        ("ACCEPTED" if decision == "ACCEPT" else "REJECTED", task_id, task["attempt_count"]))
             changed = db.execute("UPDATE task_queue SET status=?,last_error=?,updated_at=? WHERE task_id=? AND status='AWAITING_REVIEW'",
-                (status, None if decision == "ACCEPT" else "independent_review_rejected", utc_now(), task_id)).rowcount
+                (status, None if decision == "ACCEPT" else "independent_review_rejected", reviewed_at, task_id)).rowcount
             if not changed:
                 raise ValueError("Task review state changed concurrently")
-        event = self.ledger.append(actor_id=reviewer_id, actor_version=reviewer_version,
-            domain=task["department"], event_type="task.independent_review."+decision.lower(),
-            aggregate_id=task_id, correlation_id=task["mission_id"],
-            payload={"author_agent_id": row[0], "artifact_hash": row[2], "evidence_refs": evidence_refs, "resulting_status": status})
+        event = self._append_and_restore_task(
+            event_kwargs={"actor_id":reviewer_id,"actor_version":reviewer_version,
+                "domain":task["department"],"event_type":"task.independent_review."+decision.lower(),
+                "aggregate_id":task_id,"correlation_id":task["mission_id"],
+                "payload":{"author_agent_id":row[0],"artifact_hash":row[2],"evidence_refs":evidence_refs,"resulting_status":status}},
+            snapshot=task,changed_at=reviewed_at,
+            after_append_failure=lambda: self._restore_submission_review(task_id,task["attempt_count"],row[3]))
         return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
 
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -316,11 +353,12 @@ class TaskScheduler:
                 (json.dumps(evidence_refs), now, task_id, agent_id, lease_token, now)).rowcount
         if changed != 1:
             raise PermissionError("Task lease expired or was superseded before completion")
-        event = self.ledger.append(actor_id=evaluator_id, actor_version=evaluator_version,
-            domain=task["department"], event_type="task.accepted", aggregate_id=task_id,
-            correlation_id=task["mission_id"], payload={"agent_id": agent_id,
-                "evidence_refs": evidence_refs, "acceptance_passed": True,
-                "agent_runtime_version": runtime_version})
+        event = self._append_and_restore_task(
+            event_kwargs={"actor_id":evaluator_id,"actor_version":evaluator_version,"domain":task["department"],
+                "event_type":"task.accepted","aggregate_id":task_id,"correlation_id":task["mission_id"],
+                "payload":{"agent_id":agent_id,"evidence_refs":evidence_refs,"acceptance_passed":True,
+                           "agent_runtime_version":runtime_version}},
+            snapshot=task,changed_at=now)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -333,17 +371,19 @@ class TaskScheduler:
             raise PermissionError("Task lease has expired")
         error_code = _safe_code(error_code, "error_code")
         next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
+        transition_at = utc_now()
         with sqlite3.connect(self.database) as db:
             changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
                 lease_token=NULL, last_error=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
-                (next_status, error_code, utc_now(), task_id, agent_id, lease_token, utc_now())).rowcount
+                (next_status, error_code, transition_at, task_id, agent_id, lease_token, transition_at)).rowcount
         if changed != 1:
             raise PermissionError("Task lease expired or was superseded before failure transition")
-        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
-            domain=task["department"], event_type="task.failed", aggregate_id=task_id,
-            correlation_id=task["mission_id"], payload={"error_code": error_code,
-                "next_status": next_status, "attempt_count": task["attempt_count"]})
+        event = self._append_and_restore_task(
+            event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,"domain":task["department"],
+                "event_type":"task.failed","aggregate_id":task_id,"correlation_id":task["mission_id"],
+                "payload":{"error_code":error_code,"next_status":next_status,"attempt_count":task["attempt_count"]}},
+            snapshot=task,changed_at=transition_at)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
@@ -354,13 +394,17 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
             raise ValueError("Task cannot be cancelled from its current state")
+        cancelled_at = utc_now()
         with sqlite3.connect(self.database) as db:
-            db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
-                lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=? WHERE task_id=?""",
-                (reason_code, utc_now(), task_id))
-        event = self.ledger.append(actor_id=owner_id, actor_version="owner",
-            domain=task["department"], event_type="task.cancelled", aggregate_id=task_id,
-            correlation_id=task["mission_id"], payload={"reason_code": reason_code})
+            changed = db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
+                lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=? WHERE task_id=? AND updated_at=?""",
+                (reason_code, cancelled_at, task_id, task["updated_at"])).rowcount
+        if changed != 1:
+            raise ValueError("Task state changed concurrently during cancellation")
+        event = self._append_and_restore_task(
+            event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
+                "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
+                "payload":{"reason_code":reason_code}},snapshot=task,changed_at=cancelled_at)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def reap_expired(self) -> list[dict[str, Any]]:
