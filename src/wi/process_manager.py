@@ -70,7 +70,7 @@ class WindowsServiceProcessManager:
                 remaining = max(1, min(5, int(deadline - time.monotonic())))
                 query = subprocess.run([self.executable, "query", self.service_name],
                     check=False, capture_output=True, text=True, timeout=remaining)
-                if query.returncode == 0 and re.search(r"STATE\\s*:\\s*1\\s+STOPPED",
+                if query.returncode == 0 and re.search(r"STATE\s*:\s*1\s+STOPPED",
                                                        query.stdout, re.IGNORECASE):
                     is_stopped = True
                     break
