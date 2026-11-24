@@ -40,6 +40,14 @@ def whetzy_owner_authority_ready(owner_sessions):
  """Whetzy grant administration requires the canonical authenticated FGT identity."""
  return owner_sessions is not None and getattr(owner_sessions,"owner_id",None)=="FGT"
 
+def validate_runtime_owner_identity(*,owner_sessions,configured_owner_id):
+ """Fail closed unless all runtime administration shares canonical FGT identity."""
+ if configured_owner_id!="FGT":
+  raise RuntimeHostUnavailable("WI_OWNER_ID must be the canonical Founder identity FGT")
+ if owner_sessions is not None and getattr(owner_sessions,"owner_id",None)!=configured_owner_id:
+  raise RuntimeHostUnavailable("Owner session authority identity does not match canonical WI_OWNER_ID")
+ return configured_owner_id
+
 def validate_runtime_catalog_grants(*,departments,skills,known_departments,known_skills):
  """Reject manifest grants that are absent from the versioned institutional catalogs."""
  if not isinstance(departments,list) or not departments or len(departments)>10:
@@ -97,10 +105,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
  if not adapters:raise NoEligibleModel("No enabled, free, terms-reviewed model adapter has a host credential")
  owner_id=os.environ.get("WI_OWNER_ID","FGT")
- if not isinstance(owner_id,str) or owner_id!="FGT":
-  raise RuntimeHostUnavailable("WI_OWNER_ID must be the canonical Founder identity FGT")
- if owner_sessions is not None and getattr(owner_sessions,"owner_id",None)!=owner_id:
-  raise RuntimeHostUnavailable("Owner session authority identity does not match canonical WI_OWNER_ID")
+ validate_runtime_owner_identity(owner_sessions=owner_sessions,configured_owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
  policy=PolicyEngine(database,owner_id=owner_id)
