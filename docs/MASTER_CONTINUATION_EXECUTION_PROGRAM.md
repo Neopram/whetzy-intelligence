@@ -581,9 +581,14 @@ The integration-status GET route is evaluated before accessing the Whetzy propos
 
 ### W1.13 — Consolidated regression inventory
 
-Authored regression coverage totals 15 gateway tests, 15 reader/REST client tests and 5 integration-status tests (35 total). All remain NOT EXECUTED.
+Authored regression coverage totals 15 gateway tests, 15 reader/REST client tests and 5 integration-status tests (36 total). All remain NOT EXECUTED.
 
 
 ### W1.14 — Ledger-backed integration observations
 
 Mission Control now derives the last successful source-read observation from `whetzy.source_read_completed` events in the latest 10,000 ledger events. It reports timestamp/path as historical evidence while keeping `current_connectivity_verified=false`; past access is not a live health probe. Audit lookup failure is surfaced as unavailable.
+
+
+### W1.15 — Updated regression inventory
+
+Current authored suite: 15 gateway + 15 reader/REST-client + 6 status tests = 36 tests. None executed.
