@@ -482,7 +482,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "EncryptedArtifactVault is now the AgentRuntime artifact store in build_runtime_host. Runtime checks protection_ready before claiming a task/provider call and writes generated artifacts through the encrypted vault with per-agent ACL; release-readiness reads use Owner-only access. With no approved encryption provider configured, host runtime execution fails closed before task claim. Remaining work: approved production-grade encryption/key-management adapter, context-registry encryption at rest, backup/restore drills and independent security review.",
+      "blocker": "EncryptedArtifactVault is now the AgentRuntime artifact store in build_runtime_host. Runtime checks protection_ready before claiming a task/provider call and writes generated artifacts through the encrypted vault with per-agent ACL; release-readiness reads use Owner-only access. With no approved encryption provider configured, host runtime execution fails closed before task claim. Remaining work: approved production-grade encryption/key-management adapter, backup/restore drills, retention/legal-hold policy and independent security review.",
       "evidence": [
         "src/wi/artifact_vault.py: encrypted artifact vault requires injected crypto provider, enforces ACL/data class/retention, verifies ciphertext backups and supports Owner-gated restore.",
         "src/wi/runtime_host.py: optional artifact_encryption_provider injection; no provider or key is created/configured by this change.",
@@ -490,7 +490,8 @@
         "src/wi/runtime.py + src/wi/runtime_host.py: host AgentRuntime now uses EncryptedArtifactVault; protection_ready is checked before task claim and provider invocation, with no plaintext fallback.",
         "src/wi/artifact_vault.py: put_runtime writes encrypted artifacts with per-agent ACL; get_owner supports Owner-only release-readiness reads.",
         "tests/test_runtime.py: authored regression proves an unconfigured encryption provider blocks execution before task claim; NOT EXECUTED.",
-        "tests/test_artifact_vault.py: 5 test methods authored for encryption, ACL, backup/restore, tamper detection and retention; NOT EXECUTED."
+        "tests/test_artifact_vault.py: 5 test methods authored for encryption, ACL, backup/restore, tamper detection and retention; NOT EXECUTED.",
+        "Supersedes earlier G1-09 blocker text: ContextRegistry encryption at rest is now implemented through the same injected provider and fails closed without it."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
