@@ -90,6 +90,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(stewardship.list(limit=100)); return
             self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
 
+        if path=="/api/institution/roadmap":
+            try: roadmap=json.loads((ROOT/"config"/"ten_leap_status.json").read_text(encoding="utf-8"))
+            except (OSError,json.JSONDecodeError): roadmap={"leaps":[],"release_state":{"production_ready":False}}
+            self._json(roadmap); return
         if path=="/api/institution/departments":
             self._json(self.server.operations.department_inventory()); return
         if path=="/api/operations/plans":
