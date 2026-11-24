@@ -537,3 +537,8 @@ Implemented `src/wi/whetzy_github_reader.py` as an injected-client adapter behin
 ### W1.4 — Runtime dependency injection and trust boundary
 
 `build_runtime_host` now accepts an optional `whetzy_github_client`; it provisions the reader only when the authenticated Owner gateway and an explicit client are both supplied. Default runtime startup creates no GitHub client. Returned source is labeled as untrusted external data, explicitly not instructions, and `model_ingestion_allowed=False`. It is not registered as an AgentRuntime model tool. No model ingestion is enabled.
+
+
+### W1.5 — Concrete GitHub REST Contents client
+
+Added a standard-library `GitHubRESTContentsClient` behind the existing injected-client interface. It is repository-bound, immutable-ref-only, GET-only, requires an injected read-only token provider, and enforces 10-second/512 KiB transport and 256 KiB decoded file limits. It validates the GitHub Contents response type/path/base64 encoding; the adapter independently verifies Git blob SHA, scans content and audits reads. No token provider or credential is configured; the reader remains dormant unless explicitly injected. Ten REST-client and source-reader tests are authored, NOT EXECUTED.
