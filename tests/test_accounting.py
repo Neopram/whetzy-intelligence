@@ -111,6 +111,22 @@ class DoubleEntryBookTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DoubleEntryBook(":memory:")
 
+    def test_trial_balance_rejects_cumulative_account_overflow(self):
+        amount = 2**62
+        for index in range(2):
+            entry = self.book.create_journal(
+                currency="EUR", description="Large but valid journal",
+                source_reference=f"test-fixture:large-{index}",
+                idempotency_key=f"large-{index}",
+                lines=[
+                    {"account_code": "1000", "side": "DEBIT", "amount_minor": amount},
+                    {"account_code": "3000", "side": "CREDIT", "amount_minor": amount},
+                ],
+            )
+            self.book.post_journal(entry)
+        with self.assertRaises(AccountingError):
+            self.book.trial_balance(currency="EUR")
+
     def test_invalid_amount_and_source_hash_are_rejected(self):
         with self.assertRaises(AccountingError):
             self.book.create_journal(
