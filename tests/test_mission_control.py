@@ -190,6 +190,15 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn(".owner-executive-strip", css)
 
 
+    def test_runtime_resource_endpoint_is_read_only_and_path_safe(self) -> None:
+        with self.request("/api/runtime/resources") as response:
+            resources = json.loads(response.read())
+        self.assertIn("cpu", resources)
+        self.assertIn("memory", resources)
+        self.assertIn("disk", resources)
+        self.assertFalse(resources["sensitive_paths_exposed"])
+        self.assertIsNone(resources["cpu"]["utilization_percent"])
+
     def test_task_queue_endpoint_is_sanitized_and_handles_empty_queue(self) -> None:
         with self.request("/api/tasks") as response:
             tasks = json.loads(response.read())
