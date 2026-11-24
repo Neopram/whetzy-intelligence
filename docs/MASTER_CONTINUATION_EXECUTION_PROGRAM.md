@@ -25,6 +25,10 @@ Every capability must be classified as one of:
 
 A department, profile, API route, dashboard card, mock, test file, adapter class or configuration entry is not evidence of operational capability by itself. No percentage is increased merely because files were added.
 
+## Institutional governance integration — 2026-11-24
+
+A read-only repository/branch audit has been recorded in `docs/WI_INSTITUTIONAL_GOVERNANCE_INTEGRATION.md`. It confirms that PR #2's five configured bodies and existing council, signal, Pulse, merit, career and succession services are already in merged main. It also identifies the absence of a shared authenticated governance engine, automatic membership/mandate registry, general meeting/docket lifecycle and live Mission Control deliberation. The new acceptance registry adds 12 governance controls; they are NOT_STARTED/IN_PROGRESS and do not imply runtime completion. PR topology and exact observed SHAs are recorded in the integration blueprint.
+
 ## Commercial operations continuation — 2026-11-24
 
 Additional bounded primitives are present on this branch:
