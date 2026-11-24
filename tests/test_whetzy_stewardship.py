@@ -37,6 +37,9 @@ class WhetzyStewardshipTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.store.record_independent_review(proposal_id="w1",decision="PASS",
                 audit_ref="audit:1",reviewer_id="researcher",actor_id="researcher")
+        with self.assertRaises(PermissionError):
+            self.store.record_independent_review(proposal_id="w1",decision="PASS",
+                audit_ref="audit:spoof",reviewer_id="auditor",actor_id="spoofed-actor")
         self.store.record_independent_review(proposal_id="w1",decision="PASS",
             audit_ref="audit:1",reviewer_id="auditor",actor_id="auditor")
         with self.assertRaises(PermissionError):
