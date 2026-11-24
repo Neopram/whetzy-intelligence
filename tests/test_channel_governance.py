@@ -1,0 +1,74 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wi.channel_governance import ChannelGovernanceService,ChannelGovernanceError,REQUIRED_EVIDENCE
+
+
+class FakeOwner:
+    def verify(self,token):
+        if token!="owner": raise PermissionError("bad session")
+        return SimpleNamespace(owner_id="FGT")
+
+
+class ChannelGovernanceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
+        with sqlite3.connect(self.db) as db:
+            db.executescript("""
+            CREATE TABLE commercial_offers(offer_id TEXT,offer_revision INTEGER);
+            CREATE TABLE commercial_offer_events(offer_id TEXT,event_type TEXT);
+            INSERT INTO commercial_offers VALUES('of-1',1);
+            INSERT INTO commercial_offer_events VALUES('of-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION');
+            """)
+        self.service=ChannelGovernanceService(self.db,owner_sessions=FakeOwner(),owner_id="FGT")
+        self.evidence={key:"evidence:"+key for key in REQUIRED_EVIDENCE}
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def register(self):
+        return self.service.register_channel(owner_session="owner",channel_type="OWN_STOREFRONT",
+            provider_name="WI owned web store",legal_entity_ref="entity:1",
+            jurisdiction="GR/EU",currency="EUR",evidence_refs=self.evidence)
+
+    def test_channel_requires_all_governance_evidence(self):
+        with self.assertRaises(ChannelGovernanceError):
+            self.service.register_channel(owner_session="owner",channel_type="MARKETPLACE",
+                provider_name="Market",legal_entity_ref="entity:1",jurisdiction="EU",
+                currency="EUR",evidence_refs={"provider_terms":"only-one"})
+
+    def test_channel_requires_owner_session(self):
+        with self.assertRaises(PermissionError):
+            self.service.register_channel(owner_session="bad",channel_type="OWN_STOREFRONT",
+                provider_name="WI",legal_entity_ref="entity:1",jurisdiction="EU",
+                currency="EUR",evidence_refs=self.evidence)
+
+    def test_channel_approval_does_not_connect_or_publish(self):
+        channel=self.register()
+        result=self.service.approve_configuration(owner_session="owner",
+            channel_id=channel["channel_id"],owner_decision_ref="owner:decision:1")
+        self.assertEqual("CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED",result["status"])
+
+    def test_listing_requires_channel_approval(self):
+        channel=self.register()
+        with self.assertRaises(ChannelGovernanceError):
+            self.service.prepare_listing(owner_session="owner",channel_id=channel["channel_id"],offer_id="of-1")
+
+    def test_listing_draft_is_not_published(self):
+        channel=self.register()
+        self.service.approve_configuration(owner_session="owner",channel_id=channel["channel_id"],
+            owner_decision_ref="owner:decision:1")
+        listing=self.service.prepare_listing(owner_session="owner",
+            channel_id=channel["channel_id"],offer_id="of-1")
+        self.assertEqual("LISTING_READY_NOT_PUBLISHED",listing["status"])
+
+    def test_channel_configuration_is_immutable(self):
+        channel=self.register()
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM commercial_channels WHERE channel_id=?",(channel["channel_id"],))
+
+
+if __name__=="__main__": unittest.main()
