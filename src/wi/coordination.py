@@ -46,7 +46,7 @@ class CoordinationFabric:
         target=directory.get(recipient)
         if not target:return False
         src=set(principal.get("compartments",[]));dst=set(target.get("compartments",[]))
-        return not src or not dst or bool(src&dst) or bool(principal.get("cross_department_messaging") is True)
+        return bool(src and dst and src&dst) or bool(principal.get("cross_department_messaging") is True)
     def send(self,*,token:str,message_id:str,recipient_id:str,message_type:str,priority:str,
              subject:str,body:str,correlation_id:str|None=None,evidence_refs:list[str]|None=None)->dict[str,Any]:
         p=self._principal(token);sender=p["actor_id"]
