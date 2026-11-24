@@ -35,9 +35,11 @@ def _positive_decimal(value: str, field: str, *, allow_zero: bool = False) -> De
         number = Decimal(raw)
     except (InvalidOperation, ValueError) as exc:
         raise TokenAgentError(f"{field} must be a finite decimal string") from exc
-    if not number.is_finite() or (number < 0 if allow_zero else number <= 0):
+    if (not number.is_finite() or abs(number.adjusted()) > 80
+            or len(number.as_tuple().digits) > 80
+            or (number < 0 if allow_zero else number <= 0)):
         qualifier = "non-negative" if allow_zero else "positive"
-        raise TokenAgentError(f"{field} must be a finite {qualifier} decimal")
+        raise TokenAgentError(f"{field} must be a bounded finite {qualifier} decimal")
     return number
 
 
