@@ -17,9 +17,11 @@ from .ledger import EventLedger, utc_now
 class ScheduleRegistry:
     MISFIRE_POLICIES = {"SKIP", "CATCH_UP_ONCE"}
 
-    def __init__(self, database: str | Path, ledger: EventLedger):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, missions=None, scheduler=None):
         self.database = str(database)
         self.ledger = ledger
+        self.missions = missions
+        self.scheduler = scheduler
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("Schedule registry and event ledger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +77,55 @@ class ScheduleRegistry:
         if row is None:
             raise KeyError(schedule_id)
         return dict(row)
+
+    def dispatch_occurrence(self, *, owner_id: str, occurrence_id: str,
+                            mission_id: str, title: str, assigned_agent_id: str,
+                            required_skill: str, payload: dict,
+                            max_attempts: int = 3) -> dict:
+        """Explicitly dispatch one occurrence only into an already-approved queued mission."""
+        if self.missions is None or self.scheduler is None:
+            raise RuntimeError("MissionStore and TaskScheduler must be injected for schedule dispatch")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("""SELECT o.*,j.owner_id,j.department FROM schedule_occurrences o
+                JOIN scheduled_jobs j ON j.schedule_id=o.schedule_id
+                WHERE o.occurrence_id=?""", (occurrence_id,)).fetchone()
+        if row is None:
+            raise KeyError(occurrence_id)
+        if owner_id != row["owner_id"]:
+            raise PermissionError("Only the schedule's configured Owner may dispatch an occurrence")
+        if row["status"] == "DISPATCHED":
+            task_id = "sched-" + __import__("hashlib").sha256(occurrence_id.encode()).hexdigest()[:32]
+            return self.scheduler.get(task_id)
+        if row["status"] != "MATERIALIZED":
+            raise ValueError("Only a materialized occurrence can be dispatched")
+        mission = self.missions.get(mission_id)
+        if mission.status != "QUEUED" or mission.department != row["department"]:
+            raise PermissionError("Dispatch requires an already-approved queued mission in the schedule department")
+        task_id = "sched-" + __import__("hashlib").sha256(occurrence_id.encode()).hexdigest()[:32]
+        try:
+            task = self.scheduler.enqueue(task_id=task_id, mission_id=mission_id,
+                title=title, department=row["department"], assigned_agent_id=assigned_agent_id,
+                required_skill=required_skill, payload=payload, max_attempts=max_attempts,
+                actor_id=owner_id, actor_version="owner")
+        except ValueError:
+            # A crash may occur after task enqueue but before occurrence status commit.
+            # Reuse only the deterministic task if its immutable binding matches exactly.
+            task = self.scheduler.get(task_id)
+            if (task["mission_id"] != mission_id or task["assigned_agent_id"] != assigned_agent_id
+                    or task["required_skill"] != required_skill or task["payload"] != payload):
+                raise RuntimeError("Deterministic scheduled task ID is bound to different task data")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""UPDATE schedule_occurrences SET status='DISPATCHED'
+                WHERE occurrence_id=? AND status='MATERIALIZED'""", (occurrence_id,)).rowcount
+            if changed:
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain=row["department"], event_type="schedule.occurrence.dispatched",
+                    aggregate_id=occurrence_id, correlation_id=mission_id,
+                    payload={"task_id": task_id, "mission_id": mission_id,
+                             "automatic_execution": False})
+        return task
 
     @staticmethod
     def _resolve_local(day: date, local_time: time, zone: ZoneInfo) -> datetime | None:
