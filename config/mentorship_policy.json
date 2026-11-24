@@ -13,12 +13,21 @@
     "mentor_skill_evidence",
     "learner_goal",
     "data_compartment_compatibility",
-    "available_capacity"
+    "available_capacity",
+    "independent_mentor_evidence_verification"
   ],
   "wi_general_mentor": {
     "enabled_as_role": true,
     "scope": "cross_division_learning_and_methodology",
-    "must_respect_compartments": true
+    "must_respect_compartments": true,
+    "direct_fgt_channel": "FGT",
+    "successor_status": "FOUNDING_STEWARD_FGT_LIAISON",
+    "successor_clearance": "C4_ADVISORY_WITHIN_AUTHORIZED_COMPARTMENTS",
+    "permanent_council_participation": true,
+    "highest_advisory_priority": true,
+    "root_permissions": false,
+    "secret_custody": false,
+    "owner_policy_override": false
   },
   "director_succession": {
     "former_wi_role": "FOUNDING_STEWARD_FGT_LIAISON",
@@ -28,5 +37,12 @@
     "secret_custody": false,
     "owner_policy_override": false,
     "direct_owner_channel": "FGT"
+  },
+  "interest_rules": {
+    "declared_interests_are_not_proven_skills": true,
+    "curiosity_does_not_expand_clearance": true,
+    "electives_require_workload_budget": true,
+    "observed_interests_require_evidence": true,
+    "validation_requires_independent_assessment": true
   }
 }
