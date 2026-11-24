@@ -90,7 +90,8 @@ function inspect(kind,id){
  if(room)renderRoomInspector(room);
 }
 function renderAgentInspector(a,isDesk){
- const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id).slice(0,8);\n const assignedTasks=state.tasks.filter(t=>t.assigned_agent_id===a.id).slice(0,6);
+ const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id).slice(0,8);
+ const assignedTasks=state.tasks.filter(t=>t.assigned_agent_id===a.id).slice(0,6);
  const status=statusFor(a);
  const presence=state.presence[a.id];
  const liveRoom=presence?(roomDefs[presence.floor_id]||[]).find(r=>r.id===presence.location_id):null;
