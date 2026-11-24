@@ -73,3 +73,16 @@ class RuntimeHostTests(unittest.TestCase):
   with self.assertRaises(RuntimeHostUnavailable):
    validate_runtime_catalog_grants(departments=["core","core"],skills=["python"],
     known_departments={"core"},known_skills={"python"})
+ def test_shutdown_request_is_cooperative_and_prevents_lifecycle_restart(self):
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3"
+   ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   signal=host.request_shutdown()
+   self.assertTrue(host.shutdown_event.is_set())
+   self.assertTrue(signal["shutdown_requested"])
+   self.assertFalse(signal["workers_started"])
+   self.assertFalse(signal["providers_called"])
+   with self.assertRaises(RuntimeHostUnavailable):host.start()
+   self.assertEqual(host.shutdown()["state"],"STOPPED")
+   self.assertTrue(host.status()["shutdown_requested"])
