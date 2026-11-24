@@ -157,6 +157,17 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/whetzy/proposals") as response:
             self.assertEqual(json.loads(response.read()), [])
 
+
+    def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
+        with self.request("/api/runtime/status") as response:
+            status = json.loads(response.read())
+        self.assertEqual(status["kernel"], "AVAILABLE_IN_CODE")
+        self.assertEqual(status["executor"], "NOT_ATTACHED_TO_MISSION_CONTROL")
+        self.assertEqual(status["live_model_adapters"], 0)
+        self.assertFalse(status["execution_enabled"])
+        with self.request("/api/runtime/runs") as response:
+            self.assertEqual(json.loads(response.read()), [])
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
