@@ -463,10 +463,16 @@ class InstitutionalGovernanceEngine:
             passed = quorum_met and cast > 0 and tally.get("FOR", 0) / cast >= threshold
             outcome = "APPROVED_PENDING_OWNER" if passed and docket["requires_owner"] else (
                 "APPROVED" if passed else "REJECTED")
+            amendments = db.execute("""SELECT amendment_id,agent_id,text,evidence_json
+                FROM governance_amendments WHERE docket_id=? AND motion_id=? ORDER BY created_at,amendment_id""",
+                (docket_id, motion_id)).fetchall()
+            amendment_records = [{"amendment_id": row["amendment_id"], "agent_id": row["agent_id"],
+                "text": row["text"], "evidence_refs": json.loads(row["evidence_json"])}
+                for row in amendments]
             digest_material = {"docket_id": docket_id, "motion_id": motion_id,
                 "policy": policy, "eligible": eligible, "attendance": attendance,
-                "tally": tally, "quorum_met": quorum_met, "threshold": threshold,
-                "outcome": outcome}
+                "tally": tally, "amendments": amendment_records,
+                "quorum_met": quorum_met, "threshold": threshold, "outcome": outcome}
             import hashlib
             digest = hashlib.sha256(canonical_json(digest_material).encode("utf-8")).hexdigest()
             db.execute("UPDATE governance_dockets SET status='CLOSED',updated_at=? WHERE docket_id=?",
@@ -500,13 +506,13 @@ class InstitutionalGovernanceEngine:
                 raise KeyError(docket_id)
             if row["outcome"] != "APPROVED_PENDING_OWNER" or not row["requires_owner"]:
                 raise InstitutionalGovernanceError("Resolution is not awaiting Owner ratification")
-            db.execute("""UPDATE governance_resolutions SET owner_decision=?,
-                owner_rationale_ref=? WHERE docket_id=? AND owner_decision IS NULL""",
-                (decision, rationale_ref, docket_id))
-            if db.execute("SELECT changes()").fetchone()[0] != 1:
-                raise InstitutionalGovernanceError("Resolution already received an Owner decision")
             final = "RATIFIED" if decision == "RATIFY" else (
                 "OWNER_REJECTED" if decision == "REJECT" else "REASSESSMENT_REQUESTED")
+            db.execute("""UPDATE governance_resolutions SET outcome=?,owner_decision=?,
+                owner_rationale_ref=? WHERE docket_id=? AND owner_decision IS NULL""",
+                (final, decision, rationale_ref, docket_id))
+            if db.execute("SELECT changes()").fetchone()[0] != 1:
+                raise InstitutionalGovernanceError("Resolution already received an Owner decision")
         self.ledger.append(actor_id=actor, actor_version="owner-session", domain=row["body_id"],
             event_type="governance.owner_ratification", aggregate_id=docket_id,
             correlation_id=docket_id, payload={"decision": decision,
