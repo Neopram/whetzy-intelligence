@@ -1,0 +1,63 @@
+"""Tests for authenticated task execution and independent review."""
+import json,tempfile,unittest
+from pathlib import Path
+from wi.ledger import EventLedger
+from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+from wi.policy import PolicyEngine
+from wi.model_gateway import ModelGateway
+from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied
+
+class FakeModel:
+    def generate(self,**kwargs): return {"text":"Evidence-backed draft","citations":["source:1"]}
+class FakeTool:
+    def execute(self,*,input): return {"ok":True,"input":input}
+
+class RuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.db=self.root/"wi.db"
+        self.ledger=EventLedger(self.db); self.missions=MissionStore(self.db,self.ledger,owner_id="owner")
+        self.missions.create(mission_id="m1",title="Research",department="research",acceptance=["review"],created_by="owner",owner_approval_required=False)
+        self.missions.transition("m1","PLANNED",actor_id="owner"); self.missions.transition("m1","QUEUED",actor_id="owner")
+        self.scheduler=TaskScheduler(self.db,self.ledger,self.missions,owner_id="owner")
+        self.scheduler.enqueue(task_id="t1",mission_id="m1",title="Compare sources",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
+        self.catalog=self.root/"models.json"
+        self.catalog.write_text(json.dumps({"schema_version":"1.0.0","selection_policy":{"require_terms_verified":True,"no_paid_fallback":True},
+            "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
+            "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
+            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
+        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",)),
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))])
+        self.policy=PolicyEngine(self.db,owner_id="owner")
+        self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
+            policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
+            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
+        self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
+    def tearDown(self): self.tmp.cleanup()
+    def test_execution_persists_result_until_independent_acceptance(self):
+        result=self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        self.assertEqual(self.runtime.artifacts.get(result["artifact_ref"])["result"],"Evidence-backed draft")
+        accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
+        self.assertEqual(accepted["status"],"COMPLETED")
+    def test_author_cannot_review_own_result(self):
+        self.runtime.execute_one(session_token=self.worker)
+        with self.assertRaises(PermissionError):
+            self.runtime.review(reviewer_token=self.worker,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
+    def test_invalid_session_rejected(self):
+        with self.assertRaises(RuntimeDenied): self.runtime.execute_one(session_token="bad")
+    def test_disabled_model_fails_closed_and_releases_lease(self):
+        data=json.loads(self.catalog.read_text()); data["models"][0]["enabled"]=False; self.catalog.write_text(json.dumps(data))
+        with self.assertRaises(Exception): self.runtime.execute_one(session_token=self.worker)
+        self.assertIn(self.scheduler.get("t1")["status"],{"QUEUED","FAILED"})
+    def test_tool_requires_owner_granted_exact_scope(self):
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1})
+        self.policy.grant(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=1,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        self.assertTrue(self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1})["ok"])
+
+if __name__=="__main__": unittest.main()
