@@ -171,6 +171,8 @@ class AgentRuntime:
     def execute_one(self,*,session_token:str,cancellation_event=None)->dict[str,Any]|None:
         self._raise_if_cancelled(cancellation_event)
         _,principal=self.sessions.verify(session_token)
+        if getattr(self.artifacts,"protection_ready",True) is False:
+            raise RuntimeDenied("Protected artifact storage is unavailable; refusing provider execution")
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
         if task is None:return None
         try:
@@ -266,7 +268,12 @@ class AgentRuntime:
                 "provider":choice.provider,"model_id":choice.model_id,"benchmark_version":choice.benchmark_version,
                 "result":result["text"],"citations":result.get("citations",[]),"created_at":utc_now()}
             self._raise_if_cancelled(cancellation_event)
-            ref,digest=self.artifacts.put(artifact)
+            if callable(getattr(self.artifacts,"put_runtime",None)):
+                ref,digest=self.artifacts.put_runtime(artifact,actor_id=principal.agent_id,
+                    department=task["department"],agent_id=principal.agent_id,
+                    data_class=payload.get("data_class","PUBLIC"))
+            else:
+                ref,digest=self.artifacts.put(artifact)
             self._raise_if_cancelled(cancellation_event)
             self.scheduler.submit_for_review(task_id=task["task_id"],agent_id=principal.agent_id,
                 runtime_version=principal.runtime_version,lease_token=task["lease_token"],
