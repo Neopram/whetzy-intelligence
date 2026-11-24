@@ -38,14 +38,15 @@ class CFDContract:
     provider_basis_bps: float = 0.0
     margin_rate: float | None = None
 
-    def validate(self) -> None:
+    def validate(self, *, as_of: str | None = None) -> None:
         required = (self.underlying_symbol, self.provider_symbol, self.quote_currency,
                     self.quote_source, self.quote_asof, self.terms_ref)
         if any(not isinstance(value, str) or not value.strip() for value in required):
             raise ValueError("CFD identity, quote provenance and contract terms are required")
         quote_time = _parse_time(self.quote_asof)
-        if quote_time > datetime.now(timezone.utc):
-            raise ValueError("CFD quote timestamp cannot be in the future")
+        cutoff = _parse_time(as_of) if as_of is not None else datetime.now(timezone.utc)
+        if quote_time > cutoff:
+            raise ValueError("CFD quote timestamp cannot be after the research as-of time")
         costs = (self.spread_bps_round_trip, self.commission_bps_round_trip,
                  self.slippage_bps_round_trip, self.overnight_financing_bps_per_day,
                  self.provider_basis_bps)
@@ -225,8 +226,9 @@ def build_crypto_cfd_signal(
     max_quote_age_seconds: int = 300,
 ) -> dict:
     """Build a non-personalized research card. Never emits entry, stop, size or order."""
-    contract.validate()
-    clean = validate_candles(candles, as_of=as_of)
+    cutoff = _parse_time(as_of)
+    contract.validate(as_of=cutoff.isoformat())
+    clean = validate_candles(candles, as_of=cutoff.isoformat())
     if holding_days < 0 or not math.isfinite(holding_days):
         raise ValueError("holding_days must be finite and non-negative")
     if bars_per_year is not None and (
@@ -235,7 +237,6 @@ def build_crypto_cfd_signal(
         raise ValueError("bars_per_year must be a positive integer assumption")
     if not 0.5 < minimum_edge_frequency < 1:
         raise ValueError("minimum_edge_frequency must be between 0.5 and 1")
-    cutoff = _parse_time(as_of)
     latest_time = _parse_time(clean[-1].timestamp)
     quote_time = _parse_time(contract.quote_asof)
     age_seconds = (cutoff - latest_time).total_seconds()
