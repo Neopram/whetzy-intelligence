@@ -12,6 +12,7 @@ from wi.runtime import AgentPrincipal, SessionAuthority
 from wi.whetzy_gateway import WhetzyAccessDenied, WhetzyGovernanceGateway
 from wi.whetzy_github_reader import (
     GitHubRESTContentsClient,
+    GitHubReadOnlyCredential,
     WhetzyGitHubReadAdapter,
     WhetzySourceReadDenied,
 )
@@ -155,9 +156,13 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
         seen = {}
 
         class TokenProvider:
-            def get_read_only_token(self, *, repository):
+            def get_read_only_credential(self, *, repository):
                 seen["repository"] = repository
-                return "read-only-token"
+                return GitHubReadOnlyCredential(
+                    token="read-only-token", credential_id="github-whetzy-ro-01",
+                    repository=repository, permissions=("contents:read", "metadata:read"),
+                    expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+                )
 
         class Response:
             def __enter__(self):
@@ -189,8 +194,12 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
 
     def test_rest_client_rejects_cross_origin_redirect(self):
         class TokenProvider:
-            def get_read_only_token(self, *, repository):
-                return "read-only-token"
+            def get_read_only_credential(self, *, repository):
+                return GitHubReadOnlyCredential(
+                    token="read-only-token", credential_id="github-whetzy-ro-01",
+                    repository=repository, permissions=("contents:read", "metadata:read"),
+                    expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+                )
 
         class Response:
             def __enter__(self):
@@ -213,10 +222,45 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
                 repository="Neopram/whetzy", path="backend/app/main.py", ref=COMMIT
             )
 
+    def test_rest_client_rejects_excessive_permissions_before_network(self):
+        class TokenProvider:
+            def get_read_only_credential(self, *, repository):
+                return GitHubReadOnlyCredential(
+                    token="token", credential_id="too-powerful",
+                    repository=repository,
+                    permissions=("contents:read", "contents:write", "metadata:read"),
+                    expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+                )
+        client = GitHubRESTContentsClient(
+            token_provider=TokenProvider(),
+            opener=lambda *args, **kwargs: self.fail("Network must not be called")
+        )
+        with self.assertRaises(WhetzySourceReadDenied):
+            client.fetch_file(repository="Neopram/whetzy", path="backend/app/main.py", ref=COMMIT)
+
+    def test_rest_client_rejects_expired_credentials_before_network(self):
+        class TokenProvider:
+            def get_read_only_credential(self, *, repository):
+                return GitHubReadOnlyCredential(
+                    token="token", credential_id="expired",
+                    repository=repository, permissions=("contents:read", "metadata:read"),
+                    expires_at=(datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+                )
+        client = GitHubRESTContentsClient(
+            token_provider=TokenProvider(),
+            opener=lambda *args, **kwargs: self.fail("Network must not be called")
+        )
+        with self.assertRaises(WhetzySourceReadDenied):
+            client.fetch_file(repository="Neopram/whetzy", path="backend/app/main.py", ref=COMMIT)
+
     def test_rest_client_rejects_other_repositories(self):
         class TokenProvider:
-            def get_read_only_token(self, *, repository):
-                return "token"
+            def get_read_only_credential(self, *, repository):
+                return GitHubReadOnlyCredential(
+                    token="token", credential_id="github-whetzy-ro-01",
+                    repository=repository, permissions=("contents:read", "metadata:read"),
+                    expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+                )
 
         client = GitHubRESTContentsClient(
             token_provider=TokenProvider(),
