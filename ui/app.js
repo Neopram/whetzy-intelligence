@@ -90,6 +90,11 @@ function roomSvg(room,agents){
   :'<circle cx="'+(room.x+room.w-24)+'" cy="'+(room.y+room.h-20)+'" r="7" class="office-plant"/>';
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/>'+windowStrip+'<text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+furniture+desks+extra+'</g>';
 }
+function applyMapTransform(){
+ $("office-map").style.transform=state.perspective
+  ?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")"
+  :"scale("+state.zoom+")";
+}
 function renderMap(){
  const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>{const p=state.presence[a.id];if(p)return p.floor_id===state.floor&&rooms.some(r=>r.id===p.location_id);return floors[state.floor].departments.includes(String(a.department||"").toLowerCase())});
  const grouped=new Map(rooms.map(r=>[r.id,[]]));
