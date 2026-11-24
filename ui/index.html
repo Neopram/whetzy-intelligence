@@ -181,6 +181,35 @@
       <div class="inspector-note"><span>i</span><p>Message service is implemented, but no authenticated chat transport is exposed yet. Agent-to-agent and owner conversations stay disabled in Headquarters until owner identity, session verification, compartment access, CSRF protection and rate limits are integrated.</p></div>
     </section>
 
+
+    <section class="surface-card runtime-card owner-console" id="owner-agent-console">
+      <div class="card-heading"><div><div class="eyebrow">FOUNDER DIRECT LINE</div><h3>Talk to any agent</h3><p>Direct written instructions, agent context and correlated conversation history.</p></div><span class="subtle-tag">OWNER AUTHENTICATED</span></div>
+      <div class="owner-auth-row">
+        <label for="owner-token">Owner access token · provided by your local host</label>
+        <input id="owner-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste local WI_OWNER_ACCESS_TOKEN">
+        <button id="owner-connect" type="button">Connect securely</button>
+        <span id="owner-auth-status" role="status">Disconnected · token is never saved in browser storage</span>
+      </div>
+      <div class="owner-chat-grid">
+        <div class="owner-chat-controls">
+          <label for="owner-agent-select">Select agent</label>
+          <select id="owner-agent-select"><option value="">Load registered agents</option></select>
+          <label for="owner-message-priority">Urgency</label>
+          <select id="owner-message-priority"><option>NORMAL</option><option>HIGH</option><option>URGENT</option><option>CRITICAL</option></select>
+          <label for="owner-message-subject">Subject</label>
+          <input id="owner-message-subject" maxlength="240" placeholder="What do you need?">
+          <label for="owner-message-body">Instruction / question</label>
+          <textarea id="owner-message-body" rows="5" maxlength="12000" placeholder="Ask for the current protocol, objective, progress, collaborators, blockers, evidence and next steps."></textarea>
+          <button id="owner-send-message" type="button" disabled>Send to agent</button>
+        </div>
+        <div class="owner-thread-pane">
+          <div class="owner-thread-head"><strong>Conversation</strong><span id="owner-thread-state">No thread selected</span></div>
+          <div id="owner-thread" class="owner-thread" aria-live="polite">Connect with the local owner token to start a conversation.</div>
+        </div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Messages are stored durably and addressed to the selected registered profile. They remain queued until that agent has a real authenticated worker session; this does not pretend inactive profiles are online. Replies become available when agent inbox polling is connected.</p></div>
+    </section>
+
     <footer class="footer"><span>WI HEADQUARTERS · V0.2</span><span>Evidence before animation. Governance before autonomy.</span><span id="last-updated">Not yet synchronized</span></footer>
   </main>
 </div>
