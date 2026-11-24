@@ -229,11 +229,14 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Trusted host start/stop/readiness/liveness/shutdown lifecycle",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "An explicit host lifecycle state machine now provides PREPARED_NOT_STARTED, STARTING, READY, DEGRADED, STOPPING and STOPPED transitions, with database connectivity and event-ledger integrity gates before readiness. It does not start workers/providers and is not yet wired to an OS service manager, process signal handling, heartbeat watchdog, dependency-specific liveness, or crash/restart orchestration. Tests authored but NOT EXECUTED.",
+      "evidence": [
+        "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
+        "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED)."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
