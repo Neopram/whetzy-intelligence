@@ -30,6 +30,7 @@ class CFDContract:
     quote_currency: str
     quote_source: str
     quote_asof: str
+    underlying_reference_asof: str
     terms_ref: str
     provider_quote_price: float
     underlying_reference_price: float
@@ -42,13 +43,14 @@ class CFDContract:
 
     def validate(self, *, as_of: str | None = None) -> None:
         required = (self.underlying_symbol, self.provider_symbol, self.quote_currency,
-                    self.quote_source, self.quote_asof, self.terms_ref)
+                    self.quote_source, self.quote_asof, self.underlying_reference_asof, self.terms_ref)
         if any(not isinstance(value, str) or not value.strip() for value in required):
             raise ValueError("CFD identity, quote provenance and contract terms are required")
         quote_time = _parse_time(self.quote_asof)
+        reference_time = _parse_time(self.underlying_reference_asof)
         cutoff = _parse_time(as_of) if as_of is not None else datetime.now(timezone.utc)
-        if quote_time > cutoff:
-            raise ValueError("CFD quote timestamp cannot be after the research as-of time")
+        if quote_time > cutoff or reference_time > cutoff:
+            raise ValueError("Provider and underlying reference timestamps cannot be after the research as-of time")
         prices = (self.provider_quote_price, self.underlying_reference_price)
         if any(not math.isfinite(value) or value <= 0 for value in prices):
             raise ValueError("Timestamped provider and underlying reference prices must be positive and finite")
@@ -228,7 +230,7 @@ def build_crypto_cfd_signal(
     horizon_bars: int, holding_days: float, max_data_age_seconds: int = 300,
     minimum_history: int = 60, minimum_edge_frequency: float = 0.60,
     paths: int = 5000, seed: int = 17, bars_per_year: int | None = None,
-    max_quote_age_seconds: int = 300,
+    max_quote_age_seconds: int = 300, max_quote_skew_seconds: int = 5,
 ) -> dict:
     """Build a non-personalized research card. Never emits entry, stop, size or order."""
     cutoff = _parse_time(as_of)
@@ -244,11 +246,16 @@ def build_crypto_cfd_signal(
         raise ValueError("minimum_edge_frequency must be between 0.5 and 1")
     latest_time = _parse_time(clean[-1].timestamp)
     quote_time = _parse_time(contract.quote_asof)
+    reference_time = _parse_time(contract.underlying_reference_asof)
     age_seconds = (cutoff - latest_time).total_seconds()
     quote_age_seconds = (cutoff - quote_time).total_seconds()
-    if max_data_age_seconds < 0 or max_quote_age_seconds < 0:
-        raise ValueError("Freshness limits must be non-negative")
-    if age_seconds > max_data_age_seconds or quote_age_seconds > max_quote_age_seconds:
+    reference_age_seconds = (cutoff - reference_time).total_seconds()
+    quote_skew_seconds = abs((quote_time - reference_time).total_seconds())
+    if min(max_data_age_seconds, max_quote_age_seconds, max_quote_skew_seconds) < 0:
+        raise ValueError("Freshness and quote-skew limits must be non-negative")
+    if quote_skew_seconds > max_quote_skew_seconds:
+        status = "UNSYNCED_QUOTES"
+    elif age_seconds > max_data_age_seconds or quote_age_seconds > max_quote_age_seconds or reference_age_seconds > max_quote_age_seconds:
         status = "STALE_DATA"
     elif len(clean) < minimum_history:
         status = "INSUFFICIENT_HISTORY"
@@ -265,7 +272,11 @@ def build_crypto_cfd_signal(
             "data_age_seconds": age_seconds,
             "provider_quote_asof": contract.quote_asof,
             "provider_quote_age_seconds": quote_age_seconds,
-            "reason": "Stale data or insufficient history suppresses all scenario projections.",
+        "underlying_reference_age_seconds": reference_age_seconds,
+        "quote_skew_seconds": quote_skew_seconds,
+            "underlying_reference_age_seconds": reference_age_seconds,
+            "quote_skew_seconds": quote_skew_seconds,
+            "reason": "Stale, unsynchronized or insufficient data suppresses all scenario projections.",
             "projection": None,
             "execution_enabled": False,
             "personalized_advice": False,
@@ -288,6 +299,7 @@ def build_crypto_cfd_signal(
     # Bootstrap quantiles are log returns. The expected scenario return is reduced by the
     # conservative round-trip cost assumption; this is a model input, not a provider quote.
     net_expected_log_return = projection["expected_log_return"] - cost_log_return
+    short_expected_log_return = -projection["expected_log_return"] - cost_log_return
     gross_up_frequency = projection["scenario_frequency_up"]
     gross_down_frequency = projection["scenario_frequency_down"]
     # Recreate seeded scenarios to count the fraction clearing round-trip costs.
@@ -300,7 +312,7 @@ def build_crypto_cfd_signal(
     elif long_frequency >= minimum_edge_frequency and net_expected_log_return > 0:
         bias = "LONG_HYPOTHESIS"
         status_reason = "Historical scenarios clear the configured cost hurdle; independent validation remains mandatory."
-    elif short_frequency >= minimum_edge_frequency and -net_expected_log_return > 0:
+    elif short_frequency >= minimum_edge_frequency and short_expected_log_return > 0:
         bias = "SHORT_HYPOTHESIS"
         status_reason = "Historical scenarios clear the configured cost hurdle; independent validation remains mandatory."
     else:
@@ -342,7 +354,7 @@ def build_crypto_cfd_signal(
                             "warning": "Conditional scenario envelope, not a guaranteed range or target."},
         "net_expected_log_return_by_direction": {
             "long_after_cost": net_expected_log_return,
-            "short_after_cost": -projection["expected_log_return"] - cost_log_return,
+            "short_after_cost": short_expected_log_return,
         },
         "cost_model": {
             "spread_bps_round_trip": contract.spread_bps_round_trip,
