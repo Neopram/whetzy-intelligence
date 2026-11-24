@@ -19,6 +19,7 @@ from wi.operations import OperationsStore
 from wi.research_intelligence import ResearchIntelligence
 from wi.coordination import CoordinationFabric
 from wi.public_web_research import PublicWebResearch
+from wi.learning_memory import LearningMemory
 
 
 class MissionControlHttpTests(unittest.TestCase):
@@ -35,6 +36,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.research_intelligence = ResearchIntelligence(self.database,self.ledger,owner_id="owner")
         self.coordination = CoordinationFabric(self.database,self.ledger,verify_token=lambda token: {"actor_id":"owner","role":"OWNER"}, agent_directory=lambda: {"test-agent":{}},owner_id="owner")
         self.public_web_research = PublicWebResearch(self.database,self.ledger,daily_limit=2)
+        self.learning_memory = LearningMemory(self.database,self.ledger,owner_id="owner")
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -73,6 +75,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.research_intelligence = self.research_intelligence
         self.server.coordination = self.coordination
         self.server.public_web_research = self.public_web_research
+        self.server.learning_memory = self.learning_memory
         self.server.database = str(self.database)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -202,6 +205,12 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(request,timeout=3)
         self.assertEqual(error.exception.code,401)
+
+    def test_learning_memory_summary_endpoint(self) -> None:
+        with self.request("/api/learning/summary") as response:
+            summary=json.loads(response.read())
+        self.assertEqual(summary["proposals"],0)
+        self.assertEqual(summary["active_memory_versions"],0)
 
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
         with self.request("/api/runtime/status") as response:
