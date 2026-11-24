@@ -4,7 +4,7 @@ Status: implemented in source and covered by authored regression tests; tests ha
 
 ## Operating model
 
-The runtime host now prepares a `RuntimeSupervisor` alongside the dormant agent mailbox workers. `RuntimeHostLifecycle.request_shutdown()` exposes a cooperative `threading.Event` for an embedding process to signal shutdown; it is non-blocking, does not install OS signal handlers, and prevents that lifecycle instance from starting after the request. The supervisor is available only when the trusted runtime host is explicitly prepared and attached to Mission Control.
+The runtime host now prepares a `RuntimeSupervisor` alongside the dormant agent mailbox workers. `RuntimeHostLifecycle.request_shutdown()` exposes a cooperative `threading.Event` for an embedding process to signal shutdown; it is non-blocking, does not install OS signal handlers, prevents that lifecycle instance from starting after the request, and is rechecked after database/ledger readiness so a shutdown requested during startup cannot transition the host to READY. The supervisor is available only when the trusted runtime host is explicitly prepared and attached to Mission Control.
 
 An authenticated Owner can invoke `POST /api/owner/runtime/supervise` to run one bounded batch. Each selected enabled principal is considered at most once, sequentially, and may claim at most one queued task through the existing `AgentRuntime.execute_one()` path. Parent missions must already be QUEUED with their required approvals; the scheduler enforces assignment, skill, lease, retry and reconciliation gates. Runtime model/provider policy, daily request ceilings, PUBLIC-data eligibility and independent review remain in force.
 
