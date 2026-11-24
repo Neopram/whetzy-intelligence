@@ -1,0 +1,126 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.mailbox import AgentMailbox, MailboxError
+from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
+
+
+class AgentMailboxTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.database = Path(self.temp.name) / "wi.sqlite3"
+        principals = [
+            AgentPrincipal("researcher", "v1", ("research",), ("research",)),
+            AgentPrincipal("reviewer", "v1", ("research",), ("review",)),
+            AgentPrincipal("finance", "v1", ("finance",), ("accounting",)),
+        ]
+        self.sessions = SessionAuthority(b"m" * 32, principals)
+        self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
+        self.mailbox = AgentMailbox(self.database, self.sessions)
+
+    def send(self, key="m-1"):
+        return self.mailbox.send(
+            sender_token=self.tokens["researcher"], recipient_id="reviewer",
+            subject="Review source set", body="Please independently check these claims.",
+            idempotency_key=key, correlation_id="mission-42",
+        )
+
+    def test_authenticated_send_claim_read_and_reply(self):
+        message = self.send()
+        claimed = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        self.assertEqual(claimed["message_id"], message["message_id"])
+        self.assertEqual(claimed["status"], "CLAIMED")
+        read = self.mailbox.acknowledge_read(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"])
+        self.assertEqual(read["status"], "READ")
+        response = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Review complete", body="Two primary sources corroborate the claim.",
+            idempotency_key="reply-1",
+        )
+        self.assertEqual(response["recipient_id"], "researcher")
+        self.assertEqual(response["response_to"], message["message_id"])
+        self.assertEqual(response["correlation_id"], "mission-42")
+        self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"])[0]["message_id"],
+                         response["message_id"])
+
+    def test_send_is_idempotent_across_different_clock_times(self):
+        first = self.send("stable-key")
+        replay = self.send("stable-key")
+        self.assertEqual(first["message_id"], replay["message_id"])
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="Different content", body="Not the same request.",
+                idempotency_key="stable-key", correlation_id="mission-42",
+            )
+
+    def test_response_retry_is_idempotent_after_original_is_answered(self):
+        message = self.send()
+        self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        first = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+        )
+        replay = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+        )
+        self.assertEqual(first["message_id"], replay["message_id"])
+
+    def test_cross_department_and_wrong_recipient_access_are_denied(self):
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="finance",
+                subject="Private", body="No shared compartment.",
+                idempotency_key="cross-department",
+            )
+        message = self.send()
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.claim_next(recipient_token=self.tokens["finance"])
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.acknowledge_read(
+                recipient_token=self.tokens["finance"], message_id=message["message_id"])
+
+    def test_expired_messages_are_not_claimed(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET expires_at='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["reviewer"]))
+        with sqlite3.connect(self.database) as db:
+            status = db.execute("SELECT status FROM agent_messages WHERE message_id=?",
+                                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(status, "EXPIRED")
+
+    def test_claim_lease_can_be_recovered_after_expiry(self):
+        message = self.send()
+        first = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=15)
+        self.assertEqual(first["claim_count"], 1)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        second = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=15)
+        self.assertEqual(second["claim_count"], 2)
+        self.assertEqual(second["status"], "CLAIMED")
+
+    def test_invalid_session_and_unbounded_inputs_fail_closed(self):
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.claim_next(recipient_token="invalid")
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="x" * 161, body="body", idempotency_key="bad-subject",
+            )
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="subject", body="body", idempotency_key="bad-ttl", ttl_seconds=10,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
