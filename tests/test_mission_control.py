@@ -183,6 +183,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn("owner-process-message", script)
         self.assertIn("/api/owner/runtime/supervise", script)
         self.assertIn("owner-supervisor-tick", script)
+        self.assertIn("/api/runtime/resources", script)
+        self.assertIn("runtime-resource-line", script)
         with self.request("/style.css") as response:
             css = response.read().decode("utf-8")
         self.assertIn(".owner-executive-strip", css)
