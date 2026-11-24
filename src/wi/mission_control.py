@@ -1,4 +1,4 @@
-"""Read-only loopback Mission Control HTTP server."""
+"""Loopback WI Mission Control with read-only telemetry and Owner-authenticated local actions."""
 from __future__ import annotations
 import argparse
 import json
@@ -79,7 +79,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
-            self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
+            self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
         if path.startswith("/api/whetzy/"):
@@ -364,7 +364,7 @@ def main():
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
-    print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
+    print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
     finally: httpd.server_close()
