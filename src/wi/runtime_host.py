@@ -96,7 +96,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  if not principals:raise RuntimeHostUnavailable("No principal passed runtime activation policy")
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
  if not adapters:raise NoEligibleModel("No enabled, free, terms-reviewed model adapter has a host credential")
- owner_id=getattr(owner_sessions,"owner_id",os.environ.get("WI_OWNER_ID","owner"))
+ owner_id=os.environ.get("WI_OWNER_ID","FGT")
+ if not isinstance(owner_id,str) or owner_id!="FGT":
+  raise RuntimeHostUnavailable("WI_OWNER_ID must be the canonical Founder identity FGT")
+ if owner_sessions is not None and getattr(owner_sessions,"owner_id",None)!=owner_id:
+  raise RuntimeHostUnavailable("Owner session authority identity does not match canonical WI_OWNER_ID")
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
  policy=PolicyEngine(database,owner_id=owner_id)
@@ -110,7 +114,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
  runtime_administration=(RuntimeAdministration(owner_sessions=owner_sessions,
-  runtime_sessions=sessions,ledger=ledger,owner_id=os.environ.get("WI_OWNER_ID","FGT"))
+  runtime_sessions=sessions,ledger=ledger,owner_id=owner_id)
   if owner_sessions is not None else None)
  whetzy_governance_gateway=(WhetzyGovernanceGateway(database,owner_sessions=owner_sessions,
   runtime_sessions=sessions,ledger=ledger,owner_id="FGT")
