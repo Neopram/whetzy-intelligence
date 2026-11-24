@@ -212,3 +212,8 @@ The Mission Control status projection now accepts the institutional ledger and r
 ### W1.15 — Updated regression inventory
 
 The current authored suite contains 15 gateway, 15 reader/REST-client and 6 integration-status tests (36 total). All remain NOT EXECUTED.
+
+
+### W1.16 — HTTP contract coverage for Mission Control integration status
+
+Added two HTTP-level regression cases to `tests/test_mission_control.py`: the real GET route returns an explicit disconnected/observer-only projection with all write, production, financial and model-ingestion surfaces disabled; and the route remains available when the optional Whetzy stewardship store is absent. These complement the six pure projection tests and exercise the actual Handler dispatch over the loopback HTTP server. The tests are authored only and remain NOT EXECUTED. The endpoint does not establish a GitHub connection or raise effective autonomy above level 1.
