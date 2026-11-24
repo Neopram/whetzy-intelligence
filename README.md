@@ -113,6 +113,11 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Communication and synchronization contract](config/communication_sync_contract.json)
 - [Autonomy action matrix](config/wi_autonomy_action_matrix.json)
 
+## Whetzy Acceleration Office
+- [Whetzy Stewardship Engine](docs/WHETZY_STEWARDSHIP_ENGINE.md)
+- Evidence-led proposal lifecycle for curriculum, lessons, assessment, UX, engineering, accessibility, growth and technology adoption.
+- Owner-bound isolated implementation and release approvals; no direct Whetzy repository or production access.
+
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
 - SQLite append-only, hash-chained event ledger.
