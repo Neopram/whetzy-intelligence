@@ -16,6 +16,15 @@ class ProviderAdapterTests(unittest.TestCase):
         with patch.dict(os.environ,{},clear=True):
             with self.assertRaises(ProviderUnavailable):
                 OpenAICompatibleAdapter.from_environment("GroqCloud",daily_request_limit=5)
+    def test_gemini_adapter_uses_fixed_endpoint_and_google_api_key_header(self):
+        adapter=OpenAICompatibleAdapter(provider="Google Gemini",api_key="test-key",daily_request_limit=5)
+        self.assertEqual(adapter.endpoint,"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+        self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
+    def test_ollama_local_adapter_uses_fixed_loopback_without_api_key(self):
+        with patch.dict(os.environ,{},clear=True):
+            adapter=OpenAICompatibleAdapter.from_environment("Ollama Local",daily_request_limit=5)
+        self.assertEqual(adapter.endpoint,"http://127.0.0.1:11434/v1/chat/completions")
+        self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
     def test_adapter_is_public_only_and_uses_fixed_https_endpoint(self):
         adapter=OpenAICompatibleAdapter(provider="GroqCloud",api_key="not-a-real-key",daily_request_limit=5)
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
