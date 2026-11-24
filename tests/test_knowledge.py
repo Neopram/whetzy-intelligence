@@ -112,7 +112,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         perspective = self.store.record_source_perspective(publisher_key="example-news",
             publisher="Example News", label="independently_documented",
             description="Editorial positioning documented by cited public records.",
-            evidence_refs=[doc["document_id"]], reviewer_id="auditor", actor_id="owner")
+            evidence_refs=[doc["document_id"]], reviewer_id="owner", actor_id="owner")
         self.assertEqual(perspective["scope"], "publisher_or_outlet_only")
 
 
@@ -123,7 +123,7 @@ class KnowledgeStoreTests(unittest.TestCase):
             self.store.get_reviewed_document_bytes(doc["document_id"])
         self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
             reason="rights and source checked", evidence_refs=["rights:1"],
-            reviewer_id="auditor", actor_id="owner")
+            reviewer_id="owner", actor_id="owner")
         summary, content = self.store.get_reviewed_document_bytes(doc["document_id"])
         self.assertEqual(content, b"stored source bytes")
         self.assertEqual(summary["review_status"], "REVIEWED")
@@ -134,14 +134,14 @@ class KnowledgeStoreTests(unittest.TestCase):
         result = self.store.assess_claim(claim_id="c-empty", status="INSUFFICIENT_EVIDENCE",
             confidence_rationale="No reviewed evidence is currently available",
             assessment_reason="Research did not locate qualifying evidence",
-            next_review_at=None, reviewer_id="auditor", actor_id="owner")
+            next_review_at=None, reviewer_id="owner", actor_id="owner")
         self.assertEqual(result["status"], "INSUFFICIENT_EVIDENCE")
 
     def test_ledger_records_quarantine_and_review_events(self):
         self.register_enabled_source()
         doc = self.ingest()
         self.store.review_document(document_id=doc["document_id"], decision="REJECT",
-            reason="Not relevant", evidence_refs=["review:1"], reviewer_id="auditor", actor_id="owner")
+            reason="Not relevant", evidence_refs=["review:1"], reviewer_id="owner", actor_id="owner")
         events = self.ledger.list_events(limit=100)
         self.assertTrue(any(e.event_type == "knowledge.document.quarantined" for e in events))
         self.assertTrue(any(e.event_type == "knowledge.document.reviewed" for e in events))
