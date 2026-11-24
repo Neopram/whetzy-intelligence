@@ -115,6 +115,28 @@ class KnowledgeStoreTests(unittest.TestCase):
             evidence_refs=[doc["document_id"]], reviewer_id="auditor", actor_id="owner")
         self.assertEqual(perspective["scope"], "publisher_or_outlet_only")
 
+
+    def test_reviewed_content_bytes_are_not_available_before_review(self):
+        self.register_enabled_source()
+        doc = self.ingest("stored source bytes")
+        with self.assertRaises(PermissionError):
+            self.store.get_reviewed_document_bytes(doc["document_id"])
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights and source checked", evidence_refs=["rights:1"],
+            reviewer_id="auditor", actor_id="owner")
+        summary, content = self.store.get_reviewed_document_bytes(doc["document_id"])
+        self.assertEqual(content, b"stored source bytes")
+        self.assertEqual(summary["review_status"], "REVIEWED")
+
+    def test_insufficient_evidence_can_be_recorded_without_sources(self):
+        self.store.create_claim(claim_id="c-empty", normalized_claim="No reliable evidence found",
+            claim_type="FACTUAL", scope="test", time_window="current", created_by="researcher")
+        result = self.store.assess_claim(claim_id="c-empty", status="INSUFFICIENT_EVIDENCE",
+            confidence_rationale="No reviewed evidence is currently available",
+            assessment_reason="Research did not locate qualifying evidence",
+            next_review_at=None, reviewer_id="auditor", actor_id="owner")
+        self.assertEqual(result["status"], "INSUFFICIENT_EVIDENCE")
+
     def test_ledger_records_quarantine_and_review_events(self):
         self.register_enabled_source()
         doc = self.ingest()
