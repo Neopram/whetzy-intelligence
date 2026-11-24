@@ -6,12 +6,19 @@ from wi.context_registry import ContextAccessDenied, ContextRegistry
 from wi.ledger import EventLedger
 
 
+class TestCipher:
+    def encrypt(self, value):
+        return bytes(x ^ 0x35 for x in value)
+    def decrypt(self, value):
+        return bytes(x ^ 0x35 for x in value)
+
+
 class ContextRegistryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = Path(self.tmp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
-        self.registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
+        self.registry = ContextRegistry(self.db, self.ledger, owner_id="FGT", encryption_provider=TestCipher())
         self.content = "Source-backed internal research"
         self.registry.publish(owner_id="FGT", context_ref="ctx:one",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
@@ -60,6 +67,18 @@ class ContextRegistryTests(unittest.TestCase):
                 department="research", compartment="PUBLIC", data_class="PUBLIC",
                 allowed_agents=[], source_ref="source", source_hash="bad",
                 provenance={"origin":"x"}, content="content")
+
+    def test_missing_encryption_provider_fails_closed(self):
+        registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
+        with self.assertRaises(RuntimeError):
+            registry.publish(owner_id="FGT", context_ref="ctx:plain",
+                department="research", compartment="PUBLIC", data_class="PUBLIC",
+                allowed_agents=["agent-a"], source_ref="source",
+                source_hash=hashlib.sha256(b"source").hexdigest(),
+                provenance={"origin":"x"}, content="must not be plaintext")
+        with self.assertRaises(RuntimeError):
+            registry.retrieve(agent_id="agent-a", department="research",
+                compartment="PUBLIC", max_data_class="PUBLIC", context_refs=["ctx:one"])
 
     def test_rejects_duplicate_context_refs(self):
         with self.assertRaises(ValueError):
