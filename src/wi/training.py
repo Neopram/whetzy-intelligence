@@ -173,6 +173,8 @@ class KnowledgeRegistry:
             raise ValueError("clearance_compatible must be a boolean policy result")
         if not clearance_compatible:
             raise PermissionError("Mentor and learner compartments are not compatible")
+        if not isinstance(mentor_evidence_verified, bool):
+            raise ValueError("mentor_evidence_verified must be a boolean assessment result")
         if not mentor_evidence_verified:
             raise PermissionError("Mentor capability must be independently verified before assignment")
         created_at = utc_now()
