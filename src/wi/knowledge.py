@@ -296,6 +296,8 @@ class KnowledgeStore:
     def review_document(self, *, document_id: str, decision: str, reason: str,
                         evidence_refs: list[str], reviewer_id: str, actor_id: str) -> dict[str, Any]:
         self._require_owner(actor_id)
+        if reviewer_id != actor_id:
+            raise PermissionError("Authenticated actor must be the document reviewer")
         if decision not in {"ACCEPT","REJECT"}:
             raise ValueError("decision must be ACCEPT or REJECT")
         reason = _text(reason,"reason",2000)
@@ -373,6 +375,8 @@ class KnowledgeStore:
                      assessment_reason: str, next_review_at: str | None,
                      reviewer_id: str, actor_id: str) -> dict[str, Any]:
         self._require_owner(actor_id)
+        if reviewer_id != actor_id:
+            raise PermissionError("Authenticated actor must be the claim assessor")
         if status not in CLAIM_STATUSES - {"UNVERIFIED"}:
             raise ValueError("Unsupported assessed claim status")
         rationale = _text(confidence_rationale,"confidence_rationale",2000)
@@ -427,6 +431,8 @@ class KnowledgeStore:
                                   description: str, evidence_refs: list[str],
                                   reviewer_id: str, actor_id: str) -> dict[str, Any]:
         self._require_owner(actor_id)
+        if reviewer_id != actor_id:
+            raise PermissionError("Authenticated actor must review publisher perspective metadata")
         publisher_key = _text(publisher_key,"publisher_key",120)
         publisher = _text(publisher,"publisher",300)
         description = _text(description,"description",2000)
