@@ -34,6 +34,7 @@ A registered profile is not a running agent. The current prototype displays stat
 - GET /api/health: read-only runtime and ledger-integrity status.
 - GET /api/agents: registered profile projection.
 - GET /api/missions: persisted mission projection.
+- GET /api/tasks: sanitized durable task queue projection; payload and checkpoint contents are never exposed.
 - GET /api/events: latest 100 ledger events.
 - GET /api/agents/{agent_id}/events: up to 100 matching agent/aggregate events, without event payloads.
 - GET /api/office-layout: versioned office layout configuration.
