@@ -31,6 +31,9 @@
     "quote_currency",
     "quote_source",
     "quote_asof",
+    "underlying_reference_asof",
+    "provider_quote_price",
+    "underlying_reference_price",
     "terms_ref",
     "spread_bps_round_trip",
     "commission_bps_round_trip",
@@ -98,5 +101,11 @@
   "position_sizing": false,
   "entry_stop_target_generation": false,
   "human_approval_required_for_external_distribution": true,
-  "notes": "Policy defines a research-only analytical surface. Bootstrap scenario frequencies are not calibrated probabilities. Missing costs or provenance suppress a candidate."
+  "notes": "Policy defines a research-only analytical surface. Bootstrap scenario frequencies are not calibrated probabilities. Missing costs or provenance suppress a candidate.",
+  "quote_synchronization": {
+    "max_skew_seconds_default": 5,
+    "requires_both_quotes_fresh": true,
+    "requires_both_quotes_at_or_before_as_of": true,
+    "unsynchronized_quotes_suppress_projection": true
+  }
 }
