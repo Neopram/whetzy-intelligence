@@ -395,3 +395,10 @@ WI must simultaneously:
 WI is not a collection of intelligent agents. It is a governed operating system for an organization that accumulates knowledge, develops capability, improves decisions and builds opportunities over time.
 
 The Owner manually configures its organization and operating parameters. WI can recommend changes and prepare previews, but cannot silently rewrite its own constitutional rules, permissions or financial limits.
+
+
+## Current implementation increment (prototype, not production)
+- WI Headquarters now has versioned Whetzy, Financial and WI Core floor layouts, room/workstation/agent inspectors, an event-history API and an explicit runtime-presence projection.
+- InstitutionalGraph, DecisionJournal, OpportunityRegistry, deterministic Digital Twin calculators, SuccessionRegistry, ModelGateway and JARVIS-inspired plan validation/routing primitives are implemented as local Python modules.
+- See the WI Headquarters guide and WI Institutional Intelligence Services document for exact boundaries and tests.
+- Runtime execution, authenticated location events, true animated movement, the graphical Owner Configuration Center, semantic graph retrieval, external opportunity scanning and 3D rendering remain future implementation work. The current UI does not claim these are running.
