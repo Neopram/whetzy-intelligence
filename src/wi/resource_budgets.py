@@ -103,12 +103,13 @@ class ResourceBudgetLedger:
                     (dimension, scope_id, period)).fetchone()
                 if limit is None:
                     raise ResourceBudgetDenied(f"Missing explicit {dimension} budget for {scope_id}")
-                consumed = db.execute("""SELECT COALESCE(SUM(
+                scope_column = {"provider":"provider","task":"task_id",
+                                 "agent":"agent_id","department":"department"}[dimension]
+                consumed = db.execute(f"""SELECT COALESCE(SUM(
                     CASE WHEN status='RESERVED' THEN reserved_units
                          WHEN status='SETTLED' THEN actual_units ELSE 0 END),0)
                     FROM resource_budget_reservations WHERE period=? AND status IN ('RESERVED','SETTLED')
-                    AND (provider=? OR task_id=? OR agent_id=? OR department=?)""",
-                    (period, provider, task_id, agent_id, department)).fetchone()[0]
+                    AND {scope_column}=?""", (period, scope_id)).fetchone()[0]
                 if consumed + estimated_units > limit[0]:
                     raise ResourceBudgetDenied(f"{dimension} resource budget exhausted for {scope_id}")
             now = utc_now()
