@@ -17,6 +17,8 @@ from .coordination import CoordinationFabric
 from .owner_auth import verify_owner_token
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
+from .public_web_research import PublicWebResearch
+from .providers import TavilySearchAdapter, ProviderUnavailable
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -90,6 +92,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
+        if path=="/api/owner/research/searches":
+            try: self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            self._json(self.server.public_web_research.list(limit=30)); return
+        if path.startswith("/api/owner/research/searches/"):
+            try: self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            search_id=unquote(path[len("/api/owner/research/searches/"):])
+            self._json(self.server.public_web_research.get(search_id)); return
         if path=="/api/owner/coordination/inbox":
             try: token=self._owner_token()
             except PermissionError:
@@ -251,7 +264,8 @@ class Handler(BaseHTTPRequestHandler):
             parsed=urlsplit(origin)
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
-        if urlsplit(self.path).path!="/api/owner/coordination/messages":
+        request_path=urlsplit(self.path).path
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -261,6 +275,12 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=16000: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/research/search":
+                query=payload.get("query")
+                if not isinstance(query,str):raise ValueError("Public research query is required")
+                adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
+                result=self.server.public_web_research.search(query=query,actor_id=verify_owner_token(token)["actor_id"],adapter=adapter)
+                self._json(result);return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
             if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
@@ -271,6 +291,8 @@ class Handler(BaseHTTPRequestHandler):
                 subject=subject,body=body,correlation_id=message_id,
                 evidence_refs=payload.get("evidence_refs",[]))
             self._json(result)
+        except ProviderUnavailable:
+            self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
         except (ValueError,PermissionError) as exc:
             self._send(400,str(exc),"text/plain; charset=utf-8")
         except Exception:
@@ -312,6 +334,7 @@ def main():
             directory[agent_id]={"compartments":clearance.get("compartments",[]) if isinstance(clearance,dict) else []}
         return directory
     httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_owner_token,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
