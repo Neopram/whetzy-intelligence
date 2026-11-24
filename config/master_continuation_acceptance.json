@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "complete/fail/cancel now use crash-atomic shared SQLite transactions for state plus ledger event. Other scheduler transitions still use in-process compensation and need migration to the atomic API (enqueue, claim, heartbeat, checkpoint, submit, review, reap, reconciliation). Restart reconciliation, cooperative cancellation propagation, broader concurrent fault-injection and independent review remain outstanding. Tests authored but NOT EXECUTED.",
+      "blocker": "All 11 scheduler state-changing paths now commit their domain mutation and hash-chained ledger event atomically on the same SQLite connection; scheduler and ledger must share the same database file. Tests cover audit failure rollback for each path and a concurrent duplicate-claim race, but remain NOT EXECUTED. G1-05 remains IN_PROGRESS for runtime supervisor process-restart recovery/reconciliation, cancellation propagation into in-flight provider calls, broader concurrent/fault-injection coverage, independent review and operational lifecycle integration.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -339,7 +339,10 @@
         "src/wi/ledger.py: EventLedger.append_in_transaction() appends a hash-chained event using a caller-owned SQLite connection; EventLedger.append() delegates to it within its own transaction.",
         "tests/test_ledger.py: added rollback proof that a domain-table mutation and ledger append performed in one transaction are both absent after rollback; authored, NOT EXECUTED.",
         "src/wi/scheduler.py: complete(), fail() and cancel() now commit their task-state mutation and ledger event in one shared SQLite transaction via _atomic_transition(); scheduler and ledger database paths must match.",
-        "tests/test_scheduler.py: completion/failure/cancellation audit-outage regressions now inject failure into append_in_transaction() and assert atomic rollback; authored, NOT EXECUTED."
+        "tests/test_scheduler.py: completion/failure/cancellation audit-outage regressions now inject failure into append_in_transaction() and assert atomic rollback; authored, NOT EXECUTED.",
+        "src/wi/scheduler.py: all 11 state-changing TaskScheduler paths (enqueue, claim_next, heartbeat, checkpoint, submit_for_review, review_submission, complete, fail, cancel, reap_expired and owner_release_after_reconciliation) now append their corresponding ledger event inside the same SQLite transaction as the domain-state mutation. Superseded in-process compensation helpers were removed.",
+        "tests/test_scheduler.py: audit-outage regressions for enqueue, claim, heartbeat, checkpoint, submit, review, complete, fail, cancel, reap and owner reconciliation now inject failures into append_in_transaction() to assert transaction rollback; 24 test methods authored, NOT EXECUTED.",
+        "tests/test_ledger.py: atomic append rollback regression authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
