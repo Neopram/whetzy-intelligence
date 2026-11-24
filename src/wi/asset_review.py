@@ -307,7 +307,6 @@ class AssetReviewService:
                 status = "READY_FOR_OWNER_RELEASE_APPROVAL"
             else:
                 status = "PENDING_REVIEW"
-            db.execute("UPDATE asset_review_cases SET status=? WHERE case_id=?", (status, case_id))
         return {**payload, "created_at": created, "case_status": status}
 
     def get_case(self, *, owner_session: str, case_id: str) -> dict[str, Any]:
@@ -329,4 +328,13 @@ class AssetReviewService:
         for item in result["decisions"]:
             item.pop("evidence_json", None)
             item.pop("findings_json", None)
+        decisions_by_category = {item["category"]: item["decision"] for item in result["decisions"]}
+        if any(value == "REJECTED" for value in decisions_by_category.values()):
+            result["status"] = "REJECTED"
+        elif any(value == "REWORK_REQUIRED" for value in decisions_by_category.values()):
+            result["status"] = "REWORK_REQUIRED"
+        elif len(decisions_by_category) == len(CATEGORIES) and all(decisions_by_category.get(item) == "APPROVED" for item in CATEGORIES):
+            result["status"] = "READY_FOR_OWNER_RELEASE_APPROVAL"
+        else:
+            result["status"] = "PENDING_REVIEW"
         return result
