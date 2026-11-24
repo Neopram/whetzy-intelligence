@@ -212,13 +212,14 @@
           <label for="owner-message-body">Instruction / question</label>
           <textarea id="owner-message-body" rows="5" maxlength="12000" placeholder="Ask for the current protocol, objective, progress, collaborators, blockers, evidence and next steps."></textarea>
           <button id="owner-send-message" type="button" disabled>Send to agent</button>
+          <button id="owner-process-message" type="button" disabled>Request one agent response</button>
         </div>
         <div class="owner-thread-pane">
           <div class="owner-thread-head"><strong>Conversation</strong><span id="owner-thread-state">No thread selected</span></div>
           <div id="owner-thread" class="owner-thread" aria-live="polite">Connect with the local owner token to start a conversation.</div>
         </div>
       </div>
-      <div class="inspector-note"><span>i</span><p>Messages are stored durably and addressed to the selected registered profile. They remain queued until that agent has a real authenticated worker session; this does not pretend inactive profiles are online. Replies become available when agent inbox polling is connected.</p></div>
+      <div class="inspector-note"><span>i</span><p>Messages are stored durably and addressed to the selected registered profile. They remain queued until that agent has a real authenticated worker session; this does not pretend inactive profiles are online. An Owner may explicitly request one model-backed response when a prepared runtime host is attached. No continuous polling or automatic worker startup is enabled.</p></div>
     </section>
 
 
