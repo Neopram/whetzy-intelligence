@@ -376,3 +376,18 @@ The existing persistent mailbox is now connected to a bounded model-backed respo
 **Important integration boundary:** this worker path connects agent-to-agent mailbox traffic. The current FGT Headquarters Direct Line still writes to the separate Owner coordination store. The secure Owner-to-runtime-mailbox bridge and runtime-host attachment to Mission Control are not yet implemented. No agent is activated: `config/runtime_principals.json` still defaults to an empty principal list. Model/provider readiness, independently assessed skills, Owner approval references and a real running host remain prerequisites.
 
 Regression tests were authored for the worker's claim/generate/reply path and failure handling. They have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
+
+
+### Owner-to-agent Mission Control bridge — 24 November 2026
+
+The previously separate Owner coordination store and agent runtime now have an explicit, authenticated bridge in code.
+
+- `attach_runtime_host(server, host)` attaches only a host prepared by trusted bootstrap code. It extends the coordination token verifier to recognize short-lived runtime sessions as AGENT principals with their registered department compartments while preserving Owner verification.
+- Mission Control startup does not prepare a host by default. Setting `WI_PREPARE_RUNTIME_HOST=true` is an explicit local opt-in; it calls the existing runtime-host builder, whose principal manifest, Owner approval references, independent skill assessments, runtime session secret and model/provider gates remain mandatory. The host remains dormant.
+- Headquarters adds **Request one agent response**. The authenticated Owner explicitly submits one message ID to `POST /api/owner/coordination/process`. The bridge validates the Owner, the original message/thread and the enabled recipient, requests a fresh runtime session, invokes the runtime model gateway, and sends a reply as the agent into the original coordination thread.
+- Reply IDs are deterministic from the original message ID. Repeating the request returns the existing response instead of generating a second answer. The response artifact reference is attached to the reply's evidence references.
+- Runtime status reports prepared host and worker counts separately from active sessions. No worker loop, automatic polling, background processing or autonomous agent startup is enabled.
+
+**Operational prerequisites:** the runtime principal manifest is empty by default. The opt-in therefore fails closed until an agent has a registered profile, approved runtime version, Owner approval reference, independent skill assessments and an eligible configured model/provider. A model request consumes the configured provider's daily request allowance and may be unavailable under the €0 policy. The bridge is not a production deployment or a claim of continuous autonomy.
+
+Regression tests were authored for Owner identity, agent identity, correlated replies, deterministic retry behavior, disabled recipients and Headquarters route presence. They have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
