@@ -606,3 +606,145 @@ Execution sequence after the current audit/consolidation work:
 7. Recursive Institutional Improvement, with isolated implementation, independent assurance, policy-invariant checks and Owner-gated integration.
 
 These are implementation work packages mapped into W0–W11, not additional master waves. W0 remains IN_PROGRESS until its audit, dependency and baseline exit evidence is complete. Later-wave components already present in branches do not imply that their wave exit criteria have passed.
+
+## 16. Autonomous Commerce, Distribution & Institutional Capability Expansion
+
+**Architecture target:** WI Autonomous Commerce & Distribution Engine, integrated into the existing WI 2.0 institutional matrix. This is not a new wave, not a parallel WI 3.0 program and not a guarantee of revenue. It expands the acceptance scope of W5, W6, W8 and W11 while using the existing WI Core, Venture Foundry, Asset Registry, Product Lifecycle, Commercial Evidence Ledger, Accounting and Assurance boundaries.
+
+### 16.1 Institutional objective and autonomy contract
+
+WI must be capable of taking an Owner-authorized, rights-cleared product from market discovery through product packaging, commercial presentation, approved distribution, order fulfilment, customer support, renewal/cancellation handling, revenue evidence, settlement reconciliation, accounting and portfolio learning. The system must support multiple products, brands, ventures, customer segments, currencies, pricing models and distribution channels without assuming any particular business category is the permanent limit of the institution.
+
+The target is **open-ended capability scope with bounded authority**:
+- WI may discover new markets, business models, product categories, departments, roles, tools and distribution channels not enumerated in advance.
+- WI may research, design, prototype and recommend new capabilities within the approved zero-cost and isolation boundaries.
+- WI may operate recurring, low-risk commercial workflows only after the relevant provider, product, legal basis, policies, limits and Owner authorization have been established and verified.
+- WI may not grant itself new permissions, raise its own budget, form legal entities, accept unbounded liabilities, make unapproved claims, contact people, publish, contract, spend, refund, transfer funds or change payout destinations merely because a workflow is technically available.
+- External platform terms, local law, consumer rights, privacy, tax, intellectual-property and payment-provider requirements are mandatory constraints, not optional department preferences.
+
+### 16.2 Commercial operating chain
+
+The complete lifecycle is:
+
+1. **Market Intelligence:** identify demand signals, underserved problems, buyer segments, competitor alternatives, channel constraints and market timing. Every material claim records source, date, confidence, geography and evidence gaps.
+2. **Opportunity qualification:** estimate reachable demand, willingness-to-pay evidence, competition, differentiation, legal/IP exposure, support burden, platform dependence, expected time-to-first-evidence and downside. Forecasts remain hypotheses until validated.
+3. **Venture/product mandate:** link the opportunity to an approved Venture or Venture Cell, accountable lead, product/asset IDs, scope, resource ceiling, exit criteria and Owner decision.
+4. **Product readiness:** verify artifact/version digest, functional and technical QA, security/privacy review, accessibility, localization, license/chain-of-title, documentation, support path, backup/rollback and release criteria.
+5. **Commercial packaging:** create positioning, value proposition, audience, product page, demo, documentation, terms, onboarding, pricing tiers, trial policy, support policy, refund/cancellation rules and claims substantiation.
+6. **Channel readiness:** assess first-party store, SaaS checkout, app/plugin marketplaces, educational platforms, API gateways, licensing partners, affiliate/referral channels and direct B2B distribution. Each channel has its own adapter, terms, fees, data flow, payout cycle, dispute process, exportability and failure mode.
+7. **Owner release authorization:** record the exact product/version, claims, price/price bounds, territory, channel, customer/data classes, payment provider, campaign limits, refund policy, operational capacity and authorization expiry. A generic approval does not authorize materially different releases.
+8. **Order and entitlement operations:** accept provider-confirmed order events, deduplicate/idempotently process them, verify settlement state independently, provision the correct entitlement, record delivery evidence and handle retries/partial failure without duplicate charging or delivery.
+9. **Customer lifecycle:** provide approved onboarding, product documentation, routine support, status notices, subscription changes, renewal reminders, cancellation, complaint escalation and data-subject request routing. Customer content is untrusted input and cannot alter WI policy or tools.
+10. **Revenue assurance:** distinguish order, authorization, capture, invoice, provider payout, bank settlement, refund, chargeback, fees, tax, deferred revenue, liabilities and recognized revenue. No event is promoted to collected cash without authoritative evidence.
+11. **Accounting and capital allocation:** post supported events to the double-entry accounting workflow, reconcile provider/bank statements, allocate costs by venture/product/channel, calculate contribution and net operating outcomes, account for taxes/liabilities/reserves, and recommend reinvestment only from legally available cash.
+12. **Learning and portfolio review:** compare forecast with actual conversion, retention, refunds, support burden, channel fees, acquisition costs, gross margin and net contribution. Continue, revise, pause or close recommendations preserve the original evidence and decision history.
+
+### 16.3 Commercial departments and service ownership
+
+These are functional departments/capabilities, not a requirement to create a separate microservice for each:
+- **Market Intelligence & Customer Research:** market maps, segmentation, competitor intelligence, lawful research and demand evidence.
+- **Product Marketing & Brand Studio:** positioning, brand systems, product messaging, content, demos, launch kits and substantiated claims.
+- **Pricing & Monetization:** one-time purchases, subscriptions, usage-based/API pricing, licensing, tiers, bundles, trials and price experiments within Owner-approved bounds.
+- **Sales Operations:** catalog, leads/pipeline metadata, quotes, order lifecycle, entitlement status and sales reporting. Personal data collection requires an approved lawful basis and minimization.
+- **Distribution & Channel Partnerships:** first-party store, marketplaces, app/plugin directories, API distribution, affiliate/referral and B2B channel assessment.
+- **Subscription & Entitlement Operations:** plan changes, renewal events, grace periods, cancellation, access provisioning and entitlement revocation.
+- **Customer Success & Support:** knowledge base, onboarding, ticket triage, routine responses, service health, escalation and feedback.
+- **Growth & Experimentation:** consent-respecting experiments, attribution caveats, funnel analysis and stop rules; no spam, deceptive patterns, fake reviews or policy circumvention.
+- **Revenue Assurance & Commercial Analytics:** provider event verification, fee/refund/chargeback analysis, reconciliation status, cohort economics and forecast-vs-actual.
+- **Commercial Legal & Trust interface:** terms, privacy notices, consumer disclosures, licensing, claims review, jurisdiction and professional-advice escalation.
+
+A department may be staffed by one or more agents, shared services or temporary Venture Cell specialists. The canonical department registry owns department identity and lifecycle; the agent registry owns agent identity; neither duplicates the venture, asset or financial ledgers.
+
+### 16.4 Product and channel coverage
+
+The architecture must be extensible to lawful digital offerings including downloadable applications, SaaS, educational products, plugins/extensions, APIs, software licenses, datasets, research reports, templates, developer tools, digital media and enterprise digital products. Additional categories may be proposed through capability discovery rather than rejected because they are absent from this list.
+
+Commercial models may include one-time purchase, subscription, metered usage, seat-based access, enterprise license, API consumption, paid upgrades and bundles. Each model must define entitlement, billing event, cancellation, refund, tax treatment, customer support and accounting mapping before activation.
+
+Channel adapters are provider-specific and isolated. A marketplace listing, store page or payment integration is not considered connected merely because its configuration exists. Provider credentials, webhook signatures, event replay controls, payout reconciliation, exportability, fees, terms and outage behavior must be verified. At least one viable fallback or an explicit single-channel concentration risk must be documented.
+
+### 16.5 Customer, order and entitlement controls
+
+- Use a minimal customer-data model with purpose limitation, consent/legal-basis evidence, retention and deletion workflows; avoid storing payment-card data.
+- Keep customer identity and support data compartmentalized from Founder personal data, agent memory and unrelated ventures.
+- Validate provider webhook signatures, timestamps, idempotency keys and event ordering; quarantine malformed, duplicated, stale or contradictory events.
+- Separate order state, payment state, settlement state, entitlement state, invoice state and accounting state.
+- Entitlement delivery must be idempotent, version-bound and revocable for valid reasons; failed fulfillment enters a recoverable queue and cannot silently trigger another charge.
+- Refunds, chargebacks, cancellations and complaints follow published, legally reviewed policies and configured monetary/volume thresholds. Above-threshold or exceptional cases require Owner approval.
+- Customer-facing agent responses are constrained by approved product facts and support policies; legal, safety, security, privacy, payment and high-value disputes escalate to a human/Owner.
+- No deceptive pricing, fabricated scarcity, fake testimonials, unsolicited bulk outreach, review manipulation, spam, scraping contrary to terms or evasion of marketplace controls.
+
+### 16.6 Revenue truth and financial integrity
+
+Commercial dashboards must show distinct measures: qualified opportunity, lead, quote, order, payment authorization, capture, invoice issued, provider payout, bank settlement, refund, chargeback, fees, tax, gross revenue, recognized revenue, operating costs, contribution, accounting profit and legally distributable cash. They must not collapse these into a single “revenue” number.
+
+A collected payment is not necessarily settled cash; settled cash is not profit; accounting profit is not automatically distributable. Revenue recognition, VAT/sales tax, consumer obligations, refunds, chargebacks, currency conversion and jurisdiction-specific accounting require verified configuration and qualified review. Where unavailable, the system reports UNKNOWN/BLOCKED rather than inventing a value.
+
+Commercial Evidence Ledger remains evidence/pipeline telemetry, not the statutory accounting ledger or settlement authority. Accounting remains the journal source of truth. Bank/payment-provider statements and reconciliation records must be linked by stable IDs and immutable evidence references. Founder distributions remain a separate approval workflow after liabilities, taxes, reserves, solvency and legal review.
+
+### 16.7 Autonomous operation tiers
+
+- **Tier 0 — Research:** read-only research, analysis and proposals; no external side effects.
+- **Tier 1 — Preparation:** draft listings, content, pricing scenarios, support replies and release packages; no publication or contact.
+- **Tier 2 — Approved launch:** publish and operate only the exact Owner-approved product/version/channel/territory/price and campaign scope, using verified integrations and pre-approved claims.
+- **Tier 3 — Bounded routine operations:** process confirmed orders, deliver entitlements, send transactional notices, handle routine support and execute policy-bounded subscription operations. Idempotency, rate/volume/financial ceilings, monitoring, audit and kill switches are mandatory.
+- **Tier 4 — Exceptional decisions:** new channels, material pricing changes, paid acquisition, new jurisdictions, contracts, high-value refunds, policy exceptions, vendor commitments and changes to financial destinations require fresh Owner approval.
+- **Reserved Owner-only actions:** treasury transfers/withdrawals, custody/key signing, personal wealth actions, legal entity formation, hiring/contracting, token issuance, changing authority/budgets/policies, production deployment and irreversible commitments.
+
+Authorization is scoped and expiring. It must bind the product/version, channel/provider, action class, territory, monetary/volume ceilings, customer-data class, refund ceiling, duration, responsible department and revocation path. No blanket “autonomous commerce” permission is valid.
+
+### 16.8 Autonomous institutional expansion and agent workforce
+
+WI must support open-ended but governed creation and evolution of departments, roles, agent personas, teams, Venture Cells, capabilities and tools:
+- A proposal includes unmet need, measurable service outcome, alternatives, dependencies, accountable owner, lifecycle, staffing/capacity, budget request, data access, threat model, acceptance tests and retirement plan.
+- New agents receive stable identities, role/version, department assignment, competence evidence, workload bounds, mentor, memory scope, conflict declarations and lifecycle status.
+- Personas and character presentation may enrich the Virtual Headquarters, but visual presence, XP, seniority, reputation or narrative rank never imply a running process, verified competence or authorization.
+- Career progression uses practical evidence, independent assessment, calibration, appeals and expiry. Permissions remain governed separately by RBAC/ABAC and trusted authority.
+- Teams may form temporarily around a Venture Cell and dissolve after closure while preserving approved institutional records and lessons.
+- WI may propose reorganizations, succession, mergers of duplicated functions, retirement of inactive roles and creation of new specializations. Changes to protected authority, permissions, budgets, privacy compartments or audit controls require Owner approval.
+- The institution must avoid role proliferation: every permanent department has a service catalogue, accountable lead, measurable demand, consumers, cost/capacity profile and review/retirement criteria.
+
+### 16.9 Virtual Headquarters and Institutional Digital Twin
+
+The Virtual Headquarters is an interactive presentation layer over canonical runtime and institutional records. It may show departments, named agent characters, desks, missions, venture rooms, commercial storefronts, product lifecycle, financial dashboards and decision queues. Every displayed state must resolve to source records and show whether it is configured, dormant, available, running, degraded, blocked or retired.
+
+Interactive desks may open an agent's authenticated conversation, work queue, history, evidence, availability and permissions summary. A character click must not fabricate an active agent session. CPU/RAM/disk/model/provider status must display timestamp, sampling source and unknown values. Revenue displays must distinguish pipeline from collected, settled and reconciled cash. All command actions go through the same authenticated policy boundary as non-visual APIs; the Headquarters UI cannot become a privileged bypass.
+
+### 16.10 Additional acceptance and release gates
+
+Before a commercial capability is marked VERIFIED, demonstrate with reproducible tests and independent review:
+- complete product-to-order-to-entitlement-to-refund lifecycle in a provider sandbox or deterministic local contract fixture, clearly labeled as test evidence;
+- signature validation, idempotency, duplicate/out-of-order webhook handling, retry and reconciliation of uncertain outcomes;
+- exact Owner authorization scope and expiry for listing, price, territory, provider, campaign and refund ceilings;
+- customer-data minimization, consent/legal-basis, retention/deletion, access control and incident workflows;
+- product version/hash, license/rights, security, privacy, accessibility and support readiness linked to the release;
+- accounting mapping for gross, fees, refunds, chargebacks, taxes, settlement and liabilities, with balanced journals and reconciliation evidence;
+- support escalation, complaint handling, cancellation, service outage, kill switch and rollback drills;
+- provider terms, fees, payout timing, data export, lock-in and fallback/concentration review;
+- no misleading claims, spam, fake reviews, dark patterns or platform-policy circumvention;
+- forecast-versus-actual metrics and a post-launch review based on real, lawfully obtained evidence.
+
+A sandbox purchase is not a real sale; a provider webhook is not bank settlement; a listing is not demand; a subscription record is not recurring revenue; and a passing test is not production operation.
+
+### 16.11 Mapping into the existing twelve waves
+
+| Wave | Expanded responsibilities and exit evidence |
+|---|---|
+| W0 | Add commercial source-of-truth map, department/agent/venture/asset boundaries, authority model, data map, threat model, acceptance registry and dependency-safe sequencing. |
+| W1 | Add authenticated service identities, scoped connector adapters, webhook/event intake primitives, idempotency, bounded workers, audit and kill switches; keep integrations dormant until authorized. |
+| W2 | Add JARVIS commercial/portfolio briefings, approval queue, exceptions, decision provenance and Founder-facing consolidated reporting. |
+| W3 | Add customer-safe memory boundaries, product/market learning, forecast calibration, source freshness and controlled capability evolution. |
+| W4 | Add commercial, product, customer-success, financial-control, security and venture-lead learning paths with independently assessed competencies. |
+| W5 | Add Market Intelligence, buyer/problem research, competitor/channel research, lawful demand experiments, opportunity scoring and stop/continue evidence. |
+| W6 | Add Venture Foundry, product studio, Commercial Engine, catalog, pricing, store/marketplace/API adapters, subscriptions, orders, entitlements, customer support and controlled distribution. |
+| W7 | Add contribution attribution for product, support and research work; separate agent reputation/rewards from legal ownership, employment status, payment rights and authorization. |
+| W8 | Add provider payout/bank reconciliation, multi-channel fee/refund/chargeback/tax liabilities, per-venture cost allocation, close process and distributable-cash controls. |
+| W9 | Keep token readiness optional and downstream of W8; no token is required for product sales or institutional revenue. |
+| W10 | Add portfolio/capital allocation using reconciled net contribution and downside scenarios; keep Founder personal wealth read-only and isolated. |
+| W11 | Verify production-grade commercial operations, customer support, incident response, privacy, monitoring, backups, provider failover and controlled pilot evidence. |
+
+### 16.12 Acceptance semantics and non-goals
+
+The capability can be SPECIFIED, IMPLEMENTED, INTEGRATED, VERIFIED or PRODUCTION-OPERATING only with the evidence semantics already defined in §15.9. Department catalogs, agent personas, UI mockups, draft listings, sandbox transactions, authored tests and simulated sales are not proof of live commercial operation.
+
+The initial budget remains EUR 0 new spend. Therefore this phase may document contracts, implement local abstractions and create drafts, but must not activate paid infrastructure, payment processing, advertising, marketplaces, customer outreach or external commitments without a separate explicit Owner approval. Whetzy remains fully separate. No revenue, customer count, active store, payment integration, recurring billing or production sales capability is claimed by this specification.
