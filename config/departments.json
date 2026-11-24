@@ -139,6 +139,14 @@
       "compartment": "TREASURY-READ",
       "purpose": "Cash-flow, obligations, reconciliation, runway and budget intelligence without custody or payment authority.",
       "treasury_steward_agent_id": "felix"
+    },
+    {
+      "id": "global-audit",
+      "name": "Global Independent Audit Office",
+      "status": "foundation",
+      "council": "Global Council",
+      "compartment": "GLOBAL-AUDIT",
+      "purpose": "Independent assurance of WI Core, cross-division controls and institutional governance."
     }
   ],
   "creation_policy": {
