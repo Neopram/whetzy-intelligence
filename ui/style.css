@@ -78,3 +78,21 @@
 .owner-message p{white-space:pre-wrap;margin:6px 0;font-size:12px;color:#d1deed}
 .owner-message small{color:var(--cyan);font-size:10px}
 @media(max-width:800px){.owner-chat-grid{grid-template-columns:1fr}.owner-auth-row{grid-template-columns:1fr}.owner-auth-row button{width:100%}}
+
+.readiness-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.readiness-panel{min-width:0;padding:14px;border:1px solid var(--line-soft);border-radius:12px;background:linear-gradient(155deg,#122238,#0c1725)}
+.readiness-panel-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}
+.readiness-panel-head strong{font-size:12px}.readiness-panel-head span{font-size:9px;color:var(--cyan);letter-spacing:.08em}
+.readiness-panel .knowledge-list{max-height:250px;overflow:auto}
+.readiness-panel .knowledge-row{padding:9px 0}
+.readiness-footnote{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:10px}
+.academy-summary{display:flex;align-items:baseline;gap:8px;margin:18px 0 5px}.academy-summary strong{font-size:34px;letter-spacing:-.04em}.academy-summary span{font-size:11px;color:var(--muted)}
+.readiness-panel p{font-size:11px;color:var(--muted);line-height:1.6}
+.academy-domain-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.academy-domain-list span,.wallet-readiness-tags span{border:1px solid var(--line);border-radius:99px;padding:5px 8px;font-size:9px;color:#b9cce2}
+.wallet-state-mark{display:flex;align-items:center;gap:12px;margin:20px 0 10px}
+.wallet-state-mark>span{width:46px;height:46px;border:1px solid #315c83;border-radius:14px;display:grid;place-items:center;font-size:27px;color:var(--cyan);background:#17304a}
+.wallet-state-mark strong,.wallet-state-mark small{display:block}.wallet-state-mark small{font-size:10px;color:var(--muted);margin-top:3px}
+.wallet-readiness-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+@media(max-width:950px){.readiness-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.readiness-grid{grid-template-columns:1fr}}
