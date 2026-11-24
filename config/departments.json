@@ -195,6 +195,22 @@
       "council": "Global Council",
       "compartment": "GLOBAL-SECURITY",
       "purpose": "Threat modeling, privacy engineering, secure connector governance and resilience."
+    },
+    {
+      "id": "market-intelligence",
+      "name": "Market & Competitive Intelligence",
+      "status": "incubator",
+      "council": "Strategy Council",
+      "compartment": "MARKET-RESEARCH",
+      "purpose": "Monitor markets, competitors, customer needs and emerging opportunities using verified public evidence."
+    },
+    {
+      "id": "academy",
+      "name": "Agent Academy & Talent Development",
+      "status": "incubator",
+      "council": "Global Council",
+      "compartment": "ACADEMY",
+      "purpose": "Role-based curricula, mentorship, practical assessment and independently verified agent capabilities."
     }
   ],
   "creation_policy": {
