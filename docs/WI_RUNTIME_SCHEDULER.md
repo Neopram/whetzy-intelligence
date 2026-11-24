@@ -34,3 +34,10 @@ Module: src/wi/scheduler.py. This is a durable queue and lease manager, not an a
 
 ## Safety boundary
 A lease is not permission to use a tool. Skill fit, rank, office position and mission assignment do not grant capabilities. The scheduler is not an authentication or authorization system.
+
+
+## Per-attempt lease fencing — 24 November 2026
+
+Task claims now receive a fresh unguessable lease capability. Heartbeat, checkpoint, submit-for-review, completion and failure require that exact token and bind their SQL state transition to the current task status, agent, token and unexpired lease. A worker from an expired attempt cannot mutate a later attempt even when the same agent ID reclaims the task. Reaper, cancellation and Owner reconciliation clear the token. Ordinary task reads redact it; only the claim response returns the capability to the worker.
+
+The schema migrates existing SQLite task queues by adding the nullable lease-token column. Tests now cover stale-worker rejection after the same agent reclaims an expired task. Twelve scheduler tests are authored; NOT EXECUTED. This does not yet cancel in-flight provider calls or prove process-restart recovery under fault injection.
