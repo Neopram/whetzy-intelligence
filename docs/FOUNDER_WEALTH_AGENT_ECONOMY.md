@@ -62,6 +62,8 @@ Proposed contribution score weights (not active): verified economic outcomes 25%
 
 A score is not a payment instruction. Evidence must identify the artifact, version/hash, task, acceptance criteria, reviewer, conflicts, date and outcome. Peer votes alone are insufficient. Self-scoring is prohibited. Duplicate work, reciprocal voting, reviewer collusion, copied deliverables and unverifiable economic attribution must be detected or escalated. Scores are appealable and corrections are append-only.
 
+The branch also includes a first local SQLite ContributionLedger primitive. It records a submitted evidence hash, immutable reviewer decisions, two distinct positive reviews and a separate Owner approval reference before a contribution reaches OWNER_APPROVED. Rejection closes the review path. The module exposes no payout, token transfer, wallet or settlement method. Its actor identifiers are supplied by the caller: a trusted authenticated host must derive reviewer and Owner identities from verified principals, never from arbitrary request fields. SQLite triggers protect review/event rows against ordinary updates and deletes, but this is not tamper-proof storage against a database administrator; production requires external append-only audit retention, access isolation, backups and restore tests.
+
 A future contribution engine should record PROPOSED → EVIDENCE_SUBMITTED → INDEPENDENTLY_REVIEWED → OWNER_APPROVED → VESTING → SETTLED/REVOKED. No transition directly creates a wallet transfer. Settlement is a separate human/legal payee process with invoice/contract, tax checks, cash availability and dual approval.
 
 ## 6. Profit distribution — calculation only
