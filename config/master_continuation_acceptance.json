@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Per-attempt unguessable lease fencing, stale-token rejection, and fail-closed audit handling for enqueue/claim are implemented. Cancellation propagation into in-flight provider calls, supervisor process restart recovery, atomic audit/state transitions across all scheduler mutations (heartbeat/checkpoint/submit/review/fail/reap/cancel/reconciliation), fault-injection and concurrent worker tests remain outstanding. Regression tests authored but NOT EXECUTED.",
+      "blocker": "Per-attempt lease fencing, stale-token rejection, and fail-closed audit handling now cover enqueue, claim, heartbeat and checkpoint. Audit/state consistency remains incomplete for submit_for_review, review_submission, complete, fail, cancel, reap_expired and owner reconciliation release; crash recovery, cancellation propagation, concurrent transition tests and independent review remain outstanding. Tests authored but NOT EXECUTED.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -330,7 +330,9 @@
         "src/wi/worker_supervisor.py: stop requests are no longer cleared at startup; stop and task-claim are serialized; queued workers skip after stop; claimed work drains cooperatively; supervisor instances are single-use.",
         "tests/test_worker_supervisor.py: added pre-start stop, single-use lifecycle and queued-work suppression regressions (authored, NOT EXECUTED).",
         "src/wi/scheduler.py: enqueue removes the queued record if task.queued audit append fails; claim_next clears the lease and returns the task to QUEUED if task.lease.claimed audit append fails, and does not return the lease capability.",
-        "tests/test_scheduler.py: added audit-outage regressions for enqueue rollback and lease-claim rollback/retry (authored, NOT EXECUTED)."
+        "tests/test_scheduler.py: added audit-outage regressions for enqueue rollback and lease-claim rollback/retry (authored, NOT EXECUTED).",
+        "src/wi/scheduler.py: heartbeat lease extension and checkpoint reference/hash mutations now use conditional compensation if their corresponding ledger append fails; compensation matches the exact post-mutation updated_at and active lease token to avoid overwriting a newer transition.",
+        "tests/test_scheduler.py: heartbeat and checkpoint audit-outage rollback regressions authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
