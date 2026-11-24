@@ -223,6 +223,7 @@ class WorkItem:
     created_at_epoch:float
     deadline_epoch:float|None=None
     dependency_ready:bool=True
+    required_capabilities:frozenset[str]=frozenset()
     value_score:float=0.0
     def priority_score(self,now_epoch:float|None=None)->float:
         u={"U0":1000,"U1":500,"U2":200,"U3":60,"U4":10}
