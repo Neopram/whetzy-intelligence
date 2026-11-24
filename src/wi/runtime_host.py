@@ -227,10 +227,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  mailbox_workers={p.agent_id:AgentMailboxWorker(mailbox,agent_id=p.agent_id,
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
- supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
-  session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)
+ supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
+  session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
+  shutdown_event=lifecycle.shutdown_event)
+ worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,
