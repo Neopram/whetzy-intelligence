@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -14,6 +15,31 @@ from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
 from .missions import MissionStore
+
+
+_SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token",
+                   "password", "secret", "client_secret", "private_key",
+                   "authorization", "cookie", "set_cookie"}
+
+
+def _validate_task_payload(value: Any, path: str = "payload") -> None:
+    """Reject secret-bearing keys and oversized/non-serializable task payloads."""
+    if isinstance(value, dict):
+        for key, nested in value.items():
+            normalized = str(key).strip().lower().replace("-", "_")
+            if normalized in _SENSITIVE_KEYS:
+                raise ValueError(f"Secret-bearing field is prohibited in task payload: {path}.{key}")
+            _validate_task_payload(nested, f"{path}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, nested in enumerate(value):
+            _validate_task_payload(nested, f"{path}[{index}]")
+
+
+def _safe_code(value: str, label: str) -> str:
+    """Restrict error/reason metadata to short non-secret machine codes."""
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value):
+        raise ValueError(f"{label} must be a short sanitized machine code")
+    return value
 
 
 class TaskScheduler:
@@ -47,6 +73,10 @@ class TaskScheduler:
             raise ValueError("Task identity fields must be non-empty strings")
         if not isinstance(payload, dict):
             raise ValueError("Task payload must be an object")
+        _validate_task_payload(payload)
+        payload_json = canonical_json(payload)
+        if len(payload_json.encode("utf-8")) > 32768:
+            raise ValueError("Task payload exceeds the 32 KiB metadata limit")
         if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 10:
             raise ValueError("max_attempts must be between 1 and 10")
         mission = self.missions.get(mission_id)
@@ -56,7 +86,7 @@ class TaskScheduler:
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO task_queue VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (task_id, mission_id, title, department, assigned_agent_id, required_skill,
-                 "QUEUED", canonical_json(payload), None, None, 0, max_attempts,
+                 "QUEUED", payload_json, None, None, 0, max_attempts,
                  None, None, "[]", None, now, now))
         event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain=department,
             event_type="task.queued", aggregate_id=task_id, correlation_id=mission_id,
@@ -95,7 +125,7 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
-        if not 5 <= lease_seconds <= 3600:
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds must be between 5 and 3600")
         now_dt = datetime.now(timezone.utc)
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -109,8 +139,8 @@ class TaskScheduler:
 
     def checkpoint(self, *, task_id: str, agent_id: str, artifact_ref: str) -> dict[str, Any]:
         """Persist an artifact reference and checksum, never raw private model context."""
-        if not artifact_ref.strip():
-            raise ValueError("artifact_ref is required")
+        if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
+            raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
@@ -151,8 +181,7 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
-        if not error_code.strip():
-            raise ValueError("A sanitized error_code is required")
+        error_code = _safe_code(error_code, "error_code")
         next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
         with sqlite3.connect(self.database) as db:
             db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
@@ -168,6 +197,7 @@ class TaskScheduler:
         """Allow only the configured owner to cancel a queued or running task."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the owner can cancel a task")
+        reason_code = _safe_code(reason_code, "reason_code")
         task = self.get(task_id)
         if task["status"] not in {"QUEUED", "RUNNING"}:
             raise ValueError("Task cannot be cancelled from its current state")
@@ -191,9 +221,11 @@ class TaskScheduler:
         for row in rows:
             next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
             with sqlite3.connect(self.database) as db:
-                db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
-                    last_error='lease_expired', updated_at=? WHERE task_id=? AND status='RUNNING'""",
-                    (next_status, now, row["task_id"]))
+                changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
+                    last_error='lease_expired', updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
+                    (next_status, now, row["task_id"], now)).rowcount
+            if not changed:
+                continue
             event = self.ledger.append(actor_id="WI-SCHEDULER", actor_version="core",
                 domain=row["department"], event_type="task.lease.expired",
                 aggregate_id=row["task_id"], correlation_id=row["mission_id"],
