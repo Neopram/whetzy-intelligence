@@ -32,7 +32,7 @@
   ],
   "overall_status": "IN_PROGRESS",
   "accepted_capabilities": 0,
-  "total_capabilities": 15,
+  "total_capabilities": 16,
   "waves": [
     {
       "id": "W0",
@@ -482,6 +482,65 @@
         "Institutional and founder personal assets, accounts, liabilities and ledgers remain isolated; no cross-domain transfers or netting.",
         "Founder distributions derive only from reconciled legally distributable cash after obligations, solvency and independent review.",
         "Forecast-vs-actual learning preserves historical evidence and supports rollback; end-to-end acceptance has reproducible tests."
+      ]
+    },
+    {
+      "id": "CAP-16",
+      "name": "Institutional Portfolio, Adaptive Operating Model & Digital Twin",
+      "wave": "W0",
+      "cross_cutting_waves": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.2 — canonical source-of-truth boundaries",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.3 — Venture Portfolio and Venture Cell lifecycle",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.4 — Institutional Digital Twin and dependency graph",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.5 — additional institutional domains",
+        "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.6 — controlled recursive institutional improvement",
+        "Existing foundations: PR #14 VentureFoundry, AssetRegistry, AssetDevelopmentEngine, ProductLifecycle and runtime-host composition"
+      ],
+      "acceptance": [
+        "The institution has one canonical hierarchy: Founder/Owner, WI Core, executive coordination, logical engines, permanent departments, ventures/Venture Cells and registered assets; no parallel master organization is introduced.",
+        "Venture Foundry owns venture identity/stage while Asset Registry owns asset identity/lifecycle; Product Lifecycle owns version records; no duplicate mutable source of truth is created.",
+        "Every Venture Cell has a stable identity, accountable owner, mission, scope, team, asset links, approved budget mandate, milestones, risk register, evidence and stop/scale/close criteria.",
+        "A Venture Cell cannot become a legal entity, claim IP ownership, open accounts or make external commitments merely by being created or promoted.",
+        "Venture lifecycle transitions are authenticated, evidence-backed, conflict-checked and recorded immutably; rework creates a new review round.",
+        "Portfolio decisions distinguish forecast, hypothesis, validated demand, invoice, collection, settlement, accounting profit and legally distributable cash.",
+        "The Institutional Asset & Dependency Graph links ventures, assets, versions, repositories, rights, agents, providers, costs, financial records and reviews through stable references.",
+        "Legal ownership, license grants, contributor rights and chain-of-title are evidence-backed and never inferred from repository access or agent authorship.",
+        "The Digital Twin is a read model over authoritative systems and exposes provenance, freshness, unknown/stale states and source record identifiers.",
+        "The Digital Twin never fabricates agent availability, execution, asset health, ownership, revenue, settlement, approval or risk closure.",
+        "Portfolio impact analysis identifies shared providers, infrastructure, credentials, data sources, distribution channels and single points of failure.",
+        "Constitutional policy changes are versioned, reviewed and approved independently; protected authority, budget, audit and safety invariants cannot be self-modified by agents.",
+        "Data governance covers classification, purpose limitation, consent/legal basis, minimization, retention, deletion, residency, lineage and incident handling.",
+        "Knowledge records preserve source provenance, timestamps, confidence, contradictions, freshness, quarantine and correction history.",
+        "ModelOps records model/provider terms, capability evaluations, versions, routing/fallback, prompt/tool versions, drift and outage behavior without bypassing policy.",
+        "Platform engineering provides versioned contracts, safe migrations, pinned dependencies, software bill of materials, isolated workspaces, artifact provenance and rollback.",
+        "Product operations define privacy-safe analytics, onboarding, support, accessibility, localization, service objectives, incident handling, refunds and retirement controls.",
+        "Risk and compliance controls have owners, evidence cadence, exception expiry, remediation deadlines and independent residual-risk review.",
+        "Reliability controls include service objectives, backup/restore drills, recovery objectives, incident command, forensics, postmortems and tested kill switches.",
+        "Resource intelligence attributes capacity and cost to missions/ventures where measurable; unsampled CPU, unavailable GPU or unknown provider cost remain explicitly unknown.",
+        "Agent workforce operations include workload bounds, handovers, mentoring, succession, retirement and memory transfer; no single agent is an irreplaceable dependency.",
+        "Third-party lifecycle tracks due diligence, terms, data processing, renewal, cancellation, exportability, lock-in and concentration risk.",
+        "Experiments define hypotheses, baselines, success/stop criteria, uncertainty and post-outcome calibration; correlation is not presented as causation.",
+        "Recursive improvements require isolated implementation, independent technical/functional/security/privacy/license review, reproducible tests, rollback and Owner approval where protected or externally consequential.",
+        "No recursive improvement can modify Owner authority, permission boundaries, budget ceilings, audit immutability, personal/institutional separation, Whetzy isolation, secret handling or external-action gates.",
+        "The architecture remains modular within the existing runtime until measured needs justify service decomposition; no premature microservice or repository proliferation.",
+        "W0 exit is not granted until the canonical architecture, branch/PR map, capability baseline, governance invariants and no-duplicate integration plan have reproducible evidence.",
+        "No capability is marked VERIFIED or PRODUCTION_READY from documentation, authored-but-unrun tests, mock data or proposed integrations alone."
       ]
     }
   ],
