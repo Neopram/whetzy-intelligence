@@ -1,0 +1,86 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority, RuntimeDenied
+from wi.runtime_key_rotation import RuntimeKeyRotationCoordinator, RuntimeKeyRotationUnavailable
+
+
+class FakeSecretManager:
+    def __init__(self):
+        self.active = "v1"
+        self.staged = None
+    def stage_rotation(self):
+        self.staged = ("v2", b"z" * 32)
+        return self.staged
+    def activate_version(self, version):
+        self.active = version
+    def rollback_activation(self, version):
+        self.active = "v1"
+
+
+class FakeProcessManager:
+    def __init__(self):
+        self.calls = []
+    def request_restart(self, *, reason_code, timeout_seconds):
+        self.calls.append((reason_code, timeout_seconds))
+        return {"accepted": True, "manager": "test-adapter"}
+
+
+class RuntimeKeyRotationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Path(self.tmp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.db,
+            owner_id="owner", ttl_seconds=300)
+        self.runtime_sessions = SessionAuthority(b"x" * 32,
+            [AgentPrincipal("agent-a","v1",("research",),("research",))],
+            database=self.db)
+        self.old_token = self.runtime_sessions.issue("agent-a")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_missing_adapters_fail_closed(self):
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner")
+        with self.assertRaises(RuntimeKeyRotationUnavailable):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-01")
+
+    def test_owner_rotation_revokes_old_sessions_and_requests_restart(self):
+        secret_manager = FakeSecretManager()
+        process_manager = FakeProcessManager()
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=secret_manager,process_manager=process_manager)
+        result = coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-02",timeout_seconds=60)
+        self.assertEqual(result["status"],"RESTART_REQUESTED")
+        self.assertEqual(secret_manager.active,"v2")
+        self.assertEqual(process_manager.calls,[("runtime_signing_key_rotated",60)])
+        with self.assertRaises(RuntimeDenied):
+            self.runtime_sessions.verify(self.old_token)
+        self.assertTrue(self.runtime_sessions.issue("agent-a"))
+        with sqlite3.connect(self.db) as db:
+            events=db.execute("SELECT payload_json FROM ledger_events WHERE event_type LIKE 'runtime.key_rotation.%'").fetchall()
+        self.assertTrue(events)
+        self.assertTrue(all("secret_material" not in row[0] for row in events))
+
+    def test_wrong_owner_cannot_rotate(self):
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="canonical",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with self.assertRaises(PermissionError):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-03")
+
+
+if __name__ == "__main__":
+    unittest.main()
