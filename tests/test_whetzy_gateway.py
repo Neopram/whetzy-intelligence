@@ -80,7 +80,7 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
                 self._grant(data_class=data_class,grant_id="g-"+data_class)
 
     def test_mutating_or_unlisted_resources_are_denied(self):
-        for resource in ("github.repository.delete","github.repository.settings","paddle.transactions"):
+        for resource in ("github.repository.delete","github.repository.settings","github.pull_request.metadata","github.issue.metadata","paddle.transactions"):
             with self.assertRaises(WhetzyAccessDenied):
                 self._grant(resource=resource,grant_id="g-"+resource.replace(".","-"))
 
