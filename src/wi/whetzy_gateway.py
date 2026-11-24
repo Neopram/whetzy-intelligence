@@ -71,7 +71,7 @@ class WhetzyGovernanceGateway:
             raise ValueError("All grant identity, scope, purpose and evidence fields required")
         if len(purpose) > 240 or len(reason_ref) > 500 or len(grant_id) > 128 or len(agent_id) > 128:
             raise ValueError("Grant metadata exceeds the configured length limits")
-        if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
+        if target_repository != self.TARGET_REPOSITORY or not ((len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
             raise WhetzyAccessDenied("Repository/ref is outside the explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES:
             raise WhetzyAccessDenied("Resource outside initial Whetzy read allowlist")
