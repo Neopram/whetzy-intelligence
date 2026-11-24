@@ -1,6 +1,7 @@
 """Owner-invoked, bounded runtime supervisor; no daemon or automatic polling."""
 from __future__ import annotations
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -35,7 +36,7 @@ class RuntimeSupervisor:
                  max_agents: int = 4) -> dict[str, Any]:
         if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only the authenticated configured Owner may invoke supervision")
-        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 128:
+        if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded idempotency request_id is required")
         if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= min(8, len(self.agent_ids)):
             raise ValueError("max_agents must be 1–8 and cannot exceed enabled agents")
