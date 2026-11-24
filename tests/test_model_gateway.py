@@ -85,22 +85,25 @@ class ModelGatewayTests(unittest.TestCase):
                                 data_class="SECRET")
 
     def test_terms_and_quota_must_be_verified(self):
-        self.catalog["models"][0]["terms_verified"] = False
-        self.catalog["models"][0]["free_quota_remaining"] = 0
+        for model in (self.catalog["models"][0], self.catalog["models"][2]):
+            model["terms_verified"] = False
+            model["free_quota_remaining"] = 0
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
             self.gateway.select(task_category="planning", required_context=1000,
                                 data_class="PUBLIC")
 
     def test_stale_terms_evidence_is_rejected(self):
-        self.catalog["models"][0]["terms_verified_at"] = "2000-01-01T00:00:00Z"
+        for model in (self.catalog["models"][0], self.catalog["models"][2]):
+            model["terms_verified_at"] = "2000-01-01T00:00:00Z"
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
             self.gateway.select(task_category="planning", required_context=1000, data_class="CORE")
 
     def test_non_public_data_requires_approved_region_and_provider_review(self):
-        self.catalog["models"][0]["eu_in_region_routing"] = False
-        self.catalog["models"][0]["provider_data_review"] = "PENDING"
+        for model in (self.catalog["models"][0], self.catalog["models"][2]):
+            model["eu_in_region_routing"] = False
+            model["provider_data_review"] = "PENDING"
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
             self.gateway.select(task_category="planning", required_context=1000, data_class="CORE", required_region="EU")
