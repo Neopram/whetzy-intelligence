@@ -198,11 +198,16 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Principal bootstrap, revocation, rotation and scoped short-lived sessions",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Short-lived HMAC sessions and principal checks exist; explicit revocation, key rotation, issuer audit and revocation propagation are not implemented.",
+      "evidence": [
+        "src/wi/runtime.py:SessionAuthority",
+        "src/wi/runtime_host.py",
+        "tests/test_runtime.py",
+        "tests/test_runtime_host.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -226,11 +231,17 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Durable per-agent inbox/outbox with acknowledgement and deduplication",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Runtime-native mailbox is implemented and host-provisioned; independent CI execution, encrypted storage, outbox query, rate limits, retention controls and production security review remain outstanding.",
+      "evidence": [
+        "src/wi/mailbox.py",
+        "src/wi/runtime_host.py",
+        "tests/test_mailbox.py",
+        "docs/AGENT_MAILBOX.md",
+        "Commit 88c1800e15848ae323fe6dd8f5a5bf47adf1e02b; host integration 58fe59208e5dec06a59c4dc01676eec6203fd53a; mailbox lifecycle tests eb54afce92278ae54f42d70b3bbeebb728a55258"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -240,11 +251,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Supervisor heartbeats, leases, cancellation and crash recovery",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Supervisor telemetry exceptions are isolated and counted; lease fencing, cancellation of in-flight provider calls, process restart recovery and independent fault-injection tests remain outstanding.",
+      "evidence": [
+        "src/wi/worker_supervisor.py",
+        "tests/test_worker_supervisor.py",
+        "Commit 04d38f27a66e1e1a247a43102d1b703c9e073a06; regression test 79b93e875bcd0db949c7b1e0b8d3d122c11e6ed3"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -268,11 +283,14 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Per-provider and per-task resource budgets enforced durably",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "A durable per-provider daily request counter exists in AgentRuntime; per-task, per-agent, per-division token/compute budgets and reconciliation are incomplete.",
+      "evidence": [
+        "src/wi/runtime.py:provider_daily_usage",
+        "tests/test_runtime.py"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -607,12 +625,12 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Implementation and tests are authored; execution, independent review, migrations, access controls and production hardening remain unverified.",
+      "blocker": "Double-entry journal, balance checks, posted-entry immutability and overflow-safe aggregation are implemented with tests authored; no CI execution, independent accounting review, migration plan, access controls or production hardening.",
       "evidence": [
         "src/wi/accounting.py",
         "tests/test_accounting.py",
         "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md",
-        "Commit 8ea4a86820b1ef8dc0609a2119d1a550323fee5e (accounting core); 230595034a73f9abce2618dc5ddc5f83e9bb1656 (accounting tests)"
+        "Commit 05c62561cf4f058928c030c43017ddd8549b6c1e; tests e773f5b4076e440bbbb86bbec63a1150f570962e"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -626,12 +644,11 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Implementation and tests are authored; execution, independent review, migrations, access controls and production hardening remain unverified.",
+      "blocker": "Reversal journals are implemented and tested in source; no CI execution, professional review, period-close controls or production audit.",
       "evidence": [
-        "src/wi/accounting.py",
-        "tests/test_accounting.py",
-        "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md",
-        "Commit 8ea4a86820b1ef8dc0609a2119d1a550323fee5e (accounting core); 230595034a73f9abce2618dc5ddc5f83e9bb1656 (accounting tests)"
+        "src/wi/accounting.py:reverse_journal",
+        "tests/test_accounting.py:test_reversal_is_a_new_balanced_entry",
+        "docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
