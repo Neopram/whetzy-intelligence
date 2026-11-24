@@ -302,6 +302,9 @@ class Handler(BaseHTTPRequestHandler):
             if request_path=="/api/owner/research/search":
                 query=payload.get("query")
                 if not isinstance(query,str):raise ValueError("Public research query is required")
+                research_catalog=json.loads((ROOT/"config"/"research_provider_catalog.json").read_text(encoding="utf-8"))
+                tavily_enabled=any(x.get("provider")=="Tavily Search" and x.get("status")=="ENABLED" for x in research_catalog.get("providers",[]))
+                if not tavily_enabled:raise ProviderUnavailable("Tavily remains disabled in the Owner-reviewed research provider catalog")
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
                 result=self.server.public_web_research.search(query=query,actor_id=verify_owner_token(token)["actor_id"],adapter=adapter)
                 self._json(result);return
