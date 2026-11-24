@@ -2,6 +2,7 @@
 from __future__ import annotations
 import tempfile
 import unittest
+import threading
 import json
 from pathlib import Path
 from wi.ledger import EventLedger
@@ -229,3 +230,19 @@ class RuntimeSupervisorTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+    def test_host_shutdown_event_cancels_remaining_agents_in_supervisor_tick(self):
+        shutdown=threading.Event()
+        calls=[]
+        class ShutdownRuntime:
+            def execute_one(self,*,session_token):
+                calls.append(session_token)
+                shutdown.set()
+                return None
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=ShutdownRuntime(),session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
+        result=supervisor.run_once(owner_principal=self.owner,request_id="host-shutdown",max_agents=2)
+        self.assertEqual(result["status"],"CANCELLED")
+        self.assertEqual(result["agents_considered"],1)
+        self.assertEqual(calls,["token-agent-a"])
+        self.assertEqual(result["tasks_claimed"],0)
