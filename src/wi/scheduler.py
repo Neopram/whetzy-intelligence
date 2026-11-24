@@ -312,7 +312,7 @@ class TaskScheduler:
             raise ValueError("Task cannot be cancelled from its current state")
         with sqlite3.connect(self.database) as db:
             db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
-                lease_expires_at=NULL, last_error=?, updated_at=? WHERE task_id=?""",
+                lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=? WHERE task_id=?""",
                 (reason_code, utc_now(), task_id))
         event = self.ledger.append(actor_id=owner_id, actor_version="owner",
             domain=task["department"], event_type="task.cancelled", aggregate_id=task_id,
@@ -353,7 +353,7 @@ class TaskScheduler:
                 else:
                     next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
                     error_code = "lease_expired"
-                changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
+                changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL,
                     last_error=?, updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
                     (next_status, error_code, now, row["task_id"], now)).rowcount
             if not changed:
@@ -426,7 +426,7 @@ class TaskScheduler:
             existing_refs = json.loads(task["evidence_refs_json"])
             merged_refs = list(dict.fromkeys(existing_refs + evidence_refs))
             changed = db.execute("""UPDATE task_queue SET status=?,lease_owner=NULL,
-                lease_expires_at=NULL,last_error=?,evidence_refs_json=?,updated_at=?
+                lease_expires_at=NULL,lease_token=NULL,last_error=?,evidence_refs_json=?,updated_at=?
                 WHERE task_id=? AND status='BLOCKED_RECONCILIATION'""",
                 (next_status, "owner_reconciliation_" + decision.lower(),
                  canonical_json(merged_refs), now, task_id)).rowcount
