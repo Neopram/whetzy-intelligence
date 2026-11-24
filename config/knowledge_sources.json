@@ -20,5 +20,49 @@
     "financial": [],
     "core": []
   },
-  "notes": "Empty allowlist by design. Add a source only after terms, copyright, data class, security and purpose review."
+  "notes": "Empty allowlist by design. Add a source only after terms, copyright, data class, security and purpose review.",
+  "candidate_sources": [
+    {
+      "id": "hcmc-greece",
+      "url": "https://www.hcmc.gr",
+      "jurisdiction": "Greece",
+      "purpose": "National competent authority information and warnings",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    },
+    {
+      "id": "esma-mifid",
+      "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mifid-ii",
+      "jurisdiction": "EU",
+      "purpose": "MiFID II rulebook and supervisory material",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    },
+    {
+      "id": "esma-mar-social",
+      "url": "https://www.esma.europa.eu/press-news/esma-news/requirements-when-posting-investments-recommendations-social-media",
+      "jurisdiction": "EU",
+      "purpose": "Investment recommendation transparency and MAR issue spotting",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    },
+    {
+      "id": "eurlex-mifid",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=celex:32014L0065",
+      "jurisdiction": "EU",
+      "purpose": "Official MiFID II legal text",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    },
+    {
+      "id": "edpb",
+      "url": "https://www.edpb.europa.eu",
+      "jurisdiction": "EU/EEA",
+      "purpose": "GDPR and data protection guidance",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    },
+    {
+      "id": "docling",
+      "url": "https://github.com/docling-project/docling",
+      "jurisdiction": "Software",
+      "purpose": "MIT-licensed offline PDF/document parsing candidate",
+      "review_status": "CANDIDATE_NOT_CONNECTED"
+    }
+  ]
 }
