@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "default": "DENY",
+  "autonomous_low_risk": ["internal_research","read_only_analysis","draft_artifacts","synthetic_tests","aggregate_privacy_safe_metrics","reversible_local_prototypes"],
+  "owner_approval_required": ["production_code_merge","deployment","external_posting","email_or_dm","account_creation","paid_api_or_compute","domain_or_subscription_purchase","contracts","pricing_publication","customer_communication","customer_data_mutation","secret_access","security_policy_change","payment","wallet_operation","financial_order","capital_allocation"],
+  "never_grant_to_agents": ["private_keys","seed_phrases","custody","unrestricted_production_access","self_granting_permissions","self_approving_sensitive_actions"],
+  "approval_binding": ["agent_id","runtime_version","mission_id","resource","operation","payload_digest","expiry","quota"],
+  "rank_xp_reputation_or_council_title_grants_permission": false
+}
