@@ -28,6 +28,17 @@ class OrganizationConfigTests(unittest.TestCase):
             self.assertIn("mentorship", agent)
             self.assertIn("interests", agent)
 
+    def test_every_agent_has_a_valid_department_office(self):
+        agents = load("agents.json")
+        layout = load("office_layout.json")
+        floors = layout["floors"]
+        for agent in agents:
+            department = agent["department"]
+            floor_id = next(key for key, floor in floors.items()
+                            if department in floor["departments"])
+            room_ids = {room["id"] for room in floors[floor_id]["rooms"]}
+            self.assertIn(agent["office_room"], room_ids, agent["agent_id"])
+
     def test_avatar_registry_keeps_one_hundred_future_slots_reserved(self):
         registry = load("avatar_registry.json")
         agents = load("agents.json")
