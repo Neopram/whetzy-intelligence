@@ -1,0 +1,128 @@
+"""Owner-gated two-phase runtime signing-key rollover coordinator.
+
+No secret manager or process manager is configured by default. The coordinator never
+generates, logs, stores or transmits key material itself; it delegates staging and
+activation to injected adapters and records only opaque version references.
+"""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+from typing import Protocol, Any
+
+from .ledger import EventLedger, utc_now
+
+
+class SecretManagerAdapter(Protocol):
+    def stage_rotation(self) -> tuple[str, bytes]: ...
+    def activate_version(self, version: str) -> None: ...
+    def rollback_activation(self, version: str) -> None: ...
+
+
+class ProcessManagerAdapter(Protocol):
+    def request_restart(self, *, reason_code: str, timeout_seconds: int) -> dict[str, Any]: ...
+
+
+class RuntimeKeyRotationUnavailable(RuntimeError):
+    pass
+
+
+class RuntimeKeyRotationCoordinator:
+    def __init__(self, database: str | Path, ledger: EventLedger, *,
+                 owner_sessions, runtime_sessions, owner_id: str,
+                 secret_manager: SecretManagerAdapter | None = None,
+                 process_manager: ProcessManagerAdapter | None = None):
+        if Path(ledger.database).resolve() != Path(database).resolve():
+            raise ValueError("Key rotation coordinator and ledger must share one database")
+        if not owner_id or not owner_id.strip():
+            raise ValueError("Canonical Owner identity is required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        self.owner_id = owner_id
+        self.secret_manager = secret_manager
+        self.process_manager = process_manager
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_key_rotation_operations (
+                operation_id TEXT PRIMARY KEY, secret_version TEXT NOT NULL,
+                status TEXT NOT NULL, created_at TEXT NOT NULL, completed_at TEXT,
+                revoked_session_count INTEGER, restart_result_json TEXT)""")
+
+    @property
+    def configured(self) -> bool:
+        return (self.owner_sessions is not None and self.secret_manager is not None
+                and self.process_manager is not None
+                and callable(getattr(self.secret_manager, "stage_rotation", None))
+                and callable(getattr(self.secret_manager, "activate_version", None))
+                and callable(getattr(self.secret_manager, "rollback_activation", None))
+                and callable(getattr(self.process_manager, "request_restart", None)))
+
+    def rotate(self, *, owner_session: str, operation_id: str,
+               timeout_seconds: int = 120) -> dict[str, Any]:
+        if not self.configured:
+            raise RuntimeKeyRotationUnavailable(
+                "Signing-key rollover requires an approved secret manager and process manager adapter")
+        identity = self.owner_sessions.verify(owner_session)
+        if identity.owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required for signing-key rollover")
+        if not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128:
+            raise ValueError("A bounded rotation operation ID is required")
+        if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
+            raise ValueError("timeout_seconds must be between 10 and 600")
+        with sqlite3.connect(self.database) as db:
+            prior = db.execute("SELECT status FROM runtime_key_rotation_operations WHERE operation_id=?",
+                               (operation_id,)).fetchone()
+        if prior:
+            raise ValueError("Rotation operation IDs are single-use; inspect the recorded operation")
+        version, new_secret = self.secret_manager.stage_rotation()
+        if (not isinstance(version, str) or not version.strip() or len(version) > 256
+                or not isinstance(new_secret, bytes) or len(new_secret) < 32):
+            raise RuntimeKeyRotationUnavailable("Secret manager returned an invalid staged key version")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                VALUES(?,?, 'STAGED', ?,NULL,NULL,NULL)""",
+                (operation_id, version, utc_now()))
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.staged",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "secret_material_logged": False})
+        activated = False
+        try:
+            self.secret_manager.activate_version(version)
+            activated = True
+            revoked = self.runtime_sessions.rotate_secret(new_secret)
+        except Exception:
+            if activated:
+                try:
+                    self.secret_manager.rollback_activation(version)
+                except Exception:
+                    with sqlite3.connect(self.database) as db:
+                        db.execute("UPDATE runtime_key_rotation_operations SET status='OWNER_INTERVENTION_REQUIRED' WHERE operation_id=?",
+                                   (operation_id,))
+            raise
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""UPDATE runtime_key_rotation_operations SET status='KEY_ROTATED',
+                completed_at=?,revoked_session_count=? WHERE operation_id=? AND status='STAGED'""",
+                (utc_now(), revoked, operation_id))
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.completed",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "revoked_session_count": revoked,
+                         "all_previous_sessions_revoked": True})
+        restart = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
+                                                       timeout_seconds=timeout_seconds)
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""UPDATE runtime_key_rotation_operations SET status='RESTART_REQUESTED',
+                restart_result_json=? WHERE operation_id=? AND status='KEY_ROTATED'""",
+                (__import__("json").dumps(restart, sort_keys=True), operation_id))
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.restart_requested",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "restart_requested": True})
+        return {"operation_id": operation_id, "secret_version": version,
+                "status": "RESTART_REQUESTED", "revoked_session_count": revoked,
+                "restart": restart, "secret_material_logged": False}
