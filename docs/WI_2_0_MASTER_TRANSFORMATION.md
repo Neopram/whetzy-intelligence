@@ -68,7 +68,7 @@ This is a point-in-time inventory, not a claim that every branch has been code-r
 - 21 branches were returned across two pages.
 - 10 open PRs were found: #8 and #10–#18.
 - The open PRs are Draft. PRs #10–#18 report mergeable; PR #8 reports non-mergeable.
-- PR #9 and earlier PRs appear in the closed search results; merge status must be checked before treating them as integrated.
+- PR #9 is confirmed merged into `main`; earlier closed PRs must still be checked individually before treating them as integrated.
 
 ### Open PR dependency map
 
