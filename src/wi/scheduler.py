@@ -330,6 +330,14 @@ class TaskScheduler:
             recovered.append(self.get(row["task_id"]) | {"event_id": event.event_id})
         return recovered
 
+    def owner_release_after_reconciliation_authenticated(self, *, owner_sessions: Any,
+            owner_session: str, task_id: str, decision: str,
+            evidence_refs: list[str]) -> dict[str, Any]:
+        """Verify a durable owner session before changing a blocked task's queue state."""
+        identity = owner_sessions.verify(owner_session)
+        return self.owner_release_after_reconciliation(task_id=task_id,
+            owner_id=identity.owner_id, decision=decision, evidence_refs=evidence_refs)
+
     def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
                                             decision: str, evidence_refs: list[str]) -> dict[str, Any]:
         """Owner explicitly cancels or requeues a reconciliation-blocked task.
