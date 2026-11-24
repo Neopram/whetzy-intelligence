@@ -117,12 +117,17 @@
         "PR #10",
         "#11",
         "#12",
-        "#13"
+        "#13",
+        "PR #10 durable session revocation commit b08eb409d60c1a18dbf4974db7bce709fa069e02",
+        "PR #10 revocation tests commit 866c06dc5c179187425f513fabbad1a66b0e9ce6",
+        "PR #14 continuation host/runtime sync commit d3fb058bfb6b3d574b9dcb9161d7797f34c285db"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
         "Real bounded workers execute approved tasks; no profile is represented as online without runtime evidence.",
-        "Cancellation, retries, leases, idempotency, quota and failure recovery are tested."
+        "Cancellation, retries, leases, idempotency, quota and failure recovery are tested.",
+        "Session revocation and agent-wide disablement persist across process restarts; key rotation invalidates all sessions.",
+        "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded."
       ]
     },
     {
@@ -299,12 +304,15 @@
         "main:src/wi/policy.py",
         "main:WI_SECURITY.md",
         "main:WI_MASTER_BLUEPRINT.md",
-        "PR #12"
+        "PR #12",
+        "PR #10 durable session and agent revocation implementation b08eb409d60c1a18dbf4974db7bce709fa069e02"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
         "Independent kill switches stop runtime, treasury, marketplace, token and trading domains.",
-        "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed."
+        "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed.",
+        "Revocation is durable across restarts, agent disablement prevents token re-issuance, and key rotation invalidates prior sessions.",
+        "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls."
       ]
     },
     {
@@ -359,6 +367,18 @@
       "runner_name": "",
       "steps": [],
       "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45380574241,
+      "pr": 10,
+      "head": "b08eb409d60c1a18dbf4974db7bce709fa069e02",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": null,
+      "runner_name": null,
+      "steps": null,
+      "immediate_failure_mode": "FAILED_WITHOUT_STEP_RECORDS",
       "underlying_cause": "UNCONFIRMED"
     }
   ],
@@ -462,10 +482,10 @@
       "tests_authored": true,
       "tests_executed": false,
       "tests_passed": false,
-      "workflow_run_id": 45325656532,
-      "workflow_job_id": 138214514648,
-      "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
-      "job_steps": [],
+      "workflow_run_id": 45380574241,
+      "workflow_job_id": 138398221804,
+      "immediate_ci_state": "FAILED_WITHOUT_STEP_RECORDS",
+      "job_steps": null,
       "underlying_runner_cause": "UNCONFIRMED",
       "blocker_issue": 21
     },
