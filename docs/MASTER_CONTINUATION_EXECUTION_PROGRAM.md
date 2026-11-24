@@ -299,7 +299,7 @@ This log records code added after the initial program draft. It does not convert
 ### Validation boundary
 - Selected versioned JSON files (acceptance registry, chart template, runtime principals, agent/dept catalogs, model catalog, skill taxonomy and research provider catalog) were fetched and parsed successfully.
 - Python compile, full unit suite, Node syntax and end-to-end tests have **not** run in a trusted execution environment.
-- Latest inspected Actions run `45373050081`: job `138371937518` completed failure in approximately two seconds; the REST job payload reports `runner_id=0`, empty `runner_name`, `runner_group_id=0`, `labels=["ubuntu-latest"]` and `steps=[]`. The log endpoint returns 404/BlobNotFound. This proves no runner executed the job; it does not establish why GitHub did not assign one. The required next step is Owner-side inspection of repository/org Actions availability, hosted-runner policy, billing/usage and concurrency restrictions. Do not change the workflow's runner label speculatively.
+- Latest inspected Actions run `45374851369`: job `138378206687` completed failure; the REST job payload reports `runner_id=0`, empty `runner_name`, `runner_group_id=0`, `labels=["ubuntu-latest"]` and `steps=[]`. Repeated runs `45373050081`, `45373625838` and `45374710786` show the same pattern. The log endpoint returns 404/BlobNotFound. This proves no runner executed the job; it does not establish why GitHub did not assign one. The required next step is Owner-side inspection of repository/org Actions availability, hosted-runner policy, billing/usage and concurrency restrictions. Do not change the workflow's runner label speculatively.
 
 ### Current gate status
 - G0-01: PASS for the current PR metadata snapshot only.
