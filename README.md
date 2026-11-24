@@ -3,7 +3,7 @@
 Local-first, zero-budget-first, controlled-autonomy corporate operating system for Whetzy and independently governed divisions.
 
 ## Status
-**Architecture and core prototype — in development.** The repository contains a first executable Python core, read-only Mission Control prototype, versioned agent roster and governance specifications. This is not yet a production autonomous company; agent runtimes, policy enforcement, integrations and notifications are still being built.
+**Architecture and core prototype — in development.** The repository contains a first executable Python core, read-only Mission Control prototype, versioned agent roster and governance specifications. V2 adds design/configuration contracts for live knowledge ingestion, cross-domain mentorship, departmental chambers, Institutional Pulse, the global markets research desk and Whetzy read-only integration; these are not yet running production services. This is not yet a production autonomous company; agent runtimes, policy enforcement, integrations and notifications are still being built.
 
 - Budget: EUR 0 initially; no paid fallback without owner approval.
 - Owner: final authority for reserved actions.
@@ -60,6 +60,20 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Model catalog schema](config/model_catalog.schema.json)
 - [Merit rubric](config/merit_rubric.json)
 - [Merit rubric schema](config/merit_rubric.schema.json)
+- [WI Enterprise Evolution V2](docs/WI_ENTERPRISE_EVOLUTION_V2.md)
+- [Knowledge Academy and live PDF research](docs/KNOWLEDGE_ACADEMY_AND_LIVE_RESEARCH.md)
+- [Mentorship, cross-domain learning and avatar policy](docs/MENTORSHIP_CROSS_DOMAIN_AND_AVATAR_POLICY.md)
+- [WI Congress and Institutional Pulse](docs/WI_CONGRESS_AND_INSTITUTIONAL_PULSE.md)
+- [Financial Intelligence Global Markets Superdesk](docs/FINANCIAL_INTELLIGENCE_SUPERDESK.md)
+- [Whetzy Admin ↔ WI integration audit](docs/WHETZY_ADMIN_WI_GAP_AUDIT.md)
+- [Knowledge source registry](config/knowledge_sources.json)
+- [Market coverage registry](config/market_coverage.json)
+- [Avatar registry](config/avatar_registry.json)
+- [Mentorship policy](config/mentorship_policy.json)
+- [Institutional Pulse policy](config/institutional_pulse.json)
+- [Chamber governance](config/chamber_governance.json)
+- [Whetzy read-only integration manifest](config/whetzy_integration_manifest.json)
+
 
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
