@@ -39,7 +39,7 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         result = self.scheduler.owner_release_after_reconciliation_authenticated(
             owner_sessions=auth, owner_session=auth.issue(), task_id="t1",
-            decision="CANCEL", evidence_refs=["case:owner-reviewed"])
+            decision="CANCEL", evidence_refs=["case:owner-reviewed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["status"], "CANCELLED")
 
     def test_enqueue_rolls_back_when_audit_append_fails(self):
@@ -275,12 +275,19 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         recovered = self.scheduler.reap_expired()
-        self.assertEqual(recovered[0]["status"], "QUEUED")
+        self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
+        self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:attempt-1"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         recovered = self.scheduler.reap_expired()
-        self.assertEqual(recovered[0]["status"], "FAILED")
+        self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
+        with self.assertRaises(ValueError):
+            self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:attempt-2"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
 
     def test_expired_lease_with_uncertain_tool_action_is_blocked_for_reconciliation(self):
         self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
@@ -304,7 +311,7 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(PermissionError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="agent-a",
-                decision="CANCEL", evidence_refs=["case:reviewed"])
+                decision="CANCEL", evidence_refs=["case:reviewed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
     def test_owner_may_cancel_blocked_task_with_evidence(self):
@@ -312,7 +319,7 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
-            decision="CANCEL", evidence_refs=["case:closed"])
+            decision="CANCEL", evidence_refs=["case:closed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["status"], "CANCELLED")
         self.assertIn("case:closed", result["evidence_refs"])
 
@@ -329,11 +336,11 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(ValueError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
-                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:checked"])
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:checked"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE runtime_action_requests SET status='RECONCILED_NOT_EXECUTED' WHERE idempotency_key='uncertain-01'")
         result = self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
-            decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:confirmed-not-executed"])
+            decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["provider:confirmed-not-executed"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(result["status"], "QUEUED")
         self.assertIn("provider:confirmed-not-executed", result["evidence_refs"])
         # Releasing the queue does not execute a model or tool.
@@ -345,10 +352,10 @@ class TaskSchedulerTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',attempt_count=max_attempts,lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
         with self.assertRaises(ValueError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
-                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=[])
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=[], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         with self.assertRaises(ValueError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
-                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:complete"])
+                decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:complete"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
     def test_owner_cancellation_and_lease_ownership_are_enforced(self):
@@ -381,6 +388,9 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         self.scheduler.reap_expired()
+        self.scheduler.owner_release_after_reconciliation(task_id="t1", owner_id="owner",
+            decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:stale-lease"],
+            uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
         second = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
         self.assertNotEqual(first["lease_token"], second["lease_token"])
         with self.assertRaises(PermissionError):
