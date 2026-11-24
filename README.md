@@ -18,6 +18,15 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Governed department inventory, cross-functional DAG plans, Venture Foundry stage gates, evidence-first source provenance and independent claim review.
 - [Operations Catalog](config/operations_catalog.json) contains Whetzy lesson, interface evolution and revenue-discovery mission templates plus product and institutional asset taxonomy.
 
+## Ten-leap institutional platform extension
+- [Owner activation runbook](docs/OWNER_ACTIVATION_RUNBOOK.md) and [.env.example](.env.example) (empty placeholders only).
+- Founder Direct Line: environment-backed bearer authentication, loopback-only owner-to-agent message queue, per-agent conversation threads and profile-to-chat navigation. Messages queue for registered agents; they are not claimed as delivered to active workers.
+- Model provider adapters: fixed-host Google Gemini, fixed-loopback Ollama and public-only Tavily search. Provider candidates remain disabled until Owner verifies terms, quota and benchmarks.
+- [Free/local provider setup](docs/FREE_AND_LOCAL_PROVIDER_SETUP.md).
+- Universal competency gap audit and [AQIL risk competency matrix](config/aqil_risk_competency_matrix.json).
+- Versioned learning proposals require two independent positive reviews and Owner approval before memory promotion.
+- Offline portfolio concentration/stress analytics and [read-only wallet connection manifest](config/wallet_connection_manifest.json). No wallet is connected; live trading remains disabled.
+
 ## Continuous Intelligence & Coordination
 - [Coordination layer](docs/CONTINUOUS_INTELLIGENCE_COORDINATION.md)
 - Authenticated, compartment-aware agent messaging, priority inboxes, handoffs, decision threads and metadata-only event ledger. Transport is not yet attached to Headquarters.
