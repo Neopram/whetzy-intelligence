@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
+from .whetzy_stewardship import WhetzyStewardship
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -190,6 +191,7 @@ def main():
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
+    httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
