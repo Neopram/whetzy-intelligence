@@ -1,6 +1,6 @@
 """Explicitly provisioned local runtime host; never auto-started by Mission Control."""
 from __future__ import annotations
-import json,os,sqlite3,threading
+import json,os,sqlite3,threading,signal
 from pathlib import Path
 from .ledger import EventLedger,utc_now
 from .missions import MissionStore
@@ -94,6 +94,35 @@ class RuntimeHostLifecycle:
   self.state="STOPPING"
   self.state="STOPPED";self.stopped_at=utc_now()
   return self.status()
+
+
+class RuntimeHostSignalBridge:
+ """Opt-in SIGINT/SIGTERM bridge; never installed by runtime construction."""
+ def __init__(self,lifecycle):
+  self.lifecycle=lifecycle;self._previous={}
+ def install(self):
+  if threading.current_thread() is not threading.main_thread():
+   raise RuntimeHostUnavailable("OS signal handlers must be installed from the main thread")
+  if self._previous:return False
+  installed={}
+  try:
+   for signum in (signal.SIGINT,signal.SIGTERM):
+    installed[signum]=signal.signal(signum,self._handle)
+  except Exception:
+   for signum,previous in installed.items():signal.signal(signum,previous)
+   raise
+  self._previous=installed
+  return True
+ def _handle(self,signum,frame):
+  self.lifecycle.request_shutdown()
+ def restore(self):
+  if not self._previous:return False
+  if threading.current_thread() is not threading.main_thread():
+   raise RuntimeHostUnavailable("OS signal handlers must be restored from the main thread")
+  previous=self._previous
+  self._previous={}
+  for signum,handler in previous.items():signal.signal(signum,handler)
+  return True
 
 def whetzy_owner_authority_ready(owner_sessions):
  """Whetzy grant administration requires the canonical authenticated FGT identity."""
