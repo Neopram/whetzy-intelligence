@@ -84,3 +84,12 @@ src/wi/artifact_vault.py adds an encrypted-artifact vault contract with mandator
 ## Task-level expired-lease reconciliation (W1 / G1-05)
 
 TaskScheduler.reap_expired now moves every expired RUNNING lease to BLOCKED_RECONCILIATION, even when no runtime_action_requests row is visible. An expired lease cannot prove that a model/provider/tool side effect did not occur, so no expired task is automatically requeued or marked FAILED. Owner release requires an explicit HOLD_FOR_MANUAL_REVIEW disposition, bounded unique evidence references and an explicit CANCEL or REQUEUE_AFTER_RECONCILIATION decision. The per-task/attempt reconciliation record is immutable: an identical retry is idempotent and changed evidence/decision is rejected. The state change, reconciliation record and ledger event are committed in one transaction. Requeue still requires all mission-scoped external action requests to be terminal and the attempt budget to remain available. Mission Control exposes this through the Owner-authenticated POST /api/owner/tasks/reconcile-expired route. The route is a state transition only; it never invokes a model or tool.
+
+
+## Explicitly polled runtime watchdog (W1 / G1-01)
+
+src/wi/runtime_watchdog.py adds a host watchdog that is explicitly polled by its caller. It checks lifecycle readiness, database availability, event-ledger integrity and (when workers are expected) heartbeat freshness. Consecutive failures produce INVESTIGATE or RESTART_RECOMMENDED; a corrupt ledger produces OWNER_INTERVENTION_REQUIRED without appending to the corrupt chain. The watchdog records observations atomically when the ledger is healthy. It never starts a background loop, restarts or kills a process, or activates workers. RuntimeHost provisions the watchdog but does not poll it automatically. OS service-manager integration and automatic restart orchestration remain open.
+
+## W1 bounded read-only pilot harness (G1-10)
+
+src/wi/read_only_pilot.py prepares a pilot for 2–4 unique principals with explicit Owner approval and only runtime.status.read, context.read and artifact.read capabilities. External effects and financial actions must be explicitly false. Independent pass recording requires a reviewer who is neither the Owner nor a pilot participant and unique bounded evidence references. The harness does not start agents or claim that a pilot has run. No participants, approvals or independent pass evidence have been supplied yet.
