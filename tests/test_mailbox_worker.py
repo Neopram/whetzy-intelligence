@@ -56,7 +56,7 @@ class AgentMailboxWorkerTests(unittest.TestCase):
             worker.process_one()
         inbox=self.mailbox.list_inbox(recipient_token=self.tokens["reviewer"])
         self.assertEqual(inbox[0]["status"],"CLAIMED")
-        self.assertIsNone(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"])[0:1] or None)
+        self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"]), [])
 
     def test_worker_rejects_invalid_response_without_answering(self):
         worker=AgentMailboxWorker(self.mailbox,agent_id="reviewer",
