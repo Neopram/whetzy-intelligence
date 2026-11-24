@@ -161,7 +161,7 @@ The runtime host accepts an optional, explicitly supplied `whetzy_github_client`
 
 Added `GitHubRESTContentsClient`, implemented with Python's standard-library HTTPS client. It accepts an explicit token-provider dependency and makes a request only when `fetch_file` is invoked. It is hard-bound to `Neopram/whetzy`, immutable full commit SHA, validated source path, 10-second timeout and bounded response/file sizes. It requests only the GitHub Contents endpoint with GET, requires a single file response encoded as base64, and returns decoded UTF-8 plus the Git blob SHA for the adapter's independent integrity check.
 
-The required credential is a fine-grained, repository-scoped token with Contents: read-only permission. No token provider, token, service principal or live client is configured in WI. The runtime remains dormant unless FGT explicitly injects a client and an Owner session. The implementation and tests do not perform network access.
+The required credential is a fine-grained, repository-scoped token with exactly Contents: read and Metadata: read permissions; extra permissions are rejected. No token provider, token, service principal or live client is configured in WI. The runtime remains dormant unless FGT explicitly injects a client and an Owner session. The implementation and tests do not perform network access.
 
 
 ### W1.6 — Narrow path prefixes and honest scan status
@@ -217,3 +217,8 @@ The current authored suite contains 15 gateway, 15 reader/REST-client and 6 inte
 ### W1.16 — HTTP contract coverage for Mission Control integration status
 
 Added two HTTP-level regression cases to `tests/test_mission_control.py`: the real GET route returns an explicit disconnected/observer-only projection with all write, production, financial and model-ingestion surfaces disabled; and the route remains available when the optional Whetzy stewardship store is absent. These complement the six pure projection tests and exercise the actual Handler dispatch over the loopback HTTP server. The tests are authored only and remain NOT EXECUTED. The endpoint does not establish a GitHub connection or raise effective autonomy above level 1.
+
+
+### W1.17 — Credential redirect isolation
+
+The default GitHub REST transport now uses a redirect handler that refuses all redirects before a second request can be issued. This prevents a credential-bearing request from following a server redirect to another origin; the response-origin check remains defense in depth for injected transports. A regression test covers the default handler. The GitHub reader now has 16 authored tests; all remain NOT EXECUTED. No live credential or network request was used.
