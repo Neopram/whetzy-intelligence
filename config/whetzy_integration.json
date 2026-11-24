@@ -140,7 +140,23 @@
           "required_repository_permission": "Contents: read-only, only Neopram/whetzy",
           "timeout_seconds": 10,
           "max_transport_response_bytes": 524288,
-          "max_decoded_file_bytes": 262144
+          "max_decoded_file_bytes": 262144,
+          "credential_envelope": {
+            "required_fields": [
+              "credential_id",
+              "repository",
+              "permissions",
+              "expires_at",
+              "token"
+            ],
+            "exact_permissions": [
+              "contents:read",
+              "metadata:read"
+            ],
+            "maximum_lifetime_days": 30,
+            "extra_permissions": "denied",
+            "note": "Provider must supply independently verified fine-grained token metadata; envelope is not itself cryptographic proof of GitHub-side scope."
+          }
         },
         "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host",
         "allowed_path_prefixes": [
