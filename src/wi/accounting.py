@@ -54,8 +54,9 @@ class DoubleEntryBook:
 
     def __init__(self, database: str | Path):
         self.database = str(database)
-        if self.database != ":memory:":
-            Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        if self.database == ":memory:":
+            raise ValueError("A file-backed database is required for per-operation connections")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -329,14 +330,13 @@ class DoubleEntryBook:
         curr = _currency(currency)
         with self._connect() as db:
             rows = db.execute(
-                """SELECT a.account_code,a.name,a.account_type,a.normal_balance,
+                """SELECT a.account_code,a.name,a.account_type,a.normal_balance,a.active,
                    COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='DEBIT' THEN l.amount_minor ELSE 0 END),0) AS debits,
                    COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='CREDIT' THEN l.amount_minor ELSE 0 END),0) AS credits
                    FROM accounts a
                    LEFT JOIN journal_lines l ON l.account_code=a.account_code
                    LEFT JOIN journal_entries e ON e.entry_id=l.entry_id
                      AND e.status='POSTED' AND e.currency=?
-                   WHERE a.active=1
                    GROUP BY a.account_code,a.name,a.account_type,a.normal_balance
                    ORDER BY a.account_code""",
                 (curr,),
@@ -348,6 +348,7 @@ class DoubleEntryBook:
             result.append({
                 "account_code": row["account_code"], "name": row["name"],
                 "account_type": row["account_type"], "currency": curr,
+                "active": bool(row["active"]),
                 "debits_minor": debit, "credits_minor": credit,
                 "normal_balance_minor": net,
             })
