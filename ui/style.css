@@ -9,3 +9,12 @@ class ProviderReadinessTests(unittest.TestCase):
    self.assertTrue(r["providers"][0]["credential_configured"])
    self.assertNotIn("do-not-leak",str(r))
    self.assertEqual(r["status"],"CONFIGURATION_ONLY")
+
+.roadmap-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.roadmap-row{display:flex;align-items:flex-start;gap:11px;padding:12px;border:1px solid var(--line-soft);border-radius:10px;background:#0c1725}
+.roadmap-number{font-size:17px;font-weight:800;color:var(--cyan);letter-spacing:-.05em}
+.roadmap-copy{min-width:0;display:grid;gap:4px}
+.roadmap-copy strong{font-size:11px}
+.roadmap-copy span{font-size:9px;color:var(--amber);letter-spacing:.07em}
+.roadmap-copy small{font-size:10px;color:var(--muted);line-height:1.5}
+@media(max-width:650px){.roadmap-list{grid-template-columns:1fr}}
