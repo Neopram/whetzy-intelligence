@@ -32,6 +32,16 @@ class OfficeLayoutTests(unittest.TestCase):
                     self.assertTrue(room["dept"])
                     self.assertIn(room["kind"], {"executive", "lab", "studio", "meeting", "library", "operations"})
 
+    def test_rooms_do_not_overlap_on_each_floor(self):
+        for floor_id, floor in self.layout["floors"].items():
+            rooms = floor["rooms"]
+            for index, first in enumerate(rooms):
+                for second in rooms[index + 1:]:
+                    overlap_x = first["x"] < second["x"] + second["w"] and second["x"] < first["x"] + first["w"]
+                    overlap_y = first["y"] < second["y"] + second["h"] and second["y"] < first["y"] + first["h"]
+                    self.assertFalse(overlap_x and overlap_y,
+                        f"{floor_id}: {first['id']} overlaps {second['id']}")
+
     def test_division_floor_names_are_present(self):
         self.assertIn("WHETZY", self.layout["floors"]["whetzy"]["title"])
         self.assertIn("FINANCIAL", self.layout["floors"]["financial"]["title"])
