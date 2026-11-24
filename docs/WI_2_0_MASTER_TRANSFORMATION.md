@@ -185,6 +185,13 @@ The runtime scheduler now exposes an owner-only release operation for tasks in `
 
 Implementation commits: PR #10 `fd2e827a832eb0cb7a94a30503397785365bdc63`; tests `ce832b3f9dd91731b041153d3e051d5967dba0b9`. Synchronized PR #14 commits: `2c54eb477b774a5c4b80f3c930c6be806579acb0`; tests `907fda4922fe3d673afb2c17810c6637b421e09d`. This is committed implementation and authored regression coverage, not a claim that tests have been executed. Local verification remains pending until the final wave-validation phase.
 
+## Model-provider admission-control boundary
+
+The runtime now rejects empty/oversized prompts and invalid `max_output_tokens` values (only integer values from 1 to 4096 are accepted) before reserving a provider request slot. Request reservations remain atomic and conservative: a slot is not refunded after an outbound adapter attempt, because a timeout does not prove the provider did not process the request. This is a request-count ceiling only, not token or euro-cost metering. The catalog's free-quota value remains a manually maintained eligibility snapshot, not a live counter. Consequently, zero-cost eligibility and the EUR 0 spending policy remain strict; this work does not establish live provider availability, account quota, or actual cost tracking.
+
+Implementation: PR #10 `ac65a1f913564b1a1675f7556bc70058fe24e11f`; regression coverage `a8e92b63adc86ed76f34244e3134c0831c279587`. Synchronized runtime implementation and tests are recorded in PR #14. Tests have been authored but not executed.
+
+
 ## 7. Security and financial activation gates
 
 - No private keys or seed phrases in model context, agent tools, prompts, logs or repository.
