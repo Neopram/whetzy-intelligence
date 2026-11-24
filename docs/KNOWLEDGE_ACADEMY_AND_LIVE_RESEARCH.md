@@ -40,6 +40,11 @@ External documents and webpages are untrusted data and may contain prompt inject
 ## Candidate implementation adapters
 LlamaIndex is a candidate ingestion/retrieval adapter: its readers cover PDFs and other formats and normalize sources into documents. Docling can preserve layout-aware PDF/DOCX/HTML extraction; its project currently describes an MIT-licensed parser that can run offline after required models are cached. Model licenses must still be reviewed separately. Reference: https://github.com/docling-project/docling. Arize Phoenix is a candidate observability/evaluation layer for retrieval relevance, groundedness and regression tests. These are replaceable adapters, not mandatory dependencies. WI owns the canonical source registry, permission checks, evidence format and memory schema.
 
+## Implemented retrieval primitive and activation boundary
+`src/wi/pdf_ingestion.py` now provides HTTPS-only PDF retrieval from exact approved hosts, DNS resolution with public-IP validation and IP pinning, redirect revalidation, byte/time limits, content-type and PDF-signature checks, SHA-256 provenance, and an optional Docling parser. The parser refuses to run unless `HF_HUB_OFFLINE=1` is set and models are already cached. Tests cover allowlist rejection, private DNS targets, invalid/oversized payloads and redirects.
+
+The approved-host list is intentionally empty in `config/knowledge_sources.json`. Therefore no online PDF source is currently enabled. FGT/Compliance must review the source's license, terms, robots/access policy, privacy, purpose and department compartment, then explicitly add the exact hostname and source record. Retrieval itself does not approve content for agent use; the KnowledgeRegistry quarantine/review gate remains mandatory.
+
 ## Initial mode
 Read-only public sources; no login/private-account connectors; no automatic redistribution; no paid APIs; zero-budget quotas. Local PDFs and owner-approved URLs first. Live connectors remain disabled until legal basis, rate limits, security tests and owner configuration are complete.
 
