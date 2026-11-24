@@ -1,0 +1,212 @@
+/* WI Headquarters UI.
+ * This module is a projection of persisted WI records, never an agent runtime.
+ * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
+ */
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+let floors={
+ whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
+ financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
+ core:{title:"WI CORE · EXECUTIVE CAMPUS",subtitle:"GLOBAL DIRECTION · GOVERNANCE · MEMORY · OPERATIONS",caption:"FLOOR 01 · WI CORE",departments:["global","core","security","audit","research-ventures","enterprise-operations"]}
+};
+let roomDefs={
+ whetzy:[
+  {id:"executive",name:"Executive suite",sub:"STRATEGY & PRODUCT",x:34,y:36,w:286,h:146,dept:["whetzy","product"],kind:"executive"},
+  {id:"engineering",name:"Engineering studio",sub:"SOFTWARE & SYSTEMS",x:342,y:36,w:300,h:146,dept:["engineering","core"],kind:"lab"},
+  {id:"learning",name:"Learning science",sub:"CURRICULUM & ASSESSMENT",x:664,y:36,w:300,h:146,dept:["learning-science"],kind:"lab"},
+  {id:"creative",name:"Creative studio",sub:"CONTENT & PRODUCTION",x:34,y:214,w:286,h:146,dept:["creative-media"],kind:"studio"},
+  {id:"growth",name:"Growth & distribution",sub:"MARKETING & CHANNELS",x:342,y:214,w:300,h:146,dept:["growth"],kind:"studio"},
+  {id:"quality",name:"Quality & security",sub:"QA · REVIEW · RELIABILITY",x:664,y:214,w:300,h:146,dept:["security","audit"],kind:"lab"},
+  {id:"collaboration",name:"Collaboration lounge",sub:"MEETINGS & CROSS-FUNCTIONAL WORK",x:34,y:392,w:420,h:150,dept:["enterprise-operations"],kind:"meeting"},
+  {id:"library",name:"Knowledge library",sub:"RESEARCH & DOCUMENTATION",x:476,y:392,w:488,h:150,dept:["research-ventures"],kind:"library"}
+ ],
+ financial:[
+  {id:"markets",name:"Market intelligence",sub:"MACRO · CRYPTO · FX · EQUITIES",x:34,y:36,w:286,h:146,dept:["financial","market-intelligence"],kind:"executive"},
+  {id:"quant",name:"Quant research lab",sub:"MODELS · DATA · BACKTESTING",x:342,y:36,w:300,h:146,dept:["quant"],kind:"lab"},
+  {id:"strategy",name:"Strategy & portfolio",sub:"SCENARIOS · ALLOCATION",x:664,y:36,w:300,h:146,dept:["portfolio"],kind:"executive"},
+  {id:"risk",name:"Independent risk office",sub:"LIMITS · CHALLENGE · AUDIT",x:34,y:214,w:286,h:146,dept:["risk","audit"],kind:"lab"},
+  {id:"trading",name:"Trading operations",sub:"PAPER TRADING ONLY",x:342,y:214,w:300,h:146,dept:["trading"],kind:"operations"},
+  {id:"warroom",name:"Research war room",sub:"REVIEWED EXPERIMENTS",x:664,y:214,w:300,h:146,dept:["financial","quant"],kind:"meeting"},
+  {id:"library",name:"Financial archive",sub:"SOURCES · DATASETS · DECISIONS",x:34,y:392,w:420,h:150,dept:["financial"],kind:"library"},
+  {id:"lounge",name:"Strategy lounge",sub:"SCENARIO CHALLENGES & LEARNING",x:476,y:392,w:488,h:150,dept:["financial"],kind:"meeting"}
+ ],
+ core:[
+  {id:"owner",name:"Owner's executive office",sub:"OWNER AUTHORITY",x:34,y:36,w:286,h:146,dept:["global"],kind:"executive"},
+  {id:"director",name:"WI Director suite",sub:"GLOBAL ORCHESTRATION",x:342,y:36,w:300,h:146,dept:["global","core"],kind:"executive"},
+  {id:"council",name:"Global council chamber",sub:"STRATEGY & DECISIONS",x:664,y:36,w:300,h:146,dept:["global"],kind:"meeting"},
+  {id:"audit",name:"Independent audit",sub:"EVIDENCE & ASSURANCE",x:34,y:214,w:286,h:146,dept:["audit","security"],kind:"lab"},
+  {id:"security",name:"Security operations",sub:"POLICY · INCIDENT RESPONSE",x:342,y:214,w:300,h:146,dept:["security","core"],kind:"operations"},
+  {id:"treasury",name:"Treasury & resources",sub:"READ-ONLY · ZERO-BUDGET",x:664,y:214,w:300,h:146,dept:["enterprise-operations"],kind:"executive"},
+  {id:"library",name:"Institutional library",sub:"MEMORY · KNOWLEDGE GRAPH",x:34,y:392,w:420,h:150,dept:["core","research-ventures"],kind:"library"},
+  {id:"opportunity",name:"Opportunity & venture lab",sub:"DISCOVERY · PROTOTYPES",x:476,y:392,w:488,h:150,dept:["research-ventures"],kind:"studio"}
+ ]};
+function $(id){return document.getElementById(id)}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function get(path){const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
+function shortId(s){return String(s||"").split(/[-_]/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase().slice(0,2)||"WI"}
+function agentRoom(agent,rooms){
+ const presence=state.presence[agent.id];
+ if(presence&&presence.floor_id===state.floor){const live=rooms.find(r=>r.id===presence.location_id);if(live)return live}
+ const assigned=agent.metadata?.office_room||agent.office_room;
+ if(assigned){const office=rooms.find(r=>r.id===assigned);if(office)return office}
+ const dep=String(agent.department||"").toLowerCase();
+ return rooms.find(r=>r.dept.includes(dep))||rooms[0]
+}
+function presenceFresh(presence){const stamp=Date.parse(presence?.time||"");const ttl=state.layout?.presence_stale_after_seconds||90;return !state.connectionStale&&Number.isFinite(stamp)&&(Date.now()-stamp)<=ttl*1000;}
+function statusFor(agent){
+ const presence=state.presence[agent.id];
+ if(presence&&presenceFresh(presence))return {label:"LIVE PRESENCE · "+String(presence.status||"PRESENT").toUpperCase(),className:"status-assigned"};
+ if(presence)return {label:"LAST CONFIRMED · STALE PRESENCE",className:"status-idle"};
+ const runtime=String(agent.runtime||"").toLowerCase();
+ if(runtime&&runtime!=="unassigned"&&runtime!=="none")return {label:"RUNTIME VERSION ASSIGNED · NO PRESENCE EVENT",className:"status-idle"};
+ return {label:"PROFILE REGISTERED · NOT RUNNING",className:"status-idle"};
+}
+function roomSvg(room,agents){
+ const compact=room.h<100;
+ const columns=Math.max(1,Math.floor((room.w-(compact?24:32))/(compact?82:102)));
+ const rows=compact?1:Math.max(1,Math.floor((room.h-62)/35));
+ const cellW=(room.w-(compact?24:32))/columns;
+ const capacity=columns*rows;
+ const visible=agents.slice(0,capacity);
+ const desks=visible.map((a,i)=>{
+  const col=i%columns,row=Math.floor(i/columns);
+  const x=room.x+(compact?12:16)+col*cellW;
+  const y=room.y+(compact?57:58)+row*(compact?0:35);
+  const prior=state.previousPresence[a.id],current=state.presence[a.id];
+  const arrived=Boolean(prior&&current&&prior.event_id!==current.event_id&&
+    (prior.floor_id!==current.floor_id||prior.location_id!==current.location_id));
+  if(compact){
+   const w=cellW-4;
+   return '<g class="desk-object compact-desk" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="13" rx="4" class="desk-surface"/><g class="agent-token" data-live="'+(presenceFresh(state.presence[a.id])?"true":"false")+'" data-arrival="'+(arrived?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+8)+'" cy="'+(y+6.5)+'" r="5.5" class="avatar-token"/><text x="'+(x+8)+'" y="'+(y+8.5)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+13)+'" cy="'+(y+11)+'" r="2" class="avatar-state"/></g><text x="'+(x+19)+'" y="'+(y+9)+'" class="compact-agent-name">'+esc(a.name.slice(0,12))+'</text></g>';
+  }
+  const w=cellW-8;
+  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="25" rx="5" class="desk-surface"/><rect x="'+(x+w/2-12)+'" y="'+(y+3)+'" width="24" height="12" rx="2" class="monitor"/><circle cx="'+(x+w/2)+'" cy="'+(y+9)+'" r="1.7" class="monitor-led"/><rect x="'+(x+w/2-7)+'" y="'+(y+25)+'" width="14" height="4" rx="2" class="chair"/><text x="'+(x+w/2)+'" y="'+(y+22)+'" text-anchor="middle" class="desk-label">'+esc(a.name.slice(0,13))+'</text><g class="agent-token" data-live="'+(presenceFresh(state.presence[a.id])?"true":"false")+'" data-arrival="'+(arrived?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+9)+'" cy="'+(y+12)+'" r="8" class="avatar-token"/><text x="'+(x+9)+'" y="'+(y+14.5)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+15)+'" cy="'+(y+19)+'" r="2.5" class="avatar-state"/></g></g>';
+ }).join("");
+ const extra=agents.length>capacity?'<text x="'+(room.x+room.w-15)+'" y="'+(room.y+room.h-10)+'" text-anchor="end" class="room-more">+'+(agents.length-capacity)+' more profiles</text>':"";
+ const windowStrip='<rect x="'+(room.x+room.w-54)+'" y="'+(room.y+9)+'" width="38" height="5" rx="2.5" class="room-window"/>';
+ const furniture=room.kind==="meeting"
+  ?'<rect x="'+(room.x+room.w-48)+'" y="'+(room.y+room.h-23)+'" width="30" height="9" rx="4" class="meeting-table"/>'
+  :room.kind==="library"
+  ?'<g class="library-shelves"><rect x="'+(room.x+room.w-37)+'" y="'+(room.y+room.h-28)+'" width="22" height="8" rx="2"/><path d="M '+(room.x+room.w-30)+' '+(room.y+room.h-28)+' v8 M '+(room.x+room.w-22)+' '+(room.y+room.h-28)+' v8"/></g>'
+  :'<circle cx="'+(room.x+room.w-24)+'" cy="'+(room.y+room.h-20)+'" r="7" class="office-plant"/>';
+ return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/>'+windowStrip+'<text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+furniture+desks+extra+'</g>';
+}
+function applyMapTransform(){
+ $("office-map").style.transform=state.perspective
+  ?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")"
+  :"scale("+state.zoom+")";
+}
+function renderMap(){
+ const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>{const p=state.presence[a.id];if(p)return p.floor_id===state.floor&&rooms.some(r=>r.id===p.location_id);return floors[state.floor].departments.includes(String(a.department||"").toLowerCase())});
+ const grouped=new Map(rooms.map(r=>[r.id,[]]));
+ agents.forEach(a=>{const r=agentRoom(a,rooms);grouped.get(r.id).push(a)});
+ const roomMarkup=rooms.map(r=>roomSvg(r,grouped.get(r.id)||[])).join("");
+ const travelMarkup=agents.map(a=>{
+  const prior=state.previousPresence[a.id],current=state.presence[a.id];
+  if(!prior||!current||prior.event_id===current.event_id||prior.floor_id!==state.floor||current.floor_id!==state.floor||prior.location_id===current.location_id)return "";
+  const from=rooms.find(r=>r.id===prior.location_id),to=rooms.find(r=>r.id===current.location_id);
+  if(!from||!to)return "";
+  const x1=from.x+from.w/2,y1=from.y+from.h/2,x2=to.x+to.w/2,y2=to.y+to.h/2;
+  return '<g class="travel-marker"><circle r="7" class="travel-avatar"><animateMotion dur=".85s" begin="0s" fill="freeze" path="M '+x1+' '+y1+' L '+x2+' '+y2+'"/></circle><circle r="2" class="travel-core"><animateMotion dur=".85s" begin="0s" fill="freeze" path="M '+x1+' '+y1+' L '+x2+' '+y2+'"/></circle></g>';
+ }).join("");
+ const svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+travelMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
+ $("office-map").innerHTML=svg;
+ applyMapTransform();
+ $("floor-title").textContent=floors[state.floor].title;$("floor-subtitle").textContent=floors[state.floor].subtitle;$("floor-caption").textContent=floors[state.floor].caption;
+ $("breadcrumb-floor").textContent=state.floor==="whetzy"?"Whetzy Division":state.floor==="financial"?"Financial Division":"WI Core";
+ document.querySelectorAll("[data-floor]").forEach(b=>{b.classList.toggle("active",b.dataset.floor===state.floor);b.classList.toggle("selected",b.classList.contains("division-link")&&b.dataset.floor===state.floor)});
+ $("office-map").querySelectorAll("[data-kind]").forEach(node=>{
+  const activate=()=>inspect(node.dataset.kind,node.dataset.id);
+  node.addEventListener("click",e=>{if(node.dataset.kind!=="room")e.stopPropagation();activate()});
+  node.addEventListener("keydown",e=>{if(node.dataset.kind!=="room")e.stopPropagation();if(e.key==="Enter"||e.key===" "){e.preventDefault();activate()}});
+ });
+}
+function inspect(kind,id){
+ state.selected={kind,id};
+ const agent=state.agents.find(a=>a.id===id);
+ if(kind==="desk"&&agent){renderAgentInspector(agent,true);return}
+ if(kind==="agent"&&agent){renderAgentInspector(agent,false);return}
+ const room=(roomDefs[state.floor]||[]).find(r=>r.id===id);
+ if(room)renderRoomInspector(room);
+}
+function renderAgentInspector(a,isDesk){
+ const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id).slice(0,8);
+ const assignedTasks=state.tasks.filter(t=>t.assigned_agent_id===a.id).slice(0,6);
+ const status=statusFor(a);
+ const presence=state.presence[a.id];
+ const liveRoom=presence?(roomDefs[presence.floor_id]||[]).find(r=>r.id===presence.location_id):null;
+ const meta=a.metadata||{},career=meta.career_seed||{},clearance=meta.clearance||{},mentor=meta.mentorship||{},interests=meta.interests||{},learning=meta.learning_plan||{},profile=meta.profile||{},avatar=meta.avatar||{};
+ const metadataHtml='<div class="inspector-block"><small>INSTITUTIONAL MANDATE</small><p>'+esc(profile.mandate||a.role)+'</p></div><div class="inspector-block"><small>CAREER & EVIDENCE</small><strong>'+esc(career.state||"NOT SEEDED")+' · '+esc(career.proficiency||"UNASSESSED")+'</strong><p>'+esc(career.rank||"UNRANKED")+'</p></div><div class="inspector-block"><small>CLEARANCE LABEL · NOT A PERMISSION</small><strong>'+esc(clearance.level||"UNCLASSIFIED")+'</strong><p>'+esc((clearance.compartments||[]).join(" · "))+'</p></div><div class="inspector-block"><small>MENTORSHIP</small><strong>'+esc(mentor.role_mentor||"Not assigned")+'</strong><p>'+esc(mentor.status||"Not configured")+'</p></div><div class="inspector-block"><small>DECLARED INTERESTS</small><p>'+esc((interests.declared||[]).join(" · ")||"Not declared")+'</p></div><div class="inspector-block"><small>LEARNING PLAN</small><p>'+esc((learning.initial_goals||[]).join(" · ")||profile.specialties||"Not configured")+'</p></div><div class="inspector-block"><small>AVATAR ASSET</small><strong>'+esc(avatar.asset_id||"Not assigned")+'</strong><p>'+esc(avatar.asset_status||"Brief only · not rendered")+'</p></div>';
+ $("inspector-kind").textContent=isDesk?"WORKSTATION":"AGENT PROFILE";
+ $("inspector-title").textContent=isDesk?"Assigned workstation":a.name;
+ $("inspector-content").innerHTML='<div class="agent-card"><div class="agent-avatar">'+esc(shortId(a.name))+'</div><div><h4>'+esc(a.name)+'</h4><p>'+esc(a.role)+' · '+esc(a.department)+'</p><span class="agent-status '+status.className+'">'+esc(status.label)+'</span></div></div><div class="inspector-block"><small>REGISTERED IDENTITY</small><strong>'+esc(a.id)+'</strong></div><div class="inspector-block"><small>RUNTIME VERSION</small><strong>'+esc(a.runtime||"Unassigned")+'</strong></div><div class="inspector-block"><small>PROFILE VERSION</small><strong>'+esc(a.profile_version??"—")+'</strong></div>'+metadataHtml+'<div class="inspector-block"><small>CURRENT LOCATION</small><strong>'+esc(presence?(liveRoom?liveRoom.name:presence.location_id):"Assigned department workstation")+'</strong></div>'+(presence?'<div class="inspector-block"><small>CURRENT MISSION</small><strong>'+esc(presence.mission_id||"Not attached")+'</strong></div><div class="inspector-block"><small>LAST PRESENCE EVENT</small><strong>'+esc(presence.time)+'</strong></div>':'')+'<div class="inspector-block"><small>ASSIGNED TASKS</small><strong>'+assignedTasks.length+' persisted tasks</strong></div>'+(assignedTasks.length?'<div class="mini-events">'+assignedTasks.map(t=>'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.status)+' · '+esc(t.id)+'</small></div>').join("")+'</div>':'')+'<div class="inspector-block"><small>RECORDED ACTIVITY</small><strong>'+related.length+' matching recent events</strong></div><div class="inspector-subhead">Recent evidence</div><div class="mini-events">'+(related.length?related.map(e=>'<div><time>'+esc(e.time)+'</time><strong>'+esc(e.type)+'</strong><small>'+esc(e.domain)+' · '+esc(e.aggregate)+'</small></div>').join(""):'<p class="muted-copy">No matching events in the recent event window. This is not evidence of activity outside the ledger.</p>')+'</div><div class="inspector-note"><span>i</span><p>Profile registration does not mean this agent is running. This development projection is not an authentication boundary. Production movement requires authenticated runtime identity and verified, fresh presence events.</p></div><button class="outline-action" id="open-agent-history">Open full agent history ↗</button>';
+ $("open-agent-history")?.addEventListener("click",()=>openModal(a));
+}
+function renderRoomInspector(room){
+ const people=state.agents.filter(a=>{
+  const assigned=a.metadata?.office_room||a.office_room;
+  return assigned?assigned===room.id:room.dept.includes(String(a.department||"").toLowerCase());
+ });
+ $("inspector-kind").textContent="OFFICE / ROOM";$("inspector-title").textContent=room.name;
+ $("inspector-content").innerHTML='<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div><div class="inspector-block"><small>ASSOCIATED PROFILES</small><strong>'+people.length+'</strong></div><div class="inspector-subhead">Assigned profiles</div>'+(people.length?people.map(a=>'<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>›</span></button>').join(""):'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+'<div class="inspector-note"><span>i</span><p>Room occupancy and meetings are not inferred. A future runtime will populate these from explicit room-presence events.</p></div>';
+ $("inspector-content").querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>inspect("agent",b.dataset.person)));
+}
+async function openModal(a){
+ const related=state.events.filter(e=>e.actor===a.id||e.aggregate===a.id);
+ $("modal-body").innerHTML='<div class="eyebrow">INSTITUTIONAL AGENT RECORD</div><h2 id="modal-title">'+esc(a.name)+'</h2><p class="modal-lead">'+esc(a.role)+' · '+esc(a.department)+'</p><div class="modal-section"><h3>Identity & runtime</h3><p><b>Agent ID:</b> '+esc(a.id)+'</p><p><b>Runtime:</b> '+esc(a.runtime||"Unassigned")+'</p><p><b>Profile version:</b> '+esc(a.profile_version??"—")+'</p></div><div class="modal-section"><h3>Matching events in current ledger window</h3>'+(related.length?related.map(e=>'<p><time>'+esc(e.time)+'</time> · <b>'+esc(e.type)+'</b> · '+esc(e.domain)+' · '+esc(e.aggregate)+'</p>').join(""):'<p>No matching records in the returned event window.</p>')+'</div><div class="modal-section"><h3>Evidence boundary</h3><p>This view shows the records returned by WI Mission Control. It does not expose private model reasoning or imply unrecorded actions.</p></div>';
+ $("detail-backdrop").hidden=false;
+ const sections=$("modal-body").querySelectorAll(".modal-section");if(sections[1])sections[1].innerHTML="<h3>Illustrative history</h3><p>Only fictional sample events are included in this public preview. No live WI records are connected.</p>"
+}
+function renderLists(){
+ const missions=state.missions;
+ $("mission-list").className=missions.length?"data-list":"empty-state";
+ $("mission-list").innerHTML=missions.length?missions.slice(0,8).map(m=>'<div class="list-row"><div><strong>'+esc(m.title)+'</strong><small>'+esc(m.department)+' · '+esc(m.id)+'</small></div><span class="mission-status">'+esc(m.status)+'</span></div>').join(""):'No mission records are available.';
+ $("agent-list").className=state.agents.length?"data-list":"empty-state";
+ $("agent-list").innerHTML=state.agents.map(a=>'<button class="list-row clickable-row" data-agent="'+esc(a.id)+'"><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.department)+' · '+esc(a.role)+'</small></div><span class="row-arrow">›</span></button>').join("")||"No agent profiles are available.";
+ $("agent-list").querySelectorAll("[data-agent]").forEach(b=>b.addEventListener("click",()=>{const a=state.agents.find(x=>x.id===b.dataset.agent);if(a){state.floor=floors.whetzy.departments.includes(String(a.department).toLowerCase())?"whetzy":floors.financial.departments.includes(String(a.department).toLowerCase())?"financial":"core";renderMap();inspect("agent",a.id)}}));
+ $("task-list").className=state.tasks.length?"data-list":"empty-state";
+ $("task-list").innerHTML=state.tasks.slice(0,8).map(t=>'<div class="list-row"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.assigned_agent_id)+' · '+esc(t.required_skill)+' · '+esc(t.attempt_count)+'/'+esc(t.max_attempts)+' attempts</small></div><span class="mission-status">'+esc(t.status)+'</span></div>').join("")||"No durable tasks are queued or running.";
+ $("event-list").className=state.events.length?"timeline-list":"timeline-list empty-state";
+ $("event-list").innerHTML=state.events.slice(0,12).map(e=>'<div class="timeline-entry"><time>'+esc(e.time)+'</time><span class="timeline-actor">'+esc(e.actor)+' · '+esc(e.domain)+'</span><strong>'+esc(e.type)+'</strong><small>'+esc(e.aggregate)+'</small></div>').join("")||"No events have been recorded yet.";
+}
+function updateHealth(){
+ const h=state.health;if(!h)return;
+ $("connection-dot").classList.add("offline");$("connection-label").textContent="DEMO DATASET · OFFLINE";
+ $("health-title").textContent="Interactive demo · no live core";
+ $("health-subtitle").textContent="Fictional sample records · no agents running";
+ $("runtime-chip").textContent="NO LIVE RUNTIME";
+ $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.tasks.filter(t=>["QUEUED","RUNNING"].includes(t.status)).length;
+ $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
+}
+function refresh(){
+ const data=window.WI_DEMO_DATA;
+ if(!data){$("health-title").textContent="Demo data unavailable";$("health-subtitle").textContent="Static sample dataset could not load";return}
+ state.health=data.health;state.agents=data.agents;state.missions=data.missions;state.tasks=data.tasks;state.events=data.events;state.layout=null;
+ state.previousPresence={};state.presence={};state.connectionStale=true;state.lastSync=new Date();
+ updateHealth();renderMap();renderLists();
+ $("connection-dot").classList.add("offline");
+ $("connection-label").textContent="DEMO DATASET · OFFLINE";
+ $("health-title").textContent="Interactive demo · no live core";
+ $("health-subtitle").textContent="Fictional sample records · no agents running";
+ $("runtime-chip").textContent="NO LIVE RUNTIME";
+ $("agent-total").textContent=state.agents.length;
+ $("mission-total").textContent=state.tasks.length;
+ $("event-total").textContent=state.events.length;
+ $("integrity-total").textContent="DEMO";
+ $("last-updated").textContent="Sample data · "+state.lastSync.toLocaleTimeString();
+}
+function selectFloor(floor){if(!floors[floor])return;state.floor=floor;state.selected=null;renderMap();$("inspector-kind").textContent="OVERVIEW";$("inspector-title").textContent="Campus overview";$("inspector-content").innerHTML='<div class="overview-card"><div class="overview-orb">WI</div><h4>'+esc(floors[floor].title)+'</h4><p>Explore the offices, workstations and registered profiles in this division.</p></div><div class="inspector-note"><span>i</span><p>Only persisted records are displayed. Agent movement requires real runtime events.</p></div>'}
+document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventListener("click",()=>selectFloor(b.dataset.floor)));
+$("refresh-button").addEventListener("click",refresh);
+$("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);applyMapTransform()});
+$("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);applyMapTransform()});
+$("overview-button").addEventListener("click",()=>selectFloor(state.floor));
+$("perspective-button")?.addEventListener("click",()=>{
+ state.perspective=!state.perspective;
+ $("perspective-button").setAttribute("aria-pressed",String(state.perspective));
+ $("perspective-button").querySelector("span").textContent=state.perspective?"Top-down view":"Angled view";
+ applyMapTransform();
+});
+$("modal-close").addEventListener("click",()=>$("detail-backdrop").hidden=true);
+$("detail-backdrop").addEventListener("click",e=>{if(e.target===$("detail-backdrop"))$("detail-backdrop").hidden=true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("detail-backdrop").hidden=true});
+refresh();
