@@ -89,6 +89,8 @@ class ContextRegistry:
             raise ValueError("Unsupported maximum data class")
         if not isinstance(context_refs, list) or not context_refs or len(context_refs) > 32:
             raise ValueError("A bounded list of context references is required")
+        if any(not isinstance(ref, str) or not ref.strip() for ref in context_refs):
+            raise ValueError("Context references must be non-empty strings")
         if len(set(context_refs)) != len(context_refs):
             raise ValueError("Duplicate context references are not allowed")
         results = []
