@@ -470,11 +470,15 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "A fail-closed encrypted artifact vault contract now supports injected encryption/decryption, metadata ACL, data-class ceilings, retention, ciphertext integrity, backup manifests, verification and Owner-gated restore. RuntimeHost provisions it disabled unless an encryption provider is injected. The legacy AgentRuntime ArtifactStore remains in use and is not encrypted at rest. Remaining work: approved key-management/encryption adapter, migrate runtime artifact reads/writes and release-readiness consumers, include database metadata in backup/restore, retention/legal hold policy, restore drills and independent security review.",
+      "blocker": "EncryptedArtifactVault is now the AgentRuntime artifact store in build_runtime_host. Runtime checks protection_ready before claiming a task/provider call and writes generated artifacts through the encrypted vault with per-agent ACL; release-readiness reads use Owner-only access. With no approved encryption provider configured, host runtime execution fails closed before task claim. Remaining work: approved production-grade encryption/key-management adapter, context-registry encryption at rest, backup/restore drills and independent security review.",
       "evidence": [
         "src/wi/artifact_vault.py: encrypted artifact vault requires injected crypto provider, enforces ACL/data class/retention, verifies ciphertext backups and supports Owner-gated restore.",
         "src/wi/runtime_host.py: optional artifact_encryption_provider injection; no provider or key is created/configured by this change.",
-        "tests/test_artifact_vault.py: 5 tests authored using test-only cipher for ACL, fail-closed mode, backup verification/restore, tamper detection and retention; NOT EXECUTED."
+        "tests/test_artifact_vault.py: 5 tests authored using test-only cipher for ACL, fail-closed mode, backup verification/restore, tamper detection and retention; NOT EXECUTED.",
+        "src/wi/runtime.py + src/wi/runtime_host.py: host AgentRuntime now uses EncryptedArtifactVault; protection_ready is checked before task claim and provider invocation, with no plaintext fallback.",
+        "src/wi/artifact_vault.py: put_runtime writes encrypted artifacts with per-agent ACL; get_owner supports Owner-only release-readiness reads.",
+        "tests/test_runtime.py: authored regression proves an unconfigured encryption provider blocks execution before task claim; NOT EXECUTED.",
+        "tests/test_artifact_vault.py: 5 test methods authored for encryption, ACL, backup/restore, tamper detection and retention; NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
