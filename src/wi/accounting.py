@@ -337,7 +337,7 @@ class DoubleEntryBook:
                    LEFT JOIN journal_lines l ON l.account_code=a.account_code
                    LEFT JOIN journal_entries e ON e.entry_id=l.entry_id
                      AND e.status='POSTED' AND e.currency=?
-                   GROUP BY a.account_code,a.name,a.account_type,a.normal_balance
+                   GROUP BY a.account_code,a.name,a.account_type,a.normal_balance,a.active
                    ORDER BY a.account_code""",
                 (curr,),
             ).fetchall()
