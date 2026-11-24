@@ -31,6 +31,8 @@ class CFDContract:
     quote_source: str
     quote_asof: str
     terms_ref: str
+    provider_quote_price: float
+    underlying_reference_price: float
     spread_bps_round_trip: float
     commission_bps_round_trip: float
     slippage_bps_round_trip: float
@@ -47,6 +49,9 @@ class CFDContract:
         cutoff = _parse_time(as_of) if as_of is not None else datetime.now(timezone.utc)
         if quote_time > cutoff:
             raise ValueError("CFD quote timestamp cannot be after the research as-of time")
+        prices = (self.provider_quote_price, self.underlying_reference_price)
+        if any(not math.isfinite(value) or value <= 0 for value in prices):
+            raise ValueError("Timestamped provider and underlying reference prices must be positive and finite")
         costs = (self.spread_bps_round_trip, self.commission_bps_round_trip,
                  self.slippage_bps_round_trip, self.overnight_financing_bps_per_day,
                  self.provider_basis_bps)
@@ -272,9 +277,11 @@ def build_crypto_cfd_signal(
                 "underlying": contract.underlying_symbol, "reason": "At least 31 closes are required.",
                 "execution_enabled": False}
     projection = block_bootstrap_projection(closes, horizon_bars=horizon_bars, paths=paths, seed=seed)
+    observed_basis_bps = abs(math.log(contract.provider_quote_price / contract.underlying_reference_price)) * 10000.0
+    effective_basis_bps = max(contract.provider_basis_bps, observed_basis_bps)
     total_cost_bps = (
         contract.spread_bps_round_trip + contract.commission_bps_round_trip
-        + contract.slippage_bps_round_trip + contract.provider_basis_bps
+        + contract.slippage_bps_round_trip + effective_basis_bps
         + contract.overnight_financing_bps_per_day * holding_days
     )
     cost_log_return = math.log1p(total_cost_bps / 10000.0)
@@ -316,6 +323,9 @@ def build_crypto_cfd_signal(
         "quote_currency": contract.quote_currency,
         "as_of": cutoff.isoformat(),
         "quote_source": contract.quote_source,
+        "provider_quote_price": contract.provider_quote_price,
+        "underlying_reference_price": contract.underlying_reference_price,
+        "observed_absolute_basis_bps": observed_basis_bps,
         "quote_asof": contract.quote_asof,
         "source_candle_asof": clean[-1].timestamp,
         "data_age_seconds": age_seconds,
@@ -338,7 +348,9 @@ def build_crypto_cfd_signal(
             "spread_bps_round_trip": contract.spread_bps_round_trip,
             "commission_bps_round_trip": contract.commission_bps_round_trip,
             "slippage_bps_round_trip": contract.slippage_bps_round_trip,
-            "provider_basis_bps_absolute": contract.provider_basis_bps,
+            "provider_basis_bps_assumption": contract.provider_basis_bps,
+            "observed_absolute_basis_bps": observed_basis_bps,
+            "basis_bps_used": effective_basis_bps,
             "overnight_financing_bps_per_day": contract.overnight_financing_bps_per_day,
             "holding_days_assumption": holding_days,
             "total_round_trip_cost_bps": total_cost_bps,
