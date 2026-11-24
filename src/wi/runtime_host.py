@@ -32,6 +32,7 @@ from .revenue_assurance import RevenueAssurance
 from .institutional_governance import InstitutionalGovernanceEngine
 from .runtime_administration import RuntimeAdministration
 from .whetzy_gateway import WhetzyGovernanceGateway
+from .whetzy_github_reader import WhetzyGitHubReadAdapter
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -53,7 +54,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None):
  root=Path(root);database=Path(database)
  secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
  if len(secret)<64:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
@@ -110,6 +111,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
  whetzy_governance_gateway=(WhetzyGovernanceGateway(database,owner_sessions=owner_sessions,
   runtime_sessions=sessions,ledger=ledger,owner_id=owner_id)
   if owner_sessions is not None else None)
+ whetzy_github_reader=(WhetzyGitHubReadAdapter(gateway=whetzy_governance_gateway,client=whetzy_github_client)
+  if whetzy_governance_gateway is not None and whetzy_github_client is not None else None)
  institutional_governance=(InstitutionalGovernanceEngine(database,ledger,
   chamber_config=root/"config"/"chamber_governance.json",
   agent_config=root/"config"/"agents.json",owner_sessions=owner_sessions,
@@ -154,7 +157,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- return {"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,
+ return {"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
