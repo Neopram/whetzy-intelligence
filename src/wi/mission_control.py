@@ -47,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
         if path.startswith("/api/knowledge/"):
-            knowledge = KnowledgeStore(self.server.database, self.server.ledger)
+            knowledge = self.server.knowledge
             if path == "/api/knowledge/summary":
                 self._json(knowledge.summary()); return
             if path == "/api/knowledge/sources":
@@ -195,6 +195,7 @@ def main():
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
+    httpd.knowledge=KnowledgeStore(database,httpd.ledger)
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
