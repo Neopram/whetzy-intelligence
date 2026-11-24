@@ -1,0 +1,205 @@
+"""Idempotent order and payment-event ledger; provider verification is mandatory and injectable."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Protocol
+
+
+class OrderServiceUnavailable(RuntimeError):
+    pass
+
+
+class OrderIntegrityError(ValueError):
+    pass
+
+
+class PaymentEventVerifier(Protocol):
+    def verify(self, *, provider: str, raw_body: bytes, signature: str,
+               headers: dict[str, str]) -> dict[str, Any]: ...
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+class CommercialOrderService:
+    """Records orders and verified provider events without initiating charges or refunds."""
+
+    def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None):
+        self.database = str(database)
+        self.payment_verifier = payment_verifier
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS commercial_orders(
+                    order_id TEXT PRIMARY KEY, offer_id TEXT NOT NULL,
+                    offer_revision INTEGER NOT NULL, asset_id TEXT NOT NULL, version_id TEXT NOT NULL,
+                    provider TEXT NOT NULL, provider_order_ref TEXT NOT NULL,
+                    buyer_ref_hash TEXT NOT NULL, currency TEXT NOT NULL, amount_minor INTEGER NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN (
+                        'PENDING_PAYMENT','PAID_UNSETTLED','SETTLED','REFUND_PENDING',
+                        'REFUNDED','CHARGEBACK','FULFILLMENT_PENDING','FULFILLED',
+                        'CANCELLED','DISPUTED')),
+                    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    UNIQUE(provider,provider_order_ref)
+                );
+                CREATE TABLE IF NOT EXISTS commercial_payment_events(
+                    event_id TEXT PRIMARY KEY, provider TEXT NOT NULL, provider_event_ref TEXT NOT NULL,
+                    order_id TEXT NOT NULL REFERENCES commercial_orders(order_id),
+                    event_type TEXT NOT NULL, payload_sha256 TEXT NOT NULL,
+                    payload_json TEXT NOT NULL, received_at TEXT NOT NULL,
+                    UNIQUE(provider,provider_event_ref)
+                );
+                CREATE TABLE IF NOT EXISTS commercial_settlements(
+                    settlement_id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES commercial_orders(order_id),
+                    provider TEXT NOT NULL, payout_ref TEXT NOT NULL, currency TEXT NOT NULL,
+                    gross_minor INTEGER NOT NULL, fee_minor INTEGER NOT NULL, net_minor INTEGER NOT NULL,
+                    evidence_ref TEXT NOT NULL, reconciled_at TEXT NOT NULL,
+                    UNIQUE(provider,payout_ref,order_id)
+                );
+                CREATE TABLE IF NOT EXISTS commercial_fulfillment_intents(
+                    intent_id TEXT PRIMARY KEY, order_id TEXT NOT NULL UNIQUE REFERENCES commercial_orders(order_id),
+                    offer_id TEXT NOT NULL, fulfillment_type TEXT NOT NULL, fulfillment_ref TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('PENDING_OWNER_APPROVED_ADAPTER','FULFILLED','FAILED')),
+                    evidence_ref TEXT, created_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS commercial_orders_no_delete
+                BEFORE DELETE ON commercial_orders BEGIN SELECT RAISE(ABORT,'orders are retained append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_payment_events_no_update
+                BEFORE UPDATE ON commercial_payment_events BEGIN SELECT RAISE(ABORT,'payment events are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_payment_events_no_delete
+                BEFORE DELETE ON commercial_payment_events BEGIN SELECT RAISE(ABORT,'payment events are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_settlements_no_update
+                BEFORE UPDATE ON commercial_settlements BEGIN SELECT RAISE(ABORT,'settlements are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_settlements_no_delete
+                BEFORE DELETE ON commercial_settlements BEGIN SELECT RAISE(ABORT,'settlements are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_fulfillment_no_update
+                BEFORE UPDATE ON commercial_fulfillment_intents BEGIN SELECT RAISE(ABORT,'fulfillment intents are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_fulfillment_no_delete
+                BEFORE DELETE ON commercial_fulfillment_intents BEGIN SELECT RAISE(ABORT,'fulfillment intents are immutable'); END;
+            """)
+
+    def create_order(self, *, offer_id: str, provider: str, provider_order_ref: str,
+                     buyer_ref_hash: str) -> dict[str, Any]:
+        if not all(isinstance(x,str) and x.strip() for x in
+                   (offer_id,provider,provider_order_ref,buyer_ref_hash)):
+            raise OrderIntegrityError("Order references must be non-empty strings")
+        if len(buyer_ref_hash) != 64 or any(c not in "0123456789abcdef" for c in buyer_ref_hash):
+            raise OrderIntegrityError("Buyer reference must be a SHA-256 hash; raw personal data is not accepted")
+        with sqlite3.connect(self.database) as db:
+            offer = db.execute("""SELECT offer_revision,asset_id,version_id,currency,amount_minor,
+                fulfillment_type,fulfillment_ref FROM commercial_offers WHERE offer_id=?""",(offer_id,)).fetchone()
+            if not offer:
+                raise OrderIntegrityError("Unknown commercial offer")
+            approved = db.execute("""SELECT 1 FROM commercial_offer_events WHERE offer_id=?
+                AND event_type='OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'""",(offer_id,)).fetchone()
+            if not approved:
+                raise OrderIntegrityError("Order requires an Owner-approved commercial offer")
+            order_id = "ord-" + uuid.uuid4().hex
+            created = _now()
+            db.execute("""INSERT INTO commercial_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (order_id,offer_id,offer[0],offer[1],offer[2],provider,provider_order_ref,
+                 buyer_ref_hash,offer[3],offer[4],"PENDING_PAYMENT",created,created))
+        return {"order_id":order_id,"offer_id":offer_id,"currency":offer[3],
+                "amount_minor":offer[4],"status":"PENDING_PAYMENT"}
+
+    def receive_payment_event(self, *, provider: str, raw_body: bytes, signature: str,
+                              headers: dict[str,str]) -> dict[str, Any]:
+        if self.payment_verifier is None:
+            raise OrderServiceUnavailable("No verified payment-provider adapter is configured")
+        if not isinstance(raw_body,bytes) or not raw_body or len(raw_body)>1_000_000:
+            raise OrderIntegrityError("Payment event body must be 1 byte to 1 MB")
+        verified = self.payment_verifier.verify(provider=provider,raw_body=raw_body,
+                                                 signature=signature,headers=headers)
+        required={"provider_event_ref","provider_order_ref","event_type","currency","amount_minor"}
+        if not isinstance(verified,dict) or not required <= set(verified):
+            raise OrderIntegrityError("Verified provider event is missing required canonical fields")
+        if verified["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
+            "PAYMENT_REFUNDED","CHARGEBACK_OPENED","PAYMENT_DISPUTED"}:
+            raise OrderIntegrityError("Unsupported payment event type")
+        if not isinstance(verified["amount_minor"],int) or isinstance(verified["amount_minor"],bool) or verified["amount_minor"]<0:
+            raise OrderIntegrityError("Provider amount must be a non-negative integer")
+        digest=hashlib.sha256(raw_body).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            order=db.execute("""SELECT order_id,currency,amount_minor,status FROM commercial_orders
+                WHERE provider=? AND provider_order_ref=?""",(provider,verified["provider_order_ref"])).fetchone()
+            if not order:
+                raise OrderIntegrityError("Payment event does not match a known order")
+            if order[1] != verified["currency"] or order[2] != verified["amount_minor"]:
+                raise OrderIntegrityError("Provider amount or currency does not match the immutable order")
+            event_id="pe-"+uuid.uuid4().hex
+            try:
+                db.execute("INSERT INTO commercial_payment_events VALUES(?,?,?,?,?,?,?,?)",
+                    (event_id,provider,verified["provider_event_ref"],order[0],
+                     verified["event_type"],digest,_canonical(verified),_now()))
+            except sqlite3.IntegrityError:
+                existing=db.execute("""SELECT payload_sha256,order_id FROM commercial_payment_events
+                    WHERE provider=? AND provider_event_ref=?""",
+                    (provider,verified["provider_event_ref"])).fetchone()
+                if existing and existing[0]==digest and existing[1]==order[0]:
+                    return {"order_id":order[0],"status":order[3],"duplicate":True}
+                raise OrderIntegrityError("Provider event reference replayed with different content or order")
+            transitions={
+                "PAYMENT_AUTHORIZED":{"PENDING_PAYMENT":"PENDING_PAYMENT"},
+                "PAYMENT_CAPTURED":{"PENDING_PAYMENT":"PAID_UNSETTLED"},
+                "PAYMENT_FAILED":{"PENDING_PAYMENT":"CANCELLED"},
+                "PAYMENT_REFUNDED":{"PAID_UNSETTLED":"REFUNDED","SETTLED":"REFUNDED"},
+                "CHARGEBACK_OPENED":{"PAID_UNSETTLED":"CHARGEBACK","SETTLED":"CHARGEBACK"},
+                "PAYMENT_DISPUTED":{"PAID_UNSETTLED":"DISPUTED","SETTLED":"DISPUTED"}}
+            next_status=transitions[verified["event_type"]].get(order[3])
+            if next_status is None:
+                raise OrderIntegrityError("Payment event is invalid for the current order state")
+            db.execute("UPDATE commercial_orders SET status=?,updated_at=? WHERE order_id=?",
+                       (next_status,_now(),order[0]))
+        return {"order_id":order[0],"status":next_status,"duplicate":False}
+
+    def reconcile_settlement(self, *, order_id: str, provider: str, payout_ref: str,
+                             currency: str, gross_minor: int, fee_minor: int,
+                             net_minor: int, evidence_ref: str) -> dict[str, Any]:
+        if not all(isinstance(x,str) and x.strip() for x in
+                   (order_id,provider,payout_ref,currency,evidence_ref)):
+            raise OrderIntegrityError("Settlement evidence references are required")
+        if any(isinstance(x,bool) or not isinstance(x,int) or x<0 for x in
+               (gross_minor,fee_minor,net_minor)) or gross_minor-fee_minor!=net_minor:
+            raise OrderIntegrityError("Settlement gross minus fee must equal net")
+        with sqlite3.connect(self.database) as db:
+            order=db.execute("SELECT provider,currency,amount_minor,status FROM commercial_orders WHERE order_id=?",
+                             (order_id,)).fetchone()
+            if not order or order[0]!=provider or order[1]!=currency or order[3]!="PAID_UNSETTLED":
+                raise OrderIntegrityError("Only a captured, unsettled order with matching provider/currency can reconcile")
+            if gross_minor!=order[2]:
+                raise OrderIntegrityError("Settlement gross must match the captured order amount")
+            settlement_id="st-"+uuid.uuid4().hex
+            db.execute("INSERT INTO commercial_settlements VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (settlement_id,order_id,provider,payout_ref,currency,gross_minor,fee_minor,
+                 net_minor,evidence_ref,_now()))
+            db.execute("UPDATE commercial_orders SET status='SETTLED',updated_at=? WHERE order_id=?",
+                       (_now(),order_id))
+        return {"settlement_id":settlement_id,"order_id":order_id,
+                "gross_minor":gross_minor,"fee_minor":fee_minor,"net_minor":net_minor,
+                "status":"SETTLED_RECONCILED"}
+
+    def prepare_fulfillment_intent(self, *, order_id: str) -> dict[str, Any]:
+        with sqlite3.connect(self.database) as db:
+            order=db.execute("SELECT offer_id,status FROM commercial_orders WHERE order_id=?",
+                             (order_id,)).fetchone()
+            if not order or order[1]!="SETTLED":
+                raise OrderIntegrityError("Fulfillment requires reconciled settlement")
+            offer=db.execute("SELECT fulfillment_type,fulfillment_ref FROM commercial_offers WHERE offer_id=?",
+                             (order[0],)).fetchone()
+            intent="fi-"+uuid.uuid4().hex
+            db.execute("INSERT INTO commercial_fulfillment_intents VALUES(?,?,?,?,?,?,?,?)",
+                (intent,order_id,order[0],offer[0],offer[1],"PENDING_OWNER_APPROVED_ADAPTER",None,_now()))
+            db.execute("UPDATE commercial_orders SET status='FULFILLMENT_PENDING',updated_at=? WHERE order_id=?",
+                       (_now(),order_id))
+        return {"intent_id":intent,"order_id":order_id,
+                "status":"PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED"}
