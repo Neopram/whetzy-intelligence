@@ -135,7 +135,7 @@ No Whetzy API credentials or external connector are provisioned. No route expose
 
 ### W1.1 — Exact GitHub source boundary
 
-The gateway grant and authorization request are now bound to the exact repository `Neopram/whetzy` and either the `master` ref or an exact 40-character lowercase commit SHA. Repository/ref are compared on every authorization decision; a grant cannot be reused for another repository or ref. The configured initial scope is recorded in `config/whetzy_integration.json`. This is still authorization-only and does not establish an external GitHub connector or token.
+The gateway grant and authorization request are now bound to the exact repository `Neopram/whetzy` and only an exact 40-character lowercase commit SHA. Repository/ref are compared on every authorization decision; a grant cannot be reused for another repository or ref. The configured initial scope is recorded in `config/whetzy_integration.json`. This is still authorization-only and does not establish an external GitHub connector or token.
 
 
 ### W1.2 — Initial source scope narrowed
@@ -192,3 +192,13 @@ The Whetzy authorization gateway has 15 authored regression tests and the GitHub
 ### W1.11 — Mission Control/JARVIS-facing integration status
 
 Added a read-only `GET /api/whetzy/integration-status` endpoint backed by `whetzy_integration_status`. It reports only the actual runtime-host attachment, gateway availability and whether an explicit reader object was injected. It never infers live connectivity, Whetzy users, revenue, active agents or business metrics. Until a real read and a separately approved delegation are evidenced, effective autonomy remains level 1 (observer-only), even though level 2 is the initial target and level 5 the long-term target. Writes, production, financial access and model ingestion remain disabled.
+
+
+### W1.12 — Mission Control status endpoint dependency isolation
+
+The integration-status route is evaluated before accessing the Whetzy stewardship store, so it can report a missing runtime host without depending on proposal storage initialization. The route remains GET-only and read-only.
+
+
+### W1.13 — Consolidated regression inventory
+
+Authored regression coverage now totals 15 gateway tests, 15 reader/REST client tests and 5 Mission Control status tests (35 total). None has been executed.
