@@ -16,6 +16,7 @@ from .mailbox_worker import AgentMailboxWorker
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
 from .runtime_supervisor import RuntimeSupervisor
+from .worker_supervisor import DurableWorkerHeartbeat
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
@@ -216,9 +217,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)\n return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
+ lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)
+ return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
