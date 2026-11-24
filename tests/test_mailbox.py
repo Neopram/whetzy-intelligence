@@ -107,6 +107,24 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual(second["claim_count"], 2)
         self.assertEqual(second["status"], "CLAIMED")
 
+    def test_mailbox_events_are_append_only_and_exclude_message_body(self):
+        message = self.send()
+        self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        with sqlite3.connect(self.database) as db:
+            events = db.execute(
+                "SELECT event_type,payload_sha256 FROM agent_message_events WHERE message_id=? ORDER BY occurred_at",
+                (message["message_id"],),
+            ).fetchall()
+            columns = {row[1] for row in db.execute("PRAGMA table_info(agent_message_events)")}
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM agent_message_events WHERE message_id=?", (message["message_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE agent_messages SET body='tampered' WHERE message_id=?",
+                           (message["message_id"],))
+        self.assertEqual([row[0] for row in events], ["MESSAGE_SENT", "MESSAGE_CLAIMED"])
+        self.assertNotIn("body", columns)
+        self.assertTrue(all(len(row[1]) == 64 for row in events))
+
     def test_invalid_session_and_unbounded_inputs_fail_closed(self):
         with self.assertRaises(RuntimeDenied):
             self.mailbox.claim_next(recipient_token="invalid")
