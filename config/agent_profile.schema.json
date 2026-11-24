@@ -108,6 +108,66 @@
     "clearance": {
       "type": "object",
       "description": "Classification label only; never an executable permission grant."
+    },
+    "avatar": {
+      "type": "object",
+      "required": [
+        "asset_id",
+        "style",
+        "license_status",
+        "alt_text"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "enum": [
+            "original_vector_identity",
+            "original_3d_identity",
+            "licensed_external_asset"
+          ]
+        },
+        "license_status": {
+          "enum": [
+            "original_artwork_required",
+            "original_created",
+            "licensed_verified",
+            "QUARANTINE"
+          ]
+        },
+        "alt_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "license_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentorship": {
+      "type": "object",
+      "properties": {
+        "role_mentor": {
+          "type": "string"
+        },
+        "craft_mentor": {
+          "type": "string"
+        },
+        "cross_domain_electives_allowed": {
+          "type": "boolean"
+        },
+        "clearance_checked": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
