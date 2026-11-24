@@ -36,3 +36,23 @@
 #office-map{transform-origin:50% 50%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.2,.7,.2,1)}
 #perspective-button[aria-pressed="true"]{border-color:#5d9cc8;color:#d9efff;background:#18334c}
 @media(prefers-reduced-motion:reduce){#office-map{transition:none}}
+
+
+/* Knowledge Observatory: evidence-first institutional memory projection. */
+.knowledge-card{margin-top:18px}
+.knowledge-card .card-heading p{color:var(--muted);font-size:12px;margin:6px 0 0}
+.knowledge-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}
+.knowledge-metrics>div{background:rgba(17,35,57,.72);border:1px solid var(--line);border-radius:12px;padding:12px}
+.knowledge-metrics small,.knowledge-subhead{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em;font-weight:800}
+.knowledge-metrics strong{display:block;color:#e6f3ff;font-size:23px;margin-top:7px;font-variant-numeric:tabular-nums}
+.knowledge-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.knowledge-subhead{margin:8px 0 10px}
+.knowledge-list{display:grid;gap:8px;align-content:start}
+.knowledge-row{min-width:0;background:rgba(10,22,38,.7);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:5px}
+.knowledge-row strong{font-size:11px;color:#e5f1ff;overflow-wrap:anywhere}
+.knowledge-row span{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+.knowledge-row em{font-style:normal;font-size:8px;letter-spacing:.08em;color:#b8cbe0}
+.knowledge-row .knowledge-enabled{color:#80dfbc}.knowledge-row .knowledge-disabled{color:#e5b978}
+.knowledge-empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:900px){.knowledge-columns{grid-template-columns:1fr 1fr}.knowledge-columns>div:last-child{grid-column:1/-1}}
+@media(max-width:620px){.knowledge-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.knowledge-columns{grid-template-columns:1fr}.knowledge-columns>div:last-child{grid-column:auto}}
