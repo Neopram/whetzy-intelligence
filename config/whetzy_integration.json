@@ -82,12 +82,17 @@
       "allowed_ref": "master or exact 40-character lowercase commit SHA",
       "resources": [
         "github.repository.metadata",
-        "github.repository.source",
-        "github.pull_request.metadata",
-        "github.issue.metadata"
+        "github.repository.source"
       ],
       "operations": [
         "read"
+      ],
+      "content_safety_gate_required": [
+        "secret_scanning",
+        "file_allowlist",
+        "personal_data_exclusion",
+        "license_and_provenance_review",
+        "no_direct_prompt_injection_from_repository_content"
       ]
     }
   },
