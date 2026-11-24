@@ -1,4 +1,7 @@
 import unittest
+from types import SimpleNamespace
+
+from wi.mission_control import attach_runtime_host
 
 from wi.owner_coordination_bridge import OwnerCoordinationBridge
 
@@ -70,6 +73,35 @@ class OwnerCoordinationBridgeTests(unittest.TestCase):
         self.coordination.messages[0]["recipient_id"]="unregistered"
         with self.assertRaises(RuntimeError):
             self.bridge.process_one(owner_token="owner-token",message_id="owner-msg-1")
+
+
+    def test_explicit_host_attachment_enables_agent_identity_without_starting_workers(self):
+        class Sessions:
+            def verify(self,token):
+                if token!="agent-token":
+                    raise PermissionError("invalid agent token")
+                return ("agent-token",SimpleNamespace(agent_id="research-agent",departments=("research",)))
+        class Coordination:
+            owner_id="owner"
+            verify_token=None
+        class Server:
+            coordination=Coordination()
+            def verify_principal(self,token):
+                if token=="owner-token":
+                    return {"actor_id":"owner","role":"OWNER"}
+                raise PermissionError("not an Owner session")
+        server=Server()
+        host={"runtime":self.runtime,"sessions":Sessions(),
+            "session_issuer":lambda agent:"agent-token","agent_ids":["research-agent"],
+            "mailbox_workers":{},"model_adapters":[]}
+        state=attach_runtime_host(server,host)
+        self.assertEqual(state["status"],"PREPARED_NOT_STARTED")
+        self.assertFalse(state["workers_started"])
+        self.assertEqual(server.coordination.verify_token("agent-token")["role"],"AGENT")
+        self.assertEqual(server.coordination.verify_token("owner-token")["role"],"OWNER")
+        with self.assertRaises(PermissionError):
+            server.coordination.verify_token("invalid-token")
+
 
     def test_unrelated_or_non_owner_message_is_rejected(self):
         self.coordination.messages[0]["sender_id"]="research-agent"
