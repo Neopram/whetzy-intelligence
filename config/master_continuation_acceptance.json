@@ -1968,14 +1968,16 @@
       "phase": "G0",
       "title": "Canonical Whetzy integration inventory",
       "requirement": "Inventory actual repositories, providers, data classes, environments, metrics and current operational workflows.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Architecture defined; implementation and verification pending.",
+      "blocker": "Read-only repository, architecture, hosting and provider inventory captured in docs/WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md at Whetzy master commit ea3e11b59f472bb0e8842dd56ab1f740af5a4855. Live deployment/provider settings, legal/data contracts and dedicated machine identity remain unverified.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
         "config/whetzy_integration.json",
-        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping",
+        "docs/WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md (2026-11-24 source-only inventory; no production/customer data access)",
+        "config/whetzy_integration.json:audit_inventory (observed Whetzy master SHA and fail-closed adapter status)"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
