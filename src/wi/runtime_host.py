@@ -23,6 +23,7 @@ from .context_registry import ContextRegistry
 from .artifact_vault import EncryptedArtifactVault
 from .read_only_pilot import ReadOnlyPilot
 from .runtime_watchdog import RuntimeWatchdog
+from .runtime_key_rotation import RuntimeKeyRotationCoordinator
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
@@ -252,7 +253,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,artifact_encryption_provider=None):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
  root=Path(root);database=Path(database)
  secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
  if len(secret)<64:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
@@ -304,6 +305,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
+ key_rotation=RuntimeKeyRotationCoordinator(database=database,ledger=ledger,owner_sessions=owner_sessions,
+  runtime_sessions=sessions,owner_id=owner_id,secret_manager=secret_manager_adapter,
+  process_manager=process_manager_adapter)
  runtime_administration=(RuntimeAdministration(owner_sessions=owner_sessions,
   runtime_sessions=sessions,ledger=ledger,owner_id=owner_id)
   if owner_sessions is not None else None)
@@ -365,7 +369,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
- return {"lifecycle":lifecycle,"watchdog":watchdog,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
