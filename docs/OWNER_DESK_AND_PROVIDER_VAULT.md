@@ -21,3 +21,7 @@ Dashboard widgets are declarative and schema-validated. Owners can create, resiz
 
 ## Security
 Never ask for API keys in chat or commit them. Never place secret values in URL query strings. Restrict provider egress, redact request/response logs, support connection test without invoking paid endpoints, and provide a kill switch per provider and global. Arbitrary URL entry is a potential SSRF vector: enforce HTTPS, block private/link-local/loopback and cloud metadata IP ranges, revalidate DNS after redirects, restrict ports and require explicit exceptions. Apply outbound allowlists and rate limits. For custom provider plugins, sandbox execution and require code review.
+
+
+## Direct FGT channel
+`src/wi/owner_channel.py` stores a persistent internal inbox for WI and agents to communicate with FGT, with priority, evidence references and owner acknowledgements. This is a local storage service, not a live transport: authenticated API, notifications, mobile/desktop delivery, encryption-at-rest and rate limits must be completed before describing it as always-on communication. Message bodies are stored separately from the append-only event ledger; the ledger records metadata only.
