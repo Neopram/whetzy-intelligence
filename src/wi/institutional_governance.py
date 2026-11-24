@@ -345,6 +345,8 @@ class InstitutionalGovernanceEngine:
                                 (docket_id,)).fetchone()
             if docket is None:
                 raise KeyError(docket_id)
+            if docket["status"] != "CONVENED":
+                raise InstitutionalGovernanceError("Recusal must be declared during a convened docket")
             seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
             db.execute("INSERT INTO governance_recusals VALUES(?,?,?,?,?)",
                        (docket_id, seat["seat_id"], reason_ref, actor, utc_now()))
