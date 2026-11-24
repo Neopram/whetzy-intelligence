@@ -419,6 +419,7 @@ class TaskScheduler:
         if uncertain_side_effects_disposition != "HOLD_FOR_MANUAL_REVIEW":
             raise ValueError("Explicit HOLD_FOR_MANUAL_REVIEW disposition is required")
         if (not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32
+                or len(set(evidence_refs)) != len(evidence_refs)
                 or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
                        or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)):
             raise ValueError("One or more bounded evidence references are required")
