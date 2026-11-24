@@ -2071,7 +2071,8 @@
         "tests/test_whetzy_integration_status.py: 5 status and non-inference tests authored, NOT EXECUTED",
         "Mission Control status route handles absent runtime host before resolving stewardship storage; read-only endpoint remains independently available.",
         "src/wi/whetzy_integration_status.py + Mission Control: source-read success is reported only from actual append-only ledger event; current connectivity remains unverified and audit lookup failure is explicit",
-        "tests/test_whetzy_integration_status.py: 6 tests including ledger evidence vs injected-only status, NOT EXECUTED"
+        "tests/test_whetzy_integration_status.py: 6 tests including ledger evidence vs injected-only status, NOT EXECUTED",
+        "Current regression inventory: 15 gateway + 15 reader/REST-client + 6 status tests = 36, authored and NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
