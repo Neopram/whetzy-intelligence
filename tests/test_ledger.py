@@ -1,4 +1,5 @@
 import tempfile
+import sqlite3
 import unittest
 from pathlib import Path
 from wi.ledger import EventLedger
@@ -11,6 +12,20 @@ class LedgerTests(unittest.TestCase):
     def add(self, payload):
         return self.ledger.append(actor_id="tester", actor_version="v1", domain="core",
             event_type="test.event", aggregate_id="test-1", correlation_id="c1", payload=payload)
+    def test_append_in_transaction_rolls_back_with_domain_state(self):
+        with sqlite3.connect(self.ledger.database) as db:
+            db.execute("CREATE TABLE domain_probe (probe_id TEXT PRIMARY KEY)")
+        with self.assertRaises(RuntimeError):
+            with sqlite3.connect(self.ledger.database) as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("INSERT INTO domain_probe VALUES ('atomic-probe')")
+                self.ledger.append_in_transaction(db,actor_id="tester",actor_version="v1",
+                    domain="core",event_type="atomic.test",aggregate_id="probe",
+                    correlation_id="probe",payload={"state":"same-transaction"})
+                raise RuntimeError("force rollback")
+        with sqlite3.connect(self.ledger.database) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM domain_probe WHERE probe_id='atomic-probe'").fetchone())
+        self.assertEqual(self.ledger.list_events(),[])
     def test_append_and_verify(self):
         a=self.add({"x":1}); b=self.add({"x":2})
         self.assertEqual(b.previous_hash,a.event_hash)
