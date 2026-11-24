@@ -77,6 +77,37 @@ class TaskSchedulerTests(unittest.TestCase):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.assertEqual(claim["status"], "RUNNING")
 
+    def test_heartbeat_rolls_back_extension_when_audit_append_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        before = self.scheduler.get("t1")["lease_expires_at"]
+        original = self.ledger.append
+        def fail_append(**kwargs):
+            if kwargs.get("event_type") == "task.lease.renewed":
+                raise OSError("audit unavailable")
+            return original(**kwargs)
+        self.ledger.append = fail_append
+        with self.assertRaises(OSError):
+            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+                lease_token=claim["lease_token"], lease_seconds=120)
+        after = self.scheduler.get("t1")
+        self.assertEqual(after["lease_expires_at"], before)
+        self.assertEqual(after["status"], "RUNNING")
+
+    def test_checkpoint_rolls_back_reference_when_audit_append_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        original = self.ledger.append
+        def fail_append(**kwargs):
+            if kwargs.get("event_type") == "task.checkpoint.saved":
+                raise OSError("audit unavailable")
+            return original(**kwargs)
+        self.ledger.append = fail_append
+        with self.assertRaises(OSError):
+            self.scheduler.checkpoint(task_id="t1", agent_id="agent-a", runtime_version="model:v1",
+                lease_token=claim["lease_token"], artifact_ref="artifact:must-not-persist")
+        after = self.scheduler.get("t1")
+        self.assertIsNone(after["checkpoint_ref"])
+        self.assertIsNone(after["checkpoint_hash"])
+        self.assertEqual(after["status"], "RUNNING")
     def test_claim_checkpoint_heartbeat_and_independent_completion(self):
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
