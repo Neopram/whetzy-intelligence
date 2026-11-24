@@ -240,7 +240,8 @@ class CommercialEvidenceLedger:
     ) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise CommercialEvidenceError("Recorded-by identity is required")
-        if not isinstance(buyer_ref, str) or not buyer_ref.strip() or len(buyer_ref) > 160:
+        if (not isinstance(buyer_ref, str)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{2,159}", buyer_ref)):
             raise CommercialEvidenceError("Use a pseudonymous buyer reference, not direct personal information")
         if not isinstance(consent_ref, str) or not consent_ref.strip() or len(consent_ref) > 500:
             raise CommercialEvidenceError("Consent/legitimate-basis evidence reference is required")
@@ -278,6 +279,8 @@ class CommercialEvidenceLedger:
         }
         if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
             raise CommercialEvidenceError("Every pipeline transition requires evidence")
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise CommercialEvidenceError("Actor identity is required")
         state = str(target).upper()
         with self._connection() as db:
             row = db.execute("SELECT * FROM commercial_buyers WHERE buyer_ref=?", (buyer_ref,)).fetchone()
@@ -287,6 +290,22 @@ class CommercialEvidenceLedger:
                 raise CommercialEvidenceError(f"Invalid pipeline transition: {row['pipeline_state']} -> {state}")
             if state in {"SIGNED", "INVOICED", "COLLECTED", "REFUNDED"} and actor_id != self.owner_id:
                 raise PermissionError("Owner authorization is required for contractual or financial pipeline states")
+            required_types = {
+                "QUALIFIED": {"PUBLIC_DEMAND_SIGNAL", "BUYER_INTERVIEW", "WILLINGNESS_TO_PAY"},
+                "PROPOSAL": {"WILLINGNESS_TO_PAY"},
+                "SIGNED": {"SIGNED_CONTRACT"},
+                "INVOICED": {"INVOICE_ISSUED"},
+                "COLLECTED": {"PAYMENT_COLLECTED"},
+                "REFUNDED": {"REFUND_ISSUED"},
+            }
+            if state in required_types:
+                placeholders = ",".join("?" for _ in required_types[state])
+                found = db.execute(
+                    f"SELECT 1 FROM commercial_evidence WHERE buyer_ref=? AND source_ref=? AND evidence_type IN ({placeholders}) LIMIT 1",
+                    (buyer_ref, evidence_ref, *sorted(required_types[state])),
+                ).fetchone()
+                if found is None:
+                    raise CommercialEvidenceError(f"{state} requires a matching recorded evidence item")
             db.execute(
                 "UPDATE commercial_buyers SET pipeline_state=?,updated_at=? WHERE buyer_ref=?",
                 (state, _now(), buyer_ref),
@@ -303,6 +322,8 @@ class CommercialEvidenceLedger:
         consent_ref: str | None = None, amount_minor: int | None = None,
         currency: str | None = None,
     ) -> dict[str, Any]:
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise CommercialEvidenceError("Recorded-by identity is required")
         kind = str(evidence_type).upper()
         if kind not in self.EVIDENCE_TYPES:
             raise CommercialEvidenceError("Unknown commercial evidence type")
