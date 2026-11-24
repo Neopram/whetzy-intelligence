@@ -202,6 +202,14 @@ function renderRuntime(){
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
 
+
+async function refreshCoordination(){
+ const s=await get("/api/coordination/summary");
+ $("coord-messages").textContent=s.messages??"—";
+ $("coord-unread").textContent=s.unread??"—";
+ $("coord-threads").textContent=s.threads??"—";
+ $("coord-transport").textContent=s.transport??"—";
+}
 async function refreshOperations(){
  const [departments,plans,ventures,research]=await Promise.all([
   get("/api/institution/departments"),get("/api/operations/plans"),get("/api/ventures"),get("/api/research/summary")
@@ -220,7 +228,7 @@ async function refresh(){
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
