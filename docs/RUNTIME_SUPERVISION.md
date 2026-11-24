@@ -43,3 +43,8 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 ## Verification status
 
 Regression coverage includes Owner authorization, batch bounds, one-task-per-agent behavior, idempotent request IDs, persisted completed results, atomic audit rollback, per-agent progress ordering, process interruption with an in-flight agent, uncertainty-aware Owner reconciliation and cancellation. Worker coverage includes durable heartbeat persistence, audit-outage rollback, WORKING→WORKED event order and fail-closed startup. Tests are authored only; no local or hosted test execution has occurred. Current focused files contain 17 RuntimeSupervisor tests, 14 WorkerSupervisor tests, 18 AgentRuntime tests and 9 provider-adapter tests; all are NOT EXECUTED.
+
+
+### Explicit OS signal bridge (opt-in)
+
+`RuntimeHostSignalBridge` can be installed explicitly by an embedding process from the Python main thread. It registers SIGINT and SIGTERM handlers that only set the lifecycle's cooperative shutdown Event; it does not exit the process, perform I/O, start workers, or force-interrupt a provider call. `restore()` returns the previous handlers. Construction of the runtime host never installs handlers automatically. A process supervisor/service manager, watchdog, restart policy, bounded worker drain and transport abort remain external/unimplemented.
