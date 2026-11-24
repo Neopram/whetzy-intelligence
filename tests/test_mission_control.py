@@ -347,5 +347,28 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 403)
 
 
+    def test_whetzy_integration_status_http_endpoint_is_read_only_and_truthful(self) -> None:
+        with self.request("/api/whetzy/integration-status") as response:
+            status = json.loads(response.read())
+        self.assertEqual(status["business_unit_id"], "whetzy")
+        self.assertEqual(status["status"], "not_connected")
+        self.assertFalse(status["runtime_host_attached"])
+        self.assertFalse(status["authorization_gateway_available"])
+        self.assertFalse(status["github_reader_injected"])
+        self.assertFalse(status["current_connectivity_verified"])
+        self.assertEqual(status["effective_autonomy_level"], 1)
+        self.assertFalse(status["write_access_enabled"])
+        self.assertFalse(status["production_access_enabled"])
+        self.assertFalse(status["financial_access_enabled"])
+        self.assertFalse(status["model_ingestion_enabled"])
+
+    def test_whetzy_integration_status_http_route_does_not_require_stewardship_store(self) -> None:
+        del self.server.whetzy_stewardship
+        with self.request("/api/whetzy/integration-status") as response:
+            status = json.loads(response.read())
+        self.assertEqual(status["status"], "not_connected")
+        self.assertIsNone(status["business_metrics"])
+        self.assertIsNone(status["active_whetzy_agents"])
+
 if __name__ == "__main__":
     unittest.main()
