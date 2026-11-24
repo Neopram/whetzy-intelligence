@@ -177,6 +177,16 @@ function updateHealth(){
  $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.tasks.filter(t=>["QUEUED","RUNNING"].includes(t.status)).length;
  $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
 }
+function renderWhetzyStewardship(){
+ const k=state.whetzySummary||{};
+ $("whetzy-proposal-total").textContent=k.total??"—";
+ $("whetzy-proposal-proposed").textContent=k.proposed??"—";
+ $("whetzy-proposal-review").textContent=k.awaiting_independent_review??"—";
+ $("whetzy-proposal-owner").textContent=k.awaiting_owner_decision??"—";
+ $("whetzy-proposal-approved").textContent=k.approved_for_isolated_implementation??"—";
+ const rows=state.whetzyProposals.map(p=>'<div class="knowledge-row"><strong>'+esc(p.title)+'</strong><span>'+esc(p.proposal_type)+' · '+esc(p.product_area)+' · '+esc(p.risk_level)+'</span><em>'+esc(p.stage)+'</em><span>'+esc(p.hypothesis)+'</span></div>').join("");
+ $("whetzy-proposal-list").innerHTML=rows||'<div class="knowledge-empty">No proposals recorded. The pipeline is ready for evidence-backed improvement proposals.</div>';
+}
 async function refresh(){
  try{
   const [health,agents,missions,tasks,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
