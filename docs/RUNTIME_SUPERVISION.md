@@ -17,11 +17,20 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 ## Crash and retry safety
 
 - A supervisor tick is inserted durably as RUNNING before any agent is invoked.
-- Progress is persisted after each agent completes or fails.
+- Before invoking an agent, the supervisor persists `agent_in_flight` and appends `runtime.supervisor.agent_started` in the same SQLite transaction. After the agent returns or fails, it persists the result and appends `runtime.supervisor.agent_finished` atomically.
+- If the process stops during an agent call, the last completed agents remain durable and the active agent remains explicitly marked uncertain. A repeated request ID returns partial progress and the uncertain agent; it never re-executes the tick.
 - Reusing the same request ID returns the completed result, or the persisted partial result if the tick remains RUNNING. It never re-executes a tick automatically.
-- A process crash during a model request may leave the tick RUNNING. It is surfaced as `IN_PROGRESS_OR_INTERRUPTED`, not silently retried.
+- A process crash during a model request may leave the tick RUNNING with `agent_in_flight` set. It is surfaced as `IN_PROGRESS_OR_INTERRUPTED`, not silently retried. The agent's external side effects are treated as uncertain until Owner review.
 - `GET /api/owner/runtime/supervisor/runs` exposes the last 50 tick records to the authenticated Owner.
-- `POST /api/owner/runtime/reconcile` permits only `CLOSE_WITHOUT_REPLAY`, with 1–32 bounded evidence references. It closes the tick as `RECONCILED_NO_REPLAY`; it does not reset tasks, retry a model call, or change external action state.
+- `POST /api/owner/runtime/reconcile` permits only `CLOSE_WITHOUT_REPLAY`, with 1–32 bounded evidence references. It closes the tick as `RECONCILED_NO_REPLAY`; the ledger event records the uncertain agent, completed-agent count, evidence references, `uncertain_side_effects_review_required` and `automatic_replay=false`. It does not reset tasks, retry a model call, or change external action state.
+- Tick creation, each agent start/completion, tick completion/cancellation and Owner reconciliation each commit domain state with its hash-chained ledger event using one SQLite transaction. RuntimeSupervisor rejects a database/ledger path mismatch.
+
+## Cancellation and worker telemetry
+
+- `RuntimeSupervisor.run_once()` accepts an optional cancellation Event. It passes the signal into cancellation-aware `AgentRuntime`, stops dispatching remaining agents, and closes the tick as `CANCELLED` with an atomic audit event.
+- `AgentRuntime` checks cancellation at safe boundaries around quota reservation, provider invocation, artifact persistence and submission. It cannot forcibly interrupt a synchronous provider request already in progress. Fixed-host urllib model adapters have a bounded socket timeout of 5–90 seconds (default 45); Tavily uses 5–30 seconds. A stop waits for the in-flight request to return or time out.
+- `DurableWorkerHeartbeat` persists each agent's latest status, UTC timestamp and sequence with `runtime.worker.heartbeat` in one transaction. `WorkerSupervisor` emits `WORKING` before execution and `WORKED`, `IDLE` or `ERROR_BACKOFF` afterwards. The RuntimeHost exposes this adapter but does not instantiate or start a WorkerSupervisor loop.
+- When the durable heartbeat callback is explicitly marked required, failure to persist the initial `WORKING` event prevents the worker from invoking the runtime and stops the worker pool. Optional telemetry callbacks remain non-blocking.
 
 ## Explicit non-capabilities
 
@@ -33,4 +42,4 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 
 ## Verification status
 
-Regression coverage includes Owner authorization, batch bounds, one-task-per-agent behavior, idempotent request IDs, persisted completed results, interrupted-tick no-replay and evidence-gated Owner reconciliation. Tests are authored only; no local or hosted test execution has occurred.
+Regression coverage includes Owner authorization, batch bounds, one-task-per-agent behavior, idempotent request IDs, persisted completed results, atomic audit rollback, per-agent progress ordering, process interruption with an in-flight agent, uncertainty-aware Owner reconciliation and cancellation. Worker coverage includes durable heartbeat persistence, audit-outage rollback, WORKING→WORKED event order and fail-closed startup. Tests are authored only; no local or hosted test execution has occurred. Current focused files contain 15 RuntimeSupervisor tests, 13 WorkerSupervisor tests, 18 AgentRuntime tests and 9 provider-adapter tests; all are NOT EXECUTED.
