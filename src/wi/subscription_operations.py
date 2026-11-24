@@ -93,7 +93,8 @@ class SubscriptionOperations:
             if new is None: raise SubscriptionError("Invalid subscription state transition")
             db.execute("UPDATE commercial_subscriptions SET status=?,updated_at=? WHERE subscription_id=?",(new,_now(),row[0]))
         return {"subscription_id":row[0],"status":new,"duplicate":False}
-    def request_cancellation(self,*,owner_session:str,subscription_id:str,owner_decision_ref:str)->dict[str,Any]:\n        self._owner(owner_session)
+    def request_cancellation(self,*,owner_session:str,subscription_id:str,owner_decision_ref:str)->dict[str,Any]:
+        self._owner(owner_session)
         """Records a cancellation request only; provider-side cancellation is not invoked."""
         if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip(): raise SubscriptionError("Owner decision evidence is required")
         with sqlite3.connect(self.database) as db:
