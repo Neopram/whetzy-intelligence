@@ -85,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
                     continue
                 location_id = event.payload.get("location_id")
                 floor_id = event.payload.get("floor_id")
-                status = str(event.payload.get("status", "UNKNOWN")).upper()
+                status = event.payload.get("status", "UNKNOWN")
                 if (isinstance(location_id, str) and floor_id in valid_rooms
                         and location_id in valid_rooms[floor_id] and status in allowed_statuses):
                     latest[event.aggregate_id] = {
