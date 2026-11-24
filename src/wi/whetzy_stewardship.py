@@ -140,6 +140,25 @@ class WhetzyStewardship:
                                 (limit,)).fetchall()
         return [self.get(row["proposal_id"]) for row in rows]
 
+    def transition(self, proposal_id: str, target: str, *, actor_id: str) -> dict[str, Any]:
+        record = self.get(proposal_id)
+        if target not in STAGES.get(record["stage"], set()):
+            raise ValueError(f"Invalid Whetzy proposal transition: {record['stage']} -> {target}")
+        if target == "SPECIFIED" and not record["design_ref"]:
+            raise ValueError("A design artifact is required before specification is accepted")
+        if target == "INDEPENDENT_REVIEW" and not record["sandbox_evidence"]:
+            raise ValueError("Sandbox evidence is required before independent review")
+        if target == "OWNER_DECISION" and record["audit_decision"] != "PASS":
+            raise PermissionError("Independent PASS review is required before Owner decision")
+        now = utc_now()
+        with self._connect() as db:
+            db.execute("UPDATE whetzy_improvement_proposals SET stage=?,updated_at=? WHERE proposal_id=?",
+                       (target,now,proposal_id))
+        self.ledger.append(actor_id=actor_id,actor_version="unknown",domain="WHETZY",
+            event_type="whetzy.improvement.stage_changed",aggregate_id=proposal_id,
+            correlation_id=proposal_id,payload={"from":record["stage"],"to":target})
+        return self.get(proposal_id)
+
     def attach_design(self, *, proposal_id: str, design_ref: str, actor_id: str) -> dict[str, Any]:
         record=self.get(proposal_id)
         if record["stage"] != "EVIDENCE_REVIEW":
