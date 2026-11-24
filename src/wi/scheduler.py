@@ -154,54 +154,6 @@ class TaskScheduler:
             result = mutate(db)
             event = self.ledger.append_in_transaction(db, **event_kwargs)
             return event if result is None else (event, result)
-    def _restore_task_snapshot(self, snapshot: dict[str, Any], changed_at: str) -> None:
-        """Restore a task only if no later transition replaced this mutation."""
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("""UPDATE task_queue SET status=?,checkpoint_ref=?,checkpoint_hash=?,
-                lease_owner=?,lease_expires_at=?,lease_token=?,evidence_refs_json=?,last_error=?,updated_at=?
-                WHERE task_id=? AND updated_at=?""",
-                (snapshot["status"],snapshot.get("checkpoint_ref"),snapshot.get("checkpoint_hash"),
-                 snapshot.get("lease_owner"),snapshot.get("lease_expires_at"),snapshot.get("lease_token"),
-                 canonical_json(snapshot["evidence_refs"]),snapshot.get("last_error"),utc_now(),
-                 snapshot["task_id"],changed_at))
-
-    def _delete_submission(self, task_id: str, attempt_count: int) -> None:
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("DELETE FROM task_submissions WHERE task_id=? AND attempt_count=? AND review_status='PENDING'",
-                       (task_id,attempt_count))
-
-    def _restore_submission_review(self, task_id: str, attempt_count: int, previous_status: str) -> None:
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND attempt_count=?",
-                       (previous_status,task_id,attempt_count))
-
-    def _append_and_restore_task(self, *, event_kwargs: dict[str, Any], snapshot: dict[str, Any],
-                                 changed_at: str, after_append_failure=None) -> Any:
-        try:
-            return self.ledger.append(**event_kwargs)
-        except Exception:
-            if after_append_failure is not None:
-                after_append_failure()
-            self._restore_task_snapshot(snapshot, changed_at)
-            raise
-    def _append_with_compensation(self, *, event_kwargs: dict[str, Any], compensate) -> Any:
-        """Append audit evidence or restore prior state if the append fails."""
-        try:
-            return self.ledger.append(**event_kwargs)
-        except Exception:
-            compensate()
-            raise
-
-    def _restore_heartbeat(self, task_id, agent_id, lease_token, changed_at, previous_expiry):
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("UPDATE task_queue SET lease_expires_at=?,updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND updated_at=?",
-                (previous_expiry, utc_now(), task_id, agent_id, lease_token, changed_at))
-
-    def _restore_checkpoint(self, task_id, agent_id, lease_token, changed_at, previous_ref, previous_hash):
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("UPDATE task_queue SET checkpoint_ref=?,checkpoint_hash=?,updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND updated_at=?",
-                (previous_ref, previous_hash, utc_now(), task_id, agent_id, lease_token, changed_at))
-
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
                   lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only with the unguessable token issued for this attempt."""
