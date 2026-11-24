@@ -448,6 +448,22 @@ class KnowledgeStore:
         result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
         return result
 
+    def list_claims(self, *, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with self._connect() as db:
+            if status:
+                rows = db.execute("""SELECT claim_id,normalized_claim,claim_type,scope,time_window,
+                    status,confidence_rationale,created_by,created_at,updated_at,assessed_by,
+                    assessment_reason,next_review_at FROM knowledge_claims
+                    WHERE status=? ORDER BY updated_at DESC LIMIT ?""",(status,limit)).fetchall()
+            else:
+                rows = db.execute("""SELECT claim_id,normalized_claim,claim_type,scope,time_window,
+                    status,confidence_rationale,created_by,created_at,updated_at,assessed_by,
+                    assessment_reason,next_review_at FROM knowledge_claims
+                    ORDER BY updated_at DESC LIMIT ?""",(limit,)).fetchall()
+        return [dict(row) for row in rows]
+
     def summary(self) -> dict[str, int]:
         with self._connect() as db:
             sources = db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0]
