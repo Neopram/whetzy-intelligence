@@ -200,8 +200,8 @@
     },
     {
       "department_id": "whetzy-audit",
-      "audit_owner": "whetzy-auditor",
-      "audit_backup": "independent-auditor",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
       "scope": [
         "deliverable quality",
         "evidence and reproducibility",
@@ -221,8 +221,8 @@
     },
     {
       "department_id": "financial-audit",
-      "audit_owner": "whis",
-      "audit_backup": "independent-auditor",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whis",
       "scope": [
         "deliverable quality",
         "evidence and reproducibility",
@@ -263,8 +263,8 @@
     },
     {
       "department_id": "treasury",
-      "audit_owner": "whis",
-      "audit_backup": "independent-auditor",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
       "scope": [
         "deliverable quality",
         "evidence and reproducibility",
