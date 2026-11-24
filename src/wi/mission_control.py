@@ -15,7 +15,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_auth import verify_owner_token
-from .provider_readiness import provider_readiness
+from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -78,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.operations.list_opportunities()); return
         if path=="/api/research/summary":
             self._json(self.server.research_intelligence.summary()); return
+        if path=="/api/research/providers/status":
+            self._json(research_provider_readiness(ROOT/"config"/"research_provider_catalog.json")); return
         if path=="/api/providers/status":
             self._json(provider_readiness(ROOT/"config"/"model_catalog.json")); return
         if path=="/api/academy/competency-audit":
