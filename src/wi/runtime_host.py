@@ -118,7 +118,8 @@ class RuntimeHostSignalBridge:
   self._previous=installed
   return True
  def _handle(self,signum,frame):
-  self.lifecycle.request_shutdown()
+  # Signal handlers must not wait on a lock or perform lifecycle I/O.
+  self.lifecycle.shutdown_event.set()
  def restore(self):
   if not self._previous:return False
   if threading.current_thread() is not threading.main_thread():
