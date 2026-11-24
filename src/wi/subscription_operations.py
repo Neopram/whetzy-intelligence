@@ -16,8 +16,9 @@ def _json(v): return json.dumps(v,sort_keys=True,separators=(",",":"),ensure_asc
 
 class SubscriptionOperations:
     """Stores recurring entitlement state from verified provider events only."""
-    def __init__(self,database: str|Path,*,event_verifier: SubscriptionEventVerifier|None=None):
-        self.database=str(database); self.event_verifier=event_verifier
+    def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str,event_verifier: SubscriptionEventVerifier|None=None):
+        if owner_sessions is None or not isinstance(owner_id,str) or not owner_id.strip(): raise ValueError("Owner session authority and Owner ID are required")
+        self.database=str(database); self.event_verifier=event_verifier; self.owner_sessions=owner_sessions; self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""
@@ -39,7 +40,12 @@ class SubscriptionOperations:
             CREATE TRIGGER IF NOT EXISTS subscription_events_no_delete BEFORE DELETE ON subscription_events
               BEGIN SELECT RAISE(ABORT,'subscription events are immutable'); END;
             """)
-    def register_from_settled_order(self,*,order_id:str,provider_subscription_ref:str,current_period_end:str)->dict[str,Any]:
+    def _owner(self,token):
+        identity=self.owner_sessions.verify(token)
+        if getattr(identity,"owner_id",None)!=self.owner_id: raise PermissionError("Only the configured Owner may register or cancel subscriptions")
+        return identity
+    def register_from_settled_order(self,*,owner_session:str,order_id:str,provider_subscription_ref:str,current_period_end:str)->dict[str,Any]:
+        self._owner(owner_session)
         if not all(isinstance(x,str) and x.strip() for x in (order_id,provider_subscription_ref,current_period_end)):
             raise SubscriptionError("Order, provider subscription and period-end references are required")
         with sqlite3.connect(self.database) as db:
