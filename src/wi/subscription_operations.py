@@ -49,7 +49,7 @@ class SubscriptionOperations:
             if not row: raise SubscriptionError("Subscription requires a settled order")
             if row[4] not in ("MONTHLY","ANNUAL"): raise SubscriptionError("Offer is not recurring")
             sid="sub-"+uuid.uuid4().hex; now=_now()
-            db.execute("INSERT INTO commercial_subscriptions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO commercial_subscriptions VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
               (sid,order_id,row[0],provider_subscription_ref,row[1],row[2],row[3],row[4],
                "PENDING_PROVIDER",current_period_end,now,now))
         return {"subscription_id":sid,"status":"PENDING_PROVIDER","billing_interval":row[4]}
