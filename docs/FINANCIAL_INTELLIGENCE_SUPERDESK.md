@@ -75,3 +75,8 @@ Themis monitors these sources and records changes, but is not a lawyer and canno
 
 ## Market-data rights and coverage truth
 Coverage taxonomy is not a market-data subscription. Publicly viewable quotes are not automatically licensed for automated collection, storage, derived products, redistribution or commercial display. Every feed needs provider and exchange terms review, permitted users, delayed/real-time status, display/derived-data rights, retention, attribution, territory and fee analysis. Instruments without verified feeds are marked UNAVAILABLE or RESEARCH_WITH_CACHED_PUBLIC_DATA, never represented as live.
+
+## Founding specialist bench
+The initial Financial Intelligence roster contains a cross-asset acting chief (Vegeta) and specialists for global macro, FX, commodities, derivatives/volatility, market microstructure, quantitative/statistical arbitrage, digital assets/on-chain research, event-driven analysis, equities, fixed income, alternative data and red-team falsification. These are role/curriculum seeds, not certified experts. All start UNASSESSED and must pass independent, held-out, cross-asset and multi-horizon evaluation before receiving expert designations.
+
+The coverage registry currently enumerates 38 asset classes and 40 strategy families, including scalping, microstructure, intraday, day, overnight, swing, weekly, position, long-term, systematic, discretionary, options, volatility, event-driven, relative-value, macro and portfolio construction. This is a coverage taxonomy, not a claim of live market-data access or exhaustive coverage of every instrument, venue or jurisdiction.
