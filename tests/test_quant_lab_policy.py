@@ -46,6 +46,16 @@ class QuantLabPolicyTests(unittest.TestCase):
         ):
             self.assertIn(gate, gates)
 
+    def test_crypto_cfd_policy_is_separate_and_research_only(self):
+        cfd = json.loads((ROOT / "config" / "crypto_cfd_signal_policy.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfd["parent_lab"], "aqil")
+        self.assertFalse(cfd["live_market_data_enabled"])
+        self.assertFalse(cfd["broker_connectivity"])
+        self.assertFalse(cfd["order_submission"])
+        self.assertFalse(cfd["leverage_enabled"])
+        self.assertFalse(cfd["position_sizing"])
+        self.assertTrue(cfd["human_approval_required_for_external_distribution"])
+
     def test_every_team_has_a_mandate(self):
         self.assertGreaterEqual(len(self.policy["teams"]), 10)
         self.assertEqual(len({team["id"] for team in self.policy["teams"]}), len(self.policy["teams"]))
