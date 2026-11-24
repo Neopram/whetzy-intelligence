@@ -135,3 +135,45 @@ class RuntimeKeyRotationCoordinator:
         return {"operation_id": operation_id, "secret_version": version,
                 "status": final_status, "revoked_session_count": revoked,
                 "restart": restart, "secret_material_logged": False}
+
+    def retry_pending_restart(self, *, owner_session: str, operation_id: str,
+                              timeout_seconds: int = 120) -> dict[str, Any]:
+        if not self.configured:
+            raise RuntimeKeyRotationUnavailable("Approved secret and process manager adapters are required")
+        identity = self.owner_sessions.verify(owner_session)
+        if identity.owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required")
+        if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
+            raise ValueError("timeout_seconds must be between 10 and 600")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT secret_version,status FROM runtime_key_rotation_operations WHERE operation_id=?",
+                             (operation_id,)).fetchone()
+        if row is None:
+            raise KeyError(operation_id)
+        if row[1] == "RESTART_REQUESTED":
+            return {"operation_id": operation_id, "secret_version": row[0],
+                    "status": "RESTART_REQUESTED", "restart": {"accepted": True, "manager": "previously_accepted"}}
+        if row[1] != "RESTART_PENDING":
+            raise ValueError("Only a rotation with a pending restart can be retried")
+        try:
+            raw = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
+                                                       timeout_seconds=timeout_seconds)
+            if not isinstance(raw, dict):
+                raise RuntimeError("Invalid process manager response")
+            result = {"accepted": raw.get("accepted") is True,
+                      "manager": str(raw.get("manager", "unknown"))[:64]}
+        except Exception:
+            result = {"accepted": False, "manager": "adapter_error"}
+        status = "RESTART_REQUESTED" if result["accepted"] else "RESTART_PENDING"
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=? WHERE operation_id=? AND status='RESTART_PENDING'",
+                       (status, __import__("json").dumps(result, sort_keys=True), operation_id))
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.restart_retry",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": row[0], "restart_accepted": result["accepted"],
+                         "manager": result["manager"]})
+        return {"operation_id": operation_id, "secret_version": row[0],
+                "status": status, "restart": result}
+
