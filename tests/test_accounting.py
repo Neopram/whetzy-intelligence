@@ -132,6 +132,37 @@ class DoubleEntryBookTests(unittest.TestCase):
                 ],
             )
 
+    def test_account_normal_balance_must_match_account_type(self):
+        with self.assertRaises(AccountingError):
+            self.book.create_account("1999", "Misclassified asset", "ASSET", "CREDIT")
+        with self.assertRaises(AccountingError):
+            self.book.create_account("2999", "Misclassified liability", "LIABILITY", "DEBIT")
+
+    def test_amounts_and_side_totals_fit_sqlite_signed_64_bit_integer(self):
+        too_large = 2**63
+        with self.assertRaises(AccountingError):
+            self.book.create_journal(
+                currency="EUR", description="oversized", source_reference="test",
+                idempotency_key="oversized-line",
+                lines=[
+                    {"account_code": "1000", "side": "DEBIT", "amount_minor": too_large},
+                    {"account_code": "3000", "side": "CREDIT", "amount_minor": too_large},
+                ],
+            )
+        self.book.create_account("6000", "Second expense", "EXPENSE")
+        self.book.create_account("7000", "Second equity", "EQUITY")
+        with self.assertRaises(AccountingError):
+            self.book.create_journal(
+                currency="EUR", description="overflow total", source_reference="test",
+                idempotency_key="oversized-side-total",
+                lines=[
+                    {"account_code": "1000", "side": "DEBIT", "amount_minor": 2**62},
+                    {"account_code": "6000", "side": "DEBIT", "amount_minor": 2**62},
+                    {"account_code": "3000", "side": "CREDIT", "amount_minor": 2**62},
+                    {"account_code": "7000", "side": "CREDIT", "amount_minor": 2**62},
+                ],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
