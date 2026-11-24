@@ -101,7 +101,8 @@ class TaskScheduler:
         if mission.status != "QUEUED":
             raise PermissionError("Parent mission must be queued with all required approvals")
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO task_queue
                 (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
                  payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
@@ -110,16 +111,10 @@ class TaskScheduler:
                 (task_id, mission_id, title, department, assigned_agent_id, required_skill,
                  "QUEUED", payload_json, None, None, 0, max_attempts,
                  None, None, None, "[]", None, now, now))
-        try:
-            event = self.ledger.append(actor_id=actor_id, actor_version=actor_version, domain=department,
-                event_type="task.queued", aggregate_id=task_id, correlation_id=mission_id,
-                payload={"mission_id": mission_id, "assigned_agent_id": assigned_agent_id,
-                         "required_skill": required_skill, "max_attempts": max_attempts})
-        except Exception:
-            # A queued task without its audit event must never become claimable.
-            with sqlite3.connect(self.database, timeout=10) as db:
-                db.execute("DELETE FROM task_queue WHERE task_id=? AND status='QUEUED'", (task_id,))
-            raise
+            event = self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version=actor_version,
+                domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
+                payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
+                         "required_skill":required_skill,"max_attempts":max_attempts})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
@@ -145,20 +140,9 @@ class TaskScheduler:
                 (agent_id, expires, lease_token, now, row[0])).rowcount
             if not changed:
                 return None
-        try:
-            event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=row[2],
-                event_type="task.lease.claimed", aggregate_id=row[0], correlation_id=row[1],
-                payload={"lease_expires_at": expires, "attempt": row[3] + 1})
-        except Exception:
-            # No worker receives the lease capability if its claim cannot be audited.
-            # Restore QUEUED state while retaining the attempt counter as evidence of
-            # an interrupted claim attempt; the retry budget remains bounded.
-            with sqlite3.connect(self.database, timeout=10) as db:
-                db.execute("""UPDATE task_queue SET status='QUEUED',lease_owner=NULL,
-                    lease_expires_at=NULL,lease_token=NULL,last_error='claim_audit_failed',updated_at=?
-                    WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=?""",
-                    (utc_now(), row[0], agent_id, lease_token))
-            raise
+            event = self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
+                domain=row[2],event_type="task.lease.claimed",aggregate_id=row[0],correlation_id=row[1],
+                payload={"lease_expires_at":expires,"attempt":row[3]+1})
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
     def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate) -> Any:
