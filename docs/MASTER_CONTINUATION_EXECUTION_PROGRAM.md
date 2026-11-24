@@ -496,3 +496,12 @@ Added unguessable per-attempt lease capabilities to TaskScheduler. Every worker 
 
 
 The AgentRuntime execution path was updated to pass the exact lease token from its atomic claim into submission and failure transitions. Lease tokens are not included in event payloads or artifacts. This closes the direct API compatibility gap introduced by fencing; runtime and scheduler tests remain authored but unexecuted.
+
+
+## Whetzy Independent Business Unit & Executive Delegation — 24 November 2026
+
+Whetzy is now explicitly modeled as the first independent business unit WI is intended to learn to direct, not as a WI-owned venture or token asset. FGT retains ultimate ownership and reserved authority. WI is the institutional intelligence and delegated operator. Initial authority is level 2 (advisor/approved executor); level 5 is a target gated by tested connectors, scoped permissions, independent assurance, rollback/kill switch, real operating evidence and a signed FGT mandate.
+
+Added `docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md`, `config/whetzy_integration.json`, and extended the existing Whetzy department with a proposed Executive Director function and teams. The new role is not assigned and no agent is declared active. The integration control plane defines GitHub, Product Intelligence, Business Intelligence, Operational Control and Governance Gateway adapters; all are read-only/disabled/default-deny until individually connected and authorized. Whetzy data, IP, funds, legal identity and customer relationships remain separate. No Whetzy repository was modified.
+
+Twelve stable acceptance controls WH-01..WH-12 were added across W0–W11. They are all NOT_STARTED; they document work to be implemented and verified, not completed capabilities. Whetzy is excluded from WI token ownership/economy, and W8 financial reporting must remain separate from WI treasury and Founder personal wealth. The change adds no new master wave.
