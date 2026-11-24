@@ -1,0 +1,86 @@
+import tempfile
+import unittest
+from pathlib import Path
+from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
+from wi.ledger import EventLedger
+
+
+class TestCipher:
+    def encrypt(self, plaintext):
+        return bytes(value ^ 0x5A for value in plaintext)
+
+    def decrypt(self, ciphertext):
+        return bytes(value ^ 0x5A for value in ciphertext)
+
+
+class ArtifactVaultTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.db = self.root / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.vault = EncryptedArtifactVault(self.db, self.root / "vault",
+            self.ledger, owner_id="FGT", encryption_provider=TestCipher())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def put(self):
+        return self.vault.put({"result":"classified evidence"}, actor_id="agent-a",
+            department="research", allowed_agents=["agent-a"],
+            data_class="CONFIDENTIAL", retention_days=30)
+
+    def test_encrypted_write_and_acl_read(self):
+        item = self.put()
+        self.assertEqual(item["encryption_state"], "ENCRYPTED")
+        value = self.vault.get(artifact_ref=item["artifact_ref"], agent_id="agent-a",
+            department="research", max_data_class="CONFIDENTIAL")
+        self.assertEqual(value["result"], "classified evidence")
+        with self.assertRaises(ArtifactAccessDenied):
+            self.vault.get(artifact_ref=item["artifact_ref"], agent_id="agent-b",
+                department="research", max_data_class="RESTRICTED")
+
+    def test_missing_encryption_provider_fails_closed(self):
+        vault = EncryptedArtifactVault(self.db, self.root / "no-key",
+            self.ledger, owner_id="FGT")
+        self.assertFalse(vault.protection_ready)
+        with self.assertRaises(RuntimeError):
+            vault.put({"x":1}, actor_id="agent-a", department="research",
+                allowed_agents=["agent-a"])
+
+    def test_backup_verification_and_owner_restore(self):
+        item = self.put()
+        backup = self.root / "backup"
+        self.vault.backup(backup)
+        verified = self.vault.verify_backup(backup)
+        self.assertTrue(verified["valid"])
+        with self.assertRaises(PermissionError):
+            self.vault.restore_backup(owner_id="agent-a", source=backup)
+        restored = self.vault.restore_backup(owner_id="FGT", source=backup)
+        self.assertEqual(restored["restored"], 1)
+
+    def test_tampered_backup_is_rejected(self):
+        self.put()
+        backup = self.root / "backup"
+        self.vault.backup(backup)
+        manifest = __import__("json").loads((backup / "manifest.json").read_text())
+        artifact = backup / manifest["artifacts"][0]["relative_path"]
+        artifact.write_bytes(b"tampered")
+        with self.assertRaises(RuntimeError):
+            self.vault.verify_backup(backup)
+
+    def test_retention_is_owner_gated_and_removes_expired_files(self):
+        item = self.vault.put({"x":1}, actor_id="agent-a", department="research",
+            allowed_agents=["agent-a"], retention_days=1)
+        with self.assertRaises(PermissionError):
+            self.vault.retention_sweep(owner_id="agent-a")
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc) + timedelta(days=2)
+        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=now), 1)
+        with self.assertRaises(ArtifactAccessDenied):
+            self.vault.get(artifact_ref=item["artifact_ref"], agent_id="agent-a",
+                department="research", max_data_class="INTERNAL")
+
+
+if __name__ == "__main__":
+    unittest.main()
