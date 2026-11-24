@@ -108,6 +108,76 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertIsNone(after["checkpoint_ref"])
         self.assertIsNone(after["checkpoint_hash"])
         self.assertEqual(after["status"], "RUNNING")
+    def _fail_ledger_event(self, event_type):
+        original = self.ledger.append
+        def fail_append(**kwargs):
+            if kwargs.get("event_type") == event_type:
+                raise OSError("audit unavailable")
+            return original(**kwargs)
+        self.ledger.append = fail_append
+        return original
+
+    def test_submit_for_review_rolls_back_submission_and_task_when_audit_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        original = self._fail_ledger_event("task.submitted_for_review")
+        with self.assertRaises(OSError):
+            self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
+                evidence_refs=["evidence:one"])
+        task = self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.assertEqual(task["checkpoint_ref"],None)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions WHERE task_id='t1'").fetchone()[0],0)
+        self.ledger.append = original
+
+    def test_review_submission_rolls_back_both_records_when_audit_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:one",artifact_hash="a"*64,
+            evidence_refs=["evidence:one"])
+        original = self._fail_ledger_event("task.independent_review.accept")
+        with self.assertRaises(OSError):
+            self.scheduler.review_submission(task_id="t1",reviewer_id="reviewer",reviewer_version="reviewer:v1",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        self.ledger.append = original
+
+    def test_complete_rolls_back_terminal_state_when_audit_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        original = self._fail_ledger_event("task.accepted")
+        with self.assertRaises(OSError):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],evaluator_id="reviewer",evaluator_version="reviewer:v1",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        task = self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.ledger.append = original
+
+    def test_fail_rolls_back_retry_transition_when_audit_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        original = self._fail_ledger_event("task.failed")
+        with self.assertRaises(OSError):
+            self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],error_code="transient")
+        task = self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.ledger.append = original
+
+    def test_cancel_rolls_back_and_preserves_active_lease_when_audit_fails(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        original = self._fail_ledger_event("task.cancelled")
+        with self.assertRaises(OSError):
+            self.scheduler.cancel(task_id="t1",owner_id="owner",reason_code="owner_cancelled")
+        task = self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.ledger.append = original
     def test_claim_checkpoint_heartbeat_and_independent_completion(self):
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
