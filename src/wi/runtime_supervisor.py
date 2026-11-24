@@ -52,8 +52,15 @@ class RuntimeSupervisor:
                         "partial_results": partial.get("results", []),
                         "agents_completed": len(partial.get("results", [])),
                         "automatic_replay": False}
+            if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+                raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                        (request_id, "RUNNING", None, utc_now(), None))
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain="operations",event_type="runtime.supervisor.tick_started",
+                aggregate_id=request_id,correlation_id=request_id,
+                payload={"max_agents":max_agents,"configured_agents":len(self.agent_ids),
+                         "continuous_supervision":False})
         results = []
         for agent_id in self.agent_ids[:max_agents]:
             try:
