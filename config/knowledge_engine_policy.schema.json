@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"WI Knowledge Engine Source and Evidence Policy",
+  "type":"object",
+  "required":["schema_version","default_mode","allowlist","quarantine_unreviewed","require_license_metadata","require_sha256","allow_private_network_targets","allow_paywall_bypass"],
+  "properties":{
+    "schema_version":{"const":"1.0.0"},
+    "default_mode":{"const":"public_read_only"},
+    "allowlist":{"type":"array","items":{"type":"object","required":["source_id","url","publisher","license_status","purpose","department","enabled"],"properties":{"source_id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{1,62}$"},"url":{"type":"string","format":"uri"},"publisher":{"type":"string","minLength":1},"license_status":{"enum":["verified","public_domain","open_license","permission_required","unknown"]},"purpose":{"type":"string"},"department":{"type":"string"},"enabled":{"type":"boolean"}},"additionalProperties":false}},
+    "quarantine_unreviewed":{"const":true},
+    "require_license_metadata":{"const":true},
+    "require_sha256":{"const":true},
+    "allow_private_network_targets":{"const":false},
+    "allow_paywall_bypass":{"const":false},
+    "allow_login_required_sources":{"const":false},
+    "allow_redistribution_by_default":{"const":false},
+    "max_document_bytes":{"type":"integer","minimum":1024,"maximum":25000000}
+  },
+  "additionalProperties":true
+}
