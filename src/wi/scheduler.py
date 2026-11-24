@@ -378,9 +378,11 @@ class TaskScheduler:
                             (row["mission_id"],)).fetchone() is not None
                 # An expired lease cannot prove whether a provider/tool side effect occurred.
                 # Never replay automatically, even when no action row is visible.
+                unresolved_action_seen = reconciliation_required
                 reconciliation_required = True
                 next_status = "BLOCKED_RECONCILIATION"
-                error_code = "action_reconciliation_required"
+                error_code = ("action_reconciliation_required" if unresolved_action_seen
+                              else "lease_expired_owner_reconciliation_required")
                 changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL,
                     last_error=?, updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_expires_at<?""",
                     (next_status, error_code, now, row["task_id"], now)).rowcount
@@ -419,9 +421,9 @@ class TaskScheduler:
         if uncertain_side_effects_disposition != "HOLD_FOR_MANUAL_REVIEW":
             raise ValueError("Explicit HOLD_FOR_MANUAL_REVIEW disposition is required")
         if (not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32
-                or len(set(evidence_refs)) != len(evidence_refs)
                 or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
-                       or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)):
+                       or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)
+                or len(set(evidence_refs)) != len(evidence_refs)):
             raise ValueError("One or more bounded evidence references are required")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
