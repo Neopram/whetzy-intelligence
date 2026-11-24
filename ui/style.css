@@ -18,3 +18,15 @@ class ProviderReadinessTests(unittest.TestCase):
 .roadmap-copy span{font-size:9px;color:var(--amber);letter-spacing:.07em}
 .roadmap-copy small{font-size:10px;color:var(--muted);line-height:1.5}
 @media(max-width:650px){.roadmap-list{grid-template-columns:1fr}}
+
+
+.owner-executive-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:16px 0;padding:14px;border:1px solid var(--line-soft);border-radius:12px;background:linear-gradient(120deg,#101e31,#0c1725)}
+.owner-executive-strip>div{display:grid;gap:6px;min-width:0}
+.owner-executive-strip small{font-size:9px;color:var(--muted);letter-spacing:.09em}
+.owner-executive-strip strong{font-size:17px;color:var(--text);overflow-wrap:anywhere}
+.owner-inbox-panel{margin:12px 0 18px;padding:14px;border:1px solid var(--line-soft);border-radius:12px;background:#0c1725}
+.owner-inbox-panel>.owner-thread-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.owner-inbox-panel button,.owner-ack-button{border:1px solid var(--line-soft);border-radius:8px;padding:7px 10px;background:#172941;color:var(--text);cursor:pointer}
+.owner-inbox-panel button:disabled,.owner-ack-button:disabled{opacity:.5;cursor:wait}
+.owner-ack-button{margin-top:10px;font-size:10px}
+@media(max-width:760px){.owner-executive-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-executive-strip>div:first-child{grid-column:1/-1}}
