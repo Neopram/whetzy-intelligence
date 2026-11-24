@@ -1538,6 +1538,34 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G8-10",
+      "phase": "G8",
+      "title": "Order and Payment Event Integrity",
+      "requirement": "Commercial orders bind to Owner-approved immutable offers; payment events are accepted only through provider-specific signature verification, exact amount/currency checks, replay protection and idempotent state transitions; no charge or refund is initiated.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G8-11",
+      "phase": "G8",
+      "title": "Settlement and Fulfillment Separation",
+      "requirement": "Captured payments remain unsettled until payout evidence reconciles gross, fees and net; fulfillment intents are created only after settlement and remain undelivered until an approved fulfillment adapter executes.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
