@@ -1,4 +1,5 @@
 import tempfile
+import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -73,6 +74,13 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         self._grant()
         with self.assertRaises(WhetzyAccessDenied):
             self._authorize(target_ref="a" * 40)
+
+    def test_policy_version_drift_invalidates_existing_grants(self):
+        self._grant()
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE whetzy_access_grants SET policy_version=? WHERE grant_id=?", ("whetzy-read-v0", "grant-1"))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
 
     def test_mutable_branch_refs_are_denied(self):
         with self.assertRaises(WhetzyAccessDenied):
