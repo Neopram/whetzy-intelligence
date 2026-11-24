@@ -86,7 +86,9 @@ class PolicyEngine:
         if _utc(expires_at)<=_utc():raise ValueError("Approval expiry must be in the future")
         digest=digest_payload(payload)
         with sqlite3.connect(self.database) as db:
-            db.execute("""INSERT INTO action_approvals VALUES(?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO action_approvals
+                (approval_ref,mission_id,agent_id,resource,operation,payload_digest,expires_at,approved_by,consumed_at)
+                VALUES(?,?,?,?,?,?,?,?,NULL)""",
                 (approval_ref,mission_id,agent_id,resource,operation,digest,expires_at,owner_id))
         return digest
 
