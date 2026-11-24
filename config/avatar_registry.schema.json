@@ -69,6 +69,10 @@
           },
           "attribution": {
             "type": "string"
+          },
+          "alt_text": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
