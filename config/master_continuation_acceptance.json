@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "In-process fail-closed compensation now covers all scheduler state transitions when ledger append raises; a two-thread duplicate-claim regression is authored. This is not crash-atomic: process termination between SQLite state commit and ledger append can still leave state without its event. Durable transactional outbox or shared-connection atomic state+ledger transaction, crash-recovery reconciliation, cooperative cancellation propagation, broader concurrent transition/fault-injection tests and independent review remain required. Tests authored but NOT EXECUTED.",
+      "blocker": "complete/fail/cancel now use crash-atomic shared SQLite transactions for state plus ledger event. Other scheduler transitions still use in-process compensation and need migration to the atomic API (enqueue, claim, heartbeat, checkpoint, submit, review, reap, reconciliation). Restart reconciliation, cooperative cancellation propagation, broader concurrent fault-injection and independent review remain outstanding. Tests authored but NOT EXECUTED.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -335,7 +335,11 @@
         "tests/test_scheduler.py: heartbeat and checkpoint audit-outage rollback regressions authored, NOT EXECUTED.",
         "src/wi/scheduler.py: in-process conditional compensation now covers submit_for_review (including removal of its pending submission row), review_submission (including restoration of review_status), complete, fail, cancel, reap_expired and owner_release_after_reconciliation when their corresponding ledger append fails. Restoration is conditional on the exact transition updated_at; cancellation snapshots retain the active lease token.",
         "tests/test_scheduler.py: added seven audit-outage rollback regressions for submit, review, completion, failure, cancellation, lease reaping and owner reconciliation. The scheduler test module now contains 24 test methods; all are authored and NOT EXECUTED.",
-        "tests/test_scheduler.py: added a two-thread concurrent claim regression using a barrier; verifies exactly one claimant receives a lease and attempt_count increments once. Authored, NOT EXECUTED."
+        "tests/test_scheduler.py: added a two-thread concurrent claim regression using a barrier; verifies exactly one claimant receives a lease and attempt_count increments once. Authored, NOT EXECUTED.",
+        "src/wi/ledger.py: EventLedger.append_in_transaction() appends a hash-chained event using a caller-owned SQLite connection; EventLedger.append() delegates to it within its own transaction.",
+        "tests/test_ledger.py: added rollback proof that a domain-table mutation and ledger append performed in one transaction are both absent after rollback; authored, NOT EXECUTED.",
+        "src/wi/scheduler.py: complete(), fail() and cancel() now commit their task-state mutation and ledger event in one shared SQLite transaction via _atomic_transition(); scheduler and ledger database paths must match.",
+        "tests/test_scheduler.py: completion/failure/cancellation audit-outage regressions now inject failure into append_in_transaction() and assert atomic rollback; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
