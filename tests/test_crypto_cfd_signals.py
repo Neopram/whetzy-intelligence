@@ -29,6 +29,7 @@ def make_contract():
         underlying_symbol="BTC-USD", provider_symbol="BTCUSD.CFD",
         quote_currency="USD", quote_source="fixture-provider",
         quote_asof=now, terms_ref="fixture:contract-terms:v1",
+        provider_quote_price=100.10, underlying_reference_price=100.0,
         spread_bps_round_trip=8.0, commission_bps_round_trip=0.0,
         slippage_bps_round_trip=4.0, overnight_financing_bps_per_day=2.0,
         provider_basis_bps=1.0, margin_rate=0.5,
@@ -117,6 +118,23 @@ class CryptoCFDSignalTests(unittest.TestCase):
         self.assertEqual(result["status"], "STALE_DATA")
         self.assertEqual(result["signal_classification"], "UNAVAILABLE")
         self.assertIsNone(result["projection"])
+
+    def test_provider_basis_is_calculated_from_quote_prices(self):
+        candles = make_candles()
+        result = build_crypto_cfd_signal(
+            candles, make_contract(), as_of=datetime.now(timezone.utc).isoformat(),
+            horizon_bars=6, holding_days=0, paths=500,
+        )
+        self.assertGreater(result["observed_absolute_basis_bps"], 0)
+        self.assertGreaterEqual(
+            result["cost_model"]["basis_bps_used"],
+            result["observed_absolute_basis_bps"],
+        )
+
+    def test_invalid_provider_quote_price_is_rejected(self):
+        invalid = CFDContract(**{**make_contract().__dict__, "provider_quote_price": 0})
+        with self.assertRaises(ValueError):
+            invalid.validate()
 
     def test_costs_are_explicit_and_non_negative(self):
         contract = make_contract()
