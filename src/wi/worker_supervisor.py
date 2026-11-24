@@ -64,11 +64,16 @@ class WorkerSupervisor:
   self.idle_sleep=idle_sleep_seconds;self.heartbeat=heartbeat or (lambda agent,status:None)
   self.session_issuer=session_issuer
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
+  self._finished_event=threading.Event()
   self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
   self._heartbeat_errors=0
  def stop(self)->None:
   # Serialize stop with task-claiming: claimed calls are in-flight; queued calls skip.
   with self._lock:self._stop.set()
+ def wait_stopped(self,*,timeout_seconds:float=30.0)->bool:
+  if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
+   raise ValueError("timeout_seconds must be between 0 and 300")
+  return self._finished_event.wait(timeout_seconds)
  def _notify(self,agent_id:str,status:str)->bool:
   try:
    self.heartbeat(agent_id,status)
@@ -121,6 +126,7 @@ class WorkerSupervisor:
    if self._stop.is_set():
     self._finished=True
     for agent in self.workers:self._status[agent]="STOPPED"
+    self._finished_event.set()
     return [{"agent_id":agent,"completed_runs":0,"errors":0} for agent in self.workers]
    for agent in self.workers:self._status[agent]="IDLE"
   completed={agent:0 for agent in self.workers};next_allowed={agent:0.0 for agent in self.workers}
@@ -143,4 +149,5 @@ class WorkerSupervisor:
    for agent in self.workers:
     if self._status[agent]!="WORKING":self._status[agent]="STOPPED"
    self._finished=True
+   self._finished_event.set()
   return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent]} for agent in self.workers]
