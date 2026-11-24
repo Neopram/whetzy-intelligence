@@ -1,0 +1,364 @@
+{
+  "schema_version": "1.0.0",
+  "program": "WI 2.0 — Autonomous Intelligence Institution",
+  "repository": "Neopram/whetzy-intelligence",
+  "baseline": {
+    "branch": "main",
+    "commit": "3390553a993cfed5b0e81482a9c477b0021bdc23",
+    "audited_at": "2026-11-24"
+  },
+  "policy": {
+    "new_spend_eur": 0,
+    "main_branch_writes": false,
+    "merge_without_owner_approval": false,
+    "whetzy_repo_access": false,
+    "live_trading": false,
+    "token_issuance": false,
+    "external_money_movement": false,
+    "production_deploy": false
+  },
+  "status_vocabulary": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "IMPLEMENTED",
+    "TESTED",
+    "VERIFIED",
+    "BLOCKED",
+    "APPROVAL_REQUIRED",
+    "PRODUCTION_READY"
+  ],
+  "overall_status": "IN_PROGRESS",
+  "accepted_capabilities": 0,
+  "total_capabilities": 14,
+  "waves": [
+    {
+      "id": "W0",
+      "name": "Audit & consolidation",
+      "status": "IN_PROGRESS",
+      "exit": "Full PR/branch/diff inventory, CI diagnosis, acceptance baseline and safe integration order."
+    },
+    {
+      "id": "W1",
+      "name": "Institutional runtime",
+      "status": "IN_PROGRESS",
+      "exit": "Authenticated agents, bounded workers, durable scheduler, permissions, collaboration and recovery."
+    },
+    {
+      "id": "W2",
+      "name": "JARVIS executive intelligence",
+      "status": "IN_PROGRESS",
+      "exit": "Founder command, memory, task coordination, briefings, alerts and approvals."
+    },
+    {
+      "id": "W3",
+      "name": "Memory & controlled evolution",
+      "status": "IN_PROGRESS",
+      "exit": "Versioned memory, evidence-gated learning, isolated experiments, rollback and immutable security policy."
+    },
+    {
+      "id": "W4",
+      "name": "Agent Academy",
+      "status": "IN_PROGRESS",
+      "exit": "Mentorship, practical exams, independent skill certification and learning evidence."
+    },
+    {
+      "id": "W5",
+      "name": "Opportunity Engine",
+      "status": "IN_PROGRESS",
+      "exit": "Sourced, costed, risk-reviewed opportunities with experiments and measured outcomes."
+    },
+    {
+      "id": "W6",
+      "name": "Business Studio & Marketplace",
+      "status": "NOT_STARTED",
+      "exit": "Isolated product/service lifecycle and secure external-agent job/verification/settlement workflow."
+    },
+    {
+      "id": "W7",
+      "name": "Agent DAO & contribution economy",
+      "status": "IN_PROGRESS",
+      "exit": "Auditable contributions, anti-collusion, reputation, governance and reward simulation."
+    },
+    {
+      "id": "W8",
+      "name": "Financial Operations",
+      "status": "IN_PROGRESS",
+      "exit": "Double-entry ledger, reconciliations, treasury separation and auditable financial reports."
+    },
+    {
+      "id": "W9",
+      "name": "Token readiness",
+      "status": "APPROVAL_REQUIRED",
+      "exit": "Utility evidence, tokenomics, vesting, legal classification, audited contracts and explicit launch approval."
+    },
+    {
+      "id": "W10",
+      "name": "Founder Wealth & Capital Intelligence",
+      "status": "IN_PROGRESS",
+      "exit": "Separate personal and institutional research compartments; read-only personal access; reproducible backtesting and paper trading."
+    },
+    {
+      "id": "W11",
+      "name": "Production integration",
+      "status": "BLOCKED",
+      "exit": "Green CI, security validation, deployment controls, monitoring, backup/restore and recovery tests."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "CAP-01",
+      "name": "Institutional runtime & departments",
+      "wave": "W1",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/policy.py",
+        "main:src/wi/orchestration.py",
+        "main:src/wi/scheduler.py",
+        "PR #10",
+        "#11",
+        "#12",
+        "#13"
+      ],
+      "acceptance": [
+        "Authenticated principal identity is host-verified and bound to agent/version/department.",
+        "Real bounded workers execute approved tasks; no profile is represented as online without runtime evidence.",
+        "Cancellation, retries, leases, idempotency, quota and failure recovery are tested."
+      ]
+    },
+    {
+      "id": "CAP-02",
+      "name": "JARVIS executive intelligence",
+      "wave": "W2",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/owner_channel.py",
+        "PR #13"
+      ],
+      "acceptance": [
+        "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
+        "Executive tasks, decisions and reports persist with provenance and approval boundaries.",
+        "Alerts and briefings derive from real events and never fabricate activity."
+      ]
+    },
+    {
+      "id": "CAP-03",
+      "name": "Memory & controlled evolution",
+      "wave": "W3",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/continuity.py",
+        "main:src/wi/ledger.py",
+        "PR #13"
+      ],
+      "acceptance": [
+        "Memory classes are versioned, permission-scoped and deletable under retention policy.",
+        "External knowledge is quarantined and cannot mutate policy or permissions.",
+        "Learning promotion requires independent evidence, approval, regression tests and rollback."
+      ]
+    },
+    {
+      "id": "CAP-04",
+      "name": "Agent Academy",
+      "wave": "W4",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/training.py",
+        "main:tests/test_training.py",
+        "PR #13"
+      ],
+      "acceptance": [
+        "Mentor assignments and learning paths are persisted and scoped.",
+        "Practical exams assess task performance rather than document ingestion.",
+        "Independent certification records skill version, evaluator, sample size and evidence."
+      ]
+    },
+    {
+      "id": "CAP-05",
+      "name": "Opportunity Engine",
+      "wave": "W5",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/venture.py",
+        "main:tests/test_venture.py",
+        "PR #11"
+      ],
+      "acceptance": [
+        "Each opportunity records sources, customer need, assumptions, costs, risks and confidence.",
+        "Prototype and launch stages require separate approvals and measurable exit criteria.",
+        "Forecasts are kept separate from collected revenue and realized profit."
+      ]
+    },
+    {
+      "id": "CAP-06",
+      "name": "Business Studio",
+      "wave": "W6",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #11 Venture Foundry foundations"
+      ],
+      "acceptance": [
+        "Product/service work is isolated, versioned and tested before release.",
+        "Pricing, customer acquisition, support and revenue measurement use real evidence.",
+        "Contracts, spending and public release remain exact-scope approval-gated."
+      ]
+    },
+    {
+      "id": "CAP-07",
+      "name": "External Agent Marketplace",
+      "wave": "W6",
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "acceptance": [
+        "External identities map to accountable human/legal providers.",
+        "Sandboxing, scoped capabilities, verification, dispute and anti-collusion controls are tested.",
+        "Payments/settlement use legally valid provider integrations and auditable accounting."
+      ]
+    },
+    {
+      "id": "CAP-08",
+      "name": "Agent DAO & contribution economy",
+      "wave": "W7",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #16 contribution ledger and governance foundations"
+      ],
+      "acceptance": [
+        "Contributions require reproducible artifacts and independent review.",
+        "Reputation, contribution, contractual rights and token rewards are distinct.",
+        "Reward allocation is simulated and auditable; no autonomous payout or treasury control exists."
+      ]
+    },
+    {
+      "id": "CAP-09",
+      "name": "Token ecosystem & launch readiness",
+      "wave": "W9",
+      "status": "APPROVAL_REQUIRED",
+      "evidence": [
+        "PR #17 paper-only token proposal agent",
+        "PR #18 decimal validation hardening"
+      ],
+      "acceptance": [
+        "Tokenomics and vesting simulations reconcile to the proposed maximum supply.",
+        "Utility, legal classification, issuer obligations, tax, custody and marketing are reviewed.",
+        "Contracts are independently audited and launch remains disabled until explicit Owner approval."
+      ]
+    },
+    {
+      "id": "CAP-10",
+      "name": "Financial operations & accounting",
+      "wave": "W8",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #14 initial double-entry accounting primitive",
+        "PR #16 separate contribution ledger"
+      ],
+      "acceptance": [
+        "Double-entry postings balance per currency and support idempotency/reversals.",
+        "Bank/payment/exchange records reconcile to source evidence and account ownership.",
+        "Cash, revenue, accounting profit, tax obligations and distributable profit remain distinct."
+      ]
+    },
+    {
+      "id": "CAP-11",
+      "name": "Founder personal-portfolio intelligence",
+      "wave": "W10",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "PR #16 read-only personal portfolio target and compartment policy"
+      ],
+      "acceptance": [
+        "Personal assets have separate identity, storage, ledger, credentials and access policy.",
+        "Initial connectors are read-only; no transfers, withdrawals or order execution.",
+        "Risk, tax and portfolio reports cite dated data and disclose limitations."
+      ]
+    },
+    {
+      "id": "CAP-12",
+      "name": "Institutional Capital Intelligence",
+      "wave": "W10",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/crypto_cfd_signals.py",
+        "main:src/wi/forecast_validation.py",
+        "main:src/wi/quant_statistics.py",
+        "PR #6"
+      ],
+      "acceptance": [
+        "Research datasets have rights, provenance, freshness and point-in-time validation.",
+        "Backtests include realistic costs, slippage, out-of-sample and bias controls.",
+        "Paper trading is separate from live execution; deterministic risk controls are tested."
+      ]
+    },
+    {
+      "id": "CAP-13",
+      "name": "Security, custody & risk controls",
+      "wave": "W1",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "main:src/wi/policy.py",
+        "main:WI_SECURITY.md",
+        "main:WI_MASTER_BLUEPRINT.md",
+        "PR #12"
+      ],
+      "acceptance": [
+        "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
+        "Independent kill switches stop runtime, treasury, marketplace, token and trading domains.",
+        "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed."
+      ]
+    },
+    {
+      "id": "CAP-14",
+      "name": "Production integration & recovery",
+      "wave": "W11",
+      "status": "BLOCKED",
+      "evidence": [
+        "main:.github/workflows/ci.yml",
+        "PR #8 CI run 45310113079 failed",
+        "PR #10 CI run 45311330786 failed"
+      ],
+      "acceptance": [
+        "All required CI suites run on actual runners and pass with accessible logs.",
+        "Deployment, monitoring, alerting, backup/restore, rollback and incident response are verified.",
+        "Failure injection covers model/provider/database/credential/budget/event duplication and recovery."
+      ]
+    }
+  ],
+  "ci_observations": [
+    {
+      "run_id": 45311330786,
+      "pr": 10,
+      "head": "554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "steps_visible": false,
+      "root_cause": "UNKNOWN"
+    },
+    {
+      "run_id": 45310113079,
+      "pr": 8,
+      "head": "3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "steps_visible": false,
+      "root_cause": "UNKNOWN"
+    }
+  ],
+  "economic_design_inputs": {
+    "token_max_supply": 100000000,
+    "token_allocation_percent": {
+      "founder_owner": 40,
+      "agent_economy_reserve": 20,
+      "wi_treasury": 15,
+      "human_contributors": 10,
+      "liquidity_market_operations": 10,
+      "community_ecosystem_grants": 5
+    },
+    "proposed_distributable_profit_percent": {
+      "founder_owner": 70,
+      "reinvestment": 20,
+      "reserves": 7,
+      "incentives": 3
+    },
+    "legal_effect": "DESIGN_ONLY_NOT_ISSUED_NOT_A_RIGHT_NOT_APPROVED_FOR_DISTRIBUTION"
+  }
+}
