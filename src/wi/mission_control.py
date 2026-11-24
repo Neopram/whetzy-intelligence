@@ -113,10 +113,10 @@ class Handler(BaseHTTPRequestHandler):
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
         if path.startswith("/api/whetzy/"):
-            stewardship = self.server.whetzy_stewardship
             if path == "/api/whetzy/integration-status":
                 runtime_host = getattr(self.server, "runtime_host", None)
                 self._json(whetzy_integration_status(runtime_host)); return
+            stewardship = self.server.whetzy_stewardship
             if path == "/api/whetzy/summary":
                 self._json(stewardship.summary()); return
             if path == "/api/whetzy/proposals":
