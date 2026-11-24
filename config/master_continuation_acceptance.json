@@ -269,7 +269,8 @@
         "src/wi/runtime_key_rotation.py: Owner-authenticated two-phase key rollover with staged secret version, prior-session revocation, restart request and sanitized durable status; no key material is logged.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: optional adapter injection and Owner-authenticated POST /api/owner/runtime/rotate-key; disabled without both adapters.",
         "tests/test_runtime_key_rotation.py: 3 tests authored for disabled mode, successful adapter-driven rollover/session revocation and wrong Owner; NOT EXECUTED.",
-        "src/wi/process_manager.py: optional Systemd/Windows restart adapters can be injected into the Owner-gated key-rotation coordinator; no service is registered or restarted."
+        "src/wi/process_manager.py: optional Systemd/Windows restart adapters can be injected into the Owner-gated key-rotation coordinator; no service is registered or restarted.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/runtime/rotate-key exposes the injected rollover coordinator; disabled unless secret and process manager adapters are configured."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -424,7 +425,8 @@
         "tests/test_schedule_registry.py: 5 tests authored for timezone conversion, deduplication, misfire handling, DST gap and invalid inputs; NOT EXECUTED.",
         "src/wi/schedule_registry.py: explicit dispatch to pre-approved queued MissionStore mission; deterministic task ID, immutable binding check and retry after partial dispatch.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/schedules/dispatch.",
-        "tests/test_schedule_registry.py: 7 tests authored for timezone/DST, duplicate materialization, misfire behavior, invalid inputs, approved mission dispatch and dispatch retry; NOT EXECUTED."
+        "tests/test_schedule_registry.py: 7 tests authored for timezone/DST, duplicate materialization, misfire behavior, invalid inputs, approved mission dispatch and dispatch retry; NOT EXECUTED.",
+        "src/wi/mission_control.py: Owner-authenticated schedule register, materialize and dispatch endpoints; no background polling loop is started."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -444,7 +446,8 @@
         "tests/test_runtime.py",
         "src/wi/resource_budgets.py: durable four-scope budget limits, idempotent reservations, immutable settlement/release and atomic event-ledger transitions.",
         "src/wi/runtime.py + src/wi/runtime_host.py: optional budget enforcement is wired before model provider invocation; host provisions the service and missing explicit limits fail closed.",
-        "tests/test_resource_budgets.py: 7 tests authored for scope limits, idempotency, over-budget denial, settlement, overrun, release and Owner-only configuration; NOT EXECUTED."
+        "tests/test_resource_budgets.py: 7 tests authored for scope limits, idempotency, over-budget denial, settlement, overrun, release and Owner-only configuration; NOT EXECUTED.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/set configures exact scope and period limits."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -464,7 +467,8 @@
         "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
         "tests/test_context_registry.py: 5 tests authored for ACL, compartment, data class, provenance, Owner-only mutation and duplicate refs; NOT EXECUTED.",
         "src/wi/context_registry.py + src/wi/runtime_host.py: context content is encrypted/decrypted through the injected artifact_encryption_provider; absent provider fails closed with no plaintext fallback.",
-        "tests/test_context_registry.py: added fail-closed encryption regression; all context tests authored and NOT EXECUTED."
+        "tests/test_context_registry.py: added fail-closed encryption regression; all context tests authored and NOT EXECUTED.",
+        "src/wi/mission_control.py: Owner-authenticated context publish/disable endpoints; publication and retrieval fail closed without encryption provider."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -505,7 +509,8 @@
         "src/wi/read_only_pilot.py: bounded 2–4 principal pilot preparation and Owner-gated independent-pass evidence registry; no agent execution is started.",
         "src/wi/runtime_host.py: provisions and returns read_only_pilot harness.",
         "tests/test_read_only_pilot.py: 5 tests authored for participant bounds, read-only capabilities, disabled side effects, independent review and Owner authorization; NOT EXECUTED.",
-        "src/wi/read_only_pilot.py: independent reviewer must not be Owner or one of the pilot principals; read-only capability allowlist is fixed and external/financial effects must be false."
+        "src/wi/read_only_pilot.py: independent reviewer must not be Owner or one of the pilot principals; read-only capability allowlist is fixed and external/financial effects must be false.",
+        "src/wi/mission_control.py: Owner-authenticated pilot prepare/accept endpoints; preparation does not execute agents or assert that a pilot ran."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
