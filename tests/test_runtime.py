@@ -95,6 +95,26 @@ class RuntimeTests(unittest.TestCase):
         fresh=self.sessions.issue("researcher")
         self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
 
+    def test_key_rotation_is_enforced_across_live_hosts_and_restarts(self):
+        old_token=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        # An already-running host with the old in-memory secret must fail closed.
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.issue("researcher")
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.verify(old_token)
+        # A fresh host with the new secret can issue and verify sessions.
+        current=SessionAuthority(b"y"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",)),
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],
+            database=self.db)
+        fresh=current.issue("researcher")
+        self.assertEqual(current.verify(fresh)[1].agent_id,"researcher")
+        # Restarting with the retired secret is rejected during host initialization.
+        with self.assertRaises(RuntimeDenied):
+            SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],
+                database=self.db)
+
     def test_unknown_or_tampered_session_is_rejected(self):
         token=self.sessions.issue("researcher")
         with self.assertRaises(RuntimeDenied): self.sessions.verify(token+"x")
