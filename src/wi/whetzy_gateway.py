@@ -132,7 +132,7 @@ class WhetzyGovernanceGateway:
                        environment: str, purpose: str, data_class: str) -> dict[str, Any]:
         if not isinstance(request_id,str) or not request_id.strip() or len(request_id) > 128:
             raise ValueError("Unique request ID of at most 128 characters required")
-        if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
+        if target_repository != self.TARGET_REPOSITORY or not (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
             raise WhetzyAccessDenied("Repository/ref outside explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES or data_class not in self.ALLOWED_DATA_CLASSES:
             raise WhetzyAccessDenied("Resource/data class outside read-only allowlist")
