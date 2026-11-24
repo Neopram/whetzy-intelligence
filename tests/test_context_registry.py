@@ -1,0 +1,72 @@
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+from wi.context_registry import ContextAccessDenied, ContextRegistry
+from wi.ledger import EventLedger
+
+
+class ContextRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Path(self.tmp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
+        self.content = "Source-backed internal research"
+        self.registry.publish(owner_id="FGT", context_ref="ctx:one",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="sha256:source",
+            source_hash=hashlib.sha256(b"source").hexdigest(),
+            provenance={"origin":"approved-source","captured_at":"2026-11-24"},
+            content=self.content)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_allowed_agent_receives_content_and_provenance(self):
+        rows = self.registry.retrieve(agent_id="agent-a", department="research",
+            compartment="PUBLIC", max_data_class="INTERNAL", context_refs=["ctx:one"])
+        self.assertEqual(rows[0]["content"], self.content)
+        self.assertEqual(rows[0]["trust"], "UNTRUSTED_EVIDENCE")
+        self.assertEqual(rows[0]["provenance"]["origin"], "approved-source")
+
+    def test_denies_wrong_agent_department_compartment_and_data_class(self):
+        for args in [
+            {"agent_id":"agent-b","department":"research","compartment":"PUBLIC","max_data_class":"INTERNAL"},
+            {"agent_id":"agent-a","department":"finance","compartment":"PUBLIC","max_data_class":"INTERNAL"},
+            {"agent_id":"agent-a","department":"research","compartment":"SECRET","max_data_class":"INTERNAL"},
+            {"agent_id":"agent-a","department":"research","compartment":"PUBLIC","max_data_class":"PUBLIC"},
+        ]:
+            with self.assertRaises(ContextAccessDenied):
+                self.registry.retrieve(**args, context_refs=["ctx:one"])
+
+    def test_owner_only_publish_and_disable(self):
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.publish(owner_id="agent-a", context_ref="ctx:two",
+                department="research", compartment="PUBLIC", data_class="PUBLIC",
+                allowed_agents=["agent-a"], source_ref="source",
+                source_hash=hashlib.sha256(b"source").hexdigest(),
+                provenance={"origin":"x"}, content="content")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.disable(owner_id="agent-a", context_ref="ctx:one", reason_code="revoke")
+        self.registry.disable(owner_id="FGT", context_ref="ctx:one", reason_code="revoke")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a", department="research",
+                compartment="PUBLIC", max_data_class="INTERNAL", context_refs=["ctx:one"])
+
+    def test_requires_source_hash_and_explicit_allowlist(self):
+        with self.assertRaises(ValueError):
+            self.registry.publish(owner_id="FGT", context_ref="ctx:bad",
+                department="research", compartment="PUBLIC", data_class="PUBLIC",
+                allowed_agents=[], source_ref="source", source_hash="bad",
+                provenance={"origin":"x"}, content="content")
+
+    def test_rejects_duplicate_context_refs(self):
+        with self.assertRaises(ValueError):
+            self.registry.retrieve(agent_id="agent-a", department="research",
+                compartment="PUBLIC", max_data_class="INTERNAL",
+                context_refs=["ctx:one","ctx:one"])
+
+
+if __name__ == "__main__":
+    unittest.main()
