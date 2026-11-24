@@ -123,6 +123,11 @@ class CommercialOrderService:
         required={"provider_event_ref","provider_order_ref","event_type","currency","amount_minor"}
         if not isinstance(verified,dict) or not required <= set(verified):
             raise OrderIntegrityError("Verified provider event is missing required canonical fields")
+        for key in ("provider_event_ref", "provider_order_ref", "event_type", "currency"):
+            if not isinstance(verified[key], str) or not verified[key].strip():
+                raise OrderIntegrityError(f"Verified provider field {key} must be a non-empty string")
+        if verified["currency"] != verified["currency"].upper() or len(verified["currency"]) != 3:
+            raise OrderIntegrityError("Verified provider currency must be a three-letter uppercase code")
         if verified["event_type"] not in {"PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED",
             "PAYMENT_REFUNDED","CHARGEBACK_OPENED","PAYMENT_DISPUTED"}:
             raise OrderIntegrityError("Unsupported payment event type")
