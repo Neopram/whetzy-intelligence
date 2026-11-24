@@ -27,13 +27,15 @@ class ProcessManagerTests(unittest.TestCase):
         adapter = WindowsServiceProcessManager("WIRuntimeProd")
         with patch("wi.process_manager.sys.platform", "win32"), patch(
                 "wi.process_manager.subprocess.run",
-                side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0)]) as run:
+                side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0,stdout="STATE : 1 STOPPED"), SimpleNamespace(returncode=0)]) as run:
             result = adapter.request_restart(reason_code="operator_restart", timeout_seconds=45)
         self.assertTrue(result["accepted"])
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
         self.assertEqual(run.call_args_list[0].args[0],
             ["sc.exe", "stop", "WIRuntimeProd"])
         self.assertEqual(run.call_args_list[1].args[0],
+            ["sc.exe", "query", "WIRuntimeProd"])
+        self.assertEqual(run.call_args_list[2].args[0],
             ["sc.exe", "start", "WIRuntimeProd"])
 
     def test_wrong_platform_fails_closed(self):
