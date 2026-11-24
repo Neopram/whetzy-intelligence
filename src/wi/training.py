@@ -84,10 +84,12 @@ class KnowledgeRegistry:
                             (source_kind, "source_kind"), (compartment, "compartment"),
                             (actor_id, "actor_id")):
             _required(value, name)
-        if len(sha256) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in sha256):
+        if not isinstance(sha256, str) or len(sha256) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in sha256):
             raise ValueError("sha256 must be a 64-character hexadecimal digest")
-        if page_count is not None and (isinstance(page_count, bool) or page_count < 1):
-            raise ValueError("page_count must be positive when supplied")
+        if page_count is not None and (isinstance(page_count, bool) or not isinstance(page_count, int) or page_count < 1):
+            raise ValueError("page_count must be a positive integer when supplied")
+        if not isinstance(terms_reviewed, bool) or not isinstance(security_scanned, bool) or not isinstance(redistribution_allowed, bool):
+            raise ValueError("Review and redistribution flags must be booleans")
         if license_status not in {"UNKNOWN", "VERIFIED", "RESTRICTED", "PROHIBITED"}:
             raise ValueError("Invalid license_status")
         if not isinstance(metadata or {}, dict):
@@ -114,6 +116,10 @@ class KnowledgeRegistry:
         reviewer_id = _required(reviewer_id, "reviewer_id")
         license_evidence_ref = _required(license_evidence_ref, "license_evidence_ref")
         security_evidence_ref = _required(security_evidence_ref, "security_evidence_ref")
+        if not isinstance(source_id, str) or not source_id.strip():
+            raise ValueError("source_id is required")
+        if not isinstance(terms_reviewed, bool) or not isinstance(security_scanned, bool) or not isinstance(redistribution_allowed, bool):
+            raise ValueError("Review and redistribution flags must be booleans")
         if decision not in {"APPROVE_INTERNAL_RETRIEVAL", "RESTRICT", "REJECT"}:
             raise ValueError("Invalid source review decision")
         with sqlite3.connect(self.database) as db:
@@ -162,6 +168,8 @@ class KnowledgeRegistry:
             (mentor_evidence_ref, "mentor_evidence_ref"), (actor_id, "actor_id")) ]
         if learner_id == mentor_id:
             raise ValueError("An agent cannot mentor itself")
+        if not isinstance(clearance_compatible, bool):
+            raise ValueError("clearance_compatible must be a boolean policy result")
         if not clearance_compatible:
             raise PermissionError("Mentor and learner compartments are not compatible")
         created_at = utc_now()
@@ -188,10 +196,10 @@ class KnowledgeRegistry:
             _required(value, name)
         if evaluator_id == learner_id:
             raise PermissionError("Self-certification is prohibited")
-        if isinstance(score, bool) or not 0 <= score <= 1:
-            raise ValueError("score must be between 0 and 1")
-        if isinstance(sample_size, bool) or sample_size < 1:
-            raise ValueError("sample_size must be positive")
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1:
+            raise ValueError("score must be a number between 0 and 1")
+        if isinstance(sample_size, bool) or not isinstance(sample_size, int) or sample_size < 1:
+            raise ValueError("sample_size must be a positive integer")
         created_at = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,?)",
