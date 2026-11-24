@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Model Catalog",
+  "type": "object",
+  "required": ["schema_version", "selection_policy", "models"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "description": {"type": "string"},
+    "selection_policy": {"type": "object", "required": ["require_terms_verified", "no_paid_fallback", "director_priority", "benchmark_policy"],
+      "properties": {"require_terms_verified": {"type": "boolean"}, "no_paid_fallback": {"const": true},
+        "director_priority": {"type": "string"}, "benchmark_policy": {"type": "string"}}, "additionalProperties": false},
+    "models": {"type": "array", "items": {"type": "object",
+      "required": ["provider", "model_id", "enabled", "available", "price_per_million_tokens_eur", "free_quota_remaining", "terms_verified", "context_window", "allowed_data_classes", "capabilities", "benchmark_version", "benchmarks"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1}, "model_id": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"}, "available": {"type": "boolean"},
+        "price_per_million_tokens_eur": {"type": "number", "minimum": 0},
+        "free_quota_remaining": {"type": "integer", "minimum": 0}, "terms_verified": {"type": "boolean"},
+        "context_window": {"type": "integer", "minimum": 1},
+        "allowed_data_classes": {"type": "array", "items": {"type": "string"}},
+        "capabilities": {"type": "array", "items": {"type": "string"}},
+        "benchmark_version": {"type": "string"},
+        "benchmarks": {"type": "object", "additionalProperties": {"type": "object",
+          "required": ["quality", "reliability", "latency_score"],
+          "properties": {"quality": {"type": "number", "minimum": 0, "maximum": 1},
+            "reliability": {"type": "number", "minimum": 0, "maximum": 1},
+            "latency_score": {"type": "number", "minimum": 0, "maximum": 1}}, "additionalProperties": false}}
+      }, "additionalProperties": false}}
+  },
+  "additionalProperties": false
+}
