@@ -139,7 +139,7 @@ class AssetDevelopmentEngine:
         }
         raw = _canonical(plan)
         now = _now()
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO asset_development_plans
                 (plan_id,asset_id,asset_version,owner_id,status,plan_json,plan_sha256,created_at,updated_at)
