@@ -34,6 +34,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
     raise RuntimeHostUnavailable("Principal department/runtime version does not match the registered profile")
    if not isinstance(item.get("owner_approval_ref"),str) or not item["owner_approval_ref"].strip():
     raise RuntimeHostUnavailable("Each enabled principal requires an Owner approval reference")
+   if not isinstance(item.get("owner_approval_ref"),str) or not item["owner_approval_ref"].strip():
+    raise RuntimeHostUnavailable("Each enabled principal requires an Owner approval reference")
    if not departments or not skills or len(skills)>100 or len(departments)>10:raise RuntimeHostUnavailable("Principal needs bounded department and skill grants")
    for skill in skills:
     assessment=db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
