@@ -362,3 +362,17 @@ The PR #14 Headquarters frontend now uses the existing Mission Control session a
 A branch audit also found that `ui/style.css` on the PR #14 continuation line contained Python test source rather than the Headquarters stylesheet. It was restored from the verified runtime branch stylesheet and the new responsive executive styles were reapplied. This was a source repair, not a browser-tested result.
 
 Tests were extended to assert that the UI serves the session exchange, executive summary, acknowledgement route and executive styles. They remain unexecuted under the agreed sequencing. CAP-02 remains IN_PROGRESS because end-to-end agent response, secure bootstrap provisioning, session lifecycle UX, human identity assurance and live runtime integration are not yet proven.
+
+
+### Agent mailbox response worker — 24 November 2026
+
+The existing persistent mailbox is now connected to a bounded model-backed response worker rather than remaining a send/claim/reply-only storage primitive.
+
+- `AgentMailboxWorker.process_one()` claims at most one message for its configured agent identity, requests a fresh short-lived runtime session, validates the recipient, invokes the trusted response handler and stores a correlated, idempotent reply.
+- `AgentRuntime.generate_mailbox_reply()` routes the reply through the existing ModelGateway, checks PUBLIC data-class eligibility, reserves the provider's atomic daily request budget, constrains output size, writes a content-addressed artifact and appends metadata-only ledger provenance.
+- `build_runtime_host()` exposes dormant mailbox worker instances only for explicitly enabled, independently assessed principals. It does not start them. The trusted host must explicitly invoke `mailbox_workers[agent_id].process_one()`.
+- Mailbox text is untrusted input. The model is explicitly prohibited from treating it as authority, disclosing secrets, approving spend or performing external actions. Provider absence/quota exhaustion fails closed; a failed processing attempt remains leased until expiry and can be retried.
+
+**Important integration boundary:** this worker path connects agent-to-agent mailbox traffic. The current FGT Headquarters Direct Line still writes to the separate Owner coordination store. The secure Owner-to-runtime-mailbox bridge and runtime-host attachment to Mission Control are not yet implemented. No agent is activated: `config/runtime_principals.json` still defaults to an empty principal list. Model/provider readiness, independently assessed skills, Owner approval references and a real running host remain prerequisites.
+
+Regression tests were authored for the worker's claim/generate/reply path and failure handling. They have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
