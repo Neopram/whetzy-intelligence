@@ -203,7 +203,6 @@ function renderRuntime(){
  $("runtime-execution-note").textContent=s.supervisor_mode==="OWNER_INVOKED_BOUNDED_TICK"?"Manual batches only · max 8 agents · no background loop":s.note||"No runtime telemetry available.";
  const resources=state.runtimeResources||{};
  const gb=value=>value==null?"unavailable":(value/1073741824).toFixed(1)+" GB";
- const mb=value=>value==null?"unavailable":(value/1048576).toFixed(0)+" MB";
  $("runtime-resource-line").textContent="CPU cores: "+(resources.cpu?.logical_cores??"unavailable")+" (utilization not sampled) · RAM available: "+gb(resources.memory?.available_bytes)+" / "+gb(resources.memory?.total_bytes)+" · WI data disk free: "+gb(resources.disk?.free_bytes);
  $("owner-supervisor-tick").disabled=!ownerToken||!s.supervisor_available;
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
