@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json,os
 from urllib.error import HTTPError,URLError
-from urllib.request import Request,urlopen
+from urllib.request import Request,build_opener,HTTPRedirectHandler
 
 _ENDPOINTS={
     "GroqCloud":("https://api.groq.com/openai/v1/chat/completions","WI_GROQ_API_KEY"),
@@ -11,6 +11,10 @@ _ENDPOINTS={
 }
 
 class ProviderUnavailable(RuntimeError): pass
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        raise ProviderUnavailable("Provider redirects are prohibited")
 
 class OpenAICompatibleAdapter:
     """Fixed-host HTTPS chat-completions adapter restricted to PUBLIC data by default."""
@@ -37,7 +41,8 @@ class OpenAICompatibleAdapter:
         request=Request(self.endpoint,data=body,headers={"Authorization":"Bearer "+self.api_key,
             "Content-Type":"application/json","Accept":"application/json"},method="POST")
         try:
-            with urlopen(request,timeout=self.timeout) as response:
+            opener=build_opener(_NoRedirect)
+            with opener.open(request,timeout=self.timeout) as response:
                 if response.status!=200: raise ProviderUnavailable("Provider returned non-success status")
                 raw=response.read(1_000_001)
         except HTTPError as exc:
