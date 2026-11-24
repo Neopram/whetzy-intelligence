@@ -52,8 +52,8 @@ class TaskSchedulerTests(unittest.TestCase):
             self.scheduler.enqueue(task_id="t-audit", mission_id="m1", title="Audit failure",
                 department="whetzy", assigned_agent_id="agent-a", required_skill="engineering",
                 payload={"objective":"must not queue"}, actor_id="owner", actor_version="owner")
-        self.assertIsNone(self.scheduler.get("t-audit") if self._task_exists("t-audit") else None)
-        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1"))
+        self.assertFalse(self._task_exists("t-audit"))
+        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
 
     def _task_exists(self, task_id):
         with sqlite3.connect(self.db) as db:
@@ -72,7 +72,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(task["status"], "QUEUED")
         self.assertIsNone(task["lease_owner"])
         self.assertIsNone(task["lease_expires_at"])
-        self.assertIsNone(task["last_error"] if task["last_error"] is None else None)
+        self.assertEqual(task["last_error"], "claim_audit_failed")
         self.ledger.append = original
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.assertEqual(claim["status"], "RUNNING")
