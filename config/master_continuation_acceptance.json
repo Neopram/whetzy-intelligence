@@ -315,7 +315,9 @@
         "tests/test_worker_supervisor.py",
         "Commit 04d38f27a66e1e1a247a43102d1b703c9e073a06; regression test 79b93e875bcd0db949c7b1e0b8d3d122c11e6ed3",
         "src/wi/scheduler.py: per-claim secrets.token_urlsafe lease_token, constant-time fencing checks, conditional SQL updates, lease-token clearing and redacted get()",
-        "tests/test_scheduler.py: stale worker cannot mutate a reclaimed lease (authored, NOT EXECUTED)"
+        "tests/test_scheduler.py: stale worker cannot mutate a reclaimed lease (authored, NOT EXECUTED)",
+        "src/wi/runtime.py: AgentRuntime.execute_one forwards the exact claim token into submit_for_review and fail transitions",
+        "tests/test_scheduler.py: 12 tests authored including stale heartbeat/checkpoint/fail attempts; NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
