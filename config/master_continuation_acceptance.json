@@ -2024,7 +2024,11 @@
         "Regression inventory: 15 gateway tests + 15 reader/REST client tests (30 total), authored and NOT EXECUTED.",
         "Mission Control status route handles absent runtime host before resolving stewardship storage; read-only endpoint remains independently available.",
         "tests/test_mission_control.py: 2 HTTP contract tests exercise GET /api/whetzy/integration-status through the actual loopback Handler; disconnected/observer-only state and missing-stewardship dependency isolation; authored, NOT EXECUTED.",
-        "Current Whetzy-focused regression inventory: 15 gateway + 15 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 38 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 15 gateway + 15 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 38 authored tests, all NOT EXECUTED.",
+        "src/wi/whetzy_github_reader.py: default urllib transport uses a redirect handler that refuses redirects before following a credential-bearing request; response-origin validation remains defense in depth.",
+        "tests/test_whetzy_github_reader.py: regression verifies the default transport redirect handler refuses redirects; authored, NOT EXECUTED.",
+        "Credential contract requires exactly Contents: read and Metadata: read permissions; the provider must independently verify actual GitHub token settings.",
+        "Current Whetzy-focused regression inventory: 15 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 39 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2076,7 +2080,11 @@
         "tests/test_whetzy_integration_status.py: 6 tests including ledger evidence vs injected-only status, NOT EXECUTED",
         "Current regression inventory: 15 gateway + 15 reader/REST-client + 6 status tests = 36, authored and NOT EXECUTED.",
         "tests/test_mission_control.py: 2 HTTP contract tests exercise GET /api/whetzy/integration-status through the actual loopback Handler; disconnected/observer-only state and missing-stewardship dependency isolation; authored, NOT EXECUTED.",
-        "Current Whetzy-focused regression inventory: 15 gateway + 15 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 38 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 15 gateway + 15 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 38 authored tests, all NOT EXECUTED.",
+        "src/wi/whetzy_github_reader.py: default urllib transport uses a redirect handler that refuses redirects before following a credential-bearing request; response-origin validation remains defense in depth.",
+        "tests/test_whetzy_github_reader.py: regression verifies the default transport redirect handler refuses redirects; authored, NOT EXECUTED.",
+        "Credential contract requires exactly Contents: read and Metadata: read permissions; the provider must independently verify actual GitHub token settings.",
+        "Current Whetzy-focused regression inventory: 15 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 39 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
