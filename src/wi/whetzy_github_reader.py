@@ -3,6 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+import base64
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import PurePosixPath
 from typing import Any, Mapping, Protocol
 
@@ -15,6 +20,72 @@ class GitHubContentsClient(Protocol):
 
 class WhetzySourceReadDenied(PermissionError):
     """Source was not safe to return to a caller."""
+
+
+class GitHubTokenProvider(Protocol):
+    def get_read_only_token(self, *, repository: str) -> str: ...
+
+
+class GitHubRESTContentsClient:
+    """Explicitly invoked GitHub REST client; token is supplied by an external secret provider."""
+
+    API_ROOT = "https://api.github.com"
+    MAX_RESPONSE_BYTES = 512 * 1024
+
+    def __init__(self, *, token_provider: GitHubTokenProvider, opener=None, timeout_seconds: int = 10):
+        if token_provider is None:
+            raise ValueError("A read-only GitHub token provider must be explicitly supplied")
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 30:
+            raise ValueError("GitHub request timeout must be between 1 and 30 seconds")
+        self.token_provider = token_provider
+        self.opener = opener or urllib.request.urlopen
+        self.timeout_seconds = timeout_seconds
+
+    def fetch_file(self, *, repository: str, path: str, ref: str) -> Mapping[str, Any]:
+        if repository != WhetzyGitHubReadAdapter.REPOSITORY:
+            raise WhetzySourceReadDenied("GitHub client is restricted to the Whetzy repository")
+        WhetzyGitHubReadAdapter._validate_path(path)
+        WhetzyGitHubReadAdapter._validate_commit(ref)
+        token = self.token_provider.get_read_only_token(repository=repository)
+        if not isinstance(token, str) or not token.strip() or any(ch.isspace() for ch in token):
+            raise WhetzySourceReadDenied("Read-only GitHub credential is unavailable")
+        encoded_path = urllib.parse.quote(path, safe="/")
+        query = urllib.parse.urlencode({"ref": ref})
+        request = urllib.request.Request(
+            f"{self.API_ROOT}/repos/{repository}/contents/{encoded_path}?{query}",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "Whetzy-Intelligence-ReadOnly-Integration",
+            },
+            method="GET",
+        )
+        try:
+            with self.opener(request, timeout=self.timeout_seconds) as response:
+                raw = response.read(self.MAX_RESPONSE_BYTES + 1)
+            if len(raw) > self.MAX_RESPONSE_BYTES:
+                raise WhetzySourceReadDenied("GitHub response exceeds the 512 KiB transport limit")
+            payload = json.loads(raw.decode("utf-8"))
+        except WhetzySourceReadDenied:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError):
+            raise WhetzySourceReadDenied("GitHub read request failed; no response content returned") from None
+        if not isinstance(payload, dict) or payload.get("type") != "file":
+            raise WhetzySourceReadDenied("GitHub response is not a single file")
+        if payload.get("path") != path or payload.get("encoding") != "base64":
+            raise WhetzySourceReadDenied("GitHub response path or encoding mismatch")
+        encoded_content = payload.get("content")
+        if not isinstance(encoded_content, str) or len(encoded_content) > 360000:
+            raise WhetzySourceReadDenied("GitHub file content is absent or exceeds transport limits")
+        try:
+            content_bytes = base64.b64decode("".join(encoded_content.split()), validate=True)
+            content = content_bytes.decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            raise WhetzySourceReadDenied("GitHub file content is not valid base64 UTF-8") from None
+        if len(content_bytes) > WhetzyGitHubReadAdapter.MAX_BYTES:
+            raise WhetzySourceReadDenied("GitHub file exceeds the 256 KiB source limit")
+        return {"path": path, "content": content, "sha": payload.get("sha")}
 
 
 class WhetzyGitHubReadAdapter:
