@@ -193,14 +193,14 @@ Whetzy and WI remain separate legal, technical, financial and data compartments.
 
 ## 8. Execution protocol
 
-1. Complete Wave 0 by reviewing the full diffs and histories of the open PRs, verifying closed PR merge states, diagnosing CI and publishing an integration order.
+1. Complete Wave 0 by reviewing the full diffs and histories of the open PRs, verifying closed PR merge states and publishing an integration order.
 2. Integrate the existing runtime stack in dependency order, in small PRs; do not duplicate modules already present.
 3. Rebase/retarget only through safe, reviewable GitHub operations; do not rewrite shared history.
-4. Run the complete CI suite on actual GitHub runners and inspect logs. Fix the runner/workflow problem before claiming test acceptance.
+4. Run the complete zero-cost local verification suite with `python scripts/verify_local.py`; capture the commit SHA, environment, command, timestamp, exit code and output summary before claiming test acceptance. GitHub Actions and hosted CI are not required.
 5. Add missing tests for security, identity spoofing, compartment boundaries, idempotency, budget enforcement, failure recovery and cross-domain isolation.
 6. Advance through the 12 waves, keeping independent tracks moving when a different track is blocked.
 7. Keep every externally consequential capability disabled until its exact approval and dependency gates pass.
-8. Publish a final evidence matrix with commit/PR links, test run IDs, outcomes, risks, activation prerequisites and rollback procedures.
+8. Publish a final evidence matrix with commit/PR links, local verification command/output evidence, outcomes, risks, activation prerequisites and rollback procedures.
 
 ## 9. Status vocabulary
 
@@ -251,3 +251,21 @@ Evidence:
 - PR #14 receives the same runtime and test files in the continuation stack.
 
 Limitations: an `UNCERTAIN` action currently requires manual reconciliation; there is no adapter-specific query/reconciliation protocol yet. Idempotency is scoped to the runtime database and agent identity, so multiple hosts must share the same strongly consistent database. No successful test execution is claimed.
+
+
+## 12. Zero-cost local verification policy — 24 November 2026
+
+By Owner direction, WI will not depend on GitHub Actions, hosted runners, paid CI minutes or billing changes. The acceptance process uses a reproducible local verification suite instead.
+
+- `scripts/verify_local.py` runs Python compilation, versioned JSON validation, Headquarters JavaScript syntax validation and the full standard-library unit/HTTP contract suite.
+- `docs/LOCAL_VERIFICATION.md` defines prerequisites, commands, evidence capture and the distinction between authored, executed and passed tests.
+- A local verification pass is evidence about the tested commit and machine only. It does not establish live provider connectivity, production deployment, multi-host guarantees, security certification or operational readiness.
+- Historical workflow observations remain historical. They are not current validation evidence and do not block development.
+- The runner and documentation have been committed, but the runner has not yet been executed. Tests remain authored/not-executed and no capability is promoted to TESTED or VERIFIED.
+
+Evidence:
+- Local runner: `scripts/verify_local.py`.
+- Procedure: `docs/LOCAL_VERIFICATION.md`.
+- Acceptance registry: `config/wi_2_0_transformation_acceptance.json`.
+
+No paid service was enabled, no CI billing changed, no PR was merged, and no production or Whetzy integration was activated.
