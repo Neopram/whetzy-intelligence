@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Scheduler transitions, RuntimeSupervisor tick/per-agent progress and DurableWorkerHeartbeat are transactionally coupled to hash-chained ledger events. Crash recovery is fail-closed and Owner reconciliation closes uncertain work without replay. Cancellation reaches AgentRuntime safe boundaries; synchronous provider calls remain bounded by socket timeouts but cannot be force-interrupted. RuntimeHostLifecycle now exposes a non-blocking cooperative shutdown Event and rejects startup after shutdown is requested; it does not install OS signal handlers or drain workers. OS service/watchdog/restart integration, coordinated bounded drain/transport abort, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "Scheduler transitions, RuntimeSupervisor tick/per-agent progress and DurableWorkerHeartbeat are transactionally coupled to hash-chained ledger events. Crash recovery is fail-closed and Owner reconciliation closes uncertain work without replay. Cancellation reaches AgentRuntime safe boundaries; synchronous provider calls remain bounded by socket timeouts but cannot be force-interrupted. RuntimeHostLifecycle exposes a cooperative shutdown Event, rejects startup after shutdown is requested and injects that Event into RuntimeSupervisor so host shutdown cancels active bounded ticks and prevents later agent dispatch; it does not install OS signal handlers or drain worker threads. OS service/watchdog/restart integration, coordinated bounded drain/transport abort, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -364,7 +364,10 @@
         "src/wi/runtime_host.py: RuntimeHostLifecycle.request_shutdown() sets a cooperative threading.Event without blocking; start() rejects a lifecycle after shutdown is requested; shutdown() signals before final state transition. No OS signal handlers or worker startup are installed.",
         "tests/test_runtime_host.py: regression covers cooperative shutdown signal, startup rejection after shutdown request, and absence of worker/provider activation; authored, NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents the shutdown Event as a primitive only; OS service/signal/watchdog/restart and bounded worker-drain controller remain unimplemented.",
-        "tests/test_runtime_host.py: startup-race regression requests shutdown during ledger readiness verification and asserts the host never enters READY; authored, NOT EXECUTED."
+        "tests/test_runtime_host.py: startup-race regression requests shutdown during ledger readiness verification and asserts the host never enters READY; authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py + src/wi/runtime_supervisor.py: the lifecycle shutdown Event is injected into RuntimeSupervisor; a host shutdown request becomes the default tick cancellation signal, stops remaining agent dispatch and is passed to cancellation-aware AgentRuntime at safe boundaries.",
+        "tests/test_runtime_supervisor.py: regression sets the host shutdown Event during the first agent and verifies the tick closes CANCELLED without dispatching the second agent; authored, NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: records lifecycle-to-supervisor shutdown propagation and explicitly retains OS signal/service/watchdog and bounded drain limitations."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
