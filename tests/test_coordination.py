@@ -29,6 +29,10 @@ class CoordinationTests(unittest.TestCase):
   self.fabric.send(token="a",message_id="m-4",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Self",body="Private")
   with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="b")
   with self.assertRaises(CoordinationDenied):self.fabric.inbox(token="bad")
+ def test_missing_compartment_metadata_defaults_to_deny(self):
+  self.directory["unknown"]={}
+  with self.assertRaises(CoordinationDenied):
+   self.fabric.send(token="a",message_id="m-empty",recipient_id="unknown",message_type="MESSAGE",priority="NORMAL",subject="No access",body="No compartment proof")
  def test_thread_scoped_by_compartment(self):
   self.fabric.send(token="a",message_id="m-5",recipient_id="owner",message_type="MESSAGE",priority="NORMAL",subject="Thread",body="Owner note",correlation_id="thread-5")
   self.assertEqual(len(self.fabric.thread(token="a",correlation_id="thread-5")),1)
