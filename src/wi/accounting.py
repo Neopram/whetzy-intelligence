@@ -317,8 +317,8 @@ class DoubleEntryBook:
         with self._connect() as db:
             rows = db.execute(
                 """SELECT a.account_code,a.name,a.account_type,a.normal_balance,
-                   COALESCE(SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE 0 END),0) AS debits,
-                   COALESCE(SUM(CASE WHEN l.side='CREDIT' THEN l.amount_minor ELSE 0 END),0) AS credits
+                   COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='DEBIT' THEN l.amount_minor ELSE 0 END),0) AS debits,
+                   COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='CREDIT' THEN l.amount_minor ELSE 0 END),0) AS credits
                    FROM accounts a
                    LEFT JOIN journal_lines l ON l.account_code=a.account_code
                    LEFT JOIN journal_entries e ON e.entry_id=l.entry_id
@@ -347,10 +347,11 @@ class DoubleEntryBook:
             unbalanced = db.execute(
                 """SELECT e.entry_id,e.currency,
                    SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE 0 END) AS debits,
-                   SUM(CASE WHEN l.side='CREDIT' THEN l.amount_minor ELSE 0 END) AS credits
+                   SUM(CASE WHEN l.side='CREDIT' THEN l.amount_minor ELSE 0 END) AS credits,
+                   COUNT(l.line_id) AS line_count
                    FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
                    WHERE e.status='POSTED' GROUP BY e.entry_id,e.currency
-                   HAVING debits != credits OR debits <= 0"""
+                   HAVING debits != credits OR debits <= 0 OR line_count < 2"""
             ).fetchall()
             foreign_key_errors = db.execute("PRAGMA foreign_key_check").fetchall()
         return {
