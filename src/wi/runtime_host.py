@@ -340,7 +340,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
-  model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools,resource_budgets=resource_budgets,context_registry=context_registry)
+  model_adapters=adapters,artifacts=artifact_vault,tools=tools,resource_budgets=resource_budgets,context_registry=context_registry)
  release_readiness=(ReleaseReadinessService(database,product_lifecycle=product_lifecycle,
   asset_review=asset_review,owner_sessions=owner_sessions,owner_id=owner_id,
   artifact_store=runtime.artifacts)
