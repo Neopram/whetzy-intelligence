@@ -8,6 +8,7 @@ The registry stores provenance and review state; it is not a license oracle.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import sqlite3
 from pathlib import Path
@@ -32,8 +33,15 @@ def _public_http_url(value: str) -> str:
         raise ValueError("Source URL must be an HTTP(S) URL without embedded credentials")
     if host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".local", ".internal")):
         raise ValueError("Local and internal network targets are not allowed")
-    if host.startswith(("127.", "10.", "192.168.", "169.254.")) or host in {"::1", "0.0.0.0"}:
-        raise ValueError("Private or loopback network targets are not allowed")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and (address.is_private or address.is_loopback or address.is_link_local
+                                or address.is_reserved or address.is_multicast or address.is_unspecified):
+        raise ValueError("Non-public IP targets are not allowed")
+    # The fetch proxy must resolve DNS itself, re-check every redirect and pin public
+    # destination IPs; this preflight alone cannot prevent DNS rebinding.
     return value
 
 
