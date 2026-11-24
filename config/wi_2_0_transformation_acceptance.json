@@ -138,7 +138,10 @@
         "PR #10 transactional policy authorization and audit commit d086fffbc9641950589d3fadb88929740713a4f8; synchronized to PR #14 as de99b515e814a58af9a31748b3369528934d319c",
         "PR #10 policy regression tests for default-deny audit atomicity and 12-way concurrent quota enforcement commit 105ba6285e1b68c71e5902f56f0edea6c7ef260a; synchronized to PR #14 as 6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6",
         "PR #10 owner-controlled action reconciliation implementation aea56d191b508a495d485aff1ea0f744de58fce8 and seven regression tests d758c976c6fc8c8edecbea2b4099fc992cc2d058",
-        "PR #14 synchronized owner-controlled action reconciliation implementation 4bd7e826bc207ba5f74910f706c0858eb502db0b and seven regression tests 4a6b44d7a17c9d499a21535e687bf285e5f55401"
+        "PR #14 synchronized owner-controlled action reconciliation implementation 4bd7e826bc207ba5f74910f706c0858eb502db0b and seven regression tests 4a6b44d7a17c9d499a21535e687bf285e5f55401",
+        "PR #10 owner-gated scheduler release for BLOCKED_RECONCILIATION tasks: implementation fd2e827a832eb0cb7a94a30503397785365bdc63 and tests ce832b3f9dd91731b041153d3e051d5967dba0b9",
+        "PR #14 synchronized owner-gated scheduler release implementation 2c54eb477b774a5c4b80f3c930c6be806579acb0 and tests 907fda4922fe3d673afb2c17810c6637b421e09d",
+        "Owner release contract documented on runtime branches; requeue is explicit, evidence-backed, requires all mission-scoped actions terminal and remaining retry budget, and never invokes tools/models."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -153,7 +156,8 @@
         "Capability quota consumption, one-time approval consumption and the corresponding allow/deny audit record commit atomically in one SQLite transaction.",
         "Concurrent authorization attempts cannot exceed the exact grant's max_calls quota; regression test asserts one allow from 12 concurrent requests and 12 durable audit records.",
         "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once.",
-        "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked."
+        "Uncertain/in-progress external actions have an owner-only, evidence-backed reconciliation history; confirmed outcomes are terminal and never trigger automatic replay; unresolved outcomes remain blocked.",
+        "A BLOCKED_RECONCILIATION task can only be cancelled or explicitly requeued by the configured owner with evidence; requeue requires no unresolved mission-scoped actions and remaining retry budget, and only changes queue state."
       ]
     },
     {
@@ -586,6 +590,9 @@
       "whetzy_repository_modified": false,
       "main_branch_modified": false,
       "github_actions_enabled": false
-    }
+    },
+    "local_validation_status": "NOT_EXECUTED",
+    "tests_executed": false,
+    "tests_passed": false
   }
 }
