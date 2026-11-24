@@ -44,9 +44,11 @@ function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;"
 async function get(path){const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
 function shortId(s){return String(s||"").split(/[-_]/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase().slice(0,2)||"WI"}
 function agentRoom(agent,rooms){const presence=state.presence[agent.id];if(presence&&presence.floor_id===state.floor){const live=rooms.find(r=>r.id===presence.location_id);if(live)return live}const dep=String(agent.department||"").toLowerCase();return rooms.find(r=>r.dept.includes(dep))||rooms[0]}
+function presenceFresh(presence){const stamp=Date.parse(presence?.time||"");const ttl=state.layout?.presence_stale_after_seconds||90;return !state.connectionStale&&Number.isFinite(stamp)&&(Date.now()-stamp)<=ttl*1000;}
 function statusFor(agent){
  const presence=state.presence[agent.id];
- if(presence)return {label:"LIVE PRESENCE · "+String(presence.status||"PRESENT").toUpperCase(),className:"status-assigned"};
+ if(presence&&presenceFresh(presence))return {label:"LIVE PRESENCE · "+String(presence.status||"PRESENT").toUpperCase(),className:"status-assigned"};
+ if(presence)return {label:"LAST CONFIRMED · STALE PRESENCE",className:"status-idle"};
  const runtime=String(agent.runtime||"").toLowerCase();
  if(runtime&&runtime!=="unassigned"&&runtime!=="none")return {label:"RUNTIME VERSION ASSIGNED · NO PRESENCE EVENT",className:"status-idle"};
  return {label:"PROFILE REGISTERED · NOT RUNNING",className:"status-idle"};
@@ -55,7 +57,7 @@ function roomSvg(room,agents){
  const list=agents.slice(0,4);
  const desks=list.map((a,i)=>{
   const x=room.x+28+(i%2)*116,y=room.y+62+Math.floor(i/2)*42;
-  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text><g class="agent-token" data-live="'+(state.presence[a.id]?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+10)+'" cy="'+(y+12)+'" r="10" class="avatar-token"/><text x="'+(x+10)+'" y="'+(y+15)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+18)+'" cy="'+(y+20)+'" r="3" class="avatar-state"/></g></g>';
+  return '<g class="desk-object" data-kind="desk" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect workstation for '+esc(a.name)+'"><rect x="'+x+'" y="'+y+'" width="94" height="29" rx="5" class="desk-surface"/><rect x="'+(x+34)+'" y="'+(y+5)+'" width="26" height="14" rx="2" class="monitor"/><circle cx="'+(x+47)+'" cy="'+(y+12)+'" r="2" class="monitor-led"/><rect x="'+(x+39)+'" y="'+(y+31)+'" width="16" height="5" rx="2" class="chair"/><text x="'+(x+47)+'" y="'+(y+25)+'" text-anchor="middle" class="desk-label">'+esc(shortId(a.name))+'</text><g class="agent-token" data-live="'+(presenceFresh(state.presence[a.id])?"true":"false")+'" data-kind="agent" data-id="'+esc(a.id)+'" tabindex="0" role="button" aria-label="Inspect agent '+esc(a.name)+'"><circle cx="'+(x+10)+'" cy="'+(y+12)+'" r="10" class="avatar-token"/><text x="'+(x+10)+'" y="'+(y+15)+'" text-anchor="middle" class="avatar-initials">'+esc(shortId(a.name))+'</text><circle cx="'+(x+18)+'" cy="'+(y+20)+'" r="3" class="avatar-state"/></g></g>';
  }).join("");
  const extra=agents.length>4?'<text x="'+(room.x+room.w-18)+'" y="'+(room.y+room.h-15)+'" text-anchor="end" class="room-more">+'+(agents.length-4)+' registered profiles</text>':"";
  return '<g class="room-object" data-kind="room" data-id="'+esc(room.id)+'" tabindex="0" role="button" aria-label="Inspect '+esc(room.name)+'"><rect class="room-shell" x="'+room.x+'" y="'+room.y+'" width="'+room.w+'" height="'+room.h+'" rx="12"/><rect class="room-accent" x="'+room.x+'" y="'+room.y+'" width="4" height="'+room.h+'" rx="2"/><text x="'+(room.x+18)+'" y="'+(room.y+25)+'" class="room-title">'+esc(room.name)+'</text><text x="'+(room.x+18)+'" y="'+(room.y+42)+'" class="room-sub">'+esc(room.sub)+'</text><path d="M '+(room.x+16)+' '+(room.y+51)+' H '+(room.x+room.w-16)+'" class="room-divider"/>'+desks+extra+'</g>';
@@ -129,7 +131,7 @@ function updateHealth(){
 async function refresh(){
  try{
   const [health,agents,missions,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
@@ -137,8 +139,7 @@ async function refresh(){
   updateHealth();renderMap();renderLists();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
-  $("connection-dot").classList.add("offline");$("connection-label").textContent="LOCAL CORE UNAVAILABLE";
-  $("health-title").textContent="Local API unavailable";$("health-subtitle").textContent=err.message;
+  state.connectionStale=true;renderMap();\n  $("connection-dot").classList.add("offline");$("connection-label").textContent="LOCAL CORE UNAVAILABLE";\n  $("health-title").textContent="Local API unavailable";$("health-subtitle").textContent=err.message;
  }
 }
 function selectFloor(floor){if(!floors[floor])return;state.floor=floor;state.selected=null;renderMap();$("inspector-kind").textContent="OVERVIEW";$("inspector-title").textContent="Campus overview";$("inspector-content").innerHTML='<div class="overview-card"><div class="overview-orb">WI</div><h4>'+esc(floors[floor].title)+'</h4><p>Explore the offices, workstations and registered profiles in this division.</p></div><div class="inspector-note"><span>i</span><p>Only persisted records are displayed. Agent movement requires real runtime events.</p></div>'}
