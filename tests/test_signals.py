@@ -24,25 +24,28 @@ class SignalTests(unittest.TestCase):
 
     def test_cannot_vote_before_all_specialist_reviews(self):
         with self.assertRaises(PermissionError):
-            self.service.vote_chamber(signal_id="sig1", voter_id="councilor",
+            self.service.vote_chamber(signal_id="sig1", voter_id="unregistered",
                 vote="APPROVE", rationale_ref="vote:1")
 
     def test_complete_review_and_chamber_can_present_but_not_execute(self):
         for desk in sorted(REQUIRED_DESKS):
             self.service.review(signal_id="sig1", desk=desk, reviewer_id=f"reviewer-{desk}",
                 decision="PASS", evidence_ref=f"evidence:{desk}", rationale="Reviewed")
-        self.service.vote_chamber(signal_id="sig1", voter_id="councilor",
+        for member in ("member-a", "member-b", "member-c"):
+            self.service.register_chamber_member(member_id=member, role="councillor", actor_id="FGT")
+        self.service.vote_chamber(signal_id="sig1", voter_id="member-a",
             vote="APPROVE", rationale_ref="vote:1")
+        self.service.vote_chamber(signal_id="sig1", voter_id="member-b",
+            vote="APPROVE", rationale_ref="vote:2")
         result = self.service.present_to_owner(signal_id="sig1", actor_id="WI",
-            eligible_voters=1, required_fraction=0.667)
+            required_fraction=0.667)
         self.assertEqual(result["status"], "PRESENTED_TO_FGT")
 
     def test_failure_blocks_signal(self):
         self.service.review(signal_id="sig1", desk="risk", reviewer_id="piccolo",
             decision="FAIL", evidence_ref="risk:fail", rationale="Tail risk not acceptable")
         with self.assertRaises(PermissionError):
-            self.service.present_to_owner(signal_id="sig1", actor_id="WI",
-                eligible_voters=1)
+            self.service.present_to_owner(signal_id="sig1", actor_id="WI")
 
 
 if __name__ == "__main__":
