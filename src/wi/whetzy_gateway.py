@@ -94,13 +94,21 @@ class WhetzyGovernanceGateway:
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL)""",
                 (grant_id,self.BUSINESS_UNIT,agent_id,target_repository,target_ref,resource,"read",
                  environment,purpose,data_class,max_calls,expiry.isoformat(),actor,utc_now()))
-        self.ledger.append(actor_id=actor, actor_version="owner-session", domain="whetzy-access",
-            event_type="whetzy.read_grant_created", aggregate_id=grant_id, correlation_id=grant_id,
-            payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,
-                "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
-                "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
-                "max_calls":max_calls,"expires_at":expiry.isoformat(),"reason_ref":reason_ref,
-                "policy_version":self.POLICY_VERSION})
+        try:
+            self.ledger.append(actor_id=actor, actor_version="owner-session", domain="whetzy-access",
+                event_type="whetzy.read_grant_created", aggregate_id=grant_id, correlation_id=grant_id,
+                payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,
+                    "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
+                    "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
+                    "max_calls":max_calls,"expires_at":expiry.isoformat(),"reason_ref":reason_ref,
+                    "policy_version":self.POLICY_VERSION})
+        except Exception:
+            # A grant without its append-only creation event must never remain active.
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("""UPDATE whetzy_access_grants SET enabled=0,revoked_at=?,
+                    revocation_ref=? WHERE grant_id=? AND enabled=1""",
+                    (utc_now(),"audit_append_failed",grant_id))
+            raise
 
     def revoke_read_grant(self, *, owner_token: str, grant_id: str, reason_ref: str) -> None:
         actor = self._owner(owner_token)
