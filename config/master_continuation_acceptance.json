@@ -1496,6 +1496,48 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G6-13",
+      "phase": "G6",
+      "title": "Commercial Product Catalogue",
+      "requirement": "Offers are immutable, version-bound to Founder-approved releases, contain explicit product, price, billing, fulfillment, terms and support metadata, and require separate Owner approval before channel configuration.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-14",
+      "phase": "G6",
+      "title": "Distribution Channel Governance",
+      "requirement": "Each storefront or marketplace adapter is separately assessed for provider terms, jurisdiction, data processing, fees, refunds, consumer rights, channel permissions and explicit Owner activation; no default publishing.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G8-09",
+      "phase": "G8",
+      "title": "Payment and Order Integrity",
+      "requirement": "Payment notifications require provider signature verification, replay protection, idempotent order state transitions, separate authorization/capture/refund/chargeback states and reconciliation to provider payout and bank settlement.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
