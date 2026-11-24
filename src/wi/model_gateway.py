@@ -122,17 +122,29 @@ class ModelGateway:
                 continue
 
             # Non-public data is denied unless provider routing and review are explicitly approved.
-            region = "EU" if model.get("eu_in_region_routing") is True else (
-                "LOCAL" if model.get("local_execution") is True else "NON_EU_OR_UNKNOWN"
+            eu_region_verified = (
+                model.get("eu_in_region_routing") is True
+                and isinstance(model.get("region_evidence_ref"), str)
+                and bool(model["region_evidence_ref"].strip())
+                and self._fresh_timestamp(model.get("region_verified_at"), max_age_hours=max_age, now=now)
             )
-            if required_region == "EU" and region != "EU":
+            local_execution_verified = (
+                model.get("local_execution") is True
+                and isinstance(model.get("local_host_evidence_ref"), str)
+                and bool(model["local_host_evidence_ref"].strip())
+                and self._fresh_timestamp(model.get("local_host_verified_at"), max_age_hours=max_age, now=now)
+            )
+            region = "LOCAL" if required_region == "LOCAL" and local_execution_verified else (
+                "EU" if eu_region_verified else "LOCAL" if local_execution_verified else "NON_EU_OR_UNKNOWN"
+            )
+            if required_region == "EU" and not eu_region_verified:
                 continue
-            if required_region == "LOCAL" and model.get("local_execution") is not True:
+            if required_region == "LOCAL" and not local_execution_verified:
                 continue
             if required_region == "ANY" and region == "NON_EU_OR_UNKNOWN":
                 continue
             if data_class != "PUBLIC":
-                if region != "EU" and model.get("local_execution") is not True:
+                if not eu_region_verified and not local_execution_verified:
                     continue
                 if model.get("data_policy_based_routing") is not True:
                     continue
