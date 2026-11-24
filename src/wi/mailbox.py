@@ -69,6 +69,38 @@ class AgentMailbox:
                   ON agent_messages(recipient_id,status,created_at);
                 CREATE INDEX IF NOT EXISTS idx_agent_messages_expiry
                   ON agent_messages(status,expires_at);
+                CREATE TABLE IF NOT EXISTS agent_message_events (
+                    event_id TEXT PRIMARY KEY,
+                    message_id TEXT NOT NULL REFERENCES agent_messages(message_id),
+                    actor_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_agent_message_events_message
+                  ON agent_message_events(message_id,occurred_at);
+                CREATE TRIGGER IF NOT EXISTS prevent_agent_message_payload_update
+                BEFORE UPDATE ON agent_messages
+                WHEN OLD.sender_id IS NOT NEW.sender_id
+                  OR OLD.recipient_id IS NOT NEW.recipient_id
+                  OR OLD.subject IS NOT NEW.subject
+                  OR OLD.body IS NOT NEW.body
+                  OR OLD.correlation_id IS NOT NEW.correlation_id
+                  OR OLD.idempotency_key IS NOT NEW.idempotency_key
+                  OR OLD.payload_sha256 IS NOT NEW.payload_sha256
+                  OR OLD.created_at IS NOT NEW.created_at
+                  OR OLD.expires_at IS NOT NEW.expires_at
+                  OR OLD.response_to IS NOT NEW.response_to
+                BEGIN SELECT RAISE(ABORT, 'agent message payload is immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_agent_message_delete
+                BEFORE DELETE ON agent_messages
+                BEGIN SELECT RAISE(ABORT, 'agent messages cannot be deleted'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_agent_message_event_update
+                BEFORE UPDATE ON agent_message_events
+                BEGIN SELECT RAISE(ABORT, 'agent message events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_agent_message_event_delete
+                BEFORE DELETE ON agent_message_events
+                BEGIN SELECT RAISE(ABORT, 'agent message events are append-only'); END;
             """)
 
     def _connect(self) -> sqlite3.Connection:
@@ -89,6 +121,19 @@ class AgentMailbox:
             raise
         finally:
             db.close()
+
+    @staticmethod
+    def _record_event(
+        db: sqlite3.Connection, *, message_id: str, actor_id: str,
+        event_type: str, payload: dict[str, Any] | None = None,
+    ) -> None:
+        digest = _digest(payload or {})
+        db.execute(
+            """INSERT INTO agent_message_events
+               (event_id,message_id,actor_id,event_type,payload_sha256,occurred_at)
+               VALUES (?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), message_id, actor_id, event_type, digest, _iso(_utc_now())),
+        )
 
     def _principal(self, token: str):
         _, principal = self.sessions.verify(token)
@@ -149,6 +194,8 @@ class AgentMailbox:
                 (message_id, sender.agent_id, recipient_id, payload["subject"], body,
                  correlation, idempotency_key, payload_hash, _iso(created), _iso(expires)),
             )
+            self._record_event(db, message_id=message_id, actor_id=sender.agent_id,
+                               event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation})
             return self._get(db, message_id)
 
     @staticmethod
@@ -190,6 +237,8 @@ class AgentMailbox:
                    WHERE message_id=?""",
                 (lease_until, row["message_id"]),
             )
+            self._record_event(db, message_id=row["message_id"], actor_id=recipient.agent_id,
+                               event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until})
             return self._get(db, row["message_id"])
 
     def acknowledge_read(self, *, recipient_token: str, message_id: str) -> dict[str, Any]:
@@ -208,6 +257,8 @@ class AgentMailbox:
                 "UPDATE agent_messages SET status='READ',lease_until=NULL WHERE message_id=?",
                 (message_id,),
             )
+            self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                               event_type="MESSAGE_READ")
             return self._get(db, message_id)
 
     def respond(
@@ -271,6 +322,10 @@ class AgentMailbox:
                     "UPDATE agent_messages SET status='ANSWERED',lease_until=NULL WHERE message_id=?",
                     (message_id,),
                 )
+                self._record_event(db, message_id=response_id, actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_RESPONSE_SENT", payload={"response_to":message_id})
+                self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_ANSWERED", payload={"response_id":response_id})
             except sqlite3.IntegrityError as exc:
                 raise MailboxError("Message has already been answered") from exc
             return self._get(db, response_id)
