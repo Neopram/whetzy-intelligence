@@ -83,7 +83,8 @@
       "evidence": [
         "Actions run 45373050081: https://github.com/Neopram/whetzy-intelligence/actions/runs/45373050081",
         "GitHub REST jobs payload: job 138371937518, completed failure in 2 seconds, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[]",
-        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed."
+        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed.",
+        "Latest run 45373625838, job 138373926122: runner_id=0, runner_name empty, steps=[]; latest logs unavailable."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -143,7 +144,8 @@
       "evidence": [
         "Actions run 45373050081: https://github.com/Neopram/whetzy-intelligence/actions/runs/45373050081",
         "GitHub REST jobs payload: job 138371937518, completed failure in 2 seconds, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[]",
-        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed."
+        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed.",
+        "Latest run 45373625838, job 138373926122: runner_id=0, runner_name empty, steps=[]; latest logs unavailable."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -238,7 +240,8 @@
         "src/wi/runtime_host.py",
         "tests/test_mailbox.py",
         "docs/AGENT_MAILBOX.md",
-        "Commit 88c1800e15848ae323fe6dd8f5a5bf47adf1e02b; host integration 58fe59208e5dec06a59c4dc01676eec6203fd53a; mailbox lifecycle tests eb54afce92278ae54f42d70b3bbeebb728a55258"
+        "Commit 88c1800e15848ae323fe6dd8f5a5bf47adf1e02b; host integration 58fe59208e5dec06a59c4dc01676eec6203fd53a; mailbox lifecycle tests eb54afce92278ae54f42d70b3bbeebb728a55258",
+        "Mailbox append-only event log: src/wi/mailbox.py; test test_mailbox_events_are_append_only_and_exclude_message_body; commit 4d38659bcea1796360fa603c4e07de23cb67e0ee"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1133,11 +1136,17 @@
       "phase": "G8",
       "title": "Products and Asset Registry",
       "requirement": "Registry covers products, services, divisions, tools, providers and datasets",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Registry supports PRODUCT, SERVICE, TOOL, PROVIDER, DATASET, TECH_RESOURCE and DIVISION. Existing institutional catalogs still need migration/inventory population.",
+      "evidence": [
+        "src/wi/asset_registry.py",
+        "src/wi/runtime_host.py",
+        "tests/test_asset_registry.py",
+        "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
+        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1147,11 +1156,17 @@
       "phase": "G8",
       "title": "Products and Asset Registry",
       "requirement": "Lifecycle states distinguish proposed, approved, connected and healthy",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Lifecycle state machine and Owner-gated transitions are implemented; independent CI and access-control review remain.",
+      "evidence": [
+        "src/wi/asset_registry.py",
+        "src/wi/runtime_host.py",
+        "tests/test_asset_registry.py",
+        "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
+        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1161,11 +1176,17 @@
       "phase": "G8",
       "title": "Products and Asset Registry",
       "requirement": "Each active asset has owner, purpose, license, cost, quota and data class",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Registration requires accountable owner, purpose, license, cost model, quota, data class and permissions. Completeness/expiry review is not automated.",
+      "evidence": [
+        "src/wi/asset_registry.py",
+        "src/wi/runtime_host.py",
+        "tests/test_asset_registry.py",
+        "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
+        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -1175,11 +1196,17 @@
       "phase": "G8",
       "title": "Products and Asset Registry",
       "requirement": "Permissions, dependencies, SLA, risk, evidence and rollback are recorded",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Registry captures dependencies, SLA, risk, evidence and rollback metadata; ACL enforcement against runtime tools and production review remain.",
+      "evidence": [
+        "src/wi/asset_registry.py",
+        "src/wi/runtime_host.py",
+        "tests/test_asset_registry.py",
+        "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
+        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
