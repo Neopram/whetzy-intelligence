@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from wi.model_orchestration import (InferenceTask,InferenceUsageLedger,ModelCandidate,ModelRouter,
- NoEligibleProvider,ProviderCallError,QuotaExhausted,QuotaManager,QuotaPolicy,
+ AgentCapacity,NoEligibleProvider,ProviderCallError,QuotaExhausted,QuotaManager,QuotaPolicy,
  UniversalModelOrchestrator,WorkItem,WorkloadAllocator,credential_status)
 
 def model(provider,quality=.8,enabled=True,quota=20,cost=0):
@@ -40,6 +40,9 @@ class OrchestrationTests(unittest.TestCase):
   result=engine.execute(task=task(),prompt="public query")
   self.assertEqual(result.status,"SUCCEEDED"); self.assertEqual(result.provider_id,"b")
   self.assertEqual(result.attempts,2); self.assertEqual(a.calls,1); self.assertEqual(b.calls,1)
+  with __import__('sqlite3').connect(self.quota.database) as db:
+   count=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE scope='global' AND status='CONSUMED'").fetchone()[0]
+  self.assertEqual(count,2)
  def test_all_providers_unavailable_defers_not_fabricates(self):
   engine=UniversalModelOrchestrator(router=ModelRouter(),candidates=[model("a")],
    adapters={"a":Adapter(ProviderCallError("UNAVAILABLE"))},quota_manager=self.quota,usage_ledger=self.usage)
@@ -54,7 +57,8 @@ class OrchestrationTests(unittest.TestCase):
    ModelRouter().route(task(max_cost_micros=0),[expensive])
   accepted=ModelRouter().route(task(max_cost_micros=1100),[expensive])
   self.assertEqual(accepted[0].candidate.provider_id,"paid")
-\n def test_quota_default_deny(self):
+
+ def test_quota_default_deny(self):
   closed=QuotaManager(self.usage.database,QuotaPolicy())
   with self.assertRaises(QuotaExhausted): closed.reserve(request_id="x",task=task(),provider_id="a")
  def test_emergency_reserve_is_not_spent_by_normal_work(self):
@@ -84,7 +88,8 @@ class OrchestrationTests(unittest.TestCase):
   assigned=allocator.assign(items,agents)
   self.assertEqual([(x.task_id,x.agent_id) for x in assigned],
                    [("security-review","security"),("growth-research","generalist")])
-\n def test_allocator_skips_dependency_blocked_work(self):
+
+ def test_allocator_skips_dependency_blocked_work(self):
   rows=[WorkItem("blocked","U0","I0",1,dependency_ready=False),WorkItem("ready","U3","I2",1)]
   self.assertEqual([x.task_id for x in WorkloadAllocator().order(rows)],["ready"])
 
@@ -96,7 +101,8 @@ class OrchestrationTests(unittest.TestCase):
   manager.settle(reservation)
   with self.assertRaises(QuotaExhausted):
    manager.reserve(request_id="second",task=task(task_id="second"),provider_id="a")
-\n def test_secret_presence_never_returns_value(self):
+
+ def test_secret_presence_never_returns_value(self):
   result=credential_status("WI_TEST_PROVIDER_KEY",{"WI_TEST_PROVIDER_KEY":"topsecret"})
   self.assertTrue(result["configured"]); self.assertFalse(result["value_exposed"])
   self.assertNotIn("topsecret",str(result))
