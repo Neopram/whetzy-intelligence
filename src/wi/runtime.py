@@ -45,6 +45,20 @@ class SessionAuthority:
             db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_sessions_agent ON runtime_sessions(agent_id,revoked_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_agent_revocations(
                 agent_id TEXT PRIMARY KEY, revoked_at TEXT NOT NULL, reason TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_signing_key_state(
+                singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
+                fingerprint TEXT NOT NULL, rotated_at TEXT NOT NULL)""")
+            fingerprint=hashlib.sha256(secret).hexdigest()
+            db.execute("INSERT OR IGNORE INTO runtime_signing_key_state(singleton_id,fingerprint,rotated_at) VALUES(1,?,?)",
+                (fingerprint,utc_now()))
+            current=db.execute("SELECT fingerprint FROM runtime_signing_key_state WHERE singleton_id=1").fetchone()
+            if not current or not hmac.compare_digest(current[0],fingerprint):
+                raise RuntimeDenied("Runtime signing key is stale; reload the current host secret")
+    def _assert_key_current(self,db:sqlite3.Connection)->None:
+        row=db.execute("SELECT fingerprint FROM runtime_signing_key_state WHERE singleton_id=1").fetchone()
+        fingerprint=hashlib.sha256(self._secret).hexdigest()
+        if not row or not hmac.compare_digest(row[0],fingerprint):
+            raise RuntimeDenied("Runtime signing key is stale; reload the current host secret")
     def issue(self,agent_id:str)->str:
         p=self._principals.get(agent_id)
         if p is None or not p.enabled: raise RuntimeDenied("Agent is not enabled")
@@ -53,6 +67,7 @@ class SessionAuthority:
         raw=canonical_json(payload).encode(); sig=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            self._assert_key_current(db)
             if db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(agent_id,)).fetchone():
                 raise RuntimeDenied("Agent identity is durably revoked")
             db.execute("INSERT INTO runtime_sessions(nonce,agent_id,runtime_version,expires_at,created_at,revoked_at) VALUES(?,?,?,?,?,NULL)",
@@ -68,6 +83,7 @@ class SessionAuthority:
             if (not isinstance(nonce,str) or len(nonce)!=32 or not p.enabled or
                 p.runtime_version!=data["runtime_version"] or expires<=int(time.time())): raise ValueError()
             with sqlite3.connect(self.database) as db:
+                self._assert_key_current(db)
                 row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
                 agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
             if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or row[2]!=expires: raise ValueError()
@@ -91,8 +107,13 @@ class SessionAuthority:
             return cursor.rowcount
     def rotate_secret(self,new_secret:bytes)->int:
         if not isinstance(new_secret,bytes) or len(new_secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
+        new_fingerprint=hashlib.sha256(new_secret).hexdigest()
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._assert_key_current(db)
             cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE revoked_at IS NULL",(utc_now(),))
+            db.execute("UPDATE runtime_signing_key_state SET fingerprint=?,rotated_at=? WHERE singleton_id=1",
+                (new_fingerprint,utc_now()))
         self._secret=new_secret
         return cursor.rowcount
 
