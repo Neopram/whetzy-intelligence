@@ -246,5 +246,17 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(calls,["token-agent-a"])
         self.assertEqual(result["tasks_claimed"],0)
 
+    def test_preexisting_host_shutdown_rejects_tick_before_any_persistence(self):
+        shutdown=threading.Event()
+        shutdown.set()
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a","agent-b"],owner_id="owner",shutdown_event=shutdown)
+        with self.assertRaisesRegex(RuntimeError,"shutdown_requested_before_tick_start"):
+            supervisor.run_once(owner_principal=self.owner,request_id="shutdown-before-start",max_agents=2)
+        with __import__("sqlite3").connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runtime_supervisor_runs").fetchone()[0],0)
+        self.assertEqual(self.runtime.calls,[])
+
 if __name__=="__main__":
     unittest.main()
