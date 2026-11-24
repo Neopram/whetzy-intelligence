@@ -68,7 +68,16 @@ class OrchestrationTests(unittest.TestCase):
  def test_allocator_skips_dependency_blocked_work(self):
   rows=[WorkItem("blocked","U0","I0",1,dependency_ready=False),WorkItem("ready","U3","I2",1)]
   self.assertEqual([x.task_id for x in WorkloadAllocator().order(rows)],["ready"])
- def test_secret_presence_never_returns_value(self):
+
+ def test_consumed_requests_continue_to_count_against_quota(self):
+  policy=QuotaPolicy(global_requests=1,department_requests={"research":5},
+   agent_requests={"agent-a":5},project_requests={"p1":5},provider_requests={"a":5})
+  manager=QuotaManager(self.usage.database,policy)
+  reservation=manager.reserve(request_id="first",task=task(),provider_id="a")
+  manager.settle(reservation)
+  with self.assertRaises(QuotaExhausted):
+   manager.reserve(request_id="second",task=task(task_id="second"),provider_id="a")
+\n def test_secret_presence_never_returns_value(self):
   result=credential_status("WI_TEST_PROVIDER_KEY",{"WI_TEST_PROVIDER_KEY":"topsecret"})
   self.assertTrue(result["configured"]); self.assertFalse(result["value_exposed"])
   self.assertNotIn("topsecret",str(result))
