@@ -179,6 +179,12 @@ The calculation must begin with actual collected cash and account for refunds, f
 
 Whetzy and WI remain separate legal, technical, financial and data compartments. Whetzy is not a source of capital, code, IP or customer data for WI.
 
+## Runtime reconciliation release — implementation evidence
+
+The runtime scheduler now exposes an owner-only release operation for tasks in `BLOCKED_RECONCILIATION`. The Owner must provide bounded evidence references and choose either cancellation or an explicit requeue. Requeue is refused while any mission-scoped action remains `IN_PROGRESS` or `UNCERTAIN`, when legacy action scope is unknown, or when the task has exhausted its retry budget. A successful requeue changes queue state only; it does not execute a model, invoke a tool, or replay an external action. The next worker claim remains subject to the existing authentication, mission, skill, and policy gates.
+
+Implementation commits: PR #10 `fd2e827a832eb0cb7a94a30503397785365bdc63`; tests `ce832b3f9dd91731b041153d3e051d5967dba0b9`. Synchronized PR #14 commits: `2c54eb477b774a5c4b80f3c930c6be806579acb0`; tests `907fda4922fe3d673afb2c17810c6637b421e09d`. This is committed implementation and authored regression coverage, not a claim that tests have been executed. Local verification remains pending until the final wave-validation phase.
+
 ## 7. Security and financial activation gates
 
 - No private keys or seed phrases in model context, agent tools, prompts, logs or repository.
