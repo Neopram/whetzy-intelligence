@@ -48,10 +48,14 @@ class RuntimeWatchdogTests(unittest.TestCase):
 
     def test_corrupt_ledger_requires_owner_intervention_without_appending(self):
         self.ledger.verify_chain = lambda: (False, 4)
-        before = self.ledger.latest_event_id()
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            before = db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
         result = self.watchdog.evaluate()
         self.assertEqual(result["recommendation"], "OWNER_INTERVENTION_REQUIRED")
-        self.assertEqual(self.ledger.latest_event_id(), before)
+        with sqlite3.connect(self.db) as db:
+            after = db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
+        self.assertEqual(after, before)
 
 
 if __name__ == "__main__":
