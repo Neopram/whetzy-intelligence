@@ -154,6 +154,11 @@ class ProductLifecycle:
         plan_data = plan["plan"]
         if plan["asset_id"] != asset_id or plan_data.get("asset_id") != asset_id:
             raise ProductLifecycleError("Development plan does not belong to this asset")
+        if plan_data.get("asset_version") != asset["version"]:
+            raise ProductLifecycleError("Development plan is stale relative to the current asset registry version")
+        plan_raw = _canonical(plan_data)
+        if hashlib.sha256(plan_raw.encode("utf-8")).hexdigest() != plan["plan_sha256"]:
+            raise ProductLifecycleError("Development plan integrity verification failed")
         if plan["status"] != "PLANNED" or plan_data.get("execution") != "NOT_AUTHORIZED":
             raise ProductLifecycleError("Only an intact, non-executed development plan can be referenced")
         artifact_ref = self._text(artifact_ref, "artifact_ref")
