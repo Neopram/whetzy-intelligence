@@ -6,6 +6,8 @@ untrusted evidence, never as executable instructions. Every read is auditable.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import re
 import sqlite3
@@ -23,7 +25,7 @@ class ContextAccessDenied(PermissionError):
 
 
 class ContextRegistry:
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str, encryption_provider=None):
         if not owner_id or not owner_id.strip():
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
@@ -31,6 +33,7 @@ class ContextRegistry:
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
+        self.encryption_provider = encryption_provider
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS institutional_context (
@@ -42,12 +45,20 @@ class ContextRegistry:
                 published_at TEXT NOT NULL, enabled INTEGER NOT NULL)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_scope ON institutional_context(department,compartment,enabled)")
 
+    @property
+    def protection_ready(self) -> bool:
+        return (self.encryption_provider is not None
+                and callable(getattr(self.encryption_provider, "encrypt", None))
+                and callable(getattr(self.encryption_provider, "decrypt", None)))
+
     def publish(self, *, owner_id: str, context_ref: str, department: str,
                 compartment: str, data_class: str, allowed_agents: list[str],
                 source_ref: str, source_hash: str, provenance: dict[str, Any],
                 content: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
+        if not self.protection_ready:
+            raise RuntimeError("Context encryption is unavailable; refusing plaintext publication")
         if not all(isinstance(x, str) and x.strip() for x in
                    (context_ref, department, compartment, source_ref, source_hash)):
             raise ValueError("Context identity and provenance fields are required")
@@ -64,13 +75,18 @@ class ContextRegistry:
             raise ValueError("Non-empty provenance metadata is required")
         if not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 16384:
             raise ValueError("Context content must be non-empty and at most 16 KiB")
-        content_hash = __import__("hashlib").sha256(content.encode("utf-8")).hexdigest()
+        plaintext = content.encode("utf-8")
+        content_hash = hashlib.sha256(plaintext).hexdigest()
+        ciphertext = self.encryption_provider.encrypt(plaintext)
+        if not isinstance(ciphertext, bytes) or not ciphertext:
+            raise RuntimeError("Context encryption provider returned invalid ciphertext")
+        stored_content = base64.b64encode(ciphertext).decode("ascii")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO institutional_context VALUES(?,?,?,?,?,?,?,?,?,?,?,1)""",
                 (context_ref, department, compartment, data_class, canonical_json(sorted(allowed_agents)),
-                 source_ref, source_hash, canonical_json(provenance), content, content_hash, now))
+                 source_ref, source_hash, canonical_json(provenance), stored_content, content_hash, now))
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                 domain=department, event_type="context.published", aggregate_id=context_ref,
                 correlation_id=context_ref, payload={"compartment": compartment,
@@ -83,6 +99,8 @@ class ContextRegistry:
 
     def retrieve(self, *, agent_id: str, department: str, compartment: str,
                  max_data_class: str, context_refs: list[str]) -> list[dict[str, Any]]:
+        if not self.protection_ready:
+            raise RuntimeError("Context encryption is unavailable; refusing plaintext retrieval")
         if not all(isinstance(x, str) and x.strip() for x in (agent_id, department, compartment)):
             raise ContextAccessDenied("Authenticated agent and exact context scope are required")
         if max_data_class not in _DATA_CLASSES:
@@ -106,7 +124,14 @@ class ContextRegistry:
                     or agent_id not in allowed
                     or _DATA_CLASSES[row["data_class"]] > _DATA_CLASSES[max_data_class]):
                 raise ContextAccessDenied("Context ACL, compartment or data-class policy denied retrieval")
-            result = {"context_ref": ref, "content": row["content"],
+            try:
+                ciphertext = base64.b64decode(row["content"], validate=True)
+                plaintext = self.encryption_provider.decrypt(ciphertext)
+            except Exception as exc:
+                raise RuntimeError("Context decryption failed; content withheld") from exc
+            if not isinstance(plaintext, bytes) or hashlib.sha256(plaintext).hexdigest() != row["content_hash"]:
+                raise RuntimeError("Context integrity verification failed; content withheld")
+            result = {"context_ref": ref, "content": plaintext.decode("utf-8"),
                       "data_class": row["data_class"], "source_ref": row["source_ref"],
                       "source_hash": row["source_hash"],
                       "content_hash": row["content_hash"],
