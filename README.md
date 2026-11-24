@@ -19,6 +19,9 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - [Operations Catalog](config/operations_catalog.json) contains Whetzy lesson, interface evolution and revenue-discovery mission templates plus product and institutional asset taxonomy.
 
 ## Ten-leap institutional platform extension
+- Explicitly provisioned runtime host, empty-by-default runtime principal manifest, independent skill evidence gate and bounded stoppable worker supervisor.
+- Versioned learning proposals require two independent reviews and Owner promotion before active memory.
+- Public web research desk supports owner-invoked Tavily searches; results are hashed and quarantined until review.
 - [Owner activation runbook](docs/OWNER_ACTIVATION_RUNBOOK.md) and [.env.example](.env.example) (empty placeholders only).
 - Founder Direct Line: environment-backed bearer authentication, loopback-only owner-to-agent message queue, per-agent conversation threads and profile-to-chat navigation. Messages queue for registered agents; they are not claimed as delivered to active workers.
 - Model provider adapters: fixed-host Google Gemini, fixed-loopback Ollama and public-only Tavily search. Provider candidates remain disabled until Owner verifies terms, quota and benchmarks.
