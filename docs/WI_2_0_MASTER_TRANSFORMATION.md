@@ -391,3 +391,18 @@ The previously separate Owner coordination store and agent runtime now have an e
 **Operational prerequisites:** the runtime principal manifest is empty by default. The opt-in therefore fails closed until an agent has a registered profile, approved runtime version, Owner approval reference, independent skill assessments and an eligible configured model/provider. A model request consumes the configured provider's daily request allowance and may be unavailable under the €0 policy. The bridge is not a production deployment or a claim of continuous autonomy.
 
 Regression tests were authored for Owner identity, agent identity, correlated replies, deterministic retry behavior, disabled recipients and Headquarters route presence. They have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
+
+
+### Bounded runtime supervision and crash-safe progress — 24 November 2026
+
+WI now has an explicit, Owner-invoked supervisor layer above the existing scheduler and runtime executor.
+
+- `RuntimeSupervisor` is constructed only when the runtime host is explicitly prepared. It is not attached or activated by default.
+- `POST /api/owner/runtime/supervise` verifies the Owner session and accepts an idempotent request ID plus a batch limit (1–8). Each selected enabled principal is processed sequentially at most once and may claim at most one already-queued task via `AgentRuntime.execute_one()`. Existing mission approval, agent assignment, skill grants, provider eligibility, daily request budgets, leases and independent-review gates remain authoritative.
+- A durable tick is recorded before agent work. Per-agent results are persisted incrementally. Repeated request IDs return the prior result or partial progress; a RUNNING/interrupted tick is never automatically replayed after a crash.
+- `GET /api/owner/runtime/supervisor/runs` exposes recent ticks to the Owner. `POST /api/owner/runtime/reconcile` permits only `CLOSE_WITHOUT_REPLAY` with bounded evidence references. It cannot retry tasks, replay a model call or resolve external actions.
+- Headquarters exposes **Run one supervised batch** and reports counts for tasks claimed, results awaiting independent review, idle agents and errors. The control remains unavailable unless Owner authentication and a prepared supervisor are both present.
+
+**Operational limit:** this is bounded manual supervision, not continuous autonomous operation. It is sequential, capped at eight agents per request, and never approves results or authorizes external actions. A result is not complete until an independent reviewer accepts it.
+
+Regression tests cover batch bounds, Owner identity, idempotency, partial progress, interrupted tick handling, evidence-gated reconciliation and Headquarters controls. They are authored but have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
