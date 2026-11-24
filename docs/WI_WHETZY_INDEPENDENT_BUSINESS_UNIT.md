@@ -237,3 +237,8 @@ The runtime host now constructs the Whetzy Governance Gateway with the canonical
 ### W2.1 — Founder Console presentation
 
 The authenticated Founder Console now renders the Whetzy status projection returned by JARVIS Executive Summary. It distinguishes disconnected, authorization-only, injected-but-unverified and historical-read-observed states; displays the effective autonomy label; and explicitly states when business metrics are unavailable and current connectivity is unverified. The UI is presentation-only and exposes no new action, data connector or permission. Static UI assertions are authored in the existing Mission Control HTTP test module and remain NOT EXECUTED.
+
+
+### W1.19 — Runtime provisioning requires canonical FGT identity
+
+A final integration review found that the Mission Control Owner session may be configured with a non-canonical default identity (for example, `owner`). In that case, the Whetzy gateway would be instantiated but every grant-administration attempt would be denied, while a status projection could misleadingly imply that the authorization gateway was available. The runtime host now exposes the Whetzy gateway only when the injected OwnerSessionAuthority identifies exactly `FGT`; otherwise the gateway and dependent reader remain unavailable. Mission Control deployments intending to administer Whetzy must explicitly configure `WI_OWNER_ID=FGT` before preparing the runtime host. A regression test covers absent, non-FGT and FGT authorities. Test is authored, NOT EXECUTED. This change does not alter the broader WI Owner identity or automatically change environment configuration.
