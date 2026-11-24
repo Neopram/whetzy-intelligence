@@ -86,7 +86,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [WI Autonomous Business Intelligence Institution](docs/WI_AUTONOMOUS_BUSINESS_INTELLIGENCE_INSTITUTION.md)
 - [WI Venture Foundry & Revenue Discovery](docs/WI_VENTURE_FOUNDRY_AND_REVENUE_DISCOVERY.md)
 - [WI External Intelligence & Source Perspectives](docs/WI_EXTERNAL_INTELLIGENCE_AND_SOURCE_PERSPECTIVES.md)
-- [Whetzy Product Stewardship by WI](docs/WI_WHetzy_PRODUCT_STEWARDSHIP.md)
+- [Whetzy Product Stewardship by WI](docs/WI_WHETZY_PRODUCT_STEWARDSHIP.md)
 - [WI Communication & Synchronization Contract](docs/WI_COMMUNICATION_AND_SYNCHRONIZATION.md)
 - [WI Division, Product & Asset Catalogue](docs/WI_DIVISION_PRODUCT_ASSET_CATALOG.md)
 - [Business mission catalogue](config/wi_business_mission_catalog.json)
