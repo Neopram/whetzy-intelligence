@@ -70,6 +70,23 @@ class ReviewAuthorityTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.auth.resolve_reviewer("agent-a")
 
+
+    def test_conflicting_asset_scopes_fail_closed(self):
+        self.grant(categories=["FUNCTIONAL"], scopes=["asset-1"])
+        self.auth.grant(owner_session="owner", reviewer_session="agent-a",
+            categories=["SECURITY"], asset_scopes=["asset-2"], clearance="ASSURANCE-L1",
+            approval_evidence_ref="owner-decision:44")
+        with self.assertRaises(Exception):
+            self.auth.resolve_reviewer("agent-a")
+
+    def test_artifact_ref_must_match_hash(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE runtime_runs(
+                run_id TEXT, agent_id TEXT, artifact_ref TEXT, artifact_hash TEXT, created_at TEXT)""")
+        with self.assertRaises(Exception):
+            RuntimeArtifactAuthorshipAuthority(self.db).resolve_author(
+                version_id="pv-2", artifact_ref="sha256:"+"b"*64, artifact_sha256="a"*64)
+
     def test_authorship_requires_exact_runtime_artifact_record(self):
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE runtime_runs(
