@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .ledger import EventLedger, utc_now
@@ -61,6 +62,13 @@ class ResearchSignalService:
                   data_quality_ref, backtest_ref, cost_model_ref, risk_ref, expiry_utc, created_by)
         if any(not isinstance(x, str) or not x.strip() for x in fields):
             raise ValueError("All signal fields and evidence references are required")
+        try:
+            source_dt = datetime.fromisoformat(source_asof.replace("Z", "+00:00"))
+            expiry_dt = datetime.fromisoformat(expiry_utc.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("source_asof and expiry_utc must be ISO-8601 timestamps") from None
+        if source_dt.tzinfo is None or expiry_dt.tzinfo is None or expiry_dt <= datetime.now(timezone.utc):
+            raise ValueError("Signal timestamps must be timezone-aware and expiry must be in the future")
         created_at = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO research_signals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT',?,?)",
@@ -116,8 +124,8 @@ class ResearchSignalService:
         """Register an eligible chamber voter; only the configured owner may change membership."""
         if actor_id != self.owner_id:
             raise PermissionError("Only FGT can configure Financial Markets Chamber membership")
-        if not member_id.strip() or not role.strip():
-            raise ValueError("member_id and role are required")
+        if not isinstance(member_id, str) or not member_id.strip() or role not in REQUIRED_CHAMBER_ROLES:
+            raise ValueError("member_id and a valid Financial Markets Chamber role are required")
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO signal_chamber_members(member_id,role,active) VALUES(?,?,1)",
                        (member_id, role))
@@ -138,10 +146,12 @@ class ResearchSignalService:
                 raise KeyError(signal_id)
             if row[0] != "IN_REVIEW":
                 raise ValueError("Signal is not in review")
-            member = db.execute("SELECT active FROM signal_chamber_members WHERE member_id=?",
+            member = db.execute("SELECT role,active FROM signal_chamber_members WHERE member_id=?",
                                 (voter_id,)).fetchone()
-            if member is None or not member[0]:
+            if member is None or not member[1]:
                 raise PermissionError("Voter is not a registered active chamber member")
+            if member[0] not in REQUIRED_CHAMBER_ROLES:
+                raise PermissionError("Voter role is not eligible for this chamber")
             reviews = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?",
                                  (signal_id,)).fetchall()
             passed = {desk for desk, decision in reviews if decision == "PASS"}
@@ -157,8 +167,14 @@ class ResearchSignalService:
     def present_to_owner(self, *, signal_id: str, actor_id: str,
                          required_fraction: float = 0.667) -> dict:
         """Publish an approved research dossier to FGT; denominator comes from registered membership."""
-        if not 0.5 < required_fraction <= 1:
+        if isinstance(required_fraction, bool) or not isinstance(required_fraction, (int, float)) or not 0.5 < required_fraction <= 1:
             raise ValueError("Invalid chamber threshold")
+        if actor_id not in {"WI", self.owner_id}:
+            raise PermissionError("Only WI or FGT may present an approved dossier to FGT")
+        signal = self.get(signal_id)
+        expiry = datetime.fromisoformat(signal["expiry_utc"].replace("Z", "+00:00"))
+        if datetime.now(timezone.utc) >= expiry:
+            raise PermissionError("Signal dossier has expired and cannot be presented")
         reviews = self.review_status(signal_id)
         if reviews["passed_desks"] != sorted(REQUIRED_DESKS):
             raise PermissionError("Specialist review is incomplete or failed")
@@ -173,6 +189,12 @@ class ResearchSignalService:
                 "SELECT role FROM signal_chamber_members WHERE active=1").fetchall()}
         if eligible_voters < 5 or not REQUIRED_CHAMBER_ROLES.issubset(active_roles):
             raise PermissionError("Financial Markets Chamber requires at least five voters and all core roles")
+        with sqlite3.connect(self.database) as db:
+            approved_roles = {row[0] for row in db.execute("""SELECT DISTINCT m.role
+                FROM signal_chamber_votes v JOIN signal_chamber_members m ON m.member_id=v.voter_id
+                WHERE v.signal_id=? AND v.vote='APPROVE' AND m.active=1""", (signal_id,)).fetchall()}
+        if not REQUIRED_CHAMBER_ROLES.issubset(approved_roles):
+            raise PermissionError("Each core chamber role must record an affirmative vote")
         if votes["approval_votes"] / eligible_voters < required_fraction:
             raise PermissionError("Financial Markets Chamber threshold not reached")
         with sqlite3.connect(self.database) as db:
