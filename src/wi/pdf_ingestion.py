@@ -164,6 +164,8 @@ class DoclingPdfParser:
         import os
         import tempfile
 
+        if os.environ.get("HF_HUB_OFFLINE", "").lower() not in {"1", "true", "yes"}:
+            raise RuntimeError("Set HF_HUB_OFFLINE=1 and pre-cache Docling models before parsing; WI never downloads parser models implicitly")
         descriptor, filename = tempfile.mkstemp(suffix=".pdf", prefix="wi-knowledge-")
         os.close(descriptor)
         path = Path(filename)
