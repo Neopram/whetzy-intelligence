@@ -67,6 +67,13 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
                        {"purpose":"different purpose"},{"environment":"production"}):
             with self.assertRaises(WhetzyAccessDenied): self._authorize(**values)
 
+    def test_repository_and_ref_are_bound_exactly(self):
+        with self.assertRaises(WhetzyAccessDenied):
+            self._grant(target_repository="another/repository")
+        self._grant()
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize(target_ref="a" * 40)
+
     def test_restricted_data_classes_are_denied(self):
         for data_class in ("personal","financial","secret","restricted","unknown"):
             with self.assertRaises(WhetzyAccessDenied):
