@@ -118,6 +118,14 @@ class TaskSchedulerTests(unittest.TestCase):
         self.ledger.append = fail_append
         return original
 
+    def _fail_atomic_ledger_event(self, event_type):
+        original = self.ledger.append_in_transaction
+        def fail_append(db, **kwargs):
+            if kwargs.get("event_type") == event_type:
+                raise OSError("audit unavailable")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_append
+        return original
     def test_submit_for_review_rolls_back_submission_and_task_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         original = self._fail_ledger_event("task.submitted_for_review")
@@ -149,7 +157,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        original = self._fail_ledger_event("task.accepted")
+        original = self._fail_atomic_ledger_event("task.accepted")
         with self.assertRaises(OSError):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
                 lease_token=claim["lease_token"],evaluator_id="reviewer",evaluator_version="reviewer:v1",
@@ -161,7 +169,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_fail_rolls_back_retry_transition_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        original = self._fail_ledger_event("task.failed")
+        original = self._fail_atomic_ledger_event("task.failed")
         with self.assertRaises(OSError):
             self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
                 lease_token=claim["lease_token"],error_code="transient")
@@ -172,7 +180,7 @@ class TaskSchedulerTests(unittest.TestCase):
 
     def test_cancel_rolls_back_and_preserves_active_lease_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
-        original = self._fail_ledger_event("task.cancelled")
+        original = self._fail_atomic_ledger_event("task.cancelled")
         with self.assertRaises(OSError):
             self.scheduler.cancel(task_id="t1",owner_id="owner",reason_code="owner_cancelled")
         task = self.scheduler._get("t1",include_lease_token=True)
