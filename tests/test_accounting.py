@@ -99,6 +99,18 @@ class DoubleEntryBookTests(unittest.TestCase):
         self.assertEqual(eur_cash["debits_minor"], 12500)
         self.assertEqual(usd_cash["debits_minor"], 5000)
 
+    def test_deactivated_account_remains_in_historical_trial_balance(self):
+        entry = self.journal(key="historical-balance")
+        self.book.post_journal(entry)
+        self.book.set_account_active("1000", False)
+        cash = next(row for row in self.book.trial_balance(currency="EUR") if row["account_code"] == "1000")
+        self.assertFalse(cash["active"])
+        self.assertEqual(cash["debits_minor"], 12500)
+
+    def test_in_memory_database_is_rejected(self):
+        with self.assertRaises(ValueError):
+            DoubleEntryBook(":memory:")
+
     def test_invalid_amount_and_source_hash_are_rejected(self):
         with self.assertRaises(AccountingError):
             self.book.create_journal(
