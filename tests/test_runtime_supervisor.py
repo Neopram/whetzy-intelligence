@@ -258,5 +258,39 @@ class RuntimeSupervisorTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM runtime_supervisor_runs").fetchone()[0],0)
         self.assertEqual(self.runtime.calls,[])
 
+    def test_shutdown_signal_waiting_on_admission_lock_prevents_tick_persistence(self):
+        import sqlite3
+        shutdown=threading.Event()
+        admission_lock=threading.RLock()
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a","agent-b"],owner_id="owner",
+            shutdown_event=shutdown,shutdown_lock=admission_lock)
+        entered=threading.Event()
+        errors=[]
+        def invoke():
+            entered.set()
+            try:
+                supervisor.run_once(owner_principal=self.owner,
+                    request_id="shutdown-admission-race",max_agents=2)
+            except Exception as exc:
+                errors.append(exc)
+        admission_lock.acquire()
+        worker=threading.Thread(target=invoke)
+        worker.start()
+        self.assertTrue(entered.wait(1))
+        # Simulate SIGINT/SIGTERM: the handler sets the Event without waiting on this lock.
+        shutdown.set()
+        admission_lock.release()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(errors),1)
+        self.assertIsInstance(errors[0],RuntimeError)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM runtime_supervisor_runs WHERE request_id='shutdown-admission-race'"
+            ).fetchone()[0],0)
+        self.assertEqual(self.runtime.calls,[])
+
 if __name__=="__main__":
     unittest.main()
