@@ -53,6 +53,34 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/whetzy/proposals":
                 self._json(stewardship.list(limit=100)); return
             self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
+
+        if path=="/api/runtime/status":
+            model_file=ROOT/"config"/"model_catalog.json"
+            try:
+                catalog=json.loads(model_file.read_text(encoding="utf-8"))
+                models=catalog.get("models",[])
+                enabled=[x for x in models if x.get("enabled") is True and x.get("available") is True]
+            except (OSError,json.JSONDecodeError):
+                enabled=[]
+            with sqlite3.connect(self.server.database) as db:
+                tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                runs=0; pending=0
+                if "runtime_runs" in tables:
+                    runs=db.execute("SELECT COUNT(*) FROM runtime_runs").fetchone()[0]
+                    pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
+            self._json({"kernel":"AVAILABLE_IN_CODE","executor":"NOT_ATTACHED_TO_MISSION_CONTROL",
+                "provider_candidates_enabled":len(enabled),"live_model_adapters":0,"active_agent_sessions":0,
+                "recorded_runs":runs,"awaiting_review":pending,"execution_enabled":False if not enabled else "HOST_ADAPTER_REQUIRED",
+                "note":"The runtime kernel is implemented, but this read-only Headquarters process does not host or activate model workers."})
+            return
+        if path=="/api/runtime/runs":
+            with sqlite3.connect(self.server.database) as db:
+                try:
+                    rows=db.execute("SELECT run_id,task_id,agent_id,provider,model_id,status,artifact_hash,created_at FROM runtime_runs ORDER BY created_at DESC LIMIT 50").fetchall()
+                except sqlite3.OperationalError: rows=[]
+            self._json([{"run_id":r[0],"task_id":r[1],"agent_id":r[2],"provider":r[3],
+                "model_id":r[4],"status":r[5],"artifact_hash":r[6],"created_at":r[7]} for r in rows])
+            return
         if path=="/api/office-layout":
             try:
                 layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
