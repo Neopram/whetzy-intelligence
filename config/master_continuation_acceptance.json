@@ -1566,6 +1566,48 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G8-12",
+      "phase": "G8",
+      "title": "Subscription Lifecycle Integrity",
+      "requirement": "Recurring subscriptions are bound to settled orders and immutable offers; provider events require signature verification, replay protection and bounded state transitions; cancellation requests are recorded separately from provider-side cancellation.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-15",
+      "phase": "G6",
+      "title": "Customer Success and Privacy",
+      "requirement": "Support cases minimize customer identity, retain auditable status events, enforce Owner authority for case decisions and escalate privacy complaints and high-severity cases.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G8-13",
+      "phase": "G8",
+      "title": "Revenue Assurance Evidence",
+      "requirement": "Revenue summaries distinguish order, capture, settlement evidence, fees and documented costs; tax, bank reconciliation, accounting posting and distributable cash remain explicitly unresolved until authoritative integrations and review.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
