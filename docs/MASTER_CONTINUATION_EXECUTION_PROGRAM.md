@@ -316,6 +316,7 @@ This log records code added after the initial program draft. It does not convert
 - Added `tests/test_commercial_evidence.py` and `docs/COMMERCIAL_EVIDENCE_LEDGER.md`.
 - Contractual and financial pipeline states require Owner authorization and matching evidence records. This is not a CRM containing direct personal data, not an accounting ledger and not proof of bank settlement.
 - Evidence records and buyer identity fields are immutable; experiment and buyer lifecycle transitions are database-constrained.
+- Commercial evidence now includes Owner-recorded processing fees, infrastructure, support, acquisition, other variable and fixed-cost categories. Metrics calculate contribution before acquisition, after acquisition and after fixed costs before tax. Tax/VAT, FX, statutory revenue recognition, full cost allocation and bank reconciliation remain excluded.
 
 ### Institutional asset registry
 - Added `src/wi/asset_registry.py` and integrated it into the explicitly built runtime host.
