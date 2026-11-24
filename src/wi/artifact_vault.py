@@ -1,0 +1,196 @@
+"""Encrypted artifact vault with ACL, retention and verifiable backup.
+
+Encryption is deliberately supplied by an injected provider. There is no plaintext
+fallback: writes and reads fail closed until a reviewed encryption adapter is supplied.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Protocol, Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+
+_CLASSES = {"PUBLIC": 0, "INTERNAL": 1, "CONFIDENTIAL": 2, "RESTRICTED": 3}
+
+
+class ArtifactEncryptionProvider(Protocol):
+    def encrypt(self, plaintext: bytes) -> bytes: ...
+    def decrypt(self, ciphertext: bytes) -> bytes: ...
+
+
+class ArtifactAccessDenied(PermissionError):
+    pass
+
+
+class EncryptedArtifactVault:
+    def __init__(self, database: str | Path, root: str | Path, ledger: EventLedger,
+                 *, owner_id: str, encryption_provider: ArtifactEncryptionProvider | None = None):
+        if not owner_id or not owner_id.strip():
+            raise ValueError("Canonical Owner identity is required")
+        if Path(ledger.database).resolve() != Path(database).resolve():
+            raise ValueError("Artifact vault and event ledger must share one database")
+        self.database = str(database)
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.ledger = ledger
+        self.owner_id = owner_id
+        self.encryption_provider = encryption_provider
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS protected_artifacts (
+                digest TEXT PRIMARY KEY, relative_path TEXT NOT NULL,
+                department TEXT NOT NULL, data_class TEXT NOT NULL,
+                allowed_agents_json TEXT NOT NULL, created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL, byte_length INTEGER NOT NULL,
+                encryption_state TEXT NOT NULL, enabled INTEGER NOT NULL)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at)")
+
+    @property
+    def protection_ready(self) -> bool:
+        return (self.encryption_provider is not None
+                and callable(getattr(self.encryption_provider, "encrypt", None))
+                and callable(getattr(self.encryption_provider, "decrypt", None)))
+
+    def put(self, value: dict[str, Any], *, actor_id: str, department: str,
+            allowed_agents: list[str], data_class: str = "INTERNAL",
+            retention_days: int = 90) -> dict[str, Any]:
+        if not self.protection_ready:
+            raise RuntimeError("Encrypted artifact writes are disabled: no approved encryption provider is configured")
+        if data_class not in _CLASSES:
+            raise ValueError("Unsupported artifact data class")
+        if not isinstance(allowed_agents, list) or not allowed_agents or len(set(allowed_agents)) != len(allowed_agents):
+            raise ValueError("A unique non-empty agent allowlist is required")
+        if isinstance(retention_days, bool) or not isinstance(retention_days, int) or not 1 <= retention_days <= 3650:
+            raise ValueError("retention_days must be between 1 and 3650")
+        plaintext = canonical_json(value).encode("utf-8")
+        if len(plaintext) > 2_000_000:
+            raise ValueError("Artifact exceeds 2 MiB")
+        digest = hashlib.sha256(plaintext).hexdigest()
+        ciphertext = self.encryption_provider.encrypt(plaintext)
+        if not isinstance(ciphertext, bytes) or not ciphertext:
+            raise RuntimeError("Encryption provider returned invalid ciphertext")
+        folder = self.root / digest[:2]
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / (digest[2:] + ".enc")
+        if not target.exists():
+            temp = folder / (digest[2:] + "." + os.urandom(8).hex() + ".tmp")
+            temp.write_bytes(ciphertext)
+            os.replace(temp, target)
+        now = datetime.now(timezone.utc)
+        expires = (now + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        relative = target.relative_to(self.root).as_posix()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO protected_artifacts VALUES(?,?,?,?,?,?,?,?,?,1)""",
+                (digest, relative, department, data_class, canonical_json(sorted(allowed_agents)),
+                 now.isoformat(timespec="seconds").replace("+00:00", "Z"), expires,
+                 len(plaintext), "ENCRYPTED"))
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="artifact-vault",
+                domain=department, event_type="artifact.encrypted.created",
+                aggregate_id=digest, correlation_id=digest,
+                payload={"data_class": data_class, "expires_at": expires,
+                         "byte_length": len(plaintext), "allowed_agent_count": len(allowed_agents)})
+        return {"artifact_ref": "sha256:" + digest, "artifact_hash": digest,
+                "encryption_state": "ENCRYPTED", "expires_at": expires}
+
+    def get(self, *, artifact_ref: str, agent_id: str, department: str,
+            max_data_class: str = "INTERNAL") -> dict[str, Any]:
+        if not self.protection_ready:
+            raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
+        if max_data_class not in _CLASSES or not artifact_ref.startswith("sha256:"):
+            raise ArtifactAccessDenied("Invalid artifact reference or data-class ceiling")
+        digest = artifact_ref[7:]
+        if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise ArtifactAccessDenied("Invalid artifact reference")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM protected_artifacts WHERE digest=? AND enabled=1",
+                             (digest,)).fetchone()
+        if row is None or row["expires_at"] <= utc_now():
+            raise ArtifactAccessDenied("Artifact is unavailable or expired")
+        if (row["department"] != department or agent_id not in json.loads(row["allowed_agents_json"])
+                or _CLASSES[row["data_class"]] > _CLASSES[max_data_class]):
+            raise ArtifactAccessDenied("Artifact ACL or data-class policy denied access")
+        ciphertext = (self.root / row["relative_path"]).read_bytes()
+        plaintext = self.encryption_provider.decrypt(ciphertext)
+        if not isinstance(plaintext, bytes) or not hashlib.sha256(plaintext).hexdigest() == digest:
+            raise RuntimeError("Artifact integrity verification failed")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            self.ledger.append(actor_id=agent_id, actor_version="artifact-vault",
+                domain=department, event_type="artifact.encrypted.read",
+                aggregate_id=digest, correlation_id=digest,
+                payload={"data_class": row["data_class"], "byte_length": row["byte_length"]})
+        return json.loads(plaintext.decode("utf-8"))
+
+    def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may run artifact retention")
+        now = now or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            raise ValueError("Retention time must be timezone-aware")
+        cutoff = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        removed = 0
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 AND expires_at<=?",
+                              (cutoff,)).fetchall()
+            for row in rows:
+                db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (row["digest"],))
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain=row["department"], event_type="artifact.retention.expired",
+                    aggregate_id=row["digest"], correlation_id=row["digest"],
+                    payload={"expires_at": row["expires_at"], "encryption_state": row["encryption_state"]})
+                path = self.root / row["relative_path"]
+                if path.exists():
+                    path.unlink()
+                removed += 1
+        return removed
+
+    def backup(self, destination: str | Path) -> dict[str, Any]:
+        if not self.protection_ready:
+            raise RuntimeError("Artifact backup is disabled until encryption is configured")
+        destination = Path(destination)
+        destination.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
+        manifest_rows = []
+        for row in rows:
+            source = self.root / row["relative_path"]
+            payload = source.read_bytes()
+            cipher_hash = hashlib.sha256(payload).hexdigest()
+            target = destination / row["relative_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+            manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
+                "ciphertext_sha256": cipher_hash, "department": row["department"],
+                "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
+                "created_at": row["created_at"], "expires_at": row["expires_at"],
+                "byte_length": row["byte_length"], "encryption_state": row["encryption_state"]})
+        manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
+                    "artifacts": manifest_rows}
+        encoded = canonical_json(manifest).encode("utf-8")
+        (destination / "manifest.json").write_bytes(encoded)
+        return {"manifest_sha256": hashlib.sha256(encoded).hexdigest(),
+                "artifact_count": len(manifest_rows), "destination": str(destination)}
+
+    def verify_backup(self, source: str | Path) -> dict[str, Any]:
+        source = Path(source)
+        manifest_path = source / "manifest.json"
+        manifest = json.loads(manifest_path.read_text("utf-8"))
+        if manifest.get("format") != "WI-ENCRYPTED-ARTIFACT-BACKUP-V1":
+            raise ValueError("Unsupported artifact backup format")
+        verified = 0
+        for item in manifest.get("artifacts", []):
+            path = source / item["relative_path"]
+            if hashlib.sha256(path.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                raise RuntimeError("Artifact backup ciphertext integrity failure")
+            verified += 1
+        return {"valid": True, "artifact_count": verified,
+                "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}
