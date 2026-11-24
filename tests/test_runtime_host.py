@@ -157,6 +157,7 @@ class RuntimeHostTests(unittest.TestCase):
    crashed_id=first["process_session_id"]
    # Deliberately omit shutdown to model abrupt process loss.
    restarted=RuntimeHostLifecycle(database=database,ledger=ledger)
+   restarted._process_is_alive=lambda pid:False
    second=restarted.start()
    self.assertEqual(second["recovery_status"],"INTERRUPTED_SESSIONS_DETECTED")
    self.assertEqual(second["interrupted_sessions"],[crashed_id])
@@ -186,3 +187,16 @@ class RuntimeHostTests(unittest.TestCase):
    self.assertEqual(count,0)
    self.assertEqual(host.status()["state"],"DEGRADED")
    ledger.append_in_transaction=original
+
+ def test_second_live_host_process_is_rejected_without_marking_first_interrupted(self):
+  import sqlite3
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   first=RuntimeHostLifecycle(database=database,ledger=ledger)
+   first.start()
+   second=RuntimeHostLifecycle(database=database,ledger=ledger)
+   with self.assertRaisesRegex(RuntimeHostUnavailable,"already active"):second.start()
+   with sqlite3.connect(database) as db:
+    rows=db.execute("SELECT status FROM runtime_host_sessions").fetchall()
+   self.assertEqual(rows,[("RUNNING",)])
+   self.assertEqual(second.status()["state"],"DEGRADED")
