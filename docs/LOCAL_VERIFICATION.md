@@ -53,3 +53,30 @@ GitHub Actions is not a required part of WI's development or acceptance process.
 ## Current limitation
 
 The local verification command has been added, but it has **not yet been executed against this checkout**. Therefore WI's tests remain unverified until an owner/reviewer runs the command and records its actual result.
+
+## Windows PowerShell 5.1
+
+Run the command from the repository root, not from `C:\Users\<user>` unless that directory actually contains the checkout.
+
+```powershell
+# First locate the existing checkout. Review the returned path.
+Get-ChildItem -Path $HOME -Directory -Recurse -Filter "whetzy-intelligence" -ErrorAction SilentlyContinue |
+    Select-Object -First 5 -ExpandProperty FullName
+
+# Change to the actual repository path returned above.
+Set-Location "C:\path\to\whetzy-intelligence"
+
+# Confirm that this is the repository and inspect local modifications before updating.
+git rev-parse --show-toplevel
+git status --short --branch
+
+# Fetch the owner-reviewed branch. Do not discard or overwrite local modifications.
+git fetch origin
+git switch program/wi-2.0-master-transformation
+git pull --ff-only
+
+# Run the local verification suite from this repository root.
+python .\scripts\verify_local.py
+```
+
+If `git switch` reports that the local branch does not exist, use `git switch --track origin/program/wi-2.0-master-transformation` after confirming that `git status` is clean. If the recursive search returns no checkout, clone the private repository only after confirming that Git credentials are configured; do not paste a personal access token into a command, chat, or script.
