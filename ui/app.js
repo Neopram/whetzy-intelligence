@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,knowledge:null,knowledgeSources:[],knowledgeDocuments:[],knowledgeClaims:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -177,15 +177,29 @@ function updateHealth(){
  $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.tasks.filter(t=>["QUEUED","RUNNING"].includes(t.status)).length;
  $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
 }
+function renderKnowledge(){
+ const k=state.knowledge||{};
+ $("knowledge-sources").textContent=k.sources??"—";
+ $("knowledge-enabled").textContent=k.enabled_sources??"—";
+ $("knowledge-quarantine").textContent=k.quarantined_documents??"—";
+ $("knowledge-reviewed").textContent=k.reviewed_documents??"—";
+ $("knowledge-claims").textContent=k.claims??"—";
+ const sourceRows=state.knowledgeSources.map(s=>'<div class="knowledge-row"><strong>'+esc(s.publisher)+'</strong><span>'+esc(s.source_id)+' · '+esc(s.license_status)+'</span><em class="'+(s.enabled?"knowledge-enabled":"knowledge-disabled")+'">'+(s.enabled?"ENABLED":"DISABLED")+'</em></div>').join("");
+ const docRows=state.knowledgeDocuments.map(d=>'<div class="knowledge-row"><strong>'+esc(d.title)+'</strong><span>'+esc(d.publisher)+' · SHA256 '+esc(String(d.sha256||"").slice(0,12))+'…</span><em>'+esc(d.review_status)+'</em></div>').join("");
+ const claimRows=state.knowledgeClaims.map(c=>'<div class="knowledge-row"><strong>'+esc(c.normalized_claim)+'</strong><span>'+esc(c.claim_type)+' · '+esc(c.assessed_by||"Not independently assessed")+'</span><em>'+esc(c.status)+'</em></div>').join("");
+ $("knowledge-source-list").innerHTML=sourceRows||'<div class="knowledge-empty">No approved source records. Registry starts empty by design.</div>';
+ $("knowledge-document-list").innerHTML=docRows||'<div class="knowledge-empty">No ingested documents.</div>';
+ $("knowledge-claim-list").innerHTML=claimRows||'<div class="knowledge-empty">No claim dossiers yet.</div>';
+}
 async function refresh(){
  try{
-  const [health,agents,missions,tasks,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  const [health,agents,missions,tasks,events,layout,presence,knowledge,knowledgeSources,knowledgeDocuments,knowledgeClaims]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/knowledge/summary"),get("/api/knowledge/sources"),get("/api/knowledge/documents"),get("/api/knowledge/claims")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.knowledge=knowledge;state.knowledgeSources=knowledgeSources;state.knowledgeDocuments=knowledgeDocuments;state.knowledgeClaims=knowledgeClaims;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();
+  updateHealth();renderMap();renderLists();renderKnowledge();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
