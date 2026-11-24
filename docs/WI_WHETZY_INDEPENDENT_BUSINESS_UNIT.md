@@ -182,3 +182,8 @@ Every grant now persists its approval evidence reference and exact gateway polic
 ### W1.9 — Legacy grant migration regression
 
 A migration regression now constructs the previous grant-table schema, upgrades it through the gateway, and verifies existing rows receive `legacy-unbound` approval/policy markers and cannot authorize source reads. This verifies the intended fail-closed upgrade path in a test fixture; the test has not been executed.
+
+
+### W1.10 — Consolidated regression inventory
+
+The Whetzy authorization gateway has 15 authored regression tests and the GitHub source reader/REST client has 15 authored regression tests (30 total). They cover exact scope, authenticated sessions, quotas, revocation, policy drift, legacy schema invalidation, immutable refs, path allowlists, content scanning, blob integrity, audit failure, credential permissions/expiry and redirect isolation. All 30 remain NOT EXECUTED.
