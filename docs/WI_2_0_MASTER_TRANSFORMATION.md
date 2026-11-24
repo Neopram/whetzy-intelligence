@@ -406,3 +406,15 @@ WI now has an explicit, Owner-invoked supervisor layer above the existing schedu
 **Operational limit:** this is bounded manual supervision, not continuous autonomous operation. It is sequential, capped at eight agents per request, and never approves results or authorizes external actions. A result is not complete until an independent reviewer accepts it.
 
 Regression tests cover batch bounds, Owner identity, idempotency, partial progress, interrupted tick handling, evidence-gated reconciliation and Headquarters controls. They are authored but have not been executed. CAP-01 and CAP-02 remain IN_PROGRESS; accepted capabilities remain unchanged.
+
+
+### Owner-invoked bounded runtime supervisor — 24 November 2026
+
+A bounded supervisory control layer has been added above the existing runtime executor. It is prepared only when the trusted runtime host is explicitly opted in and attached.
+
+- The authenticated Owner can invoke `POST /api/owner/runtime/supervise` with an idempotency key and a batch limit of 1–8. Each selected enabled agent is invoked sequentially at most once and can claim at most one already-approved task through the existing runtime executor.
+- A tick is persisted before work begins, and progress is saved after each agent. Duplicate request IDs return the existing result/partial progress. Interrupted ticks are never automatically replayed.
+- Owner-only history is available at `GET /api/owner/runtime/supervisor/runs`. Evidence-backed reconciliation at `POST /api/owner/runtime/reconcile` supports only `CLOSE_WITHOUT_REPLAY`; it cannot requeue a task or repeat a model call.
+- Headquarters exposes a manual **Run one supervised batch** action. It reports tasks claimed, items awaiting independent review, idle agents and errors. The UI and API distinguish a dormant prepared host from active execution.
+
+This is not a background scheduler or continuous autonomous operation. No agent result is auto-approved, no external actions are authorized, and no production deployment is claimed. Tests are authored but not executed. CAP-01/CAP-02 remain IN_PROGRESS and accepted capability count remains unchanged.
