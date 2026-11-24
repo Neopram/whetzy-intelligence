@@ -134,7 +134,7 @@ class EncryptedArtifactVault:
         if now.tzinfo is None:
             raise ValueError("Retention time must be timezone-aware")
         cutoff = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        removed = 0
+        expired_paths = []
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -146,11 +146,16 @@ class EncryptedArtifactVault:
                     domain=row["department"], event_type="artifact.retention.expired",
                     aggregate_id=row["digest"], correlation_id=row["digest"],
                     payload={"expires_at": row["expires_at"], "encryption_state": row["encryption_state"]})
-                path = self.root / row["relative_path"]
+                expired_paths.append(self.root / row["relative_path"])
+        # Filesystem deletion occurs only after metadata and audit commit. If deletion fails,
+        # the artifact remains inaccessible because its metadata is already disabled.
+        for path in expired_paths:
+            try:
                 if path.exists():
                     path.unlink()
-                removed += 1
-        return removed
+            except OSError:
+                continue
+        return len(expired_paths)
 
     def backup(self, destination: str | Path) -> dict[str, Any]:
         if not self.protection_ready:
