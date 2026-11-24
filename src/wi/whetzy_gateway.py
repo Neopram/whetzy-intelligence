@@ -69,6 +69,8 @@ class WhetzyGovernanceGateway:
         required = (grant_id, agent_id, resource, target_repository, target_ref, environment, purpose, data_class, reason_ref)
         if any(not isinstance(v, str) or not v.strip() for v in required):
             raise ValueError("All grant identity, scope, purpose and evidence fields required")
+        if len(purpose) > 240 or len(reason_ref) > 500 or len(grant_id) > 128 or len(agent_id) > 128:
+            raise ValueError("Grant metadata exceeds the configured length limits")
         if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
             raise WhetzyAccessDenied("Repository/ref is outside the explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES:
@@ -120,16 +122,16 @@ class WhetzyGovernanceGateway:
     def authorize_read(self, *, runtime_token: str, grant_id: str, request_id: str,
                        resource: str, target_repository: str, target_ref: str,
                        environment: str, purpose: str, data_class: str) -> dict[str, Any]:
-        if not isinstance(request_id,str) or not request_id.strip():
-            raise ValueError("Unique request ID required")
+        if not isinstance(request_id,str) or not request_id.strip() or len(request_id) > 128:
+            raise ValueError("Unique request ID of at most 128 characters required")
         if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
             raise WhetzyAccessDenied("Repository/ref outside explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES or data_class not in self.ALLOWED_DATA_CLASSES:
             raise WhetzyAccessDenied("Resource/data class outside read-only allowlist")
         if environment != "github_read_only":
             raise WhetzyAccessDenied("Only github_read_only environment is enabled")
-        if not isinstance(purpose,str) or not purpose.strip():
-            raise ValueError("Declared purpose required")
+        if not isinstance(purpose,str) or not purpose.strip() or len(purpose) > 240:
+            raise ValueError("Declared purpose of at most 240 characters required")
         claims, principal = self.runtime_sessions.verify(runtime_token)
         now = datetime.now(timezone.utc)
         with sqlite3.connect(self.database,timeout=10) as db:
