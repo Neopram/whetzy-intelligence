@@ -114,7 +114,7 @@ class AgentMailbox:
         payload = {
             "sender_id": sender.agent_id, "recipient_id": recipient_id,
             "subject": subject.strip(), "body": body,
-            "correlation_id": correlation, "expires_at": _iso(expires),
+            "correlation_id": correlation, "ttl_seconds": ttl_seconds,
         }
         payload_hash = _digest(payload)
         message_id = str(uuid.uuid4())
