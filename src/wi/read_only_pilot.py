@@ -43,8 +43,9 @@ class ReadOnlyPilot:
             raise ValueError("Invalid pilot identifier")
         if not isinstance(principal_ids, list) or not 2 <= len(principal_ids) <= 4:
             raise ValueError("A read-only pilot requires 2-4 principals")
-        if len(set(principal_ids)) != len(principal_ids) or any(
-                not isinstance(x, str) or not x.strip() for x in principal_ids):
+        if any(not isinstance(x, str) or not x.strip() for x in principal_ids):
+            raise ValueError("Pilot principals must be unique non-empty identities")
+        if len(set(principal_ids)) != len(principal_ids):
             raise ValueError("Pilot principals must be unique non-empty identities")
         if not isinstance(approval_ref, str) or not approval_ref.strip() or len(approval_ref) > 256:
             raise ValueError("Explicit Owner approval reference is required")
@@ -81,8 +82,9 @@ class ReadOnlyPilot:
             raise ValueError("An independent reviewer identity is required")
         if not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32:
             raise ValueError("Bounded independent evidence references are required")
-        if len(set(evidence_refs)) != len(evidence_refs) or any(
-                not isinstance(x, str) or not x.strip() or len(x) > 1024 for x in evidence_refs):
+        if any(not isinstance(x, str) or not x.strip() or len(x) > 1024 for x in evidence_refs):
+            raise ValueError("Evidence references must be unique and bounded")
+        if len(set(evidence_refs)) != len(evidence_refs):
             raise ValueError("Evidence references must be unique and bounded")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
