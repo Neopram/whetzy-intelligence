@@ -19,6 +19,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - [Operations Catalog](config/operations_catalog.json) contains Whetzy lesson, interface evolution and revenue-discovery mission templates plus product and institutional asset taxonomy.
 
 ## Ten-leap institutional platform extension
+- [Ten-leap completion status](docs/TEN_LEAP_STATUS.md) and [machine-readable status](config/ten_leap_status.json): distinguishes implemented foundations from activated capabilities and launch blockers.
 - Explicitly provisioned runtime host, empty-by-default runtime principal manifest, independent skill evidence gate and bounded stoppable worker supervisor.
 - Versioned learning proposals require two independent reviews and Owner promotion before active memory.
 - Public web research desk supports owner-invoked Tavily searches; results are hashed and quarantined until review.
