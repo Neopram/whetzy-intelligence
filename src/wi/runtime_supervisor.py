@@ -15,7 +15,8 @@ class RuntimeSupervisor:
     remains visible for reconciliation, avoiding duplicate model calls after crashes.
     """
     def __init__(self, *, database: str | Path, ledger: EventLedger, runtime: Any,
-                 session_issuer: Any, agent_ids: list[str], owner_id: str):
+                 session_issuer: Any, agent_ids: list[str], owner_id: str,
+                 shutdown_event: Any = None):
         if not owner_id.strip() or not agent_ids or len(agent_ids) > 32:
             raise ValueError("Owner and 1–32 enabled agents are required")
         if len(set(agent_ids)) != len(agent_ids):
@@ -26,6 +27,7 @@ class RuntimeSupervisor:
         self.session_issuer = session_issuer
         self.agent_ids = tuple(agent_ids)
         self.owner_id = owner_id
+        self.shutdown_event = shutdown_event
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
@@ -34,6 +36,8 @@ class RuntimeSupervisor:
 
     def _persist_progress(self, *, request_id: str, payload: dict[str, Any],
                           event_type: str, event_payload: dict[str, Any]) -> None:
+        if cancellation_event is None:
+            cancellation_event = self.shutdown_event
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
