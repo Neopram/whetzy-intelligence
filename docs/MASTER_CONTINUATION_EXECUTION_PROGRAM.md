@@ -395,3 +395,15 @@ Added a fail-closed review service boundary on this continuation branch:
 - Added `tests/test_asset_review.py` for distinct reviewers, author conflict, duplicate categories, rework, missing authorship and append-only decisions. Tests are authored but NOT EXECUTED.
 
 This is an implemented fail-closed boundary, not a verified production QA capability. The reviewer and authorship authorities remain integration blockers. Founder release approval is a separate next work package.
+
+
+### QA, commercial integrity and release acceptance expansion — 24 November 2026
+
+The machine-readable continuation checklist now adds five stable checks (98 total):
+- G3-11: lawful commercial demand evidence, consent/legal basis, data minimization and experiment stop criteria.
+- G6-11: trusted reviewer session and current category/asset clearance; caller-supplied identity/role labels are not authority.
+- G6-12: version-bound artifact authorship provenance, asset/version/hash binding, author/reviewer separation and distinct reviewers.
+- G8-08: distinct order/capture/provider payout/bank settlement/refund/chargeback/fee/tax/journal states and authoritative reconciliation.
+- G9-11: immutable four-category QA, rights evidence, version/hash-bound release manifest and separate Founder release authorization.
+
+All five checks remain NOT_STARTED. QA implementation is recorded in this program, but the trusted reviewer and authorship adapters are not connected, tests are not executed, and no release is authorized.
