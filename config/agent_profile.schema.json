@@ -115,7 +115,8 @@
         "asset_id",
         "style",
         "license_status",
-        "alt_text"
+        "alt_text",
+        "asset_status"
       ],
       "properties": {
         "asset_id": {
@@ -147,6 +148,18 @@
         },
         "license_id": {
           "type": "string"
+        },
+        "visual_brief": {
+          "type": "string",
+          "minLength": 1
+        },
+        "asset_status": {
+          "enum": [
+            "BRIEF_ONLY_NOT_RENDERED",
+            "RENDERED_ORIGINAL",
+            "LICENSED_VERIFIED",
+            "QUARANTINE"
+          ]
         }
       },
       "additionalProperties": false
