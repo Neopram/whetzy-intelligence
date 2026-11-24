@@ -78,8 +78,8 @@
     "source_of_truth": "Whetzy systems remain canonical for Whetzy-owned records; WI stores scoped projections and evidence references, not competing masters.",
     "github_scope": {
       "repository": "Neopram/whetzy",
-      "initial_ref": "master",
-      "allowed_ref": "master or exact 40-character lowercase commit SHA",
+      "initial_ref": "ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+      "allowed_ref": "exact 40-character lowercase commit SHA only (immutable source snapshot)",
       "resources": [
         "github.repository.metadata",
         "github.repository.source"
@@ -93,7 +93,46 @@
         "personal_data_exclusion",
         "license_and_provenance_review",
         "no_direct_prompt_injection_from_repository_content"
-      ]
+      ],
+      "source_adapter": {
+        "module": "wi.whetzy_github_reader.WhetzyGitHubReadAdapter",
+        "max_file_bytes": 262144,
+        "allowed_extensions": [
+          ".py",
+          ".ts",
+          ".tsx",
+          ".js",
+          ".jsx",
+          ".json",
+          ".md",
+          ".toml",
+          ".yaml",
+          ".yml",
+          ".sql"
+        ],
+        "required_checks": [
+          "path_allowlist",
+          "secret_scan",
+          "personal_data_scan",
+          "git_blob_sha1_integrity",
+          "immutable_commit_ref",
+          "append_only_read_audit"
+        ],
+        "blocked_paths": [
+          ".github",
+          ".env*",
+          "secrets",
+          "credentials",
+          "private",
+          "certificates",
+          "keys",
+          "backups",
+          "dumps",
+          "uploads"
+        ],
+        "dependency_lockfiles": "excluded",
+        "note": "Client is dependency-injected; no credentials, network connection or runtime client is provisioned by WI."
+      }
     }
   },
   "departments": [
