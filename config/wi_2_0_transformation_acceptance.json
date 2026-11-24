@@ -388,6 +388,18 @@
       "steps": [],
       "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
       "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45381718368,
+      "pr": 10,
+      "head": "44b8b918de98089f49e433c369f578499370a0c8",
+      "job_id": 138402139389,
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "steps": null,
+      "immediate_failure_mode": "FAILED_BEFORE_VISIBLE_STEPS",
+      "runner_metadata": "UNAVAILABLE_IN_RETURNED_JOB_SUMMARY",
+      "underlying_cause": "UNCONFIRMED"
     }
   ],
   "economic_design_inputs": {
@@ -500,7 +512,11 @@
       "latest_runtime_hardening_commit": "e9a229cce0d9358c3e592680d4b788eb36c470cd",
       "latest_runtime_test_commit": "44b8b918de98089f49e433c369f578499370a0c8",
       "cross_host_key_rotation_test_authored": true,
-      "cross_host_key_rotation_test_executed": false
+      "cross_host_key_rotation_test_executed": false,
+      "latest_workflow_run_id": 45381718368,
+      "latest_workflow_job_id": 138402139389,
+      "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
+      "latest_ci_runner_metadata": "UNAVAILABLE"
     },
     "safety": {
       "paid_spend_eur": 0,
