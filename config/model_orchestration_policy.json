@@ -1,0 +1,16 @@
+{
+ "schema_version":"1.0.0","status":"DISABLED_UNTIL_OWNER_CONFIGURES_HOST","default_deny":true,
+ "allow_paid_providers":false,"allow_paid_fallback":false,"allow_secret_values_in_repository":false,
+ "allow_secret_values_in_agent_context":false,"allow_dynamic_endpoint_urls":false,
+ "allow_unverified_quota":false,"allow_unverified_terms":false,
+ "allow_private_data_on_public_only_models":false,"max_fallback_attempts":3,
+ "default_quotas":{"global_requests_per_utc_day":0,"department_requests_per_utc_day":0,
+ "agent_requests_per_utc_day":0,"project_requests_per_utc_day":0,"provider_requests_per_utc_day":0,
+ "emergency_reserve_requests_per_utc_day":0,"emergency_urgencies":["U0","U1"]},
+ "routing_weights":{"quality":0.5,"reliability":0.35,"latency":0.15},
+ "priority_classes":{"urgency":["U0","U1","U2","U3","U4"],
+ "importance":["I0","I1","I2","I3","I4"],"starvation_protection":true},
+ "reserved_actions":{"purchase_credits":false,"create_provider_accounts":false,
+ "increase_spend_limits":false,"enable_paid_models":false,"wallet_signing":false,
+ "live_trading":false,"money_movement":false,"production_deployment":false}
+}
