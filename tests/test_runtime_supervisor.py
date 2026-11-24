@@ -96,6 +96,16 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.ledger.append_in_transaction=fail
         return original
 
+    def test_tick_creation_rolls_back_if_start_audit_append_fails(self):
+        original=self._fail_atomic_event("runtime.supervisor.tick_started")
+        with self.assertRaises(OSError):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-start-audit",max_agents=1)
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT 1 FROM runtime_supervisor_runs WHERE request_id='tick-start-audit'").fetchone()
+        self.assertIsNone(row)
+        self.assertEqual(self.runtime.calls,[])
+        self.ledger.append_in_transaction=original
     def test_completed_tick_rolls_back_to_interrupted_if_audit_append_fails(self):
         original=self._fail_atomic_event("runtime.supervisor.tick_completed")
         with self.assertRaises(OSError):
