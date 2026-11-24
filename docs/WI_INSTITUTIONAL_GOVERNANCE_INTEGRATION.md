@@ -179,3 +179,27 @@ PR #10→#11→#12→#13→#14 is the first dependency chain. PR #15 and #16 bra
 Changed-file inventories were retrieved for #10 (26 paths), #11 (15), #12 (13), #13 (36) and #14 (90). No inline review threads or submitted reviews were returned for those five PRs. Inventories/review threads for #8 and #15–#20 remain pending; therefore G0-02 and G0-03 remain IN_PROGRESS. No merge, rebase, force-push or main-branch write was performed.
 
 The prior acceptance registry contained stale PR head SHAs. G0-01 and GOV-01 evidence was refreshed from current GitHub metadata rather than retaining those stale snapshots.
+
+
+## 11. W0 — PR file inventory and review-thread census completed
+
+Changed-file inventories were retrieved for all twelve open Draft PRs in scope:
+
+| PR | Changed paths | Review submissions | Inline review threads |
+|---:|---:|---:|---:|
+| #8 | 19 | 0 | 0 |
+| #10 | 26 | 0 | 0 |
+| #11 | 15 | 0 | 0 |
+| #12 | 13 | 0 | 0 |
+| #13 | 36 | 0 | 0 |
+| #14 | 90 | 0 | 0 |
+| #15 | 7 | 0 | 0 |
+| #16 | 5 | 0 | 0 |
+| #17 | 4 | 0 | 0 |
+| #18 | 2 | 0 | 0 |
+| #19 | 2 | 0 | 0 |
+| #20 | 7 | 0 | 0 |
+
+This completes the inventory and review-thread census portion of G0-02. Zero review threads means no inline review feedback was returned by the API; it does not mean the code has been independently approved.
+
+Exact head and base SHAs were also refreshed for PR #8 and #10–#14. Their current base/head relationships are recorded in the acceptance registry. G0-01 and G0-02 are PASS for these narrowly defined evidence-gathering requirements. G0-03 remains IN_PROGRESS because GitHub reports mergeable=false for PR #8, #11, #15 and #16, and patch-level reconciliation is still required. No PR was merged, rebased, force-pushed or retargeted.
