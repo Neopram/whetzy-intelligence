@@ -57,6 +57,25 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertEqual(result,[{"agent_id":"a","completed_runs":0,"errors":0}])
   self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
   with self.assertRaises(RuntimeError):supervisor.run_until_stopped()
+ def test_stop_signal_reaches_cancellation_aware_inflight_runtime(self):
+  entered=threading.Event();observed=[]
+  class CancellationAwareRuntime:
+   supports_cancellation_event=True
+   def execute_one(self,*,session_token,cancellation_event):
+    entered.set()
+    cancellation_event.wait(2)
+    observed.append(cancellation_event.is_set())
+    return None
+  supervisor=WorkerSupervisor(CancellationAwareRuntime(),workers={"a":"token"},
+   max_workers=1,idle_sleep_seconds=.25)
+  thread=threading.Thread(target=supervisor.run_until_stopped)
+  thread.start()
+  self.assertTrue(entered.wait(2))
+  supervisor.stop()
+  thread.join(2)
+  self.assertFalse(thread.is_alive())
+  self.assertEqual(observed,[True])
+  self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
  def test_stop_skips_queued_workers_and_waits_for_claimed_work(self):
   entered=threading.Event();release=threading.Event();calls=[]
   class BlockingRuntime:
