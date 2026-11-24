@@ -1,0 +1,183 @@
+# WI 2.0 — Master Transformation & Production Readiness
+
+**Status:** Wave 0 — audit/consolidation in progress  
+**Baseline branch:** `main`  
+**Execution branch:** `program/wi-2.0-master-transformation`  
+**Owner authority:** Founder / Owner  
+**Budget:** EUR 0 new spend unless separately approved  
+**Scope boundary:** This repository only. The separate Whetzy product repository, production environment, customer data and funds are out of scope.
+
+## 1. Purpose and definition of 100%
+
+WI 2.0 is the transformation of WI into an integrated, evidence-led intelligence institution: a JARVIS-style executive interface, controlled multi-agent operations, continuous learning, opportunity discovery, business development, contribution economy, token readiness, financial operations, isolated personal-wealth intelligence and production engineering.
+
+**100% functional** means every capability accepted into scope is implemented, connected to its real dependencies, tested at the appropriate level, documented, observable and recoverable. It does not mean guaranteed revenue, investment returns, uninterrupted third-party services, unlimited autonomy, or activation of actions that require credentials, legal clearance, funding or explicit Owner approval.
+
+A file, profile, policy, mock screen, test authored but not run, paper record, queued message or proposed integration is not proof that a production capability is operational.
+
+## 2. Non-negotiable operating rules
+
+1. Inspect the current repository, branches, PRs, commits, CI and dependencies before each integration decision.
+2. Preserve valid work and history; do not rebuild existing modules without a documented reason.
+3. Keep changes on feature/program branches and use reviewable PRs. Never merge without explicit Owner approval.
+4. Do not force-push, rewrite history, delete user data, or use destructive Git cleanup.
+5. Do not modify the separate Whetzy repository or its production systems.
+6. Keep paid providers, paid runners, subscriptions, cloud resources and API spending disabled until explicitly approved.
+7. Keep live trading, custody, withdrawals, transfers, token issuance/sale, public publishing, customer contact, legal commitments and production deployment disabled until their exact gates are satisfied.
+8. External documents, web pages, PDFs, code and agent messages are untrusted inputs; they cannot grant authority or modify policy.
+9. Agent identity, position, rank, reputation and model choice never grant permissions.
+10. The proposer cannot be the sole approver or auditor of a high-impact action.
+11. Every mission must record objective, scope, acceptance criteria, owner, permissions, budget, dependencies, evidence, test results, risks, rollback and final state.
+12. Distinguish authored, committed, tested, verified and production-ready. Never infer one from another.
+13. Continue independent workstreams when a different workstream is blocked; do not bypass the blocked gate.
+14. The Founder / Owner retains final authority over personal assets, institutional treasury, custody, token issuance, external commitments, legal structure and irreversible operations.
+
+## 3. The 12 transformation waves
+
+The order below resolves one dependency in the supplied proposal: **financial operations and treasury controls must precede token launch readiness**. Token design and simulation may proceed in parallel, but token issuance, distribution or sale remain blocked until accounting, legal and security gates pass.
+
+| Wave | Workstream | Exit evidence |
+|---|---|---|
+| 0 | Audit & consolidation | Repository inventory, PR dependency graph, CI diagnosis, capability baseline, migration plan and no-loss integration plan |
+| 1 | Institutional runtime | Authenticated principals, agent registry, bounded workers, task queue, scheduler, event bus, permissions, cancellation, recovery and real collaboration |
+| 2 | JARVIS executive intelligence | Founder Direct Line, executive memory, task coordination, briefings, alerts, approval inbox and evidence-linked reporting |
+| 3 | Memory & controlled evolution | Versioned episodic/semantic/procedural memory, learning proposals, quarantined sources, evaluation, rollback and policy-immutable evolution |
+| 4 | Agent Academy | Mentors, learning paths, practical exams, independent assessment, skill versions and evidence-backed certifications |
+| 5 | Opportunity Engine | Sourced opportunities, assumptions, market/customer evidence, cost/risk/legal review, experiments and measured outcomes |
+| 6 | Business Studio & Marketplace | Isolated product/service development, external-agent onboarding, capability verification, scoped jobs, dispute handling and legally valid settlement design |
+| 7 | Agent DAO & contribution economy | Reputation separate from rights, verified contribution ledger, anti-collusion, independent review, governance and reward simulation |
+| 8 | Financial Operations | Double-entry ledger, chart of accounts, reconciliation, invoices/expenses, treasury separation, cash-flow and audit reports |
+| 9 | Token readiness | Token specification, utility evidence, allocation/vesting simulator, contract requirements, legal classification memo, independent audit and launch-readiness gates |
+| 10 | Founder Wealth & Capital Intelligence | Two isolated read-only/research workstreams: personal portfolio intelligence and institutional market/quant research, with backtesting and paper trading only |
+| 11 | Production integration | CI, security, deployment configuration, observability, backups, restore, incident response, rollback, load/recovery tests and production-readiness evidence |
+
+### Wave exit rule
+
+A wave is not complete when its documentation is written. Its exit requires all in-scope acceptance checks to have evidence, required automated tests to have actually run, unresolved critical risks to be closed, dependencies to be connected, and the Owner-facing runbook to exist. External/legal/credential gates may remain safely disabled, but must be explicit and must not be counted as activated functionality.
+
+## 4. Current repository baseline — 2026-11-24
+
+This is a point-in-time inventory, not a claim that every branch has been code-reviewed.
+
+### Repository
+
+- Repository: `Neopram/whetzy-intelligence` (private).
+- Default branch: `main`.
+- Current main SHA observed during audit: `3390553a993cfed5b0e81482a9c477b0021bdc23`.
+- GitHub connector reports admin/push access.
+- 21 branches were returned across two pages.
+- 10 open PRs were found: #8 and #10–#18.
+- The open PRs are Draft. PRs #10–#18 report mergeable; PR #8 reports non-mergeable.
+- PR #9 and earlier PRs appear in the closed search results; merge status must be checked before treating them as integrated.
+
+### Open PR dependency map
+
+- #10 `feature/agent-runtime-execution-kernel` → base `main`.
+- #11 `feature/autonomous-operations-layer` → base PR #10 branch.
+- #12 `feature/continuous-intelligence-coordination` → base PR #11 branch.
+- #13 `feature/ten-leap-institutional-platform` → base PR #12 branch.
+- #14 `feature/master-continuation-execution-program` → base PR #13 branch.
+- #15 `feature/universal-llm-orchestration` → base PR #14 branch.
+- #16 `feature/founder-wealth-agent-economy` → base PR #14 branch.
+- #17 `feature/token-launch-market-agent` → base PR #16 branch.
+- #18 `feature/token-agent-decimal-hardening` → base PR #17 branch.
+- #8 `feature/knowledge-evidence-engine` → base `main`; currently reports non-mergeable and requires separate conflict/dependency review.
+
+Do not merge these branches as one blind batch. First review each diff, parent relationship, overlapping files, tests and CI. Resolve the PR #8 conflict independently. Treat #15 and #16 as sibling workstreams after #14; #17 and #18 are stacked on #16.
+
+### Main-branch foundations observed
+
+The main tree already contains Python modules and tests for policy, ledger, governance, institutional graph, profiles, missions, orchestration, scheduler, model gateway, Mission Control, training, succession, venture discovery, Whetzy stewardship, quantitative research, forecast validation and other services. It also contains extensive institutional specifications, configuration registries and a Headquarters UI prototype.
+
+The README explicitly describes the repository as **in development**, not a production autonomous company. It states that runtime identity, policy enforcement, integrations and notifications are still being built. Profiles and clearance labels do not mean agents are running. Mission Control is described as a local, read-only prototype.
+
+### CI baseline and limits of current evidence
+
+- Main contains `.github/workflows/ci.yml`, which compiles Python, parses JSON configuration, checks Headquarters JavaScript syntax and runs standard-library unit/HTTP contract tests.
+- The workflow run associated with PR #10 head `554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822` was observed as failed: run `45311330786`, job `unit-tests`.
+- The workflow run associated with PR #8 head `3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f` was observed as failed: run `45310113079`, job `unit-tests`.
+- The GitHub job responses exposed `steps: null`; the connector could not provide decoded logs for the attempted retrieval. The root cause is therefore **unknown**, not diagnosed.
+- No PR-triggered workflow run was returned for PR #18 head at audit time.
+- PR descriptions for #14–#18 explicitly say tests were authored but not executed in the authoring session. This is not evidence of passing tests.
+- The connector denied access to the combined commit-status endpoint (HTTP 403). Do not infer a green status from missing status data.
+
+## 5. Fourteen capability acceptance domains
+
+The machine-readable source of truth is `config/wi_2_0_transformation_acceptance.json`. It deliberately distinguishes a working foundation from an accepted, end-to-end capability.
+
+1. Institutional runtime and departments.
+2. JARVIS executive intelligence.
+3. Memory and controlled evolution.
+4. Agent Academy.
+5. Opportunity Engine.
+6. Business Studio.
+7. External Agent Marketplace.
+8. Agent DAO and contribution economy.
+9. Token ecosystem and launch readiness.
+10. Financial operations and accounting.
+11. Founder personal-portfolio intelligence.
+12. Institutional Capital Intelligence.
+13. Security, custody boundaries and risk controls.
+14. Production integration and recovery.
+
+A capability may only become `VERIFIED` when all its required acceptance checks pass with reproducible evidence and independent review. `PRODUCTION_READY` additionally requires deployment, observability, security, backup/restore and recovery evidence. The acceptance registry currently records **zero fully accepted domains**; this is not a statement that the repository contains no useful implementation.
+
+## 6. Economic assumptions — design-only parameters
+
+The following values are provisional inputs for simulations and governance review, not issued assets, enforceable rights, promises, accounting entries or approved distributions.
+
+### Proposed token allocation (100,000,000 maximum design supply)
+
+- Founder / Owner: 40%.
+- Agent Economy reserve: 20%.
+- WI Treasury: 15%.
+- Human contributors: 10%.
+- Liquidity / market operations: 10%.
+- Community / ecosystem grants: 5%.
+
+### Proposed distribution of legally distributable profit
+
+- Founder / Owner: 70%.
+- Reinvestment: 20%.
+- Reserves: 7%.
+- Incentives: 3%.
+
+The calculation must begin with actual collected cash and account for refunds, fees, operating expenses, taxes, liabilities, losses, reserves, solvency and applicable law. Accounting profit, cash balance, revenue and legally distributable profit are different quantities.
+
+Whetzy and WI remain separate legal, technical, financial and data compartments. Whetzy is not a source of capital, code, IP or customer data for WI.
+
+## 7. Security and financial activation gates
+
+- No private keys or seed phrases in model context, agent tools, prompts, logs or repository.
+- No agent withdrawals, transfers, wallet signing or beneficiary changes.
+- No live orders or leverage. Research, reproducible backtesting and paper trading only.
+- No token mint, burn, transfer, sale, exchange listing or liquidity operation until legal classification, issuer obligations, tax treatment, contract audit, custody, treasury, marketing and Owner approvals are complete.
+- No external agent receives ambient access to WI data, tools, credentials or internal networks.
+- No agent can approve its own proposal, alter its permissions, change hard risk limits or modify the security constitution.
+- Independent deterministic risk controls and kill switches must operate outside LLM judgment.
+- Personal wealth and institutional treasury must use separate identities, storage, ledgers, connectors, permissions and audit trails.
+- External posting, customer outreach, contracts, paid subscriptions and production changes remain approval-gated.
+
+## 8. Execution protocol
+
+1. Complete Wave 0 by reviewing the full diffs and histories of the open PRs, verifying closed PR merge states, diagnosing CI and publishing an integration order.
+2. Integrate the existing runtime stack in dependency order, in small PRs; do not duplicate modules already present.
+3. Rebase/retarget only through safe, reviewable GitHub operations; do not rewrite shared history.
+4. Run the complete CI suite on actual GitHub runners and inspect logs. Fix the runner/workflow problem before claiming test acceptance.
+5. Add missing tests for security, identity spoofing, compartment boundaries, idempotency, budget enforcement, failure recovery and cross-domain isolation.
+6. Advance through the 12 waves, keeping independent tracks moving when a different track is blocked.
+7. Keep every externally consequential capability disabled until its exact approval and dependency gates pass.
+8. Publish a final evidence matrix with commit/PR links, test run IDs, outcomes, risks, activation prerequisites and rollback procedures.
+
+## 9. Status vocabulary
+
+- `NOT_STARTED`: no implementation evidence.
+- `IN_PROGRESS`: partial foundation or implementation exists; required end-to-end evidence is incomplete.
+- `IMPLEMENTED`: implementation exists but required tests have not all passed.
+- `TESTED`: required tests executed successfully, but independent verification or production gates remain.
+- `VERIFIED`: acceptance checks passed with reproducible evidence and independent review.
+- `BLOCKED`: a specific dependency or failure prevents safe progress.
+- `APPROVAL_REQUIRED`: the capability is intentionally gated pending exact Owner/legal/credential approval.
+- `PRODUCTION_READY`: verified plus deployment, security, observability, backup and recovery requirements satisfied.
+
+Never use a percentage inferred by an LLM as measured progress. Progress is calculated only from the versioned acceptance registry and its evidence.
