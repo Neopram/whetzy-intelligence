@@ -201,6 +201,10 @@ function renderRuntime(){
  $("runtime-reviews").textContent=s.awaiting_review??"—";
  $("runtime-execution-state").textContent=s.supervisor_available?"Owner-invoked bounded supervisor prepared":s.execution_enabled===false?"Execution inactive":"Runtime status";
  $("runtime-execution-note").textContent=s.supervisor_mode==="OWNER_INVOKED_BOUNDED_TICK"?"Manual batches only · max 8 agents · no background loop":s.note||"No runtime telemetry available.";
+ const resources=state.runtimeResources||{};
+ const gb=value=>value==null?"unavailable":(value/1073741824).toFixed(1)+" GB";
+ const mb=value=>value==null?"unavailable":(value/1048576).toFixed(0)+" MB";
+ $("runtime-resource-line").textContent="CPU cores: "+(resources.cpu?.logical_cores??"unavailable")+" (utilization not sampled) · RAM available: "+gb(resources.memory?.available_bytes)+" / "+gb(resources.memory?.total_bytes)+" · WI data disk free: "+gb(resources.disk?.free_bytes);
  $("owner-supervisor-tick").disabled=!ownerToken||!s.supervisor_available;
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
@@ -393,8 +397,8 @@ async function refreshOperations(){
 }
 async function refresh(){
  try{
-  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns,runtimeResources]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs"),get("/api/runtime/resources")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.runtimeResources=runtimeResources;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
