@@ -13,7 +13,10 @@ class FakeModel:
     allowed_data_classes=("PUBLIC",)
     def generate(self,**kwargs): return {"text":"Evidence-backed draft","citations":["source:1"]}
 class FakeTool:
-    def execute(self,*,input): return {"ok":True,"input":input}
+    def __init__(self): self.calls=0
+    def execute(self,*,input):
+        self.calls+=1
+        return {"ok":True,"input":input}
 
 class RuntimeTests(unittest.TestCase):
     def setUp(self):
@@ -127,9 +130,42 @@ class RuntimeTests(unittest.TestCase):
         data=json.loads(self.catalog.read_text()); data["models"][0]["enabled"]=False; self.catalog.write_text(json.dumps(data))
         with self.assertRaises(Exception): self.runtime.execute_one(session_token=self.worker)
         self.assertIn(self.scheduler.get("t1")["status"],{"QUEUED","FAILED"})
+    def test_tool_idempotency_returns_same_result_without_second_execution(self):
+        self.policy.grant(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        first=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="idempotent-call-01")
+        second=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="idempotent-call-01")
+        self.assertEqual(first,second)
+        self.assertEqual(self.runtime.tools["echo"].adapter.calls,1)
+        with self.assertRaises(PermissionError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":2},idempotency_key="idempotent-call-01")
+
+    def test_uncertain_tool_outcome_blocks_automatic_replay(self):
+        class FailingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input):
+                self.calls+=1
+                raise RuntimeError("simulated adapter interruption")
+        failing=FailingTool()
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
+        self.policy.grant(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        with self.assertRaises(RuntimeError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="uncertain-call-01")
+        with self.assertRaises(PermissionError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="uncertain-call-01")
+        self.assertEqual(failing.calls,1)
+
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
-            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1})
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
         self.policy.grant(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=1,
             expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
