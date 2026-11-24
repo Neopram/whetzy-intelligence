@@ -1,4 +1,5 @@
-import sqlite3\nimport tempfile
+import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 from wi.policy import Action,PolicyEngine
