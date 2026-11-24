@@ -241,7 +241,8 @@
         "tests/test_mailbox.py",
         "docs/AGENT_MAILBOX.md",
         "Commit 88c1800e15848ae323fe6dd8f5a5bf47adf1e02b; host integration 58fe59208e5dec06a59c4dc01676eec6203fd53a; mailbox lifecycle tests eb54afce92278ae54f42d70b3bbeebb728a55258",
-        "Mailbox append-only event log: src/wi/mailbox.py; test test_mailbox_events_are_append_only_and_exclude_message_body; commit 4d38659bcea1796360fa603c4e07de23cb67e0ee"
+        "Mailbox append-only event log: src/wi/mailbox.py; test test_mailbox_events_are_append_only_and_exclude_message_body; commit 4d38659bcea1796360fa603c4e07de23cb67e0ee",
+        "Mailbox append-only event log and status-transition triggers: 4d38659bcea1796360fa603c4e07de23cb67e0ee, b9d7692cf7261855f7d2bf78f27c5d365cb43106; tests 19eeab4bd43583efe86be2c4e74e3562ee10127c, 944a20633f425d48ad472bb3ad0091b1a8818c61"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -520,7 +521,8 @@
         "src/wi/runtime_host.py",
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -540,7 +542,8 @@
         "src/wi/runtime_host.py",
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -574,7 +577,8 @@
         "src/wi/runtime_host.py",
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -594,7 +598,8 @@
         "src/wi/runtime_host.py",
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1169,7 +1174,7 @@
         "src/wi/runtime_host.py",
         "tests/test_asset_registry.py",
         "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
-        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+        "Implementation 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1189,7 +1194,7 @@
         "src/wi/runtime_host.py",
         "tests/test_asset_registry.py",
         "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
-        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+        "Implementation 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1209,7 +1214,7 @@
         "src/wi/runtime_host.py",
         "tests/test_asset_registry.py",
         "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
-        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+        "Implementation 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1229,7 +1234,7 @@
         "src/wi/runtime_host.py",
         "tests/test_asset_registry.py",
         "docs/INSTITUTIONAL_ASSET_REGISTRY.md",
-        "Commit 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
+        "Implementation 5e670f0734aa9c66ea91f940ca560ac31bc3551; host integration b9834a63f4b0dbe009b78718e2596c7909556d34; tests 84c16eabaecade908376dbcbc4c30827bf383257"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
