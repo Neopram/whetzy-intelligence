@@ -153,8 +153,9 @@ class RuntimeSupervisor:
         return summary
 
     def resolve_interrupted(self, *, owner_principal: dict[str, Any], request_id: str,
-                             decision: str, evidence_refs: list[str]) -> dict[str, Any]:
-        """Close a stuck tick only after Owner review; never replay its agent work."""
+                             decision: str, evidence_refs: list[str],
+                             uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
+        """Owner-close an interrupted tick without replay; uncertain effects stay held."""
         if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only the authenticated configured Owner may reconcile a supervisor tick")
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
@@ -166,6 +167,10 @@ class RuntimeSupervisor:
         if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
                or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs):
             raise ValueError("Reconciliation evidence references are invalid")
+        if len(set(evidence_refs)) != len(evidence_refs):
+            raise ValueError("Duplicate reconciliation evidence references are prohibited")
+        if uncertain_side_effects_disposition not in {None, "HOLD_FOR_MANUAL_REVIEW"}:
+            raise ValueError("Uncertain side effects may only remain held for manual review")
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -174,11 +179,27 @@ class RuntimeSupervisor:
                              (request_id,)).fetchone()
             if row is None:
                 raise KeyError(request_id)
+            payload = json.loads(row[1]) if row[1] else {"request_id": request_id}
+            if row[0] == "RECONCILED_NO_REPLAY":
+                same = (payload.get("reconciliation_evidence_refs") == evidence_refs
+                        and payload.get("reconciliation_decision") == decision)
+                if not same:
+                    raise ValueError("A reconciled tick is immutable; evidence or decision differs")
+                return {"request_id": request_id, "status": row[0],
+                    "evidence_refs": evidence_refs, "agent_in_flight": payload.get("agent_in_flight"),
+                    "completed_agents": len(payload.get("results", [])),
+                    "uncertain_side_effects_review_required": bool(payload.get("agent_in_flight")),
+                    "automatic_replay": False, "idempotent_replay": True}
             if row[0] != "RUNNING":
                 raise ValueError("Only an interrupted RUNNING tick can be reconciled")
-            payload = json.loads(row[1]) if row[1] else {"request_id": request_id}
+            uncertain_agent = payload.get("agent_in_flight")
+            if uncertain_agent and uncertain_side_effects_disposition != "HOLD_FOR_MANUAL_REVIEW":
+                raise ValueError("An in-flight agent is uncertain; explicit HOLD_FOR_MANUAL_REVIEW acknowledgement is required")
+            completed_agents = len(payload.get("results", []))
             payload.update({"status": "RECONCILED_NO_REPLAY",
+                "reconciliation_decision": decision,
                 "reconciliation_evidence_refs": evidence_refs,
+                "uncertain_side_effects_disposition": "HOLD_FOR_MANUAL_REVIEW" if uncertain_agent else "NOT_APPLICABLE",
                 "automatic_replay": False})
             changed = db.execute("""UPDATE runtime_supervisor_runs
                 SET status='RECONCILED_NO_REPLAY',result_json=?,completed_at=?
@@ -186,18 +207,20 @@ class RuntimeSupervisor:
                 (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise ValueError("Supervisor tick changed during reconciliation")
-            uncertain_agent=payload.get("agent_in_flight")
-            completed_agents=len(payload.get("results",[]))
             self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_reconciled",
                 aggregate_id=request_id,correlation_id=request_id,
                 payload={"decision":decision,"evidence_refs":evidence_refs,
                     "agent_in_flight":uncertain_agent,"completed_agents":completed_agents,
+                    "uncertain_side_effects_disposition":payload["uncertain_side_effects_disposition"],
                     "uncertain_side_effects_review_required":bool(uncertain_agent),
                     "automatic_replay":False})
         return {"request_id": request_id, "status": "RECONCILED_NO_REPLAY",
             "evidence_refs": evidence_refs, "agent_in_flight":uncertain_agent,
-            "completed_agents":completed_agents,"automatic_replay": False}
+            "completed_agents":completed_agents,
+            "uncertain_side_effects_disposition":payload["uncertain_side_effects_disposition"],
+            "uncertain_side_effects_review_required":bool(uncertain_agent),
+            "automatic_replay": False, "idempotent_replay": False}
 
     def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
