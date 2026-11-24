@@ -110,9 +110,24 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/agents":
             with sqlite3.connect(self.server.database) as db:
                 try:
-                    rows=db.execute("SELECT agent_id,display_name,department,role,runtime_version,profile_version FROM agent_profiles ORDER BY department,agent_id").fetchall()
-                except sqlite3.OperationalError: rows=[]
-            self._json([{"id":r[0],"name":r[1],"department":r[2],"role":r[3],"runtime":r[4],"profile_version":r[5]} for r in rows])
+                    rows=db.execute("""SELECT p.agent_id,p.display_name,p.department,p.role,
+                        p.runtime_version,p.profile_version,COALESCE(m.metadata_json,'{}'),
+                        COALESCE(m.metadata_version,0)
+                        FROM agent_profiles p LEFT JOIN agent_profile_metadata m
+                        ON m.agent_id=p.agent_id AND m.metadata_version=(
+                            SELECT MAX(m2.metadata_version) FROM agent_profile_metadata m2
+                            WHERE m2.agent_id=p.agent_id)
+                        ORDER BY p.department,p.agent_id""").fetchall()
+                except sqlite3.OperationalError:
+                    try:
+                        rows=db.execute("""SELECT agent_id,display_name,department,role,
+                            runtime_version,profile_version,'{}',0
+                            FROM agent_profiles ORDER BY department,agent_id""").fetchall()
+                    except sqlite3.OperationalError:
+                        rows=[]
+            self._json([{"id":r[0],"name":r[1],"department":r[2],"role":r[3],
+                "runtime":r[4],"profile_version":r[5],"metadata":json.loads(r[6]),
+                "metadata_version":r[7]} for r in rows])
             return
         if path=="/api/tasks":
             with sqlite3.connect(self.server.database) as db:
