@@ -137,7 +137,10 @@ function renderAgentInspector(a,isDesk){
  $("open-agent-history")?.addEventListener("click",()=>openModal(a));
 }
 function renderRoomInspector(room){
- const people=state.agents.filter(a=>(a.metadata?.office_room||a.office_room)===room.id||room.dept.includes(String(a.department||"").toLowerCase()));
+ const people=state.agents.filter(a=>{
+  const assigned=a.metadata?.office_room||a.office_room;
+  return assigned?assigned===room.id:room.dept.includes(String(a.department||"").toLowerCase());
+ });
  $("inspector-kind").textContent="OFFICE / ROOM";$("inspector-title").textContent=room.name;
  $("inspector-content").innerHTML='<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div><div class="inspector-block"><small>ASSOCIATED PROFILES</small><strong>'+people.length+'</strong></div><div class="inspector-subhead">Assigned profiles</div>'+(people.length?people.map(a=>'<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>›</span></button>').join(""):'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+'<div class="inspector-note"><span>i</span><p>Room occupancy and meetings are not inferred. A future runtime will populate these from explicit room-presence events.</p></div>';
  $("inspector-content").querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>inspect("agent",b.dataset.person)));
