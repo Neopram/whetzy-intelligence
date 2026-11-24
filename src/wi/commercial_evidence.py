@@ -46,6 +46,13 @@ class CommercialEvidenceLedger:
         "PUBLIC_DEMAND_SIGNAL", "BUYER_INTERVIEW", "WILLINGNESS_TO_PAY",
         "SIGNED_CONTRACT", "INVOICE_ISSUED", "PAYMENT_COLLECTED",
         "REFUND_ISSUED", "CUSTOMER_OUTCOME", "OTHER",
+        "PAYMENT_PROCESSING_FEE", "INFRASTRUCTURE_COST", "SUPPORT_COST",
+        "ACQUISITION_COST", "OTHER_VARIABLE_COST", "FIXED_COST",
+    }
+    REVENUE_EVIDENCE_TYPES = {"SIGNED_CONTRACT", "INVOICE_ISSUED", "PAYMENT_COLLECTED", "REFUND_ISSUED"}
+    COST_EVIDENCE_TYPES = {
+        "PAYMENT_PROCESSING_FEE", "INFRASTRUCTURE_COST", "SUPPORT_COST",
+        "ACQUISITION_COST", "OTHER_VARIABLE_COST", "FIXED_COST",
     }
     MAX_MINOR_UNITS = (1 << 63) - 1
 
@@ -392,11 +399,11 @@ class CommercialEvidenceLedger:
         if kind in {"BUYER_INTERVIEW", "WILLINGNESS_TO_PAY"}:
             if not buyer_ref or not isinstance(consent_ref, str) or not consent_ref.strip():
                 raise CommercialEvidenceError("Buyer interview/WTP evidence requires a pseudonymous buyer and consent reference")
-        if kind in {"SIGNED_CONTRACT", "INVOICE_ISSUED", "PAYMENT_COLLECTED", "REFUND_ISSUED"}:
+        if kind in self.REVENUE_EVIDENCE_TYPES | self.COST_EVIDENCE_TYPES:
             if actor_id != self.owner_id:
                 raise PermissionError("Owner must record contractual and financial evidence")
-            if not buyer_ref:
-                raise CommercialEvidenceError("Contractual/financial evidence must reference a pseudonymous buyer")
+            if kind in self.REVENUE_EVIDENCE_TYPES and not buyer_ref:
+                raise CommercialEvidenceError("Contractual/collection evidence must reference a pseudonymous buyer")
             if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 0 <= amount_minor <= self.MAX_MINOR_UNITS:
                 raise CommercialEvidenceError("A non-negative integer amount_minor is required")
         elif amount_minor is not None and (isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 0 <= amount_minor <= self.MAX_MINOR_UNITS):
@@ -465,6 +472,16 @@ class CommercialEvidenceLedger:
                 bucket["amount_minor"] += int(row["amount_minor"])
         collected = evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0)
         refunds = evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0)
+        processing = evidence.get("PAYMENT_PROCESSING_FEE", {}).get("amount_minor", 0)
+        infrastructure = evidence.get("INFRASTRUCTURE_COST", {}).get("amount_minor", 0)
+        support = evidence.get("SUPPORT_COST", {}).get("amount_minor", 0)
+        acquisition = evidence.get("ACQUISITION_COST", {}).get("amount_minor", 0)
+        other_variable = evidence.get("OTHER_VARIABLE_COST", {}).get("amount_minor", 0)
+        fixed = evidence.get("FIXED_COST", {}).get("amount_minor", 0)
+        net_collected = collected - refunds
+        direct_costs = processing + infrastructure + support + other_variable
+        contribution_before_acquisition = net_collected - direct_costs
+        contribution_after_acquisition = contribution_before_acquisition - acquisition
         return {
             "experiment_id": experiment_id, "state": experiment["state"],
             "currency": experiment["currency"], "max_cost_minor": experiment["max_cost_minor"],
@@ -472,6 +489,12 @@ class CommercialEvidenceLedger:
             "evidence": evidence,
             "revenue_collected_minor": collected,
             "refunds_minor": refunds,
-            "net_collected_before_costs_minor": collected - refunds,
-            "warning": "Evidence-backed records only; not an accounting ledger, bank reconciliation, tax calculation or proof of cash settlement.",
+            "net_collected_before_costs_minor": net_collected,
+            "direct_variable_costs_minor": direct_costs,
+            "contribution_before_acquisition_minor": contribution_before_acquisition,
+            "acquisition_costs_minor": acquisition,
+            "contribution_after_acquisition_minor": contribution_after_acquisition,
+            "fixed_costs_minor": fixed,
+            "contribution_after_fixed_costs_before_tax_minor": contribution_after_acquisition - fixed,
+            "warning": "Evidence-backed records only; not an accounting ledger, bank reconciliation, tax calculation or proof of cash settlement. Tax/VAT, FX and statutory accounting are excluded.",
         }
