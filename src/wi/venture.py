@@ -70,7 +70,7 @@ class VentureFoundry:
         record = self.get(venture_id)
         if record["stage"] != "EVIDENCE_DOSSIER":
             raise ValueError("Validation plan can only be attached after evidence dossier stage")
-        if not validation_plan.strip() or not evidence_refs:
+        if not isinstance(validation_plan, str) or not validation_plan.strip() or not evidence_refs:
             raise ValueError("Validation plan and evidence references are required")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
@@ -88,8 +88,10 @@ class VentureFoundry:
         record = self.get(venture_id)
         if record["stage"] != "SANDBOX_PROTOTYPE":
             raise ValueError("Prototype artifact requires the sandbox prototype stage")
-        if not prototype_ref.strip() or cost_eur != 0:
-            raise ValueError("A prototype reference and zero EUR cost are required")
+        if not isinstance(prototype_ref, str) or not prototype_ref.strip():
+            raise ValueError("A prototype reference is required")
+        if isinstance(cost_eur, bool) or not isinstance(cost_eur, (int, float)) or cost_eur != 0:
+            raise ValueError("Sandbox prototypes must have zero EUR cost")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE ventures SET prototype_ref=?, updated_at=? WHERE venture_id=?",
