@@ -6,7 +6,7 @@
 - A recurring subscription record can be prepared only from an order whose state is settled or later fulfillment-stage and whose offer interval is MONTHLY or ANNUAL.
 - Activation, renewal, failed-payment, scheduled-cancellation, cancellation and suspension events are accepted only through an injected provider verifier.
 - Provider event IDs are unique; replay with changed content is rejected. Amount and currency must match the subscription.
-- The state projection is distinct from provider action. Cancellation requests require an Owner decision reference but are not sent to a provider.
+- The state projection is distinct from provider action. Subscription registration and cancellation requests require an authenticated Owner session; cancellation requests are recorded but not sent to a provider.
 - No checkout, charge, retry, dunning, renewal scheduling, cancellation API or entitlement grant is performed.
 
 ## Customer success
