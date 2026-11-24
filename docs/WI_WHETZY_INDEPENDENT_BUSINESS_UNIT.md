@@ -131,3 +131,8 @@ The trusted runtime host conditionally provisions `WhetzyGovernanceGateway` when
 The initial allowlist is limited to read-only GitHub repository metadata/source and PR/issue metadata in the `github_read_only` environment, with `public` or `internal` data class, exact declared purpose, one authenticated runtime principal, an Owner-issued grant, expiry within 24 hours, bounded call quota and unique request IDs. Personal, financial, secret, unknown and mutating resources are denied. Grant and authorization events are appended to the institutional ledger.
 
 No Whetzy API credentials or external connector are provisioned. No route exposes this service. No production, customer or financial data can be fetched through this class. The service returns an authorization decision only; a separate connector must still be implemented. Tests are authored but not executed.
+
+
+### W1.1 — Exact GitHub source boundary
+
+The gateway grant and authorization request are now bound to the exact repository `Neopram/whetzy` and either the `master` ref or an exact 40-character lowercase commit SHA. Repository/ref are compared on every authorization decision; a grant cannot be reused for another repository or ref. The configured initial scope is recorded in `config/whetzy_integration.json`. This is still authorization-only and does not establish an external GitHub connector or token.
