@@ -46,6 +46,8 @@ class PresenceService:
                              (location_id, "location_id")):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{label} is required")
+        if runtime_version.strip().lower() in {"unknown", "unassigned"}:
+            raise ValueError("A concrete runtime version is required for presence events")
         if status not in ALLOWED_PRESENCE:
             raise ValueError("Unsupported presence status")
         if mission_id is not None and (not isinstance(mission_id, str) or not mission_id.strip()):
