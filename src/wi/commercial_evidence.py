@@ -350,7 +350,7 @@ class CommercialEvidenceLedger:
             try:
                 db.execute(
                     """INSERT INTO commercial_evidence
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (evidence_id, experiment_id, buyer_ref, kind, source_ref, source_sha256,
                      consent_ref, amount_minor, curr, actor_id, now, payload_hash),
                 )
@@ -367,6 +367,7 @@ class CommercialEvidenceLedger:
             }
 
     def metrics(self, experiment_id: str) -> dict[str, Any]:
+        """Aggregate counts and integer amounts without SQLite SUM overflow."""
         with self._connection() as db:
             experiment = self._experiment(db, experiment_id)
             buyer_rows = db.execute(
@@ -374,23 +375,26 @@ class CommercialEvidenceLedger:
                 (experiment_id,),
             ).fetchall()
             evidence_rows = db.execute(
-                """SELECT evidence_type,COUNT(*) AS n,
-                   COALESCE(SUM(CASE WHEN amount_minor IS NOT NULL THEN amount_minor ELSE 0 END),0) AS amount
-                   FROM commercial_evidence WHERE experiment_id=? GROUP BY evidence_type""",
+                """SELECT evidence_type,amount_minor FROM commercial_evidence
+                   WHERE experiment_id=? ORDER BY evidence_type,evidence_id""",
                 (experiment_id,),
             ).fetchall()
         buyers = {row["pipeline_state"]: row["n"] for row in buyer_rows}
-        evidence = {row["evidence_type"]: {"count": row["n"], "amount_minor": row["amount"]} for row in evidence_rows}
+        evidence: dict[str, dict[str, int]] = {}
+        for row in evidence_rows:
+            bucket = evidence.setdefault(row["evidence_type"], {"count": 0, "amount_minor": 0})
+            bucket["count"] += 1
+            if row["amount_minor"] is not None:
+                bucket["amount_minor"] += int(row["amount_minor"])
+        collected = evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0)
+        refunds = evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0)
         return {
             "experiment_id": experiment_id, "state": experiment["state"],
             "currency": experiment["currency"], "max_cost_minor": experiment["max_cost_minor"],
             "pipeline_counts": {state: buyers.get(state, 0) for state in sorted(self.PIPELINE_STATES)},
             "evidence": evidence,
-            "revenue_collected_minor": evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0),
-            "refunds_minor": evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0),
-            "net_collected_before_costs_minor": (
-                evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0)
-                - evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0)
-            ),
+            "revenue_collected_minor": collected,
+            "refunds_minor": refunds,
+            "net_collected_before_costs_minor": collected - refunds,
             "warning": "Evidence-backed records only; not an accounting ledger, bank reconciliation, tax calculation or proof of cash settlement.",
         }
