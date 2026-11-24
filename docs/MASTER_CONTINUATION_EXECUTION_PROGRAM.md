@@ -399,14 +399,14 @@ This is an implemented fail-closed boundary, not a verified production QA capabi
 
 ### QA, commercial integrity and release acceptance expansion — 24 November 2026
 
-The machine-readable continuation checklist now adds five stable checks (98 total):
+The machine-readable continuation checklist initially added five checks (98 total), then added three commerce execution gates (101 total):
 - G3-11: lawful commercial demand evidence, consent/legal basis, data minimization and experiment stop criteria.
 - G6-11: trusted reviewer session and current category/asset clearance; caller-supplied identity/role labels are not authority.
 - G6-12: version-bound artifact authorship provenance, asset/version/hash binding, author/reviewer separation and distinct reviewers.
 - G8-08: distinct order/capture/provider payout/bank settlement/refund/chargeback/fee/tax/journal states and authoritative reconciliation.
 - G9-11: immutable four-category QA, rights evidence, version/hash-bound release manifest and separate Founder release authorization.
 
-All five checks remain NOT_STARTED. QA implementation is recorded in this program, but the trusted reviewer and authorship adapters are not connected, tests are not executed, and no release is authorized.
+At the initial checklist update, the five checks were NOT_STARTED. Their current states are updated below as implementation advances.
 
 
 ## Trusted QA authorities and Founder release gate — implementation update, 24 November 2026
@@ -425,3 +425,15 @@ Added `src/wi/release_readiness.py`:
 - Added six release-readiness tests; authored, NOT EXECUTED.
 
 G6-11, G6-12 and G9-11 have moved from NOT_STARTED to IN_PROGRESS. They are not accepted. The runtime host remains PREPARED_NOT_STARTED; no real reviewers have been granted authority, no asset has been reviewed, and no release has been approved. Local tests remain deferred as requested.
+
+## Commercial catalogue foundation — 24 November 2026
+
+Added `src/wi/commercial_catalog.py` and `tests/test_commercial_catalog.py`:
+- An offer can only reference a version with an immutable Founder release-readiness approval.
+- Offer metadata covers software, SaaS, courses, licenses, APIs, plugins, datasets and reports; one-time/monthly/annual billing metadata; and download/license/API/course/report fulfillment modes.
+- Prices are positive integer minor units with a three-letter uppercase currency code.
+- Offers and revisions are immutable. Owner approval yields only `APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED`.
+- Runtime host exposes the catalogue only behind Founder release readiness and Owner sessions.
+- Added six tests, authored but NOT EXECUTED. No storefront, marketplace, checkout, payment, customer record, subscription charge, fulfillment or public listing is connected.
+
+The checklist now has 101 checks. G6-13 is IN_PROGRESS; G6-14 and G8-09 remain NOT_STARTED. The commerce catalogue is a foundation, not a live sales system.
