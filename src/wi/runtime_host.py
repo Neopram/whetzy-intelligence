@@ -146,6 +146,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
-  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"channel_governance":channel_governance,\n  "subscription_operations":subscription_operations,"customer_success":customer_success,\n  "revenue_assurance":revenue_assurance,
+  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"channel_governance":channel_governance,
+  "subscription_operations":subscription_operations,"customer_success":customer_success,
+  "revenue_assurance":revenue_assurance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
