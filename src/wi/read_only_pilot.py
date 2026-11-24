@@ -93,6 +93,8 @@ class ReadOnlyPilot:
                 raise KeyError(pilot_id)
             if row["status"] != "PREPARED":
                 raise ValueError("Only a prepared pilot can be independently accepted")
+            if reviewer_id in json.loads(row["principal_ids_json"]):
+                raise PermissionError("A pilot participant cannot independently review the same pilot")
             db.execute("""UPDATE read_only_pilots SET status='INDEPENDENT_PASS',
                 completed_at=?,reviewer_id=?,evidence_refs_json=? WHERE pilot_id=? AND status='PREPARED'""",
                 (now, reviewer_id, canonical_json(evidence_refs), pilot_id))
