@@ -45,7 +45,8 @@ class PresenceServiceTests(unittest.TestCase):
             self.service.record(agent_id="agent-a", runtime_version="unassigned",
                                 session_ref="session:1", floor_id="whetzy",
                                 location_id="engineering", status="IDLE")
-\n    def test_session_reference_is_required_and_not_a_bearer_secret(self):
+
+    def test_session_reference_is_required_and_not_a_bearer_secret(self):
         with self.assertRaises(ValueError):
             self.service.record(agent_id="agent-a", runtime_version="model:v1",
                                 session_ref="", floor_id="whetzy",
