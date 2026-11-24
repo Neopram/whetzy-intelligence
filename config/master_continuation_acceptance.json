@@ -79,12 +79,11 @@
       "status": "BLOCKED",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "GitHub Actions runner/authoritative job logs unavailable; requires Owner or platform-side runner availability.",
+      "blocker": "GitHub Actions job 138371937518 reports runner_id=0, runner_name empty, runner_group_id=0 and steps=[] for runs-on ubuntu-latest. Logs are unavailable (404). The repository code cannot provision a GitHub-hosted runner; Owner/repository Actions availability and runner provisioning must be checked in GitHub settings/support.",
       "evidence": [
-        "GitHub Actions run 45318785046 on branch feature/master-continuation-execution-program, commit 72ae1373daa46f0f0092d7767a7774f56c4a65b7: failed; unit-tests job 138191963130 reported steps=null.",
-        "fetch_workflow_job_steps for job 138191963130 returned an empty steps array.",
-        "Job log retrieval for earlier failed run returned NOT_FOUND; underlying runner/dispatch cause remains unconfirmed.",
-        "https://github.com/Neopram/whetzy-intelligence/actions/runs/45318785046"
+        "Actions run 45373050081: https://github.com/Neopram/whetzy-intelligence/actions/runs/45373050081",
+        "GitHub REST jobs payload: job 138371937518, completed failure in 2 seconds, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[]",
+        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -140,12 +139,11 @@
       "status": "BLOCKED",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "GitHub Actions runner/authoritative job logs unavailable; requires Owner or platform-side runner availability.",
+      "blocker": "GitHub Actions job 138371937518 reports runner_id=0, runner_name empty, runner_group_id=0 and steps=[] for runs-on ubuntu-latest. Logs are unavailable (404). The repository code cannot provision a GitHub-hosted runner; Owner/repository Actions availability and runner provisioning must be checked in GitHub settings/support.",
       "evidence": [
-        "GitHub Actions run 45318785046 on branch feature/master-continuation-execution-program, commit 72ae1373daa46f0f0092d7767a7774f56c4a65b7: failed; unit-tests job 138191963130 reported steps=null.",
-        "fetch_workflow_job_steps for job 138191963130 returned an empty steps array.",
-        "Job log retrieval for earlier failed run returned NOT_FOUND; underlying runner/dispatch cause remains unconfirmed.",
-        "https://github.com/Neopram/whetzy-intelligence/actions/runs/45318785046"
+        "Actions run 45373050081: https://github.com/Neopram/whetzy-intelligence/actions/runs/45373050081",
+        "GitHub REST jobs payload: job 138371937518, completed failure in 2 seconds, runner_id=0, runner_name='', runner_group_id=0, labels=['ubuntu-latest'], steps=[]",
+        "GitHub job log endpoint returns BlobNotFound/404; no Python or Node test step was executed."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
