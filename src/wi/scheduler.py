@@ -1,0 +1,214 @@
+"""Durable, lease-based WI task queue primitives.
+
+The scheduler records and leases work; it does not execute tools, call models or bypass
+MissionStore approvals. A worker must authenticate separately before claiming or acting.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+from .missions import MissionStore
+
+
+class TaskScheduler:
+    """Persist queued tasks, leases, safe checkpoints and independently accepted results."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger,
+                 missions: MissionStore, *, owner_id: str):
+        if not owner_id.strip():
+            raise ValueError("owner_id is required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.missions = missions
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS task_queue (
+                task_id TEXT PRIMARY KEY, mission_id TEXT NOT NULL, title TEXT NOT NULL,
+                department TEXT NOT NULL, assigned_agent_id TEXT NOT NULL, required_skill TEXT NOT NULL,
+                status TEXT NOT NULL, payload_json TEXT NOT NULL, checkpoint_ref TEXT,
+                checkpoint_hash TEXT, attempt_count INTEGER NOT NULL, max_attempts INTEGER NOT NULL,
+                lease_owner TEXT, lease_expires_at TEXT, evidence_refs_json TEXT NOT NULL,
+                last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
+
+    def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
+                assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
+                max_attempts: int = 3, actor_id: str) -> dict[str, Any]:
+        """Queue a task only after its parent mission has reached QUEUED."""
+        fields = (task_id, mission_id, title, department, assigned_agent_id, required_skill, actor_id)
+        if any(not isinstance(value, str) or not value.strip() for value in fields):
+            raise ValueError("Task identity fields must be non-empty strings")
+        if not isinstance(payload, dict):
+            raise ValueError("Task payload must be an object")
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 10:
+            raise ValueError("max_attempts must be between 1 and 10")
+        mission = self.missions.get(mission_id)
+        if mission.status != "QUEUED":
+            raise PermissionError("Parent mission must be queued with all required approvals")
+        now = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO task_queue VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (task_id, mission_id, title, department, assigned_agent_id, required_skill,
+                 "QUEUED", canonical_json(payload), None, None, 0, max_attempts,
+                 None, None, "[]", None, now, now))
+        event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain=department,
+            event_type="task.queued", aggregate_id=task_id, correlation_id=mission_id,
+            payload={"mission_id": mission_id, "assigned_agent_id": assigned_agent_id,
+                     "required_skill": required_skill, "max_attempts": max_attempts})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def claim_next(self, *, agent_id: str, lease_seconds: int = 60) -> dict[str, Any] | None:
+        """Atomically lease the oldest queued task assigned to the requesting agent."""
+        if not agent_id.strip():
+            raise ValueError("agent_id is required")
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 5 <= lease_seconds <= 3600:
+            raise ValueError("lease_seconds must be between 5 and 3600")
+        now_dt = datetime.now(timezone.utc)
+        now = now_dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT task_id, mission_id, department, attempt_count
+                FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
+                ORDER BY created_at, task_id LIMIT 1""", (agent_id,)).fetchone()
+            if row is None:
+                return None
+            changed = db.execute("""UPDATE task_queue SET status='RUNNING', lease_owner=?,
+                lease_expires_at=?, attempt_count=attempt_count+1, updated_at=?
+                WHERE task_id=? AND status='QUEUED'""", (agent_id, expires, now, row[0])).rowcount
+            if not changed:
+                return None
+        event = self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=row[2],
+            event_type="task.lease.claimed", aggregate_id=row[0], correlation_id=row[1],
+            payload={"lease_expires_at": expires, "attempt": row[3] + 1})
+        return self.get(row[0]) | {"event_id": event.event_id}
+
+    def heartbeat(self, *, task_id: str, agent_id: str, lease_seconds: int = 60) -> dict[str, Any]:
+        """Extend a lease only for its current owner while the task is running."""
+        task = self.get(task_id)
+        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
+            raise PermissionError("Agent does not own an active task lease")
+        if not 5 <= lease_seconds <= 3600:
+            raise ValueError("lease_seconds must be between 5 and 3600")
+        now_dt = datetime.now(timezone.utc)
+        expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE task_id=? AND lease_owner=?",
+                       (expires, utc_now(), task_id, agent_id))
+        self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=task["department"],
+            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
+            payload={"lease_expires_at": expires})
+        return self.get(task_id)
+
+    def checkpoint(self, *, task_id: str, agent_id: str, artifact_ref: str) -> dict[str, Any]:
+        """Persist an artifact reference and checksum, never raw private model context."""
+        if not artifact_ref.strip():
+            raise ValueError("artifact_ref is required")
+        task = self.get(task_id)
+        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
+            raise PermissionError("Agent does not own an active task lease")
+        digest = hashlib.sha256(artifact_ref.encode("utf-8")).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
+                       (artifact_ref, digest, utc_now(), task_id))
+        event = self.ledger.append(actor_id=agent_id, actor_version="runtime", domain=task["department"],
+            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
+            payload={"checkpoint_hash": digest})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def complete(self, *, task_id: str, agent_id: str, evaluator_id: str,
+                 evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
+        """Complete only with independent acceptance evidence and the active lease."""
+        task = self.get(task_id)
+        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
+            raise PermissionError("Agent does not own an active task lease")
+        if evaluator_id == agent_id:
+            raise ValueError("Task completion requires an independent evaluator")
+        if not isinstance(acceptance_passed, bool) or acceptance_passed is not True:
+            raise ValueError("Acceptance criteria must pass before completion")
+        if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
+            raise ValueError("Completion requires evidence references")
+        now = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
+                lease_owner=NULL, lease_expires_at=NULL, updated_at=? WHERE task_id=?""",
+                (json.dumps(evidence_refs), now, task_id))
+        event = self.ledger.append(actor_id=evaluator_id, actor_version="reviewer",
+            domain=task["department"], event_type="task.accepted", aggregate_id=task_id,
+            correlation_id=task["mission_id"], payload={"agent_id": agent_id,
+                "evidence_refs": evidence_refs, "acceptance_passed": True})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def fail(self, *, task_id: str, agent_id: str, error_code: str) -> dict[str, Any]:
+        """Retry a failed task within its bounded attempt budget, else mark it failed."""
+        task = self.get(task_id)
+        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
+            raise PermissionError("Agent does not own an active task lease")
+        if not error_code.strip():
+            raise ValueError("A sanitized error_code is required")
+        next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
+        with sqlite3.connect(self.database) as db:
+            db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
+                last_error=?, updated_at=? WHERE task_id=?""",
+                (next_status, error_code, utc_now(), task_id))
+        event = self.ledger.append(actor_id=agent_id, actor_version="runtime",
+            domain=task["department"], event_type="task.failed", aggregate_id=task_id,
+            correlation_id=task["mission_id"], payload={"error_code": error_code,
+                "next_status": next_status, "attempt_count": task["attempt_count"]})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
+        """Allow only the configured owner to cancel a queued or running task."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the owner can cancel a task")
+        task = self.get(task_id)
+        if task["status"] not in {"QUEUED", "RUNNING"}:
+            raise ValueError("Task cannot be cancelled from its current state")
+        with sqlite3.connect(self.database) as db:
+            db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
+                lease_expires_at=NULL, last_error=?, updated_at=? WHERE task_id=?""",
+                (reason_code, utc_now(), task_id))
+        event = self.ledger.append(actor_id=owner_id, actor_version="owner",
+            domain=task["department"], event_type="task.cancelled", aggregate_id=task_id,
+            correlation_id=task["mission_id"], payload={"reason_code": reason_code})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def reap_expired(self) -> list[dict[str, Any]]:
+        """Recover expired leases; bounded attempts prevent infinite crash loops."""
+        now = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT * FROM task_queue WHERE status='RUNNING' AND lease_expires_at<?",
+                              (now,)).fetchall()
+        recovered = []
+        for row in rows:
+            next_status = "QUEUED" if row["attempt_count"] < row["max_attempts"] else "FAILED"
+            with sqlite3.connect(self.database) as db:
+                db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
+                    last_error='lease_expired', updated_at=? WHERE task_id=? AND status='RUNNING'""",
+                    (next_status, now, row["task_id"]))
+            event = self.ledger.append(actor_id="WI-SCHEDULER", actor_version="core",
+                domain=row["department"], event_type="task.lease.expired",
+                aggregate_id=row["task_id"], correlation_id=row["mission_id"],
+                payload={"next_status": next_status, "attempt_count": row["attempt_count"]})
+            recovered.append(self.get(row["task_id"]) | {"event_id": event.event_id})
+        return recovered
+
+    def get(self, task_id: str) -> dict[str, Any]:
+        """Return a task's durable state and evidence references."""
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
+        if row is None:
+            raise KeyError(task_id)
+        result = dict(row)
+        result["payload"] = json.loads(result.pop("payload_json"))
+        result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
+        return result
