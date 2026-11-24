@@ -236,11 +236,50 @@ class WorkItem:
             deadline=250 if left<=0 else min(250,120/max(left,.5))
         return .45*u[self.urgency]+.55*i[self.importance]+age+deadline+max(0,min(100,self.value_score))
 
+@dataclass(frozen=True)
+class AgentCapacity:
+    """Verified agent availability and skill evidence; model selection is independent."""
+    agent_id:str
+    capabilities:frozenset[str]
+    available:bool=True
+    current_load:int=0
+    max_concurrent:int=1
+    quality_score:float=0.5
+    reliability_score:float=0.5
+    def __post_init__(self):
+        if not self.agent_id.strip() or self.current_load<0 or self.max_concurrent<1:
+            raise ValueError("Invalid agent capacity")
+        if self.current_load>self.max_concurrent or not 0<=self.quality_score<=1 or not 0<=self.reliability_score<=1:
+            raise ValueError("Invalid agent capacity or evidence score")
+
+@dataclass(frozen=True)
+class AgentAssignment:
+    task_id:str
+    agent_id:str
+    priority_score:float
+    skill_match:float
+
 class WorkloadAllocator:
-    """Orders ready work; specialist availability and model selection remain separate."""
+    """Orders ready work and assigns specialists independently from model routing."""
     def order(self,items:Iterable[WorkItem])->list[WorkItem]:
         ready=[x for x in items if x.dependency_ready]
         return sorted(ready,key=lambda x:(-x.priority_score(),x.created_at_epoch,x.task_id))
+    def assign(self,items:Iterable[WorkItem],agents:Sequence[AgentCapacity])->list[AgentAssignment]:
+        loads={a.agent_id:a.current_load for a in agents}
+        assignments=[]
+        for item in self.order(items):
+            required=getattr(item,"required_capabilities",frozenset())
+            eligible=[a for a in agents if a.available and loads[a.agent_id]<a.max_concurrent
+                      and required.issubset(a.capabilities)]
+            if not eligible: continue
+            def score(a):
+                match=len(required)/max(1,len(a.capabilities)) if required else 1.0
+                capacity=1.0-(loads[a.agent_id]/a.max_concurrent)
+                return (match*.45+a.quality_score*.25+a.reliability_score*.20+capacity*.10)
+            chosen=sorted(eligible,key=lambda a:(-score(a),a.agent_id))[0]
+            loads[chosen.agent_id]+=1
+            assignments.append(AgentAssignment(item.task_id,chosen.agent_id,item.priority_score(),round(score(chosen),6)))
+        return assignments
 
 _SECRET_ENV=re.compile(r"^[A-Z][A-Z0-9_]{2,127}$")
 def validate_secret_reference(name:str)->str:
