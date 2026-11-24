@@ -2020,7 +2020,8 @@
         "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED",
         "src/wi/whetzy_gateway.py: grant stores approval_ref and policy_version; authorization rejects policy drift; legacy schema migration defaults to legacy-unbound and invalidates pre-migration grants",
         "tests/test_whetzy_gateway.py: policy-version drift regression test authored, NOT EXECUTED",
-        "tests/test_whetzy_gateway.py: migration regression creates the prior schema and asserts legacy grants are invalidated; NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: migration regression creates the prior schema and asserts legacy grants are invalidated; NOT EXECUTED",
+        "Regression inventory: 15 gateway tests + 15 reader/REST client tests (30 total), authored and NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2063,7 +2064,8 @@
         "tests/test_whetzy_github_reader.py: 15 tests cover path/extension allowlist, secret/PII quarantine, immutable refs, Git blob integrity, grant-before-fetch, append-only audit, cross-origin redirects and credential expiry/permission boundaries; NOT EXECUTED",
         "src/wi/whetzy_gateway.py: grant stores approval_ref and policy_version; authorization rejects policy drift; legacy schema migration defaults to legacy-unbound and invalidates pre-migration grants",
         "tests/test_whetzy_gateway.py: policy-version drift regression test authored, NOT EXECUTED",
-        "tests/test_whetzy_gateway.py: migration regression creates the prior schema and asserts legacy grants are invalidated; NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: migration regression creates the prior schema and asserts legacy grants are invalidated; NOT EXECUTED",
+        "Regression inventory: 15 gateway tests + 15 reader/REST client tests (30 total), authored and NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
