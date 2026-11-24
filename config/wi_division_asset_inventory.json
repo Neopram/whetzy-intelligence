@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_status": "catalogue_baseline_not_runtime_attestation",
+  "divisions": [
+    {"id":"global","name":"Global Executive Office & Councils","status":"foundation"},
+    {"id":"core","name":"WI Core Platform & Runtime","status":"foundation"},
+    {"id":"whetzy","name":"Whetzy Learning Systems","status":"initial_business"},
+    {"id":"whetzy-product-excellence","name":"Whetzy Product Excellence & Gamification","status":"initial_controlled"},
+    {"id":"whetzy-audit","name":"Whetzy Independent Audit","status":"initial_controlled"},
+    {"id":"financial","name":"Financial Intelligence / AQIL","status":"research_only"},
+    {"id":"financial-audit","name":"Financial Independent Audit","status":"initial_controlled"},
+    {"id":"knowledge-source","name":"Knowledge & Source Intelligence","status":"incubator"},
+    {"id":"data-science","name":"Data & Decision Science","status":"incubator"},
+    {"id":"research-ventures","name":"Research & Venture Foundry","status":"incubator"},
+    {"id":"business-automation","name":"Business Automation Studio","status":"incubator"},
+    {"id":"micro-saas","name":"Micro-SaaS Foundry","status":"incubator"},
+    {"id":"market-intelligence","name":"Market & Competitive Intelligence","status":"incubator"},
+    {"id":"growth","name":"Global Growth & Distribution","status":"incubator"},
+    {"id":"creative-media","name":"Creative & Cinematic Studio","status":"incubator"},
+    {"id":"technology-intelligence","name":"Technology Intelligence & Open-Source Adaptation","status":"incubator"},
+    {"id":"enterprise-operations","name":"Enterprise Operations","status":"incubator"},
+    {"id":"treasury","name":"Treasury & Capital Intelligence","status":"initial_controlled"},
+    {"id":"security-trust","name":"Security, Privacy & Trust","status":"incubator"},
+    {"id":"compliance","name":"Regulatory & Licensing Office","status":"initial_controlled"},
+    {"id":"academy","name":"Agent Academy & Talent Development","status":"incubator"},
+    {"id":"global-audit","name":"Global Independent Audit Office","status":"foundation"}
+  ],
+  "asset_statuses": ["PROPOSED","SPECIFIED","IMPLEMENTED","TESTED","CONNECTED","PILOT","PRODUCTION_VERIFIED","DEPRECATED"],
+  "note": "Department rows do not assert agents are active or services are operational."
+}
