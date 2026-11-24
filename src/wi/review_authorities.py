@@ -1,0 +1,139 @@
+"""Trusted, Owner-granted reviewer authority and runtime artifact authorship provenance."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+from pathlib import Path
+from typing import Any
+
+from .asset_review import ArtifactAuthorIdentity, ReviewerIdentity, AssetReviewUnavailable
+
+_ALLOWED = {"FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE"}
+
+
+class OwnerGrantedReviewerAuthority:
+    """Resolve reviewers from live runtime sessions plus immutable Owner grants."""
+
+    def __init__(self, database: str | Path, *, owner_sessions: Any,
+                 runtime_sessions: Any, owner_id: str):
+        if owner_sessions is None or runtime_sessions is None:
+            raise ValueError("Owner and runtime session authorities are required")
+        if not isinstance(owner_id, str) or not owner_id.strip():
+            raise ValueError("owner_id is required")
+        self.database = str(database)
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS reviewer_grants(
+                    grant_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL,
+                    categories_json TEXT NOT NULL, asset_scopes_json TEXT NOT NULL,
+                    clearance TEXT NOT NULL, approval_evidence_ref TEXT NOT NULL,
+                    granted_by TEXT NOT NULL, granted_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS reviewer_grant_revocations(
+                    revocation_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL REFERENCES reviewer_grants(grant_id),
+                    revoked_by TEXT NOT NULL, reason TEXT NOT NULL, revoked_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS reviewer_grants_no_update
+                BEFORE UPDATE ON reviewer_grants BEGIN SELECT RAISE(ABORT,'reviewer grants are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS reviewer_grants_no_delete
+                BEFORE DELETE ON reviewer_grants BEGIN SELECT RAISE(ABORT,'reviewer grants are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS reviewer_revocations_no_update
+                BEFORE UPDATE ON reviewer_grant_revocations BEGIN SELECT RAISE(ABORT,'reviewer revocations are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS reviewer_revocations_no_delete
+                BEFORE DELETE ON reviewer_grant_revocations BEGIN SELECT RAISE(ABORT,'reviewer revocations are append-only'); END;
+            """)
+
+    def _owner(self, token: str) -> None:
+        identity = self.owner_sessions.verify(token)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Only the configured Owner may grant reviewer authority")
+
+    def grant(self, *, owner_session: str, reviewer_session: str,
+              categories: list[str], asset_scopes: list[str], clearance: str,
+              approval_evidence_ref: str) -> str:
+        self._owner(owner_session)
+        _, principal = self.runtime_sessions.verify(reviewer_session)
+        normalized = sorted(set(str(item).upper() for item in categories))
+        if not normalized or set(normalized) - _ALLOWED:
+            raise ValueError("Reviewer grant must contain supported review categories")
+        if not isinstance(asset_scopes, list) or not asset_scopes or any(
+            not isinstance(item, str) or not item.strip() or len(item) > 200 for item in asset_scopes
+        ):
+            raise ValueError("Explicit non-empty asset scopes are required; wildcard scope is prohibited")
+        if "*" in asset_scopes or len(set(asset_scopes)) != len(asset_scopes):
+            raise ValueError("Wildcard and duplicate asset scopes are prohibited")
+        if not isinstance(clearance, str) or not clearance.strip() or len(clearance) > 100:
+            raise ValueError("A clearance label is required")
+        if not isinstance(approval_evidence_ref, str) or not approval_evidence_ref.strip() or len(approval_evidence_ref) > 500:
+            raise ValueError("Owner approval evidence reference is required")
+        grant_id = "rg-" + uuid.uuid4().hex
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO reviewer_grants VALUES(?,?,?,?,?,?,?,datetime('now'))",
+                (grant_id, principal.agent_id, json.dumps(normalized), json.dumps(sorted(asset_scopes)),
+                 clearance.strip(), approval_evidence_ref.strip(), self.owner_id))
+        return grant_id
+
+    def revoke(self, *, owner_session: str, grant_id: str, reason: str) -> None:
+        self._owner(owner_session)
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+            raise ValueError("Revocation reason is required")
+        with sqlite3.connect(self.database) as db:
+            active = db.execute("""SELECT 1 FROM reviewer_grants g
+                WHERE g.grant_id=? AND NOT EXISTS(
+                    SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
+                (grant_id,)).fetchone()
+            if not active:
+                raise ValueError("Unknown or already revoked reviewer grant")
+            db.execute("INSERT INTO reviewer_grant_revocations VALUES(?,?,?,?,datetime('now'))",
+                       (str(uuid.uuid4()), grant_id, self.owner_id, reason.strip()))
+
+    def resolve_reviewer(self, session_token: str) -> ReviewerIdentity:
+        _, principal = self.runtime_sessions.verify(session_token)
+        with sqlite3.connect(self.database) as db:
+            rows = db.execute("""SELECT g.categories_json,g.asset_scopes_json,g.clearance
+                FROM reviewer_grants g WHERE g.agent_id=? AND NOT EXISTS(
+                    SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
+                (principal.agent_id,)).fetchall()
+        if not rows:
+            raise AssetReviewUnavailable("No active Owner-granted reviewer authority exists")
+        categories, scopes, clearances = set(), set(), set()
+        for row in rows:
+            categories.update(json.loads(row[0]))
+            scopes.update(json.loads(row[1]))
+            clearances.add(row[2])
+        if len(clearances) != 1:
+            raise AssetReviewUnavailable("Conflicting clearance grants require Owner reconciliation")
+        return ReviewerIdentity(principal.agent_id, tuple(sorted(categories)),
+                                tuple(sorted(scopes)), next(iter(clearances)), True)
+
+
+class RuntimeArtifactAuthorshipAuthority:
+    """Resolve authors only from durable runtime_runs records matching ref and SHA-256."""
+
+    def __init__(self, database: str | Path):
+        self.database = str(database)
+
+    def resolve_author(self, *, version_id: str, artifact_ref: str,
+                       artifact_sha256: str) -> ArtifactAuthorIdentity:
+        if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
+            raise AssetReviewUnavailable("Artifact reference is not content-addressed")
+        if not isinstance(artifact_sha256, str) or len(artifact_sha256) != 64:
+            raise AssetReviewUnavailable("Artifact hash is invalid")
+        with sqlite3.connect(self.database) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(runtime_runs)")}
+            if not {"run_id", "agent_id", "artifact_ref", "artifact_hash"} <= columns:
+                raise AssetReviewUnavailable("Runtime authorship ledger is unavailable")
+            rows = db.execute("""SELECT run_id,agent_id FROM runtime_runs
+                WHERE artifact_ref=? AND artifact_hash=? ORDER BY created_at""",
+                (artifact_ref, artifact_sha256)).fetchall()
+        authors = {row[1] for row in rows}
+        if len(authors) != 1 or not rows:
+            raise AssetReviewUnavailable("Artifact authorship is missing or ambiguous in runtime execution records")
+        author_id = next(iter(authors))
+        refs = tuple(sorted({f"runtime-run:{row[0]}" for row in rows}))
+        return ArtifactAuthorIdentity(author_id, refs, True)
