@@ -50,6 +50,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [WI Headquarters operating and configuration guide](docs/WI_HEADQUARTERS_GUIDE.md)
 - [Versioned office layout](config/office_layout.json)
 - [Office layout schema](config/office_layout.schema.json)
+- [Agent presence event schema](config/agent_presence_event.schema.json)
 - [ADR 0007 — event-backed Headquarters](docs/adr/0007-event-backed-headquarters.md)
 - [Institutional Intelligence Services](docs/WI_INSTITUTIONAL_INTELLIGENCE_SERVICES.md)
 - [ADR 0008 — institutional intelligence services](docs/adr/0008-institutional-intelligence-services.md)
