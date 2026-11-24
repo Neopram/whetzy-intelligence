@@ -232,12 +232,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle, durable process sessions, cooperative shutdown, explicit SIGINT/SIGTERM bridge and a provisioned explicitly-polled RuntimeWatchdog now cover lifecycle, process-session recovery evidence and dependency/heartbeat health recommendations. The watchdog does not auto-restart or kill processes. Remaining implementation: OS service-manager adapter, watchdog scheduling/host integration, restart/rollover orchestration and dependency-specific operational liveness. Tests authored and deferred.",
+      "blocker": "RuntimeHostLifecycle, durable process sessions, cooperative shutdown, explicit SIGINT/SIGTERM bridge, explicitly-polled RuntimeWatchdog and fixed-argument Systemd/Windows service-manager adapters are implemented. The watchdog only recommends; service adapters are not configured or activated. Remaining implementation: deployment-specific service unit/registration, lifecycle-to-service manager wiring, automatic bounded watchdog polling/restart policy and dependency-specific operational liveness.",
       "evidence": [
         "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
         "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED).",
         "src/wi/runtime_watchdog.py + src/wi/runtime_host.py: explicit polling checks lifecycle readiness, database, ledger integrity and optional worker heartbeat freshness; emits INVESTIGATE/RESTART_RECOMMENDED/OWNER_INTERVENTION_REQUIRED without restarting or terminating processes.",
-        "tests/test_runtime_watchdog.py: 4 tests authored for healthy, stale heartbeat threshold, host degraded and corrupt-ledger no-append behavior; NOT EXECUTED."
+        "tests/test_runtime_watchdog.py: 4 tests authored for healthy, stale heartbeat threshold, host degraded and corrupt-ledger no-append behavior; NOT EXECUTED.",
+        "src/wi/process_manager.py: fixed-argument SystemdProcessManager and WindowsServiceProcessManager adapters with strict service-name allowlists, bounded timeouts and no shell execution; not instantiated by RuntimeHost.",
+        "tests/test_process_manager.py: 4 tests authored for fixed argument vectors, allowlist, timeout and platform gating; NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -266,7 +268,8 @@
         "tests/test_runtime_host.py: added positive FGT identity and negative split-identity/noncanonical-owner cases (authored, NOT EXECUTED).",
         "src/wi/runtime_key_rotation.py: Owner-authenticated two-phase key rollover with staged secret version, prior-session revocation, restart request and sanitized durable status; no key material is logged.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: optional adapter injection and Owner-authenticated POST /api/owner/runtime/rotate-key; disabled without both adapters.",
-        "tests/test_runtime_key_rotation.py: 3 tests authored for disabled mode, successful adapter-driven rollover/session revocation and wrong Owner; NOT EXECUTED."
+        "tests/test_runtime_key_rotation.py: 3 tests authored for disabled mode, successful adapter-driven rollover/session revocation and wrong Owner; NOT EXECUTED.",
+        "src/wi/process_manager.py: optional Systemd/Windows restart adapters can be injected into the Owner-gated key-rotation coordinator; no service is registered or restarted."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
