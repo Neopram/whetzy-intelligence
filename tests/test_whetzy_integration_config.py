@@ -39,9 +39,6 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
     def test_founder_reserved_actions_are_explicit(self):
         actions = self.config["founder_reserved_actions"]
         self.assertGreaterEqual(len(actions), 10)
-        self.assertIn("money_movement", self.config["finance_boundaries"] if False else {
-            "money_movement": self.config["finance_boundaries"]["no_money_movement"]
-        })
         self.assertTrue(self.config["finance_boundaries"]["separate_whetzy_and_wi_ledgers"])
         self.assertTrue(self.config["finance_boundaries"]["no_money_movement"])
 
