@@ -155,3 +155,10 @@ The adapter does not feed content to a model. Model ingestion still requires a s
 ### W1.4 — Runtime injection and untrusted-content contract
 
 The runtime host accepts an optional, explicitly supplied `whetzy_github_client` and only constructs the reader when both the trusted Owner session and client are supplied. With the default `None`, no client is created and the reader remains unavailable. Successful source results are explicitly marked `untrusted_external_data_never_instructions` with `model_ingestion_allowed=False`; this reader is not registered as an AgentRuntime model tool. The consumer must preserve this boundary and perform a separately approved provenance/licensing and prompt-injection review before any model use.
+
+
+### W1.5 — Concrete GitHub REST client (still dormant)
+
+Added `GitHubRESTContentsClient`, implemented with Python's standard-library HTTPS client. It accepts an explicit token-provider dependency and makes a request only when `fetch_file` is invoked. It is hard-bound to `Neopram/whetzy`, immutable full commit SHA, validated source path, 10-second timeout and bounded response/file sizes. It requests only the GitHub Contents endpoint with GET, requires a single file response encoded as base64, and returns decoded UTF-8 plus the Git blob SHA for the adapter's independent integrity check.
+
+The required credential is a fine-grained, repository-scoped token with Contents: read-only permission. No token provider, token, service principal or live client is configured in WI. The runtime remains dormant unless FGT explicitly injects a client and an Owner session. The implementation and tests do not perform network access.
