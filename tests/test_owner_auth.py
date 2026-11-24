@@ -1,0 +1,67 @@
+"""Regression tests for durable owner-session authentication."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority
+
+
+class OwnerSessionAuthorityTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.db"
+        self.secret = b"owner-session-test-secret-32-bytes-minimum!!"
+        self.auth = OwnerSessionAuthority(self.secret, self.db, owner_id="FGT", ttl_seconds=300)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_issue_verify_and_restart_persistence(self):
+        token = self.auth.issue()
+        identity = self.auth.verify(token)
+        self.assertEqual(identity.owner_id, "FGT")
+        restarted = OwnerSessionAuthority(self.secret, self.db, owner_id="FGT", ttl_seconds=300)
+        self.assertEqual(restarted.verify(token).nonce, identity.nonce)
+
+    def test_tampered_and_wrong_owner_tokens_are_rejected(self):
+        token = self.auth.issue()
+        with self.assertRaises(OwnerAuthenticationError):
+            self.auth.verify(token + "x")
+        other = OwnerSessionAuthority(b"different-owner-secret-32-bytes-long!!", self.db,
+                                      owner_id="OTHER", ttl_seconds=300)
+        with self.assertRaises(OwnerAuthenticationError):
+            other.verify(token)
+
+    def test_revocation_is_durable(self):
+        token = self.auth.issue()
+        self.auth.revoke(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.auth.verify(token)
+
+    def test_revoke_all_invalidates_every_active_session(self):
+        tokens = [self.auth.issue() for _ in range(3)]
+        self.assertEqual(self.auth.revoke_all(), 3)
+        for token in tokens:
+            with self.assertRaises(OwnerAuthenticationError):
+                self.auth.verify(token)
+
+    def test_rotation_invalidates_old_sessions_and_old_hosts(self):
+        token = self.auth.issue()
+        new_secret = b"rotated-owner-session-secret-32-bytes!!"
+        self.assertEqual(self.auth.rotate_secret(new_secret), 1)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.auth.verify(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            OwnerSessionAuthority(self.secret, self.db, owner_id="FGT", ttl_seconds=300)
+        current = OwnerSessionAuthority(new_secret, self.db, owner_id="FGT", ttl_seconds=300)
+        self.assertEqual(current.verify(current.issue()).owner_id, "FGT")
+
+    def test_secret_and_ttl_are_bounded(self):
+        with self.assertRaises(ValueError):
+            OwnerSessionAuthority(b"short", self.db)
+        with self.assertRaises(ValueError):
+            OwnerSessionAuthority(self.secret, self.db, ttl_seconds=30)
+
+
+if __name__ == "__main__":
+    unittest.main()
