@@ -12,7 +12,7 @@ from .continuity import inspect_history
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
 OFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
-ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8"}
+ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"

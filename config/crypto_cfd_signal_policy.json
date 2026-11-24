@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "id": "crypto-cfd-signal-science",
+  "parent_lab": "aqil",
+  "status": "research_only",
+  "mode": "historical_replay_and_paper_observation",
+  "instrument_scope": [
+    "crypto_cfd_reference_instruments"
+  ],
+  "outputs": [
+    "LONG_HYPOTHESIS",
+    "SHORT_HYPOTHESIS",
+    "NO_CLEAR_EDGE",
+    "MODEL_DISAGREEMENT",
+    "STALE_DATA",
+    "INSUFFICIENT_EVIDENCE"
+  ],
+  "prohibited_outputs": [
+    "BUY",
+    "SELL",
+    "PERSONALIZED_RECOMMENDATION",
+    "ENTRY_PRICE",
+    "STOP_LOSS",
+    "TAKE_PROFIT",
+    "POSITION_SIZE",
+    "LEVERAGE_INSTRUCTION"
+  ],
+  "required_contract_fields": [
+    "underlying_symbol",
+    "provider_symbol",
+    "quote_currency",
+    "quote_source",
+    "quote_asof",
+    "underlying_reference_asof",
+    "provider_quote_price",
+    "underlying_reference_price",
+    "terms_ref",
+    "spread_bps_round_trip",
+    "commission_bps_round_trip",
+    "slippage_bps_round_trip",
+    "overnight_financing_bps_per_day",
+    "provider_basis_bps"
+  ],
+  "required_evidence": [
+    "preregistered_hypothesis",
+    "source_provenance",
+    "data_freshness",
+    "provider_contract_terms",
+    "chronological_validation",
+    "locked_holdout",
+    "multiple_testing_controls",
+    "cost_model",
+    "stress_tests",
+    "independent_replication",
+    "risk_review"
+  ],
+  "forecast_status": [
+    "NOT_CALIBRATED",
+    "WALK_FORWARD_EVALUATED",
+    "LOCKED_HOLDOUT_PASSED",
+    "RETIRED"
+  ],
+  "data_source_states": [
+    "UNASSESSED",
+    "PUBLIC_RESEARCH_ONLY",
+    "LICENSED_RESEARCH",
+    "DELAYED_VERIFIED",
+    "LIVE_VERIFIED",
+    "STALE",
+    "REVOKED"
+  ],
+  "minimum_history_bars": 60,
+  "minimum_bootstrap_return_observations": 30,
+  "default_bootstrap_paths": 5000,
+  "default_block_size": 5,
+  "minimum_edge_frequency": 0.6,
+  "calibration_metrics": [
+    "brier_score",
+    "log_loss",
+    "expected_calibration_error",
+    "reliability_diagram",
+    "benchmark_skill"
+  ],
+  "cost_components": [
+    "spread",
+    "commission",
+    "slippage",
+    "provider_basis",
+    "overnight_financing",
+    "weekend_financing",
+    "latency",
+    "gap_and_quote_rejection"
+  ],
+  "live_market_data_enabled": false,
+  "broker_connectivity": false,
+  "order_submission": false,
+  "leverage_enabled": false,
+  "wallet_access": false,
+  "paid_fallback": false,
+  "personalized_advice": false,
+  "position_sizing": false,
+  "entry_stop_target_generation": false,
+  "human_approval_required_for_external_distribution": true,
+  "notes": "Policy defines a research-only analytical surface. Bootstrap scenario frequencies are not calibrated probabilities. Missing costs or provenance suppress a candidate.",
+  "quote_synchronization": {
+    "max_skew_seconds_default": 5,
+    "requires_both_quotes_fresh": true,
+    "requires_both_quotes_at_or_before_as_of": true,
+    "unsynchronized_quotes_suppress_projection": true
+  }
+}

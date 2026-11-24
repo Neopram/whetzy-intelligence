@@ -63,7 +63,8 @@
         "derivatives-volatility",
         "alternative-data-causal-research",
         "machine-learning-statistics",
-        "research-synthesis-decision-journal"
+        "research-synthesis-decision-journal",
+        "crypto-cfd-signal-science"
       ],
       "acting_chief_agent_id": "vegeta",
       "signal_mode": "chamber_approved_research_only",
@@ -90,7 +91,8 @@
             "alternative-data-causal-research",
             "machine-learning-statistics",
             "independent-model-risk-red-team",
-            "research-synthesis-decision-journal"
+            "research-synthesis-decision-journal",
+            "crypto-cfd-signal-science"
           ]
         }
       ]

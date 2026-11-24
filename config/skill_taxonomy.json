@@ -296,7 +296,14 @@
         "model-risk-validation",
         "alternative-data-research",
         "forecast-calibration",
-        "paper-trading-reconciliation"
+        "paper-trading-reconciliation",
+        "crypto-cfd-contract-modeling",
+        "provider-basis-analysis",
+        "bootstrap-scenario-modeling",
+        "CFD-financing-cost-modeling",
+        "crypto-market-regime-detection",
+        "derivative-product-classification",
+        "forecast-tournament-design"
       ]
     }
   ],

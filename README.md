@@ -13,6 +13,12 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Wallets: owner-only custody; agents never receive private keys or signing authority.
 - Whetzy and Financial Intelligence are isolated security compartments.
 
+## Financial Intelligence & AQIL
+- [AQIL institutional research charter](docs/QUANTITATIVE_INTELLIGENCE_LAB.md)
+- [Crypto CFD signal science and validation](docs/CRYPTO_CFD_SIGNAL_SCIENCE.md)
+- [Technology intelligence and adaptation doctrine](docs/TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md)
+- [Local Quantitative Research Workbench](ui/quant-lab.html) — browser-only CSV analysis, chronological baselines and uncalibrated bootstrap scenarios.
+
 ## Direct GitHub working agreement
 WI development is performed directly in this repository by ChatGPT, without owner local development or another AI coding agent. See [WORKING_AGREEMENT.md](WORKING_AGREEMENT.md).
 
@@ -75,6 +81,13 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Apex Quantitative Intelligence Lab — research charter](docs/QUANTITATIVE_INTELLIGENCE_LAB.md)
 - [AQIL research-only policy](config/quant_lab_policy.json)
 - [AQIL policy schema](config/quant_lab_policy.schema.json)
+- [Crypto CFD Signal Science & Projection System](docs/CRYPTO_CFD_SIGNAL_SCIENCE.md)
+- [Crypto CFD research-only policy](config/crypto_cfd_signal_policy.json)
+- [Crypto CFD research engine](src/wi/crypto_cfd_signals.py)
+- [Sealed forecasts and walk-forward validation](src/wi/forecast_validation.py)
+- [Multiple-testing and quantitative uncertainty tools](src/wi/quant_statistics.py)
+- [WI Technology Intelligence & Adaptation Doctrine](docs/TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md)
+- [Proposed crypto CFD research role seeds](agents/divisions/financial/crypto-cfd-research-roster.md)
 - [Whetzy Admin ↔ WI integration audit](docs/WHETZY_ADMIN_WI_GAP_AUDIT.md)
 - [Knowledge source registry](config/knowledge_sources.json)
 - [Market coverage registry](config/market_coverage.json)
