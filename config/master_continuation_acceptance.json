@@ -2040,7 +2040,9 @@
         "src/wi/runtime_host.py: Whetzy Governance Gateway is exposed only when the injected OwnerSessionAuthority has canonical owner_id FGT; non-FGT/absent identity leaves gateway and dependent GitHub reader unavailable.",
         "tests/test_runtime_host.py: regression covers absent, non-FGT and canonical FGT Owner authority provisioning; authored, NOT EXECUTED.",
         "Runtime prerequisite: deployments preparing Whetzy grant administration must explicitly configure WI_OWNER_ID=FGT before constructing OwnerSessionAuthority; no environment configuration was changed by this code update.",
-        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 41 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 41 authored tests, all NOT EXECUTED.",
+        "tests/test_whetzy_gateway.py: revocation regression proves the grant remains durably disabled when append-only ledger recording fails; subsequent authorization is denied; authored, NOT EXECUTED.",
+        "Current Whetzy-focused regression inventory: 17 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 42 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2108,7 +2110,9 @@
         "src/wi/runtime_host.py: Whetzy Governance Gateway is exposed only when the injected OwnerSessionAuthority has canonical owner_id FGT; non-FGT/absent identity leaves gateway and dependent GitHub reader unavailable.",
         "tests/test_runtime_host.py: regression covers absent, non-FGT and canonical FGT Owner authority provisioning; authored, NOT EXECUTED.",
         "Runtime prerequisite: deployments preparing Whetzy grant administration must explicitly configure WI_OWNER_ID=FGT before constructing OwnerSessionAuthority; no environment configuration was changed by this code update.",
-        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 41 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 41 authored tests, all NOT EXECUTED.",
+        "tests/test_whetzy_gateway.py: revocation regression proves the grant remains durably disabled when append-only ledger recording fails; subsequent authorization is denied; authored, NOT EXECUTED.",
+        "Current Whetzy-focused regression inventory: 17 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route + 1 runtime-host authority gate = 42 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
