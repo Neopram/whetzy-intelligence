@@ -131,6 +131,15 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertNotIn("body", columns)
         self.assertTrue(all(len(row[1]) == 64 for row in events))
 
+    def test_invalid_status_transition_is_rejected_by_database(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute(
+                    "UPDATE agent_messages SET status='ANSWERED' WHERE message_id=?",
+                    (message["message_id"],),
+                )
+
     def test_invalid_session_and_unbounded_inputs_fail_closed(self):
         with self.assertRaises(RuntimeDenied):
             self.mailbox.claim_next(recipient_token="invalid")
