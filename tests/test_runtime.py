@@ -140,6 +140,11 @@ class RuntimeTests(unittest.TestCase):
             input={"x":1},idempotency_key="idempotent-call-01")
         self.assertEqual(first,second)
         self.assertEqual(self.runtime.tools["echo"].adapter.calls,1)
+        with sqlite3.connect(self.db) as db:
+            stored_mission=db.execute(
+                "SELECT mission_id FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
+                ("researcher","idempotent-call-01")).fetchone()[0]
+        self.assertEqual(stored_mission,"m1")
         with self.assertRaises(PermissionError):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":2},idempotency_key="idempotent-call-01")
@@ -162,6 +167,26 @@ class RuntimeTests(unittest.TestCase):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="uncertain-call-01")
         self.assertEqual(failing.calls,1)
+
+    def test_runtime_action_schema_migrates_legacy_table(self):
+        legacy_db=self.root/"legacy-runtime.db"
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
+                PRIMARY KEY(agent_id,idempotency_key))""")
+            db.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,status,created_at)
+                VALUES('researcher','legacy-key-01','legacy-hash','UNCERTAIN','now')""")
+        AgentRuntime(database=legacy_db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
+            policy=self.policy,gateway=self.runtime.gateway,sessions=self.sessions,model_adapters={},
+            artifacts=self.runtime.artifacts)
+        with sqlite3.connect(legacy_db) as db:
+            columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
+            legacy=db.execute("SELECT mission_id,status FROM runtime_action_requests WHERE idempotency_key='legacy-key-01'").fetchone()
+        self.assertIn("mission_id",columns)
+        self.assertIsNone(legacy[0])
+        self.assertEqual(legacy[1],"UNCERTAIN")
 
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
