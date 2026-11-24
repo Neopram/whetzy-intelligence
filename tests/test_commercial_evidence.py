@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -125,6 +126,23 @@ class CommercialEvidenceLedgerTests(unittest.TestCase):
         self.record("BUYER_INTERVIEW", "interview:001", HASH_A, actor="researcher")
         with self.assertRaises(CommercialEvidenceError):
             self.record("BUYER_INTERVIEW", "interview:001", HASH_A, actor="researcher")
+
+    def test_commercial_evidence_and_buyer_identity_are_immutable(self):
+        self.register_buyer()
+        evidence = self.record("BUYER_INTERVIEW", "interview:001", HASH_A, actor="researcher")
+        with sqlite3.connect(self.ledger.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE commercial_evidence SET source_ref='tampered' WHERE evidence_id=?",
+                           (evidence["evidence_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM commercial_evidence WHERE evidence_id=?",
+                           (evidence["evidence_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE commercial_buyers SET consent_ref='tampered' WHERE buyer_ref=?",
+                           ("buyer:anon-001",))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM commercial_buyers WHERE buyer_ref=?",
+                           ("buyer:anon-001",))
 
     def test_buyer_records_require_active_experiment(self):
         self.ledger.stop_experiment(actor_id="owner", experiment_id="exp-1", reason_ref="stop:1")
