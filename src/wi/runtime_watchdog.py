@@ -47,7 +47,11 @@ class RuntimeWatchdog:
             failures.append("database_unavailable")
         valid, bad_event = self.ledger.verify_chain()
         if not valid:
-            failures.append("ledger_integrity_failure")
+            return {"status":"DEGRADED","consecutive_failures":None,
+                    "recommendation":"OWNER_INTERVENTION_REQUIRED",
+                    "reason_codes":["ledger_integrity_failure"],
+                    "automatic_restart":False,"process_termination":False,
+                    "ledger_bad_event":bad_event}
         if expected_workers:
             if not latest_heartbeat_at:
                 failures.append("worker_heartbeat_missing")
