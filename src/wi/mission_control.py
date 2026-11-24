@@ -203,9 +203,11 @@ class Handler(BaseHTTPRequestHandler):
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
                 "provider_candidates_enabled":len(enabled),
                 "live_model_adapters":len(attached.get("model_adapters",[])) if attached else 0,
-                "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,\n                "supervisor_available":bool(attached and attached.get("supervisor")),\n                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
+                "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
+                "supervisor_available":bool(attached and attached.get("supervisor")),
+                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
                 "recorded_runs":runs,"awaiting_review":pending,
-                "execution_enabled":"OWNER_REQUESTED_SINGLE_MESSAGE_ONLY" if attached else False,
+                "execution_enabled":"OWNER_INVOKED_BOUNDED_TICK_AND_SINGLE_MESSAGE" if attached else False,
                 "workers_started":False,
                 "note":"A prepared host is dormant. One message is processed only after an authenticated Owner request; no polling loop or background worker is started." if attached else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
