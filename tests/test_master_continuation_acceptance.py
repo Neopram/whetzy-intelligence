@@ -47,6 +47,19 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertIn("bank settlement", items["G8-08"]["requirement"])
         self.assertIn("separate explicit Owner authorization", items["G9-11"]["requirement"])
 
+
+    def test_trusted_review_authorities_are_registered(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G6-11"]["status"])
+        self.assertEqual("IN_PROGRESS", items["G6-12"]["status"])
+        self.assertIn("trusted", items["G6-11"]["requirement"].lower())
+        self.assertIn("provenance", items["G6-12"]["requirement"].lower())
+
+    def test_release_readiness_requires_founder_authorization(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G9-11"]["status"])
+        self.assertIn("separate explicit Owner authorization", items["G9-11"]["requirement"])
+
     def test_reserved_actions_remain_disabled(self):
         controls = self.registry["global_controls"]
         self.assertTrue(controls["owner_reserved_actions"])
