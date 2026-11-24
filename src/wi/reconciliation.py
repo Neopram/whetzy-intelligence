@@ -62,6 +62,22 @@ class ActionReconciler:
             db.execute("""CREATE INDEX IF NOT EXISTS idx_reconciliation_action
                 ON runtime_reconciliation_audit(agent_id,idempotency_key,audit_id)""")
 
+    def resolve_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                              agent_id: str, idempotency_key: str, decision: str,
+                              evidence_ref: str) -> dict[str, Any]:
+        """Authenticate the owner session before allowing a reconciliation decision."""
+        identity = owner_sessions.verify(owner_session)
+        return self.resolve(agent_id=agent_id, idempotency_key=idempotency_key,
+                            decision=decision, evidence_ref=evidence_ref,
+                            owner_id=identity.owner_id)
+
+    def history_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                              agent_id: str, idempotency_key: str) -> list[dict[str, Any]]:
+        """Authenticate the owner session before exposing reconciliation history."""
+        identity = owner_sessions.verify(owner_session)
+        return self.history(agent_id=agent_id, idempotency_key=idempotency_key,
+                            owner_id=identity.owner_id)
+
     def resolve(self, *, agent_id: str, idempotency_key: str, decision: str,
                 evidence_ref: str, owner_id: str) -> dict[str, Any]:
         """Record a decision. Confirmed outcomes are terminal and never auto-replayed."""
