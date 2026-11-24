@@ -440,11 +440,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Mission context retrieval enforces ACL, compartment and provenance",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Owner-published context registry is implemented and integrated into AgentRuntime retrieval. Exact agent allowlists, department/compartment scope, data-class ceilings, source hashes, provenance and audit-before-return are enforced. Remaining work: encrypted-at-rest context storage, retrieval/query ranking and freshness/retention policy, broader compartment model and independent access-control review.",
+      "evidence": [
+        "src/wi/context_registry.py: Owner-published ACL/provenance context store with per-agent allowlists, exact department/compartment, data-class ceiling and audit-before-return.",
+        "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
+        "tests/test_context_registry.py: 5 tests authored for ACL, compartment, data class, provenance, Owner-only mutation and duplicate refs; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -454,11 +458,15 @@
       "phase": "G1",
       "title": "Runtime and institutional operations",
       "requirement": "Artifact ACL, encryption, retention, backup and restore controls",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "A fail-closed encrypted artifact vault contract now supports injected encryption/decryption, metadata ACL, data-class ceilings, retention, ciphertext integrity, backup manifests, verification and Owner-gated restore. RuntimeHost provisions it disabled unless an encryption provider is injected. The legacy AgentRuntime ArtifactStore remains in use and is not encrypted at rest. Remaining work: approved key-management/encryption adapter, migrate runtime artifact reads/writes and release-readiness consumers, include database metadata in backup/restore, retention/legal hold policy, restore drills and independent security review.",
+      "evidence": [
+        "src/wi/artifact_vault.py: encrypted artifact vault requires injected crypto provider, enforces ACL/data class/retention, verifies ciphertext backups and supports Owner-gated restore.",
+        "src/wi/runtime_host.py: optional artifact_encryption_provider injection; no provider or key is created/configured by this change.",
+        "tests/test_artifact_vault.py: 5 tests authored using test-only cipher for ACL, fail-closed mode, backup verification/restore, tamper detection and retention; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
