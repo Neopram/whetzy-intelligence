@@ -483,3 +483,8 @@ A first authenticated shared governance engine is implemented in `src/wi/institu
 ## Runtime identity administration — 24 November 2026
 
 Added an Owner-gated runtime administration service. Authenticated Owner sessions authorize individual session revocation and principal-wide revocation; existing sessions are invalidated, future issuance is denied, and a non-secret audit event is appended to the shared ledger. The service is only exposed by the explicitly provisioned runtime host when OwnerSessionAuthority is injected. Four tests are authored but NOT EXECUTED. Key rotation remains unexposed pending a trusted secret-management and host-rollover adapter. G1-02 remains IN_PROGRESS.
+
+
+## Model gateway evidence hardening — 24 November 2026
+
+Updated ModelGateway to reject stale or missing evidence for price, provider terms, free quota, rate limits and benchmark results. It now enforces explicit region selection and denies non-public data unless provider data review and regional/local routing requirements are satisfied. The catalog declares a 24-hour evidence freshness window and explicit null evidence fields; every current provider candidate remains disabled. Eight tests are authored but NOT EXECUTED. No provider probe, model activation or API request was made. G1-03 remains IN_PROGRESS.
