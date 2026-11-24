@@ -1608,6 +1608,76 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G2-09",
+      "phase": "G2",
+      "title": "Deliberation and voting integrity",
+      "requirement": "Enforce policy-driven quorum, thresholds, abstention, recusal, no self-review, immutable vote identity and concurrent duplicate-vote protection.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G3-12",
+      "phase": "G3",
+      "title": "Decision ledger and implementation follow-through",
+      "requirement": "Resolutions, dissent, evidence, Owner ratification, implementation tasks and post-implementation reviews are linked and append-only.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G5-11",
+      "phase": "G5",
+      "title": "Research and signal governance adapters",
+      "requirement": "ResearchSignalService and InstitutionalPulse integrate through common docket/evidence contracts without duplicating their specialized review logic.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-16",
+      "phase": "G6",
+      "title": "Venture and product decision governance",
+      "requirement": "Venture gates and release decisions consume institutional resolutions while all existing Owner release, legal, security and financial gates remain mandatory.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G11-04",
+      "phase": "G11",
+      "title": "Mission Control governance workspace",
+      "requirement": "Authenticated UI reflects real sessions and events from canonical records; no fabricated attendance, deliberation or agent presence.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
