@@ -271,3 +271,22 @@ Evidence:
 - Acceptance registry: `config/wi_2_0_transformation_acceptance.json`.
 
 No paid service was enabled, no CI billing changed, no PR was merged, and no production or Whetzy integration was activated.
+
+
+## 13. Transactional capability authorization and quota accounting — 24 November 2026
+
+A code review of the default-deny policy engine identified a transaction-boundary defect: denial paths attempted to write the audit record through a second SQLite connection while the authorization transaction still held its write lock. The prior implementation also separated successful quota consumption from audit persistence, allowing an audit-write failure to leave a consumed quota without its corresponding decision record.
+
+The policy engine now performs decision evaluation, one-time owner-approval consumption, exact-grant quota increment and allow/deny audit insertion in one `BEGIN IMMEDIATE` transaction. The transaction serializes concurrent requests against the same SQLite database. The quota update is conditional on the grant remaining enabled and below `max_calls`; owner approval consumption checks that exactly one unconsumed row was updated. Owner approvals are inserted with an explicit column list and `consumed_at=NULL`, matching the nine-column schema.
+
+Regression tests now cover:
+- Default-deny audit persistence.
+- Concurrent authorization: twelve simultaneous requests against a one-call grant must produce exactly one allow, eleven denials, one consumed call and twelve audit records.
+- Existing exact-scope, expiry, owner-only grant/revocation, one-time approval and prohibited-risk behavior.
+
+Evidence:
+- PR #10 policy implementation: `d086fffbc9641950589d3fadb88929740713a4f8`.
+- PR #10 policy tests: `105ba6285e1b68c71e5902f56f0edea6c7ef260a`.
+- PR #14 synchronized implementation/tests: `de99b515e814a58af9a31748b3369528934d319c`, `6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6`.
+
+The tests are authored but have not been executed. SQLite transaction behavior must still be validated locally on the target filesystem and deployment topology. A single shared SQLite database is not a substitute for a distributed transactional store across hosts; production multi-host guarantees remain unproven.
