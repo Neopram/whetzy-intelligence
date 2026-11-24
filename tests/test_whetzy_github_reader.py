@@ -12,6 +12,7 @@ from wi.runtime import AgentPrincipal, SessionAuthority
 from wi.whetzy_gateway import WhetzyAccessDenied, WhetzyGovernanceGateway
 from wi.whetzy_github_reader import (
     GitHubRESTContentsClient,
+    _NoRedirectHandler,
     GitHubReadOnlyCredential,
     WhetzyGitHubReadAdapter,
     WhetzySourceReadDenied,
@@ -191,6 +192,10 @@ class WhetzyGitHubReadAdapterTests(unittest.TestCase):
         self.assertEqual("Bearer read-only-token", seen["authorization"])
         self.assertIn(COMMIT, seen["url"])
         self.assertEqual("Neopram/whetzy", seen["repository"])
+
+    def test_default_transport_disables_redirect_following(self):
+        handler = _NoRedirectHandler()
+        self.assertIsNone(handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.example/"))
 
     def test_rest_client_rejects_cross_origin_redirect(self):
         class TokenProvider:
