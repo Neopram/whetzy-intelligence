@@ -16,6 +16,9 @@ REQUIRED_DESKS = {
     "market_intelligence", "strategy", "quant", "execution_research",
     "risk", "red_team", "independent_verification",
 }
+REQUIRED_CHAMBER_ROLES = {
+    "market_intelligence", "strategy", "quant", "risk", "independent_verification",
+}
 PASS_DECISIONS = {"PASS", "FAIL", "ABSTAIN"}
 
 
@@ -165,8 +168,11 @@ class ResearchSignalService:
         with sqlite3.connect(self.database) as db:
             eligible_voters = db.execute(
                 "SELECT COUNT(*) FROM signal_chamber_members WHERE active=1").fetchone()[0]
-        if eligible_voters < 3:
-            raise PermissionError("Financial Markets Chamber requires at least three registered voting members")
+        with sqlite3.connect(self.database) as db:
+            active_roles = {row[0] for row in db.execute(
+                "SELECT role FROM signal_chamber_members WHERE active=1").fetchall()}
+        if eligible_voters < 5 or not REQUIRED_CHAMBER_ROLES.issubset(active_roles):
+            raise PermissionError("Financial Markets Chamber requires at least five voters and all core roles")
         if votes["approval_votes"] / eligible_voters < required_fraction:
             raise PermissionError("Financial Markets Chamber threshold not reached")
         with sqlite3.connect(self.database) as db:
