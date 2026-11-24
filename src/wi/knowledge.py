@@ -388,8 +388,8 @@ class KnowledgeStore:
                 SUM(CASE WHEN relation='CONTRADICTS' THEN 1 ELSE 0 END) AS contradicting,
                 COUNT(*) AS total
                 FROM claim_evidence WHERE claim_id=?""",(claim_id,)).fetchone()
-            if not counts["total"]:
-                raise ValueError("A claim cannot be assessed without reviewed evidence")
+            if not counts["total"] and status != "INSUFFICIENT_EVIDENCE":
+                raise ValueError("This assessment requires reviewed evidence; use INSUFFICIENT_EVIDENCE when evidence is absent")
             if status == "SUPPORTED" and not counts["supporting"]:
                 raise ValueError("SUPPORTED requires at least one supporting evidence item")
             if status == "CONTRADICTED" and not counts["contradicting"]:
