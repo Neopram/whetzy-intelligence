@@ -1,6 +1,6 @@
 """Explicitly provisioned local runtime host; never auto-started by Mission Control."""
 from __future__ import annotations
-import json,os,sqlite3
+import json,os,sqlite3,threading
 from pathlib import Path
 from .ledger import EventLedger,utc_now
 from .missions import MissionStore
@@ -43,8 +43,11 @@ class RuntimeHostLifecycle:
  def __init__(self,*,database,ledger):
   self.database=str(database);self.ledger=ledger
   self.state="PREPARED_NOT_STARTED";self.started_at=None;self.stopped_at=None
+  self.shutdown_event=threading.Event()
   self.last_checks={"database":"NOT_CHECKED","ledger":"NOT_CHECKED"}
  def start(self):
+  if self.shutdown_event.is_set():
+   raise RuntimeHostUnavailable("Host shutdown was requested; this lifecycle instance cannot restart")
   if self.state=="READY":return self.status()
   if self.state!="PREPARED_NOT_STARTED":
    raise RuntimeHostUnavailable("Host lifecycle cannot start from its current state")
@@ -64,6 +67,10 @@ class RuntimeHostLifecycle:
    if self.state=="STARTING":self.state="DEGRADED"
    raise
   return self.status()
+ def request_shutdown(self):
+  """Signal cooperative shutdown without blocking or starting any worker."""
+  self.shutdown_event.set()
+  return self.status()
  def liveness(self):
   return {"live":self.state in {"STARTING","READY","DEGRADED","STOPPING"},"state":self.state}
  def readiness(self):
@@ -72,8 +79,10 @@ class RuntimeHostLifecycle:
   return {"state":self.state,"live":self.liveness()["live"],
    "ready":self.readiness()["ready"],"started_at":self.started_at,
    "stopped_at":self.stopped_at,"checks":dict(self.last_checks),
-   "workers_started":False,"providers_called":False}
+   "workers_started":False,"providers_called":False,
+   "shutdown_requested":self.shutdown_event.is_set()}
  def shutdown(self):
+  self.request_shutdown()
   if self.state=="STOPPED":return self.status()
   if self.state=="PREPARED_NOT_STARTED":
    self.state="STOPPED";self.stopped_at=utc_now();return self.status()
