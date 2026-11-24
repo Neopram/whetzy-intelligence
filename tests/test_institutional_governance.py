@@ -1,0 +1,168 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.institutional_governance import InstitutionalGovernanceEngine
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+
+
+class InstitutionalGovernanceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.db = self.root / "wi.db"
+        self.secret = b"test-owner-session-secret-at-least-32-bytes"
+        self.owner = OwnerSessionAuthority(self.secret, self.db, owner_id="FGT")
+        self.owner_token = self.owner.issue()
+        self.runtime = SessionAuthority(
+            b"runtime-test-secret-at-least-32-bytes-long",
+            [
+                AgentPrincipal("author", "v1", ("global",), ("governance",)),
+                AgentPrincipal("chair", "v1", ("global",), ("governance",)),
+                AgentPrincipal("voter", "v1", ("global",), ("governance",)),
+            ],
+            database=self.db,
+        )
+        self.tokens = {agent: self.runtime.issue(agent) for agent in ("author", "chair", "voter")}
+        self.chambers = self.root / "chambers.json"
+        self.chambers.write_text(json.dumps({
+            "owner_identity": "FGT",
+            "chambers": [{
+                "id": "global", "name": "Global Congress", "quorum_percent": 50,
+                "ordinary_majority": 0.5, "high_impact_majority": 0.667,
+            }],
+        }), encoding="utf-8")
+        self.agents = self.root / "agents.json"
+        self.agents.write_text(json.dumps([
+            {"agent_id": agent} for agent in ("author", "chair", "voter")
+        ]), encoding="utf-8")
+        self.ledger = EventLedger(self.db)
+        self.engine = InstitutionalGovernanceEngine(
+            self.db, self.ledger, chamber_config=self.chambers,
+            agent_config=self.agents, owner_sessions=self.owner,
+            runtime_sessions=self.runtime, owner_id="FGT",
+        )
+        for seat, agent, role in (
+            ("seat-author", "author", "member"),
+            ("seat-chair", "chair", "chair"),
+            ("seat-voter", "voter", "member"),
+        ):
+            self.engine.appoint_seat(
+                owner_token=self.owner_token, seat_id=seat, body_id="global",
+                agent_id=agent, seat_type=role, voting=True,
+                appointment_ref="appointment:evidence",
+            )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _open_docket(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-1",
+            body_id="global", title="Test proposal", question="Adopt proposal?",
+            evidence_refs=["evidence:1"],
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-1")
+        for agent in ("author", "chair", "voter"):
+            self.engine.attend(agent_token=self.tokens[agent], docket_id="docket-1")
+        self.engine.submit_motion(
+            agent_token=self.tokens["chair"], docket_id="docket-1",
+            motion_id="motion-1", text="Adopt proposal",
+            evidence_refs=["evidence:motion"],
+        )
+
+    def test_full_governance_and_owner_ratification_flow(self):
+        self._open_docket()
+        self.engine.vote(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="rationale:voter",
+        )
+        result = self.engine.close_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-1", motion_id="motion-1",
+        )
+        self.assertEqual(result["outcome"], "APPROVED_PENDING_OWNER")
+        self.engine.ratify_resolution(
+            owner_token=self.owner_token, docket_id="docket-1",
+            decision="RATIFY", rationale_ref="owner:decision",
+        )
+        self.assertEqual(self.engine.get_resolution("docket-1")["outcome"], "RATIFIED")
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_raw_owner_identifier_cannot_appoint_a_seat(self):
+        with self.assertRaises(Exception):
+            self.engine.appoint_seat(
+                owner_token="FGT", seat_id="fake", body_id="global",
+                agent_id="voter", seat_type="member", voting=True,
+                appointment_ref="evidence",
+            )
+
+    def test_unregistered_agent_cannot_be_appointed(self):
+        with self.assertRaises(ValueError):
+            self.engine.appoint_seat(
+                owner_token=self.owner_token, seat_id="fake", body_id="global",
+                agent_id="invented", seat_type="member", voting=True,
+                appointment_ref="evidence",
+            )
+
+    def test_docket_author_cannot_vote(self):
+        self._open_docket()
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["author"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="self-vote",
+            )
+
+    def test_duplicate_vote_is_rejected(self):
+        self._open_docket()
+        kwargs = dict(agent_token=self.tokens["voter"], docket_id="docket-1",
+                      motion_id="motion-1", choice="FOR", rationale_ref="rationale")
+        self.engine.vote(**kwargs)
+        with self.assertRaises(Exception):
+            self.engine.vote(**kwargs)
+
+    def test_recused_seat_cannot_vote(self):
+        self._open_docket()
+        self.engine.recuse(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            reason_ref="conflict:evidence",
+        )
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["voter"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="rationale",
+            )
+
+    def test_non_chair_cannot_convene(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-2",
+            body_id="global", title="Test", question="Test?",
+            evidence_refs=["evidence:1"],
+        )
+        with self.assertRaises(PermissionError):
+            self.engine.convene(agent_token=self.tokens["voter"], docket_id="docket-2")
+
+    def test_owner_ratification_is_one_time(self):
+        self._open_docket()
+        self.engine.vote(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="rationale",
+        )
+        self.engine.close_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-1", motion_id="motion-1",
+        )
+        self.engine.ratify_resolution(
+            owner_token=self.owner_token, docket_id="docket-1",
+            decision="REJECT", rationale_ref="owner:reject",
+        )
+        with self.assertRaises(Exception):
+            self.engine.ratify_resolution(
+                owner_token=self.owner_token, docket_id="docket-1",
+                decision="RATIFY", rationale_ref="owner:second",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
