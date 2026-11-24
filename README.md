@@ -54,6 +54,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [ADR 0007 — event-backed Headquarters](docs/adr/0007-event-backed-headquarters.md)
 - [Institutional Intelligence Services](docs/WI_INSTITUTIONAL_INTELLIGENCE_SERVICES.md)
 - [Owner Manual Configuration Map](docs/OWNER_MANUAL_CONFIGURATION_MAP.md)
+- [WI Runtime Scheduler](docs/WI_RUNTIME_SCHEDULER.md)
 - [ADR 0008 — institutional intelligence services](docs/adr/0008-institutional-intelligence-services.md)
 - [Model catalog](config/model_catalog.json)
 - [Model catalog schema](config/model_catalog.schema.json)
@@ -69,7 +70,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - Historical continuity verification.
 - Lifetime agent career service and evidence-linked institutional CV (`src/wi/career.py`).
 - Loopback-only, read-only Mission Control and WI Headquarters prototype with three configurable floors, clickable room/workstation/agent inspectors, versioned PresenceService producer and event-backed presence projection with stale-state handling, agent event-history endpoint and activity timeline.
-- Institutional graph, decision journal with pre-outcome forecasts, opportunity registry, deterministic Digital Twin calculators, evidence-gated succession, JARVIS-inspired plan validation and specialist routing, a zero-budget model gateway, non-financial merit engine, and stage-gated zero-budget venture foundry.
+- Institutional graph, decision journal with pre-outcome forecasts, opportunity registry, deterministic Digital Twin calculators, evidence-gated succession, JARVIS-inspired plan validation and specialist routing, a zero-budget model gateway, non-financial merit engine, stage-gated zero-budget venture foundry, and durable lease-based task scheduler.
 
 Profiles and clearance labels do not mean agents are running. The first deterministic policy primitive exists, but production identity authentication, capability-token integration, network connector enforcement and UI administration remain unfinished. Clearance labels alone never grant permissions.
 
