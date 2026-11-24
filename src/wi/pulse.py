@@ -78,8 +78,8 @@ class InstitutionalPulse:
             raise ValueError("respondent_id is required")
         if sentiment not in SENTIMENTS:
             raise ValueError("Invalid sentiment")
-        if not isinstance(feedback, str) or not feedback.strip():
-            raise ValueError("Feedback must not be empty")
+        if not isinstance(feedback, str) or not feedback.strip() or len(feedback) > 10000:
+            raise ValueError("Feedback must contain 1-10000 characters")
         if score is not None and (isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 5):
             raise ValueError("score must be an integer between 1 and 5")
         if len(feedback) > 2000:
