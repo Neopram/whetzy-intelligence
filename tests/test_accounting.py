@@ -82,6 +82,13 @@ class DoubleEntryBookTests(unittest.TestCase):
         with self.assertRaises(AccountingError):
             self.journal(key="inactive-account")
 
+    def test_draft_cannot_be_posted_after_account_is_deactivated(self):
+        entry = self.journal(key="deactivated-before-post")
+        self.book.set_account_active("1000", False)
+        with self.assertRaises(AccountingError):
+            self.book.post_journal(entry)
+        self.assertEqual(self.book.get_journal(entry)["status"], "DRAFT")
+
     def test_currency_isolated_trial_balances(self):
         eur = self.journal(key="eur-opening")
         usd = self.book.create_journal(
