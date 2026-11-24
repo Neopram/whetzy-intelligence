@@ -129,3 +129,60 @@ class RuntimeHostTests(unittest.TestCase):
    bridge=RuntimeHostSignalBridge(RuntimeHostLifecycle(database=database,ledger=ledger))
    with patch("wi.runtime_host.threading.current_thread",return_value=object()):
     with self.assertRaises(RuntimeHostUnavailable):bridge.install()
+
+ def test_host_process_session_is_closed_durably_on_graceful_shutdown(self):
+  import sqlite3
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   ready=host.start()
+   session_id=ready["process_session_id"]
+   with sqlite3.connect(database) as db:
+    row=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session_id,)).fetchone()
+   self.assertEqual(row[0],"RUNNING")
+   host.shutdown()
+   with sqlite3.connect(database) as db:
+    row=db.execute("SELECT status,stopped_at FROM runtime_host_sessions WHERE session_id=?",(session_id,)).fetchone()
+    events=[r[0] for r in db.execute("SELECT event_type FROM ledger_events WHERE aggregate_id=? ORDER BY event_id",(session_id,))]
+   self.assertEqual(row[0],"STOPPED")
+   self.assertTrue(row[1])
+   self.assertEqual(events,["runtime.host.process_started","runtime.host.process_stopped"])
+
+ def test_new_host_detects_abandoned_process_without_replaying_work(self):
+  import sqlite3
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   crashed=RuntimeHostLifecycle(database=database,ledger=ledger)
+   first=crashed.start()
+   crashed_id=first["process_session_id"]
+   # Deliberately omit shutdown to model abrupt process loss.
+   restarted=RuntimeHostLifecycle(database=database,ledger=ledger)
+   second=restarted.start()
+   self.assertEqual(second["recovery_status"],"INTERRUPTED_SESSIONS_DETECTED")
+   self.assertEqual(second["interrupted_sessions"],[crashed_id])
+   self.assertFalse(second["automatic_replay"])
+   with sqlite3.connect(database) as db:
+    old=db.execute("SELECT status,interrupted_by FROM runtime_host_sessions WHERE session_id=?",(crashed_id,)).fetchone()
+    new=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(second["process_session_id"],)).fetchone()
+    events=[r[0] for r in db.execute("SELECT event_type FROM ledger_events WHERE aggregate_id=? ORDER BY event_id",(second["process_session_id"],))]
+   self.assertEqual(old[0],"INTERRUPTED")
+   self.assertEqual(old[1],second["process_session_id"])
+   self.assertEqual(new[0],"RUNNING")
+   self.assertEqual(events,["runtime.host.previous_process_interrupted","runtime.host.process_started"])
+   self.assertFalse(restarted.status()["workers_started"])
+   self.assertFalse(restarted.status()["providers_called"])
+
+ def test_process_session_registration_rolls_back_when_audit_append_fails(self):
+  import sqlite3
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   original=ledger.append_in_transaction
+   def fail(*args,**kwargs):raise OSError("audit unavailable")
+   ledger.append_in_transaction=fail
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   with self.assertRaises(OSError):host.start()
+   with sqlite3.connect(database) as db:
+    count=db.execute("SELECT COUNT(*) FROM runtime_host_sessions").fetchone()[0]
+   self.assertEqual(count,0)
+   self.assertEqual(host.status()["state"],"DEGRADED")
+   ledger.append_in_transaction=original
