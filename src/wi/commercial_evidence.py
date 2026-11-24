@@ -1,0 +1,396 @@
+"""Commercial experiment and revenue-evidence ledger for WI Venture Foundry.
+
+This module records evidence supplied by authorized operators. It does not contact
+buyers, issue invoices, accept payments, sign contracts, or create revenue. Monetary
+values are integer minor units and evidence states are deliberately distinct.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+class CommercialEvidenceError(ValueError):
+    """Commercial experiment or evidence violates its governance contract."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _currency(value: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z]{3}", value):
+        raise CommercialEvidenceError("Currency must be a three-letter ISO-style code")
+    return value.upper()
+
+
+class CommercialEvidenceLedger:
+    EXPERIMENT_STATES = {"DRAFT", "APPROVED", "ACTIVE", "STOPPED", "COMPLETED"}
+    PIPELINE_STATES = {"LEAD", "QUALIFIED", "PROPOSAL", "SIGNED", "INVOICED", "COLLECTED", "REFUNDED", "LOST"}
+    EVIDENCE_TYPES = {
+        "PUBLIC_DEMAND_SIGNAL", "BUYER_INTERVIEW", "WILLINGNESS_TO_PAY",
+        "SIGNED_CONTRACT", "INVOICE_ISSUED", "PAYMENT_COLLECTED",
+        "REFUND_ISSUED", "CUSTOMER_OUTCOME", "OTHER",
+    }
+    MAX_MINOR_UNITS = (1 << 63) - 1
+
+    def __init__(self, database: str | Path, *, owner_id: str = "owner"):
+        self.database = str(database)
+        if self.database == ":memory:":
+            raise ValueError("Commercial evidence ledger requires a file-backed database")
+        if not isinstance(owner_id, str) or not owner_id.strip():
+            raise ValueError("owner_id must be non-empty")
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with self._connection() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS commercial_experiments (
+                    experiment_id TEXT PRIMARY KEY,
+                    venture_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    hypothesis TEXT NOT NULL,
+                    target_buyer TEXT NOT NULL,
+                    metric TEXT NOT NULL,
+                    cohort TEXT NOT NULL,
+                    stop_rule TEXT NOT NULL,
+                    currency TEXT NOT NULL,
+                    max_cost_minor INTEGER NOT NULL CHECK(max_cost_minor=0),
+                    state TEXT NOT NULL CHECK(state IN ('DRAFT','APPROVED','ACTIVE','STOPPED','COMPLETED')),
+                    approval_ref TEXT,
+                    created_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS commercial_buyers (
+                    buyer_ref TEXT PRIMARY KEY,
+                    experiment_id TEXT NOT NULL REFERENCES commercial_experiments(experiment_id),
+                    consent_ref TEXT NOT NULL,
+                    pipeline_state TEXT NOT NULL CHECK(pipeline_state IN
+                      ('LEAD','QUALIFIED','PROPOSAL','SIGNED','INVOICED','COLLECTED','REFUNDED','LOST')),
+                    currency TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS commercial_evidence (
+                    evidence_id TEXT PRIMARY KEY,
+                    experiment_id TEXT NOT NULL REFERENCES commercial_experiments(experiment_id),
+                    buyer_ref TEXT REFERENCES commercial_buyers(buyer_ref),
+                    evidence_type TEXT NOT NULL,
+                    source_ref TEXT NOT NULL,
+                    source_sha256 TEXT NOT NULL,
+                    consent_ref TEXT,
+                    amount_minor INTEGER,
+                    currency TEXT,
+                    recorded_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    UNIQUE(experiment_id,source_sha256,evidence_type)
+                );
+                CREATE TABLE IF NOT EXISTS commercial_events (
+                    event_id TEXT PRIMARY KEY,
+                    experiment_id TEXT NOT NULL REFERENCES commercial_experiments(experiment_id),
+                    actor_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_commercial_buyers_exp
+                  ON commercial_buyers(experiment_id,pipeline_state);
+                CREATE INDEX IF NOT EXISTS idx_commercial_evidence_exp
+                  ON commercial_evidence(experiment_id,evidence_type,created_at);
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_event_update
+                BEFORE UPDATE ON commercial_events
+                BEGIN SELECT RAISE(ABORT, 'commercial events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_event_delete
+                BEFORE DELETE ON commercial_events
+                BEGIN SELECT RAISE(ABORT, 'commercial events are append-only'); END;
+            """)
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=10000")
+        return db
+
+    @contextmanager
+    def _connection(self):
+        db = self._connect()
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def _event(self, db, experiment_id: str, actor_id: str, event_type: str, payload: dict[str, Any]):
+        db.execute(
+            "INSERT INTO commercial_events VALUES (?,?,?,?,?,?)",
+            (str(uuid.uuid4()), experiment_id, actor_id, event_type,
+             _hash(_canonical(payload)), _now()),
+        )
+
+    def create_experiment(
+        self, *, actor_id: str, experiment_id: str, venture_id: str, title: str,
+        hypothesis: str, target_buyer: str, metric: str, cohort: str,
+        stop_rule: str, currency: str = "EUR",
+    ) -> dict[str, Any]:
+        if actor_id != self.owner_id:
+            raise PermissionError("Only Owner can create a commercial experiment")
+        fields = {
+            "experiment_id": experiment_id, "venture_id": venture_id, "title": title,
+            "hypothesis": hypothesis, "target_buyer": target_buyer, "metric": metric,
+            "cohort": cohort, "stop_rule": stop_rule,
+        }
+        for name, value in fields.items():
+            if not isinstance(value, str) or not value.strip() or len(value) > 1000:
+                raise CommercialEvidenceError(f"{name} must be a non-empty bounded string")
+        curr = _currency(currency)
+        now = _now()
+        with self._connection() as db:
+            try:
+                db.execute(
+                    """INSERT INTO commercial_experiments
+                    VALUES (?,?,?,?,?,?,?,?,?,0,'DRAFT',NULL,?,?,?)""",
+                    (experiment_id, venture_id, title, hypothesis, target_buyer,
+                     metric, cohort, stop_rule, curr, actor_id, now, now),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise CommercialEvidenceError("Experiment ID already exists or violates a constraint") from exc
+            self._event(db, experiment_id, actor_id, "EXPERIMENT_CREATED", fields | {"currency": curr})
+            return self._experiment(db, experiment_id)
+
+    @staticmethod
+    def _experiment(db, experiment_id: str) -> dict[str, Any]:
+        row = db.execute(
+            "SELECT * FROM commercial_experiments WHERE experiment_id=?",
+            (experiment_id,),
+        ).fetchone()
+        if row is None:
+            raise CommercialEvidenceError("Unknown experiment")
+        return dict(row)
+
+    def approve_experiment(self, *, actor_id: str, experiment_id: str, approval_ref: str) -> dict[str, Any]:
+        if actor_id != self.owner_id:
+            raise PermissionError("Only Owner can approve an experiment")
+        if not isinstance(approval_ref, str) or not approval_ref.strip() or len(approval_ref) > 500:
+            raise CommercialEvidenceError("Owner approval reference is required")
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            if experiment["state"] != "DRAFT":
+                raise CommercialEvidenceError("Only a draft experiment can be approved")
+            db.execute(
+                "UPDATE commercial_experiments SET state='APPROVED',approval_ref=?,updated_at=? WHERE experiment_id=?",
+                (approval_ref, _now(), experiment_id),
+            )
+            self._event(db, experiment_id, actor_id, "EXPERIMENT_APPROVED",
+                        {"approval_ref": approval_ref, "max_cost_minor": 0})
+            return self._experiment(db, experiment_id)
+
+    def activate_experiment(self, *, actor_id: str, experiment_id: str) -> dict[str, Any]:
+        if actor_id != self.owner_id:
+            raise PermissionError("Only Owner can activate an experiment")
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            if experiment["state"] != "APPROVED":
+                raise CommercialEvidenceError("Experiment must be Owner-approved before activation")
+            db.execute(
+                "UPDATE commercial_experiments SET state='ACTIVE',updated_at=? WHERE experiment_id=?",
+                (_now(), experiment_id),
+            )
+            self._event(db, experiment_id, actor_id, "EXPERIMENT_ACTIVATED", {})
+            return self._experiment(db, experiment_id)
+
+    def stop_experiment(self, *, actor_id: str, experiment_id: str, reason_ref: str) -> dict[str, Any]:
+        if actor_id != self.owner_id:
+            raise PermissionError("Only Owner can stop an experiment")
+        if not isinstance(reason_ref, str) or not reason_ref.strip():
+            raise CommercialEvidenceError("Stop reason evidence is required")
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            if experiment["state"] not in {"APPROVED", "ACTIVE"}:
+                raise CommercialEvidenceError("Only approved or active experiments can be stopped")
+            db.execute(
+                "UPDATE commercial_experiments SET state='STOPPED',updated_at=? WHERE experiment_id=?",
+                (_now(), experiment_id),
+            )
+            self._event(db, experiment_id, actor_id, "EXPERIMENT_STOPPED", {"reason_ref": reason_ref})
+            return self._experiment(db, experiment_id)
+
+    def register_buyer(
+        self, *, actor_id: str, experiment_id: str, buyer_ref: str,
+        consent_ref: str, currency: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise CommercialEvidenceError("Recorded-by identity is required")
+        if not isinstance(buyer_ref, str) or not buyer_ref.strip() or len(buyer_ref) > 160:
+            raise CommercialEvidenceError("Use a pseudonymous buyer reference, not direct personal information")
+        if not isinstance(consent_ref, str) or not consent_ref.strip() or len(consent_ref) > 500:
+            raise CommercialEvidenceError("Consent/legitimate-basis evidence reference is required")
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            if experiment["state"] != "ACTIVE":
+                raise CommercialEvidenceError("Buyer records require an active approved experiment")
+            curr = _currency(currency or experiment["currency"])
+            if curr != experiment["currency"]:
+                raise CommercialEvidenceError("Buyer currency must match the experiment currency")
+            now = _now()
+            try:
+                db.execute(
+                    "INSERT INTO commercial_buyers VALUES (?,?,?,'LEAD',?,?,?)",
+                    (buyer_ref, experiment_id, consent_ref, curr, now, now),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise CommercialEvidenceError("Buyer reference already exists or is invalid") from exc
+            self._event(db, experiment_id, actor_id, "BUYER_REGISTERED",
+                        {"buyer_ref": buyer_ref, "consent_ref": consent_ref})
+            row = db.execute("SELECT * FROM commercial_buyers WHERE buyer_ref=?", (buyer_ref,)).fetchone()
+            return dict(row)
+
+    def transition_buyer(
+        self, *, actor_id: str, buyer_ref: str, target: str, evidence_ref: str,
+    ) -> dict[str, Any]:
+        allowed = {
+            "LEAD": {"QUALIFIED", "LOST"},
+            "QUALIFIED": {"PROPOSAL", "LOST"},
+            "PROPOSAL": {"SIGNED", "LOST"},
+            "SIGNED": {"INVOICED", "LOST"},
+            "INVOICED": {"COLLECTED", "LOST"},
+            "COLLECTED": {"REFUNDED"},
+            "REFUNDED": set(), "LOST": set(),
+        }
+        if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
+            raise CommercialEvidenceError("Every pipeline transition requires evidence")
+        state = str(target).upper()
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM commercial_buyers WHERE buyer_ref=?", (buyer_ref,)).fetchone()
+            if row is None:
+                raise CommercialEvidenceError("Unknown buyer reference")
+            if state not in allowed.get(row["pipeline_state"], set()):
+                raise CommercialEvidenceError(f"Invalid pipeline transition: {row['pipeline_state']} -> {state}")
+            if state in {"SIGNED", "INVOICED", "COLLECTED", "REFUNDED"} and actor_id != self.owner_id:
+                raise PermissionError("Owner authorization is required for contractual or financial pipeline states")
+            db.execute(
+                "UPDATE commercial_buyers SET pipeline_state=?,updated_at=? WHERE buyer_ref=?",
+                (state, _now(), buyer_ref),
+            )
+            self._event(db, row["experiment_id"], actor_id, "BUYER_PIPELINE_CHANGED",
+                        {"buyer_ref": buyer_ref, "from": row["pipeline_state"], "to": state,
+                         "evidence_ref": evidence_ref})
+            updated = db.execute("SELECT * FROM commercial_buyers WHERE buyer_ref=?", (buyer_ref,)).fetchone()
+            return dict(updated)
+
+    def record_evidence(
+        self, *, actor_id: str, experiment_id: str, evidence_type: str,
+        source_ref: str, source_sha256: str, buyer_ref: str | None = None,
+        consent_ref: str | None = None, amount_minor: int | None = None,
+        currency: str | None = None,
+    ) -> dict[str, Any]:
+        kind = str(evidence_type).upper()
+        if kind not in self.EVIDENCE_TYPES:
+            raise CommercialEvidenceError("Unknown commercial evidence type")
+        if not isinstance(source_ref, str) or not source_ref.strip() or len(source_ref) > 1000:
+            raise CommercialEvidenceError("Evidence source reference is required")
+        if not isinstance(source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
+            raise CommercialEvidenceError("Evidence must include a lowercase SHA-256 digest")
+        if buyer_ref is not None and (not isinstance(buyer_ref, str) or not buyer_ref.strip()):
+            raise CommercialEvidenceError("Invalid buyer reference")
+        if kind in {"BUYER_INTERVIEW", "WILLINGNESS_TO_PAY"}:
+            if not buyer_ref or not isinstance(consent_ref, str) or not consent_ref.strip():
+                raise CommercialEvidenceError("Buyer interview/WTP evidence requires a pseudonymous buyer and consent reference")
+        if kind in {"SIGNED_CONTRACT", "INVOICE_ISSUED", "PAYMENT_COLLECTED", "REFUND_ISSUED"}:
+            if actor_id != self.owner_id:
+                raise PermissionError("Owner must record contractual and financial evidence")
+            if not buyer_ref:
+                raise CommercialEvidenceError("Contractual/financial evidence must reference a pseudonymous buyer")
+            if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 0 <= amount_minor <= self.MAX_MINOR_UNITS:
+                raise CommercialEvidenceError("A non-negative integer amount_minor is required")
+        elif amount_minor is not None and (isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 0 <= amount_minor <= self.MAX_MINOR_UNITS):
+            raise CommercialEvidenceError("amount_minor must be a non-negative integer")
+        evidence_id = str(uuid.uuid4())
+        now = _now()
+        payload = {
+            "experiment_id": experiment_id, "buyer_ref": buyer_ref, "evidence_type": kind,
+            "source_ref": source_ref, "source_sha256": source_sha256, "consent_ref": consent_ref,
+            "amount_minor": amount_minor, "currency": currency,
+        }
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            if experiment["state"] not in {"ACTIVE", "COMPLETED", "STOPPED"}:
+                raise CommercialEvidenceError("Evidence can only be attached to an approved active or closed experiment")
+            if buyer_ref:
+                buyer = db.execute(
+                    "SELECT experiment_id,currency FROM commercial_buyers WHERE buyer_ref=?",
+                    (buyer_ref,),
+                ).fetchone()
+                if buyer is None or buyer["experiment_id"] != experiment_id:
+                    raise CommercialEvidenceError("Buyer reference does not belong to this experiment")
+            curr = _currency(currency or experiment["currency"]) if amount_minor is not None else None
+            if curr and curr != experiment["currency"]:
+                raise CommercialEvidenceError("Evidence currency must match experiment currency")
+            payload["currency"] = curr
+            payload_hash = _hash(_canonical(payload))
+            try:
+                db.execute(
+                    """INSERT INTO commercial_evidence
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (evidence_id, experiment_id, buyer_ref, kind, source_ref, source_sha256,
+                     consent_ref, amount_minor, curr, actor_id, now, payload_hash),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise CommercialEvidenceError("Duplicate evidence source/type or invalid evidence reference") from exc
+            self._event(db, experiment_id, actor_id, "COMMERCIAL_EVIDENCE_RECORDED",
+                        {"evidence_id": evidence_id, "evidence_type": kind,
+                         "source_sha256": source_sha256, "buyer_ref": buyer_ref})
+            return {
+                "evidence_id": evidence_id, "experiment_id": experiment_id,
+                "buyer_ref": buyer_ref, "evidence_type": kind, "source_ref": source_ref,
+                "source_sha256": source_sha256, "amount_minor": amount_minor,
+                "currency": curr, "created_at": now,
+            }
+
+    def metrics(self, experiment_id: str) -> dict[str, Any]:
+        with self._connection() as db:
+            experiment = self._experiment(db, experiment_id)
+            buyer_rows = db.execute(
+                "SELECT pipeline_state,COUNT(*) AS n FROM commercial_buyers WHERE experiment_id=? GROUP BY pipeline_state",
+                (experiment_id,),
+            ).fetchall()
+            evidence_rows = db.execute(
+                """SELECT evidence_type,COUNT(*) AS n,
+                   COALESCE(SUM(CASE WHEN amount_minor IS NOT NULL THEN amount_minor ELSE 0 END),0) AS amount
+                   FROM commercial_evidence WHERE experiment_id=? GROUP BY evidence_type""",
+                (experiment_id,),
+            ).fetchall()
+        buyers = {row["pipeline_state"]: row["n"] for row in buyer_rows}
+        evidence = {row["evidence_type"]: {"count": row["n"], "amount_minor": row["amount"]} for row in evidence_rows}
+        return {
+            "experiment_id": experiment_id, "state": experiment["state"],
+            "currency": experiment["currency"], "max_cost_minor": experiment["max_cost_minor"],
+            "pipeline_counts": {state: buyers.get(state, 0) for state in sorted(self.PIPELINE_STATES)},
+            "evidence": evidence,
+            "revenue_collected_minor": evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0),
+            "refunds_minor": evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0),
+            "net_collected_before_costs_minor": (
+                evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0)
+                - evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0)
+            ),
+            "warning": "Evidence-backed records only; not an accounting ledger, bank reconciliation, tax calculation or proof of cash settlement.",
+        }
