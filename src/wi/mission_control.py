@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
                 "provider_candidates_enabled":len(enabled),
                 "live_model_adapters":len(attached.get("model_adapters",[])) if attached else 0,
-                "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
+                "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,\n                "supervisor_available":bool(attached and attached.get("supervisor")),\n                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
                 "recorded_runs":runs,"awaiting_review":pending,
                 "execution_enabled":"OWNER_REQUESTED_SINGLE_MESSAGE_ONLY" if attached else False,
                 "workers_started":False,
@@ -353,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -377,6 +377,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(message_id,str) or not message_id.strip():
                     raise ValueError("message_id is required")
                 self._json(bridge.process_one(owner_token=token,message_id=message_id))
+                return
+            if request_path=="/api/owner/runtime/supervise":
+                host=getattr(self.server,"runtime_host",None)
+                supervisor=host.get("supervisor") if host else None
+                if supervisor is None:
+                    self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+                request_id=payload.get("request_id")
+                max_agents=payload.get("max_agents",4)
+                principal=self.server.verify_principal(token)
+                result=supervisor.run_once(owner_principal=principal,
+                    request_id=request_id,max_agents=max_agents)
+                self._json(result)
                 return
             if request_path=="/api/owner/research/search":
                 query=payload.get("query")
