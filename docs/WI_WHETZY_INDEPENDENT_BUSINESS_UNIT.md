@@ -167,3 +167,8 @@ The required credential is a fine-grained, repository-scoped token with Contents
 ### W1.6 — Narrow path prefixes and honest scan status
 
 The reader's file allowlist is now restricted to `backend/app/**` and `frontend/src/**`, plus the existing extension allowlist. Tests, infrastructure, CI workflows, content datasets, docs, migrations and root configuration are excluded from the first source ingestion scope. The result no longer says generic `safety_status=passed`: it reports `content_scans_passed`, while license and prompt-injection status remain explicitly `not_assessed`. Model ingestion remains disabled.
+
+
+### W1.7 — Credential least-privilege contract
+
+The REST client now requires a structured `GitHubReadOnlyCredential` from an explicitly injected provider, not a bare token. The envelope must identify the exact repository, a credential ID, expiry within 30 days, and exactly `contents:read` plus `metadata:read`; extra permissions, expired credentials, missing identity or invalid expiry are rejected before any network call. The token is never written to the ledger or returned to the agent. The provider's metadata must be independently verified against GitHub's fine-grained token settings; the envelope alone is not cryptographic proof of remote scope.
