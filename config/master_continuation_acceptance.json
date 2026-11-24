@@ -2034,7 +2034,9 @@
         "src/wi/runtime_host.py: Whetzy Governance Gateway is constructed with canonical Owner ID FGT rather than an arbitrary supplied Owner-session identity.",
         "tests/test_whetzy_gateway.py: regression denies grant administration by a valid non-FGT Owner session; authored, NOT EXECUTED.",
         "config/whetzy_integration.json: GitHub fine-grained credential permissions synchronized to exactly contents:read and metadata:read.",
-        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED.",
+        "ui/index.html + ui/app.js + ui/style.css: authenticated Founder Console renders evidence-based Whetzy integration status, autonomy label, historical-read distinction and explicit unavailable-metrics/current-connectivity disclaimers; presentation-only.",
+        "tests/test_mission_control.py: static Headquarters contract asserts the Whetzy status panel and detail nodes are present; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2096,7 +2098,9 @@
         "src/wi/runtime_host.py: Whetzy Governance Gateway is constructed with canonical Owner ID FGT rather than an arbitrary supplied Owner-session identity.",
         "tests/test_whetzy_gateway.py: regression denies grant administration by a valid non-FGT Owner session; authored, NOT EXECUTED.",
         "config/whetzy_integration.json: GitHub fine-grained credential permissions synchronized to exactly contents:read and metadata:read.",
-        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED."
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED.",
+        "ui/index.html + ui/app.js + ui/style.css: authenticated Founder Console renders evidence-based Whetzy integration status, autonomy label, historical-read distinction and explicit unavailable-metrics/current-connectivity disclaimers; presentation-only.",
+        "tests/test_mission_control.py: static Headquarters contract asserts the Whetzy status panel and detail nodes are present; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
