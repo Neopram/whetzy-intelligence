@@ -2,7 +2,7 @@
 
 **Architecture:** WI 2.0 — Autonomous Institutional Intelligence & Venture Ecosystem  
 **Scope:** transversal governance integrated into W0–W11; no new wave and no parallel institution.  
-**Implementation status:** architecture reconciled; unified runtime engine NOT IMPLEMENTED; end-to-end operation NOT VERIFIED.  
+**Implementation status:** first authenticated unified engine implemented and exposed by the explicitly provisioned runtime host; end-to-end operation NOT VERIFIED; tests authored but NOT EXECUTED.  
 **Baseline:** `main` at `3390553a993cfed5b0e81482a9c477b0021bdc23` (2026-11-24).
 
 ## 1. Repository audit findings
@@ -128,3 +128,28 @@ Specialist services remain bounded adapters:
 ## 8. Required acceptance evidence
 
 The acceptance registry adds explicit controls for repository reconciliation, constitutional source-of-truth, authenticated principal binding, common engine, seats/mandates, sessions, deliberation/voting, append-only decisions, career/succession, research adapters, venture gates and Mission Control. These are tracked as NOT_STARTED/IN_PROGRESS until implemented and evidenced. No governance operation is declared production-operational by this blueprint.
+
+
+## 9. Implementation update — first unified engine slice
+
+Added `src/wi/institutional_governance.py` and exposed it as `host["institutional_governance"]` from `build_runtime_host`, only when a trusted OwnerSessionAuthority is supplied. The engine loads the existing `chamber_governance.json` and `agents.json`, and uses the same runtime SessionAuthority and EventLedger as the host.
+
+Implemented in this slice:
+- Policy-driven registration of the five configured bodies plus Whetzy Council, Financial Council, Contribution & Merit Committee and Nominations & Succession Committee.
+- Authenticated Owner-only appointment and revocation of seats, tied to canonical registered agent IDs and appointment evidence.
+- Authenticated runtime-agent docket creation, chair convening, attendance, suspension/resumption, recusal, motion submission, evidence-backed amendment proposals and voting.
+- Frozen docket policy snapshot, quorum and ordinary/high-impact majority calculation.
+- Unique vote constraint per docket/motion/seat, rejection of docket-author and motion-author self-voting, recusal enforcement and presiding-officer close.
+- Resolution digest, event-ledger records and one-time authenticated Owner ratification/rejection/reassessment.
+
+Known limitations deliberately remain visible:
+- Seat assignments are not auto-populated. The 39 profiles are candidate identities, not voting members.
+- No nine-member council rosters are asserted or seeded.
+- Merit/Career/Succession evidence is not yet connected to eligibility and appointment.
+- Amendment proposals are recorded but are not yet independently voted into the base motion; appeal workflows and automated succession remain open.
+- Existing CouncilGovernance, ResearchSignalService and InstitutionalPulse have not yet been migrated to adapters; the engine does not replace their legacy paths.
+- Mission Control is not connected to live governance sessions.
+- The hash-chained ledger is tamper-evident, not immutable against a database administrator.
+- Runtime session validity proves authenticated runtime identity, not that an agent is currently executing a model turn.
+
+Regression tests are authored in `tests/test_institutional_governance.py`; they have not been executed. No CI pass or production operation is claimed.
