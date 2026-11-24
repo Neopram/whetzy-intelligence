@@ -31,3 +31,8 @@
 .travel-avatar{fill:#77d9c0;stroke:#e4fff7;stroke-width:2;filter:drop-shadow(0 0 5px #69d7c0)}
 .travel-core{fill:#f2ffff}
 @media(prefers-reduced-motion:reduce){.travel-marker{display:none}}
+
+.view-mode-group{display:flex;gap:7px;align-items:center}
+#office-map{transform-origin:50% 50%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.2,.7,.2,1)}
+#perspective-button[aria-pressed="true"]{border-color:#5d9cc8;color:#d9efff;background:#18334c}
+@media(prefers-reduced-motion:reduce){#office-map{transition:none}}
