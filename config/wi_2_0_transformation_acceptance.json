@@ -556,7 +556,11 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §16 — Autonomous Commerce, Distribution & Institutional Capability Expansion",
-        "Existing foundations: VentureFoundry, AssetRegistry, ProductLifecycle, CommercialEvidenceLedger and Accounting on continuation branches; integrations and tests remain incomplete."
+        "Existing foundations: VentureFoundry, AssetRegistry, ProductLifecycle, CommercialEvidenceLedger and Accounting on continuation branches; integrations and tests remain incomplete.",
+        "PR #14 continuation branch: src/wi/commercial_catalog.py — immutable release-bound offer catalogue; tests authored, not executed.",
+        "PR #14 continuation branch: src/wi/commercial_orders.py — order/payment event/settlement ledger with fail-closed verifier dependency; no provider configured.",
+        "PR #14 continuation branch: src/wi/channel_governance.py — Owner-governed channel configuration and unpublished listing preparation; no external adapter.",
+        "docs/COMMERCIAL_OFFER_CATALOGUE.md; docs/COMMERCIAL_ORDERS_PAYMENT_INTEGRITY.md; docs/COMMERCIAL_CHANNEL_GOVERNANCE.md — implementation boundaries and outstanding production requirements."
       ],
       "acceptance": [
         "Commercial lifecycle covers market research, opportunity qualification, venture mandate, product readiness, packaging, channel selection, Owner release approval, order, entitlement, customer support, revenue assurance, accounting and portfolio learning.",
