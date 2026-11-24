@@ -96,3 +96,11 @@ Module: src/wi/venture.py.
 - Initial pilot cost ceiling is strictly EUR 0.
 - A prototype artifact is required before independent review; audit evidence is required before owner decision.
 - Only the owner can approve a pilot. Approval does not incorporate a company, publish, contact customers, spend money or deploy.
+
+### Durable Mission Task Scheduler
+Module: src/wi/scheduler.py.
+
+- Leases only tasks whose parent mission is QUEUED and has passed required approval.
+- Atomic task claim, bounded lease, heartbeat, artifact-reference checkpoint, bounded retry, expired-lease recovery, independent acceptance and owner cancellation.
+- Runtime generation is preserved in task events; secret-bearing payload keys are rejected.
+- Scheduler is not an executor, authenticator or policy engine. Production workers must authenticate and pass deterministic policy checks before receiving task data or using tools.
