@@ -65,7 +65,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         doc = self.ingest()
         self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
             reason="License and provenance checked", evidence_refs=["rights:approved"],
-            reviewer_id="auditor", actor_id="owner")
+            reviewer_id="owner", actor_id="owner")
         self.store.create_claim(claim_id="c1", normalized_claim="The report states X",
             claim_type="FACTUAL", scope="Example domain", time_window="2026",
             created_by="researcher")
@@ -79,7 +79,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         result = self.store.assess_claim(claim_id="c1", status="SUPPORTED",
             confidence_rationale="One reviewed primary source; limited corroboration",
             assessment_reason="Independent review", next_review_at="2027-01-01",
-            reviewer_id="auditor", actor_id="owner")
+            reviewer_id="owner", actor_id="owner")
         self.assertEqual(result["status"], "SUPPORTED")
         self.assertEqual(len(result["evidence"]), 1)
 
@@ -87,7 +87,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.register_enabled_source()
         doc = self.ingest()
         self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
-            reason="reviewed", evidence_refs=["review:1"], reviewer_id="auditor", actor_id="owner")
+            reason="reviewed", evidence_refs=["review:1"], reviewer_id="owner", actor_id="owner")
         self.store.create_claim(claim_id="c2", normalized_claim="Claim Y", claim_type="CAUSAL",
             scope="test", time_window="2025-2026", created_by="analyst")
         self.store.attach_evidence(claim_id="c2", document_id=doc["document_id"],
@@ -95,7 +95,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.assess_claim(claim_id="c2", status="CONTESTED",
                 confidence_rationale="mixed", assessment_reason="review", next_review_at=None,
-                reviewer_id="auditor", actor_id="owner")
+                reviewer_id="owner", actor_id="owner")
 
     def test_document_url_must_match_exact_registered_host(self):
         self.register_enabled_source()
@@ -108,7 +108,7 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.register_enabled_source()
         doc = self.ingest()
         self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
-            reason="reviewed", evidence_refs=["review:1"], reviewer_id="auditor", actor_id="owner")
+            reason="reviewed", evidence_refs=["review:1"], reviewer_id="owner", actor_id="owner")
         perspective = self.store.record_source_perspective(publisher_key="example-news",
             publisher="Example News", label="independently_documented",
             description="Editorial positioning documented by cited public records.",
