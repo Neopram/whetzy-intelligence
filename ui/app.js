@@ -306,6 +306,13 @@ async function refreshCoordination(){
  $("coord-threads").textContent=s.threads??"—";
  $("coord-transport").textContent=s.transport??"—";
 }
+
+async function refreshRoadmap(){
+ const roadmap=await get("/api/institution/roadmap");
+ $("roadmap-release-state").textContent=roadmap.release_state?.production_ready?"READY":"NOT READY";
+ $("roadmap-list").innerHTML=(roadmap.leaps||[]).map(leap=>'<article class="roadmap-row"><div class="roadmap-number">'+esc(String(leap.number).padStart(2,"0"))+'</div><div class="roadmap-copy"><strong>'+esc(leap.name)+'</strong><span>'+esc(leap.status.replaceAll("_"," "))+'</span><small>'+(leap.remaining||[]).slice(0,2).map(esc).join(" · ")+'</small></div></article>').join("");
+}
+
 async function refreshOperations(){
  const [departments,plans,ventures,research]=await Promise.all([
   get("/api/institution/departments"),get("/api/operations/plans"),get("/api/ventures"),get("/api/research/summary")
@@ -324,7 +331,7 @@ async function refresh(){
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});refreshInstitutionalReadiness().catch(()=>{});
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});refreshInstitutionalReadiness().catch(()=>{});refreshRoadmap().catch(()=>{});
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
