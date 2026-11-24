@@ -498,11 +498,16 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Unit economics includes acquisition, fees, hosting, support, refunds and tax",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Evidence-backed cost categories and contribution calculations now cover payment processing, infrastructure, support, acquisition, other variable and fixed costs; buyer refunds are separately recorded. Tax/VAT, FX, customer-level allocation, fully burdened support, accounting reconciliation and professionally reviewed unit economics remain absent.",
+      "evidence": [
+        "src/wi/commercial_evidence.py: cost evidence types and contribution calculations",
+        "tests/test_commercial_evidence.py:test_unit_economics_separates_direct_acquisition_and_fixed_costs",
+        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+        "Cost model implementation a2b701cf3f15d2958126cb869dcba826819b853e; tests ffe742fd04c5db8aeb8fa67948b8e325e563b205; documentation 6739331d426c98c2ebf94432d25288892479f1a3"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
