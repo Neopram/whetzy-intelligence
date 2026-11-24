@@ -18,6 +18,9 @@ class SignalTests(unittest.TestCase):
             backtest_ref="bt:1", cost_model_ref="cost:1", risk_ref="risk:1",
             expiry_utc="2026-11-24T12:00:00Z", created_by="researcher")
         self.service.submit_for_review(signal_id="sig1", actor_id="researcher")
+        for desk in REQUIRED_DESKS:
+            self.service.register_reviewer(agent_id=f"reviewer-{desk}", desk=desk,
+                qualification_ref=f"qualification:{desk}", actor_id="FGT")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -47,8 +50,13 @@ class SignalTests(unittest.TestCase):
             required_fraction=0.667)
         self.assertEqual(result["status"], "PRESENTED_TO_FGT")
 
+    def test_unregistered_reviewer_cannot_approve(self):
+        with self.assertRaises(PermissionError):
+            self.service.review(signal_id="sig1", desk="risk", reviewer_id="unknown",
+                decision="PASS", evidence_ref="risk:1", rationale="Not registered")
+
     def test_failure_blocks_signal(self):
-        self.service.review(signal_id="sig1", desk="risk", reviewer_id="piccolo",
+        self.service.review(signal_id="sig1", desk="risk", reviewer_id="reviewer-risk",
             decision="FAIL", evidence_ref="risk:fail", rationale="Tail risk not acceptable")
         with self.assertRaises(PermissionError):
             self.service.present_to_owner(signal_id="sig1", actor_id="WI")
