@@ -161,6 +161,24 @@ class TaskScheduler:
             raise
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
+    def _append_with_compensation(self, *, event_kwargs: dict[str, Any], compensate) -> Any:
+        """Append audit evidence or restore prior state if the append fails."""
+        try:
+            return self.ledger.append(**event_kwargs)
+        except Exception:
+            compensate()
+            raise
+
+    def _restore_heartbeat(self, task_id, agent_id, lease_token, changed_at, previous_expiry):
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at=?,updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND updated_at=?",
+                (previous_expiry, utc_now(), task_id, agent_id, lease_token, changed_at))
+
+    def _restore_checkpoint(self, task_id, agent_id, lease_token, changed_at, previous_ref, previous_hash):
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("UPDATE task_queue SET checkpoint_ref=?,checkpoint_hash=?,updated_at=? WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND updated_at=?",
+                (previous_ref, previous_hash, utc_now(), task_id, agent_id, lease_token, changed_at))
+
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
                   lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only with the unguessable token issued for this attempt."""
@@ -174,15 +192,17 @@ class TaskScheduler:
         now_dt = datetime.now(timezone.utc)
         expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat(timespec="microseconds").replace("+00:00", "Z")
         now = utc_now()
+        previous_expiry = task["lease_expires_at"]
         with sqlite3.connect(self.database, timeout=10) as db:
             changed = db.execute("""UPDATE task_queue SET lease_expires_at=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (expires, now, task_id, agent_id, lease_token, now)).rowcount
         if changed != 1:
             raise PermissionError("Task lease expired or was superseded before heartbeat")
-        self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
-            event_type="task.lease.renewed", aggregate_id=task_id, correlation_id=task["mission_id"],
-            payload={"lease_expires_at": expires})
+        self._append_with_compensation(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
+            "domain":task["department"],"event_type":"task.lease.renewed","aggregate_id":task_id,
+            "correlation_id":task["mission_id"],"payload":{"lease_expires_at":expires}},
+            compensate=lambda: self._restore_heartbeat(task_id,agent_id,lease_token,now,previous_expiry))
         return self.get(task_id)
 
     def checkpoint(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -197,15 +217,17 @@ class TaskScheduler:
         if task["lease_expires_at"] and task["lease_expires_at"] < now:
             raise PermissionError("Task lease has expired")
         digest = hashlib.sha256(artifact_ref.encode("utf-8")).hexdigest()
+        previous_ref, previous_hash = task["checkpoint_ref"], task["checkpoint_hash"]
         with sqlite3.connect(self.database, timeout=10) as db:
             changed = db.execute("""UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (artifact_ref, digest, now, task_id, agent_id, lease_token, now)).rowcount
         if changed != 1:
             raise PermissionError("Task lease expired or was superseded before checkpoint")
-        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version, domain=task["department"],
-            event_type="task.checkpoint.saved", aggregate_id=task_id, correlation_id=task["mission_id"],
-            payload={"checkpoint_hash": digest})
+        event = self._append_with_compensation(event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,
+            "domain":task["department"],"event_type":"task.checkpoint.saved","aggregate_id":task_id,
+            "correlation_id":task["mission_id"],"payload":{"checkpoint_hash":digest}},
+            compensate=lambda: self._restore_checkpoint(task_id,agent_id,lease_token,now,previous_ref,previous_hash))
         return self.get(task_id) | {"event_id": event.event_id}
 
 
