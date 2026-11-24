@@ -377,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -412,6 +412,19 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 result=supervisor.run_once(owner_principal=principal,
                     request_id=request_id,max_agents=max_agents)
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/rotate-key":
+                host=getattr(self.server,"runtime_host",None)
+                coordinator=host.get("key_rotation") if host else None
+                if coordinator is None:
+                    self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=coordinator.rotate(owner_session=token,
+                    operation_id=payload.get("operation_id"),
+                    timeout_seconds=payload.get("timeout_seconds",120))
                 self._json(result)
                 return
             if request_path=="/api/owner/runtime/reconcile":
