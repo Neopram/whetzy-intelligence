@@ -59,6 +59,8 @@ class RuntimeSupervisor:
             raise ValueError("A bounded idempotency request_id is required")
         if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= 8:
             raise ValueError("max_agents must be 1–8")
+        if cancellation_event is None:
+            cancellation_event = self.shutdown_event
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
