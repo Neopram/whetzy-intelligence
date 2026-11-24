@@ -17,6 +17,7 @@ from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
 from .runtime_supervisor import RuntimeSupervisor
 from .venture import VentureFoundry
+from .venture_asset_intake import VentureAssetIntake
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -38,7 +39,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
  root=Path(root);database=Path(database)
  secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
  if len(secret)<64:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
@@ -93,6 +94,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  asset_registry=AssetRegistry(database,owner_id=owner_id)
  commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id)
+ venture_asset_intake=(VentureAssetIntake(foundry=venture_foundry,registry=asset_registry,
+  owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
@@ -104,5 +107,6 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
-  "venture_foundry":venture_foundry,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
+  "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
+  "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
