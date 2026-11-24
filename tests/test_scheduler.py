@@ -29,6 +29,18 @@ class TaskSchedulerTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_authenticated_owner_session_can_release_reconciliation_blocked_task(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',lease_owner=NULL,lease_expires_at=NULL WHERE task_id='t1'")
+        result = self.scheduler.owner_release_after_reconciliation_authenticated(
+            owner_sessions=auth, owner_session=auth.issue(), task_id="t1",
+            decision="CANCEL", evidence_refs=["case:owner-reviewed"])
+        self.assertEqual(result["status"], "CANCELLED")
+
     def test_claim_checkpoint_heartbeat_and_independent_completion(self):
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-b", runtime_version="model:v1"))
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
