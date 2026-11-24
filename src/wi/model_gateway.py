@@ -147,7 +147,10 @@ class ModelGateway:
                 continue
             if not self._fresh_timestamp(model.get("benchmark_observed_at"), max_age_hours=max_age, now=now):
                 continue
-            benchmark = model.get("benchmarks", {}).get(task_category)
+            benchmarks = model.get("benchmarks")
+            if not isinstance(benchmarks, dict):
+                continue
+            benchmark = benchmarks.get(task_category)
             if not isinstance(benchmark, dict):
                 continue
             quality, reliability, latency = (
