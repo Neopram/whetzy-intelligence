@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import sqlite3
 import time
@@ -66,6 +67,13 @@ class OwnerSessionAuthority:
         current = hashlib.sha256(self._secret).hexdigest()
         if not row or not hmac.compare_digest(row[0], current):
             raise OwnerAuthenticationError("Owner signing key is stale; reload the trusted host secret")
+
+    def issue_from_bootstrap(self, access_token: str) -> str:
+        """Exchange the configured bootstrap credential for a short-lived owner session."""
+        principal = verify_owner_token(access_token)
+        if principal["actor_id"] != self.owner_id or principal["role"] != "OWNER":
+            raise OwnerAuthenticationError("Bootstrap principal is not the configured Owner")
+        return self.issue()
 
     def issue(self) -> str:
         """Issue a session. Call only from a trusted, authenticated host bootstrap."""
