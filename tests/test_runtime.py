@@ -252,6 +252,17 @@ class RuntimeTests(unittest.TestCase):
         self.assertGreater(row[1],0)
         self.assertEqual(row[1],row[2])
 
+    def test_unencrypted_artifact_vault_blocks_before_task_claim(self):
+        from wi.artifact_vault import EncryptedArtifactVault
+        vault=EncryptedArtifactVault(self.db,self.root/"protected-artifacts",
+            self.ledger,owner_id="owner",encryption_provider=None)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault)
+        with self.assertRaises(Exception):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+
     def test_missing_budget_fails_closed_before_provider_invocation(self):
         class CountingModel:
             daily_request_limit=5
