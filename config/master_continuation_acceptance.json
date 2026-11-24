@@ -273,7 +273,10 @@
       "evidence": [
         "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
         "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
-        "tests/test_model_gateway.py: 8 regression tests authored, NOT EXECUTED"
+        "tests/test_model_gateway.py: 8 regression tests authored, NOT EXECUTED",
+        "src/wi/model_gateway.py: fresh region/local-host evidence required; booleans alone cannot establish residency",
+        "config/model_catalog.json: region_evidence_ref/region_verified_at and local_host_evidence_ref/local_host_verified_at explicit nulls",
+        "tests/test_model_gateway.py: 8 tests authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
