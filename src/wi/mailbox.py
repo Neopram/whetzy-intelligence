@@ -219,10 +219,18 @@ class AgentMailbox:
         lease_until = _iso(now + timedelta(seconds=lease_seconds))
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            expired_rows = db.execute(
+                """SELECT message_id FROM agent_messages
+                   WHERE recipient_id=? AND status IN ('QUEUED','CLAIMED') AND expires_at<=?""",
+                (recipient.agent_id, now_text),
+            ).fetchall()
             db.execute(
-                "UPDATE agent_messages SET status='EXPIRED' WHERE recipient_id=? AND status IN ('QUEUED','CLAIMED') AND expires_at<=?",
+                "UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE recipient_id=? AND status IN ('QUEUED','CLAIMED') AND expires_at<=?",
                 (recipient.agent_id, now_text),
             )
+            for expired in expired_rows:
+                self._record_event(db, message_id=expired["message_id"], actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_EXPIRED")
             row = db.execute(
                 """SELECT message_id FROM agent_messages
                    WHERE recipient_id=? AND expires_at>?
