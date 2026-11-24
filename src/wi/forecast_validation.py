@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
-from statistics import mean, median
+from statistics import mean
 from typing import Sequence
 
 
