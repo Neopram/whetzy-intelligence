@@ -116,9 +116,11 @@ WI development is performed directly in this repository by ChatGPT, without owne
 ## Knowledge & Evidence Engine
 - [Knowledge Engine implementation contract](docs/KNOWLEDGE_ENGINE_IMPLEMENTATION.md)
 - [Safe Web Fetch Adapter](docs/SAFE_WEB_FETCH_ADAPTER.md)
+- [Safe RSS/Atom Feed Monitoring](docs/SAFE_FEED_MONITORING.md)
 - [Knowledge Engine policy](config/knowledge_engine_policy.json)
 - [Knowledge Engine policy schema](config/knowledge_engine_policy.schema.json)
 - SQLite evidence registry, quarantined documents, reviewed claims and publisher-level source perspective records.
+- Bounded RSS 2.0 and Atom feed parsing for approved-source monitoring.
 - Headquarters read-only Knowledge Observatory panel and API.
 
 ## Initial executable core
