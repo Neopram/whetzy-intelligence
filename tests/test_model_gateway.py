@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from wi.model_gateway import ModelGateway, NoEligibleModel
@@ -11,19 +12,32 @@ class ModelGatewayTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name) / "models.json"
+        self.now = datetime.now(timezone.utc).isoformat()
         self.catalog = {
             "schema_version": "1.0.0",
             "selection_policy": {"require_terms_verified": True, "no_paid_fallback": True},
             "models": [
                 {"provider": "free-provider", "model_id": "best-free", "enabled": True,
                  "available": True, "price_per_million_tokens_eur": 0,
-                 "free_quota_remaining": 1000, "terms_verified": True, "context_window": 32000,
+                 "free_quota_remaining": 1000, "terms_verified": True,
+                 "terms_verified_at": self.now, "terms_evidence_ref": "terms:verified",
+                 "quota_observed_at": self.now, "quota_evidence_ref": "quota:verified",
+                 "free_daily_limit": 1000, "free_requests_per_minute": 20,
+                 "eu_in_region_routing": True, "data_policy_based_routing": True,
+                 "provider_data_review": "APPROVED", "benchmark_evidence_ref": "bench:evidence",
+                 "benchmark_observed_at": self.now, "observed_at": self.now, "context_window": 32000,
                  "allowed_data_classes": ["PUBLIC", "CORE"], "capabilities": ["tools", "reasoning"],
                  "benchmark_version": "bench:1",
                  "benchmarks": {"planning": {"quality": 0.7, "reliability": 1.0, "latency_score": 1.0}}},
                 {"provider": "paid-provider", "model_id": "paid-best", "enabled": True,
                  "available": True, "price_per_million_tokens_eur": 2,
-                 "free_quota_remaining": 1000, "terms_verified": True, "context_window": 64000,
+                 "free_quota_remaining": 1000, "terms_verified": True,
+                 "terms_verified_at": self.now, "terms_evidence_ref": "terms:verified",
+                 "quota_observed_at": self.now, "quota_evidence_ref": "quota:verified",
+                 "free_daily_limit": 1000, "free_requests_per_minute": 20,
+                 "eu_in_region_routing": True, "data_policy_based_routing": True,
+                 "provider_data_review": "APPROVED", "benchmark_evidence_ref": "bench:evidence",
+                 "benchmark_observed_at": self.now, "observed_at": self.now, "context_window": 64000,
                  "allowed_data_classes": ["PUBLIC", "CORE"], "capabilities": ["tools", "reasoning"],
                  "benchmark_version": "bench:1",
                  "benchmarks": {"planning": {"quality": 1, "reliability": 1, "latency_score": 1}}},
@@ -78,6 +92,25 @@ class ModelGatewayTests(unittest.TestCase):
             self.gateway.select(task_category="planning", required_context=1000,
                                 data_class="PUBLIC")
 
+    def test_stale_terms_evidence_is_rejected(self):
+        self.catalog["models"][0]["terms_verified_at"] = "2000-01-01T00:00:00Z"
+        self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
+        with self.assertRaises(NoEligibleModel):
+            self.gateway.select(task_category="planning", required_context=1000, data_class="CORE")
+
+    def test_non_public_data_requires_approved_region_and_provider_review(self):
+        self.catalog["models"][0]["eu_in_region_routing"] = False
+        self.catalog["models"][0]["provider_data_review"] = "PENDING"
+        self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
+        with self.assertRaises(NoEligibleModel):
+            self.gateway.select(task_category="planning", required_context=1000, data_class="CORE", required_region="EU")
+
+    def test_region_requirement_is_a_hard_constraint(self):
+        choice = self.gateway.select(task_category="planning", required_context=1000, data_class="CORE", required_region="EU")
+        self.assertEqual(choice.region, "EU")
+        self.assertEqual(choice.terms_evidence_ref, "terms:verified")
+        self.assertEqual(choice.quota_evidence_ref, "quota:verified")
+        self.assertEqual(choice.benchmark_evidence_ref, "bench:evidence")
 
 if __name__ == "__main__":
     unittest.main()
