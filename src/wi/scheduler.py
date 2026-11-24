@@ -432,16 +432,16 @@ class TaskScheduler:
             task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
             if task is None:
                 raise KeyError(task_id)
-            if task["status"] != "BLOCKED_RECONCILIATION":
-                raise ValueError("Task is not blocked for reconciliation")
             evidence_json = canonical_json(evidence_refs)
-            prior = db.execute("""SELECT decision,disposition,evidence_refs_json
-                FROM task_lease_reconciliations WHERE task_id=? AND attempt_count=?""",
-                (task_id, task["attempt_count"])).fetchone()
-            if prior:
-                if prior[0] == decision and prior[1] == uncertain_side_effects_disposition and prior[2] == evidence_json:
+            prior = db.execute("""SELECT attempt_count,decision,disposition,evidence_refs_json
+                FROM task_lease_reconciliations WHERE task_id=? ORDER BY attempt_count DESC LIMIT 1""",
+                (task_id,)).fetchone()
+            if prior and prior[0] == task["attempt_count"]:
+                if prior[1] == decision and prior[2] == uncertain_side_effects_disposition and prior[3] == evidence_json:
                     return self.get(task_id)
                 raise ValueError("Expired-lease reconciliation is immutable once recorded")
+            if task["status"] != "BLOCKED_RECONCILIATION":
+                raise ValueError("Task is not blocked for reconciliation")
             if decision == "REQUEUE_AFTER_RECONCILIATION":
                 tables = {row[0] for row in db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}
