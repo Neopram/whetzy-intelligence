@@ -113,6 +113,14 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Communication and synchronization contract](config/communication_sync_contract.json)
 - [Autonomy action matrix](config/wi_autonomy_action_matrix.json)
 
+## Knowledge & Evidence Engine
+- [Knowledge Engine implementation contract](docs/KNOWLEDGE_ENGINE_IMPLEMENTATION.md)
+- [Safe Web Fetch Adapter](docs/SAFE_WEB_FETCH_ADAPTER.md)
+- [Knowledge Engine policy](config/knowledge_engine_policy.json)
+- [Knowledge Engine policy schema](config/knowledge_engine_policy.schema.json)
+- SQLite evidence registry, quarantined documents, reviewed claims and publisher-level source perspective records.
+- Headquarters read-only Knowledge Observatory panel and API.
+
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
 - SQLite append-only, hash-chained event ledger.
