@@ -43,6 +43,16 @@ def _safe_code(value: str, label: str) -> str:
     return value
 
 
+def _lease_matches(task: dict[str, Any], agent_id: str, token: Any) -> bool:
+    stored = task.get("lease_token")
+    return (
+        task.get("lease_owner") == agent_id
+        and isinstance(stored, str) and isinstance(token, str)
+        and 32 <= len(token) <= 128
+        and secrets.compare_digest(stored, token)
+    )
+
+
 class TaskScheduler:
     """Persist queued tasks, leases, safe checkpoints and independently accepted results."""
 
@@ -138,8 +148,7 @@ class TaskScheduler:
                   lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
         """Extend a lease only with the unguessable token issued for this attempt."""
         task = self._get(task_id, include_lease_token=True)
-        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
-                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
