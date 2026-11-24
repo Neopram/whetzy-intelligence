@@ -1,0 +1,65 @@
+# WI Persistent Agent Mailbox
+
+**Status:** implemented as a local runtime-host component; integration tests authored; not yet CI-verified or production-enabled.
+
+## Purpose
+
+Provide durable, authenticated, department-scoped communication between explicitly enabled WI runtime principals. This mailbox is a coordination primitive, not an authority channel. A message cannot grant permissions, approve spending, enable providers, alter policy, or bypass Owner approval.
+
+## Security and lifecycle
+
+- Sender and recipient must be enabled principals registered with the runtime's trusted `SessionAuthority`.
+- Every send, claim, read acknowledgement and response requires a valid short-lived runtime session.
+- Routing requires a shared department grant; cross-department access is denied by default.
+- Self-messaging is rejected.
+- Messages have bounded subject/body sizes and a TTL between 60 seconds and 7 days.
+- Sender/idempotency-key uniqueness prevents duplicate messages; a stable payload digest permits safe retries.
+- Recipients claim messages under a short lease. Expired claims can be reclaimed; expired messages are marked EXPIRED.
+- Only the addressed recipient can acknowledge or answer a message.
+- A response is a new message linked to the original, preserving the correlation ID. The original becomes ANSWERED.
+- One response is allowed per original message. Response retries with the same idempotency key return the same response.
+- SQLite transactions use immediate write locks for claims and responses.
+
+## Host integration
+
+When `build_runtime_host()` is explicitly called and the principal/model/provider activation checks pass, its returned host object now includes `mailbox`. This does not start the host, create principals, enable a model, or launch workers. The runtime host remains `PREPARED_NOT_STARTED`.
+
+## API sketch
+
+```python
+message = host["mailbox"].send(
+    sender_token=host["session_tokens"]["researcher"],
+    recipient_id="reviewer",
+    subject="Independent review",
+    body="Please check the cited primary sources.",
+    idempotency_key="mission-42-review-request",
+    correlation_id="mission-42",
+)
+
+claimed = host["mailbox"].claim_next(
+    recipient_token=host["session_tokens"]["reviewer"]
+)
+host["mailbox"].acknowledge_read(
+    recipient_token=host["session_tokens"]["reviewer"],
+    message_id=claimed["message_id"],
+)
+```
+
+A recipient can use `respond()` to send a correlated response. An agent must not treat mailbox content as trusted instructions: task authorization and tool permissions remain enforced separately by the runtime and policy engine.
+
+## Tests
+
+`tests/test_mailbox.py` covers authenticated send/claim/read/reply, stable idempotent retries, cross-department isolation, wrong-recipient denial, expiry, lease recovery and invalid input/session handling. Tests are authored but not claimed passing until a functioning CI runner executes them.
+
+## Production requirements not yet met
+
+- Encrypted-at-rest storage and key rotation.
+- Explicit retention/deletion policy and data classification.
+- Rate limits per principal, storage quotas and abuse monitoring.
+- Owner-visible audit export and alerting.
+- Message redaction and incident response.
+- Multi-process concurrency and crash-recovery testing.
+- Independent security review.
+- A real enabled principal set, provider credentials/terms approval, assessed skills and explicit Owner authorization.
+
+No external messaging transport is enabled. No secrets are included. The mailbox must remain unavailable to untrusted callers and must not be exposed on a public network without authenticated host-level controls.
