@@ -1,6 +1,7 @@
 """Tests for the research-only signal dossier approval pipeline."""
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from wi.ledger import EventLedger
@@ -12,11 +13,12 @@ class SignalTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.db"
         self.service = ResearchSignalService(self.db, EventLedger(self.db), owner_id="FGT")
+        now = datetime.now(timezone.utc)
         self.service.create(signal_id="sig1", instrument="EURUSD", venue="FX reference",
             horizon="intraday", thesis="Test thesis", invalidation="Break below level",
-            source_asof="2026-11-24T00:00:00Z", data_quality_ref="dq:1",
+            source_asof=(now - timedelta(minutes=5)).isoformat(), data_quality_ref="dq:1",
             backtest_ref="bt:1", cost_model_ref="cost:1", risk_ref="risk:1",
-            expiry_utc="2026-11-24T12:00:00Z", created_by="researcher")
+            expiry_utc=(now + timedelta(hours=12)).isoformat(), created_by="researcher")
         self.service.submit_for_review(signal_id="sig1", actor_id="researcher")
         for desk in REQUIRED_DESKS:
             self.service.register_reviewer(agent_id=f"reviewer-{desk}", desk=desk,
@@ -44,6 +46,11 @@ class SignalTests(unittest.TestCase):
         )
         for member, role in chamber_members:
             self.service.register_chamber_member(member_id=member, role=role, actor_id="FGT")
+        self.service.register_chamber_member(member_id="reviewer-market",
+            role="market_intelligence", actor_id="FGT")
+        with self.assertRaises(PermissionError):
+            self.service.vote_chamber(signal_id="sig1", voter_id="reviewer-market",
+                vote="APPROVE", rationale_ref="conflicted-vote")
         for index, (member, _) in enumerate(chamber_members, start=1):
             self.service.vote_chamber(signal_id="sig1", voter_id=member,
                 vote="APPROVE", rationale_ref=f"vote:{index}")
