@@ -423,10 +423,13 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "A durable per-provider daily request counter exists in AgentRuntime; per-task, per-agent, per-division token/compute budgets and reconciliation are incomplete.",
+      "blocker": "A durable Owner-configured resource budget ledger now enforces provider, task, agent and department scopes. Missing limits fail closed; runtime provider execution reserves estimated prompt/output units and settles actual provider usage metadata when supplied, otherwise a conservative estimate. Exact-scope accounting, idempotency, immutable settlement and overrun recording are implemented. Remaining work: expand budgets beyond model calls to tool/compute/storage dimensions, define centrally governed unit calibration and reset/rollover policy, and add task/agent/department aggregate reconciliation projections. Tests are authored and deferred, not executed.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
-        "tests/test_runtime.py"
+        "tests/test_runtime.py",
+        "src/wi/resource_budgets.py: durable four-scope budget limits, idempotent reservations, immutable settlement/release and atomic event-ledger transitions.",
+        "src/wi/runtime.py + src/wi/runtime_host.py: optional budget enforcement is wired before model provider invocation; host provisions the service and missing explicit limits fail closed.",
+        "tests/test_resource_budgets.py: 7 tests authored for scope limits, idempotency, over-budget denial, settlement, overrun, release and Owner-only configuration; NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
