@@ -1956,7 +1956,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1973,7 +1974,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -1990,7 +1992,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2007,7 +2010,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2024,7 +2028,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2041,7 +2046,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2058,7 +2064,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2075,7 +2082,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2092,7 +2100,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2109,7 +2118,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2126,7 +2136,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2143,7 +2154,8 @@
       "blocker": "Architecture defined; implementation and verification pending.",
       "evidence": [
         "docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md",
-        "config/whetzy_integration.json"
+        "config/whetzy_integration.json",
+        "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
