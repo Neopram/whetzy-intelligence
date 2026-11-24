@@ -511,11 +511,17 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Buyer evidence and willingness-to-pay are independently recorded",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Buyer records and WTP/interview evidence can be attached to pseudonymous buyer refs with consent refs; independent buyer verification, interview quality review and real buyer evidence do not yet exist.",
+      "evidence": [
+        "src/wi/commercial_evidence.py",
+        "src/wi/runtime_host.py",
+        "tests/test_commercial_evidence.py",
+        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -525,11 +531,17 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Experiments include hypothesis, metric, cohort, stop rule and owner",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Experiment records require hypothesis, metric, cohort and stop rule with zero budget and Owner approval; experiment execution/measurement and independent result review remain absent.",
+      "evidence": [
+        "src/wi/commercial_evidence.py",
+        "src/wi/runtime_host.py",
+        "tests/test_commercial_evidence.py",
+        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -553,11 +565,17 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Sales pipeline records consent, quote, contract, invoice and reconciliation",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Pseudonymous buyer pipeline records consent, proposal, signed, invoice, collection and refund evidence; quote workflow and bank reconciliation are not implemented.",
+      "evidence": [
+        "src/wi/commercial_evidence.py",
+        "src/wi/runtime_host.py",
+        "tests/test_commercial_evidence.py",
+        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
@@ -567,11 +585,17 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Forecast, signed, invoiced, collected, refunded and net revenue are distinct",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Distinct pipeline stages and collected/refunded/net-collected-before-costs metrics exist; forecasts, fees, taxes, costs, bank settlement and accounting reconciliation are not connected.",
+      "evidence": [
+        "src/wi/commercial_evidence.py",
+        "src/wi/runtime_host.py",
+        "tests/test_commercial_evidence.py",
+        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
+        "Commit b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; pipeline evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; tests 0e5e833ab0ea89c887e4de83997c54b0d6e4734a; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
