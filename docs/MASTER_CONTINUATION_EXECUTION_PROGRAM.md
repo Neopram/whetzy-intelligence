@@ -562,3 +562,8 @@ Persisted each grant's approval evidence reference and policy version. Every aut
 ### W1.9 — Legacy schema fail-closed regression
 
 Added a test fixture using the prior Whetzy grant schema. Gateway initialization adds the new approval/policy columns with `legacy-unbound` values and the old grant is denied. This is authored coverage only; tests remain NOT EXECUTED.
+
+
+### W1.10 — Consolidated Whetzy regression inventory
+
+15 gateway tests + 15 reader/REST-client tests = 30 authored regression tests. All are NOT EXECUTED pending the planned validation stage. No wave or acceptance control is promoted to PASS based on unexecuted tests.
