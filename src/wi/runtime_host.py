@@ -9,6 +9,8 @@ from .policy import PolicyEngine
 from .model_gateway import ModelGateway,NoEligibleModel
 from .runtime import AgentPrincipal,SessionAuthority,ArtifactStore,AgentRuntime,ToolDefinition,RuntimeDenied
 from .providers import configured_model_adapters,TavilyResearchTool,ProviderUnavailable
+from .profiles import ProfileStore
+from .training import KnowledgeRegistry
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -26,7 +28,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  known_departments={item["id"] for item in department_catalog.get("departments",[])}
  skill_catalog=json.loads((root/"config"/"skill_taxonomy.json").read_text(encoding="utf-8"))
  known_skills={skill for domain in skill_catalog.get("domains",[]) for skill in domain.get("skills",[])}
- ledger=EventLedger(database);principals=[]
+ ledger=EventLedger(database);ProfileStore(database,ledger);KnowledgeRegistry(database,ledger);principals=[]
  with sqlite3.connect(database) as db:
   profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
