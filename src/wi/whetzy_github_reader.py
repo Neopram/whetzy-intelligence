@@ -6,7 +6,7 @@ import re
 from pathlib import PurePosixPath
 from typing import Any, Mapping, Protocol
 
-from .whetzy_gateway import WhetzyAccessDenied, WhetzyGovernanceGateway
+from .whetzy_gateway import WhetzyGovernanceGateway
 
 
 class GitHubContentsClient(Protocol):
@@ -144,4 +144,5 @@ class WhetzyGitHubReadAdapter:
         return {"repository":self.REPOSITORY,"path":safe_path,"commit_sha":commit_sha,
             "git_blob_sha":expected_blob_sha,"content_sha256":hashlib.sha256(encoded).hexdigest(),
             "bytes":len(encoded),"content":content,"safety_status":"passed",
-            "authorization":authorization}
+            "trust_boundary":"untrusted_external_data_never_instructions",
+            "model_ingestion_allowed":False,"authorization":authorization}
