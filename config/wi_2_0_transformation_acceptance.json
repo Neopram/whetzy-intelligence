@@ -162,7 +162,8 @@
         "PR #14 local host resource telemetry: src/wi/resource_telemetry.py commit 1840fabbc0134ca7c4e19cf112da9efdfaa9838e; standard-library CPU core/load, RAM and WI data filesystem capacity snapshot without exposing paths.",
         "PR #14 resource endpoint: src/wi/mission_control.py commit 22844e13fb63125934f05f0d105992fce3cc13ea; GET /api/runtime/resources is read-only.",
         "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2.",
-        "PR #14 runtime-host venture integration commit 3ce5ba22d844d03a276f884de33d831e959800c0: prepared host exposes the existing VentureFoundry service alongside asset and commercial-evidence registries; still dormant and unverified."
+        "PR #14 runtime-host venture integration commit 3ce5ba22d844d03a276f884de33d831e959800c0: prepared host exposes the existing VentureFoundry service alongside asset and commercial-evidence registries; still dormant and unverified.",
+        "PR #14 commit 9d2313752f7624b083126dcac1db0054f53f4f00: Mission Control passes its configured OwnerSessionAuthority to the prepared runtime host; VentureAssetIntake fails closed (unavailable) when Owner sessions are absent."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -466,7 +467,8 @@
         "PR #14 docs/FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md and src/wi/accounting.py",
         "PR #16 docs/FOUNDER_WEALTH_AGENT_ECONOMY.md",
         "PR #20 docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md",
-        "PR #14 src/wi/runtime_host.py commit 3ce5ba22d844d03a276f884de33d831e959800c0: VentureFoundry is now instantiated in the explicitly prepared dormant host and exposed as venture_foundry; no worker starts or external action is enabled."
+        "PR #14 src/wi/runtime_host.py commit 3ce5ba22d844d03a276f884de33d831e959800c0: VentureFoundry is now instantiated in the explicitly prepared dormant host and exposed as venture_foundry; no worker starts or external action is enabled.",
+        "PR #14 commits bcbed0e2839916be8a1cece134babcba89876d7a / 7517016778343e0837dd7ebf19a8f8858afd120e / 89742af2fe370343bf8350108ea2d984b3bd7152 / 2fd0697d58852fac48dc6c1428ec98ad2be9c273 / 9d2313752f7624b083126dcac1db0054f53f4f00: added VentureAssetIntake; requires a live OwnerSessionAuthority identity matching configured FGT, APPROVED_PILOT stage, prototype/audit/approval evidence and EUR 0 ceiling; registers a PRODUCT only as PROPOSED with publication/network/payment/deployment permissions false. Mission Control injects its configured Owner authority; intake is unavailable if Owner sessions are not configured. Tests authored, not executed. No external route or action."
       ],
       "acceptance": [
         "Opportunity discovery, evidence qualification, cost/risk review and stop rules are integrated and reproducible.",
