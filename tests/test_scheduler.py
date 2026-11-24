@@ -192,18 +192,18 @@ class TaskSchedulerTests(unittest.TestCase):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
-        original = self._fail_ledger_event("task.lease.expired")
+        original = self._fail_atomic_ledger_event("task.lease.expired")
         with self.assertRaises(OSError):
             self.scheduler.reap_expired()
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
-        self.ledger.append = original
+        self.ledger.append_in_transaction = original
 
     def test_owner_reconciliation_restores_blocked_state_when_audit_fails(self):
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE task_queue SET status='BLOCKED_RECONCILIATION',last_error='needs_review' WHERE task_id='t1'")
-        original = self._fail_ledger_event("task.reconciliation.owner_cancelled")
+        original = self._fail_atomic_ledger_event("task.reconciliation.owner_cancelled")
         with self.assertRaises(OSError):
             self.scheduler.owner_release_after_reconciliation(task_id="t1",owner_id="owner",
                 decision="CANCEL",evidence_refs=["reconciliation:reviewed"])
@@ -211,7 +211,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"needs_review")
         self.assertEqual(task["evidence_refs"],[])
-        self.ledger.append = original
+        self.ledger.append_in_transaction = original
     def test_concurrent_claimers_cannot_obtain_duplicate_leases(self):
         barrier = threading.Barrier(2)
         results = []
