@@ -89,7 +89,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Exact head/base relationships are refreshed. GitHub still reports mergeable=false for #8, #11, #15 and #16; those branches need patch-level reconciliation and no branch has been merged or rewritten.",
+      "blocker": "Patch ancestry is materially stale/diverged: PR #11 is 16 commits ahead and 42 behind current PR #10 head (merge base 554ad43); PR #15 is 20 ahead and 267 behind current PR #14 head (merge base 668f179); PR #16 is 8 ahead and 267 behind current PR #14 head (same merge base); PR #8 diverges from main (31 ahead/21 behind); PR #20 diverges from PR #19 (86 ahead/2 behind). GitHub reports mergeable=false for #8, #11, #15 and #16. Rebase/merge/force-push is not authorized, so topology repair remains pending Owner decision.",
       "evidence": [
         "PR #8: feature/knowledge-evidence-engine → main, head 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f, open Draft, unmerged, GitHub mergeable=false.",
         "PR #10: feature/agent-runtime-execution-kernel → main, head 2003636562d60da35fde1ba9e54193050638c771, open Draft, unmerged, GitHub mergeable=true.",
@@ -103,7 +103,12 @@
         "PR #18: feature/token-agent-decimal-hardening → feature/token-launch-market-agent, head 4c37ae8137927c4e051acc1f5615d59e723d46b7, open Draft, unmerged, GitHub mergeable=true.",
         "PR #19: feature/wi-2.0-master-transformation → main, head e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6, open Draft, unmerged, GitHub mergeable=true.",
         "PR #20: program/wi-2.0-master-transformation → main, head 7977412a1ddf4e96fea48ff9f205f5a9598a6889, open Draft, unmerged, GitHub mergeable=true.",
-        "Exact head/base SHAs and mergeability re-fetched for PR #8 and #10–#14; all 12 PR metadata snapshots refreshed."
+        "Exact head/base SHAs and mergeability re-fetched for PR #8 and #10–#14; all 12 PR metadata snapshots refreshed.",
+        "compare_commits #10 head 2003636562d60da35fde1ba9e54193050638c771 vs #11 head 5b9d763256bc96415e7abe0217ef72d6564dc384: diverged, 16 ahead / 42 behind, merge base 554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822.",
+        "compare_commits PR #14 current head 8eb3ee81c9a22468a4cf11c7202628ad8bed0b77 vs #15 head 2a6145880e71d22a6e3ea2e5f9af5dd7330c0690: #15 diverged, 20 ahead / 267 behind, merge base 668f17945ff281ea853a4c7cb75f42ce73c0ec92.",
+        "compare_commits PR #14 current head 8eb3ee81c9a22468a4cf11c7202628ad8bed0b77 vs #16 head b2fd694a14425bb6a5825137161377cd956b5397: #16 diverged, 8 ahead / 267 behind, merge base 668f17945ff281ea853a4c7cb75f42ce73c0ec92.",
+        "compare_commits main 3390553a993cfed5b0e81482a9c477b0021bdc23 vs PR #8 head 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f: diverged, 31 ahead / 21 behind.",
+        "compare_commits PR #19 head e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6 vs PR #20 head 7977412a1ddf4e96fea48ff9f205f5a9598a6889: diverged, 86 ahead / 2 behind; both modify docs/WI_2_0_MASTER_TRANSFORMATION.md."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
