@@ -31,6 +31,9 @@ class MissionControlHttpTests(unittest.TestCase):
             department="whetzy",
             role="quality assurance",
             runtime_version="unassigned",
+            metadata={"avatar":{"asset_id":"avatar-test","asset_status":"BRIEF_ONLY_NOT_RENDERED"},
+                      "mentorship":{"role_mentor":"WI","status":"PROPOSED"},
+                      "interests":{"declared":["testing"],"observed":[]}},
         )
         self.ledger.append(
             actor_id="test-agent",
@@ -82,6 +85,9 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(len(agents), 1)
         self.assertEqual(agents[0]["id"], "test-agent")
         self.assertEqual(agents[0]["runtime"], "unassigned")
+        self.assertEqual(agents[0]["metadata"]["avatar"]["asset_id"], "avatar-test")
+        self.assertEqual(agents[0]["metadata"]["mentorship"]["role_mentor"], "WI")
+        self.assertEqual(agents[0]["metadata_version"], 1)
 
     def test_agent_history_endpoint_returns_matching_events_without_payload(self) -> None:
         with self.request("/api/agents/test-agent/events") as response:
