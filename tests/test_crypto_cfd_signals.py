@@ -28,7 +28,8 @@ def make_contract():
     return CFDContract(
         underlying_symbol="BTC-USD", provider_symbol="BTCUSD.CFD",
         quote_currency="USD", quote_source="fixture-provider",
-        quote_asof=now, terms_ref="fixture:contract-terms:v1",
+        quote_asof=now, underlying_reference_asof=now,
+        terms_ref="fixture:contract-terms:v1",
         provider_quote_price=100.10, underlying_reference_price=100.0,
         spread_bps_round_trip=8.0, commission_bps_round_trip=0.0,
         slippage_bps_round_trip=4.0, overnight_financing_bps_per_day=2.0,
@@ -81,6 +82,20 @@ class CryptoCFDSignalTests(unittest.TestCase):
         self.assertNotIn("entry_price", result)
         self.assertNotIn("position_size", result)
         self.assertNotIn("stop_loss", result)
+
+    def test_unsynchronized_provider_and_reference_quotes_block_projection(self):
+        candles = make_candles()
+        unsynced = CFDContract(**{
+            **make_contract().__dict__,
+            "quote_asof": (datetime.now(timezone.utc) - timedelta(seconds=30)).isoformat(),
+        })
+        result = build_crypto_cfd_signal(
+            candles, unsynced, as_of=datetime.now(timezone.utc).isoformat(),
+            horizon_bars=6, holding_days=0, paths=500, max_quote_skew_seconds=5,
+        )
+        self.assertEqual(result["status"], "UNSYNCED_QUOTES")
+        self.assertEqual(result["signal_classification"], "UNAVAILABLE")
+        self.assertIsNone(result["projection"])
 
     def test_stale_data_blocks_signal_classification(self):
         candles = make_candles(start=datetime.now(timezone.utc) - timedelta(days=2))
