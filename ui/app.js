@@ -201,6 +201,17 @@ function renderRuntime(){
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
+
+async function refreshOperations(){
+ const [departments,plans,ventures,research]=await Promise.all([
+  get("/api/institution/departments"),get("/api/operations/plans"),get("/api/ventures"),get("/api/research/summary")
+ ]);
+ $("ops-departments").textContent=departments.total??"—";
+ $("ops-plans").textContent=plans.length??"—";
+ $("ops-ventures").textContent=ventures.length??"—";
+ $("ops-sources").textContent=research.sources??"—";
+ $("ops-claims").textContent=research.claims??"—";
+}
 async function refresh(){
  try{
   const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs")]);
@@ -209,7 +220,7 @@ async function refresh(){
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
