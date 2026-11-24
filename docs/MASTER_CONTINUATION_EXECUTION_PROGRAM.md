@@ -505,3 +505,12 @@ Whetzy is now explicitly modeled as the first independent business unit WI is in
 Added `docs/WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md`, `config/whetzy_integration.json`, and extended the existing Whetzy department with a proposed Executive Director function and teams. The new role is not assigned and no agent is declared active. The integration control plane defines GitHub, Product Intelligence, Business Intelligence, Operational Control and Governance Gateway adapters; all are read-only/disabled/default-deny until individually connected and authorized. Whetzy data, IP, funds, legal identity and customer relationships remain separate. No Whetzy repository was modified.
 
 Twelve stable acceptance controls WH-01..WH-12 were added across W0–W11. They are all NOT_STARTED; they document work to be implemented and verified, not completed capabilities. Whetzy is excluded from WI token ownership/economy, and W8 financial reporting must remain separate from WI treasury and Founder personal wealth. The change adds no new master wave.
+
+
+## W0 — Whetzy read-only integration inventory (24 November 2026)
+
+Inspected the private `Neopram/whetzy` repository without modifying it. Observed `master` at `ea3e11b59f472bb0e8842dd56ab1f740af5a4855`. Captured repository topology, stack, deployment descriptors, database/migration architecture, provider integrations, webhook surfaces, authentication and privileged admin routes, data classes, and integration prerequisites in `docs/WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md`.
+
+Critical integration decision: existing Whetzy owner/admin routes are not an acceptable generic WI machine API. Admin routes require the owner role and 2FA; script routes use signed HMAC credentials and are not assumed read-only. WI must not reuse FGT's browser/session credentials, HMAC admin key, database URL, OAuth/Paddle/provider secrets or VAPID private key. A dedicated scoped, read-only machine principal/API contract is required before runtime access. Product telemetry and business intelligence remain disabled until purpose, legal basis, minimization, retention and finance/privacy approvals exist.
+
+WH-02 moved to IN_PROGRESS because source-level inventory is captured. WH-01 remains NOT_STARTED because repository evidence cannot establish legal ownership, IP chain of title, data-controller roles or beneficial ownership. No live services, provider dashboards, database contents, customer data, secrets or financial accounts were accessed. No Whetzy repo changes or production probes were performed.
