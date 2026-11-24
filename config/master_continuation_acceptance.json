@@ -381,7 +381,8 @@
         "Commit ca0282ea1b25e73af87cbac3bbb2b93ede0ab816: corrected shutdown-guard placement after repository review identified an out-of-scope cancellation_event reference.",
         "src/wi/runtime_host.py: RuntimeHostLifecycle owns a shared RLock; request_shutdown() serializes Owner shutdown with supervisor tick admission; readiness finalization checks shutdown under the same lock. RuntimeHostSignalBridge signal callback sets the Event directly without acquiring a lock.",
         "src/wi/runtime_host.py + src/wi/runtime_supervisor.py: build_runtime_host injects the same shutdown Event and RLock; RuntimeSupervisor holds the lock across existing-request lookup, pre-start shutdown check and atomic durable tick creation. If shutdown wins, no new tick row/event is created; if admission wins, later shutdown cancels the admitted tick at safe boundaries.",
-        "tests/test_runtime_supervisor.py: pre-existing shutdown regression asserts no durable tick and no agent invocation; 17 methods authored, NOT EXECUTED. RuntimeHost signal bridge tests remain authored, NOT EXECUTED."
+        "tests/test_runtime_supervisor.py: pre-existing shutdown regression asserts no durable tick and no agent invocation; 17 methods authored, NOT EXECUTED. RuntimeHost signal bridge tests remain authored, NOT EXECUTED.",
+        "tests/test_runtime_supervisor.py: added shutdown/admission race regression using the shared lock and signal Event; asserts the new tick leaves no durable row and invokes no agent when shutdown is observed before admission; 18 test methods authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
