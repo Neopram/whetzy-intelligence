@@ -363,7 +363,8 @@
         "src/wi/worker_supervisor.py: required heartbeat audit failure on either WORKING or terminal WORKED/IDLE status stops further worker dispatch; the already-completed task result remains counted, and no next agent is started until audit health is restored. tests/test_worker_supervisor.py: regression covers required completion-event outage; authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: RuntimeHostLifecycle.request_shutdown() sets a cooperative threading.Event without blocking; start() rejects a lifecycle after shutdown is requested; shutdown() signals before final state transition. No OS signal handlers or worker startup are installed.",
         "tests/test_runtime_host.py: regression covers cooperative shutdown signal, startup rejection after shutdown request, and absence of worker/provider activation; authored, NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: documents the shutdown Event as a primitive only; OS service/signal/watchdog/restart and bounded worker-drain controller remain unimplemented."
+        "docs/RUNTIME_SUPERVISION.md: documents the shutdown Event as a primitive only; OS service/signal/watchdog/restart and bounded worker-drain controller remain unimplemented.",
+        "tests/test_runtime_host.py: startup-race regression requests shutdown during ledger readiness verification and asserts the host never enters READY; authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
