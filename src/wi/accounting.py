@@ -49,6 +49,7 @@ class DoubleEntryBook:
     """SQLite-backed journal with per-currency balance and posted-entry immutability."""
 
     SCHEMA_VERSION = 1
+    MAX_MINOR_UNITS = (1 << 63) - 1
     ACCOUNT_TYPES = {"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}
     SIDES = {"DEBIT", "CREDIT"}
 
@@ -158,6 +159,8 @@ class DoubleEntryBook:
         normal = (normal_balance or expected).upper()
         if normal not in self.SIDES:
             raise AccountingError("Normal balance must be DEBIT or CREDIT")
+        if normal != expected:
+            raise AccountingError("Normal balance must match the account type")
         with self._connection() as db:
             try:
                 db.execute(
@@ -170,7 +173,7 @@ class DoubleEntryBook:
     def set_account_active(self, account_code: str, active: bool) -> None:
         if not isinstance(active, bool):
             raise AccountingError("active must be boolean")
-        with self._connect() as db:
+        with self._connection() as db:
             cur = db.execute(
                 "UPDATE accounts SET active=? WHERE account_code=?",
                 (int(active), account_code),
@@ -202,8 +205,9 @@ class DoubleEntryBook:
             memo = str(line.get("memo", ""))
             if not account or side not in self.SIDES:
                 raise AccountingError("Each line needs an account and DEBIT/CREDIT side")
-            if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
-                raise AccountingError("amount_minor must be a positive integer")
+            if (isinstance(amount, bool) or not isinstance(amount, int)
+                    or amount <= 0 or amount > self.MAX_MINOR_UNITS):
+                raise AccountingError("amount_minor must be a positive signed-64-bit integer")
             if len(memo) > 500:
                 raise AccountingError("Line memo is too long")
             normalized.append({
@@ -212,6 +216,10 @@ class DoubleEntryBook:
             })
         if len(normalized) < 2 or len(normalized) > 200:
             raise AccountingError("A journal must contain between 2 and 200 lines")
+        for side in self.SIDES:
+            side_total = sum(line["amount_minor"] for line in normalized if line["side"] == side)
+            if side_total > self.MAX_MINOR_UNITS:
+                raise AccountingError("Journal side total exceeds SQLite signed 64-bit integer range")
         payload = {
             "currency": curr, "description": desc, "source_reference": source,
             "source_sha256": digest, "lines": normalized, "reversal_of": reversal_of,
@@ -219,7 +227,7 @@ class DoubleEntryBook:
         payload_hash = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
         entry_id = str(uuid.uuid4())
         try:
-            with self._connect() as db:
+            with self._connection() as db:
                 db.execute("BEGIN IMMEDIATE")
                 existing = db.execute(
                     "SELECT entry_id,payload_sha256 FROM journal_entries WHERE idempotency_key=?",
@@ -262,7 +270,7 @@ class DoubleEntryBook:
             raise AccountingError("Journal violates a database integrity constraint") from exc
 
     def post_journal(self, entry_id: str) -> None:
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             entry = db.execute(
                 "SELECT status FROM journal_entries WHERE entry_id=?", (entry_id,)
@@ -288,7 +296,7 @@ class DoubleEntryBook:
 
     def reverse_journal(self, entry_id: str, *, source_reference: str,
                        idempotency_key: str, source_sha256: str | None = None) -> str:
-        with self._connect() as db:
+        with self._connection() as db:
             entry = db.execute(
                 "SELECT currency,status FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
@@ -311,7 +319,7 @@ class DoubleEntryBook:
         )
 
     def get_journal(self, entry_id: str) -> dict[str, Any]:
-        with self._connect() as db:
+        with self._connection() as db:
             entry = db.execute(
                 "SELECT * FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
@@ -328,7 +336,7 @@ class DoubleEntryBook:
 
     def trial_balance(self, *, currency: str) -> list[dict[str, Any]]:
         curr = _currency(currency)
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 """SELECT a.account_code,a.name,a.account_type,a.normal_balance,a.active,
                    COALESCE(SUM(CASE WHEN e.entry_id IS NOT NULL AND l.side='DEBIT' THEN l.amount_minor ELSE 0 END),0) AS debits,
@@ -356,7 +364,7 @@ class DoubleEntryBook:
 
     def verify(self) -> dict[str, Any]:
         """Return structural integrity and posted-entry balance checks."""
-        with self._connect() as db:
+        with self._connection() as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
             unbalanced = db.execute(
                 """SELECT e.entry_id,e.currency,
