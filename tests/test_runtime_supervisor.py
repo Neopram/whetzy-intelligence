@@ -197,6 +197,23 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(events,["runtime.supervisor.tick_started","runtime.supervisor.agent_started"])
         self.ledger.append_in_transaction=original
 
+    def test_owner_reconciliation_records_uncertain_inflight_agent(self):
+        import sqlite3,json
+        self.runtime.crash_on="token-agent-b"
+        with self.assertRaises(KeyboardInterrupt):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-reconcile-uncertain",max_agents=3)
+        result=self.supervisor.resolve_interrupted(owner_principal=self.owner,
+            request_id="tick-reconcile-uncertain",decision="CLOSE_WITHOUT_REPLAY",
+            evidence_refs=["review:crash-window-reviewed"])
+        self.assertEqual(result["agent_in_flight"],"agent-b")
+        self.assertEqual(result["completed_agents"],1)
+        with sqlite3.connect(self.database) as db:
+            event=json.loads(db.execute(
+                "SELECT payload_json FROM ledger_events WHERE event_type='runtime.supervisor.tick_reconciled' "
+                "AND aggregate_id='tick-reconcile-uncertain'").fetchone()[0])
+        self.assertTrue(event["uncertain_side_effects_review_required"])
+        self.assertFalse(event["automatic_replay"])
+
     def test_non_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
