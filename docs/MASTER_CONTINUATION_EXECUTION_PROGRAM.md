@@ -37,7 +37,7 @@ Additional bounded primitives are present on this branch:
 - `src/wi/revenue_assurance.py`: read-only order/settlement/cost summary with explicit limitations; evidence references are not treated as independent bank/payout verification.
 - Runtime host exposes these services; no provider verifier, customer-facing channel, charge, refund, renewal, cancellation API, entitlement grant or cash movement is activated.
 - Tests authored: `tests/test_subscription_operations.py`, `tests/test_customer_success.py`, `tests/test_revenue_assurance.py`; NOT EXECUTED.
-- Acceptance registry now contains 123 controls: 1 PASS, 27 IN_PROGRESS, 2 BLOCKED, 93 NOT_STARTED. This is implementation tracking, not test validation or production readiness.
+- Acceptance registry now contains 123 controls: 1 PASS, 33 IN_PROGRESS, 2 BLOCKED, 87 NOT_STARTED. This is implementation tracking, not test validation or production readiness.
 
 ## 2. Current baseline — verified against GitHub on 2026-11-24
 
@@ -473,3 +473,8 @@ The continuation acceptance registry now has 103 checks. G8-10 and G8-11 are IN_
 Added `src/wi/channel_governance.py`, registered behind authenticated Owner sessions, with six authored tests (NOT EXECUTED). Channel registration requires provider terms, fee schedule, privacy and data-processing terms, refund policy, consumer-rights review, jurisdiction review and security review. Owner approval yields only `CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED`. A listing draft can bind an approved offer to an approved channel but remains `LISTING_READY_NOT_PUBLISHED`. No account, credential, remote adapter, network call or publication is configured.
 
 G6-14 is now IN_PROGRESS, not accepted. This completes a first internal governance foundation for channel configuration; actual storefront and marketplace integration remains unimplemented and blocked on provider-specific, legal, security and Owner approval.
+
+
+### Institutional Governance Engine — implementation slice
+
+A first authenticated shared governance engine is implemented in `src/wi/institutional_governance.py` and conditionally exposed by the provisioned runtime host. It supports configured bodies, council/committee registries, Owner-controlled seats, authenticated agent dockets, attendance, recusals, motions, votes, quorum/majority calculation, resolution digests and Owner ratification. Eight regression tests were authored but remain unexecuted. The engine is not yet the complete constitutional workflow: legacy services are not migrated, council rosters are not constituted, Mission Control is not connected, and amendments/appeals/succession automation remain open.
