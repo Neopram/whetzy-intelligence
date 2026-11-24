@@ -154,6 +154,10 @@ class AgentRuntime:
             db.execute("""CREATE TABLE IF NOT EXISTS provider_daily_usage(
                 provider TEXT NOT NULL, usage_date TEXT NOT NULL, requests INTEGER NOT NULL,
                 PRIMARY KEY(provider,usage_date))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
+                PRIMARY KEY(agent_id,idempotency_key))""")
     def execute_one(self,*,session_token:str)->dict[str,Any]|None:
         _,principal=self.sessions.verify(session_token)
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
@@ -234,11 +238,46 @@ class AgentRuntime:
             db.execute("UPDATE runtime_runs SET status=? WHERE task_id=?",
                 ("COMPLETED" if decision=="ACCEPT" else result["status"],task_id))
         return result
-    def execute_tool(self,*,session_token:str,mission_id:str,tool_name:str,input:dict[str,Any])->dict[str,Any]:
+    def execute_tool(self,*,session_token:str,mission_id:str,tool_name:str,input:dict[str,Any],
+                     idempotency_key:str)->dict[str,Any]:
         _,principal=self.sessions.verify(session_token); definition=self.tools.get(tool_name)
         if definition is None: raise RuntimeDenied("Tool is not registered")
-        decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
-            compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
-            risk=definition.risk,payload=input))
-        if not decision.allowed: raise RuntimeDenied("Tool denied: "+decision.reason)
-        return definition.adapter.execute(input=input)
+        if (not isinstance(idempotency_key,str) or not 8<=len(idempotency_key)<=128 or
+            any(ord(ch)<33 or ord(ch)>126 for ch in idempotency_key)):
+            raise ValueError("A printable 8–128 character idempotency key is required")
+        if not isinstance(input,dict): raise ValueError("Tool input must be an object")
+        request_hash=hashlib.sha256(canonical_json({"mission_id":mission_id,"tool_name":tool_name,
+            "input":input}).encode()).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior=db.execute("SELECT request_hash,status,result_json FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
+                (principal.agent_id,idempotency_key)).fetchone()
+            if prior:
+                if not hmac.compare_digest(prior[0],request_hash):
+                    raise RuntimeDenied("Idempotency key was already used for a different request")
+                if prior[1]=="COMPLETED" and prior[2] is not None:
+                    return json.loads(prior[2])
+                raise RuntimeDenied("A matching action is already running or has an uncertain outcome; automatic retry is blocked")
+            db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,status,result_json,created_at,completed_at) VALUES(?,?,?,'IN_PROGRESS',NULL,?,NULL)",
+                (principal.agent_id,idempotency_key,request_hash,utc_now()))
+        try:
+            decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
+                compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
+                risk=definition.risk,payload=input))
+            if not decision.allowed:
+                with sqlite3.connect(self.database) as db:
+                    db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                        (principal.agent_id,idempotency_key))
+                raise RuntimeDenied("Tool denied: "+decision.reason)
+            result=definition.adapter.execute(input=input)
+            result_json=canonical_json(result)
+            with sqlite3.connect(self.database) as db:
+                changed=db.execute("UPDATE runtime_action_requests SET status='COMPLETED',result_json=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                    (result_json,utc_now(),principal.agent_id,idempotency_key)).rowcount
+            if changed!=1: raise RuntimeDenied("Action result could not be committed; outcome requires manual reconciliation")
+            return json.loads(result_json)
+        except Exception:
+            with sqlite3.connect(self.database) as db:
+                db.execute("UPDATE runtime_action_requests SET status='UNCERTAIN',completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                    (utc_now(),principal.agent_id,idempotency_key))
+            raise
