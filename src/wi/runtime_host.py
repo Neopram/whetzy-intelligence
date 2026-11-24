@@ -15,6 +15,7 @@ from .mailbox import AgentMailbox
 from .mailbox_worker import AgentMailboxWorker
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
+from .runtime_supervisor import RuntimeSupervisor
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -96,6 +97,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  mailbox_workers={p.agent_id:AgentMailboxWorker(mailbox,agent_id=p.agent_id,
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
+ supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
+  session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
  return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
+  "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
