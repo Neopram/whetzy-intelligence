@@ -58,7 +58,9 @@ class OwnerGrantedReviewerAuthority:
               approval_evidence_ref: str) -> str:
         self._owner(owner_session)
         _, principal = self.runtime_sessions.verify(reviewer_session)
-        normalized = sorted(set(str(item).upper() for item in categories))
+        if not isinstance(categories, list) or any(not isinstance(item, str) for item in categories):
+            raise ValueError("Reviewer categories must be a list of strings")
+        normalized = sorted(set(item.upper() for item in categories))
         if not normalized or set(normalized) - _ALLOWED:
             raise ValueError("Reviewer grant must contain supported review categories")
         if not isinstance(asset_scopes, list) or not asset_scopes or any(
@@ -101,15 +103,15 @@ class OwnerGrantedReviewerAuthority:
                 (principal.agent_id,)).fetchall()
         if not rows:
             raise AssetReviewUnavailable("No active Owner-granted reviewer authority exists")
-        categories, scopes, clearances = set(), set(), set()
+        categories, scope_sets, clearances = set(), set(), set()
         for row in rows:
             categories.update(json.loads(row[0]))
-            scopes.update(json.loads(row[1]))
+            scope_sets.add(tuple(sorted(json.loads(row[1]))))
             clearances.add(row[2])
-        if len(clearances) != 1:
-            raise AssetReviewUnavailable("Conflicting clearance grants require Owner reconciliation")
+        if len(clearances) != 1 or len(scope_sets) != 1:
+            raise AssetReviewUnavailable("Conflicting clearance or asset scopes require Owner reconciliation")
         return ReviewerIdentity(principal.agent_id, tuple(sorted(categories)),
-                                tuple(sorted(scopes)), next(iter(clearances)), True)
+                                next(iter(scope_sets)), next(iter(clearances)), True)
 
 
 class RuntimeArtifactAuthorshipAuthority:
@@ -124,6 +126,8 @@ class RuntimeArtifactAuthorshipAuthority:
             raise AssetReviewUnavailable("Artifact reference is not content-addressed")
         if not isinstance(artifact_sha256, str) or len(artifact_sha256) != 64:
             raise AssetReviewUnavailable("Artifact hash is invalid")
+        if artifact_ref != "sha256:" + artifact_sha256:
+            raise AssetReviewUnavailable("Artifact reference and SHA-256 do not match")
         with sqlite3.connect(self.database) as db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(runtime_runs)")}
             if not {"run_id", "agent_id", "artifact_ref", "artifact_hash"} <= columns:
