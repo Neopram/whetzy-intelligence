@@ -172,3 +172,8 @@ The reader's file allowlist is now restricted to `backend/app/**` and `frontend/
 ### W1.7 — Credential least-privilege contract
 
 The REST client now requires a structured `GitHubReadOnlyCredential` from an explicitly injected provider, not a bare token. The envelope must identify the exact repository, a credential ID, expiry within 30 days, and exactly `contents:read` plus `metadata:read`; extra permissions, expired credentials, missing identity or invalid expiry are rejected before any network call. The token is never written to the ledger or returned to the agent. The provider's metadata must be independently verified against GitHub's fine-grained token settings; the envelope alone is not cryptographic proof of remote scope.
+
+
+### W1.8 — Policy-version-bound grants and legacy fail-closed migration
+
+Every grant now persists its approval evidence reference and exact gateway policy version. Authorization rejects grants created under a different policy version. The gateway migrates an existing database schema by adding missing columns with `legacy-unbound` defaults, which intentionally invalidates any pre-migration grant instead of silently upgrading its authority. Fresh grants bind `approval_ref` and `whetzy-read-v1`. A regression test covers policy drift; tests remain unexecuted.
