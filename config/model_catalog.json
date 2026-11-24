@@ -7,5 +7,35 @@
     "director_priority": "best verified eligible free model; priority does not grant authority",
     "benchmark_policy": "versioned held-out evaluations; no self-reported model quality"
   },
-  "models": []
+  "models": [
+    {
+      "provider": "OpenRouter / NVIDIA",
+      "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "enabled": false,
+      "available": false,
+      "price_per_million_tokens_eur": 0,
+      "free_quota_remaining": 0,
+      "terms_verified": false,
+      "context_window": 1000000,
+      "allowed_data_classes": [
+        "PUBLIC"
+      ],
+      "capabilities": [
+        "reasoning",
+        "long_context",
+        "tool_calling",
+        "research",
+        "planning"
+      ],
+      "benchmark_version": "not_evaluated",
+      "benchmarks": {},
+      "free_daily_limit": 50,
+      "free_requests_per_minute": 20,
+      "eu_in_region_routing": false,
+      "data_policy_based_routing": false,
+      "provider_data_review": "pending",
+      "observed_at": "2026-11-24T00:00:00Z",
+      "notes": "Candidate for Director's public-information workloads only. Free tier is rate-limited; no EU in-region or data-policy-based routing. Do not send private Whetzy, personal, financial-account or confidential WI data. Enable only after current terms, retention and privacy review, account quota confirmation and WI benchmark suite."
+    }
+  ]
 }
