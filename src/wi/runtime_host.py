@@ -14,6 +14,24 @@ from .training import KnowledgeRegistry
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
+def validate_runtime_catalog_grants(*,departments,skills,known_departments,known_skills):
+ """Reject manifest grants that are absent from the versioned institutional catalogs."""
+ if not isinstance(departments,list) or not departments or len(departments)>10:
+  raise RuntimeHostUnavailable("Principal needs 1–10 department grants")
+ if not isinstance(skills,list) or not skills or len(skills)>100:
+  raise RuntimeHostUnavailable("Principal needs 1–100 skill grants")
+ if any(not isinstance(x,str) or not x.strip() for x in departments+skills):
+  raise RuntimeHostUnavailable("Department and skill grants must be non-empty strings")
+ if len(set(departments))!=len(departments) or len(set(skills))!=len(skills):
+  raise RuntimeHostUnavailable("Duplicate department or skill grants are prohibited")
+ unknown_departments=set(departments)-set(known_departments)
+ unknown_skills=set(skills)-set(known_skills)
+ if unknown_departments:
+  raise RuntimeHostUnavailable("Principal references an unknown department")
+ if unknown_skills:
+  raise RuntimeHostUnavailable("Principal references an unknown skill")
+ return tuple(departments),tuple(skills)
+
 def build_runtime_host(*,root:str|Path,database:str|Path):
  root=Path(root);database=Path(database)
  secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
@@ -33,16 +51,16 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
   profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
    if item.get("enabled") is not True:continue
-   agent=item.get("agent_id");version=item.get("runtime_version");departments=item.get("departments",[]);skills=item.get("skills",[])
-   if agent not in profiles or not isinstance(version,str) or not version.strip() or version=="unassigned":
+   agent=item.get("agent_id");version=item.get("runtime_version")
+   departments,skills=validate_runtime_catalog_grants(
+    departments=item.get("departments",[]),skills=item.get("skills",[]),
+    known_departments=known_departments,known_skills=known_skills)
+   if not isinstance(agent,str) or not agent.strip() or agent not in profiles or not isinstance(version,str) or not version.strip() or version=="unassigned":
     raise RuntimeHostUnavailable("Runtime principal must match a registered profile and assigned runtime version")
    if profiles[agent][0] not in departments or profiles[agent][1]!=version:
     raise RuntimeHostUnavailable("Principal department/runtime version does not match the registered profile")
    if not isinstance(item.get("owner_approval_ref"),str) or not item["owner_approval_ref"].strip():
     raise RuntimeHostUnavailable("Each enabled principal requires an Owner approval reference")
-   if not isinstance(item.get("owner_approval_ref"),str) or not item["owner_approval_ref"].strip():
-    raise RuntimeHostUnavailable("Each enabled principal requires an Owner approval reference")
-   if not departments or not skills or len(skills)>100 or len(departments)>10:raise RuntimeHostUnavailable("Principal needs bounded department and skill grants")
    for skill in skills:
     assessment=db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
       WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC LIMIT 1""",(agent,skill)).fetchone()
@@ -70,4 +88,4 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  return {"runtime":runtime,"sessions":sessions,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
-  "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"status":"PREPARED_NOT_STARTED"}
+  "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
