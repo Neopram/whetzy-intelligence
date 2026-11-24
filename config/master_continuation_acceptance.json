@@ -2012,7 +2012,9 @@
         "src/wi/whetzy_github_reader.py: GitHubRESTContentsClient uses standard-library HTTPS, injected token provider, fixed repository, GET-only Contents endpoint, immutable SHA, bounded transport/file sizes and response validation",
         "config/whetzy_integration.json: required credential permission Contents read-only, repository scoped; runtime activation disabled by default",
         "tests/test_whetzy_github_reader.py: REST client request and repository isolation tests authored, NOT EXECUTED",
-        "tests/test_whetzy_github_reader.py: 13 regression tests authored for source scanning, Git blob integrity, authorization, audit failure, injected token client, repository isolation and cross-origin redirect, NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 13 regression tests authored for source scanning, Git blob integrity, authorization, audit failure, injected token client, repository isolation and cross-origin redirect, NOT EXECUTED",
+        "src/wi/whetzy_github_reader.py: exact approved path prefixes backend/app/ and frontend/src/; excludes tests, infra, docs, migrations, datasets and root config",
+        "Reader output distinguishes content_scans_passed from unassessed license/prompt-injection checks; model ingestion remains disabled."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2047,7 +2049,9 @@
         "src/wi/whetzy_github_reader.py: GitHubRESTContentsClient uses standard-library HTTPS, injected token provider, fixed repository, GET-only Contents endpoint, immutable SHA, bounded transport/file sizes and response validation",
         "config/whetzy_integration.json: required credential permission Contents read-only, repository scoped; runtime activation disabled by default",
         "tests/test_whetzy_github_reader.py: REST client request and repository isolation tests authored, NOT EXECUTED",
-        "tests/test_whetzy_github_reader.py: 13 regression tests authored for source scanning, Git blob integrity, authorization, audit failure, injected token client, repository isolation and cross-origin redirect, NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 13 regression tests authored for source scanning, Git blob integrity, authorization, audit failure, injected token client, repository isolation and cross-origin redirect, NOT EXECUTED",
+        "src/wi/whetzy_github_reader.py: exact approved path prefixes backend/app/ and frontend/src/; excludes tests, infra, docs, migrations, datasets and root config",
+        "Reader output distinguishes content_scans_passed from unassessed license/prompt-injection checks; model ingestion remains disabled."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
