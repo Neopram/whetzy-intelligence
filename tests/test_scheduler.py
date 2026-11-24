@@ -43,12 +43,12 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(result["status"], "CANCELLED")
 
     def test_enqueue_rolls_back_when_audit_append_fails(self):
-        original = self.ledger.append
-        def fail_append(**kwargs):
+        original = self.ledger.append_in_transaction
+        def fail_append(db, **kwargs):
             if kwargs.get("event_type") == "task.queued":
                 raise OSError("audit unavailable")
-            return original(**kwargs)
-        self.ledger.append = fail_append
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
             self.scheduler.enqueue(task_id="t-audit", mission_id="m1", title="Audit failure",
                 department="whetzy", assigned_agent_id="agent-a", required_skill="engineering",
@@ -61,20 +61,21 @@ class TaskSchedulerTests(unittest.TestCase):
             return db.execute("SELECT 1 FROM task_queue WHERE task_id=?", (task_id,)).fetchone() is not None
 
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
-        original = self.ledger.append
-        def fail_append(**kwargs):
+        original = self.ledger.append_in_transaction
+        def fail_append(db, **kwargs):
             if kwargs.get("event_type") == "task.lease.claimed":
                 raise OSError("audit unavailable")
-            return original(**kwargs)
-        self.ledger.append = fail_append
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
             self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         task = self.scheduler.get("t1")
         self.assertEqual(task["status"], "QUEUED")
         self.assertIsNone(task["lease_owner"])
         self.assertIsNone(task["lease_expires_at"])
-        self.assertEqual(task["last_error"], "claim_audit_failed")
-        self.ledger.append = original
+        self.assertIsNone(task["last_error"])
+        self.assertEqual(task["attempt_count"],0)
+        self.ledger.append_in_transaction = original
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.assertEqual(claim["status"], "RUNNING")
 
