@@ -40,6 +40,12 @@ class MeritEngine:
             raise ValueError("Merit rubric weights must sum to 1")
         if set(weights) != set(DEFAULT_WEIGHTS):
             raise ValueError("Merit rubric dimensions do not match the supported dimensions")
+        tiers = rubric.get("tiers", {})
+        if not tiers or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+                            for v in tiers.values()):
+            raise ValueError("Merit tier thresholds must be between 0 and 1")
+        if rubric.get("non_financial_only") is not True or rubric.get("never_grants_permissions") is not True:
+            raise ValueError("Merit rubric cannot grant financial rewards or permissions")
         return rubric
 
     def assess(self, *, agent_id: str, evaluator_id: str, actor_version: str,
@@ -65,12 +71,13 @@ class MeritEngine:
                 raise ValueError(f"{key} score must be between 0 and 1")
             normalized[key] = float(value)
         flags = sorted(set(integrity_flags or []))
-        invalid = bool(set(flags) & INVALIDATING_FLAGS)
+        invalidating = set(rubric.get("invalidating_flags", INVALIDATING_FLAGS))
+        invalid = bool(set(flags) & invalidating)
         score = 0.0 if invalid else sum(normalized[key] * weights[key] for key in weights)
-        tier = "VOID" if invalid else (
-            "DIAMOND" if score >= 0.95 else "GOLD" if score >= 0.90 else
-            "SILVER" if score >= 0.80 else "BRONZE" if score >= 0.70 else "RECOGNIZED"
-        )
+        tier = "VOID" if invalid else max(
+            ((name, threshold) for name, threshold in rubric["tiers"].items() if score >= threshold),
+            key=lambda item: item[1],
+        )[0]
         points = 0 if invalid else int(round(score * 100))
         event = self.ledger.append(actor_id=evaluator_id, actor_version=actor_version,
             domain=department, event_type="merit.assessed", aggregate_id=agent_id,
