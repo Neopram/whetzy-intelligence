@@ -28,6 +28,7 @@ The bootstrap credential is a shared bearer secret, not multi-factor identity pr
 | GET | `/api/owner/coordination/thread/{id}` | Owner session or bootstrap bearer | Read authorized communication thread |
 | POST | `/api/owner/coordination/messages` | Owner session or bootstrap bearer | Send an internal message to an agent |
 | POST | `/api/owner/coordination/acknowledge` | Owner session or bootstrap bearer | Acknowledge a message addressed to FGT |
+| POST | `/api/owner/coordination/process` | Owner session | Explicitly process one Owner message using an attached runtime host and return the agent-authored reply |
 
 All message bodies remain in the local coordination database. The append-only ledger receives metadata, not message bodies or credentials. No email, push, SMS or external notification is sent.
 
@@ -40,3 +41,16 @@ All message bodies remain in the local coordination database. The append-only le
 - Token issuance is a local authenticated exchange; there is no unauthenticated token-minting endpoint.
 - Tests are authored but not executed under the current owner instruction to defer local verification until the implementation waves are complete.
 - This is not a production security certification or a deployed JARVIS service.
+
+
+## Explicit runtime-host attachment and Owner-to-agent bridge
+
+- `WI_PREPARE_RUNTIME_HOST=true` is an explicit local opt-in. Startup then calls `build_runtime_host()` and attaches the prepared host to Mission Control. The default remains disabled.
+- Host preparation requires the runtime session secret, enabled principal manifest entries, matching registered profiles/runtime versions, Owner approval references, independent skill assessments and a provider/model configuration accepted by the existing runtime gate. With the default empty principal manifest, preparation fails closed.
+- Attaching the host adds runtime-session verification to the coordination token resolver. Agent sessions are mapped to the registered agent identity and department compartments; Owner sessions continue through the existing Owner verifier.
+- `POST /api/owner/coordination/process` accepts a specific Owner-originated message ID. It verifies the Owner, checks the original thread and enabled recipient, requests one fresh agent session, generates a response through the runtime model gateway, and sends a deterministic-ID reply under the agent's own identity into the original coordination thread.
+- Repeated processing returns the existing reply rather than making another model request. The response artifact reference is attached as evidence. Only one message is processed per request; there is no scheduler, polling loop, or auto-started worker.
+- Runtime status distinguishes a prepared host from active workers. Prepared worker count is not an active session count; workers_started remains false.
+- The Headquarters button is an explicit Owner action. If no runtime host is attached, the endpoint returns HTTP 503 and no message is falsely represented as answered.
+
+This is a local, manually invoked bridge, not autonomous continuous operations or production deployment. External actions, payments, trading and Whetzy modifications remain outside its authority.
