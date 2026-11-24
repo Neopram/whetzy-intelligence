@@ -59,6 +59,12 @@ class AssetDevelopmentEngine:
                 );
                 CREATE INDEX IF NOT EXISTS idx_asset_development_asset
                     ON asset_development_plans(asset_id, created_at);
+                CREATE TRIGGER IF NOT EXISTS prevent_development_plan_update
+                BEFORE UPDATE ON asset_development_plans
+                BEGIN SELECT RAISE(ABORT, 'development plans are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_development_plan_delete
+                BEFORE DELETE ON asset_development_plans
+                BEGIN SELECT RAISE(ABORT, 'development plans are immutable'); END;
                 CREATE TABLE IF NOT EXISTS asset_development_events (
                     event_id TEXT PRIMARY KEY,
                     plan_id TEXT NOT NULL REFERENCES asset_development_plans(plan_id),
