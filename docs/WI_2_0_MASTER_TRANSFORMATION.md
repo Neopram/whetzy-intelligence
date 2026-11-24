@@ -425,3 +425,22 @@ This is not a background scheduler or continuous autonomous operation. No agent 
 Mission Control now exposes a dependency-free, read-only host capacity snapshot at `GET /api/runtime/resources`. The Headquarters runtime card displays logical CPU cores, system RAM available/total and free capacity on the WI data filesystem. System load average is returned where the OS supports it. CPU utilization is deliberately reported as not sampled; no percentage is fabricated. Unsupported values are labeled unavailable, absolute paths are not exposed, and no telemetry leaves the local host. This does not yet provide process-level profiling, GPU metrics or model latency telemetry.
 
 The implementation uses the Python standard library and has authored unit/HTTP contract tests. Tests remain unexecuted. CAP-01 and CAP-02 remain IN_PROGRESS and accepted capability count remains unchanged.
+
+
+## 14. Founder-Owned Autonomous Wealth & Revenue Engine — cross-cutting capability
+
+The program now defines one integrated economic operating model in docs/FOUNDER_OWNED_AUTONOMOUS_WEALTH_ENGINE.md. This is a cross-cutting capability across W2 (Founder command), W5 (opportunity discovery/validation), W6 (asset factory/distribution), W8 (revenue reconciliation/accounting), W10 (separate wealth and capital intelligence) and W11 (production operations). It does not add a thirteenth wave or replace the existing 12-wave sequence.
+
+The target loop is: discover lawful opportunities → qualify evidence and downside → validate demand → build isolated founder-owned assets → independent product/security/license review → Owner-approved release → approved distribution/monetization → read-only revenue evidence intake → bank/provider settlement reconciliation → accounting/tax/liability/reserve review → proposal for reinvestment or founder distribution → forecast-vs-actual learning.
+
+Existing foundations are real but bounded:
+- Venture discovery and the Opportunity Engine provide opportunity/experiment foundations; continuous calibrated discovery and full evidence-to-build orchestration remain incomplete.
+- CommercialEvidenceLedger records evidence and stage distinctions; it does not contact buyers, issue invoices, accept payments or prove bank settlement.
+- Institutional Asset Registry records governed asset metadata/lifecycle; it does not provision, publish, operate or automatically health-check external assets.
+- Double-entry accounting records balanced internal journals; it is not statutory accounting and does not import/reconcile bank or payment-provider statements, calculate tax or move money.
+- Founder Wealth / Agent Economy policy documents patrimonial separation and design-only allocations; it does not create legal entities, entitlements, wallets, payouts or personal-account access.
+- Runtime/Owner communication and bounded supervision have implementation on the continuation branch, but remain opt-in/dormant; tests have not been executed under the agreed final validation sequence.
+
+The economic engine must optimize verified net cash and durable asset value, not projected revenue, token appreciation, uncollected invoices or speculative valuations. Operating assets, institutional treasury, founder personal assets and agent contribution/reputation remain separate domains. Initial incremental spend remains EUR 0. External publication, customer contact, account creation, paid distribution, contracts, payment configuration, refunds, legal commitments, financial execution, token issuance and production deployment remain default-deny and Owner-gated.
+
+The new acceptance domain CAP-15 remains IN_PROGRESS. It does not increase the number of waves, does not increase accepted capabilities, and does not claim any revenue or production capability. Its end-to-end acceptance requires reproducible evidence from opportunity discovery through approved release, real collection evidence, settlement reconciliation and an allocation proposal, with independent review and Owner approval gates.
