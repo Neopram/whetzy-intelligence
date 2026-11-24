@@ -1,7 +1,8 @@
 import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants
+from types import SimpleNamespace
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready
 class RuntimeHostTests(unittest.TestCase):
  def test_runtime_does_not_start_without_explicit_principals(self):
   with tempfile.TemporaryDirectory() as td:
@@ -14,6 +15,12 @@ class RuntimeHostTests(unittest.TestCase):
    root=Path(td);(root/"config").mkdir()
    with patch.dict(os.environ,{"WI_RUNTIME_SESSION_SECRET":"short"},clear=True):
     with self.assertRaises(RuntimeHostUnavailable):build_runtime_host(root=root,database=root/"wi.sqlite3")
+
+ def test_whetzy_gateway_requires_canonical_fgt_owner_authority(self):
+  self.assertFalse(whetzy_owner_authority_ready(None))
+  self.assertFalse(whetzy_owner_authority_ready(SimpleNamespace(owner_id="owner")))
+  self.assertFalse(whetzy_owner_authority_ready(SimpleNamespace(owner_id="other")))
+  self.assertTrue(whetzy_owner_authority_ready(SimpleNamespace(owner_id="FGT")))
 
  def test_runtime_grants_must_exist_in_known_catalogs(self):
   departments,skills=validate_runtime_catalog_grants(
