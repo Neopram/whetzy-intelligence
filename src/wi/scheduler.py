@@ -64,8 +64,9 @@ class TaskScheduler:
                 last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
-                task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
-                artifact_hash TEXT NOT NULL, submitted_at TEXT NOT NULL, review_status TEXT NOT NULL)""")
+                task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
+                artifact_hash TEXT NOT NULL, submitted_at TEXT NOT NULL, review_status TEXT NOT NULL,
+                PRIMARY KEY(task_id,attempt_count))""")
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
@@ -176,8 +177,8 @@ class TaskScheduler:
         now = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?)",
-                       (task_id, agent_id, artifact_ref, artifact_hash, now, "PENDING"))
+            db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?,?)",
+                       (task_id, task["attempt_count"], agent_id, artifact_ref, artifact_hash, now, "PENDING"))
             changed = db.execute("""UPDATE task_queue SET status='AWAITING_REVIEW', lease_owner=NULL,
                 lease_expires_at=NULL, evidence_refs_json=?, checkpoint_ref=?, checkpoint_hash=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=?""",
@@ -201,15 +202,15 @@ class TaskScheduler:
             raise ValueError("Task is not awaiting review")
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT agent_id,artifact_ref,artifact_hash,review_status FROM task_submissions WHERE task_id=?",
-                             (task_id,)).fetchone()
+            row = db.execute("SELECT agent_id,artifact_ref,artifact_hash,review_status FROM task_submissions WHERE task_id=? AND attempt_count=?",
+                             (task_id, task["attempt_count"])).fetchone()
             if row is None or row[3] != "PENDING":
                 raise ValueError("Submission missing or already reviewed")
             if row[0] == reviewer_id:
                 raise PermissionError("Author cannot review own submission")
             status = "COMPLETED" if decision == "ACCEPT" else ("QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED")
-            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND review_status='PENDING'",
-                       ("ACCEPTED" if decision == "ACCEPT" else "REJECTED", task_id))
+            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND attempt_count=? AND review_status='PENDING'",
+                       ("ACCEPTED" if decision == "ACCEPT" else "REJECTED", task_id, task["attempt_count"]))
             changed = db.execute("UPDATE task_queue SET status=?,last_error=?,updated_at=? WHERE task_id=? AND status='AWAITING_REVIEW'",
                 (status, None if decision == "ACCEPT" else "independent_review_rejected", utc_now(), task_id)).rowcount
             if not changed:
