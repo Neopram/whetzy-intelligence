@@ -19,6 +19,7 @@ Provide durable, authenticated, department-scoped communication between explicit
 - A response is a new message linked to the original, preserving the correlation ID. The original becomes ANSWERED.
 - One response is allowed per original message. Response retries with the same idempotency key return the same response.
 - SQLite transactions use immediate write locks for claims and responses.
+- Message payload fields are immutable after creation; deletion is blocked. A separate append-only event table records sent, claimed, read, expired, answered and response events using payload hashes and metadata only (no message body).
 
 ## Host integration
 
