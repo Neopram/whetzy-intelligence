@@ -11,6 +11,7 @@ class WhetzyAccessDenied(PermissionError):
 
 class WhetzyGovernanceGateway:
     BUSINESS_UNIT = "whetzy"
+    TARGET_REPOSITORY = "Neopram/whetzy"
     POLICY_VERSION = "whetzy-read-v1"
     ALLOWED_RESOURCES = {
         "github.repository.metadata", "github.repository.source",
@@ -33,8 +34,9 @@ class WhetzyGovernanceGateway:
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS whetzy_access_grants(
                 grant_id TEXT PRIMARY KEY, business_unit_id TEXT NOT NULL,
-                agent_id TEXT NOT NULL, resource TEXT NOT NULL, operation TEXT NOT NULL,
-                environment TEXT NOT NULL, purpose TEXT NOT NULL, data_class TEXT NOT NULL,
+                agent_id TEXT NOT NULL, target_repository TEXT NOT NULL, target_ref TEXT NOT NULL,
+                resource TEXT NOT NULL, operation TEXT NOT NULL, environment TEXT NOT NULL,
+                purpose TEXT NOT NULL, data_class TEXT NOT NULL,
                 max_calls INTEGER NOT NULL, calls_used INTEGER NOT NULL DEFAULT 0,
                 expires_at TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
                 created_by TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -60,13 +62,16 @@ class WhetzyGovernanceGateway:
         return identity.owner_id
 
     def create_read_grant(self, *, owner_token: str, grant_id: str, agent_id: str,
-                          resource: str, environment: str, purpose: str,
-                          data_class: str, expires_at: str, max_calls: int,
+                          resource: str, target_repository: str, target_ref: str,
+                          environment: str, purpose: str, data_class: str,
+                          expires_at: str, max_calls: int,
                           reason_ref: str) -> None:
         actor = self._owner(owner_token)
-        required = (grant_id, agent_id, resource, environment, purpose, data_class, reason_ref)
+        required = (grant_id, agent_id, resource, target_repository, target_ref, environment, purpose, data_class, reason_ref)
         if any(not isinstance(v, str) or not v.strip() for v in required):
             raise ValueError("All grant identity, scope, purpose and evidence fields required")
+        if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
+            raise WhetzyAccessDenied("Repository/ref is outside the explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES:
             raise WhetzyAccessDenied("Resource outside initial Whetzy read allowlist")
         if data_class not in self.ALLOWED_DATA_CLASSES:
@@ -82,15 +87,16 @@ class WhetzyGovernanceGateway:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO whetzy_access_grants
-                (grant_id,business_unit_id,agent_id,resource,operation,environment,purpose,
-                 data_class,max_calls,calls_used,expires_at,enabled,created_by,created_at,
-                 revoked_at,revocation_ref)
-                VALUES(?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL)""",
-                (grant_id,self.BUSINESS_UNIT,agent_id,resource,"read",environment,purpose,
-                 data_class,max_calls,expiry.isoformat(),actor,utc_now()))
+                (grant_id,business_unit_id,agent_id,target_repository,target_ref,resource,operation,
+                 environment,purpose,data_class,max_calls,calls_used,expires_at,enabled,
+                 created_by,created_at,revoked_at,revocation_ref)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,0,?,1,?,?,NULL,NULL)""",
+                (grant_id,self.BUSINESS_UNIT,agent_id,target_repository,target_ref,resource,"read",
+                 environment,purpose,data_class,max_calls,expiry.isoformat(),actor,utc_now()))
         self.ledger.append(actor_id=actor, actor_version="owner-session", domain="whetzy-access",
             event_type="whetzy.read_grant_created", aggregate_id=grant_id, correlation_id=grant_id,
-            payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,"resource":resource,
+            payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,
+                "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
                 "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
                 "max_calls":max_calls,"expires_at":expiry.isoformat(),"reason_ref":reason_ref,
                 "policy_version":self.POLICY_VERSION})
@@ -113,10 +119,12 @@ class WhetzyGovernanceGateway:
             payload={"reason_ref":reason_ref.strip(),"policy_version":self.POLICY_VERSION})
 
     def authorize_read(self, *, runtime_token: str, grant_id: str, request_id: str,
-                       resource: str, environment: str, purpose: str,
-                       data_class: str) -> dict[str, Any]:
+                       resource: str, target_repository: str, target_ref: str,
+                       environment: str, purpose: str, data_class: str) -> dict[str, Any]:
         if not isinstance(request_id,str) or not request_id.strip():
             raise ValueError("Unique request ID required")
+        if target_repository != self.TARGET_REPOSITORY or not (target_ref == "master" or (len(target_ref) == 40 and all(c in "0123456789abcdef" for c in target_ref))):
+            raise WhetzyAccessDenied("Repository/ref outside explicit Whetzy source boundary")
         if resource not in self.ALLOWED_RESOURCES or data_class not in self.ALLOWED_DATA_CLASSES:
             raise WhetzyAccessDenied("Resource/data class outside read-only allowlist")
         if environment != "github_read_only":
@@ -127,19 +135,19 @@ class WhetzyGovernanceGateway:
         now = datetime.now(timezone.utc)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT agent_id,resource,operation,environment,purpose,data_class,
+            row = db.execute("""SELECT agent_id,target_repository,target_ref,resource,operation,environment,purpose,data_class,
                 max_calls,calls_used,expires_at,enabled,revoked_at
                 FROM whetzy_access_grants WHERE grant_id=? AND business_unit_id=?""",
                 (grant_id,self.BUSINESS_UNIT)).fetchone()
             if row is None:
                 raise WhetzyAccessDenied("No matching Whetzy grant")
-            if (row[0]!=principal.agent_id or row[1]!=resource or row[2]!="read"
-                or row[3]!=environment or row[4]!=purpose or row[5]!=data_class
-                or not row[9] or row[10] is not None):
+            if (row[0]!=principal.agent_id or row[1]!=target_repository or row[2]!=target_ref
+                or row[3]!=resource or row[4]!="read" or row[5]!=environment
+                or row[6]!=purpose or row[7]!=data_class or not row[11] or row[12] is not None):
                 raise WhetzyAccessDenied("Whetzy grant scope mismatch or revoked")
-            if self._timestamp(row[8]) <= now:
+            if self._timestamp(row[10]) <= now:
                 raise WhetzyAccessDenied("Whetzy grant expired")
-            if row[7] >= row[6]:
+            if row[9] >= row[8]:
                 raise WhetzyAccessDenied("Whetzy grant quota exhausted")
             try:
                 db.execute("""INSERT INTO whetzy_access_requests
@@ -156,8 +164,9 @@ class WhetzyGovernanceGateway:
         # Authorization only: no connector or data retrieval is performed here.
         self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
             domain="whetzy-access",event_type="whetzy.read_authorized",aggregate_id=grant_id,
-            correlation_id=request_id,payload={"business_unit_id":self.BUSINESS_UNIT,
-                "resource":resource,"operation":"read","environment":environment,"purpose":purpose,
+            correlation_id=request_id,payload={"business_unit_id":self.BUSINESS_UNIT,"target_repository":target_repository,
+                "target_ref":target_ref,"resource":resource,"target_repository":target_repository,"target_ref":target_ref,
+            "operation":"read","environment":environment,"purpose":purpose,
                 "data_class":data_class,"request_id":request_id,"runtime_nonce":claims["nonce"],
                 "policy_version":self.POLICY_VERSION})
         return {"authorized":True,"business_unit_id":self.BUSINESS_UNIT,
