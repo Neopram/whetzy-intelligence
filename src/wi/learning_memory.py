@@ -88,9 +88,9 @@ class LearningMemory:
    "artifact_ref":r[5],"artifact_hash":r[6],"created_at":r[7]} for r in rows
    if r[3]=="SHARED" and r[4] in compartments or r[3]=="PRIVATE" and r[4] in compartments and r[2] and self.get(r[2])["author_id"]==reader_id]
 
-    def summary(self)->dict:
-        with sqlite3.connect(self.database) as db:
-            proposals=db.execute("SELECT status,COUNT(*) FROM learning_proposals GROUP BY status").fetchall()
-            active=db.execute("SELECT COUNT(*) FROM memory_versions WHERE active=1").fetchone()[0]
-        counts={status:count for status,count in proposals}
-        return {"proposals":sum(counts.values()),"proposed":counts.get("PROPOSED",0),"under_review":counts.get("UNDER_REVIEW",0),"ready_for_owner":counts.get("READY_FOR_OWNER",0),"promoted":counts.get("PROMOTED",0),"rejected":counts.get("REJECTED",0),"active_memory_versions":active}
+ def summary(self)->dict:
+  with sqlite3.connect(self.database) as db:
+   proposals=db.execute("SELECT status,COUNT(*) FROM learning_proposals GROUP BY status").fetchall()
+   active=db.execute("SELECT COUNT(*) FROM memory_versions WHERE active=1").fetchone()[0]
+  counts={status:count for status,count in proposals}
+  return {"proposals":sum(counts.values()),"proposed":counts.get("PROPOSED",0),"under_review":counts.get("UNDER_REVIEW",0),"ready_for_owner":counts.get("READY_FOR_OWNER",0),"promoted":counts.get("PROMOTED",0),"rejected":counts.get("REJECTED",0),"active_memory_versions":active}
