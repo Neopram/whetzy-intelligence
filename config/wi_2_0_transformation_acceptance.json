@@ -375,10 +375,10 @@
       "head": "b08eb409d60c1a18dbf4974db7bce709fa069e02",
       "job": "unit-tests",
       "conclusion": "failure",
-      "runner_id": null,
-      "runner_name": null,
-      "steps": null,
-      "immediate_failure_mode": "FAILED_WITHOUT_STEP_RECORDS",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
       "underlying_cause": "UNCONFIRMED"
     }
   ],
@@ -484,8 +484,8 @@
       "tests_passed": false,
       "workflow_run_id": 45380574241,
       "workflow_job_id": 138398221804,
-      "immediate_ci_state": "FAILED_WITHOUT_STEP_RECORDS",
-      "job_steps": null,
+      "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
+      "job_steps": [],
       "underlying_runner_cause": "UNCONFIRMED",
       "blocker_issue": 21
     },
