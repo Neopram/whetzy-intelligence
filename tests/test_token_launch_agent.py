@@ -87,6 +87,38 @@ class TokenLaunchAgentTests(unittest.TestCase):
                 reference_price="1", rationale_sha256=digest("sell"),
             )
 
+    def test_decimal_validation_rejects_non_finite_and_preserves_precision(self):
+        for value in ("NaN", "Infinity", "-Infinity", "0", "-0.0001", "not-a-number"):
+            with self.subTest(value=value), self.assertRaises(TokenAgentError):
+                self.agent.create_proposal(
+                    name="bad", symbol="BAD", purpose="x", max_supply=value,
+                )
+        for quantity, price in (("NaN", "1"), ("1", "Infinity"),
+                                ("1e999999", "1"), ("1", "-0.01")):
+            with self.subTest(quantity=quantity, price=price):
+                self.agent.set_agent_interest(
+                    self.proposal, agent_id="agent:decimal", interested=True,
+                    conflict_disclosure_sha256=digest("disclosure"),
+                )
+                with self.assertRaises(TokenAgentError):
+                    self.agent.submit_paper_order(
+                        self.proposal, agent_id="agent:decimal", side="BUY",
+                        quantity=quantity, reference_price=price,
+                        rationale_sha256=digest("rationale"),
+                    )
+        self.agent.set_agent_interest(
+            self.proposal, agent_id="agent:precise", interested=True,
+            conflict_disclosure_sha256=digest("disclosure"),
+        )
+        self.agent.submit_paper_order(
+            self.proposal, agent_id="agent:precise", side="BUY",
+            quantity="0.000000000000000001", reference_price="0.000000000000000003",
+            rationale_sha256=digest("precision"),
+        )
+        order = self.agent.summary(self.proposal)["paper_orders"][-1]
+        self.assertEqual(order["quantity"], "0.000000000000000001")
+        self.assertEqual(order["reference_price"], "0.000000000000000003")
+
     def test_invalid_values_are_rejected(self):
         with self.assertRaises(TokenAgentError):
             self.agent.create_proposal(
