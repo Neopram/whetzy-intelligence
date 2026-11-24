@@ -83,6 +83,12 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertEqual("IN_PROGRESS", items["G8-11"]["status"])
         self.assertIn("remain undelivered", items["G8-11"]["requirement"])
 
+
+    def test_channel_governance_requires_evidence_and_owner_approval(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertEqual("IN_PROGRESS", items["G6-14"]["status"])
+        self.assertIn("explicit Owner activation", items["G6-14"]["requirement"])
+
     def test_reserved_actions_remain_disabled(self):
         controls = self.registry["global_controls"]
         self.assertTrue(controls["owner_reserved_actions"])
