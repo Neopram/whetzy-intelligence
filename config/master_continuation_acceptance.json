@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Scheduler transitions, RuntimeSupervisor tick/per-agent progress and DurableWorkerHeartbeat are transactionally coupled to hash-chained ledger events. Crash recovery is fail-closed and Owner reconciliation closes uncertain work without replay. Cancellation reaches AgentRuntime safe boundaries; synchronous provider calls remain bounded by socket timeouts but cannot be force-interrupted. RuntimeHostLifecycle exposes a cooperative shutdown Event, rejects startup after shutdown is requested and injects that Event into RuntimeSupervisor so host shutdown cancels active bounded ticks and prevents later agent dispatch; it does not install OS signal handlers or drain worker threads. OS service manager/watchdog/restart integration, coordinated bounded drain/transport abort, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "RuntimeHostSignalBridge now provides explicit opt-in SIGINT/SIGTERM handling from the main thread; WorkerSupervisor.wait_stopped() provides a bounded observation wait (0–300 seconds), not forced termination. A shutdown requested before a new supervisor tick is rejected before durable tick/ledger persistence, while existing request IDs remain readable/idempotent. Host lifecycle and supervisor cancellation remain cooperative. External OS service manager/watchdog/restart orchestration, host-integrated worker-pool drain, transport abort, process recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -375,7 +375,10 @@
         "tests/test_runtime_host.py: regressions verify explicit/idempotent signal bridge installation, cooperative signal handling, handler restoration and rejection outside the main thread; 11 test methods authored, NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents signal bridge scope and remaining external process-supervision requirements.",
         "src/wi/worker_supervisor.py: WorkerSupervisor.wait_stopped(timeout_seconds) provides a bounded 0–300 second wait on a completion Event; it does not terminate in-flight work or claim completion on timeout.",
-        "tests/test_worker_supervisor.py: regression covers zero-timeout pending state, timeout validation and completion visibility after stop-before-start; 15 test methods authored, NOT EXECUTED."
+        "tests/test_worker_supervisor.py: regression covers zero-timeout pending state, timeout validation and completion visibility after stop-before-start; 15 test methods authored, NOT EXECUTED.",
+        "src/wi/runtime_supervisor.py: shutdown guard is applied in run_once() after idempotent existing-request lookup and before inserting a new tick row or tick_started ledger event; _persist_progress() no longer references out-of-scope cancellation_event.",
+        "tests/test_runtime_supervisor.py: test_preexisting_host_shutdown_rejects_tick_before_any_persistence asserts no run row and no agent call; authored, NOT EXECUTED.",
+        "Commit ca0282ea1b25e73af87cbac3bbb2b93ede0ab816: corrected shutdown-guard placement after repository review identified an out-of-scope cancellation_event reference."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
