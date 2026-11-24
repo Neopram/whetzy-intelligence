@@ -750,3 +750,17 @@ A sandbox purchase is not a real sale; a provider webhook is not bank settlement
 The capability can be SPECIFIED, IMPLEMENTED, INTEGRATED, VERIFIED or PRODUCTION-OPERATING only with the evidence semantics already defined in §15.9. Department catalogs, agent personas, UI mockups, draft listings, sandbox transactions, authored tests and simulated sales are not proof of live commercial operation.
 
 The initial budget remains EUR 0 new spend. Therefore this phase may document contracts, implement local abstractions and create drafts, but must not activate paid infrastructure, payment processing, advertising, marketplaces, customer outreach or external commitments without a separate explicit Owner approval. Whetzy remains fully separate. No revenue, customer count, active store, payment integration, recurring billing or production sales capability is claimed by this specification.
+
+
+## CAP-17 commercial execution evidence update — 24 November 2026
+
+The continuation implementation branch now contains initial internal foundations for the commerce lifecycle:
+
+- `CommercialCatalogService`: immutable offer revisions bound to Founder-approved product versions; explicit price, billing interval, fulfillment metadata, terms and support policy; separate Owner approval before channel configuration.
+- `CommercialOrderService`: idempotent order and provider-event ledger; provider verifier is an explicit dependency and is not configured in the runtime, so payment intake fails closed; captured payment, payout settlement and fulfillment intent are separate states.
+- `ChannelGovernanceService`: Owner-governed channel registry requiring provider, fee, privacy, data-processing, refund, consumer-rights, jurisdiction and security evidence; listing preparation remains unpublished.
+- Runtime host registers the internal services but no live payment verifier, channel adapter, checkout endpoint, fulfillment adapter or publication path is configured.
+
+Continuation evidence: PR #14 branch `feature/master-continuation-execution-program`; commercial catalogue, order/payment, settlement and channel governance modules and their authored regression tests. All tests remain NOT EXECUTED. These are implementation foundations, not end-to-end verified commerce or production sales.
+
+CAP-17 remains IN_PROGRESS. No provider is connected; no customer data is processed; no live order, charge, refund, payout, entitlement delivery, listing or customer communication is performed. The EUR 0 and Owner-approval boundaries remain in force.
