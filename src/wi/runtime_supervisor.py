@@ -175,12 +175,18 @@ class RuntimeSupervisor:
                 (json.dumps(payload, sort_keys=True), utc_now(), request_id)).rowcount
             if changed != 1:
                 raise ValueError("Supervisor tick changed during reconciliation")
+            uncertain_agent=payload.get("agent_in_flight")
+            completed_agents=len(payload.get("results",[]))
             self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
                 domain="operations",event_type="runtime.supervisor.tick_reconciled",
                 aggregate_id=request_id,correlation_id=request_id,
-                payload={"decision":decision,"evidence_refs":evidence_refs,"automatic_replay":False})
+                payload={"decision":decision,"evidence_refs":evidence_refs,
+                    "agent_in_flight":uncertain_agent,"completed_agents":completed_agents,
+                    "uncertain_side_effects_review_required":bool(uncertain_agent),
+                    "automatic_replay":False})
         return {"request_id": request_id, "status": "RECONCILED_NO_REPLAY",
-            "evidence_refs": evidence_refs, "automatic_replay": False}
+            "evidence_refs": evidence_refs, "agent_in_flight":uncertain_agent,
+            "completed_agents":completed_agents,"automatic_replay": False}
 
     def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
