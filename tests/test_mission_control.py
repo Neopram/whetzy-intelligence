@@ -121,6 +121,18 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(presence[0]["location_id"], "quality")
         self.assertEqual(presence[0]["status"], "REVIEWING")
 
+    def test_quant_workbench_and_assets_are_served(self) -> None:
+        with self.request("/quant-lab.html") as response:
+            html = response.read().decode("utf-8")
+        self.assertIn("Research Workbench", html)
+        self.assertIn("/quant-lab.js", html)
+        with self.request("/quant-lab.js") as response:
+            script = response.read().decode("utf-8")
+        self.assertIn("parseDataset", script)
+        with self.request("/quant-lab.css") as response:
+            css = response.read().decode("utf-8")
+        self.assertIn("--bg:", css)
+
     def test_static_headquarters_is_served(self) -> None:
         with self.request("/") as response:
             html = response.read().decode("utf-8")
