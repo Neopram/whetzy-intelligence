@@ -116,6 +116,34 @@ class ProfileStore:
                        (agent_id, next_version, metadata_json, event.timestamp_utc))
         return self.get(agent_id)
 
+    def assign_runtime_version(self, *, agent_id: str, expected_runtime_version: str,
+                               new_runtime_version: str, actor_id: str, owner_id: str,
+                               approval_ref: str) -> AgentProfile:
+        """Owner-authorized immutable profile version change; never activates a worker."""
+        if actor_id != owner_id:
+            raise PermissionError("Only the Owner may assign an agent runtime version")
+        if not approval_ref.strip() or not new_runtime_version.strip() or new_runtime_version == "unassigned":
+            raise ValueError("A non-empty approval reference and assigned runtime version are required")
+        current = self.get(agent_id)
+        if current.runtime_version != expected_runtime_version:
+            raise ValueError("Expected runtime version does not match the current profile")
+        next_version = current.profile_version + 1
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO agent_profiles VALUES (?,?,?,?,?,?,?,?,?)",
+                (agent_id, next_version, current.display_name, current.department, current.role,
+                 new_runtime_version, json.dumps(current.declared_style, sort_keys=True),
+                 json.dumps(current.observed_dimensions, sort_keys=True), "pending"))
+        event = self.ledger.append(actor_id=actor_id, actor_version="owner",
+            domain=current.department, event_type="agent.runtime_version.assigned",
+            aggregate_id=agent_id, correlation_id=agent_id,
+            payload={"previous_runtime_version": expected_runtime_version,
+                     "runtime_version": new_runtime_version, "profile_version": next_version,
+                     "approval_ref": approval_ref})
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_profiles SET created_at=? WHERE agent_id=? AND profile_version=?",
+                       (event.timestamp_utc, agent_id, next_version))
+        return self.get(agent_id)
+
     def add_observation(self, *, agent_id: str, runtime_version: str, dimension: str,
                         value: float, sample_size: int, confidence: float,
                         evaluator: str, evidence_ref: str) -> AgentProfile:
