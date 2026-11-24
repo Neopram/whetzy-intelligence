@@ -51,9 +51,11 @@
       },
       "operating_mandate": {
         "autonomy_target": "level_5_delegated_executive_operations",
-        "starting_level": "level_2_advisor_and_approved_executor",
+        "starting_level": "level_1_observer",
         "transition": "evidence_gated_by_wave_and_operation_risk",
-        "note": "Department configuration and agent profiles do not prove staffing, live operation, permissions or business results."
+        "note": "Effective authority remains level 1 until separately approved, connected and evidenced. Configuration and agent profiles do not prove staffing, permissions or business results.",
+        "effective_level": "level_1_observer",
+        "initial_target_level": "level_2_advisor_and_approved_executor"
       }
     },
     {
