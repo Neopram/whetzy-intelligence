@@ -1,7 +1,7 @@
 import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants
 class RuntimeHostTests(unittest.TestCase):
  def test_runtime_does_not_start_without_explicit_principals(self):
   with tempfile.TemporaryDirectory() as td:
