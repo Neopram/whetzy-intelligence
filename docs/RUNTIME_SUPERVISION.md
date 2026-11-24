@@ -4,7 +4,7 @@ Status: implemented in source and covered by authored regression tests; tests ha
 
 ## Operating model
 
-The runtime host now prepares a `RuntimeSupervisor` alongside the dormant agent mailbox workers. `RuntimeHostLifecycle.request_shutdown()` exposes a cooperative `threading.Event` for an embedding process to signal shutdown; it is non-blocking, does not install OS signal handlers, prevents that lifecycle instance from starting after the request, and is rechecked after database/ledger readiness so a shutdown requested during startup cannot transition the host to READY. The supervisor is available only when the trusted runtime host is explicitly prepared and attached to Mission Control.
+The runtime host now prepares a `RuntimeSupervisor` alongside the dormant agent mailbox workers. Its `RuntimeHostLifecycle.shutdown_event` is injected into the supervisor, so an explicit host shutdown request cancels the active bounded tick at AgentRuntime's cooperative boundaries and prevents dispatch of remaining agents. `RuntimeHostLifecycle.request_shutdown()` exposes a cooperative `threading.Event` for an embedding process to signal shutdown; it is non-blocking, does not install OS signal handlers, prevents that lifecycle instance from starting after the request, and is rechecked after database/ledger readiness so a shutdown requested during startup cannot transition the host to READY. The supervisor is available only when the trusted runtime host is explicitly prepared and attached to Mission Control.
 
 An authenticated Owner can invoke `POST /api/owner/runtime/supervise` to run one bounded batch. Each selected enabled principal is considered at most once, sequentially, and may claim at most one queued task through the existing `AgentRuntime.execute_one()` path. Parent missions must already be QUEUED with their required approvals; the scheduler enforces assignment, skill, lease, retry and reconciliation gates. Runtime model/provider policy, daily request ceilings, PUBLIC-data eligibility and independent review remain in force.
 
@@ -34,7 +34,7 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 
 ## Explicit non-capabilities
 
-- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is only a signal primitive: no OS service manager, signal-handler installation, watchdog, process restart or bounded worker-drain controller is implemented.
+- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is wired to Owner-invoked RuntimeSupervisor ticks, but remains cooperative: no OS service manager, signal-handler installation, watchdog, process restart, forced provider abort or bounded worker-drain controller is implemented.
 - No more than 8 agents per Owner-invoked batch; sequential execution avoids unbounded concurrency.
 - No automatic approval of results; no mission approval, policy change, provider enablement, payment, trading, wallet signing, deployment, external publication or Whetzy mutation.
 - A model call may be made only through the configured runtime gateway and consumes the adapter's Owner-configured daily request allowance. The €0 policy remains authoritative.
