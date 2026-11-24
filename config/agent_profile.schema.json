@@ -188,6 +188,44 @@
     "desk": {
       "type": "string",
       "minLength": 1
+    },
+    "interests": {
+      "type": "object",
+      "required": [
+        "declared",
+        "observed",
+        "validated",
+        "status"
+      ],
+      "properties": {
+        "declared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "validated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "DECLARED_UNVERIFIED",
+            "OBSERVED",
+            "VALIDATED",
+            "DISPUTED"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
