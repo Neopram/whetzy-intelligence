@@ -221,7 +221,8 @@ def build_crypto_cfd_signal(
     candles: Sequence[Candle], contract: CFDContract, *, as_of: str,
     horizon_bars: int, holding_days: float, max_data_age_seconds: int = 300,
     minimum_history: int = 60, minimum_edge_frequency: float = 0.60,
-    paths: int = 5000, seed: int = 17, bars_per_year: int = 365 * 24,
+    paths: int = 5000, seed: int = 17, bars_per_year: int | None = None,
+    max_quote_age_seconds: int = 300,
 ) -> dict:
     """Build a non-personalized research card. Never emits entry, stop, size or order."""
     contract.validate()
@@ -232,8 +233,12 @@ def build_crypto_cfd_signal(
         raise ValueError("minimum_edge_frequency must be between 0.5 and 1")
     cutoff = _parse_time(as_of)
     latest_time = _parse_time(clean[-1].timestamp)
+    quote_time = _parse_time(contract.quote_asof)
     age_seconds = (cutoff - latest_time).total_seconds()
-    if age_seconds > max_data_age_seconds:
+    quote_age_seconds = (cutoff - quote_time).total_seconds()
+    if max_data_age_seconds < 0 or max_quote_age_seconds < 0:
+        raise ValueError("Freshness limits must be non-negative")
+    if age_seconds > max_data_age_seconds or quote_age_seconds > max_quote_age_seconds:
         status = "STALE_DATA"
     elif len(clean) < minimum_history:
         status = "INSUFFICIENT_HISTORY"
@@ -277,7 +282,8 @@ def build_crypto_cfd_signal(
     q05 = latest_close * math.exp(projection["q05_log_return"])
     q50 = latest_close * math.exp(projection["q50_log_return"])
     q95 = latest_close * math.exp(projection["q95_log_return"])
-    annualized_vol = _ewma_volatility(returns) * math.sqrt(max(bars_per_year, 1))
+    annualized_vol = (_ewma_volatility(returns) * math.sqrt(bars_per_year)
+                      if bars_per_year is not None and bars_per_year > 0 else None)
     recent_momentum = math.exp(sum(returns[-min(20, len(returns)):])) - 1.0
     rsi = _rsi(closes)
     return {
@@ -292,15 +298,21 @@ def build_crypto_cfd_signal(
         "quote_asof": contract.quote_asof,
         "source_candle_asof": clean[-1].timestamp,
         "data_age_seconds": age_seconds,
+        "provider_quote_age_seconds": quote_age_seconds,
         "bars": len(clean),
         "horizon_bars": horizon_bars,
         "holding_days_assumption": holding_days,
         "features": {"rsi_14": rsi, "momentum_20_bar": recent_momentum,
                      "ewma_volatility_per_bar": _ewma_volatility(returns),
-                     "annualized_volatility_assumption": annualized_vol},
+                     "annualized_volatility_assumption": annualized_vol,
+                     "annualization_status": "EXPLICIT_BARS_PER_YEAR_REQUIRED" if bars_per_year is None else "ASSUMPTION_SUPPLIED"},
         "projection": projection,
         "price_scenarios": {"q05": q05, "median": q50, "q95": q95,
                             "warning": "Conditional scenario envelope, not a guaranteed range or target."},
+        "net_expected_log_return_by_direction": {
+            "long_after_cost": net_expected_log_return,
+            "short_after_cost": -projection["expected_log_return"] - cost_log_return,
+        },
         "cost_model": {
             "spread_bps_round_trip": contract.spread_bps_round_trip,
             "commission_bps_round_trip": contract.commission_bps_round_trip,
