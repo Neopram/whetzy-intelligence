@@ -2030,7 +2030,11 @@
         "Credential contract requires exactly Contents: read and Metadata: read permissions; the provider must independently verify actual GitHub token settings.",
         "Current Whetzy-focused regression inventory: 15 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 39 authored tests, all NOT EXECUTED.",
         "src/wi/mission_control.py: Owner-authenticated /api/executive/summary includes the same evidence-based Whetzy integration projection as the dedicated read-only status endpoint.",
-        "tests/test_mission_control.py: existing Executive Summary HTTP contract asserts disconnected Whetzy status, observer-only autonomy, unverified connectivity and absent business metrics; authored, NOT EXECUTED."
+        "tests/test_mission_control.py: existing Executive Summary HTTP contract asserts disconnected Whetzy status, observer-only autonomy, unverified connectivity and absent business metrics; authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py: Whetzy Governance Gateway is constructed with canonical Owner ID FGT rather than an arbitrary supplied Owner-session identity.",
+        "tests/test_whetzy_gateway.py: regression denies grant administration by a valid non-FGT Owner session; authored, NOT EXECUTED.",
+        "config/whetzy_integration.json: GitHub fine-grained credential permissions synchronized to exactly contents:read and metadata:read.",
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2088,7 +2092,11 @@
         "Credential contract requires exactly Contents: read and Metadata: read permissions; the provider must independently verify actual GitHub token settings.",
         "Current Whetzy-focused regression inventory: 15 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 39 authored tests, all NOT EXECUTED.",
         "src/wi/mission_control.py: Owner-authenticated /api/executive/summary includes the same evidence-based Whetzy integration projection as the dedicated read-only status endpoint.",
-        "tests/test_mission_control.py: existing Executive Summary HTTP contract asserts disconnected Whetzy status, observer-only autonomy, unverified connectivity and absent business metrics; authored, NOT EXECUTED."
+        "tests/test_mission_control.py: existing Executive Summary HTTP contract asserts disconnected Whetzy status, observer-only autonomy, unverified connectivity and absent business metrics; authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py: Whetzy Governance Gateway is constructed with canonical Owner ID FGT rather than an arbitrary supplied Owner-session identity.",
+        "tests/test_whetzy_gateway.py: regression denies grant administration by a valid non-FGT Owner session; authored, NOT EXECUTED.",
+        "config/whetzy_integration.json: GitHub fine-grained credential permissions synchronized to exactly contents:read and metadata:read.",
+        "Current Whetzy-focused regression inventory: 16 gateway + 16 GitHub reader/REST-client + 6 status projection + 2 Mission Control HTTP route tests = 40 authored tests, all NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
