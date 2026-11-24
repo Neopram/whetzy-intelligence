@@ -1,7 +1,7 @@
 # WI V2 Implementation Status — Evidence-Based Closure
-Status date: 2026-11-24 · Branch: architecture/evolution-memory-control-room · PR #2 remains draft
+Historical baseline: 2026-11-24 · Original source branch: architecture/evolution-memory-control-room · PR #2 MERGED into main on 2026-11-24
 
-## Repository facts checked
+## Repository facts checked (historical snapshot; current PR topology is maintained in docs/WI_INSTITUTIONAL_GOVERNANCE_INTEGRATION.md)
 - 39 agent profile seeds are present in config/agents.json. These are identities/configuration, not running model processes.
 - The skill taxonomy contains 145 skill entries across engineering, AI, security, education, product, research, finance, quant, legal and live-document intelligence.
 - Headquarters has three configured floors (Whetzy, Financial, WI Core) and 30 rooms, including Pixel's Product Excellence office, Whetzy Audit, Vegeta's Chief suite, Felix Treasury, Congress and Regulatory/Licensing.
@@ -44,7 +44,7 @@ Status date: 2026-11-24 · Branch: architecture/evolution-memory-control-room ·
 10. Owner graphical configuration editor, external notification delivery, full 3D office and rendered avatar assets are not complete. The current UI is an interactive 2D architectural floor plan with an angled perspective toggle.
 
 ## Validation state
-GitHub Actions runs are failing before a runner is assigned: runner name is empty and there are zero executed steps. Therefore no new test result is claimed. The branch is a draft PR, not a production release. Merge remains blocked until CI can execute the suite and the code receives a proper review.
+GitHub Actions runs are failing before a runner is assigned: runner name is empty and there are zero executed steps. Therefore no new test result is claimed. PR #2 was subsequently merged into main on 2026-11-24. The runner failure remains historical evidence that the earlier CI attempt executed zero steps; merge status does not establish successful test execution or production operation.
 
 ## Next implementation gates
 1. Establish runtime identity, session binding and capability-token enforcement; integrate the scheduler without bypassing the policy engine.
