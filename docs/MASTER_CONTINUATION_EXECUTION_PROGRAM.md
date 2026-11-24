@@ -25,6 +25,16 @@ Every capability must be classified as one of:
 
 A department, profile, API route, dashboard card, mock, test file, adapter class or configuration entry is not evidence of operational capability by itself. No percentage is increased merely because files were added.
 
+## Commercial operations continuation — 2026-11-24
+
+Additional bounded primitives are present on this branch:
+- `src/wi/subscription_operations.py`: recurring subscription projection, injected provider-event verification, replay protection and explicit cancellation-request recording only.
+- `src/wi/customer_success.py`: pseudonymous support case intake, severity/privacy escalation and Owner-authenticated case decisions.
+- `src/wi/revenue_assurance.py`: read-only order/settlement/cost summary with explicit limitations; evidence references are not treated as independent bank/payout verification.
+- Runtime host exposes these services; no provider verifier, customer-facing channel, charge, refund, renewal, cancellation API, entitlement grant or cash movement is activated.
+- Tests authored: `tests/test_subscription_operations.py`, `tests/test_customer_success.py`, `tests/test_revenue_assurance.py`; NOT EXECUTED.
+- Acceptance registry now contains 106 controls: 1 PASS, 25 IN_PROGRESS, 2 BLOCKED, 78 NOT_STARTED. This is implementation tracking, not test validation or production readiness.
+
 ## 2. Current baseline — verified against GitHub on 2026-11-24
 
 Repository: `Neopram/whetzy-intelligence`.
