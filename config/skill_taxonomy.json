@@ -167,7 +167,35 @@
         "portfolio-theory",
         "risk-modeling",
         "execution-quality",
-        "market-data-quality"
+        "market-data-quality",
+        "equities-research",
+        "fixed-income",
+        "yield-curve-analysis",
+        "foreign-exchange",
+        "commodity-research",
+        "crypto-market-structure",
+        "derivatives-pricing",
+        "options-greeks",
+        "volatility-surface",
+        "futures-roll-analysis",
+        "fundamental-analysis",
+        "technical-analysis",
+        "market-profile",
+        "order-book-analysis",
+        "execution-cost-modeling",
+        "slippage-modeling",
+        "portfolio-optimization",
+        "factor-models",
+        "event-study",
+        "walk-forward-validation",
+        "multiple-testing-control",
+        "survivorship-bias-control",
+        "liquidity-risk",
+        "counterparty-risk",
+        "tail-risk",
+        "stress-testing",
+        "risk-of-ruin",
+        "paper-trading"
       ]
     },
     {
@@ -230,6 +258,21 @@
         "teaching",
         "facilitation",
         "multilingual-localization"
+      ]
+    },
+    {
+      "id": "live-document-intelligence",
+      "label": "Live document and knowledge intelligence",
+      "skills": [
+        "pdf-forensics",
+        "ocr-quality-assessment",
+        "citation-preservation",
+        "source-provenance",
+        "license-review",
+        "retrieval-evaluation",
+        "knowledge-graph-curation",
+        "freshness-monitoring",
+        "prompt-injection-defense"
       ]
     }
   ],
