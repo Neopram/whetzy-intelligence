@@ -547,3 +547,8 @@ Added a standard-library `GitHubRESTContentsClient` behind the existing injected
 ### W1.6 — Source path allowlist and honest assurance status
 
 Restricted source paths to `backend/app/**` and `frontend/src/**` in addition to the extension allowlist. Test fixtures, infrastructure, CI, content datasets, docs, migrations and root config remain outside initial ingestion. Reader output reports only `content_scans_passed`; license and prompt-injection review are explicitly `not_assessed`, and model ingestion remains disabled.
+
+
+### W1.7 — GitHub credential least-privilege envelope
+
+`GitHubRESTContentsClient` now requires a structured `GitHubReadOnlyCredential` from an injected provider. It validates exact repository, credential ID, timezone-aware expiry within 30 days and exactly `contents:read` + `metadata:read`; any extra permission or expired/invalid credential is denied before network access. The raw token is never logged, ledgered or returned. The provider must independently attest actual GitHub token settings; the envelope is not cryptographic proof of remote permissions. Regression tests are authored, NOT EXECUTED.
