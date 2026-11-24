@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
+from wi.whetzy_stewardship import WhetzyStewardship
 from wi.mission_control import Handler
 from wi.profiles import ProfileStore
 
@@ -24,6 +25,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.database = self.root / "wi.sqlite3"
         self.ledger = EventLedger(self.database)
+        self.whetzy_stewardship = WhetzyStewardship(self.database, self.ledger, owner_id=None)
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -57,6 +59,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.server.ledger = self.ledger
+        self.server.whetzy_stewardship = self.whetzy_stewardship
         self.server.database = str(self.database)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -144,6 +147,15 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/tasks") as response:
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
+
+
+    def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
+        with self.request("/api/whetzy/summary") as response:
+            summary = json.loads(response.read())
+        self.assertEqual(summary["total"], 0)
+        self.assertEqual(summary["awaiting_owner_decision"], 0)
+        with self.request("/api/whetzy/proposals") as response:
+            self.assertEqual(json.loads(response.read()), [])
 
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:

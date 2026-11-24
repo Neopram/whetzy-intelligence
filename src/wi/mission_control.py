@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
+from .whetzy_stewardship import WhetzyStewardship
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -45,6 +46,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
+        if path.startswith("/api/whetzy/"):
+            stewardship = self.server.whetzy_stewardship
+            if path == "/api/whetzy/summary":
+                self._json(stewardship.summary()); return
+            if path == "/api/whetzy/proposals":
+                self._json(stewardship.list(limit=100)); return
+            self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
         if path=="/api/office-layout":
             try:
                 layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
@@ -183,6 +191,7 @@ def main():
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
+    httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()

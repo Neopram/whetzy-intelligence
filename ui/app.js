@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,whetzySummary:null,whetzyProposals:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -177,15 +177,25 @@ function updateHealth(){
  $("agent-total").textContent=state.agents.length;$("mission-total").textContent=state.tasks.filter(t=>["QUEUED","RUNNING"].includes(t.status)).length;
  $("event-total").textContent=h.event_count??state.events.length;$("integrity-total").textContent=h.history_chain_valid?"VALID":"CHECK";
 }
+function renderWhetzyStewardship(){
+ const k=state.whetzySummary||{};
+ $("whetzy-proposal-total").textContent=k.total??"—";
+ $("whetzy-proposal-proposed").textContent=k.proposed??"—";
+ $("whetzy-proposal-review").textContent=k.awaiting_independent_review??"—";
+ $("whetzy-proposal-owner").textContent=k.awaiting_owner_decision??"—";
+ $("whetzy-proposal-approved").textContent=k.approved_for_isolated_implementation??"—";
+ const rows=state.whetzyProposals.map(p=>'<div class="knowledge-row"><strong>'+esc(p.title)+'</strong><span>'+esc(p.proposal_type)+' · '+esc(p.product_area)+' · '+esc(p.risk_level)+'</span><em>'+esc(p.stage)+'</em><span>'+esc(p.hypothesis)+'</span></div>').join("");
+ $("whetzy-proposal-list").innerHTML=rows||'<div class="knowledge-empty">No proposals recorded. The pipeline is ready for evidence-backed improvement proposals.</div>';
+}
 async function refresh(){
  try{
-  const [health,agents,missions,tasks,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
