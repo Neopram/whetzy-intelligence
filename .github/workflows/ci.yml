@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, 'bootstrap/**', 'architecture/**', 'feature/**', 'feat/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'architecture/**', 'feature/**', 'feat/**']
   workflow_dispatch:
 permissions:
   contents: read
