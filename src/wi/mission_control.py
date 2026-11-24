@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sqlite3
+import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -13,6 +14,7 @@ from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
+from .owner_auth import verify_owner_token
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -41,6 +43,14 @@ class Handler(BaseHTTPRequestHandler):
         host=self.headers.get("Host","").split(":")[0].lower()
         return host in {"127.0.0.1","localhost","[::1]"}
 
+    def _owner_token(self):
+        header=self.headers.get("Authorization","")
+        if not header.startswith("Bearer "):
+            raise PermissionError("Owner bearer token required")
+        token=header[7:]
+        verify_owner_token(token)
+        return token
+
     def do_GET(self):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
@@ -68,6 +78,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self.server.research_intelligence.summary()); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
+        if path=="/api/owner/coordination/inbox":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            self._json(self.server.coordination.inbox(token=token,limit=100)); return
+        if path.startswith("/api/owner/coordination/thread/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            thread_id=unquote(path[len("/api/owner/coordination/thread/"):])
+            self._json(self.server.coordination.thread(token=token,correlation_id=thread_id,limit=100)); return
         if path=="/api/runtime/status":
             model_file=ROOT/"config"/"model_catalog.json"
             try:
@@ -211,11 +232,39 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200,content,ASSETS[asset])
 
     def do_POST(self):
-        # Apply the same Host guard to rejected mutations; this prototype is loopback-only.
         if not self._host_allowed():
-            self._send(403, "Forbidden", "text/plain; charset=utf-8")
-            return
-        self._send(405, "Read-only prototype: mutations are not exposed", "text/plain; charset=utf-8")
+            self._send(403,"Forbidden","text/plain; charset=utf-8"); return
+        origin=self.headers.get("Origin")
+        if origin:
+            parsed=urlsplit(origin)
+            if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
+                self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
+        if urlsplit(self.path).path!="/api/owner/coordination/messages":
+            self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
+        try: token=self._owner_token()
+        except PermissionError:
+            self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+        try:
+            length=int(self.headers.get("Content-Length","0"))
+            if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+            payload=json.loads(self.rfile.read(length))
+            if not isinstance(payload,dict): raise ValueError("JSON object required")
+            recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
+            priority=payload.get("priority","NORMAL")
+            if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
+                raise ValueError("recipient_id, subject and body are required")
+            message_id=secrets.token_hex(16)
+            result=self.server.coordination.send(token=token,message_id=message_id,
+                recipient_id=recipient,message_type="MESSAGE",priority=priority,
+                subject=subject,body=body,correlation_id=message_id,
+                evidence_refs=payload.get("evidence_refs",[]))
+            self._json(result)
+        except (ValueError,PermissionError) as exc:
+            self._send(400,str(exc),"text/plain; charset=utf-8")
+        except Exception:
+            self._send(500,"Message could not be stored","text/plain; charset=utf-8")
+
+
 
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
@@ -237,7 +286,20 @@ def main():
     httpd.operations=OperationsStore(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"),
         department_catalog=ROOT/"config"/"departments.json")
     httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
-    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=lambda token: {},agent_directory=lambda: {},owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    def agent_directory():
+        with sqlite3.connect(database) as db:
+            try:
+                rows=db.execute("SELECT p.agent_id,COALESCE(m.metadata_json,'{}') FROM agent_profiles p LEFT JOIN agent_profile_metadata m ON m.agent_id=p.agent_id AND m.metadata_version=(SELECT MAX(m2.metadata_version) FROM agent_profile_metadata m2 WHERE m2.agent_id=p.agent_id)").fetchall()
+            except sqlite3.OperationalError:
+                rows=[]
+        directory={}
+        for agent_id,raw in rows:
+            try: metadata=json.loads(raw)
+            except (TypeError,json.JSONDecodeError): metadata={}
+            clearance=metadata.get("clearance",{}) if isinstance(metadata,dict) else {}
+            directory[agent_id]={"compartments":clearance.get("compartments",[]) if isinstance(clearance,dict) else []}
+        return directory
+    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_owner_token,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
