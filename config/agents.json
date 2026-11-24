@@ -1265,7 +1265,7 @@
   {
     "agent_id": "whis",
     "display_name": "Whis",
-    "department": "financial",
+    "department": "financial-audit",
     "role": "independent financial verification",
     "runtime_version": "unassigned",
     "declared_style": {
@@ -1382,7 +1382,7 @@
   {
     "agent_id": "felix",
     "display_name": "Felix",
-    "department": "enterprise-operations",
+    "department": "treasury",
     "role": "treasury steward and reconciliation analyst",
     "runtime_version": "unassigned",
     "declared_style": {
@@ -1446,7 +1446,7 @@
   {
     "agent_id": "pixel",
     "display_name": "Pixel",
-    "department": "whetzy",
+    "department": "whetzy-product-excellence",
     "role": "product visual excellence and gamification lead",
     "runtime_version": "unassigned",
     "declared_style": {
@@ -1512,7 +1512,7 @@
   {
     "agent_id": "whetzy-auditor",
     "display_name": "Whetzy Auditor",
-    "department": "whetzy",
+    "department": "whetzy-audit",
     "role": "independent division auditor",
     "runtime_version": "unassigned",
     "declared_style": {
@@ -1578,7 +1578,7 @@
   {
     "agent_id": "themis",
     "display_name": "Themis",
-    "department": "core",
+    "department": "compliance",
     "role": "regulatory and licensing steward",
     "runtime_version": "unassigned",
     "declared_style": {
