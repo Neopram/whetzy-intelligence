@@ -30,3 +30,7 @@ Felix is the named treasury analyst and reconciliation steward. Avatar brief: an
 
 ## Reward implications
 Mentoring, knowledge transfer, reproducible research, helpful reviews and independently verified apprentice improvement earn recognition. Mentors are not rewarded for mentee count or inflated scores.
+
+
+## Current founding roster state
+The current registry contains 39 role profiles. Each profile has a proposed role mentor, declared cross-domain interests and a learning plan. Mentor relationships remain PROPOSED_PENDING_MENTOR_EVIDENCE_AND_CLEARANCE_REVIEW until independent capability evidence and compartment compatibility are checked. The roster is a profile registry, not a running workforce.
