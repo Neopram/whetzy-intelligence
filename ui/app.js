@@ -267,6 +267,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=false;
+  $("owner-supervisor-tick").disabled=false;
   $("owner-inbox-refresh").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
@@ -276,6 +277,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
   $("owner-process-message").disabled=true;
+  $("owner-supervisor-tick").disabled=true;
   $("owner-inbox-refresh").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
@@ -318,6 +320,18 @@ $("owner-process-message")?.addEventListener("click",async()=>{
  }catch(error){
   $("owner-thread-state").textContent="No response generated · "+error.message;
  }finally{button.disabled=false;}
+});
+
+$("owner-supervisor-tick")?.addEventListener("click",async()=>{
+ if(!ownerToken){$("supervisor-run-state").textContent="Authenticate as Owner first.";return;}
+ const button=$("owner-supervisor-tick");button.disabled=true;
+ const requestId=(globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():"wi-tick-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+ try{
+  const result=await ownerRequest("/api/owner/runtime/supervise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:requestId,max_agents:4})});
+  $("supervisor-run-state").textContent=result.status+" · "+result.tasks_claimed+" tasks claimed · "+result.awaiting_review+" awaiting independent review · "+result.idle_agents+" idle · "+result.errors+" errors";
+  await refreshRuntime();
+ }catch(error){$("supervisor-run-state").textContent="No supervised batch executed · "+error.message;}
+ finally{button.disabled=false;}
 });
 
 async function refreshInstitutionalReadiness(){
