@@ -8,17 +8,17 @@ All implementation is performed directly in this repository. Main remains unchan
 | 01 | Event ledger, agent registry, profile versioning, mission lifecycle | Unit, migration, restore and integrity tests |
 | 01B | Lifetime careers, CV, skill ontology, training transcripts and runtime generations | Evidence-linked CV, non-self-certification and continuity tests |
 | 02 | Clearance engine, compartments, capability tokens, approvals, kill switches | Default-deny security tests and revocation tests |
-| 03 | Mission Control, owner inbox, audit timeline, agent activity | UI/browser tests against persisted events |
-| 04 | Runtime adapters, startup orientation, bounded scheduler, checkpoints | Runtime contract, pause/resume and crash recovery |
-| 05 | Agent Society, Academy, cross-training, blind competitions and operational profiles | Held-out tests, independent evaluation, appeal process |
+| 03 | Mission Control, owner inbox, audit timeline, agent activity and configurable Headquarters | HTTP/API contracts, layout validation and browser tests against persisted events |
+| 04 | JARVIS-inspired plan validation, model gateway, runtime adapters, bounded scheduler and checkpoints | Model eligibility, DAG, policy, pause/resume and crash-recovery tests |
+| 05 | Agent Society, Academy, cross-training, blind competitions, succession and operational profiles | Held-out tests, independent evaluation, readiness and appeal process |
 | 06 | Councils, leadership contests, WI Director succession, Agent Foundry | Quorum/vote/owner-ratification tests and sandbox pilots |
 | 07 | Whetzy learner tenant, read-only product connectors and privacy-safe telemetry | No leaderboard contamination, data isolation, reproducible insights |
 | 08 | Whetzy bounded operations and controlled product improvements | Change approval, tests, rollback and production safeguards |
 | 09 | External AI communities and apps: observation, then staged participation | Terms review, allowlists, prompt-injection and action-approval tests |
 | 10 | Creative & Media: cinematic content, video, voice, editing and distribution | Rights, privacy, cost and publishing approvals |
 | 11 | Growth, marketing, partnerships, CRM and commercial operations | Draft/review workflows, no spam, outreach approvals |
-| 12 | Financial public-data research, market data and research registry | Licensing, freshness and reproducible research |
-| 13 | Quant lab, backtesting, out-of-sample and paper trading | Cost/slippage/funding models and deterministic risk tests |
+| 12 | Institutional graph, decision journal, opportunity registry and financial public-data research | Provenance, temporal validity, pre-outcome forecasts, Brier scoring, licensing and freshness |
+| 13 | Corporate Digital Twin, quant lab, backtesting, out-of-sample and paper trading | Explicit assumptions, sensitivity tests, cost/slippage/funding models and deterministic risk tests |
 | 14 | Owner Desk, Provider Vault and universal connector catalog | Secret isolation, SSRF/egress, quota and revocation tests |
 | 15 | Treasury ledger, reconciliation, reserves and capital allocation | Independent reconciliation; owner-only money movement |
 | 16 | Owner-only wallet watch, bounty/reward research and verified receipts | No agent key custody/signing; legal/tax/terms review |
