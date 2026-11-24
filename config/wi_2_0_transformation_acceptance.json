@@ -120,14 +120,18 @@
         "#13",
         "PR #10 durable session revocation commit b08eb409d60c1a18dbf4974db7bce709fa069e02",
         "PR #10 revocation tests commit 866c06dc5c179187425f513fabbad1a66b0e9ce6",
-        "PR #14 continuation host/runtime sync commit d3fb058bfb6b3d574b9dcb9161d7797f34c285db"
+        "PR #14 continuation host/runtime sync commit d3fb058bfb6b3d574b9dcb9161d7797f34c285db",
+        "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
+        "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
         "Real bounded workers execute approved tasks; no profile is represented as online without runtime evidence.",
         "Cancellation, retries, leases, idempotency, quota and failure recovery are tested.",
         "Session revocation and agent-wide disablement persist across process restarts; key rotation invalidates all sessions.",
-        "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded."
+        "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded.",
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected."
       ]
     },
     {
@@ -305,14 +309,18 @@
         "main:WI_SECURITY.md",
         "main:WI_MASTER_BLUEPRINT.md",
         "PR #12",
-        "PR #10 durable session and agent revocation implementation b08eb409d60c1a18dbf4974db7bce709fa069e02"
+        "PR #10 durable session and agent revocation implementation b08eb409d60c1a18dbf4974db7bce709fa069e02",
+        "PR #10 persistent cross-host signing-key fingerprint and stale-host rejection commit e9a229cce0d9358c3e592680d4b788eb36c470cd",
+        "PR #10 cross-host/restart key-rotation regression test commit 44b8b918de98089f49e433c369f578499370a0c8",
+        "PR #14 runtime/key-rotation synchronization commits 3420228582493f3292d63ac2bdf4ff83bef7b917 and 6f59f7f55054e41993549d72742f53c2b0d5ba45"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
         "Independent kill switches stop runtime, treasury, marketplace, token and trading domains.",
         "Secrets never enter prompts/logs; keys never become model-accessible; reserved actions fail closed.",
         "Revocation is durable across restarts, agent disablement prevents token re-issuance, and key rotation invalidates prior sessions.",
-        "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls."
+        "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls.",
+        "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected."
       ]
     },
     {
@@ -487,7 +495,12 @@
       "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
       "job_steps": [],
       "underlying_runner_cause": "UNCONFIRMED",
-      "blocker_issue": 21
+      "blocker_issue": 21,
+      "latest_authored_runtime_test_methods": 13,
+      "latest_runtime_hardening_commit": "e9a229cce0d9358c3e592680d4b788eb36c470cd",
+      "latest_runtime_test_commit": "44b8b918de98089f49e433c369f578499370a0c8",
+      "cross_host_key_rotation_test_authored": true,
+      "cross_host_key_rotation_test_executed": false
     },
     "safety": {
       "paid_spend_eur": 0,
