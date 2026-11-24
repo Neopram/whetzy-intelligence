@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false,agentQuery:""};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -161,7 +161,7 @@ function renderLists(){
  $("mission-list").className=missions.length?"data-list":"empty-state";
  $("mission-list").innerHTML=missions.length?missions.slice(0,8).map(m=>'<div class="list-row"><div><strong>'+esc(m.title)+'</strong><small>'+esc(m.department)+' · '+esc(m.id)+'</small></div><span class="mission-status">'+esc(m.status)+'</span></div>').join(""):'No mission records are available.';
  $("agent-list").className=state.agents.length?"data-list":"empty-state";
- $("agent-list").innerHTML=state.agents.map(a=>'<button class="list-row clickable-row" data-agent="'+esc(a.id)+'"><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.department)+' · '+esc(a.role)+'</small></div><span class="row-arrow">›</span></button>').join("")||"No agent profiles are available.";
+ const query=state.agentQuery.trim().toLowerCase();\n const visibleAgents=state.agents.filter(a=>[a.name,a.role,a.department,a.id].some(v=>String(v||"").toLowerCase().includes(query)));\n $("agent-list").innerHTML=visibleAgents.map(a=>'<button class="list-row clickable-row" data-agent="'+esc(a.id)+'"><div><strong>'+esc(a.name)+'</strong><small>'+esc(a.department)+' · '+esc(a.role)+'</small></div><span class="row-arrow">›</span></button>').join("")||"No agent profiles are available.";
  $("agent-list").querySelectorAll("[data-agent]").forEach(b=>b.addEventListener("click",()=>{const a=state.agents.find(x=>x.id===b.dataset.agent);if(a){state.floor=floors.whetzy.departments.includes(String(a.department).toLowerCase())?"whetzy":floors.financial.departments.includes(String(a.department).toLowerCase())?"financial":"core";renderMap();inspect("agent",a.id)}}));
  $("task-list").className=state.tasks.length?"data-list":"empty-state";
  $("task-list").innerHTML=state.tasks.slice(0,8).map(t=>'<div class="list-row"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.assigned_agent_id)+' · '+esc(t.required_skill)+' · '+esc(t.attempt_count)+'/'+esc(t.max_attempts)+' attempts</small></div><span class="mission-status">'+esc(t.status)+'</span></div>').join("")||"No durable tasks are queued or running.";
@@ -196,7 +196,7 @@ function refresh(){
 }
 function selectFloor(floor){if(!floors[floor])return;state.floor=floor;state.selected=null;renderMap();$("inspector-kind").textContent="OVERVIEW";$("inspector-title").textContent="Campus overview";$("inspector-content").innerHTML='<div class="overview-card"><div class="overview-orb">WI</div><h4>'+esc(floors[floor].title)+'</h4><p>Explore the offices, workstations and registered profiles in this division.</p></div><div class="inspector-note"><span>i</span><p>Only persisted records are displayed. Agent movement requires real runtime events.</p></div>'}
 document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventListener("click",()=>selectFloor(b.dataset.floor)));
-$("refresh-button").addEventListener("click",refresh);
+$("refresh-button").addEventListener("click",refresh);\n$("agent-search")?.addEventListener("input",e=>{state.agentQuery=e.target.value;renderLists()});
 $("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);applyMapTransform()});
 $("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);applyMapTransform()});
 $("overview-button").addEventListener("click",()=>selectFloor(state.floor));
