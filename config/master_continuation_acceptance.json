@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Scheduler's 11 state-changing transitions and RuntimeSupervisor tick start/completion/reconciliation are transactionally coupled to ledger events. Cooperative cancellation now propagates from WorkerSupervisor into AgentRuntime at safe boundaries, but cannot interrupt a blocking provider HTTP call mid-request; provider transport cancellation and bounded shutdown deadlines remain. Runtime supervisor progress/heartbeat audit, restart reconciliation review, test execution after all implementation waves and independent review remain outstanding.",
+      "blocker": "Scheduler's 11 state-changing transitions, RuntimeSupervisor tick lifecycle, and per-agent start/completion progress are transactionally coupled to hash-chained ledger events on the same SQLite database. Crash recovery is fail-closed: completed agents remain recorded, the agent active at interruption is marked uncertain, and Owner reconciliation closes without replay while recording evidence. Cancellation propagates to cancellation-aware AgentRuntime safe boundaries; a blocking provider network call cannot yet be force-interrupted, and bounded transport deadlines remain. WorkerSupervisor heartbeat callback is not yet wired to a durable host telemetry service; service-manager/watchdog recovery, broader fault/concurrency evidence, execution of tests after all implementation waves and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -348,7 +348,11 @@
         "src/wi/runtime.py: AgentRuntime advertises supports_cancellation_event and checks the shared stop signal before claiming work, before quota reservation, before provider invocation, after provider return, before artifact persistence and before submission. RuntimeCancelled enters the bounded scheduler failure path with execution_cancelled evidence.",
         "src/wi/worker_supervisor.py: cancellation-aware runtimes receive the supervisor stop Event; legacy runtime adapters retain the existing execute_one(session_token=...) call shape. The supervisor still does not force-kill in-flight provider network calls.",
         "tests/test_runtime.py: added cancellation-after-claim regression proving no provider quota is reserved or provider called, and the task returns to its bounded retry queue. 18 test methods authored, NOT EXECUTED.",
-        "tests/test_worker_supervisor.py: added in-flight cancellation propagation regression; 8 test methods authored, NOT EXECUTED."
+        "tests/test_worker_supervisor.py: added in-flight cancellation propagation regression; 8 test methods authored, NOT EXECUTED.",
+        "src/wi/runtime_supervisor.py: each bounded Owner-invoked tick persists runtime.supervisor.agent_started before invoking an agent and runtime.supervisor.agent_finished with its result; each progress update and its hash-chained ledger event share one SQLite transaction. A process interruption leaves the current agent_id in agent_in_flight and does not replay it.",
+        "src/wi/runtime_supervisor.py: Owner reconciliation now records the uncertain in-flight agent, completed-agent count, evidence references, uncertain_side_effects_review_required and automatic_replay=false in the durable reconciliation event. No automatic requeue/replay is offered.",
+        "src/wi/runtime_supervisor.py: bounded run_once accepts an optional cancellation Event, passes it to cancellation-aware AgentRuntime implementations, stops dispatching remaining agents, and closes the tick as CANCELLED with an atomic ledger event. Legacy runtimes are checked before and after their call; blocking I/O is not force-interrupted.",
+        "tests/test_runtime_supervisor.py: 15 test methods authored, NOT EXECUTED; includes per-agent event ordering, progress audit rollback, crash with an in-flight agent, explicit reconciliation evidence and bounded cancellation."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
