@@ -132,7 +132,8 @@
         "PR #14 synchronized runtime and tests (implementation and regression coverage)",
         "PR #10 local recovery hardening: mission-scoped action uncertainty blocks expired-lease auto-requeue (runtime c6ed9676e84a05580a4c6a7c21b7d306548c383d; scheduler a4bb3a3984c35a53e0df71b02f28d85c5accbf25; regression e7d14cf95213aa42be9f019cfbd140d3c84a67ec)",
         "PR #10 required idempotency-key test call-site correction 610b082b9e9d2b822d24d80ac81c796e8c2eec01",
-        "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978"
+        "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978",
+        "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -142,7 +143,8 @@
         "Request-level replay/idempotency controls are tested for sensitive actions; bearer-token replay risk is explicitly bounded.",
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
         "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
-        "Expired task leases are not automatically re-queued when a mission has an IN_PROGRESS or UNCERTAIN tool action; the task is blocked for reconciliation."
+        "Expired task leases are not automatically re-queued when a mission has an IN_PROGRESS or UNCERTAIN tool action; the task is blocked for reconciliation.",
+        "Existing action-ledger databases migrate additively; legacy uncertain rows without mission scope are treated conservatively and block expired-lease recovery."
       ]
     },
     {
@@ -327,7 +329,8 @@
         "PR #10 durable tool-action idempotency implementation f51dc814b22c9bc23189b029149f44f9f6314256",
         "PR #10 idempotency/replay/uncertain-outcome regression tests 071d42438220aff7032fce9805d12aa1cab3e64c",
         "PR #14 synchronized runtime and tests (implementation and regression coverage)",
-        "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14"
+        "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14",
+        "PR #10 legacy action-ledger migration and mission-scope regression tests 53b73fc33111fc235b2a72d0dd786acc5060ef2d; synchronized to PR #14"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -545,8 +548,8 @@
       "local_validation_command": "python scripts/verify_local.py",
       "local_validation_status": "NOT_EXECUTED",
       "latest_action_recovery_commit": "a4bb3a3984c35a53e0df71b02f28d85c5accbf25",
-      "latest_action_recovery_test_commit": "e7d14cf95213aa42be9f019cfbd140d3c84a67ec",
-      "latest_runtime_test_methods": 15,
+      "latest_action_recovery_test_commit": "53b73fc33111fc235b2a72d0dd786acc5060ef2d",
+      "latest_runtime_test_methods": 16,
       "scheduler_test_methods": 6
     },
     "safety": {
