@@ -39,7 +39,7 @@ Open pull requests observed:
 
 The latest observed PR #13 head was `cecc21ed7c817e629ac19af17bf6967c0124d7be`. The PR dependency sequence must be rechecked before integration because branch heads and mergeability can change.
 
-The CI workflow definition in `.github/workflows/ci.yml` requests `ubuntu-latest`, Python 3.12 and Node 20, then performs compileall, JSON parsing, JavaScript syntax validation and unittest discovery. The latest inspected run (run ID `45315431028`) ended in failure with job `unit-tests` reporting no steps. Downloading its job log returned NOT_FOUND. This is consistent with runner provisioning/assignment failure, but the available evidence does **not** prove the underlying cause. Therefore:
+The CI workflow definition in `.github/workflows/ci.yml` requests `ubuntu-latest`, Python 3.12 and Node 20, then performs compileall, JSON parsing, JavaScript syntax validation and unittest discovery. The latest inspected run on this execution branch (run ID `45318785046`, commit `72ae1373daa46f0f0092d7767a7774f56c4a65b7`) ended in failure with job `unit-tests` reporting an empty steps array; the job-steps endpoint also returned an empty list. Earlier runs on the same branch show the same pattern. A job-log download returned NOT_FOUND. This is consistent with a runner/dispatch problem, but the available evidence does **not** prove the underlying cause or identify a repository-side fix. Therefore:
 - no test suite is certified green;
 - do not rewrite application code to “fix” an infrastructure failure without evidence;
 - obtain a functioning GitHub-hosted runner or an Owner-provisioned self-hosted runner, then rerun the unchanged workflow;
