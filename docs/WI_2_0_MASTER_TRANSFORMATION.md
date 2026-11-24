@@ -290,3 +290,19 @@ Evidence:
 - PR #14 synchronized implementation/tests: `de99b515e814a58af9a31748b3369528934d319c`, `6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6`.
 
 The tests are authored but have not been executed. SQLite transaction behavior must still be validated locally on the target filesystem and deployment topology. A single shared SQLite database is not a substitute for a distributed transactional store across hosts; production multi-host guarantees remain unproven.
+
+
+### Owner-controlled action reconciliation — 24 November 2026
+
+PR #10 now contains `src/wi/reconciliation.py` and `tests/test_reconciliation.py`; the same implementation and seven regression cases are synchronized to PR #14.
+
+- Reconciliation is restricted to the configured Owner identity.
+- Every decision requires a specific evidence reference and is recorded in an append-only SQLite audit history.
+- Supported decisions are `CONFIRMED_COMPLETED`, `CONFIRMED_NOT_EXECUTED` and `UNRESOLVED`.
+- A confirmed outcome moves the action into a terminal `RECONCILED_*` state. The runtime's existing idempotency guard will not interpret that state as a completed cached result and therefore will not replay the external action.
+- An unresolved decision preserves the existing `IN_PROGRESS` or `UNCERTAIN` state and remains non-replayable.
+- Confirming that an action was not executed does not enqueue or retry it. Any later attempt must be a separate, explicitly authorized action with a new idempotency key.
+- A still-`IN_PROGRESS` action cannot be declared completed or not executed until its state is first established as uncertain.
+- The audit history records every unresolved investigation and later final decision. It does not itself prove the external event; the Owner must provide and review the evidence reference.
+
+Seven regression tests have been authored for owner-only access, terminal outcomes, no automatic replay, in-progress restrictions, append-only history and evidence validation. **They have not been executed.** The implementation is therefore recorded as committed, with tests pending; it is not marked verified. This is a local SQLite control and does not yet provide an adapter-specific provider-status query or automated evidence verification.
