@@ -172,3 +172,9 @@ Standard-library unit and HTTP contract tests are authored and GitHub Actions is
 
 ## Non-negotiable rules
 Evidence before claims. Least privilege. No paid services without approval. No secret in prompts/logs/repository. No external publication, account creation, wallet signing, money movement, production deploy or live financial order without exact approval. Preserve the separate Whetzy repository and user data. Never fabricate agent activity, progress or test results.
+
+
+## Master Continuation execution program
+- [Master Continuation — phased execution program, gates and definition of done](docs/MASTER_CONTINUATION_EXECUTION_PROGRAM.md)
+- [Machine-readable acceptance checklist (93 verifiable checks)](config/master_continuation_acceptance.json)
+- Every capability must progress through specified, implemented, integrated, verified, piloted and operational states. No status is promoted without evidence. The checklist currently records the known CI runner blocker and leaves unverified capabilities pending.
