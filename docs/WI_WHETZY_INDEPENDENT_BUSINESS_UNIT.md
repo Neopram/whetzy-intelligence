@@ -141,3 +141,12 @@ The gateway grant and authorization request are now bound to the exact repositor
 ### W1.2 — Initial source scope narrowed
 
 The initial authorization allowlist is restricted to repository metadata and source files for `Neopram/whetzy`. Pull-request and issue metadata are excluded for now because titles, descriptions, comments and attachments may contain personal or confidential information. Before source content is ever passed to a model, a separate connector must implement file allowlisting, secret scanning, personal-data exclusion, license/provenance review and prompt-injection isolation. The current gateway does not perform those scans or fetch source; it only authorizes the exact read scope.
+
+
+## 12. W1.3 — GitHub source reader (injected client, immutable snapshot)
+
+Added `src/wi/whetzy_github_reader.py`. It consumes a previously authorized grant and requires an explicitly supplied GitHub contents client; it creates no network client and assumes no credentials. Source reads are pinned to the observed immutable commit `ea3e11b59f472bb0e8842dd56ab1f740af5a4855` (or another exact full commit SHA after a new Owner grant). Mutable branch names are rejected for source reads.
+
+The adapter applies a strict extension/path allowlist, excludes environment/secret/credential/key/certificate/backup/dump/upload paths and dependency lockfiles, enforces a 256 KiB limit, rejects binary/invalid text, verifies the Git blob SHA-1 against the returned content, and scans for common secret patterns, email addresses and phone-like personal data. A rejected read returns no content and attempts an append-only rejection event. Successful reads also receive an append-only event with repository/ref/path, hashes and byte count; source content itself is not copied into the event ledger.
+
+The adapter does not feed content to a model. Model ingestion still requires a separate provenance/licensing review and prompt-injection isolation. The scanner is conservative pattern-based defense-in-depth, not a guarantee that every secret or personal datum is detected. No live GitHub client or credential is configured.
