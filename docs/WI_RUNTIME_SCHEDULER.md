@@ -41,3 +41,6 @@ A lease is not permission to use a tool. Skill fit, rank, office position and mi
 Task claims now receive a fresh unguessable lease capability. Heartbeat, checkpoint, submit-for-review, completion and failure require that exact token and bind their SQL state transition to the current task status, agent, token and unexpired lease. A worker from an expired attempt cannot mutate a later attempt even when the same agent ID reclaims the task. Reaper, cancellation and Owner reconciliation clear the token. Ordinary task reads redact it; only the claim response returns the capability to the worker.
 
 The schema migrates existing SQLite task queues by adding the nullable lease-token column. Tests now cover stale-worker rejection after the same agent reclaims an expired task. Twelve scheduler tests are authored; NOT EXECUTED. This does not yet cancel in-flight provider calls or prove process-restart recovery under fault injection.
+
+
+The runtime execution path now forwards the exact claim capability returned by `claim_next` into `submit_for_review` and failure transitions. This keeps the AgentRuntime adapter compatible with the fenced scheduler contract. The lease token is not written to artifacts or ledger payloads. This integration is source-verified only; local tests remain deferred.
