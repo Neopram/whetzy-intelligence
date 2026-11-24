@@ -329,7 +329,7 @@ $("owner-supervisor-tick")?.addEventListener("click",async()=>{
  try{
   const result=await ownerRequest("/api/owner/runtime/supervise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:requestId,max_agents:4})});
   $("supervisor-run-state").textContent=result.status+" · "+result.tasks_claimed+" tasks claimed · "+result.awaiting_review+" awaiting independent review · "+result.idle_agents+" idle · "+result.errors+" errors";
-  await refreshRuntime();
+  await refresh();
  }catch(error){$("supervisor-run-state").textContent="No supervised batch executed · "+error.message;}
  finally{button.disabled=false;}
 });
