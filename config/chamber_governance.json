@@ -6,21 +6,46 @@
       "name": "Global Congress",
       "quorum_percent": 50,
       "ordinary_majority": 0.5,
-      "high_impact_majority": 0.667
+      "high_impact_majority": 0.667,
+      "reserved_seats": [
+        "WI_Director",
+        "Whetzy_Delegate",
+        "Financial_Delegate",
+        "Audit_Risk",
+        "Compliance",
+        "Treasury"
+      ]
     },
     {
       "id": "whetzy",
       "name": "Whetzy Chamber",
       "quorum_percent": 50,
       "ordinary_majority": 0.5,
-      "high_impact_majority": 0.667
+      "high_impact_majority": 0.667,
+      "reserved_seats": [
+        "product",
+        "engineering",
+        "learning_science",
+        "growth",
+        "whetzy_audit",
+        "product_excellence"
+      ]
     },
     {
       "id": "financial",
       "name": "Financial Markets Chamber",
       "quorum_percent": 60,
       "ordinary_majority": 0.5,
-      "high_impact_majority": 0.667
+      "high_impact_majority": 0.667,
+      "reserved_seats": [
+        "market_intelligence",
+        "strategy",
+        "quant",
+        "risk",
+        "independent_verification",
+        "execution_research",
+        "red_team"
+      ]
     },
     {
       "id": "audit-risk",
@@ -50,5 +75,19 @@
   },
   "owner_identity": "FGT",
   "owner_reserved_actions_never_delegated": true,
-  "notes": "Votes are governance records and never permission grants."
+  "notes": "Votes are governance records and never permission grants.",
+  "pulse": {
+    "enabled_as_service": true,
+    "subjects": [
+      "agent",
+      "department",
+      "hierarchy",
+      "mission",
+      "wi_director",
+      "owner_interface"
+    ],
+    "minimum_aggregate_sample": 3,
+    "negative_feedback_valid": true,
+    "does_not_grant_permissions": true
+  }
 }
