@@ -109,7 +109,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,ledger=ledger,owner_id=os.environ.get("WI_OWNER_ID","FGT"))
   if owner_sessions is not None else None)
  whetzy_governance_gateway=(WhetzyGovernanceGateway(database,owner_sessions=owner_sessions,
-  runtime_sessions=sessions,ledger=ledger,owner_id=owner_id)
+  runtime_sessions=sessions,ledger=ledger,owner_id="FGT")
   if owner_sessions is not None else None)
  whetzy_github_reader=(WhetzyGitHubReadAdapter(gateway=whetzy_governance_gateway,client=whetzy_github_client)
   if whetzy_governance_gateway is not None and whetzy_github_client is not None else None)
