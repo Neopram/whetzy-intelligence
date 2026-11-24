@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
+from .knowledge import KnowledgeStore
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -45,6 +46,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
+        if path.startswith("/api/knowledge/"):
+            knowledge = KnowledgeStore(self.server.database, self.server.ledger)
+            if path == "/api/knowledge/summary":
+                self._json(knowledge.summary()); return
+            if path == "/api/knowledge/sources":
+                self._json(knowledge.list_sources()); return
+            if path == "/api/knowledge/documents":
+                self._json(knowledge.list_documents(limit=100)); return
+            if path == "/api/knowledge/claims":
+                self._json(knowledge.list_claims(limit=100)); return
+            self._send(404, "Unknown knowledge endpoint", "text/plain; charset=utf-8"); return
         if path=="/api/office-layout":
             try:
                 layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
