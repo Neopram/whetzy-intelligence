@@ -15,6 +15,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 ## Executable Agent Runtime
 - [Agent Runtime Execution Kernel](docs/AGENT_RUNTIME_EXECUTION_KERNEL.md)
+- [External Model Adapters](docs/EXTERNAL_MODEL_ADAPTERS.md)
 - Authenticated short-lived specialist sessions, durable task claims, evidence-gated model selection, content-addressed artifacts and independent acceptance/rejection.
 - Tool execution remains default-deny and requires an Owner-created exact-scope capability grant.
 - Model adapters and agent identities are injected by a trusted host; no providers or agents are activated by default.
