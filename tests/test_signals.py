@@ -1,0 +1,49 @@
+"""Tests for the research-only signal dossier approval pipeline."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.ledger import EventLedger
+from wi.signals import REQUIRED_DESKS, ResearchSignalService
+
+
+class SignalTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.db"
+        self.service = ResearchSignalService(self.db, EventLedger(self.db), owner_id="FGT")
+        self.service.create(signal_id="sig1", instrument="EURUSD", venue="FX reference",
+            horizon="intraday", thesis="Test thesis", invalidation="Break below level",
+            source_asof="2026-11-24T00:00:00Z", data_quality_ref="dq:1",
+            backtest_ref="bt:1", cost_model_ref="cost:1", risk_ref="risk:1",
+            expiry_utc="2026-11-24T12:00:00Z", created_by="researcher")
+        self.service.submit_for_review(signal_id="sig1", actor_id="researcher")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_cannot_vote_before_all_specialist_reviews(self):
+        with self.assertRaises(PermissionError):
+            self.service.vote_chamber(signal_id="sig1", voter_id="councilor",
+                vote="APPROVE", rationale_ref="vote:1")
+
+    def test_complete_review_and_chamber_can_present_but_not_execute(self):
+        for desk in sorted(REQUIRED_DESKS):
+            self.service.review(signal_id="sig1", desk=desk, reviewer_id=f"reviewer-{desk}",
+                decision="PASS", evidence_ref=f"evidence:{desk}", rationale="Reviewed")
+        self.service.vote_chamber(signal_id="sig1", voter_id="councilor",
+            vote="APPROVE", rationale_ref="vote:1")
+        result = self.service.present_to_owner(signal_id="sig1", actor_id="WI",
+            eligible_voters=1, required_fraction=0.667)
+        self.assertEqual(result["status"], "PRESENTED_TO_FGT")
+
+    def test_failure_blocks_signal(self):
+        self.service.review(signal_id="sig1", desk="risk", reviewer_id="piccolo",
+            decision="FAIL", evidence_ref="risk:fail", rationale="Tail risk not acceptable")
+        with self.assertRaises(PermissionError):
+            self.service.present_to_owner(signal_id="sig1", actor_id="WI",
+                eligible_voters=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
