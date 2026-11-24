@@ -37,6 +37,10 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - [Bounded autonomy policy](config/autonomy_policy.json) and [delegated authority grant schema](config/delegated_authority.schema.json).
 - [Ten-leap completion roadmap](docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md).
 
+## Institutional Asset Registry
+- [Registry contract and lifecycle](docs/INSTITUTIONAL_ASSET_REGISTRY.md)
+- SQLite-backed inventory for products, services, tools, providers, datasets, technology resources and divisions. Owner-gated lifecycle, metadata hashes, evidence references and append-only lifecycle events. It does not provision or connect assets.
+
 ## Persistent runtime mailbox
 - [Authenticated agent mailbox contract](docs/AGENT_MAILBOX.md)
 - Runtime-host-provisioned durable agent inbox with short-lived session authentication, shared-department routing, idempotent send/reply, claim leases and expiry. Host remains explicitly prepared/not started; no agents are activated.
