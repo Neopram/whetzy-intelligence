@@ -1,0 +1,58 @@
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKLIST = ROOT / "config" / "master_continuation_acceptance.json"
+
+
+class MasterContinuationAcceptanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.registry = json.loads(CHECKLIST.read_text(encoding="utf-8"))
+
+    def test_acceptance_ids_are_unique_and_nonempty(self):
+        items = self.registry["items"]
+        ids = [item["id"] for item in items]
+        self.assertGreaterEqual(len(items), 80)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(isinstance(value, str) and value for value in ids))
+
+    def test_all_ten_gates_are_represented(self):
+        phases = {item["phase"] for item in self.registry["items"]}
+        self.assertEqual(phases, {f"G{i}" for i in range(10)})
+
+    def test_statuses_and_evidence_contract_are_valid(self):
+        allowed = set(self.registry["allowed_statuses"])
+        for item in self.registry["items"]:
+            with self.subTest(acceptance_id=item["id"]):
+                self.assertIn(item["status"], allowed)
+                self.assertIn("requirement", item)
+                self.assertIn("evidence", item)
+                self.assertIsInstance(item["evidence"], list)
+                if item["status"] == "PASS":
+                    self.assertTrue(item["evidence"], "PASS requires evidence references")
+                if item["status"] == "WAIVED":
+                    self.assertIsNotNone(item["waiver"], "WAIVED requires an explicit waiver record")
+
+    def test_reserved_actions_remain_disabled(self):
+        controls = self.registry["global_controls"]
+        self.assertTrue(controls["owner_reserved_actions"])
+        self.assertTrue(controls["default_deny"])
+        self.assertFalse(controls["whetzy_repository_writes"])
+        self.assertFalse(controls["production_deployments"])
+        self.assertFalse(controls["live_trading"])
+        self.assertFalse(controls["wallet_signing"])
+        self.assertFalse(controls["money_movement"])
+        self.assertFalse(controls["paid_fallback"])
+        self.assertFalse(controls["private_keys_in_models"])
+
+    def test_blocked_checks_name_the_blocker(self):
+        for item in self.registry["items"]:
+            if item["status"] == "BLOCKED":
+                with self.subTest(acceptance_id=item["id"]):
+                    self.assertTrue(item["blocker"])
+
+
+if __name__ == "__main__":
+    unittest.main()
