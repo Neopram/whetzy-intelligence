@@ -46,7 +46,9 @@ class WorkerSupervisor:
    active_token=self.session_issuer(agent_id) if self.session_issuer else token
    if not isinstance(active_token,str) or not active_token.strip():
     raise RuntimeError("Trusted host returned an invalid runtime session")
-   result=self.runtime.execute_one(session_token=active_token)
+   result=(self.runtime.execute_one(session_token=active_token,cancellation_event=self._stop)
+            if getattr(self.runtime,"supports_cancellation_event",False) is True
+            else self.runtime.execute_one(session_token=active_token))
    worked=result is not None
    with self._lock:
     if worked:self._counts[agent_id]+=1
