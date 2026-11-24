@@ -437,3 +437,18 @@ Added `src/wi/commercial_catalog.py` and `tests/test_commercial_catalog.py`:
 - Added six tests, authored but NOT EXECUTED. No storefront, marketplace, checkout, payment, customer record, subscription charge, fulfillment or public listing is connected.
 
 The checklist now has 101 checks. G6-13 is IN_PROGRESS; G6-14 and G8-09 remain NOT_STARTED. The commerce catalogue is a foundation, not a live sales system.
+
+
+## Commercial order and settlement foundation — 24 November 2026
+
+Added `src/wi/commercial_orders.py`, registered as a dormant-capable internal service in the runtime host, and added `tests/test_commercial_orders.py` (six tests authored; NOT EXECUTED).
+
+- Orders bind to immutable Owner-approved offers and accept only pseudonymized buyer references.
+- Payment intake requires an injected provider-specific verifier; with no verifier configured it fails closed. The runtime currently configures none.
+- Verified events require exact amount/currency match, unique provider event references and idempotent duplicate handling.
+- Capture is `PAID_UNSETTLED`; it is not treated as revenue cash settlement.
+- Settlement records gross, fees, net and evidence, requiring gross - fee = net.
+- Fulfillment intent is possible only after settlement and remains `PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED`.
+- No checkout, payment, refund, payout, fulfillment, customer PII processing or external endpoint is active.
+
+The continuation acceptance registry now has 103 checks. G8-10 and G8-11 are IN_PROGRESS, not accepted. All new tests are authored but NOT EXECUTED.
