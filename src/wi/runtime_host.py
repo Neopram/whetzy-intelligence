@@ -79,7 +79,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,rev
  if not principals:raise RuntimeHostUnavailable("No principal passed runtime activation policy")
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
  if not adapters:raise NoEligibleModel("No enabled, free, terms-reviewed model adapter has a host credential")
- owner_id=os.environ.get("WI_OWNER_ID","owner")
+ owner_id=getattr(owner_sessions,"owner_id",os.environ.get("WI_OWNER_ID","owner"))
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
  policy=PolicyEngine(database,owner_id=owner_id)
@@ -100,6 +100,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,rev
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  asset_development=(AssetDevelopmentEngine(database,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
+ reviewer_authority=OwnerGrantedReviewerAuthority(database,owner_sessions=owner_sessions,
+  runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None
+ authorship_authority=RuntimeArtifactAuthorshipAuthority(database)
  product_lifecycle=(ProductLifecycle(database,registry=asset_registry,
   development=asset_development,owner_sessions=owner_sessions,owner_id=owner_id)
   if asset_development is not None else None)
