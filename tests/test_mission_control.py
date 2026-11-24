@@ -32,7 +32,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.operations = OperationsStore(self.database,self.ledger,owner_id="owner",
             department_catalog=Path(__file__).resolve().parents[1]/"config"/"departments.json")
         self.research_intelligence = ResearchIntelligence(self.database,self.ledger,owner_id="owner")
-        self.coordination = CoordinationFabric(self.database,self.ledger,verify_token=lambda token: {}, agent_directory=lambda: {},owner_id="owner")
+        self.coordination = CoordinationFabric(self.database,self.ledger,verify_token=lambda token: {"actor_id":"owner","role":"OWNER"}, agent_directory=lambda: {"test-agent":{}},owner_id="owner")
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -174,6 +174,31 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(summary["service"], "AVAILABLE_IN_CODE")
         self.assertEqual(summary["transport"], "NOT_ATTACHED")
         self.assertEqual(summary["messages"], 0)
+
+    def test_owner_can_queue_authenticated_message_to_registered_agent(self) -> None:
+        import os
+        from unittest.mock import patch
+        body=json.dumps({"recipient_id":"test-agent","subject":"Audit lesson plan","body":"Please prepare an evidence review","priority":"HIGH"}).encode()
+        request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
+            headers={"Authorization":"Bearer "+"x"*40,"Content-Type":"application/json"})
+        with patch.dict(os.environ,{"WI_OWNER_ACCESS_TOKEN":"x"*40,"WI_OWNER_ID":"owner"}):
+            with urlopen(request,timeout=3) as response:
+                sent=json.loads(response.read())
+            thread_request=Request(self.base+"/api/owner/coordination/thread/"+sent["correlation_id"],
+                headers={"Authorization":"Bearer "+"x"*40})
+            with urlopen(thread_request,timeout=3) as response:
+                thread=json.loads(response.read())
+        self.assertEqual(sent["status"],"UNREAD")
+        self.assertEqual(thread[0]["recipient_id"],"test-agent")
+        self.assertEqual(thread[0]["body"],"Please prepare an evidence review")
+
+    def test_owner_message_api_rejects_missing_authentication(self) -> None:
+        body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
+        request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
+            headers={"Content-Type":"application/json"})
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request,timeout=3)
+        self.assertEqual(error.exception.code,401)
 
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
         with self.request("/api/runtime/status") as response:
