@@ -465,3 +465,143 @@ Added an Owner-session-gated `AssetDevelopmentEngine` on PR #14. It creates dura
 ### Product Lifecycle & Version Control — 24 November 2026
 
 Added `ProductLifecycle`, exposed only when the runtime host receives the configured OwnerSessionAuthority and its asset-development planner. Owner-authenticated version records bind an existing artifact reference and SHA-256 digest to an Owner-owned `APPROVED` asset and an existing `PLANNED` development record for that same asset. Records include asset registry version, changelog, dependencies, license status/evidence, provenance and rollback references. Product version rows/events are append-only; metadata hashes can be verified. Publication, deployment and distribution remain false; record status is `RECORDED_NOT_RELEASE_APPROVED`. The service does not create artifacts or independently recompute a digest from artifact bytes, scan dependencies or determine legal rights. Tests authored, not executed. CAP-15 remains IN_PROGRESS; accepted capabilities remain 0.
+
+## 15. Institutional Matrix Architecture — portfolio-first evolution
+
+**Architecture target:** WI — Founder-Owned Autonomous Intelligence Institution & Venture Ecosystem.
+
+This is an evolution of the existing WI 2.0 program, not a separate WI 3.0 program and not a thirteenth wave. The institution is the parent governance and operating system; departments are durable capabilities; ventures and Venture Cells are governed productive units; assets remain individually registered in the Institutional Asset Registry. JARVIS coordinates the institution but is not a single point of authority, execution or model dependency.
+
+### 15.1 Institutional hierarchy and bounded autonomy
+
+1. **Founder / Owner (FGT):** final authority over reserved decisions, legal commitments, institutional treasury, personal wealth, production release and irreversible actions.
+2. **WI Core:** canonical identity, policy, authorization, mission contracts, event provenance, institutional memory, configuration, audit and recovery.
+3. **Executive Office / JARVIS:** strategic planning, prioritization, briefings, coordination, approval routing and exception escalation. It cannot grant itself authority.
+4. **Four coordinated engines:** Intelligence (research/foresight), Production (software/assets), Capital (accounting/portfolio analysis) and Assurance (independent QA/security/risk/compliance). They are logical domains initially composed in the existing runtime; no premature microservice split is required.
+5. **Permanent departments:** stable competencies, staffing/agent pools, standards, budgets and service ownership.
+6. **Venture Portfolio:** durable ventures and temporary Venture Cells with bounded mission, team, asset links, approved resource ceiling, milestones, risks, evidence and stop/scale/close criteria.
+7. **Assets and products:** canonical records remain in Asset Registry and Product Lifecycle; a venture references assets rather than duplicating their identity or lifecycle.
+8. **External ecosystem:** providers, repositories, marketplaces, research sources, distribution channels and counterparties remain untrusted, separately authorized integrations.
+
+A Venture Cell is a project-level operating unit, not automatically a legal entity, company, wallet, bank account or owner of intellectual property. Legal ownership must be evidenced separately. Promotion from Cell to permanent venture is a governed lifecycle transition, not a naming change.
+
+### 15.2 Canonical ownership and source-of-truth boundaries
+
+- Venture Foundry owns venture identity, strategy, stage, portfolio membership and venture-level decisions.
+- Asset Registry owns asset identity, owner, lifecycle state, permissions, dependencies, cost/risk metadata and evidence references.
+- Product Lifecycle owns version metadata, artifact digest references, provenance, changelog and rollback references.
+- Development Engine owns version-bound development plans and their acceptance criteria.
+- Independent Review owns review cases, reviewer eligibility, findings, evidence and immutable decisions.
+- Commercial Evidence Ledger owns commercial pipeline evidence and distinctions among interest, commitment, invoice, collection and refund; it is not proof of bank settlement.
+- Accounting owns posted double-entry journals and financial period state; settlement/reconciliation evidence must be linked, not inferred.
+- Runtime/Mission Control owns execution, agent sessions, task claims, mission state and operational telemetry.
+- Owner authority and policy remain the only source of privileged authorization. Agent role, reputation, certification or model identity cannot confer permissions.
+
+Cross-domain relationships should use stable IDs and provenance-bearing references. Avoid copied mutable state and competing registries. The Institutional Asset & Dependency Graph is a read model over these canonical records, not a replacement database for them.
+
+### 15.3 Venture Portfolio and Venture Cell lifecycle
+
+Each venture/Cell dossier should include: stable ID; legal owner and rights evidence; thesis and target market; product/asset links; repository and version provenance; assigned team and accountable lead; approved budget mandate and expiry; cost ledger references; milestones; user/customer evidence with consent and privacy controls; pricing/channel assumptions; licenses and third-party obligations; security/privacy/data classification; operational dependencies; service/support and incident path; financial evidence; risks; rollback/continuity plan; review history; and explicit stop/scale/close criteria.
+
+Lifecycle proposal: DISCOVERED → QUALIFIED → CELL_PROPOSED → OWNER_AUTHORIZED → BUILDING → INDEPENDENT_REVIEW → RELEASE_READY → OWNER_RELEASE_APPROVED → OPERATING → SCALE_REVIEW / PAUSED / CLOSED. State transitions must be evidence-backed and authorized by the relevant policy. Rework creates a new review round; it never erases prior decisions. No venture is considered operating merely because its record exists.
+
+Portfolio decisions compare expected value with uncertainty, time-to-evidence, cash requirements, maintenance burden, downside, concentration, shared dependencies and opportunity cost. The engine may recommend continue, experiment, reduce scope, pause, scale or close. Budget changes and external commitments remain Owner-gated. A successful venture may fund another only from reconciled, legally available institutional cash after liabilities, taxes, reserves and solvency checks.
+
+### 15.4 Institutional Digital Twin and asset/dependency graph
+
+The Digital Twin is a read-only, provenance-aware projection of authoritative records. It should expose:
+- organization/departments, agents, skills, identity and availability evidence;
+- missions, queues, runtime status, model/provider readiness and actual execution;
+- ventures, Venture Cells, assets, versions, repositories and release gates;
+- budgets, commitments, costs, invoices, collections, settlement, journals and liabilities as distinct states;
+- security posture, permissions, incidents, vulnerabilities, license/rights status and unresolved reviews;
+- resource capacity, service health, dependencies, bottlenecks, single points of failure and recovery objectives;
+- forecast-versus-actual outcomes, confidence, freshness and missing-data indicators.
+
+Every projection must include source system, record ID, observed-at timestamp, freshness/expiry, confidence or evidence grade, and a visible unknown/stale state. It must never manufacture a status, revenue, online agent, ownership claim or health result. Initial delivery is read-only; command actions are separate authenticated workflows. The graph must support impact analysis (for example, a provider outage affecting several ventures) and ownership/rights tracing without silently asserting legal title.
+
+### 15.5 Additional institutional domains required for completeness
+
+These domains extend the proposal beyond the initially named engines and are cross-cutting requirements, not extra waves or decorative departments:
+
+- **Constitutional governance & policy lifecycle:** versioned policy, change proposals, compatibility checks, protected invariants, approval quorum where appropriate, emergency suspension and rollback. The agents that benefit from a policy change cannot approve it alone.
+- **Identity, trust & delegation:** agent/human/service identities, scoped delegated authority, short-lived credentials, revocation, separation of duties, conflict-of-interest declarations and non-transferable permissions.
+- **Data governance & privacy:** classification, purpose limitation, consent/legal basis, minimization, retention/deletion schedules, residency, access logs, data lineage and incident response. Personal founder data is isolated from venture/customer data.
+- **Knowledge provenance & epistemic quality:** source authenticity, timestamps, citation lineage, confidence, contradiction tracking, freshness, deduplication, quarantine, claim-to-evidence links and correction history. Hypotheses, estimates and verified facts remain distinct.
+- **ModelOps & AI supply-chain assurance:** model/provider inventory, license/terms review, capability evaluations, prompt/tool versioning, routing/fallback policy, output validation, drift monitoring, reproducibility and provider outage handling. Model substitution must not bypass policy or leak compartment data.
+- **Platform engineering & developer productivity:** versioned APIs/contracts, schema migrations, dependency pinning, software bill of materials, reproducible builds, isolated workspaces, artifact signing/digests, secrets hygiene and safe rollback.
+- **Product operations & customer lifecycle:** product analytics with privacy safeguards, onboarding, support, accessibility, localization, service-level objectives, incident communications, refunds/complaints and product retirement. No customer is contacted or data collected without approved lawful flows.
+- **Legal, IP & licensing operations:** chain-of-title, contributor agreements, open-source license compatibility, third-party data rights, trademarks, privacy/consumer obligations, jurisdiction and tax review. Registry labels are not legal opinions.
+- **Risk, compliance & control testing:** risk taxonomy, control owners, evidence cadence, exceptions, remediation deadlines, residual risk acceptance and independent assurance. Regulatory applicability must be assessed by qualified professionals.
+- **Reliability, continuity & incident command:** service objectives, dependency maps, backup/restore drills, disaster recovery, degraded modes, incident severity, containment, forensics, postmortems and tested kill switches.
+- **Resource, cost & capacity intelligence:** CPU/RAM/disk/model/provider usage, per-mission cost attribution, queue latency, bottleneck analysis, capacity forecasts and zero-cost policy enforcement. Unknown metrics remain unknown rather than estimated as fact.
+- **People/agent operations & succession:** role descriptions, workload limits, handovers, succession coverage, mentoring, agent retirement, institutional memory transfer and human escalation. No agent is irreplaceable.
+- **Procurement & third-party lifecycle:** provider due diligence, terms, data processing, renewal/cancellation, lock-in, exportability and concentration risk.
+- **Experimentation & decision science:** explicit hypotheses, baselines, controls, sample-size/uncertainty reporting, pre-registered success/stop criteria, causal caveats and forecast calibration. Correlation is not represented as causation.
+- **Institutional communications & records:** decision logs, signed-off briefs, alert severity, audience/compartment controls, retention, escalation and an auditable distinction between recommendation, approval and execution.
+- **Portfolio resilience & strategic foresight:** scenario planning, revenue concentration, correlated dependencies, market/regulatory shocks, obsolescence, continuity options and a portfolio-wide downside view.
+
+### 15.6 Recursive Institutional Improvement — controlled self-evolution
+
+WI may detect capability gaps, research alternatives, propose architecture changes, implement bounded changes in isolated branches/workspaces and prepare evidence. Integration requires independent technical, functional, security, privacy and license review as applicable; reproducible tests; migration/rollback plans; policy compatibility checks; and Owner approval for protected or externally consequential changes.
+
+The following invariants are not self-modifiable by agents: Owner identity and reserved authority, permission boundaries, budget ceilings, audit immutability, separation of personal/institutional assets, Whetzy isolation, secret handling, external-action gates and production release controls. Any proposed change to these invariants is a Founder decision, not an autonomous evolution task.
+
+Learning must preserve historical observations. Forecasts are evaluated against later outcomes; models may be recalibrated, but source records and past decisions are not rewritten. Failed experiments produce reusable, provenance-linked lessons without being relabeled successes.
+
+### 15.7 Operating principles and non-goals
+
+- Start as a modular, well-contracted system inside the existing repository/runtime. Split services only when measured isolation, scaling, reliability or security needs justify it.
+- Prefer event-backed state transitions and append-only decision/evidence histories; use read models for portfolio and Digital Twin views.
+- Use capability-based authorization and least privilege; default deny for external effects.
+- Separate institutional treasury, venture operating budgets, founder personal assets and agent reputation/contribution records.
+- A forecast, valuation, token price, invoice, pledge or pipeline record is not collected cash.
+- No autonomous legal-entity formation, account opening, contracting, hiring, payment, transfer, withdrawal, trading, token issuance, public launch or paid service activation.
+- Whetzy remains a separate product, repository, legal/financial/data compartment and is not an asset or funding source of WI.
+- Zero incremental spend remains the default. Free-tier availability, quotas and terms must be checked; a nominally free provider is not assumed permanently available.
+
+### 15.8 Mapping to the existing twelve waves
+
+| Wave | Institutional evolution and expanded exit evidence |
+|---|---|
+| W0 | Canonical architecture, source-of-truth map, branch/PR reconciliation, capability baseline, governance invariants, threat model and no-duplicate integration plan. |
+| W1 | Runtime identity/delegation, bounded workers, durable execution, API contracts, isolation, cancellation, recovery and telemetry with real evidence. |
+| W2 | JARVIS executive office, strategy/mission contracts, portfolio briefings, approvals, alerts, escalation and decision provenance. |
+| W3 | Institutional memory, knowledge provenance, data lifecycle, forecast calibration, contradiction handling and policy-immutable recursive learning. |
+| W4 | Agent Academy, competency standards, independent evaluation, workload/succession and capability registry. |
+| W5 | External research network, opportunity qualification, experiment design, market/legal/downside evidence and measured outcomes. |
+| W6 | Venture Foundry, Venture Cells, portfolio dossier, asset factory, product operations, independent QA and controlled release readiness. |
+| W7 | Agent ecosystem, contribution attribution, reputation, capability exchange, anti-collusion and reward simulation with rights kept separate. |
+| W8 | Entity/venture-separated accounting, treasury controls, source-to-settlement reconciliation, liabilities, tax/reserve review and period close. |
+| W9 | Optional token readiness, legal classification, utility evidence, independent contract/security review and explicit issuance gate. |
+| W10 | Institutional capital allocation, portfolio resilience and isolated read-only Founder Wealth Intelligence. |
+| W11 | Digital Twin, production deployment, observability, privacy/security assurance, backup/restore, incident command, continuity and operational acceptance. |
+
+Security, assurance, identity, data governance, privacy, provenance, reliability, legal/IP controls and cost governance apply across every wave.
+
+### 15.9 Acceptance and evidence semantics
+
+Capability lifecycle is explicitly: SPECIFIED → IMPLEMENTED → INTEGRATED → VERIFIED → (where applicable) PRODUCTION-OPERATING. These are evidence states, not marketing labels. PRODUCTION-OPERATING is a separate operational state and must not be inferred from VERIFIED.
+
+- SPECIFIED: approved scope, contract, owner, risks and acceptance criteria exist.
+- IMPLEMENTED: code/configuration is committed on a reviewable branch.
+- INTEGRATED: real dependencies and canonical records are connected; no mock or duplicate source of truth substitutes.
+- VERIFIED: required tests actually ran, evidence is reproducible, independent review passed and critical findings are closed.
+- PRODUCTION-OPERATING: deployment/configuration, security, monitoring, backup/restore, incident response and real bounded operation are demonstrated.
+
+A test file authored is not a test run. A passing isolated unit test is not end-to-end integration. A connected adapter is not a successful external transaction. A commercial pipeline is not revenue. A collection event is not bank settlement. Accounting profit is not legally distributable cash. No capability is accepted by documentation alone.
+
+### 15.10 Current truth and implementation sequence
+
+The architecture above is an expanded target and acceptance contract. It does not assert that the Digital Twin, Venture Portfolio, Venture Cells, graph, ModelOps, data governance, customer operations or recursive self-improvement are already implemented. Existing runtime, Venture Foundry, Asset Registry, Development Engine, Product Lifecycle, accounting and commercial-evidence components are reusable foundations with the limitations recorded elsewhere in this document. Tests remain subject to the agreed final validation phase; no new pass or production status is claimed.
+
+Execution sequence after the current audit/consolidation work:
+1. Independent Review & Quality Assurance, backed by authoritative reviewer identity/clearance and conflict checks.
+2. Release Readiness & Owner Approval, connected to immutable review rounds and Product Lifecycle.
+3. Venture Portfolio & Venture Cells, reusing Venture Foundry and linking—not duplicating—Asset Registry records.
+4. Institutional Asset & Dependency Graph, using stable cross-domain references and explicit rights provenance.
+5. Digital Twin read model and institutional observability, with freshness and unknown-state semantics.
+6. Capital Allocation & Portfolio Resilience, based on reconciled evidence and explicit budget mandates.
+7. Recursive Institutional Improvement, with isolated implementation, independent assurance, policy-invariant checks and Owner-gated integration.
+
+These are implementation work packages mapped into W0–W11, not additional master waves. W0 remains IN_PROGRESS until its audit, dependency and baseline exit evidence is complete. Later-wave components already present in branches do not imply that their wave exit criteria have passed.
