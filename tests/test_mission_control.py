@@ -145,6 +145,15 @@ class MissionControlHttpTests(unittest.TestCase):
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
 
+
+    def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
+        with self.request("/api/whetzy/summary") as response:
+            summary = json.loads(response.read())
+        self.assertEqual(summary["total"], 0)
+        self.assertEqual(summary["awaiting_owner_decision"], 0)
+        with self.request("/api/whetzy/proposals") as response:
+            self.assertEqual(json.loads(response.read()), [])
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
