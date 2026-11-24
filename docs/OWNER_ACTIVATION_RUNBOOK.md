@@ -49,7 +49,7 @@ All PRs remain open. The owner should not merge until the full test suite runs o
 3. Initialize the roster into the local database with `bootstrap_agents(database, ledger)` from `wi.bootstrap` if profiles have not yet been registered. Populate `config/runtime_principals.json` only after an independent Academy assessment is recorded for every granted skill (score at least 0.80, sample size at least 3, evaluator different from learner).
 4. Each principal must match a registered profile's assigned runtime version and department. Add only known skills and departments. Include a traceable Owner approval reference for the grant.
 5. Enable only a small pilot group first. The host factory refuses an empty manifest, missing credentials, missing assessment evidence or missing free model adapter.
-6. Run `build_runtime_host` from an explicitly started local host. The factory returns `PREPARED_NOT_STARTED`; it does not launch worker loops. Start the WorkerSupervisor only after separate review of provider, task and tool permissions.
+6. Run `build_runtime_host` from an explicitly started local host. The factory returns `PREPARED_NOT_STARTED`; it does not launch worker loops. For continuous operation, pass the returned trusted-host `session_issuer` to `WorkerSupervisor` so each task receives a fresh short-lived session; do not reuse the static `session_tokens` indefinitely. Start the WorkerSupervisor only after separate review of provider, task and tool permissions.
 
 Example preparation call:
 ```python

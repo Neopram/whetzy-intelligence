@@ -11,14 +11,17 @@ from typing import Callable,Any
 
 class WorkerSupervisor:
  def __init__(self,runtime:Any,*,workers:dict[str,str],max_workers:int=8,
-              idle_sleep_seconds:float=2.0,heartbeat:Callable[[str,str],None]|None=None):
+              idle_sleep_seconds:float=2.0,heartbeat:Callable[[str,str],None]|None=None,
+              session_issuer:Callable[[str],str]|None=None):
   if not isinstance(workers,dict) or not 1<=len(workers)<=32:raise ValueError("Provide 1–32 explicitly enabled worker sessions")
   if isinstance(max_workers,bool) or not 1<=max_workers<=8:raise ValueError("max_workers must be 1–8")
   if not 0.25<=idle_sleep_seconds<=60:raise ValueError("idle_sleep_seconds must be 0.25–60")
   if any(not isinstance(k,str) or not k.strip() or not isinstance(v,str) or not v.strip() for k,v in workers.items()):
    raise ValueError("Worker identities and session tokens must be non-empty")
   self.runtime=runtime;self.workers=dict(workers);self.max_workers=min(max_workers,len(workers))
+  if session_issuer is not None and not callable(session_issuer):raise ValueError("session_issuer must be callable")
   self.idle_sleep=idle_sleep_seconds;self.heartbeat=heartbeat or (lambda agent,status:None)
+  self.session_issuer=session_issuer
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
   self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
  def stop(self)->None:self._stop.set()
@@ -30,7 +33,12 @@ class WorkerSupervisor:
   if self._stop.is_set():return agent_id,False,False
   with self._lock:self._status[agent_id]="WORKING"
   try:
-   result=self.runtime.execute_one(session_token=token)
+   # Continuous workers must obtain a fresh short-lived session for each execution.
+   # Static tokens remain supported for bounded tests and one-shot operation.
+   active_token=self.session_issuer(agent_id) if self.session_issuer else token
+   if not isinstance(active_token,str) or not active_token.strip():
+    raise RuntimeError("Trusted host returned an invalid runtime session")
+   result=self.runtime.execute_one(session_token=active_token)
    worked=result is not None
    with self._lock:
     if worked:self._counts[agent_id]+=1
