@@ -1,0 +1,182 @@
+"""Research-only market signal dossiers with independent review and chamber approval.
+
+No method in this module connects to a broker, submits orders, allocates capital or
+provides individualized suitability advice. It records a research conclusion for FGT.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from .ledger import EventLedger, utc_now
+
+
+REQUIRED_DESKS = {
+    "market_intelligence", "strategy", "quant", "execution_research",
+    "risk", "red_team", "independent_verification",
+}
+PASS_DECISIONS = {"PASS", "FAIL", "ABSTAIN"}
+
+
+class ResearchSignalService:
+    """Build an evidence dossier and require all specialist gates before presentation."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str = "FGT"):
+        if not owner_id.strip():
+            raise ValueError("owner_id is required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS research_signals(
+                signal_id TEXT PRIMARY KEY, instrument TEXT NOT NULL, venue TEXT NOT NULL,
+                horizon TEXT NOT NULL, thesis TEXT NOT NULL, invalidation TEXT NOT NULL,
+                source_asof TEXT NOT NULL, data_quality_ref TEXT NOT NULL,
+                backtest_ref TEXT NOT NULL, cost_model_ref TEXT NOT NULL,
+                risk_ref TEXT NOT NULL, expiry_utc TEXT NOT NULL, status TEXT NOT NULL,
+                created_by TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS signal_reviews(
+                signal_id TEXT NOT NULL REFERENCES research_signals(signal_id),
+                desk TEXT NOT NULL, reviewer_id TEXT NOT NULL, decision TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, rationale TEXT NOT NULL, created_at TEXT NOT NULL,
+                PRIMARY KEY(signal_id,desk))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_votes(
+                signal_id TEXT NOT NULL REFERENCES research_signals(signal_id),
+                voter_id TEXT NOT NULL, vote TEXT NOT NULL, rationale_ref TEXT NOT NULL,
+                created_at TEXT NOT NULL, PRIMARY KEY(signal_id,voter_id))""")
+
+    def create(self, *, signal_id: str, instrument: str, venue: str, horizon: str,
+               thesis: str, invalidation: str, source_asof: str, data_quality_ref: str,
+               backtest_ref: str, cost_model_ref: str, risk_ref: str, expiry_utc: str,
+               created_by: str) -> dict:
+        """Create a draft research dossier; all evidence references must be resolvable."""
+        fields = (signal_id, instrument, venue, horizon, thesis, invalidation, source_asof,
+                  data_quality_ref, backtest_ref, cost_model_ref, risk_ref, expiry_utc, created_by)
+        if any(not isinstance(x, str) or not x.strip() for x in fields):
+            raise ValueError("All signal fields and evidence references are required")
+        created_at = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO research_signals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT',?,?)",
+                       (signal_id, instrument, venue, horizon, thesis, invalidation, source_asof,
+                        data_quality_ref, backtest_ref, cost_model_ref, risk_ref, expiry_utc,
+                        created_by, created_at))
+        self.ledger.append(actor_id=created_by, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.draft_created", aggregate_id=signal_id, correlation_id=signal_id,
+            payload={"instrument": instrument, "venue": venue, "horizon": horizon,
+                     "source_asof": source_asof, "expiry_utc": expiry_utc})
+        return self.get(signal_id)
+
+    def submit_for_review(self, *, signal_id: str, actor_id: str) -> dict:
+        """Move a dossier into specialist review; submission is not an endorsement."""
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
+            if row is None:
+                raise KeyError(signal_id)
+            if row[0] != "DRAFT":
+                raise ValueError("Only draft signals can enter review")
+            db.execute("UPDATE research_signals SET status='IN_REVIEW' WHERE signal_id=?", (signal_id,))
+        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.review_started", aggregate_id=signal_id, correlation_id=signal_id,
+            payload={})
+        return self.get(signal_id)
+
+    def review(self, *, signal_id: str, desk: str, reviewer_id: str,
+               decision: str, evidence_ref: str, rationale: str) -> dict:
+        """Record one independent decision per required desk; no self-approval."""
+        if desk not in REQUIRED_DESKS or decision not in PASS_DECISIONS:
+            raise ValueError("Unknown review desk or decision")
+        if not all(isinstance(x, str) and x.strip() for x in (reviewer_id, evidence_ref, rationale)):
+            raise ValueError("Reviewer, evidence and rationale are required")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT status,created_by FROM research_signals WHERE signal_id=?",
+                             (signal_id,)).fetchone()
+            if row is None:
+                raise KeyError(signal_id)
+            if row[0] != "IN_REVIEW":
+                raise ValueError("Signal is not in review")
+            if row[1] == reviewer_id:
+                raise PermissionError("Signal author cannot independently review their own dossier")
+            db.execute("INSERT INTO signal_reviews VALUES(?,?,?,?,?,?,?)",
+                       (signal_id, desk, reviewer_id, decision, evidence_ref, rationale, utc_now()))
+            if decision == "FAIL":
+                db.execute("UPDATE research_signals SET status='REJECTED' WHERE signal_id=?", (signal_id,))
+        self.ledger.append(actor_id=reviewer_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.specialist_review", aggregate_id=signal_id, correlation_id=signal_id,
+            payload={"desk": desk, "decision": decision, "evidence_ref": evidence_ref})
+        return self.review_status(signal_id)
+
+    def vote_chamber(self, *, signal_id: str, voter_id: str, vote: str, rationale_ref: str) -> dict:
+        """Record a Financial Markets Chamber vote only after every specialist desk passes."""
+        if vote not in {"APPROVE", "REJECT", "ABSTAIN"}:
+            raise ValueError("Invalid chamber vote")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
+            if row is None:
+                raise KeyError(signal_id)
+            if row[0] != "IN_REVIEW":
+                raise ValueError("Signal is not in review")
+            reviews = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?",
+                                 (signal_id,)).fetchall()
+            passed = {desk for desk, decision in reviews if decision == "PASS"}
+            if passed != REQUIRED_DESKS:
+                raise PermissionError("All specialist desks must pass before chamber voting")
+            db.execute("INSERT INTO signal_chamber_votes VALUES(?,?,?,?,?)",
+                       (signal_id, voter_id, vote, rationale_ref, utc_now()))
+        self.ledger.append(actor_id=voter_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.chamber_vote", aggregate_id=signal_id, correlation_id=signal_id,
+            payload={"vote": vote, "rationale_ref": rationale_ref})
+        return self.chamber_status(signal_id)
+
+    def present_to_owner(self, *, signal_id: str, actor_id: str,
+                         eligible_voters: int, required_fraction: float = 0.667) -> dict:
+        """Publish an approved research dossier to FGT; this never executes a trade."""
+        if eligible_voters < 1 or not 0.5 < required_fraction <= 1:
+            raise ValueError("Invalid chamber threshold")
+        reviews = self.review_status(signal_id)
+        if reviews["passed_desks"] != sorted(REQUIRED_DESKS):
+            raise PermissionError("Specialist review is incomplete or failed")
+        if not reviews["risk_pass"] or not reviews["independent_verification_pass"]:
+            raise PermissionError("Risk and independent verification must both pass")
+        votes = self.chamber_status(signal_id)
+        if votes["approval_votes"] < 1 or votes["approval_votes"] / eligible_voters < required_fraction:
+            raise PermissionError("Financial Markets Chamber threshold not reached")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT status FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
+            if row is None:
+                raise KeyError(signal_id)
+            if row[0] != "IN_REVIEW":
+                raise ValueError("Signal is not eligible for presentation")
+            db.execute("UPDATE research_signals SET status='PRESENTED_TO_FGT' WHERE signal_id=?", (signal_id,))
+        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.presented_to_fgt", aggregate_id=signal_id, correlation_id=signal_id,
+            payload={"approval_votes": votes["approval_votes"], "eligible_voters": eligible_voters,
+                     "required_fraction": required_fraction, "execution_enabled": False})
+        return self.get(signal_id)
+
+    def review_status(self, signal_id: str) -> dict:
+        with sqlite3.connect(self.database) as db:
+            rows = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?", (signal_id,)).fetchall()
+        passed = sorted(desk for desk, decision in rows if decision == "PASS")
+        failed = sorted(desk for desk, decision in rows if decision == "FAIL")
+        return {"passed_desks": passed, "failed_desks": failed,
+                "risk_pass": any(d == "risk" and v == "PASS" for d, v in rows),
+                "independent_verification_pass": any(d == "independent_verification" and v == "PASS" for d, v in rows),
+                "complete": set(passed) == REQUIRED_DESKS and not failed}
+
+    def chamber_status(self, signal_id: str) -> dict:
+        with sqlite3.connect(self.database) as db:
+            rows = db.execute("SELECT vote,COUNT(*) FROM signal_chamber_votes WHERE signal_id=? GROUP BY vote",
+                              (signal_id,)).fetchall()
+        counts = {vote: count for vote, count in rows}
+        return {"approval_votes": counts.get("APPROVE", 0), "rejection_votes": counts.get("REJECT", 0),
+                "abstentions": counts.get("ABSTAIN", 0)}
+
+    def get(self, signal_id: str) -> dict:
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM research_signals WHERE signal_id=?", (signal_id,)).fetchone()
+        if row is None:
+            raise KeyError(signal_id)
+        return dict(row)
