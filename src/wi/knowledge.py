@@ -243,7 +243,7 @@ class KnowledgeStore:
         if metadata is not None and not isinstance(metadata,dict):
             raise ValueError("metadata must be an object")
         metadata_json = canonical_json(metadata or {})
-        document_id = "doc-" + digest[:24]
+        document_id = "doc-" + hashlib.sha256((source_id + ":" + digest).encode("utf-8")).hexdigest()[:24]
         retrieved_at = _now()
         rights_status = source.license_status
         with self._connect() as db:
@@ -269,6 +269,17 @@ class KnowledgeStore:
             "retrieved_at","content_type","byte_count","sha256","rights_status","review_status",
             "reviewed_by","review_reason"
         )}
+
+    def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
+        """Return bytes only after a human has accepted the document into the reviewed corpus."""
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?",
+                             (document_id,)).fetchone()
+        if not row:
+            raise KeyError(document_id)
+        if row["review_status"] != "REVIEWED":
+            raise PermissionError("Document must be reviewed before parser or retrieval access")
+        return self._document_summary(row), bytes(row["content_blob"])
 
     def list_documents(self, *, review_status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         if not 1 <= limit <= 1000:
