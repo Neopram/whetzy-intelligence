@@ -15,7 +15,7 @@ The existing `whetzy` department in `config/departments.json` is extended rather
 
 ## 2. Executive delegation model
 
-The target is level 5 delegated executive operations, but the initial authority is level 2: advisor and approved executor.
+The long-term target is level 5 delegated executive operations. **The effective and starting authority is level 1 (observer-only).** Level 2 (advisor and approved executor) is the first conditional target, not an active grant. It may be reached only after a separately approved, scoped delegation and evidence that its identity, adapter, audit and revocation controls work.
 
 | Level | Mode | Permitted capability |
 |---|---|---|
@@ -121,7 +121,7 @@ Whetzy level 5 is not achieved by configuration, documents, agent seeds or a das
 7. Measured real operations and business outcomes, not synthetic metrics.
 8. Explicit FGT signature of the delegation mandate.
 
-Until then, WI is at the highest level actually proven, not the target level. Whetzy repository changes remain separately authorized and are not part of this WI-only architectural commit.
+Until then, WI is at the highest level actually proven, not the target level. Current verified posture: level 1 observer-only; level 2 is not yet granted; level 5 remains a long-term target. Whetzy repository changes remain separately authorized and are not part of this WI-only architectural commit.
 
 
 ## 11. W1 implementation slice — read-only authorization gateway
