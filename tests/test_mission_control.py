@@ -91,10 +91,11 @@ class MissionControlHttpTests(unittest.TestCase):
         request = Request(self.base + path, method=method, headers=headers or {})
         return urlopen(request, timeout=3)
 
-    def test_health_reports_read_only_runtime_state(self) -> None:
+    def test_health_reports_controlled_local_runtime_state(self) -> None:
         with self.request("/api/health") as response:
             data = json.loads(response.read())
-        self.assertEqual(data["status"], "read_only")
+        self.assertEqual(data["status"], "controlled_local")
+        self.assertEqual(data["owner_mutations"], "authenticated_only")
         self.assertEqual(data["runtime"], "not_started")
         self.assertTrue(data["history_chain_valid"])
 
