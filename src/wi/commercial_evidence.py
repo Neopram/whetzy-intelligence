@@ -149,6 +149,12 @@ class CommercialEvidenceLedger:
                   OR (OLD.state = 'ACTIVE' AND NEW.state IN ('STOPPED','COMPLETED'))
                 )
                 BEGIN SELECT RAISE(ABORT, 'invalid commercial experiment state transition'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_experiment_delete
+                BEFORE DELETE ON commercial_experiments
+                BEGIN SELECT RAISE(ABORT, 'commercial experiments cannot be deleted'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_buyer_delete
+                BEFORE DELETE ON commercial_buyers
+                BEGIN SELECT RAISE(ABORT, 'commercial buyer records cannot be deleted'); END;
                 CREATE TRIGGER IF NOT EXISTS prevent_commercial_buyer_identity_update
                 BEFORE UPDATE ON commercial_buyers
                 WHEN OLD.buyer_ref IS NOT NEW.buyer_ref
