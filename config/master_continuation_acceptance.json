@@ -373,7 +373,9 @@
         "tests/test_runtime_supervisor.py: regression asserts a pre-existing host shutdown rejects the tick before persistence and invokes no agent; file contains 17 test methods, authored NOT EXECUTED.",
         "src/wi/runtime_host.py: RuntimeHostSignalBridge provides explicit main-thread-only SIGINT/SIGTERM registration, cooperative shutdown signaling and restoration of previous handlers; it is never auto-installed by build_runtime_host.",
         "tests/test_runtime_host.py: regressions verify explicit/idempotent signal bridge installation, cooperative signal handling, handler restoration and rejection outside the main thread; 11 test methods authored, NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: documents signal bridge scope and remaining external process-supervision requirements."
+        "docs/RUNTIME_SUPERVISION.md: documents signal bridge scope and remaining external process-supervision requirements.",
+        "src/wi/worker_supervisor.py: WorkerSupervisor.wait_stopped(timeout_seconds) provides a bounded 0–300 second wait on a completion Event; it does not terminate in-flight work or claim completion on timeout.",
+        "tests/test_worker_supervisor.py: regression covers zero-timeout pending state, timeout validation and completion visibility after stop-before-start; 15 test methods authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
