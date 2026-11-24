@@ -80,3 +80,19 @@ These tests are authored but must not be described as passing until CI has actua
 - Agent runtime and authenticated presence events before movement is enabled.
 - Owner Configuration Center with validated preview, audit history and rollback.
 - Browser-level accessibility, visual regression and security tests.
+
+### WI Merit & Achievement System
+Module: src/wi/merit.py; rubric: config/merit_rubric.json.
+
+- Independent, evidence-backed scoring across correctness, reproducibility, robustness, error detection, collaboration and efficiency.
+- Self-assessment is prohibited; every dimension requires evidence and a sample size.
+- Fabricated evidence, concealed failures, unauthorized actions or data tampering void recognition.
+- Points and tiers are non-financial; they never grant clearance, permissions or authority.
+
+### Autonomous Venture Foundry
+Module: src/wi/venture.py.
+
+- Problem thesis, evidence dossier, validation plan, sandbox prototype, independent review and owner decision.
+- Initial pilot cost ceiling is strictly EUR 0.
+- A prototype artifact is required before independent review; audit evidence is required before owner decision.
+- Only the owner can approve a pilot. Approval does not incorporate a company, publish, contact customers, spend money or deploy.
