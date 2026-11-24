@@ -1426,6 +1426,76 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G3-11",
+      "phase": "G3",
+      "title": "Opportunity and Revenue Engine",
+      "requirement": "Commercial experiments preserve lawful demand evidence, consent/legal basis, source provenance, buyer-data minimization and explicit stop criteria.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-11",
+      "phase": "G6",
+      "title": "Risk, Compliance and Security",
+      "requirement": "Independent reviewer identity is resolved from a trusted live session and current category/asset clearance; caller-supplied IDs or role labels are rejected.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-12",
+      "phase": "G6",
+      "title": "Risk, Compliance and Security",
+      "requirement": "Artifact authorship is resolved from trusted version-bound provenance; review cases bind asset/version/hash and enforce author/reviewer separation and distinct category reviewers.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G8-08",
+      "phase": "G8",
+      "title": "Financial Operations and Accounting",
+      "requirement": "Order, capture, provider payout, bank settlement, refunds, chargebacks, fees, tax liabilities and accounting journals remain distinct and are reconciled from authoritative evidence.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G9-11",
+      "phase": "G9",
+      "title": "Production Readiness and Continuous Operations",
+      "requirement": "Release readiness requires immutable independent FUNCTIONAL/TECHNICAL/SECURITY/LICENSE reviews, rights evidence, version/hash-bound release manifest and separate explicit Owner authorization.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
