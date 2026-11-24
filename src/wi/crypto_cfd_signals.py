@@ -253,10 +253,10 @@ def build_crypto_cfd_signal(
     quote_skew_seconds = abs((quote_time - reference_time).total_seconds())
     if min(max_data_age_seconds, max_quote_age_seconds, max_quote_skew_seconds) < 0:
         raise ValueError("Freshness and quote-skew limits must be non-negative")
-    if quote_skew_seconds > max_quote_skew_seconds:
-        status = "UNSYNCED_QUOTES"
-    elif age_seconds > max_data_age_seconds or quote_age_seconds > max_quote_age_seconds or reference_age_seconds > max_quote_age_seconds:
+    if age_seconds > max_data_age_seconds or quote_age_seconds > max_quote_age_seconds or reference_age_seconds > max_quote_age_seconds:
         status = "STALE_DATA"
+    elif quote_skew_seconds > max_quote_skew_seconds:
+        status = "UNSYNCED_QUOTES"
     elif len(clean) < minimum_history:
         status = "INSUFFICIENT_HISTORY"
     else:
