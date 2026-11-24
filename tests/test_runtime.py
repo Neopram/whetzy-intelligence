@@ -58,7 +58,8 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
         self.assertEqual(adapter.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
     def test_execution_persists_result_until_independent_acceptance(self):
