@@ -40,7 +40,7 @@ class SignalTests(unittest.TestCase):
         )
         for member, role in chamber_members:
             self.service.register_chamber_member(member_id=member, role=role, actor_id="FGT")
-        for index, (member, _) in enumerate(chamber_members[:4], start=1):
+        for index, (member, _) in enumerate(chamber_members, start=1):
             self.service.vote_chamber(signal_id="sig1", voter_id=member,
                 vote="APPROVE", rationale_ref=f"vote:{index}")
         result = self.service.present_to_owner(signal_id="sig1", actor_id="WI",
