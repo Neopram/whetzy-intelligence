@@ -8,6 +8,7 @@ _ENDPOINTS={
     "GroqCloud":("https://api.groq.com/openai/v1/chat/completions","WI_GROQ_API_KEY"),
     "OpenRouter":("https://openrouter.ai/api/v1/chat/completions","WI_OPENROUTER_API_KEY"),
     "OpenRouter / NVIDIA":("https://openrouter.ai/api/v1/chat/completions","WI_OPENROUTER_API_KEY"),
+    "Google Gemini":("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","WI_GEMINI_API_KEY"),
 }
 
 class ProviderUnavailable(RuntimeError): pass
@@ -38,7 +39,8 @@ class OpenAICompatibleAdapter:
         if not 1<=max_output_tokens<=4096: raise ValueError("Output token limit must be 1–4096")
         body=json.dumps({"model":model_id,"messages":[{"role":"system","content":system},
             {"role":"user","content":prompt}],"max_tokens":max_output_tokens,"stream":False}).encode()
-        request=Request(self.endpoint,data=body,headers={"Authorization":"Bearer "+self.api_key,
+        auth_header = {"x-goog-api-key": self.api_key} if self.provider == "Google Gemini" else {"Authorization": "Bearer " + self.api_key}
+        request=Request(self.endpoint,data=body,headers=auth_header | {
             "Content-Type":"application/json","Accept":"application/json"},method="POST")
         try:
             opener=build_opener(_NoRedirect)
