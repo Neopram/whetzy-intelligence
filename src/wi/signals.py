@@ -46,6 +46,9 @@ class ResearchSignalService:
                 desk TEXT NOT NULL, reviewer_id TEXT NOT NULL, decision TEXT NOT NULL,
                 evidence_ref TEXT NOT NULL, rationale TEXT NOT NULL, created_at TEXT NOT NULL,
                 PRIMARY KEY(signal_id,desk))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS signal_reviewers(
+                agent_id TEXT NOT NULL, desk TEXT NOT NULL, qualification_ref TEXT NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(agent_id,desk))""")
             db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_members(
                 member_id TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
             db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_votes(
@@ -95,9 +98,26 @@ class ResearchSignalService:
             payload={})
         return self.get(signal_id)
 
+    def register_reviewer(self, *, agent_id: str, desk: str, qualification_ref: str,
+                          actor_id: str) -> dict:
+        """Register a reviewer for one desk; FGT must provide qualification evidence."""
+        if actor_id != self.owner_id:
+            raise PermissionError("Only FGT can configure qualified financial reviewers")
+        if desk not in REQUIRED_DESKS or not all(
+            isinstance(x, str) and x.strip() for x in (agent_id, qualification_ref)
+        ):
+            raise ValueError("A valid desk, agent and qualification evidence are required")
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO signal_reviewers VALUES(?,?,?,1)",
+                       (agent_id, desk, qualification_ref))
+        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.reviewer_registered", aggregate_id=agent_id,
+            correlation_id=agent_id, payload={"desk": desk, "qualification_ref": qualification_ref})
+        return {"agent_id": agent_id, "desk": desk, "active": True}
+
     def review(self, *, signal_id: str, desk: str, reviewer_id: str,
                decision: str, evidence_ref: str, rationale: str) -> dict:
-        """Record one independent decision per required desk; no self-approval."""
+        """Record one independent decision per required desk from a registered reviewer."""
         if desk not in REQUIRED_DESKS or decision not in PASS_DECISIONS:
             raise ValueError("Unknown review desk or decision")
         if not all(isinstance(x, str) and x.strip() for x in (reviewer_id, evidence_ref, rationale)):
@@ -111,6 +131,10 @@ class ResearchSignalService:
                 raise ValueError("Signal is not in review")
             if row[1] == reviewer_id:
                 raise PermissionError("Signal author cannot independently review their own dossier")
+            reviewer = db.execute("SELECT active FROM signal_reviewers WHERE agent_id=? AND desk=?",
+                                  (reviewer_id, desk)).fetchone()
+            if reviewer is None or not reviewer[0]:
+                raise PermissionError("Reviewer is not qualified and registered for this desk")
             db.execute("INSERT INTO signal_reviews VALUES(?,?,?,?,?,?,?)",
                        (signal_id, desk, reviewer_id, decision, evidence_ref, rationale, utc_now()))
             if decision == "FAIL":
