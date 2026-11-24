@@ -24,6 +24,7 @@ from .asset_review import AssetReviewService
 from .review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
 from .release_readiness import ReleaseReadinessService
 from .commercial_catalog import CommercialCatalogService
+from .commercial_orders import CommercialOrderService
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -123,6 +124,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   if product_lifecycle is not None and asset_review is not None and owner_sessions is not None else None)
  commercial_catalog=(CommercialCatalogService(database,owner_sessions=owner_sessions,owner_id=owner_id)
   if release_readiness is not None and owner_sessions is not None else None)
+ commercial_orders=CommercialOrderService(database)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  mailbox_workers={p.agent_id:AgentMailboxWorker(mailbox,agent_id=p.agent_id,
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
@@ -133,6 +135,6 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
-  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,
+  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
