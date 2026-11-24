@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger, utc_now
@@ -16,7 +17,7 @@ class RuntimeSupervisor:
     """
     def __init__(self, *, database: str | Path, ledger: EventLedger, runtime: Any,
                  session_issuer: Any, agent_ids: list[str], owner_id: str,
-                 shutdown_event: Any = None):
+                 shutdown_event: Any = None, shutdown_lock: Any = None):
         if not owner_id.strip() or not agent_ids or len(agent_ids) > 32:
             raise ValueError("Owner and 1–32 enabled agents are required")
         if len(set(agent_ids)) != len(agent_ids):
@@ -28,6 +29,7 @@ class RuntimeSupervisor:
         self.agent_ids = tuple(agent_ids)
         self.owner_id = owner_id
         self.shutdown_event = shutdown_event
+        self.shutdown_lock = shutdown_lock
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
@@ -61,33 +63,36 @@ class RuntimeSupervisor:
             cancellation_event = self.shutdown_event
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
-            existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
-                                  (request_id,)).fetchone()
-            if existing:
-                if existing[0] != "RUNNING" and existing[1]:
-                    return json.loads(existing[1])
-                partial = json.loads(existing[1]) if existing[1] else {}
-                return {"request_id": request_id, "status": "IN_PROGRESS_OR_INTERRUPTED",
-                        "partial_results": partial.get("results", []),
-                        "agents_completed": len(partial.get("results", [])),
-                        "agent_in_flight": partial.get("agent_in_flight"),
-                        "automatic_replay": False}
-            # Reject a new tick before any durable row or ledger event is created.
-            # Existing request IDs above remain readable/idempotent during shutdown.
-            if cancellation_event is not None and cancellation_event.is_set():
-                raise RuntimeError("supervisor_shutdown_requested_before_tick_start")
-            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
-                       (request_id, "RUNNING", json.dumps({"request_id":request_id,"results":[],
-                        "agents_considered":0,"agent_in_flight":None,"continuous_supervision":False},
-                        sort_keys=True), utc_now(), None))
-            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
-                domain="operations",event_type="runtime.supervisor.tick_started",
-                aggregate_id=request_id,correlation_id=request_id,
-                payload={"max_agents":max_agents,"configured_agents":len(self.agent_ids),
-                         "continuous_supervision":False})
-        results: list[dict[str, Any]] = []
+        # The shared lifecycle lock makes shutdown and tick admission linearizable.
+        # If shutdown wins, no tick is persisted; if admission wins, shutdown cancels it cooperatively.
+        with self.shutdown_lock if self.shutdown_lock is not None else nullcontext():
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
+                                      (request_id,)).fetchone()
+                if existing:
+                    if existing[0] != "RUNNING" and existing[1]:
+                        return json.loads(existing[1])
+                    partial = json.loads(existing[1]) if existing[1] else {}
+                    return {"request_id": request_id, "status": "IN_PROGRESS_OR_INTERRUPTED",
+                            "partial_results": partial.get("results", []),
+                            "agents_completed": len(partial.get("results", [])),
+                            "agent_in_flight": partial.get("agent_in_flight"),
+                            "automatic_replay": False}
+                # Reject a new tick before any durable row or ledger event is created.
+                # Existing request IDs above remain readable/idempotent during shutdown.
+                if cancellation_event is not None and cancellation_event.is_set():
+                    raise RuntimeError("supervisor_shutdown_requested_before_tick_start")
+                db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                           (request_id, "RUNNING", json.dumps({"request_id":request_id,"results":[],
+                            "agents_considered":0,"agent_in_flight":None,"continuous_supervision":False},
+                            sort_keys=True), utc_now(), None))
+                self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                    domain="operations",event_type="runtime.supervisor.tick_started",
+                    aggregate_id=request_id,correlation_id=request_id,
+                    payload={"max_agents":max_agents,"configured_agents":len(self.agent_ids),
+                             "continuous_supervision":False})
+            results: list[dict[str, Any]] = []
         for agent_id in self.agent_ids[:max_agents]:
             if cancellation_event is not None and cancellation_event.is_set():
                 break
