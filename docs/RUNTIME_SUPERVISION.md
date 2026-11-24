@@ -104,3 +104,8 @@ ContextRegistry now also uses the same injected encryption/decryption provider a
 ## Owner-gated signing-key rollover coordinator (W1 / G1-02)
 
 src/wi/runtime_key_rotation.py adds a two-phase rollover coordinator with injected SecretManagerAdapter and ProcessManagerAdapter contracts. It stages an opaque key version, records a durable intent without key material, activates the staged version, rotates SessionAuthority (revoking all prior runtime sessions), records the rotation, and requests a bounded host restart. Restart results are sanitized; failed/unaccepted restart requests remain RESTART_PENDING rather than being reported as complete. Mission Control exposes an Owner-authenticated POST /api/owner/runtime/rotate-key. No secret manager or process manager adapter is configured by default, so the coordinator remains disabled and refuses rotation. The external adapters, failure recovery drills and independent review remain outstanding.
+
+
+## Explicit OS service-manager adapters (W1 / G1-01, G1-02)
+
+src/wi/process_manager.py provides fixed-argument, bounded-timeout SystemdProcessManager and WindowsServiceProcessManager adapters. Service names are constrained by platform-specific allowlists; subprocess calls do not use a shell and return sanitized status only. RuntimeHost does not instantiate these adapters or activate any service. An Owner-controlled deployment may inject an adapter into the key-rotation coordinator; no service name, service unit, process manager or restart action is configured by this change. Adapter tests are authored but NOT EXECUTED.
