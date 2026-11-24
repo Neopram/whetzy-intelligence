@@ -57,6 +57,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [WI Runtime Scheduler](docs/WI_RUNTIME_SCHEDULER.md)
 - [ADR 0008 — institutional intelligence services](docs/adr/0008-institutional-intelligence-services.md)
 - [Departmental compliance and licensing matrix](config/compliance_matrix.json)
+- [Independent audit owner and backup for every department](config/department_controls.json)
 - [Avatar registry and 100 reserved future slots](config/avatar_registry.json)
 - [Global market coverage taxonomy](config/market_coverage.json)
 - [Knowledge source policy and official candidates](config/knowledge_sources.json)
