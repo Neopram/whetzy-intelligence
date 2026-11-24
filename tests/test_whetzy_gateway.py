@@ -63,7 +63,7 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
 
     def test_scope_purpose_and_environment_must_match(self):
         self._grant()
-        for values in ({"resource":"github.repository.source"},
+        for values in ({"resource":"github.repository.metadata"},
                        {"purpose":"different purpose"},{"environment":"production"}):
             with self.assertRaises(WhetzyAccessDenied): self._authorize(**values)
 
