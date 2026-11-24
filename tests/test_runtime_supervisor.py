@@ -228,8 +228,7 @@ class RuntimeSupervisorTests(unittest.TestCase):
             self.supervisor.run_once(owner_principal=self.owner,request_id="bad id with spaces",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
 
-if __name__=="__main__":
-    unittest.main()
+
     def test_host_shutdown_event_cancels_remaining_agents_in_supervisor_tick(self):
         shutdown=threading.Event()
         calls=[]
@@ -246,3 +245,6 @@ if __name__=="__main__":
         self.assertEqual(result["agents_considered"],1)
         self.assertEqual(calls,["token-agent-a"])
         self.assertEqual(result["tasks_claimed"],0)
+
+if __name__=="__main__":
+    unittest.main()
