@@ -19,12 +19,12 @@ class WI20TransformationAcceptanceTests(unittest.TestCase):
         self.assertEqual([f"W{i}" for i in range(12)], [wave["id"] for wave in waves])
         self.assertEqual(len({wave["name"] for wave in waves}), 12)
 
-    def test_fourteen_capability_domains_have_unique_ids(self):
+    def test_fifteen_capability_domains_have_unique_ids(self):
         caps = self.data["capabilities"]
-        self.assertEqual(14, len(caps))
+        self.assertEqual(15, len(caps))
         ids = [cap["id"] for cap in caps]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual({f"CAP-{i:02d}" for i in range(1, 15)}, set(ids))
+        self.assertEqual({f"CAP-{i:02d}" for i in range(1, 16)}, set(ids))
 
     def test_statuses_and_wave_references_are_valid(self):
         wave_ids = {wave["id"] for wave in self.data["waves"]}
