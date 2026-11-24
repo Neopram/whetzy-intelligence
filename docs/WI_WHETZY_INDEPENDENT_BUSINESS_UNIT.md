@@ -232,3 +232,8 @@ The Owner-authenticated Mission Control/JARVIS `/api/executive/summary` now incl
 ### W1.18 — Canonical Founder identity binding
 
 The runtime host now constructs the Whetzy Governance Gateway with the canonical Owner identifier `FGT`, rather than inheriting an arbitrary identity label from the supplied Owner session authority. A valid Owner session whose identity is not exactly FGT cannot create or revoke Whetzy grants. A dedicated regression test covers a non-FGT session authority; it is authored and NOT EXECUTED. This does not change the separate WI runtime Owner identity or grant any new access.
+
+
+### W2.1 — Founder Console presentation
+
+The authenticated Founder Console now renders the Whetzy status projection returned by JARVIS Executive Summary. It distinguishes disconnected, authorization-only, injected-but-unverified and historical-read-observed states; displays the effective autonomy label; and explicitly states when business metrics are unavailable and current connectivity is unverified. The UI is presentation-only and exposes no new action, data connector or permission. Static UI assertions are authored in the existing Mission Control HTTP test module and remain NOT EXECUTED.
