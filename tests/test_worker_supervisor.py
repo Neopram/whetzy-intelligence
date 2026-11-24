@@ -185,3 +185,11 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertFalse(thread.is_alive())
   self.assertEqual(calls,["first"])
   self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
+ def test_bounded_wait_reports_stopped_state_and_validates_timeout(self):
+  supervisor=WorkerSupervisor(FakeRuntime(),workers={"agent-a":"token-a"},max_workers=1)
+  self.assertFalse(supervisor.wait_stopped(timeout_seconds=0))
+  with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=301)
+  with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=True)
+  supervisor.stop()
+  supervisor.run_until_stopped()
+  self.assertTrue(supervisor.wait_stopped(timeout_seconds=0))
