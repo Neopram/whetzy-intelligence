@@ -60,3 +60,49 @@ class OpenAICompatibleAdapter:
         except (KeyError,IndexError,TypeError) as exc: raise ProviderUnavailable("Provider response has no message content") from exc
         if not isinstance(text,str) or not text.strip(): raise ProviderUnavailable("Provider returned empty content")
         return {"text":text,"citations":[],"provider_request_id":str(data.get("id",""))[:128]}
+
+
+class TavilySearchAdapter:
+    """Fixed-host, bounded public-web search adapter. Search queries are public data only."""
+    endpoint="https://api.tavily.com/search"
+    allowed_data_classes=("PUBLIC",)
+    def __init__(self,*,api_key:str,daily_request_limit:int=30,timeout_seconds:int=20):
+        if not api_key or len(api_key)>4096: raise ValueError("Tavily API key is missing or invalid")
+        if isinstance(daily_request_limit,bool) or not isinstance(daily_request_limit,int) or not 1<=daily_request_limit<=100:
+            raise ValueError("Daily Tavily request limit must be between 1 and 100")
+        if not 5<=timeout_seconds<=30: raise ValueError("Timeout must be 5–30 seconds")
+        self.api_key=api_key;self.daily_request_limit=daily_request_limit;self.timeout=timeout_seconds
+    @classmethod
+    def from_environment(cls,*,daily_request_limit:int=30,timeout_seconds:int=20):
+        key=os.environ.get("WI_TAVILY_API_KEY","")
+        if not key: raise ProviderUnavailable("Tavily credential is not configured in the host environment")
+        return cls(api_key=key,daily_request_limit=daily_request_limit,timeout_seconds=timeout_seconds)
+    def search(self,*,query:str,max_results:int=5)->dict:
+        if not isinstance(query,str) or not query.strip() or len(query)>1000: raise ValueError("Search query must be 1–1000 characters")
+        if isinstance(max_results,bool) or not isinstance(max_results,int) or not 1<=max_results<=10:
+            raise ValueError("max_results must be between 1 and 10")
+        payload=json.dumps({"api_key":self.api_key,"query":query.strip(),"search_depth":"basic",
+            "max_results":max_results,"include_answer":False,"include_raw_content":False,
+            "include_images":False}).encode()
+        request=Request(self.endpoint,data=payload,headers={"Content-Type":"application/json",
+            "Accept":"application/json","User-Agent":"WI-PublicResearch/0.1"},method="POST")
+        try:
+            with build_opener(_NoRedirect).open(request,timeout=self.timeout) as response:
+                raw=response.read(1_000_001)
+        except HTTPError as exc:
+            raise ProviderUnavailable("Tavily rejected the search request with HTTP "+str(exc.code)) from exc
+        except (URLError,TimeoutError) as exc:
+            raise ProviderUnavailable("Tavily search failed or timed out") from exc
+        if len(raw)>1_000_000: raise ProviderUnavailable("Tavily response exceeded 1 MB")
+        try:data=json.loads(raw)
+        except (UnicodeDecodeError,json.JSONDecodeError) as exc:raise ProviderUnavailable("Tavily returned invalid JSON") from exc
+        rows=data.get("results",[])
+        if not isinstance(rows,list):raise ProviderUnavailable("Tavily response has invalid result structure")
+        results=[]
+        for item in rows[:max_results]:
+            if not isinstance(item,dict):continue
+            results.append({"title":str(item.get("title",""))[:500],"url":str(item.get("url",""))[:2000],
+                "snippet":str(item.get("content",""))[:4000],"score":item.get("score"),
+                "published_date":item.get("published_date")})
+        return {"query":query.strip(),"results":results,"answer":None,
+            "usage_credits":data.get("usage",{}).get("credits"),"data_class":"PUBLIC"}
