@@ -229,7 +229,10 @@ class EncryptedArtifactVault:
             raise ValueError("Unsupported artifact backup format")
         verified = 0
         for item in manifest.get("artifacts", []):
-            path = source / item["relative_path"]
+            relative = Path(item["relative_path"])
+            if relative.is_absolute() or ".." in relative.parts:
+                raise ValueError("Backup contains an unsafe artifact path")
+            path = source / relative
             if hashlib.sha256(path.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
                 raise RuntimeError("Artifact backup ciphertext integrity failure")
             verified += 1
