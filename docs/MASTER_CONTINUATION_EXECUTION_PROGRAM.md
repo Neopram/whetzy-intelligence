@@ -308,7 +308,23 @@ This log records code added after the initial program draft. It does not convert
 - G4-03 and G4-04: IN_PROGRESS; implementation and tests exist but are not executed or professionally reviewed.
 - All other checks remain NOT_STARTED unless the registry records otherwise.
 
-## 10. Definition of done for this program
+
+
+### Opportunity and revenue evidence
+- Added `src/wi/commercial_evidence.py`: Owner-approved zero-budget experiments, pseudonymous buyer references with consent evidence, evidence-gated pipeline transitions, source hashes, and separate signed/invoiced/collected/refunded/net-collected-before-costs reporting.
+- Integrated the evidence ledger into the explicitly built runtime host; no outreach, contracts, invoices, payment acceptance or refunds are automated.
+- Added `tests/test_commercial_evidence.py` and `docs/COMMERCIAL_EVIDENCE_LEDGER.md`.
+- Contractual and financial pipeline states require Owner authorization and matching evidence records. This is not a CRM containing direct personal data, not an accounting ledger and not proof of bank settlement.
+- Evidence records and buyer identity fields are immutable; experiment and buyer lifecycle transitions are database-constrained.
+
+### Institutional asset registry
+- Added `src/wi/asset_registry.py` and integrated it into the explicitly built runtime host.
+- Registry supports products, services, tools, providers, datasets, technology resources and divisions; lifecycle states are Owner-gated and evidence-linked.
+- Records capture owner, purpose, license, cost model, quota, data class, permissions, dependencies, SLA, risk, evidence and rollback plan. Metadata hashes and append-only lifecycle events are verified.
+- Added `tests/test_asset_registry.py` and `docs/INSTITUTIONAL_ASSET_REGISTRY.md`.
+- No provisioning, automatic connection, procurement, external health probe or decommission automation is performed.
+
+## 11. Definition of done for this program
 
 This document and checklist are a control framework, not proof that WI is already operational. The program is complete only when the acceptance registry is evidence-backed, each phase gate is passed, the Owner has approved reserved actions, and the institution has completed a controlled operating pilot with independently reviewed results.
 
