@@ -45,7 +45,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,reviewer_authority=None,authorship_authority=None):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None):
  root=Path(root);database=Path(database)
  secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
  if len(secret)<64:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
