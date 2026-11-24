@@ -52,8 +52,10 @@ class OrchestrationEndToEndTests(unittest.TestCase):
         self.assertEqual(usage["requests"],1)
         self.assertEqual(usage["input_tokens"],90)
         self.assertEqual(usage["output_tokens"],35)
-        with self.assertRaises(QuotaErrorProxy()):
-            pass
+        import sqlite3
+        with sqlite3.connect(self.quotas.database) as db:
+            consumed = db.execute("SELECT COUNT(*) FROM quota_reservations WHERE scope='global' AND status='CONSUMED'").fetchone()[0]
+        self.assertEqual(consumed, 2)
 
     def test_provider_chain_exhaustion_persists_deferred_result(self):
         primary=ScriptedProvider([ProviderCallError("UNAVAILABLE")])
