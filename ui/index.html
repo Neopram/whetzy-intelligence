@@ -178,17 +178,28 @@
         <div><small>THREADS</small><strong id="coord-threads">—</strong></div>
         <div><small>TRANSPORT</small><strong id="coord-transport">—</strong></div>
       </div>
-      <div class="inspector-note"><span>i</span><p>Message service is implemented, but no authenticated chat transport is exposed yet. Agent-to-agent and owner conversations stay disabled in Headquarters until owner identity, session verification, compartment access, CSRF protection and rate limits are integrated.</p></div>
+      <div class="inspector-note"><span>i</span><p>Owner communication is available through the authenticated local Mission Control API. Messages remain queued until a real authenticated agent worker polls its inbox; profiles are not treated as online.</p></div>
     </section>
 
 
     <section class="surface-card runtime-card owner-console" id="owner-agent-console">
       <div class="card-heading"><div><div class="eyebrow">FOUNDER DIRECT LINE</div><h3>Talk to any agent</h3><p>Direct written instructions, agent context and correlated conversation history.</p></div><span class="subtle-tag">OWNER AUTHENTICATED</span></div>
       <div class="owner-auth-row">
-        <label for="owner-token">Owner access token · provided by your local host</label>
-        <input id="owner-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste local WI_OWNER_ACCESS_TOKEN">
+        <label for="owner-token">Bootstrap credential · WI_OWNER_ACCESS_TOKEN</label>
+        <input id="owner-token" type="password" autocomplete="off" spellcheck="false" placeholder="Enter local bootstrap credential">
         <button id="owner-connect" type="button">Connect securely</button>
         <span id="owner-auth-status" role="status">Disconnected · token is never saved in browser storage</span>
+      </div>
+      <div class="owner-executive-strip" aria-live="polite">
+        <div><small>EXECUTIVE STATUS</small><strong id="owner-exec-status">Not connected</strong></div>
+        <div><small>MISSIONS</small><strong id="owner-exec-missions">—</strong></div>
+        <div><small>TASKS</small><strong id="owner-exec-tasks">—</strong></div>
+        <div><small>AWAITING REVIEW</small><strong id="owner-exec-reviews">—</strong></div>
+        <div><small>UNREAD INBOX</small><strong id="owner-exec-unread">—</strong></div>
+      </div>
+      <div class="owner-inbox-panel">
+        <div class="owner-thread-head"><strong>Executive inbox · agent reports</strong><button id="owner-inbox-refresh" type="button" disabled>Refresh inbox</button></div>
+        <div id="owner-inbox" class="owner-thread" aria-live="polite">Authenticate to load messages addressed to FGT.</div>
       </div>
       <div class="owner-chat-grid">
         <div class="owner-chat-controls">
