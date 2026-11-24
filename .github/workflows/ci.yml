@@ -25,5 +25,5 @@ jobs:
         run: python -c "import json; from pathlib import Path; files=list(Path('config').rglob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print(f'Validated {len(files)} JSON files')"
       - name: Check Headquarters JavaScript syntax
         run: node --check ui/app.js
-      - name: Run standard-library unit and HTTP contract tests
+      - name: Test isometric renderer projection\n        run: node --check ui/office-3d.js && node tests/test_office_renderer.js\n      - name: Run standard-library unit and HTTP contract tests
         run: PYTHONPATH=src python -m unittest discover -s tests -v
