@@ -188,9 +188,12 @@ class Handler(BaseHTTPRequestHandler):
                     "SELECT COUNT(*) FROM missions WHERE status IN ('AWAITING_OWNER_REVIEW','AWAITING_REVIEW')").fetchone()[0]
                 except sqlite3.OperationalError: counts["awaiting_owner_review"]=0
             report=inspect_history(self.server.ledger)
+            attached=getattr(self.server,"runtime_host",None)
             self._json({"authenticated":True,"owner_id":self.server.verify_principal(token)["actor_id"],
                 "counts":counts,"coordination":self.server.coordination.summary(),
-                "history_chain_valid":report.chain_valid,"runtime_state":"NOT_STARTED_OR_NOT_ATTACHED",
+                "history_chain_valid":report.chain_valid,
+                "runtime_state":"PREPARED_DORMANT" if attached else "NOT_STARTED_OR_NOT_ATTACHED",
+                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
                 "external_delivery":"DISABLED"})
             return
         if path=="/api/runtime/status":
