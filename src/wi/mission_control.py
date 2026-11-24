@@ -377,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -437,6 +437,60 @@ class Handler(BaseHTTPRequestHandler):
                     request_id=payload.get("request_id"),decision=payload.get("decision"),
                     evidence_refs=payload.get("evidence_refs"),
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/context/publish":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=registry.publish(owner_id=principal.get("actor_id"),
+                    context_ref=payload.get("context_ref"),department=payload.get("department"),
+                    compartment=payload.get("compartment"),data_class=payload.get("data_class"),
+                    allowed_agents=payload.get("allowed_agents"),source_ref=payload.get("source_ref"),
+                    source_hash=payload.get("source_hash"),provenance=payload.get("provenance"),
+                    content=payload.get("content"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/context/disable":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                registry.disable(owner_id=principal.get("actor_id"),
+                    context_ref=payload.get("context_ref"),reason_code=payload.get("reason_code"))
+                self._json({"disabled":True})
+                return
+            if request_path=="/api/owner/pilot/prepare":
+                host=getattr(self.server,"runtime_host",None)
+                pilot=host.get("read_only_pilot") if host else None
+                if pilot is None:
+                    self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=pilot.prepare(owner_id=principal.get("actor_id"),
+                    pilot_id=payload.get("pilot_id"),principal_ids=payload.get("principal_ids"),
+                    approval_ref=payload.get("approval_ref"),scope=payload.get("scope"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/pilot/accept":
+                host=getattr(self.server,"runtime_host",None)
+                pilot=host.get("read_only_pilot") if host else None
+                if pilot is None:
+                    self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=pilot.record_independent_pass(owner_id=principal.get("actor_id"),
+                    pilot_id=payload.get("pilot_id"),reviewer_id=payload.get("reviewer_id"),
+                    evidence_refs=payload.get("evidence_refs"))
                 self._json(result)
                 return
             if request_path=="/api/owner/resource-budgets/set":
