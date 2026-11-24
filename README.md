@@ -63,6 +63,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Chamber governance and Institutional Pulse](config/chamber_governance.json)
 - [Model catalog](config/model_catalog.json)
 - [Model catalog schema](config/model_catalog.schema.json)
+- [Director free-model and privacy policy](docs/MODEL_SELECTION_AND_FREE_TIER_POLICY.md)
 - [Merit rubric](config/merit_rubric.json)
 - [Merit rubric schema](config/merit_rubric.schema.json)
 - [WI Enterprise Evolution V2](docs/WI_ENTERPRISE_EVOLUTION_V2.md)
