@@ -103,7 +103,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(len(presence), 1)
         self.assertEqual(presence[0]["agent_id"], "test-agent")
         self.assertEqual(presence[0]["location_id"], "engineering")
-        self.assertEqual(presence[0]["status"], "working")
+        self.assertEqual(presence[0]["status"], "WORKING")
 \n    def test_static_headquarters_is_served(self) -> None:
         with self.request("/") as response:
             html = response.read().decode("utf-8")
