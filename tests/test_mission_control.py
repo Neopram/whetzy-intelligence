@@ -34,7 +34,7 @@ class MissionControlHttpTests(unittest.TestCase):
         )
         self.ledger.append(
             actor_id="test-agent",
-            actor_version="unassigned",
+            actor_version="model:test",
             domain="whetzy",
             event_type="test.evidence.recorded",
             aggregate_id="test-agent",
@@ -43,7 +43,7 @@ class MissionControlHttpTests(unittest.TestCase):
         )
         self.ledger.append(
             actor_id="test-agent",
-            actor_version="unassigned",
+            actor_version="model:test",
             domain="whetzy",
             event_type="agent.location.changed",
             aggregate_id="test-agent",
@@ -100,7 +100,7 @@ class MissionControlHttpTests(unittest.TestCase):
     def test_presence_endpoint_uses_latest_explicit_location_event(self) -> None:
         self.ledger.append(
             actor_id="test-agent",
-            actor_version="unassigned",
+            actor_version="model:test",
             domain="whetzy",
             event_type="agent.location.changed",
             aggregate_id="test-agent",
