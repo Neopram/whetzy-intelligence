@@ -16,6 +16,7 @@ from .mailbox_worker import AgentMailboxWorker
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
 from .runtime_supervisor import RuntimeSupervisor
+from .venture import VentureFoundry
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -91,6 +92,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  mailbox=AgentMailbox(database,sessions)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
  commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
+ venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
@@ -101,5 +103,6 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
  return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
-  "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
+  "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
+  "venture_foundry":venture_foundry,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
