@@ -173,12 +173,17 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "main:src/wi/owner_channel.py",
-        "PR #13"
+        "PR #13",
+        "PR #14 Mission Control authenticated Owner session integration: src/wi/mission_control.py commit 86f62440be59cb6fe97f2d6db69c4f1328e4c24c; bootstrap session authority commit 038fc7f39c25710001333aea91c73b5e07cbbec7",
+        "PR #14 executive API regression tests: tests/test_mission_control.py commits e345437daf06864a41269398e9d0929af7723436 and 0096ac6e9f2e8611b178c335e9a97727d137bdf7",
+        "PR #14 executive runtime contract: docs/JARVIS_EXECUTIVE_RUNTIME.md commit 67a21a34668a551a234b2acbf21e3f4d2454ec4d"
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
         "Executive tasks, decisions and reports persist with provenance and approval boundaries.",
-        "Alerts and briefings derive from real events and never fabricate activity."
+        "Alerts and briefings derive from real events and never fabricate activity.",
+        "Loopback Mission Control can exchange the configured bootstrap bearer credential for a short-lived, revocable HMAC Owner session; Owner-authenticated executive summary and coordination acknowledgement routes accept verified sessions; coordination fabric verifies session-derived Owner principal and preserves existing compartment checks.",
+        "The executive summary reports persisted mission/task/runtime counts, coordination summary and ledger-chain status without representing inactive workers as live."
       ]
     },
     {
