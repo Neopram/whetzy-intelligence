@@ -5,11 +5,11 @@ Status date: 2026-11-24 · Branch: architecture/evolution-memory-control-room ·
 - 39 agent profile seeds are present in config/agents.json. These are identities/configuration, not running model processes.
 - The skill taxonomy contains 145 skill entries across engineering, AI, security, education, product, research, finance, quant, legal and live-document intelligence.
 - Headquarters has three configured floors (Whetzy, Financial, WI Core) and 30 rooms, including Pixel's Product Excellence office, Whetzy Audit, Vegeta's Chief suite, Felix Treasury, Congress and Regulatory/Licensing.
-- Avatar registry capacity is 128, 39 identity slots are reserved, and 100 slots remain reserved for future identities. All current assets remain QUARANTINE/pending original or licensed artwork; the IDs are not finished image files.
+- Avatar registry capacity is 160, with 39 original avatar briefs and at least 100 slots reserved for future identities. No avatar artwork has been rendered yet; Felix's brief specifies an original black-cat mascot, not the Felix the Cat likeness.
 - Market taxonomy contains 38 asset-class categories and 40 strategy families. This is a research taxonomy, not proof of vendor coverage or live market feeds.
 
 ## New core services present in the branch
-- src/wi/training.py: quarantined knowledge source registration, source review, mentorship assignments and independent skill assessments. It does not fetch URLs, parse PDFs or run OCR.
+- src/wi/training.py: quarantined knowledge-source registration/review, evidence-gated mentorship and independent skill assessment. src/wi/pdf_ingestion.py adds HTTPS-only, allowlisted, DNS-pinned PDF retrieval and an optional offline Docling parser. The approved-host list remains empty, so no online source is currently enabled.
 - src/wi/pulse.py: Institutional Pulse survey creation, positive/negative/improvement responses and small-sample suppression.
 - src/wi/governance.py: council membership and WI Director challenge/vote/owner-ratification records.
 - src/wi/signals.py: research-only market signal dossier workflow with assigned specialist reviewers, independent risk and verification reviews, chamber voting and presentation to FGT. It does not connect to brokers or place orders.
@@ -33,15 +33,15 @@ Status date: 2026-11-24 · Branch: architecture/evolution-memory-control-room ·
 
 ## What is not yet operational
 1. No authenticated long-running agent runtime is started by Mission Control.
-2. Office movement remains event-projection only; real authenticated runtime events are not being emitted by agents.
-3. No live web fetch/PDF/OCR/indexing adapter is wired. The registry and safe-ingestion contract exist; source allowlist is empty.
+2. Office movement remains event-projection only; room-to-room travel animation is triggered only by newer explicit location events, but real authenticated runtime events are not yet emitted by agents.
+3. A secure PDF retrieval primitive exists, but the source allowlist is empty; no online PDFs can currently be fetched through WI. Docling is optional and requires pre-cached models plus HF_HUB_OFFLINE=1. General website/RSS/API connectors, malware scanning, page-level indexing and retrieval evaluation are not yet wired.
 4. No provider API key is configured and no cloud model is enabled. No paid fallback exists.
 5. No market-data vendors/feeds are configured. Signal service cannot generate real-time market research without licensed/fresh source adapters.
 6. The signal workflow has no broker adapter and no execution capability; this is intentional.
-7. Institutional Pulse, Congress, owner inbox and research dossiers have service primitives but are not all surfaced as production UI workflows.
-8. Whetzy Admin was source-audited, but WI's service principal and integration API are disabled. Production Admin configuration and live visual rendering were not inspected.
-9. Avatar assets have not been created or licensed. Avatar IDs are placeholders.
-10. Owner graphical configuration editor, external notification delivery and full dynamic 2D/2.5D/3D office are not complete.
+7. Institutional Pulse, Congress, bidirectional FGT inbox, mentorship and research dossiers have service primitives but are not yet surfaced as authenticated production UI workflows.
+8. Whetzy Admin was source-audited: current Command Center has 7 live workspaces and 13 tab IDs, with owner/2FA backend boundary and contract/E2E tests. WI's service principal and integration API remain disabled. Production Admin configuration and live visual rendering were not inspected.
+9. 39 original avatar briefs are registered; image assets have not been rendered or licensed. Avatar IDs are not image files.
+10. Owner graphical configuration editor, external notification delivery, full 3D office and rendered avatar assets are not complete. The current UI is an interactive 2D architectural floor plan with an angled perspective toggle.
 
 ## Validation state
 GitHub Actions runs are failing before a runner is assigned: runner name is empty and there are zero executed steps. Therefore no new test result is claimed. The branch is a draft PR, not a production release. Merge remains blocked until CI can execute the suite and the code receives a proper review.
