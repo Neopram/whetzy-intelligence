@@ -15,7 +15,19 @@
       "status": "initial_business",
       "council": "Whetzy Council",
       "compartment": "WHETZY",
-      "purpose": "Product, learning science, engineering, content, support, growth and commercial operations."
+      "purpose": "Product, learning science, engineering, content, support, growth and commercial operations.",
+      "teams": [
+        "product-strategy",
+        "product-excellence-and-gamification",
+        "learning-science",
+        "engineering",
+        "content-and-curriculum",
+        "growth-and-distribution",
+        "support-intelligence",
+        "independent-division-audit"
+      ],
+      "product_excellence_lead_agent_id": "pixel",
+      "independent_auditor_agent_id": "whetzy-auditor"
     },
     {
       "id": "financial",
@@ -23,7 +35,24 @@
       "status": "research_only",
       "council": "Financial Council",
       "compartment": "FINANCIAL-RESEARCH",
-      "purpose": "Public market research, quant experiments, risk analysis and paper trading."
+      "purpose": "Public market research, quant experiments, risk analysis and paper trading.",
+      "teams": [
+        "market-intelligence",
+        "global-macro",
+        "equities-and-funds",
+        "fx-and-rates",
+        "commodities-and-energy",
+        "digital-assets",
+        "derivatives-and-volatility",
+        "quant-research",
+        "microstructure-and-execution-research",
+        "portfolio-and-hedging",
+        "risk-and-model-validation",
+        "data-engineering",
+        "research-publication"
+      ],
+      "acting_chief_agent_id": "vegeta",
+      "signal_mode": "chamber_approved_research_only"
     },
     {
       "id": "creative-media",
@@ -55,11 +84,26 @@
       "status": "incubator",
       "council": "Operations Council",
       "compartment": "OPERATIONS",
-      "purpose": "Finance operations, vendors, reliability, continuity and governance support."
+      "purpose": "Finance operations, vendors, reliability, continuity and governance support.",
+      "treasury_steward_agent_id": "felix",
+      "treasury_mode": "non_custodial_read_only"
     }
   ],
   "creation_policy": {
     "requires": "capability-gap evidence, charter, budget, risk assessment, independent audit, relevant council vote and owner ratification",
     "new_identity_permissions": "none_by_default"
-  }
+  },
+  "transversal_functions": [
+    {
+      "id": "regulatory-licensing",
+      "agent_id": "themis",
+      "scope": "cross_division_issue_spotting_and_license_registry",
+      "legal_advice": false
+    },
+    {
+      "id": "general_mentorship",
+      "agent_id": "WI",
+      "scope": "cross_division_learning_with_compartment_controls"
+    }
+  ]
 }
