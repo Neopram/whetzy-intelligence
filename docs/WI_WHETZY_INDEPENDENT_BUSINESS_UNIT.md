@@ -136,3 +136,8 @@ No Whetzy API credentials or external connector are provisioned. No route expose
 ### W1.1 — Exact GitHub source boundary
 
 The gateway grant and authorization request are now bound to the exact repository `Neopram/whetzy` and either the `master` ref or an exact 40-character lowercase commit SHA. Repository/ref are compared on every authorization decision; a grant cannot be reused for another repository or ref. The configured initial scope is recorded in `config/whetzy_integration.json`. This is still authorization-only and does not establish an external GitHub connector or token.
+
+
+### W1.2 — Initial source scope narrowed
+
+The initial authorization allowlist is restricted to repository metadata and source files for `Neopram/whetzy`. Pull-request and issue metadata are excluded for now because titles, descriptions, comments and attachments may contain personal or confidential information. Before source content is ever passed to a model, a separate connector must implement file allowlisting, secret scanning, personal-data exclusion, license/provenance review and prompt-injection isolation. The current gateway does not perform those scans or fetch source; it only authorizes the exact read scope.
