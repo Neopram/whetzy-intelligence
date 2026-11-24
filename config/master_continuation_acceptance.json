@@ -1998,7 +1998,9 @@
         "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping",
         "src/wi/whetzy_gateway.py: Owner/runtime session verification, exact resource/purpose/environment/data-class scope, expiry, quota, replay protection, revocation and append-only audit",
         "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
-        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED",
+        "src/wi/whetzy_gateway.py: exact target repository Neopram/whetzy and exact master/commit ref bound to every grant and authorization request",
+        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2019,7 +2021,9 @@
         "tests/test_whetzy_integration_config.py (authored, NOT EXECUTED): verifies ownership separation, fail-closed adapter defaults, level-2 initial mandate, unassigned executive role and W0–W11 mapping",
         "src/wi/whetzy_gateway.py: Owner/runtime session verification, exact resource/purpose/environment/data-class scope, expiry, quota, replay protection, revocation and append-only audit",
         "src/wi/runtime_host.py: conditional gateway provisioning only with trusted Owner sessions",
-        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED"
+        "tests/test_whetzy_gateway.py: 11 regression tests authored, NOT EXECUTED",
+        "src/wi/whetzy_gateway.py: exact target repository Neopram/whetzy and exact master/commit ref bound to every grant and authorization request",
+        "tests/test_whetzy_gateway.py: exact repository/ref mismatch regression test authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
