@@ -84,6 +84,8 @@ class InstitutionalGovernanceEngine:
                 starts_at TEXT NOT NULL, ends_at TEXT, active INTEGER NOT NULL DEFAULT 1,
                 appointed_by TEXT NOT NULL, created_at TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS idx_gov_seats_body ON governance_seats(body_id,active,voting);
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_gov_active_agent_seat
+                ON governance_seats(body_id,agent_id) WHERE active=1;
             CREATE TABLE IF NOT EXISTS governance_dockets(
                 docket_id TEXT PRIMARY KEY, body_id TEXT NOT NULL REFERENCES governance_bodies(body_id),
                 title TEXT NOT NULL, question TEXT NOT NULL, impact TEXT NOT NULL,
@@ -334,10 +336,12 @@ class InstitutionalGovernanceEngine:
                 raise InstitutionalGovernanceError("Votes require a convened docket")
             if actor == docket["author_id"]:
                 raise PermissionError("Docket authors cannot vote on their own proposal")
-            motion = db.execute("SELECT 1 FROM governance_motions WHERE docket_id=? AND motion_id=?",
+            motion = db.execute("SELECT agent_id FROM governance_motions WHERE docket_id=? AND motion_id=?",
                                 (docket_id, motion_id)).fetchone()
             if motion is None:
                 raise KeyError(motion_id)
+            if motion["agent_id"] == actor:
+                raise PermissionError("Motion authors cannot vote on their own motion")
             seat = self._seat(db, body_id=docket["body_id"], agent_id=actor, voting=True)
             if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
                               (docket_id, seat["seat_id"])).fetchone():
@@ -364,6 +368,9 @@ class InstitutionalGovernanceEngine:
             chair = self._seat(db, body_id=docket["body_id"], agent_id=actor)
             if chair["seat_type"] not in {"chair", "presiding", "secretary"}:
                 raise PermissionError("Only the presiding officer may close a docket")
+            if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
+                              (docket_id, chair["seat_id"])).fetchone():
+                raise PermissionError("Presiding officer must be recorded as attending")
             motion = db.execute("SELECT * FROM governance_motions WHERE docket_id=? AND motion_id=?",
                                 (docket_id, motion_id)).fetchone()
             if motion is None:
@@ -375,12 +382,18 @@ class InstitutionalGovernanceEngine:
                 (docket["body_id"], utc_now(), utc_now())).fetchone()[0]
             attendance = db.execute("""SELECT COUNT(*) FROM governance_attendance a
                 JOIN governance_seats s ON s.seat_id=a.seat_id
-                WHERE a.docket_id=? AND s.voting=1 AND NOT EXISTS(
-                    SELECT 1 FROM governance_recusals r
+                WHERE a.docket_id=? AND s.voting=1 AND s.active=1
+                AND s.starts_at<=? AND (s.ends_at IS NULL OR s.ends_at>?)
+                AND NOT EXISTS(SELECT 1 FROM governance_recusals r
                     WHERE r.docket_id=a.docket_id AND r.seat_id=a.seat_id)""",
-                (docket_id,)).fetchone()[0]
-            votes = db.execute("""SELECT choice,COUNT(*) FROM governance_votes
-                WHERE docket_id=? AND motion_id=? GROUP BY choice""", (docket_id, motion_id)).fetchall()
+                (docket_id, utc_now(), utc_now())).fetchone()[0]
+            votes = db.execute("""SELECT v.choice,COUNT(*) FROM governance_votes v
+                JOIN governance_seats s ON s.seat_id=v.seat_id
+                WHERE v.docket_id=? AND v.motion_id=? AND s.active=1
+                AND s.starts_at<=? AND (s.ends_at IS NULL OR s.ends_at>?)
+                AND NOT EXISTS(SELECT 1 FROM governance_recusals r
+                    WHERE r.docket_id=v.docket_id AND r.seat_id=v.seat_id)
+                GROUP BY v.choice""", (docket_id, motion_id, utc_now(), utc_now())).fetchall()
             tally = {row[0]: row[1] for row in votes}
             quorum_percent = float(policy.get("quorum_percent", 50))
             quorum_required = max(1, math.ceil(eligible * quorum_percent / 100))
