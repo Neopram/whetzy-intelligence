@@ -174,6 +174,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn("/app.js", html)
         self.assertIn("Executive inbox", html)
         self.assertIn("owner-exec-status", html)
+        self.assertIn("owner-whetzy-status", html)
+        self.assertIn("owner-whetzy-detail", html)
         with self.request("/app.js") as response:
             script = response.read().decode("utf-8")
         self.assertIn("/api/owner/session", script)
