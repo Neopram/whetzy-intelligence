@@ -1,6 +1,6 @@
 """Explicitly provisioned local runtime host; never auto-started by Mission Control."""
 from __future__ import annotations
-import errno,json,os,sqlite3,threading,signal,uuid
+import errno,json,os,sqlite3,threading,signal,uuid,time
 from pathlib import Path
 from .ledger import EventLedger,utc_now
 from .missions import MissionStore
@@ -51,6 +51,19 @@ class RuntimeHostLifecycle:
   self.process_id=os.getpid()
   self.recovery_status="NOT_CHECKED"
   self.interrupted_sessions=[]
+  self.worker_supervisors=[]
+  self.workers_drained=True
+ def attach_worker_supervisor(self,worker):
+  """Register an already-started worker pool for explicit bounded host shutdown."""
+  if self.state!="READY":raise RuntimeHostUnavailable("Worker pools may be attached only to a ready host")
+  if not callable(getattr(worker,"stop",None)) or not callable(getattr(worker,"wait_stopped",None)) or not callable(getattr(worker,"status",None)):
+   raise RuntimeHostUnavailable("Worker supervisor must expose stop(), wait_stopped() and status()")
+  state=worker.status().get("supervisor")
+  if state not in {"RUNNING","STOPPING"}:
+   raise RuntimeHostUnavailable("Only an already-running worker supervisor may be attached")
+  if worker not in self.worker_supervisors:self.worker_supervisors.append(worker)
+  self.workers_drained=False
+  return {"attached":True,"worker_supervisors":len(self.worker_supervisors)}
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
   with sqlite3.connect(self.database,timeout=10) as db:
@@ -149,15 +162,26 @@ class RuntimeHostLifecycle:
    "workers_started":False,"providers_called":False,
    "shutdown_requested":self.shutdown_event.is_set(),
    "process_session_id":self.process_session_id,"recovery_status":self.recovery_status,
-   "interrupted_sessions":list(self.interrupted_sessions),"automatic_replay":False}
- def shutdown(self):
+   "interrupted_sessions":list(self.interrupted_sessions),"automatic_replay":False,
+   "worker_supervisors":len(self.worker_supervisors),"workers_drained":self.workers_drained}
+ def shutdown(self,*,timeout_seconds=30.0):
+  if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
+   raise ValueError("timeout_seconds must be between 0 and 300")
   self.request_shutdown()
   if self.state=="STOPPED":return self.status()
   if self.state=="PREPARED_NOT_STARTED":
    self.state="STOPPED";self.stopped_at=utc_now();return self.status()
-  if self.state not in {"READY","DEGRADED"}:
+  if self.state not in {"READY","DEGRADED","STOPPING"}:
    raise RuntimeHostUnavailable("Host lifecycle cannot shut down from its current state")
   self.state="STOPPING"
+  deadline=time.monotonic()+timeout_seconds
+  drained=True
+  for worker in self.worker_supervisors:
+   worker.stop()
+   remaining=max(0.0,deadline-time.monotonic())
+   if not worker.wait_stopped(timeout_seconds=remaining):drained=False
+  self.workers_drained=drained
+  if not drained:return self.status()
   self._close_process_session()
   self.state="STOPPED";self.stopped_at=utc_now()
   return self.status()
