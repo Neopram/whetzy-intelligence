@@ -348,3 +348,17 @@ PR #14 now connects the durable Owner session authority to the existing loopback
 The detailed contract and secret requirements are in `docs/JARVIS_EXECUTIVE_RUNTIME.md`. Bootstrap is a shared bearer-secret mechanism, not MFA or a full human identity provider. The deployment must set independent `WI_OWNER_ACCESS_TOKEN` and `WI_OWNER_SESSION_SECRET` values and the intended `WI_OWNER_ID` (FGT); secrets must remain outside source control and browser bundles.
 
 Regression tests were authored for executive summary authorization, session-based coordination acknowledgement, revoked-session rejection and bootstrap exchange. They have **not** been executed. API integration is committed but not deployed or security-certified; external delivery, public exposure and live agent workers remain disabled.
+
+
+### Headquarters UI — JARVIS Executive Console — 24 November 2026
+
+The PR #14 Headquarters frontend now uses the existing Mission Control session and coordination APIs:
+
+- The Owner enters the local bootstrap credential; the browser exchanges it through `POST /api/owner/session` and keeps the returned short-lived session only in JavaScript memory. The input is cleared after exchange; no browser storage is used.
+- The executive strip displays authenticated state, persisted mission/task counts, owner-review count and unread inbox count from `GET /api/executive/summary` and the authenticated inbox.
+- The executive inbox renders messages addressed to FGT and exposes acknowledgement controls. The Owner console refreshes the inbox and can continue using the existing direct-agent message/thread panel.
+- The UI distinguishes stored messages from worker delivery; it does not claim an agent has read or answered a queued instruction.
+
+A branch audit also found that `ui/style.css` on the PR #14 continuation line contained Python test source rather than the Headquarters stylesheet. It was restored from the verified runtime branch stylesheet and the new responsive executive styles were reapplied. This was a source repair, not a browser-tested result.
+
+Tests were extended to assert that the UI serves the session exchange, executive summary, acknowledgement route and executive styles. They remain unexecuted under the agreed sequencing. CAP-02 remains IN_PROGRESS because end-to-end agent response, secure bootstrap provisioning, session lifecycle UX, human identity assurance and live runtime integration are not yet proven.
