@@ -72,6 +72,8 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Mentorship, cross-domain learning and avatar policy](docs/MENTORSHIP_CROSS_DOMAIN_AND_AVATAR_POLICY.md)
 - [WI Congress and Institutional Pulse](docs/WI_CONGRESS_AND_INSTITUTIONAL_PULSE.md)
 - [Financial Intelligence Global Markets Superdesk](docs/FINANCIAL_INTELLIGENCE_SUPERDESK.md)
+- [Apex Quantitative Intelligence Lab — research charter](docs/QUANTITATIVE_INTELLIGENCE_LAB.md)
+- [AQIL research-only policy](config/quant_lab_policy.json)
 - [Whetzy Admin ↔ WI integration audit](docs/WHETZY_ADMIN_WI_GAP_AUDIT.md)
 - [Knowledge source registry](config/knowledge_sources.json)
 - [Market coverage registry](config/market_coverage.json)
