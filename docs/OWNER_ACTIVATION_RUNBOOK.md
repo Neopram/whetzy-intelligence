@@ -46,9 +46,16 @@ All PRs remain open. The owner should not merge until the full test suite runs o
 ## 7. Explicit agent runtime (not started by Mission Control)
 1. Generate a separate runtime signing secret: `python -c "import secrets; print(secrets.token_hex(32))"`.
 2. Set `WI_RUNTIME_SESSION_SECRET` in the local process environment. Do not reuse the Owner access token.
-3. Populate `config/runtime_principals.json` only after an independent Academy assessment is recorded for every granted skill (score at least 0.80, sample size at least 3, evaluator different from learner).
+3. Initialize the roster into the local database with `bootstrap_agents(database, ledger)` from `wi.bootstrap` if profiles have not yet been registered. Populate `config/runtime_principals.json` only after an independent Academy assessment is recorded for every granted skill (score at least 0.80, sample size at least 3, evaluator different from learner).
 4. Each principal must match a registered profile's assigned runtime version and department. Add only known skills and departments. Include a traceable Owner approval reference for the grant.
 5. Enable only a small pilot group first. The host factory refuses an empty manifest, missing credentials, missing assessment evidence or missing free model adapter.
 6. Run `build_runtime_host` from an explicitly started local host. The factory returns `PREPARED_NOT_STARTED`; it does not launch worker loops. Start the WorkerSupervisor only after separate review of provider, task and tool permissions.
+
+Example preparation call:
+```python
+from wi.runtime_host import build_runtime_host
+host = build_runtime_host(root='.', database='.wi-data/wi.sqlite3')
+print(host['status'], host['agent_ids'], host['model_adapters'])
+```
 
 The manifest is intentionally empty. Registered profiles are not active agents. The worker supervisor is a separate primitive and must be started by the operator.
