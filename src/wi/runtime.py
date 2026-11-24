@@ -203,7 +203,8 @@ class AgentRuntime:
                 "result":result["text"],"citations":result.get("citations",[]),"created_at":utc_now()}
             ref,digest=self.artifacts.put(artifact)
             self.scheduler.submit_for_review(task_id=task["task_id"],agent_id=principal.agent_id,
-                runtime_version=principal.runtime_version,artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest])
+                runtime_version=principal.runtime_version,lease_token=task["lease_token"],
+                artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest])
             run_id=secrets.token_hex(16)
             with sqlite3.connect(self.database) as db:
                 db.execute("INSERT INTO runtime_runs VALUES (?,?,?,?,?,?,?,?,?)",
@@ -215,7 +216,8 @@ class AgentRuntime:
         except Exception as exc:
             code="no_eligible_model" if isinstance(exc,NoEligibleModel) else "runtime_denied" if isinstance(exc,PermissionError) else "execution_error"
             if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
-                self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,runtime_version=principal.runtime_version,error_code=code)
+                self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
+                    runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code)
             self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
                 domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
                 correlation_id=task["mission_id"],payload={"error_code":code})
