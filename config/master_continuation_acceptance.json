@@ -368,7 +368,9 @@
         "src/wi/runtime_host.py + src/wi/runtime_supervisor.py: the lifecycle shutdown Event is injected into RuntimeSupervisor; a host shutdown request becomes the default tick cancellation signal, stops remaining agent dispatch and is passed to cancellation-aware AgentRuntime at safe boundaries.",
         "tests/test_runtime_supervisor.py: regression sets the host shutdown Event during the first agent and verifies the tick closes CANCELLED without dispatching the second agent; authored, NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: records lifecycle-to-supervisor shutdown propagation and explicitly retains OS signal/service/watchdog and bounded drain limitations.",
-        "tests/test_runtime_supervisor.py: 16 test methods authored, NOT EXECUTED; latest regression proves injected host shutdown Event cancels a bounded tick and prevents dispatch to the next agent."
+        "tests/test_runtime_supervisor.py: 16 test methods authored, NOT EXECUTED; latest regression proves injected host shutdown Event cancels a bounded tick and prevents dispatch to the next agent.",
+        "src/wi/runtime_supervisor.py: a pre-existing shutdown signal is rejected before a supervisor tick row or tick-start ledger event is persisted.",
+        "tests/test_runtime_supervisor.py: regression asserts a pre-existing host shutdown rejects the tick before persistence and invokes no agent; file contains 17 test methods, authored NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
