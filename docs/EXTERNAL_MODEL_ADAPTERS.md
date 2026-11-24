@@ -25,3 +25,6 @@ The model gateway now fails closed unless the catalog contains fresh, explicit e
 Evidence age is bounded by the catalog policy (24 hours by default). Non-public data requires approved provider review and EU or explicitly local execution with data-policy routing. A provider name or an assumed free tier is not evidence. All currently catalogued candidates remain disabled/unavailable and have no verified terms/quota/benchmark evidence; therefore the gateway should return no eligible model until the Owner records fresh proof and explicitly enables a candidate.
 
 The gateway does not probe providers or make network requests. Eight model-gateway regression tests are authored; NOT EXECUTED.
+
+
+Region claims are now evidence-bearing too: EU routing requires a fresh region-evidence reference and timestamp; local execution requires a fresh local-host evidence reference and timestamp. Boolean flags alone do not establish residency or local execution. A candidate without that evidence is ineligible for non-public data and for explicit EU/LOCAL routing requests.
