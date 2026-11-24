@@ -172,6 +172,16 @@ class MissionControlHttpTests(unittest.TestCase):
             html = response.read().decode("utf-8")
         self.assertIn("WI Headquarters", html)
         self.assertIn("/app.js", html)
+        self.assertIn("Executive inbox", html)
+        self.assertIn("owner-exec-status", html)
+        with self.request("/app.js") as response:
+            script = response.read().decode("utf-8")
+        self.assertIn("/api/owner/session", script)
+        self.assertIn("/api/executive/summary", script)
+        self.assertIn("/api/owner/coordination/acknowledge", script)
+        with self.request("/style.css") as response:
+            css = response.read().decode("utf-8")
+        self.assertIn(".owner-executive-strip", css)
 
 
     def test_task_queue_endpoint_is_sanitized_and_handles_empty_queue(self) -> None:
