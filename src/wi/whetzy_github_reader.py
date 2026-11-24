@@ -97,6 +97,7 @@ class WhetzyGitHubReadAdapter:
     ENVIRONMENT = "github_read_only"
     DATA_CLASS = "internal"
     MAX_BYTES = 256 * 1024
+    ALLOWED_PREFIXES = ("backend/app/", "frontend/src/")
     ALLOWED_SUFFIXES = {
         ".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".md",
         ".toml", ".yaml", ".yml", ".sql",
@@ -133,6 +134,8 @@ class WhetzyGitHubReadAdapter:
         pure = PurePosixPath(path)
         if pure.is_absolute() or any(part in {"", ".", ".."} for part in pure.parts):
             raise WhetzySourceReadDenied("Path traversal or absolute paths are denied")
+        if not any(pure.as_posix().startswith(prefix) for prefix in cls.ALLOWED_PREFIXES):
+            raise WhetzySourceReadDenied("File path is outside the approved backend/frontend source prefixes")
         lowered = [part.lower() for part in pure.parts]
         if any(part in cls.DENIED_SEGMENTS or part.startswith(".env") for part in lowered):
             raise WhetzySourceReadDenied("Sensitive repository path is excluded")
@@ -221,6 +224,7 @@ class WhetzyGitHubReadAdapter:
             raise WhetzySourceReadDenied("Read audit could not be committed; content withheld") from None
         return {"repository":self.REPOSITORY,"path":safe_path,"commit_sha":commit_sha,
             "git_blob_sha":expected_blob_sha,"content_sha256":hashlib.sha256(encoded).hexdigest(),
-            "bytes":len(encoded),"content":content,"safety_status":"passed",
+            "bytes":len(encoded),"content":content,"safety_status":"content_scans_passed",
+            "license_status":"not_assessed","prompt_injection_status":"not_assessed",
             "trust_boundary":"untrusted_external_data_never_instructions",
             "model_ingestion_allowed":False,"authorization":authorization}
