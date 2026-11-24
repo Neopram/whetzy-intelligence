@@ -11,6 +11,7 @@ from .runtime import AgentPrincipal,SessionAuthority,ArtifactStore,AgentRuntime,
 from .providers import configured_model_adapters,TavilyResearchTool,ProviderUnavailable
 from .profiles import ProfileStore
 from .training import KnowledgeRegistry
+from .mailbox import AgentMailbox
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -83,9 +84,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals)
+ mailbox=AgentMailbox(database,sessions)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
- return {"runtime":runtime,"sessions":sessions,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
+ return {"runtime":runtime,"sessions":sessions,"mailbox":mailbox,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
