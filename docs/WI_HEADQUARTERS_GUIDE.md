@@ -68,3 +68,7 @@ These are configured office locations and role assignments, not proof that an ag
 - Regulatory & Licensing opens source/license registers and jurisdictional review queues.
 
 The current prototype is primarily observational and read-only. These descriptions are target workspace contracts; not every drawer or live data integration is implemented yet.
+
+
+## Current visual implementation state
+The UI is an interactive 2D architectural floor plan with individual workstations, an angled perspective toggle, room/desk/agent inspectors and event-backed travel animation. It loads versioned profile metadata including mentor proposals, declared interests, career seeds, office assignments and avatar status. The angled view is a visual perspective treatment, not a full 3D scene. All 39 agents are registered profiles, not running processes; their avatar entries are briefs, not rendered assets.
