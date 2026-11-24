@@ -38,16 +38,19 @@ class RuntimeSupervisor:
             raise PermissionError("Only the authenticated configured Owner may invoke supervision")
         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
             raise ValueError("A bounded idempotency request_id is required")
-        if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= min(8, len(self.agent_ids)):
-            raise ValueError("max_agents must be 1–8 and cannot exceed enabled agents")
+        if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= 8:
+            raise ValueError("max_agents must be 1–8")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
                                   (request_id,)).fetchone()
             if existing:
-                if existing[0] == "COMPLETED":
+                if existing[0] != "RUNNING" and existing[1]:
                     return json.loads(existing[1])
+                partial = json.loads(existing[1]) if existing[1] else {}
                 return {"request_id": request_id, "status": "IN_PROGRESS_OR_INTERRUPTED",
+                        "partial_results": partial.get("results", []),
+                        "agents_completed": len(partial.get("results", [])),
                         "automatic_replay": False}
             db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
                        (request_id, "RUNNING", None, utc_now(), None))
@@ -66,6 +69,12 @@ class RuntimeSupervisor:
                 results.append({"agent_id": agent_id, "status": "ERROR",
                     "task_id": None, "run_id": None, "artifact_hash": None,
                     "error": type(exc).__name__})
+            partial = {"request_id": request_id, "status": "RUNNING",
+                "agents_considered": len(results), "results": results,
+                "continuous_supervision": False}
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("UPDATE runtime_supervisor_runs SET result_json=? WHERE request_id=? AND status='RUNNING'",
+                    (json.dumps(partial, sort_keys=True), request_id))
         summary = {"request_id": request_id, "status": "COMPLETED",
             "agents_considered": len(results),
             "tasks_claimed": sum(1 for item in results if item["task_id"]),
@@ -110,7 +119,7 @@ class RuntimeSupervisor:
                 raise KeyError(request_id)
             if row[0] != "RUNNING":
                 raise ValueError("Only an interrupted RUNNING tick can be reconciled")
-            payload = json.loads(row[1]) if row[1] else {}
+            payload = json.loads(row[1]) if row[1] else {"request_id": request_id}
             payload.update({"status": "RECONCILED_NO_REPLAY",
                 "reconciliation_evidence_refs": evidence_refs,
                 "automatic_replay": False})
