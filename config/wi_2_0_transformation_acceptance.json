@@ -176,14 +176,18 @@
         "PR #13",
         "PR #14 Mission Control authenticated Owner session integration: src/wi/mission_control.py commit 86f62440be59cb6fe97f2d6db69c4f1328e4c24c; bootstrap session authority commit 038fc7f39c25710001333aea91c73b5e07cbbec7",
         "PR #14 executive API regression tests: tests/test_mission_control.py commits e345437daf06864a41269398e9d0929af7723436 and 0096ac6e9f2e8611b178c335e9a97727d137bdf7",
-        "PR #14 executive runtime contract: docs/JARVIS_EXECUTIVE_RUNTIME.md commit 67a21a34668a551a234b2acbf21e3f4d2454ec4d"
+        "PR #14 executive runtime contract: docs/JARVIS_EXECUTIVE_RUNTIME.md commit 67a21a34668a551a234b2acbf21e3f4d2454ec4d",
+        "PR #14 Headquarters Owner console UI: ui/index.html commit 3a4ba438529a83f8bd740c8028e40751b8014a20; ui/app.js commit 0e5ae79fcf2d6875cb9fa1034be51f754786b954; ui/style.css restored from runtime UI and extended commit ae9d119d56dbe61d4b41eb9b27e354f014d9737a",
+        "PR #14 UI contract regression tests: tests/test_mission_control.py commit d3670f4480830e6ed343574bab91188c80556f82"
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
         "Executive tasks, decisions and reports persist with provenance and approval boundaries.",
         "Alerts and briefings derive from real events and never fabricate activity.",
         "Loopback Mission Control can exchange the configured bootstrap bearer credential for a short-lived, revocable HMAC Owner session; Owner-authenticated executive summary and coordination acknowledgement routes accept verified sessions; coordination fabric verifies session-derived Owner principal and preserves existing compartment checks.",
-        "The executive summary reports persisted mission/task/runtime counts, coordination summary and ledger-chain status without representing inactive workers as live."
+        "The executive summary reports persisted mission/task/runtime counts, coordination summary and ledger-chain status without representing inactive workers as live.",
+        "Headquarters Owner console exchanges the bootstrap credential for a short-lived session in memory, renders executive counters and the authenticated coordination inbox, and allows Owner acknowledgement of messages; the UI does not persist credentials in browser storage.",
+        "The valid Headquarters stylesheet is restored on the continuation branch; the corrupted stylesheet containing Python test source was replaced with the verified runtime-branch stylesheet plus executive-console styles."
       ]
     },
     {
