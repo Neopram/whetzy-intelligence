@@ -200,3 +200,43 @@ class RuntimeHostTests(unittest.TestCase):
     rows=db.execute("SELECT status FROM runtime_host_sessions").fetchall()
    self.assertEqual(rows,[("RUNNING",)])
    self.assertEqual(second.status()["state"],"DEGRADED")
+
+ def test_host_shutdown_waits_for_attached_worker_drain_before_closing_process_session(self):
+  import sqlite3
+  class FakeWorkerSupervisor:
+   def __init__(self):self.waits=[False,True];self.stop_calls=0;self.timeouts=[]
+   def status(self):return {"supervisor":"RUNNING"}
+   def stop(self):self.stop_calls+=1
+   def wait_stopped(self,*,timeout_seconds):
+    self.timeouts.append(timeout_seconds)
+    return self.waits.pop(0)
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   session=host.start()["process_session_id"]
+   worker=FakeWorkerSupervisor()
+   self.assertTrue(host.attach_worker_supervisor(worker)["attached"])
+   first=host.shutdown(timeout_seconds=0)
+   self.assertEqual(first["state"],"STOPPING")
+   self.assertFalse(first["workers_drained"])
+   with sqlite3.connect(database) as db:
+    status=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session,)).fetchone()[0]
+   self.assertEqual(status,"RUNNING")
+   second=host.shutdown(timeout_seconds=1)
+   self.assertEqual(second["state"],"STOPPED")
+   self.assertTrue(second["workers_drained"])
+   self.assertEqual(worker.stop_calls,2)
+   with sqlite3.connect(database) as db:
+    status=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session,)).fetchone()[0]
+   self.assertEqual(status,"STOPPED")
+
+ def test_host_cannot_attach_worker_pool_that_has_not_started(self):
+  class UnstartedWorker:
+   def status(self):return {"supervisor":"READY_NOT_STARTED"}
+   def stop(self):pass
+   def wait_stopped(self,*,timeout_seconds):return True
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger);host.start()
+   with self.assertRaisesRegex(RuntimeHostUnavailable,"already-running"):host.attach_worker_supervisor(UnstartedWorker())
+   host.shutdown()
