@@ -33,14 +33,11 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertEqual(result[0]["completed_runs"],1)
   self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
   self.assertGreater(supervisor.status()["heartbeat_errors"],0)
-
  def test_worker_count_and_limits_are_bounded(self):
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={},max_workers=1)
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={"a":"x"},max_workers=9)
-
  def test_continuous_worker_renews_short_lived_session_each_cycle(self):
-  issued=[]
-  observed=[]
+  issued=[];observed=[]
   class CaptureRuntime:
    def execute_one(self,*,session_token):
     observed.append(session_token)
@@ -52,3 +49,31 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertEqual(set(issued),{"a","b"})
   self.assertEqual(set(observed),{"fresh-a-1","fresh-b-2"})
   self.assertTrue(all(x["completed_runs"]==1 for x in result))
+ def test_stop_before_start_is_not_cleared_or_ignored(self):
+  supervisor=WorkerSupervisor(FakeRuntime(),workers={"a":"token"},max_workers=1)
+  supervisor.stop()
+  self.assertEqual(supervisor.status()["supervisor"],"STOP_REQUESTED")
+  result=supervisor.run_until_stopped()
+  self.assertEqual(result,[{"agent_id":"a","completed_runs":0,"errors":0}])
+  self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
+  with self.assertRaises(RuntimeError):supervisor.run_until_stopped()
+ def test_stop_skips_queued_workers_and_waits_for_claimed_work(self):
+  entered=threading.Event();release=threading.Event();calls=[]
+  class BlockingRuntime:
+   def execute_one(self,*,session_token):
+    calls.append(session_token)
+    if session_token=="first":
+     entered.set()
+     if not release.wait(2):raise TimeoutError("test release timed out")
+    return {"status":"AWAITING_REVIEW"}
+  supervisor=WorkerSupervisor(BlockingRuntime(),workers={"a":"first","b":"queued"},
+   max_workers=1,idle_sleep_seconds=.25)
+  thread=threading.Thread(target=supervisor.run_until_stopped)
+  thread.start()
+  self.assertTrue(entered.wait(2))
+  supervisor.stop()
+  release.set()
+  thread.join(2)
+  self.assertFalse(thread.is_alive())
+  self.assertEqual(calls,["first"])
+  self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
