@@ -63,6 +63,38 @@ class RuntimeAdministrationTests(unittest.TestCase):
             self.sessions.verify(token)
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_agent_revocation_remains_effective_when_ledger_append_fails(self):
+        token = self.sessions.issue("agent-a")
+
+        def fail_append(**kwargs):
+            raise OSError("ledger unavailable")
+
+        self.ledger.append = fail_append
+        with self.assertRaises(OSError):
+            self.admin.revoke_agent(
+                owner_token=self.owner_token, agent_id="agent-a",
+                reason_ref="owner:revocation-ledger-failure",
+            )
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.verify(token)
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.issue("agent-a")
+
+    def test_session_revocation_remains_effective_when_ledger_append_fails(self):
+        token = self.sessions.issue("agent-a")
+
+        def fail_append(**kwargs):
+            raise OSError("ledger unavailable")
+
+        self.ledger.append = fail_append
+        with self.assertRaises(OSError):
+            self.admin.revoke_session(
+                owner_token=self.owner_token, runtime_token=token,
+                reason_ref="owner:session-ledger-failure",
+            )
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.verify(token)
+
     def test_missing_revocation_evidence_is_rejected(self):
         with self.assertRaises(ValueError):
             self.admin.revoke_agent(
