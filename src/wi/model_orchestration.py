@@ -131,17 +131,17 @@ class QuotaManager:
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             for scope,key,limit in scopes:
-                used=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE day=? AND scope=? AND key=? AND status='RESERVED'",(day,scope,key)).fetchone()[0]
+                used=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE day=? AND scope=? AND key=? AND status IN ('RESERVED','CONSUMED')",(day,scope,key)).fetchone()[0]
                 effective=limit
                 if scope=="global" and not emergency:
-                    reserved=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE day=? AND scope='global' AND key='all' AND emergency=1 AND status='RESERVED'",(day,)).fetchone()[0]
+                    reserved=db.execute("SELECT COUNT(*) FROM quota_reservations WHERE day=? AND scope='global' AND key='all' AND emergency=1 AND status IN ('RESERVED','CONSUMED')",(day,)).fetchone()[0]
                     effective=max(0,limit-max(0,self.policy.emergency_reserve_requests-reserved))
                 if used>=effective: raise QuotaExhausted(scope+"_quota_exhausted")
             for scope,key,_ in scopes: db.execute("INSERT INTO quota_reservations VALUES(?,?,?,?,?,?,?)",(rid,day,scope,key,request_id,int(emergency),"RESERVED"))
         return rid
     def settle(self,reservation_id:str,status:str="CONSUMED"):
         if status not in {"CONSUMED","RELEASED"}: raise ValueError("Invalid settlement")
-        with sqlite3.connect(self.database) as db: db.execute("UPDATE quota_reservations SET status=? WHERE id=? AND status='RESERVED'",(status,reservation_id))
+        with sqlite3.connect(self.database) as db: db.execute("UPDATE quota_reservations SET status=? WHERE id=? AND status IN ('RESERVED','CONSUMED')",(status,reservation_id))
 
 class InferenceUsageLedger:
     """Stores operational metadata only: never prompts, completions, keys or raw provider errors."""
