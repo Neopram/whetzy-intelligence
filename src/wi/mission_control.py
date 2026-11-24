@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,6 +10,8 @@ from urllib.parse import unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 from .whetzy_stewardship import WhetzyStewardship
+from .owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
+from .owner_channel import OwnerChannel
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -37,10 +40,64 @@ class Handler(BaseHTTPRequestHandler):
         host=self.headers.get("Host","").split(":")[0].lower()
         return host in {"127.0.0.1","localhost","[::1]"}
 
+    def _owner_identity(self):
+        authority = getattr(self.server, "owner_sessions", None)
+        if authority is None:
+            return None
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Bearer "):
+            return None
+        try:
+            return authority.verify(header[7:])
+        except OwnerAuthenticationError:
+            return None
+
+    def _read_json_body(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise ValueError("Invalid Content-Length")
+        if length < 1 or length > 65536:
+            raise ValueError("Request body must be between 1 and 65536 bytes")
+        raw = self.rfile.read(length)
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError("JSON body must be an object")
+        return value
+
     def do_GET(self):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         path=urlsplit(self.path).path
+        if path == "/api/owner/inbox" or path == "/api/executive/summary":
+            identity = self._owner_identity()
+            if identity is None:
+                self._send(401, "Owner authentication required", "text/plain; charset=utf-8"); return
+            if path == "/api/owner/inbox":
+                self._json(self.server.owner_channel.list_for_owner(requester_id=identity.owner_id))
+                return
+            with sqlite3.connect(self.server.database) as db:
+                counts = {}
+                for table, key in (("missions", "missions"), ("task_queue", "tasks"),
+                                   ("runtime_runs", "runtime_runs")):
+                    try:
+                        counts[key] = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                    except sqlite3.OperationalError:
+                        counts[key] = 0
+                try:
+                    counts["awaiting_owner_review"] = db.execute(
+                        "SELECT COUNT(*) FROM missions WHERE status IN ('AWAITING_OWNER_REVIEW','AWAITING_REVIEW')"
+                    ).fetchone()[0]
+                except sqlite3.OperationalError:
+                    counts["awaiting_owner_review"] = 0
+            unread = sum(1 for item in self.server.owner_channel.list_for_owner(
+                requester_id=identity.owner_id, limit=500) if item["status"] == "UNREAD")
+            self._json({"owner_id": identity.owner_id, "authenticated": True,
+                "counts": counts, "unread_owner_messages": unread,
+                "history_chain_valid": inspect_history(self.server.ledger).chain_valid,
+                "runtime_state": "NOT_STARTED_OR_NOT_ATTACHED",
+                "external_delivery": "DISABLED"})
+            return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
             self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
@@ -197,11 +254,48 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200,content,ASSETS[asset])
 
     def do_POST(self):
-        # Apply the same Host guard to rejected mutations; this prototype is loopback-only.
         if not self._host_allowed():
-            self._send(403, "Forbidden", "text/plain; charset=utf-8")
+            self._send(403, "Forbidden", "text/plain; charset=utf-8"); return
+        path = urlsplit(self.path).path
+        if path == "/api/owner/session":
+            authority = getattr(self.server, "owner_sessions", None)
+            if authority is None:
+                self._send(503, "Owner authentication is not configured", "text/plain; charset=utf-8"); return
+            header = self.headers.get("Authorization", "")
+            if not header.startswith("Bearer "):
+                self._send(401, "Owner bootstrap credential required", "text/plain; charset=utf-8"); return
+            try:
+                token = authority.issue_from_bootstrap(header[7:])
+            except (PermissionError, ValueError):
+                self._send(401, "Owner bootstrap credential rejected", "text/plain; charset=utf-8"); return
+            self._json({"access_token": token, "token_type": "Bearer",
+                        "expires_in": authority.ttl_seconds})
             return
-        self._send(405, "Read-only prototype: mutations are not exposed", "text/plain; charset=utf-8")
+        identity = self._owner_identity()
+        if identity is None:
+            self._send(401, "Owner authentication required", "text/plain; charset=utf-8"); return
+        try:
+            if path == "/api/owner/messages":
+                body = self._read_json_body()
+                result = self.server.owner_channel.send_from_owner(
+                    message_id=str(body.get("message_id", "")),
+                    recipient_id=str(body.get("recipient_id", "")),
+                    priority=str(body.get("priority", "NORMAL")),
+                    subject=str(body.get("subject", "")), body=str(body.get("body", "")),
+                    evidence_refs=body.get("evidence_refs", []))
+                self._json(result); return
+            prefix = "/api/owner/messages/"
+            suffix = "/acknowledge"
+            if path.startswith(prefix) and path.endswith(suffix):
+                message_id = unquote(path[len(prefix):-len(suffix)].strip("/"))
+                if not message_id or "/" in message_id:
+                    self._send(400, "Invalid message identifier", "text/plain; charset=utf-8"); return
+                self._json(self.server.owner_channel.acknowledge(
+                    message_id=message_id, actor_id=identity.owner_id))
+                return
+        except (ValueError, KeyError, PermissionError, json.JSONDecodeError) as exc:
+            self._send(400, str(exc), "text/plain; charset=utf-8"); return
+        self._send(404, "Unknown owner endpoint", "text/plain; charset=utf-8")
 
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
@@ -220,6 +314,11 @@ def main():
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
+    httpd.owner_channel=OwnerChannel(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","FGT"))
+    session_secret=os.environ.get("WI_OWNER_SESSION_SECRET","").encode("utf-8")
+    httpd.owner_sessions=(OwnerSessionAuthority(session_secret,database,
+        owner_id=os.environ.get("WI_OWNER_ID","FGT"))
+        if len(session_secret)>=32 else None)
     httpd.database=str(database)
     print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
