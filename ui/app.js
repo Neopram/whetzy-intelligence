@@ -2,7 +2,7 @@
  * This module is a projection of persisted WI records, never an agent runtime.
  * Keep rendering deterministic and escape all API-derived strings before HTML/SVG insertion.
  */
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -105,7 +105,7 @@ function renderMap(){
  }).join("");
  const svg='<defs><pattern id="floorDots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#30415b" opacity=".55"/></pattern><linearGradient id="floorGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142944"/><stop offset="1" stop-color="#0c1727"/></linearGradient></defs><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorGlow)"/><rect x="0" y="0" width="1000" height="610" rx="16" fill="url(#floorDots)"/><path d="M 18 190 H 982 M 18 374 H 982" stroke="#263b57" stroke-width="8" opacity=".45"/>'+roomMarkup+travelMarkup+'<g class="hallway-label"><text x="500" y="194" text-anchor="middle">CENTRAL CORRIDOR</text><text x="500" y="378" text-anchor="middle">CAMPUS WALKWAY</text></g>';
  $("office-map").innerHTML=svg;
- $("office-map").style.transform=state.perspective?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")":"scale("+state.zoom+")";
+ applyMapTransform();
  $("floor-title").textContent=floors[state.floor].title;$("floor-subtitle").textContent=floors[state.floor].subtitle;$("floor-caption").textContent=floors[state.floor].caption;
  $("breadcrumb-floor").textContent=state.floor==="whetzy"?"Whetzy Division":state.floor==="financial"?"Financial Division":"WI Core";
  document.querySelectorAll("[data-floor]").forEach(b=>{b.classList.toggle("active",b.dataset.floor===state.floor);b.classList.toggle("selected",b.classList.contains("division-link")&&b.dataset.floor===state.floor)});
@@ -191,9 +191,15 @@ async function refresh(){
 function selectFloor(floor){if(!floors[floor])return;state.floor=floor;state.selected=null;renderMap();$("inspector-kind").textContent="OVERVIEW";$("inspector-title").textContent="Campus overview";$("inspector-content").innerHTML='<div class="overview-card"><div class="overview-orb">WI</div><h4>'+esc(floors[floor].title)+'</h4><p>Explore the offices, workstations and registered profiles in this division.</p></div><div class="inspector-note"><span>i</span><p>Only persisted records are displayed. Agent movement requires real runtime events.</p></div>'}
 document.querySelectorAll(".floor-button,.division-link").forEach(b=>b.addEventListener("click",()=>selectFloor(b.dataset.floor)));
 $("refresh-button").addEventListener("click",refresh);
-$("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);$("office-map").style.transform="scale("+state.zoom+")"});
-$("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);$("office-map").style.transform="scale("+state.zoom+")"});
+$("zoom-in").addEventListener("click",()=>{state.zoom=Math.min(1.3,state.zoom+.1);applyMapTransform()});
+$("zoom-out").addEventListener("click",()=>{state.zoom=Math.max(.8,state.zoom-.1);applyMapTransform()});
 $("overview-button").addEventListener("click",()=>selectFloor(state.floor));
+$("perspective-button")?.addEventListener("click",()=>{
+ state.perspective=!state.perspective;
+ $("perspective-button").setAttribute("aria-pressed",String(state.perspective));
+ $("perspective-button").querySelector("span").textContent=state.perspective?"Top-down view":"Angled view";
+ applyMapTransform();
+});
 $("modal-close").addEventListener("click",()=>$("detail-backdrop").hidden=true);
 $("detail-backdrop").addEventListener("click",e=>{if(e.target===$("detail-backdrop"))$("detail-backdrop").hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("detail-backdrop").hidden=true});
