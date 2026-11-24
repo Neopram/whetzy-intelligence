@@ -44,11 +44,23 @@ class KnowledgeRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.registry.assign_mentor(assignment_id="a", learner_id="same", mentor_id="same",
                 department="core", goal="learn", mentor_evidence_ref="cv:1",
-                clearance_compatible=True, actor_id="WI")
+                clearance_compatible=True, mentor_evidence_verified=True, actor_id="WI")
         with self.assertRaises(PermissionError):
             self.registry.assign_mentor(assignment_id="b", learner_id="a", mentor_id="b",
                 department="core", goal="learn", mentor_evidence_ref="cv:1",
-                clearance_compatible=False, actor_id="WI")
+                clearance_compatible=False, mentor_evidence_verified=False, actor_id="WI")
+
+    def test_valid_mentor_assignment_requires_verified_evidence(self):
+        result = self.registry.assign_mentor(assignment_id="c", learner_id="learner",
+            mentor_id="mentor", department="core", goal="systems thinking",
+            mentor_evidence_ref="assessment:mentor-1", clearance_compatible=True,
+            mentor_evidence_verified=True, actor_id="WI")
+        self.assertEqual(result["status"], "ACTIVE")
+        with self.assertRaises(PermissionError):
+            self.registry.assign_mentor(assignment_id="d", learner_id="learner-2",
+                mentor_id="mentor", department="core", goal="systems thinking",
+                mentor_evidence_ref="unverified", clearance_compatible=True,
+                mentor_evidence_verified=False, actor_id="WI")
 
     def test_independent_assessment_required(self):
         with self.assertRaises(PermissionError):
