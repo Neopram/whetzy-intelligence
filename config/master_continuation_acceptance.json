@@ -1350,6 +1350,137 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G1-11",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Capability, privacy, quality and cost aware model routing",
+      "status": "IN_PROGRESS",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [
+        "src/wi/model_orchestration.py",
+        "tests/test_model_orchestration.py"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-12",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Bounded multi-provider fallback with deterministic DEFERRED outcome",
+      "status": "IN_PROGRESS",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [
+        "src/wi/model_orchestration.py",
+        "tests/test_model_orchestration_e2e.py"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-13",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Durable quota enforcement across institution, department, agent, project and provider",
+      "status": "IN_PROGRESS",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [
+        "src/wi/model_orchestration.py",
+        "tests/test_model_orchestration.py"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-14",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Protected emergency inference reserve and dual urgency/importance scheduling",
+      "status": "IN_PROGRESS",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [
+        "src/wi/model_orchestration.py",
+        "tests/test_model_orchestration.py"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-15",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Inference usage ledger aggregates by agent, department, provider, model and urgency",
+      "status": "IN_PROGRESS",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [
+        "src/wi/model_orchestration.py",
+        "tests/test_model_orchestration.py"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-16",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Owner provider vault, health refresh and Mission Control usage integration",
+      "status": "BLOCKED",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": "Requires trusted host secret manager, official provider quota/health endpoints, authenticated runtime wiring and Owner activation.",
+      "evidence": [
+        "docs/UNIVERSAL_MODEL_ORCHESTRATION.md"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-17",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Live provider E2E, process restart, concurrency and security validation",
+      "status": "BLOCKED",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": "GitHub Actions currently terminates before exposing job steps/logs; no provider is configured or activated.",
+      "evidence": [
+        "docs/UNIVERSAL_MODEL_ORCHESTRATION.md"
+      ],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G1-18",
+      "phase": "G1",
+      "title": "Universal Model Orchestration & Resilience",
+      "requirement": "Browser E2E for Owner provider management and workload controls",
+      "status": "NOT_STARTED",
+      "owner": "WI implementation",
+      "independent_reviewer": null,
+      "blocker": null,
+      "evidence": [],
+      "last_verified": "2026-11-24",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
