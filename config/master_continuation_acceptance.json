@@ -31,7 +31,7 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Re-fetch PR #8 and #10–#13 metadata and immutable head/base SHAs",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
       "blocker": null,
@@ -50,7 +50,14 @@
         "PR #18: feature/token-agent-decimal-hardening → feature/token-launch-market-agent, head 4c37ae8137927c4e051acc1f5615d59e723d46b7, open Draft, unmerged, GitHub mergeable=true.",
         "PR #19: feature/wi-2.0-master-transformation → main, head e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6, open Draft, unmerged, GitHub mergeable=true.",
         "PR #20: program/wi-2.0-master-transformation → main, head 7977412a1ddf4e96fea48ff9f205f5a9598a6889, open Draft, unmerged, GitHub mergeable=true.",
-        "GitHub metadata refreshed 2026-11-24; all 12 PRs are open Draft and unmerged."
+        "GitHub metadata refreshed 2026-11-24; all 12 PRs are open Draft and unmerged.",
+        "Fresh PR metadata snapshot captured for #8 and #10–#14, including exact head SHA and base SHA (2026-11-24).",
+        "PR #8: 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f -> main@3390553a993cfed5b0e81482a9c477b0021bdc23.",
+        "PR #10: 2003636562d60da35fde1ba9e54193050638c771 -> main@3390553a993cfed5b0e81482a9c477b0021bdc23.",
+        "PR #11: 5b9d763256bc96415e7abe0217ef72d6564dc384 -> #10 branch@554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822.",
+        "PR #12: 5296279df29c3e0516bbe4c2eb934b1c62e79de1 -> #11 branch@5b9d763256bc96415e7abe0217ef72d6564dc384.",
+        "PR #13: 36840f7c4444cb814cc1e42e609728094c32ce6c -> #12 branch@5296279df29c3e0516bbe4c2eb934b1c62e79de1.",
+        "PR #14: 8eb3ee81c9a22468a4cf11c7202628ad8bed0b77 -> #13 branch@36840f7c4444cb814cc1e42e609728094c32ce6c."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -61,12 +68,14 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Inventory changed files and review threads for every stacked PR",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Changed-file inventories and review threads for PR #8 and #15–#20 remain to be retrieved; file overlap and patch-level review are incomplete.",
+      "blocker": null,
       "evidence": [
-        "Changed-file inventory retrieved for PR #10 (26), #11 (15), #12 (13), #13 (36), #14 (90); no inline review threads or submitted reviews returned for these five PRs."
+        "Changed-file inventory retrieved for PR #10 (26), #11 (15), #12 (13), #13 (36), #14 (90); no inline review threads or submitted reviews returned for these five PRs.",
+        "Changed-file inventories retrieved for every open PR in scope: #8=19, #10=26, #11=15, #12=13, #13=36, #14=90, #15=7, #16=5, #17=4, #18=2, #19=2, #20=7 paths.",
+        "Pull request review submissions and inline review threads retrieved for all #8 and #10–#20; zero submitted reviews and zero inline review threads returned for each PR as of 2026-11-24."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -80,7 +89,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "GitHub reports mergeable=false for PR #8, #11, #15 and #16. The stacked dependency chain must be reconciled in order; independent PRs #19/#20 must not be merged blindly.",
+      "blocker": "Exact head/base relationships are refreshed. GitHub still reports mergeable=false for #8, #11, #15 and #16; those branches need patch-level reconciliation and no branch has been merged or rewritten.",
       "evidence": [
         "PR #8: feature/knowledge-evidence-engine → main, head 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f, open Draft, unmerged, GitHub mergeable=false.",
         "PR #10: feature/agent-runtime-execution-kernel → main, head 2003636562d60da35fde1ba9e54193050638c771, open Draft, unmerged, GitHub mergeable=true.",
@@ -93,7 +102,8 @@
         "PR #17: feature/token-launch-market-agent → feature/founder-wealth-agent-economy, head 59bcfec53f61f48c4d803015666955e6a06c44dd, open Draft, unmerged, GitHub mergeable=true.",
         "PR #18: feature/token-agent-decimal-hardening → feature/token-launch-market-agent, head 4c37ae8137927c4e051acc1f5615d59e723d46b7, open Draft, unmerged, GitHub mergeable=true.",
         "PR #19: feature/wi-2.0-master-transformation → main, head e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6, open Draft, unmerged, GitHub mergeable=true.",
-        "PR #20: program/wi-2.0-master-transformation → main, head 7977412a1ddf4e96fea48ff9f205f5a9598a6889, open Draft, unmerged, GitHub mergeable=true."
+        "PR #20: program/wi-2.0-master-transformation → main, head 7977412a1ddf4e96fea48ff9f205f5a9598a6889, open Draft, unmerged, GitHub mergeable=true.",
+        "Exact head/base SHAs and mergeability re-fetched for PR #8 and #10–#14; all 12 PR metadata snapshots refreshed."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
