@@ -40,6 +40,27 @@ class RuntimeTests(unittest.TestCase):
             artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def test_cooperative_cancellation_after_claim_fails_task_before_provider_quota(self):
+        import threading
+        from types import SimpleNamespace
+        cancellation=threading.Event()
+        def select(**kwargs):
+            cancellation.set()
+            return SimpleNamespace(provider="fake",model_id="test-model",benchmark_version="test:1")
+        self.runtime.gateway.select=select
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs): self.calls+=1; return {"text":"should not run"}
+        adapter=CountingModel()
+        self.runtime.adapters["fake"]=adapter
+        with self.assertRaises(RuntimeError):
+            self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
+        self.assertEqual(adapter.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
