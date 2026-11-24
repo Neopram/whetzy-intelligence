@@ -246,7 +246,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-gated session/principal revocation is now provisioned through RuntimeAdministration and recorded in the event ledger. Runtime key rotation remains a low-level primitive only; safe rotation requires an approved secret-management adapter, host restart/rollover procedure and independent review. Regression tests authored but not executed. Audit-outage revocation behavior now has authored regression coverage; independent execution/review and key-rotation operational drills remain outstanding.",
+      "blocker": "Owner-gated session/principal revocation is now provisioned through RuntimeAdministration and recorded in the event ledger. Runtime key rotation remains a low-level primitive only; safe rotation requires an approved secret-management adapter, host restart/rollover procedure and independent review. Regression tests authored but not executed. Audit-outage revocation behavior now has authored regression coverage; independent execution/review and key-rotation operational drills remain outstanding. Canonical FGT identity is now checked at host composition; signing-key rotation still lacks an approved secret-management adapter, restart/rollover orchestration and operational validation.",
       "evidence": [
         "src/wi/runtime.py:SessionAuthority",
         "src/wi/runtime_host.py",
@@ -256,7 +256,9 @@
         "src/wi/runtime_administration.py:Owner-gated revocation service",
         "src/wi/runtime_host.py:conditional runtime_administration provisioning",
         "tests/test_runtime_administration.py (authored, NOT EXECUTED)",
-        "tests/test_runtime_administration.py: added regressions proving agent-wide and single-session revocations remain effective when the append-only audit ledger is unavailable; tests authored, NOT EXECUTED."
+        "tests/test_runtime_administration.py: added regressions proving agent-wide and single-session revocations remain effective when the append-only audit ledger is unavailable; tests authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py: runtime host now validates canonical WI_OWNER_ID=FGT and rejects a mismatched injected OwnerSessionAuthority before provisioning owner-gated runtime administration; RuntimeAdministration receives the same validated owner_id used by MissionStore, scheduler, policy and supervisor.",
+        "tests/test_runtime_host.py: added positive FGT identity and negative split-identity/noncanonical-owner cases (authored, NOT EXECUTED)."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
