@@ -330,3 +330,18 @@ This log records code added after the initial program draft. It does not convert
 This document and checklist are a control framework, not proof that WI is already operational. The program is complete only when the acceptance registry is evidence-backed, each phase gate is passed, the Owner has approved reserved actions, and the institution has completed a controlled operating pilot with independently reviewed results.
 
 **No claim of revenue, active workers, production readiness, passing CI, live exchange connectivity or financial execution may be made without current evidence.**
+
+## Institutional Matrix Architecture Evolution — 24 November 2026
+
+The canonical WI 2.0 master architecture has been expanded in PR #20 §15 to define WI as a Founder-owned parent institution governing permanent departments, four logical engines, a portfolio of ventures/Venture Cells and separately registered assets. This is an evolution of the existing twelve-wave program, not a WI 3.0 parallel plan and not a thirteenth wave.
+
+Implementation implications for this continuation branch:
+- Reuse the existing VentureFoundry for venture identity/stage; AssetRegistry remains the asset source of truth; AssetDevelopmentEngine owns development plans; ProductLifecycle owns version records. Do not create competing registries.
+- The next technical work package remains Independent Review & Quality Assurance, now treated as a transversal Assurance capability. Reviewer identity must be grounded in an authoritative identity/clearance source; caller-supplied reviewer labels are insufficient. If no authoritative adapter exists, the review service must remain unavailable/fail-closed.
+- Release Readiness and explicit Founder release approval follow QA; a completed review set is not itself publication authorization.
+- Venture Portfolio/Venture Cells, the Institutional Asset & Dependency Graph, Digital Twin read model, Capital Allocation/Portfolio Resilience and Recursive Institutional Improvement follow in that order, mapped to W0–W11.
+- Expanded concerns include constitutional policy lifecycle, identity/delegation, data governance/privacy, knowledge provenance, ModelOps, platform engineering/supply-chain security, product/customer operations, legal/IP/licensing, risk/compliance, reliability/incident command, resource/cost intelligence, agent succession, third-party lifecycle, experimentation quality and institutional records.
+- All external effects remain default-deny; zero incremental spend, no main writes/merges, no Whetzy access, no deployment, no customer outreach, no financial movement and no live trading/token issuance.
+- The master wave count remains twelve. W0 is still IN_PROGRESS; later-wave code present on continuation branches is not evidence that those waves have passed their exit gates.
+
+This is an execution alignment note, not a claim that the newly specified domains are implemented, integrated, tested or production-operating.
