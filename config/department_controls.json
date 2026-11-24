@@ -281,6 +281,24 @@
       ],
       "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
       "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "global-audit",
+      "audit_owner": "whis",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "audit independence",
+        "evidence provenance",
+        "cross-division control integrity",
+        "audit methodology and remediation"
+      ],
+      "review_modes": [
+        "quarterly deep audit",
+        "triggered governance audit",
+        "peer review"
+      ],
+      "compartment_rule": "Only minimum authorized audit evidence is visible; no label grants data access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
     }
   ]
 }
