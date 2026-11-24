@@ -178,9 +178,16 @@
         },
         "clearance_checked": {
           "type": "boolean"
+        },
+        "status": {
+          "type": "string"
         }
       },
       "additionalProperties": false
+    },
+    "desk": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "additionalProperties": false
