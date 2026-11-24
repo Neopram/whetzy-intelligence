@@ -391,7 +391,7 @@ class TaskScheduler:
         if owner_id != self.owner_id:
             raise PermissionError("Only the owner can cancel a task")
         reason_code = _safe_code(reason_code, "reason_code")
-        task = self.get(task_id)
+        task = self._get(task_id, include_lease_token=True)
         if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
             raise ValueError("Task cannot be cancelled from its current state")
         cancelled_at = utc_now()
