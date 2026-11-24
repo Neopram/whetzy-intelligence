@@ -19,13 +19,13 @@ class WI20TransformationAcceptanceTests(unittest.TestCase):
         self.assertEqual([f"W{i}" for i in range(12)], [wave["id"] for wave in waves])
         self.assertEqual(len({wave["name"] for wave in waves}), 12)
 
-    def test_sixteen_capability_domains_have_unique_ids(self):
+    def test_eighteen_capability_domains_have_unique_ids(self):
         caps = self.data["capabilities"]
-        self.assertEqual(16, len(caps))
-        self.assertEqual(16, self.data["total_capabilities"])
+        self.assertEqual(18, len(caps))
+        self.assertEqual(18, self.data["total_capabilities"])
         ids = [cap["id"] for cap in caps]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual({f"CAP-{i:02d}" for i in range(1, 17)}, set(ids))
+        self.assertEqual({f"CAP-{i:02d}" for i in range(1, 19)}, set(ids))
 
     def test_founder_owned_revenue_engine_is_cross_cutting_not_a_new_wave(self):
         cap = next(item for item in self.data["capabilities"] if item["id"] == "CAP-15")
@@ -41,6 +41,23 @@ class WI20TransformationAcceptanceTests(unittest.TestCase):
         self.assertEqual([f"W{i}" for i in range(12)], cap["cross_cutting_waves"])
         self.assertEqual("IN_PROGRESS", cap["status"])
         self.assertGreaterEqual(len(cap["acceptance"]), 20)
+        self.assertEqual(12, len(self.data["waves"]))
+
+
+    def test_autonomous_commerce_is_cross_cutting_not_a_new_wave(self):
+        cap = next(item for item in self.data["capabilities"] if item["id"] == "CAP-17")
+        self.assertEqual("W6", cap["wave"])
+        self.assertEqual(["W5", "W6", "W8", "W11"], cap["cross_cutting_waves"])
+        self.assertEqual("IN_PROGRESS", cap["status"])
+        self.assertGreaterEqual(len(cap["acceptance"]), 20)
+        self.assertEqual(12, len(self.data["waves"]))
+
+    def test_adaptive_institution_is_cross_cutting_not_a_new_wave(self):
+        cap = next(item for item in self.data["capabilities"] if item["id"] == "CAP-18")
+        self.assertEqual("W4", cap["wave"])
+        self.assertEqual([f"W{i}" for i in range(12)], cap["cross_cutting_waves"])
+        self.assertEqual("IN_PROGRESS", cap["status"])
+        self.assertGreaterEqual(len(cap["acceptance"]), 15)
         self.assertEqual(12, len(self.data["waves"]))
 
     def test_statuses_and_wave_references_are_valid(self):
