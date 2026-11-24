@@ -62,7 +62,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  sessions=SessionAuthority(secret_bytes,principals)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
-  model_adapters=adapters,artifacts=ArtifactStore(root/".wi-artifacts"),tools=tools)
+  model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  return {"runtime":runtime,"sessions":sessions,"session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"status":"PREPARED_NOT_STARTED"}
