@@ -7,6 +7,7 @@ only; message bodies remain in the local owner-channel database.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -52,7 +53,7 @@ class OwnerChannel:
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO owner_messages VALUES(?,?,?,?,?,?,?,?, 'UNREAD', NULL)",
                        (message_id, sender_id, recipient_id, priority, subject, body,
-                        __import__("json").dumps(refs), created_at))
+                        json.dumps(refs), created_at))
         self.ledger.append(actor_id=sender_id, actor_version="owner-channel-v1",
             domain="OWNER-COMMUNICATION", event_type="owner.message_queued",
             aggregate_id=message_id, correlation_id=message_id,
@@ -74,7 +75,6 @@ class OwnerChannel:
                 evidence_refs_json,created_at,status,acknowledged_at
                 FROM owner_messages WHERE recipient_id=? ORDER BY created_at DESC LIMIT ?""",
                 (self.owner_id, limit)).fetchall()
-        import json
         results = [dict(row) for row in rows]
         for row in results:
             row["evidence_refs"] = json.loads(row.pop("evidence_refs_json"))
