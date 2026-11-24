@@ -17,3 +17,7 @@ Capital Allocation proposes, never executes, budgets. Reserve taxes, refunds, ch
 
 ## Free tier register
 For every provider store verification date, account plan, included limits, overage behavior, data retention, commercial rights, rate limits, and terms URL. Free-tier assumptions expire and must be revalidated.
+
+## Runtime provider admission-control boundary
+
+The runtime validates prompt shape and output-token bounds before reserving a provider request slot. Request reservations are serialized in SQLite and are not refunded after an outbound adapter attempt, including timeouts or uncertain failures, because the provider may have processed the request. This is a conservative request-count ceiling, not token or euro-cost metering. The model catalog's `free_quota_remaining` remains an owner-maintained eligibility snapshot; it is not decremented automatically by the runtime. Until provider usage reconciliation and token/cost accounting are implemented and verified, no provider may be treated as an unlimited or cost-metered service, and the EUR 0 policy remains authoritative.
