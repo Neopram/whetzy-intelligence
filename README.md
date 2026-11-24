@@ -82,6 +82,21 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Whetzy read-only integration manifest](config/whetzy_integration_manifest.json)
 
 
+## Autonomous Business Intelligence Institution
+- [WI Autonomous Business Intelligence Institution](docs/WI_AUTONOMOUS_BUSINESS_INTELLIGENCE_INSTITUTION.md)
+- [WI Venture Foundry & Revenue Discovery](docs/WI_VENTURE_FOUNDRY_AND_REVENUE_DISCOVERY.md)
+- [WI External Intelligence & Source Perspectives](docs/WI_EXTERNAL_INTELLIGENCE_AND_SOURCE_PERSPECTIVES.md)
+- [Whetzy Product Stewardship by WI](docs/WI_WHetzy_PRODUCT_STEWARDSHIP.md)
+- [WI Communication & Synchronization Contract](docs/WI_COMMUNICATION_AND_SYNCHRONIZATION.md)
+- [WI Division, Product & Asset Catalogue](docs/WI_DIVISION_PRODUCT_ASSET_CATALOG.md)
+- [Business mission catalogue](config/wi_business_mission_catalog.json)
+- [Division and asset inventory](config/wi_division_asset_inventory.json)
+- [Source perspective framework](config/source_perspective_framework.json)
+- [Venture Foundry policy](config/venture_foundry_policy.json)
+- [Whetzy stewardship policy](config/whetzy_product_stewardship.json)
+- [Communication and synchronization contract](config/communication_sync_contract.json)
+- [Autonomy action matrix](config/wi_autonomy_action_matrix.json)
+
 ## Initial executable core
 - Deterministic default-deny capability policy engine with exact-scope grants, expiry, quotas and action-bound owner approvals (`src/wi/policy.py`).
 - SQLite append-only, hash-chained event ledger.
