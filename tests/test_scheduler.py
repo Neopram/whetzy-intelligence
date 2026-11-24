@@ -46,32 +46,35 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.assertEqual(task["status"], "RUNNING")
         checkpoint = self.scheduler.checkpoint(task_id="t1", agent_id="agent-a",
-                                               runtime_version="model:v1",
+                                               runtime_version="model:v1", lease_token=task["lease_token"],
                                                artifact_ref="artifact:checkpoint-1")
         self.assertTrue(checkpoint["checkpoint_hash"])
         renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
-                                           runtime_version="model:v1", lease_seconds=90)
+                                           runtime_version="model:v1", lease_token=task["lease_token"],
+                                           lease_seconds=90)
         self.assertEqual(renewed["lease_owner"], "agent-a")
         with self.assertRaises(ValueError):
             self.scheduler.complete(task_id="t1", agent_id="agent-a",
-                                    runtime_version="model:v1", evaluator_id="agent-a",
+                                    runtime_version="model:v1", lease_token=task["lease_token"], evaluator_id="agent-a",
                                     evaluator_version="model:v1", evidence_refs=["test:1"],
                                     acceptance_passed=True)
         completed = self.scheduler.complete(task_id="t1", agent_id="agent-a",
-                                            runtime_version="model:v1", evaluator_id="auditor",
+                                            runtime_version="model:v1", lease_token=task["lease_token"], evaluator_id="auditor",
                                             evaluator_version="reviewer:v1", evidence_refs=["test:1"],
                                             acceptance_passed=True)
         self.assertEqual(completed["status"], "COMPLETED")
         self.assertIsNone(completed["lease_owner"])
 
     def test_retry_budget_is_bounded(self):
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        first_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         first = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                     runtime_version="model:v1", error_code="transient_error")
+                                     runtime_version="model:v1", lease_token=first_claim["lease_token"],
+                                     error_code="transient_error")
         self.assertEqual(first["status"], "QUEUED")
-        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        second_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
         second = self.scheduler.fail(task_id="t1", agent_id="agent-a",
-                                      runtime_version="model:v2", error_code="repeat_error")
+                                      runtime_version="model:v2", lease_token=second_claim["lease_token"],
+                                      error_code="repeat_error")
         self.assertEqual(second["status"], "FAILED")
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
 
@@ -180,6 +183,20 @@ class TaskSchedulerTests(unittest.TestCase):
                                    required_skill="engineering", payload={},
                                    actor_id="owner", actor_version="owner")
 
+    def test_stale_worker_lease_token_is_fenced_after_reclaim(self):
+        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.assertNotIn("lease_token", self.scheduler.get("t1"))
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.scheduler.reap_expired()
+        second = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
+        self.assertNotEqual(first["lease_token"], second["lease_token"])
+        with self.assertRaises(PermissionError):
+            self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
+                runtime_version="model:v1", lease_token=first["lease_token"])
+        renewed = self.scheduler.heartbeat(task_id="t1", agent_id="agent-a",
+            runtime_version="model:v2", lease_token=second["lease_token"])
+        self.assertEqual(renewed["status"], "RUNNING")
 
 if __name__ == "__main__":
     unittest.main()
