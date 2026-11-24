@@ -26,3 +26,18 @@ class WorkerSupervisorTests(unittest.TestCase):
  def test_worker_count_and_limits_are_bounded(self):
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={},max_workers=1)
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={"a":"x"},max_workers=9)
+
+ def test_continuous_worker_renews_short_lived_session_each_cycle(self):
+  issued=[]
+  observed=[]
+  class CaptureRuntime:
+   def execute_one(self,*,session_token):
+    observed.append(session_token)
+    return {"status":"AWAITING_REVIEW"}
+  supervisor=WorkerSupervisor(CaptureRuntime(),workers={"a":"expired-token","b":"expired-token"},
+   max_workers=1,idle_sleep_seconds=.25,
+   session_issuer=lambda agent:(issued.append(agent) or f"fresh-{agent}-{len(issued)}"))
+  result=supervisor.run_until_stopped(max_tasks_per_agent=1)
+  self.assertEqual(set(issued),{"a","b"})
+  self.assertEqual(set(observed),{"fresh-a-1","fresh-b-2"})
+  self.assertTrue(all(x["completed_runs"]==1 for x in result))
