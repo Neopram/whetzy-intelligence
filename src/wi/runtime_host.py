@@ -62,6 +62,9 @@ class RuntimeHostLifecycle:
     self.state="DEGRADED"
     raise RuntimeHostUnavailable(f"Event ledger integrity check failed at event {bad_event}")
    self.last_checks["ledger"]="PASS"
+   if self.shutdown_event.is_set():
+    self.state="STOPPED";self.stopped_at=utc_now()
+    raise RuntimeHostUnavailable("Host shutdown was requested during startup")
    self.state="READY"
   except Exception:
    if self.state=="STARTING":self.state="DEGRADED"
