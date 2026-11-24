@@ -452,11 +452,13 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-published context registry is implemented and integrated into AgentRuntime retrieval. Exact agent allowlists, department/compartment scope, data-class ceilings, source hashes, provenance and audit-before-return are enforced. Remaining work: encrypted-at-rest context storage, retrieval/query ranking and freshness/retention policy, broader compartment model and independent access-control review.",
+      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and now encrypts content at rest through the injected encryption provider shared with the artifact vault. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. With no approved provider, context publication/retrieval fails closed. Remaining work: approved production key management, retrieval ranking/freshness/retention policy, broader compartment model and independent access-control review.",
       "evidence": [
         "src/wi/context_registry.py: Owner-published ACL/provenance context store with per-agent allowlists, exact department/compartment, data-class ceiling and audit-before-return.",
         "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
-        "tests/test_context_registry.py: 5 tests authored for ACL, compartment, data class, provenance, Owner-only mutation and duplicate refs; NOT EXECUTED."
+        "tests/test_context_registry.py: 5 tests authored for ACL, compartment, data class, provenance, Owner-only mutation and duplicate refs; NOT EXECUTED.",
+        "src/wi/context_registry.py + src/wi/runtime_host.py: context content is encrypted/decrypted through the injected artifact_encryption_provider; absent provider fails closed with no plaintext fallback.",
+        "tests/test_context_registry.py: added fail-closed encryption regression; all context tests authored and NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
