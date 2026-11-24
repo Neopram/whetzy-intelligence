@@ -299,6 +299,27 @@
       ],
       "compartment_rule": "Only minimum authorized audit evidence is visible; no label grants data access.",
       "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "aqil",
+      "audit_owner": "whis",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "point-in-time data provenance and rights",
+        "reproducibility and statistical validity",
+        "leakage and multiple-testing controls",
+        "execution-cost and capacity assumptions",
+        "risk and model validation",
+        "research claims and uncertainty"
+      ],
+      "review_modes": [
+        "pre-promotion gate",
+        "continuous experiment sampling",
+        "quarterly model-risk audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Financial-Audit receives minimum necessary artifacts; AQIL strategy authors cannot approve their own work.",
+      "status": "CHARTER_PROPOSED_NOT_YET_RUNNING"
     }
   ]
 }
