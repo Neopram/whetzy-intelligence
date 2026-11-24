@@ -49,6 +49,29 @@ class WI20TransformationAcceptanceTests(unittest.TestCase):
         ):
             self.assertIs(policy[key], False)
 
+    def test_wave_status_rolls_up_from_capability_statuses(self):
+        caps_by_wave = {}
+        for cap in self.data["capabilities"]:
+            caps_by_wave.setdefault(cap["wave"], []).append(cap["status"])
+        for wave in self.data["waves"]:
+            statuses = caps_by_wave.get(wave["id"], [])
+            if not statuses:
+                continue
+            expected = (
+                "BLOCKED" if "BLOCKED" in statuses
+                else "IN_PROGRESS" if any(s != "NOT_STARTED" for s in statuses)
+                else "NOT_STARTED"
+            )
+            self.assertEqual(expected, wave["status"], wave["id"])
+
+    def test_financial_operations_precede_token_readiness(self):
+        waves = {wave["id"]: index for index, wave in enumerate(self.data["waves"])}
+        financial = next(cap for cap in self.data["capabilities"] if cap["id"] == "CAP-10")
+        token = next(cap for cap in self.data["capabilities"] if cap["id"] == "CAP-09")
+        self.assertLess(waves[financial["wave"]], waves[token["wave"]])
+        self.assertEqual("W8", financial["wave"])
+        self.assertEqual("W9", token["wave"])
+
     def test_token_allocation_and_profit_inputs_are_design_only(self):
         econ = self.data["economic_design_inputs"]
         self.assertEqual(100, sum(econ["token_allocation_percent"].values()))
