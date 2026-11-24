@@ -58,9 +58,12 @@ def build_runtime_host(*,root:str|Path,database:str|Path):
  policy=PolicyEngine(database,owner_id=owner_id)
  tools={}
  try:
-  search=TavilyResearchTool(daily_request_limit=30)
-  tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
- except ProviderUnavailable:pass
+  research_catalog=json.loads((root/"config"/"research_provider_catalog.json").read_text(encoding="utf-8"))
+  tavily_enabled=any(x.get("provider")=="Tavily Search" and x.get("status")=="ENABLED" for x in research_catalog.get("providers",[]))
+  if tavily_enabled:
+   search=TavilyResearchTool(daily_request_limit=30)
+   tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
+ except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
