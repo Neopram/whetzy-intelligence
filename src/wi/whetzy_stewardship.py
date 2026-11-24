@@ -51,9 +51,9 @@ def _refs(value: list[str], name: str = "evidence_refs") -> list[str]:
 class WhetzyStewardship:
     """Persist product-improvement hypotheses and owner-bound approvals."""
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
-        if not isinstance(owner_id, str) or not owner_id.strip():
-            raise ValueError("owner_id is required")
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str | None):
+        if owner_id is not None and (not isinstance(owner_id, str) or not owner_id.strip()):
+            raise ValueError("owner_id must be a non-empty string when configured")
         self.database, self.ledger, self.owner_id = str(database), ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
@@ -159,6 +159,16 @@ class WhetzyStewardship:
             correlation_id=proposal_id,payload={"from":record["stage"],"to":target})
         return self.get(proposal_id)
 
+    def summary(self) -> dict[str, int]:
+        with self._connect() as db:
+            total = db.execute("SELECT COUNT(*) FROM whetzy_improvement_proposals").fetchone()[0]
+            proposed = db.execute("SELECT COUNT(*) FROM whetzy_improvement_proposals WHERE stage='PROPOSED'").fetchone()[0]
+            review = db.execute("SELECT COUNT(*) FROM whetzy_improvement_proposals WHERE stage IN ('INDEPENDENT_REVIEW','RELEASE_REVIEW')").fetchone()[0]
+            owner = db.execute("SELECT COUNT(*) FROM whetzy_improvement_proposals WHERE stage='OWNER_DECISION'").fetchone()[0]
+            approved = db.execute("SELECT COUNT(*) FROM whetzy_improvement_proposals WHERE stage='OWNER_APPROVED_FOR_ISOLATED_IMPLEMENTATION'").fetchone()[0]
+        return {"total":total,"proposed":proposed,"awaiting_independent_review":review,
+                "awaiting_owner_decision":owner,"approved_for_isolated_implementation":approved}
+
     def attach_design(self, *, proposal_id: str, design_ref: str, actor_id: str) -> dict[str, Any]:
         record=self.get(proposal_id)
         if record["stage"] != "EVIDENCE_REVIEW":
@@ -212,8 +222,8 @@ class WhetzyStewardship:
 
     def owner_decide(self, *, proposal_id: str, decision: str, approval_ref: str,
                      actor_id: str) -> dict[str, Any]:
-        if actor_id != self.owner_id:
-            raise PermissionError("Only the configured Owner can decide on Whetzy implementation")
+        if self.owner_id is None or actor_id != self.owner_id:
+            raise PermissionError("Owner identity is not configured or actor is not the Owner")
         record=self.get(proposal_id)
         if record["stage"] != "OWNER_DECISION" or record["audit_decision"] != "PASS":
             raise PermissionError("An independent PASS review is required before Owner decision")
