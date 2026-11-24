@@ -77,7 +77,12 @@
       "type": "array",
       "minItems": 10,
       "items": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "underlying_reference_asof",
+          "provider_quote_price",
+          "underlying_reference_price"
+        ]
       }
     },
     "required_evidence": {
