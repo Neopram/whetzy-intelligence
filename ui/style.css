@@ -57,3 +57,11 @@
 .owner-inbox-panel button:disabled,.owner-ack-button:disabled{opacity:.5;cursor:wait}
 .owner-ack-button{margin-top:10px;font-size:10px}
 @media(max-width:760px){.owner-executive-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-executive-strip>div:first-child{grid-column:1/-1}}
+
+
+.owner-whetzy-status{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line-soft);border-radius:12px;background:rgba(20,38,58,.58)}
+.owner-whetzy-status>div{display:grid;gap:6px;min-width:0}
+.owner-whetzy-status small{font-size:9px;color:var(--muted);letter-spacing:.09em}
+.owner-whetzy-status strong{font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.owner-whetzy-status p{max-width:62%;margin:0;color:var(--muted);font-size:11px;line-height:1.5;text-align:right}
+@media(max-width:760px){.owner-whetzy-status{align-items:flex-start;flex-direction:column}.owner-whetzy-status p{max-width:none;text-align:left}}
