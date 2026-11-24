@@ -42,6 +42,15 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.runtime.artifacts.get(result["artifact_ref"])["result"],"Evidence-backed draft")
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
         self.assertEqual(accepted["status"],"COMPLETED")
+
+    def test_rejected_submission_can_be_retried_and_reviewed_again(self):
+        first=self.runtime.execute_one(session_token=self.worker)
+        rejected=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="REJECT",evidence_refs=["review:reject"])
+        self.assertEqual(rejected["status"],"QUEUED")
+        second=self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(second["status"],"AWAITING_REVIEW")
+        accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:accept"])
+        self.assertEqual(accepted["status"],"COMPLETED")
     def test_author_cannot_review_own_result(self):
         self.runtime.execute_one(session_token=self.worker)
         with self.assertRaises(PermissionError):
