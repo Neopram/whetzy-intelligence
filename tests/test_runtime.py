@@ -169,6 +169,8 @@ class RuntimeTests(unittest.TestCase):
         self.policy.grant(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=1,
             expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
-        self.assertTrue(self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1})["ok"])
+        result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="authorized-call-0001")
+        self.assertTrue(result["ok"])
 
 if __name__=="__main__": unittest.main()
