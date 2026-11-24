@@ -112,7 +112,13 @@ def settle_forecast(registration: ForecastRegistration, *, outcome: int,
 def verify_settlement(record: ForecastSettlement) -> bool:
     if not verify_registration(record.registration):
         return False
+    if record.outcome not in (0, 1):
+        return False
     if record.previous_event_hash != record.registration.event_hash:
+        return False
+    if _time(record.outcome_asof).timestamp() < (
+        _time(record.registration.forecast_asof).timestamp() + record.registration.horizon_seconds
+    ):
         return False
     payload = {
         "registration": asdict(record.registration), "outcome": record.outcome,
@@ -148,6 +154,12 @@ def walk_forward_evaluate(records: Sequence[ForecastSettlement], *,
     ids = [record.registration.forecast_id for record in records]
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate forecast_id detected")
+    model_versions = {
+        (r.registration.instrument, r.registration.model_id, r.registration.model_version)
+        for r in records
+    }
+    if len(model_versions) != 1:
+        raise ValueError("Evaluate one instrument and one model version per validation run")
     ordered = sorted(records, key=lambda r: _time(r.registration.forecast_asof))
     forecast_times = [_time(r.registration.forecast_asof) for r in ordered]
     if any(a >= b for a, b in zip(forecast_times, forecast_times[1:])):
