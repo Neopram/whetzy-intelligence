@@ -488,3 +488,8 @@ Added an Owner-gated runtime administration service. Authenticated Owner session
 ## Model gateway evidence hardening — 24 November 2026
 
 Updated ModelGateway to reject stale or missing evidence for price, provider terms, free quota, rate limits and benchmark results. It now enforces explicit region selection and denies non-public data unless provider data review and regional/local routing requirements are satisfied. The catalog declares a 24-hour evidence freshness window and explicit null evidence fields; every current provider candidate remains disabled. Eight tests are authored but NOT EXECUTED. No provider probe, model activation or API request was made. G1-03 remains IN_PROGRESS.
+
+
+## Task scheduler lease fencing — 24 November 2026
+
+Added unguessable per-attempt lease capabilities to TaskScheduler. Every worker mutation now validates the active token and performs a conditional database update against the current lease; stale attempts cannot mutate a reclaimed task. The token is redacted from ordinary reads and cleared on recovery/cancellation/completion. Twelve scheduler tests are authored but NOT EXECUTED. In-flight provider cancellation, process-restart recovery and full concurrent fault-injection remain open; G1-05 remains IN_PROGRESS.
