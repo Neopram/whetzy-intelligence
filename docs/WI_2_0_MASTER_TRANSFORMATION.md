@@ -87,6 +87,20 @@ This is a point-in-time inventory, not a claim that every branch has been code-r
 
 Do not merge these branches as one blind batch. First review each diff, parent relationship, overlapping files, tests and CI. Resolve the PR #8 conflict independently. Treat #15 and #16 as sibling workstreams after #14; #17 and #18 are stacked. Reconcile #19 and #20 before selecting one authoritative transformation document and acceptance registry.
 
+### Transformation baseline reconciliation — PR #19 versus PR #20
+
+The two transformation PRs were inspected at their current heads on 2026-11-24:
+
+- PR #19 (feature/wi-2.0-master-transformation, head e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6) adds this same master-document path and config/wi_2_0_transformation_waves.json.
+- PR #20 (program/wi-2.0-master-transformation, head c249cd84c0237dad95524a283fa74644bfe01ca0) adds this master-document path, config/wi_2_0_transformation_acceptance.json and tests/test_wi_2_0_transformation_acceptance.py.
+- The PR #19 wave registry initializes every wave as NOT_STARTED and places token readiness at W8 and financial operations at W9. This conflicts with the dependency-safe order in this document and the #20 acceptance registry, which places financial operations at W8 and token readiness at W9.
+- **Canonical candidate for this program: PR #20's acceptance registry plus its tests.** This is a candidate baseline only; it is not merged, CI is not green, and no capability is accepted yet.
+- Do not merge or import PR #19's wave registry as a second source of truth. Its useful requirements are preserved in the reviewed master plan; any unique requirement discovered later must be ported into the canonical #20 document/registry with a regression test.
+- Keep PR #19 open and untouched until its author/Owner decides whether to close it after review. This avoids discarding history or silently closing work.
+
+The authoritative sequence is W0 audit; W1 runtime; W2 JARVIS; W3 memory/evolution; W4 Academy; W5 Opportunity Engine; W6 Business Studio/Marketplace; W7 Agent DAO; W8 Financial Operations; W9 Token readiness; W10 Founder Wealth/Capital Intelligence; W11 Production integration. Token research/simulation may be parallelized, but token issuance, distribution, sale and liquidity remain gated.
+
+
 ### Main-branch foundations observed
 
 The main tree already contains Python modules and tests for policy, ledger, governance, institutional graph, profiles, missions, orchestration, scheduler, model gateway, Mission Control, training, succession, venture discovery, Whetzy stewardship, quantitative research, forecast validation and other services. It also contains extensive institutional specifications, configuration registries and a Headquarters UI prototype.
