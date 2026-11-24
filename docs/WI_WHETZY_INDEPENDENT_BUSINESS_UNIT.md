@@ -177,3 +177,8 @@ The REST client now requires a structured `GitHubReadOnlyCredential` from an exp
 ### W1.8 — Policy-version-bound grants and legacy fail-closed migration
 
 Every grant now persists its approval evidence reference and exact gateway policy version. Authorization rejects grants created under a different policy version. The gateway migrates an existing database schema by adding missing columns with `legacy-unbound` defaults, which intentionally invalidates any pre-migration grant instead of silently upgrading its authority. Fresh grants bind `approval_ref` and `whetzy-read-v1`. A regression test covers policy drift; tests remain unexecuted.
+
+
+### W1.9 — Legacy grant migration regression
+
+A migration regression now constructs the previous grant-table schema, upgrades it through the gateway, and verifies existing rows receive `legacy-unbound` approval/policy markers and cannot authorize source reads. This verifies the intended fail-closed upgrade path in a test fixture; the test has not been executed.
