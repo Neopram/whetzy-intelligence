@@ -12,6 +12,7 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +45,7 @@ class AgentMailbox:
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with self._connection() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS agent_messages (
                     message_id TEXT PRIMARY KEY,
@@ -76,6 +77,18 @@ class AgentMailbox:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=10000")
         return db
+
+    @contextmanager
+    def _connection(self):
+        db = self._connect()
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def _principal(self, token: str):
         _, principal = self.sessions.verify(token)
