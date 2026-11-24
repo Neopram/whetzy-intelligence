@@ -25,6 +25,8 @@ class AgentProfile:
     profile_version: int
     declared_style: dict[str, str]
     observed_dimensions: dict[str, dict[str, Any]]
+    metadata: dict[str, Any]
+    metadata_version: int
 
 class ProfileStore:
     def __init__(self, database: str | Path, ledger: EventLedger):
@@ -38,12 +40,21 @@ class ProfileStore:
                 runtime_version TEXT NOT NULL, declared_style TEXT NOT NULL,
                 observed_dimensions TEXT NOT NULL, created_at TEXT NOT NULL,
                 PRIMARY KEY(agent_id, profile_version))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS agent_profile_metadata(
+                agent_id TEXT NOT NULL, metadata_version INTEGER NOT NULL,
+                metadata_json TEXT NOT NULL, created_at TEXT NOT NULL,
+                PRIMARY KEY(agent_id, metadata_version))""")
 
     def create(self, *, agent_id: str, display_name: str, department: str, role: str,
-               runtime_version: str, declared_style: dict[str, str] | None = None) -> AgentProfile:
+               runtime_version: str, declared_style: dict[str, str] | None = None,
+               metadata: dict[str, Any] | None = None) -> AgentProfile:
         if not all(x.strip() for x in (agent_id, display_name, department, role, runtime_version)):
             raise ValueError("Profile identity fields must be non-empty")
         style = declared_style or {}
+        metadata = metadata or {}
+        if not isinstance(metadata, dict):
+            raise ValueError("Profile metadata must be an object")
+        metadata_json = json.dumps(metadata, sort_keys=True)
         observed = {key: {"value": None, "status": "UNKNOWN", "sample_size": 0,
                           "confidence": None, "source_event_ids": []} for key in PROFILE_DIMENSIONS}
         with sqlite3.connect(self.database) as db:
@@ -59,6 +70,14 @@ class ProfileStore:
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE agent_profiles SET created_at=? WHERE agent_id=? AND profile_version=1",
                        (event.timestamp_utc, agent_id))
+            if metadata:
+                db.execute("INSERT INTO agent_profile_metadata VALUES(?,1,?,?)",
+                           (agent_id, metadata_json, event.timestamp_utc))
+        if metadata:
+            self.ledger.append(actor_id="WI", actor_version="core", domain=department,
+                event_type="agent.profile_metadata.created", aggregate_id=agent_id,
+                correlation_id=agent_id, payload={"metadata_version": 1,
+                    "metadata_keys": sorted(metadata.keys())})
         return self.get(agent_id)
 
     def get(self, agent_id: str) -> AgentProfile:
@@ -68,9 +87,34 @@ class ProfileStore:
                              (agent_id,)).fetchone()
         if row is None:
             raise KeyError(agent_id)
+        with sqlite3.connect(self.database) as db:
+            metadata_row = db.execute("""SELECT metadata_version,metadata_json
+                FROM agent_profile_metadata WHERE agent_id=?
+                ORDER BY metadata_version DESC LIMIT 1""", (agent_id,)).fetchone()
+        metadata_version = metadata_row[0] if metadata_row else 0
+        metadata = json.loads(metadata_row[1]) if metadata_row else {}
         return AgentProfile(row["agent_id"], row["display_name"], row["department"], row["role"],
             row["runtime_version"], row["profile_version"], json.loads(row["declared_style"]),
-            json.loads(row["observed_dimensions"]))
+            json.loads(row["observed_dimensions"]), metadata, metadata_version)
+
+    def set_metadata(self, *, agent_id: str, metadata: dict[str, Any],
+                     actor_id: str = "WI") -> AgentProfile:
+        """Append a new metadata version without rewriting identity or skill evidence."""
+        if not isinstance(metadata, dict):
+            raise ValueError("Profile metadata must be an object")
+        metadata_json = json.dumps(metadata, sort_keys=True)
+        current = self.get(agent_id)
+        if current.metadata == metadata:
+            return current
+        next_version = current.metadata_version + 1
+        event = self.ledger.append(actor_id=actor_id, actor_version="core",
+            domain=current.department, event_type="agent.profile_metadata.updated",
+            aggregate_id=agent_id, correlation_id=agent_id,
+            payload={"metadata_version": next_version, "metadata_keys": sorted(metadata.keys())})
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO agent_profile_metadata VALUES(?,?,?,?)",
+                       (agent_id, next_version, metadata_json, event.timestamp_utc))
+        return self.get(agent_id)
 
     def add_observation(self, *, agent_id: str, runtime_version: str, dimension: str,
                         value: float, sample_size: int, confidence: float,
