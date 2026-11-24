@@ -212,6 +212,14 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(summary["proposals"],0)
         self.assertEqual(summary["active_memory_versions"],0)
 
+    def test_public_research_search_requires_owner_authentication(self) -> None:
+        body=json.dumps({"query":"public research"}).encode()
+        request=Request(self.base+"/api/owner/research/search",data=body,method="POST",
+            headers={"Content-Type":"application/json"})
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request,timeout=3)
+        self.assertEqual(error.exception.code,401)
+
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
         with self.request("/api/runtime/status") as response:
             status = json.loads(response.read())
