@@ -178,6 +178,27 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         self.gateway.revoke_read_grant(owner_token=self.owner_token,grant_id="grant-1",reason_ref="owner:revoke-1")
         with self.assertRaises(WhetzyAccessDenied): self._authorize(request_id="request-3")
 
+    def test_revocation_remains_fail_closed_when_audit_append_fails(self):
+        self._grant()
+        def fail_audit(**kwargs):
+            raise OSError("ledger unavailable")
+        self.ledger.append = fail_audit
+        with self.assertRaises(OSError):
+            self.gateway.revoke_read_grant(
+                owner_token=self.owner_token, grant_id="grant-1",
+                reason_ref="owner:emergency-revoke"
+            )
+        with sqlite3.connect(self.db) as db:
+            row = db.execute(
+                "SELECT enabled,revoked_at,revocation_ref FROM whetzy_access_grants WHERE grant_id=?",
+                ("grant-1",)
+            ).fetchone()
+        self.assertEqual(row[0], 0)
+        self.assertIsNotNone(row[1])
+        self.assertEqual(row[2], "owner:emergency-revoke")
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
+
     def test_expired_grant_is_rejected(self):
         expired=(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat()
         with self.assertRaises(ValueError): self._grant(expires_at=expired,grant_id="expired")
