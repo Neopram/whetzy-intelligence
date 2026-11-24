@@ -65,6 +65,14 @@ class ForecastValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             walk_forward_evaluate(rows + [rows[-1]])
 
+    def test_broken_event_chain_is_rejected(self):
+        from dataclasses import replace
+        rows = self.make_records(20)
+        broken_registration = replace(rows[1].registration, previous_event_hash="tampered")
+        broken = replace(rows[1], registration=broken_registration)
+        with self.assertRaises(ValueError):
+            walk_forward_evaluate([rows[0], broken] + rows[2:])
+
     def test_small_sample_is_rejected(self):
         with self.assertRaises(ValueError):
             walk_forward_evaluate(self.make_records(10))
