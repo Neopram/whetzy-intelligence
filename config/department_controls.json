@@ -1,0 +1,286 @@
+{
+  "schema_version": "1.0.0",
+  "owner": "FGT",
+  "policy": "Every department has an independent audit seat; audit assignment is not a data permission.",
+  "defaults": {
+    "self_audit": false,
+    "agent_may_approve_own_work": false,
+    "owner_can_override_audit_result": false,
+    "failed_audit_blocks_release": true
+  },
+  "departments": [
+    {
+      "department_id": "global",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "core",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "whetzy",
+      "audit_owner": "whetzy-auditor",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "financial",
+      "audit_owner": "whis",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "creative-media",
+      "audit_owner": "whetzy-auditor",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "growth",
+      "audit_owner": "whetzy-auditor",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "research-ventures",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "enterprise-operations",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "whetzy-product-excellence",
+      "audit_owner": "whetzy-auditor",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "whetzy-audit",
+      "audit_owner": "whetzy-auditor",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "financial-audit",
+      "audit_owner": "whis",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "compliance",
+      "audit_owner": "independent-auditor",
+      "audit_backup": "whetzy-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    },
+    {
+      "department_id": "treasury",
+      "audit_owner": "whis",
+      "audit_backup": "independent-auditor",
+      "scope": [
+        "deliverable quality",
+        "evidence and reproducibility",
+        "security and privacy",
+        "license/terms where relevant",
+        "policy compliance",
+        "incident and corrective-action follow-up"
+      ],
+      "review_modes": [
+        "continuous sampling",
+        "pre-release gate",
+        "quarterly deep audit",
+        "triggered incident audit"
+      ],
+      "compartment_rule": "Auditor receives only the minimum compartment-scoped evidence required; no clearance label grants access.",
+      "status": "ASSIGNED_IN_ORG_CHART_NOT_YET_RUNNING"
+    }
+  ]
+}
