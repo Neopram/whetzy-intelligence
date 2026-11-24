@@ -293,6 +293,10 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(summary["authenticated"])
         self.assertEqual(summary["owner_id"], "owner")
         self.assertIn("coordination", summary)
+        self.assertEqual(summary["whetzy_integration"]["status"], "not_connected")
+        self.assertEqual(summary["whetzy_integration"]["effective_autonomy_level"], 1)
+        self.assertFalse(summary["whetzy_integration"]["current_connectivity_verified"])
+        self.assertIsNone(summary["whetzy_integration"]["business_metrics"])
 
     def test_owner_coordination_acknowledgement_requires_verified_session(self):
         self.coordination.send(token=self.owner_session, message_id="msg-session-1",
