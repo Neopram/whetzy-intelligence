@@ -532,3 +532,8 @@ Current Whetzy integration acceptance: WH-01 NOT_STARTED (legal/ownership eviden
 ### W1.3 — Whetzy GitHub read adapter
 
 Implemented `src/wi/whetzy_github_reader.py` as an injected-client adapter behind `WhetzyGovernanceGateway`. It is pinned to immutable full commit SHAs, validates a narrow file extension/path allowlist, excludes sensitive paths and dependency lockfiles, enforces 256 KiB maximum content, rejects binary/invalid text, verifies the Git blob SHA-1 and quarantines content matching common secret/email/phone patterns. Successful and rejected reads are recorded in the append-only ledger without storing source content. Eight regression tests are authored, NOT EXECUTED. No live client, credentials, route, network access or model ingestion is enabled.
+
+
+### W1.4 — Runtime dependency injection and trust boundary
+
+`build_runtime_host` now accepts an optional `whetzy_github_client`; it provisions the reader only when the authenticated Owner gateway and an explicit client are both supplied. Default runtime startup creates no GitHub client. Returned source is labeled as untrusted external data, explicitly not instructions, and `model_ingestion_allowed=False`. It is not registered as an AgentRuntime model tool. No model ingestion is enabled.
