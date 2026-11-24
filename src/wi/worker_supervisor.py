@@ -86,7 +86,8 @@ class WorkerSupervisor:
    if self._stop.is_set():return agent_id,False,False
    self._status[agent_id]="WORKING"
   if not self._notify(agent_id,"WORKING") and getattr(self.heartbeat,"required",False) is True:
-   with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
+   with self._lock:
+    self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF";self._stop.set()
    return agent_id,False,True
   try:
    # A claimed execution is cooperative/in-flight and cannot be forcibly interrupted.
