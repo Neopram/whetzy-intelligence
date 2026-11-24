@@ -350,7 +350,13 @@
         "PR #14 synchronized runtime and tests (implementation and regression coverage)",
         "PR #10 mission-scoped uncertain-action lease recovery hardening and regression test; synchronized to PR #14",
         "PR #10 legacy action-ledger migration and mission-scope regression tests 53b73fc33111fc235b2a72d0dd786acc5060ef2d; synchronized to PR #14",
-        "PR #10 owner-only action reconciliation and append-only decision history implementation aea56d191b508a495d485aff1ea0f744de58fce8; synchronized to PR #14 as 4bd7e826bc207ba5f74910f706c0858eb502db0b"
+        "PR #10 owner-only action reconciliation and append-only decision history implementation aea56d191b508a495d485aff1ea0f744de58fce8; synchronized to PR #14 as 4bd7e826bc207ba5f74910f706c0858eb502db0b",
+        "PR #10 owner-session authority implementation 9676719ccf40102632e4735399c8d66bc712f46f; durable-session tests bb3940aed7be4022892ec2c5041695f274eb41cd",
+        "PR #10 authenticated owner-operation wrappers for reconciliation, scheduler recovery and mission approvals: 89f19736b4d0d715c59aa78a12876cb6464622e9; 534ae6be2232e45828ea8336a9c42ea496a17e21; 589e03640b81ff8cbdb2437c696ca3af4b9038ae",
+        "PR #10 authorization-gate tests: 97378fadd6788130791caf1566d16f94ab84a403; ce937b145f635ddbb78b244114d2008e821a8785; c35fedeed2e1db732a16e8c055d2f6da93bbe7a1",
+        "PR #14 owner auth implementation integrated with existing environment bearer verifier: d969cb59b43eef2d780bb0dfa98ea06102e8f8d7; tests f4e9f1fe5954962d13fcb4085133ef7753e37644",
+        "PR #14 authenticated-operation wrappers: 9a8e3fd8d8460cbf6702fc26358b3d15a34402e4; 6162e067cc30e19cda1bb553e96eb747e36ed91b; ba356ac6247abe4668ec0521ad69ab84bc56f279",
+        "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -360,7 +366,8 @@
         "Copied bearer-token replay and in-flight revocation behavior have explicit tested controls.",
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
         "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
-        "Uncertain external actions require an exact owner decision and evidence reference; reconciliation never causes automatic replay or transfer."
+        "Uncertain external actions require an exact owner decision and evidence reference; reconciliation never causes automatic replay or transfer.",
+        "Privileged reconciliation, scheduler-release and mission-approval service operations can be called through wrappers that verify a durable, short-lived, revocable OwnerSessionAuthority token; token verification checks HMAC, audience, expiry, persistent nonce, revocation and signing-key fingerprint."
       ]
     },
     {
