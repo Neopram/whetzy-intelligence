@@ -19,7 +19,9 @@ from .runtime_supervisor import RuntimeSupervisor
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
-from .asset_lifecycle import ProductLifecycle\nfrom .asset_review import AssetReviewService
+from .asset_lifecycle import ProductLifecycle
+from .asset_review import AssetReviewService
+from .review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -122,6 +124,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,rev
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
-  "asset_development":asset_development,"product_lifecycle":product_lifecycle,\n  "asset_review":asset_review,
+  "asset_development":asset_development,"product_lifecycle":product_lifecycle,
+  "asset_review":asset_review,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
