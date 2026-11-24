@@ -32,6 +32,7 @@ class SignalTests(unittest.TestCase):
 
     def test_complete_review_and_chamber_can_present_but_not_execute(self):
         for desk in sorted(REQUIRED_DESKS):
+            self.service.register_desk_reviewer(reviewer_id=f"reviewer-{desk}", desk=desk, actor_id="FGT")
             self.service.review(signal_id="sig1", desk=desk, reviewer_id=f"reviewer-{desk}",
                 decision="PASS", evidence_ref=f"evidence:{desk}", rationale="Reviewed")
         chamber_members = (
