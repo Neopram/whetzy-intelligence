@@ -23,6 +23,7 @@ from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
 from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
+from .resource_telemetry import resource_snapshot
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -195,6 +196,9 @@ class Handler(BaseHTTPRequestHandler):
                 "runtime_state":"PREPARED_DORMANT" if attached else "NOT_STARTED_OR_NOT_ATTACHED",
                 "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
                 "external_delivery":"DISABLED"})
+            return
+        if path=="/api/runtime/resources":
+            self._json(resource_snapshot(getattr(self.server,"data_dir",ROOT)))
             return
         if path=="/api/runtime/status":
             model_file=ROOT/"config"/"model_catalog.json"
@@ -493,6 +497,7 @@ def main():
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.database=str(database)
+    httpd.data_dir=str(root)
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
     if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
         from .runtime_host import build_runtime_host
