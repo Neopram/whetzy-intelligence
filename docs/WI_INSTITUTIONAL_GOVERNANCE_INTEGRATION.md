@@ -153,3 +153,29 @@ Known limitations deliberately remain visible:
 - Runtime session validity proves authenticated runtime identity, not that an agent is currently executing a model turn.
 
 Regression tests are authored in `tests/test_institutional_governance.py`; they have not been executed. No CI pass or production operation is claimed.
+
+
+## 10. W0 repository topology refresh — 24 November 2026
+
+A fresh GitHub metadata snapshot was taken for PR #8 and #10–#20. All twelve are open Draft PRs and unmerged. Current head/base topology:
+
+| PR | Head branch | Base branch | Head SHA | GitHub mergeable |
+|---:|---|---|---|---|
+| #8 | feature/knowledge-evidence-engine | main | 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f | no |
+| #10 | feature/agent-runtime-execution-kernel | main | 2003636562d60da35fde1ba9e54193050638c771 | yes |
+| #11 | feature/autonomous-operations-layer | feature/agent-runtime-execution-kernel | 5b9d763256bc96415e7abe0217ef72d6564dc384 | no |
+| #12 | feature/continuous-intelligence-coordination | feature/autonomous-operations-layer | 5296279df29c3e0516bbe4c2eb934b1c62e79de1 | yes |
+| #13 | feature/ten-leap-institutional-platform | feature/continuous-intelligence-coordination | 36840f7c4444cb814cc1e42e609728094c32ce6c | yes |
+| #14 | feature/master-continuation-execution-program | feature/ten-leap-institutional-platform | 675327d770e216a003338f37574a0100cc8f3cca | yes |
+| #15 | feature/universal-llm-orchestration | feature/master-continuation-execution-program | 2a6145880e71d22a6e3ea2e5f9af5dd7330c0690 | no |
+| #16 | feature/founder-wealth-agent-economy | feature/master-continuation-execution-program | b2fd694a14425bb6a5825137161377cd956b5397 | no |
+| #17 | feature/token-launch-market-agent | feature/founder-wealth-agent-economy | 59bcfec53f61f48c4d803015666955e6a06c44dd | yes |
+| #18 | feature/token-agent-decimal-hardening | feature/token-launch-market-agent | 4c37ae8137927c4e051acc1f5615d59e723d46b7 | yes |
+| #19 | feature/wi-2.0-master-transformation | main | e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6 | yes |
+| #20 | program/wi-2.0-master-transformation | main | 7977412a1ddf4e96fea48ff9f205f5a9598a6889 | yes |
+
+PR #10→#11→#12→#13→#14 is the first dependency chain. PR #15 and #16 branch from #14; #17→#18 continue from #16. PR #8, #19 and #20 are independent main-based lines. GitHub reports mergeable=false on #8, #11, #15 and #16. This is a platform mergeability signal, not yet a patch-level conflict diagnosis.
+
+Changed-file inventories were retrieved for #10 (26 paths), #11 (15), #12 (13), #13 (36) and #14 (90). No inline review threads or submitted reviews were returned for those five PRs. Inventories/review threads for #8 and #15–#20 remain pending; therefore G0-02 and G0-03 remain IN_PROGRESS. No merge, rebase, force-push or main-branch write was performed.
+
+The prior acceptance registry contained stale PR head SHAs. G0-01 and GOV-01 evidence was refreshed from current GitHub metadata rather than retaining those stale snapshots.
