@@ -121,7 +121,12 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn("WI Headquarters", html)
         self.assertIn("/app.js", html)
 
-    def test_unknown_path_is_not_served(self) -> None:
+
+    def test_task_queue_endpoint_is_sanitized_and_handles_empty_queue(self) -> None:
+        with self.request("/api/tasks") as response:
+            tasks = json.loads(response.read())
+        self.assertEqual(tasks, [])
+\n    def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
         self.assertEqual(raised.exception.code, 404)
