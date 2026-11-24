@@ -233,6 +233,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
  try{
   const inbox=await ownerRequest("/api/owner/coordination/inbox");
   $("owner-auth-status").textContent="Authenticated · "+inbox.length+" owner inbox messages";
+ $("owner-token").value="";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   renderOwnerAgents();
@@ -264,9 +265,9 @@ $("owner-send-message")?.addEventListener("click",async()=>{
 
 
 async function refreshInstitutionalReadiness(){
- const [providers,academy,wallet]=await Promise.all([get("/api/providers/status"),get("/api/academy/competency-audit"),get("/api/wallet/readiness")]);
+ const [providers,researchProviders,academy,wallet]=await Promise.all([get("/api/providers/status"),get("/api/research/providers/status"),get("/api/academy/competency-audit"),get("/api/wallet/readiness")]);
  $("provider-count").textContent=(providers.enabled_models||0)+" enabled";
- $("provider-list").innerHTML=(providers.providers||[]).map(p=>'<div class="knowledge-row"><strong>'+esc(p.provider)+'</strong><span>'+esc(p.model_id||"model not selected")+'</span><em>'+esc(p.activation)+'</em><small>Credential: '+(p.credential_configured===true?"configured":p.credential_configured===false?"missing":"not required / local")+' · Benchmark: '+esc(p.benchmark_version||"none")+'</small></div>').join("")||'<div class="knowledge-empty">No provider candidates registered.</div>';
+ $("provider-list").innerHTML=(providers.providers||[]).map(p=>'<div class="knowledge-row"><strong>'+esc(p.provider)+'</strong><span>'+esc(p.model_id||"model not selected")+'</span><em>'+esc(p.activation)+'</em><small>Credential: '+(p.credential_configured===true?"configured":p.credential_configured===false?"missing":"not required / local")+' · Benchmark: '+esc(p.benchmark_version||"none")+'</small></div>').join("")+(researchProviders.providers||[]).map(p=>'<div class="knowledge-row"><strong>'+esc(p.provider)+'</strong><span>Public web search · '+esc(String(p.free_credits_per_month||0))+' free credits/month</span><em>'+esc(p.activation)+'</em><small>Credential: '+(p.credential_configured?"configured":"missing")+' · no card: '+(p.no_credit_card_required?"yes":"not confirmed")+'</small></div>').join("")||'<div class="knowledge-empty">No provider candidates registered.</div>';
  $("academy-count").textContent="ASSESSMENT REQUIRED";
  $("academy-agents").textContent=academy.registered_agents??"—";
  $("academy-status").textContent=academy.status==="AUDIT_PLAN_ONLY"?"Universal skills and department specialties are mapped for independent assessment. No agent is self-certified.":"Assessment plan unavailable.";
