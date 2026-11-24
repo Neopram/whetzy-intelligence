@@ -195,6 +195,7 @@ class AgentRuntime:
             daily_limit=getattr(adapter,"daily_request_limit",0)
             if isinstance(daily_limit,bool) or not isinstance(daily_limit,int) or daily_limit<1:
                 raise NoEligibleModel("Provider adapter has no positive Owner-configured daily request limit")
+            self._raise_if_cancelled(cancellation_event)
             usage_date=time.strftime("%Y-%m-%d",time.gmtime())
             with sqlite3.connect(self.database) as db:
                 db.execute("BEGIN IMMEDIATE")
