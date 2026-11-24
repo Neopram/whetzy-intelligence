@@ -144,6 +144,55 @@ class CommercialEvidenceLedgerTests(unittest.TestCase):
                 db.execute("DELETE FROM commercial_buyers WHERE buyer_ref=?",
                            ("buyer:anon-001",))
 
+    def test_unit_economics_separates_direct_acquisition_and_fixed_costs(self):
+        self.register_buyer()
+        self.record("BUYER_INTERVIEW", "interview:001", HASH_A, actor="researcher")
+        self.ledger.transition_buyer(actor_id="researcher", buyer_ref="buyer:anon-001",
+                                     target="QUALIFIED", evidence_ref="interview:001")
+        self.record("WILLINGNESS_TO_PAY", "wtp:001", HASH_B, actor="researcher")
+        self.ledger.transition_buyer(actor_id="researcher", buyer_ref="buyer:anon-001",
+                                     target="PROPOSAL", evidence_ref="wtp:001")
+        self.record("SIGNED_CONTRACT", "contract:001", HASH_C, amount=10000)
+        self.ledger.transition_buyer(actor_id="owner", buyer_ref="buyer:anon-001",
+                                     target="SIGNED", evidence_ref="contract:001")
+        self.record("INVOICE_ISSUED", "invoice:001", HASH_D, amount=10000)
+        self.ledger.transition_buyer(actor_id="owner", buyer_ref="buyer:anon-001",
+                                     target="INVOICED", evidence_ref="invoice:001")
+        self.record("PAYMENT_COLLECTED", "settlement:001", HASH_E, amount=10000)
+        self.ledger.transition_buyer(actor_id="owner", buyer_ref="buyer:anon-001",
+                                     target="COLLECTED", evidence_ref="settlement:001")
+        costs = [
+            ("PAYMENT_PROCESSING_FEE", "cost:fee", 300),
+            ("INFRASTRUCTURE_COST", "cost:infra", 500),
+            ("SUPPORT_COST", "cost:support", 200),
+            ("ACQUISITION_COST", "cost:cac", 1000),
+            ("FIXED_COST", "cost:fixed", 1500),
+        ]
+        for index, (kind, source, amount) in enumerate(costs):
+            self.ledger.record_evidence(
+                actor_id="owner", experiment_id="exp-1", evidence_type=kind,
+                source_ref=source, source_sha256=str(index + 1) * 64,
+                amount_minor=amount, currency="EUR",
+            )
+        metrics = self.ledger.metrics("exp-1")
+        self.assertEqual(metrics["net_collected_before_costs_minor"], 10000)
+        self.assertEqual(metrics["direct_variable_costs_minor"], 1000)
+        self.assertEqual(metrics["contribution_before_acquisition_minor"], 9000)
+        self.assertEqual(metrics["contribution_after_acquisition_minor"], 8000)
+        self.assertEqual(metrics["contribution_after_fixed_costs_before_tax_minor"], 6500)
+
+    def test_cost_evidence_is_owner_only_and_requires_amount(self):
+        with self.assertRaises(PermissionError):
+            self.ledger.record_evidence(
+                actor_id="agent", experiment_id="exp-1", evidence_type="INFRASTRUCTURE_COST",
+                source_ref="cost:1", source_sha256=HASH_A, amount_minor=100, currency="EUR",
+            )
+        with self.assertRaises(CommercialEvidenceError):
+            self.ledger.record_evidence(
+                actor_id="owner", experiment_id="exp-1", evidence_type="INFRASTRUCTURE_COST",
+                source_ref="cost:2", source_sha256=HASH_B,
+            )
+
     def test_buyer_records_require_active_experiment(self):
         self.ledger.stop_experiment(actor_id="owner", experiment_id="exp-1", reason_ref="stop:1")
         with self.assertRaises(CommercialEvidenceError):
