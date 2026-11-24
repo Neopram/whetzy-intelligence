@@ -358,7 +358,9 @@
         "PR #8 CI run 45310113079 failed",
         "PR #10 CI run 45311330786 failed",
         "docs/LOCAL_VERIFICATION.md",
-        "scripts/verify_local.py"
+        "scripts/verify_local.py",
+        "Zero-cost local verification runner and Windows PowerShell guide synchronized into runtime PR #10: 88cf7d692b3a19d625054a4875cb1dc88d265aaa, c2eb225f9f9f533a785ec1587fd44d98f46f91fa",
+        "Zero-cost local verification runner and guide synchronized into continuation PR #14: e3e517938fb0f2e16683b9e62c1db9ae306296ca, 799b67fb7d998c7534768be0c7757833d99af279"
       ],
       "acceptance": [
         "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
@@ -564,7 +566,9 @@
         "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
         "latest_ci_runner_metadata": "UNAVAILABLE",
         "underlying_runner_cause": "UNCONFIRMED"
-      }
+      },
+      "local_runner_available_on_runtime_branch": true,
+      "local_runner_runtime_branch": "feature/agent-runtime-execution-kernel"
     },
     "safety": {
       "paid_spend_eur": 0,
