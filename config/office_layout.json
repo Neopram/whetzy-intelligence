@@ -123,6 +123,34 @@
             "research-ventures"
           ],
           "kind": "library"
+        },
+        {
+          "id": "product-excellence",
+          "name": "Product Excellence & Gamification",
+          "sub": "PIXEL · UX · ACCESSIBILITY · LEARNING LOOPS",
+          "x": 34,
+          "y": 545,
+          "w": 286,
+          "h": 70,
+          "dept": [
+            "whetzy",
+            "product"
+          ],
+          "kind": "studio"
+        },
+        {
+          "id": "division-audit",
+          "name": "Whetzy Independent Audit",
+          "sub": "QUALITY · EVIDENCE · RELEASE GATES",
+          "x": 342,
+          "y": 545,
+          "w": 300,
+          "h": 70,
+          "dept": [
+            "whetzy",
+            "audit"
+          ],
+          "kind": "lab"
         }
       ]
     },
@@ -245,6 +273,20 @@
             "financial"
           ],
           "kind": "meeting"
+        },
+        {
+          "id": "chief-suite",
+          "name": "Chief of Global Markets Suite",
+          "sub": "VEGETA · CROSS-ASSET STRATEGY",
+          "x": 664,
+          "y": 545,
+          "w": 300,
+          "h": 70,
+          "dept": [
+            "financial",
+            "trading"
+          ],
+          "kind": "executive"
         }
       ]
     },
@@ -368,6 +410,32 @@
             "research-ventures"
           ],
           "kind": "studio"
+        },
+        {
+          "id": "treasury-felix",
+          "name": "Felix Treasury Office",
+          "sub": "RECONCILIATION · RUNWAY · READ-ONLY",
+          "x": 34,
+          "y": 545,
+          "w": 286,
+          "h": 70,
+          "dept": [
+            "enterprise-operations"
+          ],
+          "kind": "executive"
+        },
+        {
+          "id": "congress",
+          "name": "WI Congress & Chambers",
+          "sub": "GLOBAL · WHETZY · FINANCIAL",
+          "x": 342,
+          "y": 545,
+          "w": 300,
+          "h": 70,
+          "dept": [
+            "global"
+          ],
+          "kind": "meeting"
         }
       ]
     }
