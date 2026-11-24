@@ -146,6 +146,8 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
+        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+            raise PermissionError("Task lease has expired")
         digest = hashlib.sha256(artifact_ref.encode("utf-8")).hexdigest()
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE task_queue SET checkpoint_ref=?, checkpoint_hash=?, updated_at=? WHERE task_id=?",
@@ -161,6 +163,8 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
+        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+            raise PermissionError("Task lease has expired")
         if evaluator_id == agent_id:
             raise ValueError("Task completion requires an independent evaluator")
         if not isinstance(acceptance_passed, bool) or acceptance_passed is not True:
@@ -184,6 +188,8 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
             raise PermissionError("Agent does not own an active task lease")
+        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+            raise PermissionError("Task lease has expired")
         error_code = _safe_code(error_code, "error_code")
         next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
         with sqlite3.connect(self.database) as db:
