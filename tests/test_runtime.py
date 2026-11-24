@@ -229,6 +229,48 @@ class RuntimeTests(unittest.TestCase):
         self.assertIsNone(legacy[0])
         self.assertEqual(legacy[1],"UNCERTAIN")
 
+    def test_configured_multi_scope_budget_is_settled_by_provider_execution(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        model=FakeModel()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {
+            "provider":"fake","task":"t1","agent":"researcher","department":"research"
+        }.items():
+            budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=10000)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":model},
+            artifacts=ArtifactStore(self.root/"budget-artifacts"),resource_budgets=budgets)
+        result=runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,reserved_units,actual_units FROM resource_budget_reservations").fetchone()
+        self.assertEqual(row[0],"SETTLED")
+        self.assertGreater(row[1],0)
+        self.assertEqual(row[1],row[2])
+
+    def test_missing_budget_fails_closed_before_provider_invocation(self):
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"should not run","citations":[]}
+        from wi.resource_budgets import ResourceBudgetLedger
+        model=CountingModel()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":model},
+            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),resource_budgets=budgets)
+        with self.assertRaises(Exception):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
