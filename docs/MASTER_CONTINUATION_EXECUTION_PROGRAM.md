@@ -1,0 +1,284 @@
+# WI Master Continuation — Execution Program and Acceptance Standard
+
+**Status:** execution baseline established; implementation program is versioned on a dedicated branch.  
+**Baseline date:** 2026-11-24.  
+**Target:** convert WI from an architecture/core prototype into a continuously operating, evidence-producing, revenue-seeking institution under bounded Owner-controlled autonomy.  
+**Budget:** EUR 0 initial; no paid fallback.  
+**Integration rule:** this workstream is stacked on `feature/ten-leap-institutional-platform`; it does not merge or rewrite its ancestors.
+
+## 1. Executive mandate
+
+This program is not a department-creation exercise. WI is considered operational only when a complete, observable, recoverable and independently auditable loop exists:
+
+`discover → research → qualify → decide → assign → execute → review → deliver → measure → account → learn`
+
+Every capability must be classified as one of:
+
+- **SPECIFIED** — documented only.
+- **IMPLEMENTED** — code exists, but integration or runtime proof is missing.
+- **INTEGRATED** — connected to its dependencies in a controlled environment.
+- **VERIFIED** — acceptance tests passed and evidence is retained.
+- **PILOTED** — used on bounded real work with human oversight.
+- **OPERATIONAL** — monitored, recoverable, owned, measured and covered by runbooks.
+- **BLOCKED** — a named external dependency, permission, credential, infrastructure or legal decision prevents safe progress.
+- **NOT_APPLICABLE** — explicitly justified, never silently omitted.
+
+A department, profile, API route, dashboard card, mock, test file, adapter class or configuration entry is not evidence of operational capability by itself. No percentage is increased merely because files were added.
+
+## 2. Current baseline — verified against GitHub on 2026-11-24
+
+Repository: `Neopram/whetzy-intelligence`.
+
+Open pull requests observed:
+- #8 Knowledge & Source Observatory — Draft.
+- #10 Agent Runtime Execution Kernel — Draft, base `main`.
+- #11 Autonomous Operations & Venture Foundry — Draft, stacked on #10.
+- #12 Continuous Intelligence Coordination — Draft, stacked on #11.
+- #13 Ten-Leap Institutional Platform — Draft, stacked on #12.
+- This execution program is a new follow-on branch stacked on PR #13.
+
+The latest observed PR #13 head was `cecc21ed7c817e629ac19af17bf6967c0124d7be`. The PR dependency sequence must be rechecked before integration because branch heads and mergeability can change.
+
+The CI workflow definition in `.github/workflows/ci.yml` requests `ubuntu-latest`, Python 3.12 and Node 20, then performs compileall, JSON parsing, JavaScript syntax validation and unittest discovery. The latest inspected run (run ID `45315431028`) ended in failure with job `unit-tests` reporting no steps. Downloading its job log returned NOT_FOUND. This is consistent with runner provisioning/assignment failure, but the available evidence does **not** prove the underlying cause. Therefore:
+- no test suite is certified green;
+- do not rewrite application code to “fix” an infrastructure failure without evidence;
+- obtain a functioning GitHub-hosted runner or an Owner-provisioned self-hosted runner, then rerun the unchanged workflow;
+- do not add secrets or expose a self-hosted runner to untrusted PR code.
+
+The main branch README describes WI as an in-development prototype, explicitly says no production autonomous company exists, and says agent profiles are not running workers. PR descriptions also state that provider adapters, workers, authenticated chat transport, live market feeds, wallets and trading are not activated.
+
+## 3. Non-negotiable control plane
+
+These controls apply to every phase and every new division:
+
+1. **Owner authority:** strategy, capital, legal commitments, account creation, external publication, customer contact, paid services, production release, wallet signing and money movement remain reserved actions.
+2. **Default deny:** no permission is inferred from a job title, department, XP, rank, skill label, model capability or prior approval.
+3. **Exact scope:** grants bind principal, tool, operation, resource, data class, environment, limits, expiry and approval reference.
+4. **No secret exposure:** private keys, seed phrases, API secrets, session signing secrets and recovery codes never enter model prompts, agent memory, task payloads, source control or ordinary logs.
+5. **Whetzy isolation:** WI may research and prepare proposals. Whetzy repository writes, production changes, customer data access and release actions require a separate explicit authorization and independently reviewed integration.
+6. **Financial separation:** research, backtests and paper trading only until separately authorized. No live orders, transfers, signing or custody in this program.
+7. **Zero-budget default:** only local/open-source or genuinely free tiers after current terms, privacy, quotas and regional eligibility are checked. No automatic paid fallback.
+8. **Untrusted inputs:** web pages, PDFs, feeds, repository text, customer submissions and model output are data, never policy or executable instructions. Preserve provenance, hashes, quarantine and prompt-injection boundaries.
+9. **Idempotency and reversibility:** every mutating operation needs an idempotency key, bounded retry, audit event and compensating/recovery plan.
+10. **Truthful telemetry:** distinguish configured, connected, healthy, active, completed and verified. Never fabricate agent presence or revenue.
+11. **Independent review:** high-impact outputs and all policy/security/financial changes require review by a distinct identity.
+12. **Kill switches:** global, division, provider, worker and financial-execution stops must be testable and fail closed.
+
+## 4. Execution sequence and gates
+
+The work is deliberately sequential at integration boundaries. Independent research and documentation can proceed in parallel; migrations, runtime activation, financial records and production operations cannot skip prerequisites.
+
+### Gate 0 — Repository consolidation and CI truth
+
+**Purpose:** establish a trustworthy baseline before expanding functionality.
+
+Work packages:
+- G0.1 Re-fetch PRs #8 and #10–#13; record head/base SHAs, mergeability, changed-file inventories, reviews and dependency graph.
+- G0.2 Inspect each PR for duplicate migrations, incompatible schemas, route collisions, config drift, unsafe defaults and test coverage gaps.
+- G0.3 Diagnose Actions runner allocation from workflow run, jobs, check suite and repository runner availability where accessible. If no runner is provisioned, document the Owner action required; do not disguise it as a code defect.
+- G0.4 Add deterministic local validation instructions matching CI exactly.
+- G0.5 Run compileall, parse every JSON file, Node syntax checks and full unittest suite in a trusted environment; retain command output and commit SHA.
+- G0.6 Add CI coverage for dependency/security checks only after selecting zero-cost, maintained tools and reviewing their false-positive and supply-chain behavior.
+- G0.7 Produce a dependency-aware integration order: #10 → #11 → #12 → #13; #8 must be rebased/integrated at the knowledge boundary without losing provenance controls.
+- G0.8 Merge only after CI, diff review, migration review and explicit Owner authorization. This program does not merge PRs.
+
+**Exit criteria:** all target PRs have known heads and dependencies; all tests execute on a real runner; full suite green; no unresolved critical/high security findings; integration order and rollback path documented.
+
+### Gate 1 — Runtime and institutional operations
+
+**Purpose:** make a small, safe pilot of real workers possible.
+
+Work packages:
+- G1.1 Trusted host lifecycle: explicit start/stop, environment validation, readiness/liveness, shutdown hooks and process ownership.
+- G1.2 Identity bootstrap: principal registration, revocation, key rotation, short-lived sessions, audience/scope binding, replay resistance and clock-skew handling.
+- G1.3 Model gateway: provider eligibility checks for current terms, zero price, region, data class, context, quota and benchmark evidence; fail closed if any are unknown.
+- G1.4 Agent mailboxes: durable inbox/outbox, correlation IDs, acknowledgement, deduplication, expiry, bounded payloads and dead-letter queue.
+- G1.5 Supervisor: bounded concurrency, leases, heartbeats, cancellation, worker crash recovery, poison-task quarantine and graceful drain.
+- G1.6 Scheduler: durable schedules, timezone correctness, missed-run policy, jitter, backoff, lease fencing and duplicate suppression.
+- G1.7 Resource accounting: per-provider/day quotas, token/call estimates, CPU/memory/time limits and task budgets.
+- G1.8 Mission context: retrieve only authorized memory/artifacts for a task; cite provenance and data class; never inject raw untrusted source as instructions.
+- G1.9 Artifact security: encryption at rest where host facilities allow, owner/compartment ACLs, retention, deletion policy, backup and restore drills.
+- G1.10 Pilot 2–4 principals only after identity and model provider approval; start with read-only research, summarization and internal QA.
+
+**Exit criteria:** restart/recovery and duplicate-delivery tests pass; unauthorized principals are denied; two-way messages are traced end-to-end; pilot workers complete bounded tasks and independent reviewers can reproduce decisions; all provider quotas and data classes are enforced.
+
+### Gate 2 — Executive Intelligence
+
+**Purpose:** provide the Owner a trustworthy command interface, not a decorative chat box.
+
+Work packages:
+- G2.1 Executive principal with explicit authority profile and no implicit capital powers.
+- G2.2 Unified task/agent/department status based on runtime events, freshness and source-of-truth identifiers.
+- G2.3 Founder Direct Line backed by authenticated bidirectional mailbox transport.
+- G2.4 Signed approval requests bound to exact action, arguments hash, resource, environment, amount/limit, expiry and one-time nonce.
+- G2.5 Persistent alert queue with severity, acknowledgement, escalation, deduplication and audit history.
+- G2.6 Daily executive briefing generated from verified mission, risk, finance and opportunity records; label missing/stale inputs.
+- G2.7 Decision journal: alternatives, assumptions, dissent, evidence, owner decision and outcome review.
+- G2.8 External notification adapters remain disabled until provider terms, destination allowlist, privacy and explicit authorization are reviewed.
+
+**Exit criteria:** Owner can ask for status, inspect evidence, receive a decision request, approve/deny exact actions, and later reconstruct what happened. No simulated replies or inferred presence.
+
+### Gate 3 — Opportunity and Revenue Engine
+
+**Purpose:** convert research into tested commercial evidence.
+
+Work packages:
+- G3.1 Scheduled opportunity discovery across public grants, startup credits, affiliate programs, bounties, bug bounty programs, open-source sponsorship, freelance/service demand, APIs/data products and micro-SaaS niches.
+- G3.2 Source-specific eligibility matrix: country, entity requirements, age, tax, sector, IP, security rules, deadlines, application costs and prohibited conduct.
+- G3.3 Terms/legal review before recommending participation; bug bounty work only within explicit scope and program rules.
+- G3.4 Unit economics: acquisition cost, payment fees, hosting, support, refunds, tax/VAT treatment, gross margin and break-even.
+- G3.5 Buyer evidence: named buyer segment, problem evidence, reachable channel, willingness-to-pay test and competitor comparison.
+- G3.6 Experiment registry with hypothesis, cohort, metric, stop rule, owner and evidence.
+- G3.7 Product/service prototypes in isolated branches or demo environments; no production deployment or customer data without approval.
+- G3.8 Sales pipeline: lead source, consent/legal basis, status, quote, contract, invoice, payment reconciliation and retention.
+- G3.9 Revenue attribution: distinguish forecast, signed contract, invoiced, collected, refunded and net revenue.
+- G3.10 First commercial pilot: select one low-cost service/product with a clear buyer and measurable delivery. Owner approves external contact and commercial commitments.
+
+**Priority strategy:** build one repeatable, low-capital service/product before broadening to multiple ventures. Whetzy remains a separate strategic asset; WI may accelerate it through proposals and isolated changes only.
+
+**Exit criteria:** at least one buyer-validated offer; experiment evidence; a real pilot only with Owner approval; collected revenue reconciled to ledger before claiming revenue generated.
+
+### Gate 4 — Financial Operations and Accounting
+
+**Purpose:** create a proper accounting subledger, not relabel the event log as accounting.
+
+Work packages:
+- G4.1 Accounting policy and jurisdiction profile approved by qualified accountant/tax adviser for the actual legal/entity setup.
+- G4.2 Chart of accounts, currencies, fiscal periods, tax codes and dimensions.
+- G4.3 Immutable double-entry journal: each posted journal balances per currency; drafts and posted states are separate; corrections use reversals, never destructive edits.
+- G4.4 Source documents: invoices, receipts, contracts, exchange statements, bank exports and on-chain transaction references with SHA-256 and access controls.
+- G4.5 Import pipeline: schema validation, duplicate detection, idempotency and quarantine for unmatched transactions.
+- G4.6 Bank/exchange/on-chain reconciliation with explicit account ownership and read-only access; no withdrawal scopes.
+- G4.7 Realized/unrealized valuation methodology, timestamped prices, FX rates, fee allocation and cost basis policy.
+- G4.8 VAT/tax estimation reports clearly labelled preliminary and non-filing; country-specific rules verified by qualified professional.
+- G4.9 Budget and treasury forecast with cash runway, commitments, restricted funds and scenario assumptions.
+- G4.10 Monthly close checklist, exception queue, independent reviewer and audit export.
+
+**Exit criteria:** seeded test ledger passes balance invariants; imported statement reconciles; every posted amount traces to evidence; period close reproducible; accountant review completed before relying on tax output.
+
+### Gate 5 — Capital Intelligence / AQIL
+
+**Purpose:** reproducible research and paper trading before any live capital risk.
+
+Work packages:
+- G5.1 Data catalog with provider, instrument, venue, license, delay, timestamp, coverage, quality and retention.
+- G5.2 Market feeds: public/free sources first; stale/outlier/missing data detection and synchronized timestamps.
+- G5.3 Exchange adapters (Bitpanda, Kraken, Coinbase, Binance) separately researched for EU/Greek eligibility, API terms, rate limits, read-only scopes and data rights. No trading scopes.
+- G5.4 Solana/on-chain observation: public RPC/indexer limits, token metadata, authority/freeze/mint risks, liquidity and provenance.
+- G5.5 Pump.fun research: bonding-curve state, migration, holder concentration, liquidity, creator behavior and manipulation risks; no automated buying.
+- G5.6 DeFi protocol registry: chain, contracts, audits, upgrade/admin keys, oracle, bridge, liquidity, TVL quality and incident history.
+- G5.7 Research pipeline: preregistered hypotheses, baseline comparison, walk-forward validation, transaction costs, slippage, funding/borrow, multiple-testing controls and independent reproduction.
+- G5.8 Paper execution simulator: orders, fills, partial fills, latency, rejected orders, fees, funding, reconciliation and realistic market constraints.
+- G5.9 Risk engine: gross/net exposure, concentration, leverage, drawdown, expected shortfall, liquidity horizon, correlation stress, kill switch and independent veto.
+- G5.10 HFT claims prohibited unless infrastructure and end-to-end latency are measured at relevant venues under repeatable conditions; zero-budget cloud is not assumed capable.
+
+**Exit criteria:** data lineage complete; models beat preregistered baselines out-of-sample net of costs; paper trades reconcile; risk limits and kill switches tested. Live trading remains a separate future authorization and is not an acceptance criterion for this program.
+
+### Gate 6 — Risk, Compliance and Security Assurance
+
+**Purpose:** keep autonomy inside lawful, reviewed and technically enforced boundaries.
+
+Work packages:
+- G6.1 Threat model covering prompt injection, credential theft, supply-chain compromise, data exfiltration, privilege escalation, SSRF, malicious files, agent collusion and ledger tampering.
+- G6.2 Data classification and retention schedule; privacy-by-design and least-privilege compartments.
+- G6.3 Dependency inventory, license checks, vulnerability scanning and reproducible build provenance.
+- G6.4 Security tests: authentication bypass, authorization matrix, replay, CSRF/SSRF, DNS rebinding, redirect handling, path traversal, zip bombs, SQL injection and artifact ACLs.
+- G6.5 Independent red-team review of policy engine, model gateway, runtime host, financial ledger and wallet boundary.
+- G6.6 Compliance matrix for Greece/EU and any target markets: company/entity, tax, VAT, consumer law, privacy, marketing, financial promotion, investment services, AML/KYC where relevant, employment and IP.
+- G6.7 Incident response: severity, containment, credential rotation, evidence preservation, notification decision, recovery and postmortem.
+- G6.8 Kill-switch drills for provider, agent, division, scheduler and financial adapters.
+
+**Exit criteria:** no unresolved critical/high findings; tested incident playbooks; permission matrix independently reviewed; legal unknowns are explicitly blocked rather than guessed.
+
+### Gate 7 — Continuous Learning and Institutional Academy
+
+**Purpose:** turn profiles into evidence-bearing competence records.
+
+Work packages:
+- G7.1 Competency rubric per role with observable task outcomes and evidence requirements.
+- G7.2 Baseline assessment and controlled practical exercises.
+- G7.3 Mentor assignments and cross-domain learning with compartment checks.
+- G7.4 Independent grading, calibration, appeals and expiry/reassessment.
+- G7.5 Memory proposal lifecycle: provenance, privacy classification, independent review, contradiction handling, owner approval for shared memory.
+- G7.6 Skill-to-permission separation: competence can qualify an agent for consideration, never grant authority.
+- G7.7 Tournament and model evaluation with preregistered tasks, hidden test sets and anti-gaming controls.
+- G7.8 Agent lifecycle: probation, active, suspended, retraining, retired; history preserved and access revoked on suspension.
+
+**Exit criteria:** pilot agents have independently assessed skills, traceable evidence, current training and no permission escalation from rank/XP.
+
+### Gate 8 — Product & Asset Registry and Expansion
+
+**Purpose:** maintain a truthful inventory and avoid uncontrolled sprawl.
+
+Work packages:
+- G8.1 Registry entities: products, services, divisions, tools, integrations, providers, datasets, infrastructure, contracts, credentials metadata (never secrets), licenses and business assets.
+- G8.2 Lifecycle states: proposed, evaluating, approved, configured, connected, healthy, degraded, suspended, retired.
+- G8.3 Required fields: owner, purpose, source, license/terms, cost, quota, data class, permissions, dependencies, SLA, risk, last verified, evidence and rollback.
+- G8.4 Periodic health/terms/quota review and expiry alerts.
+- G8.5 Expansion proposals require demonstrated demand, accountable owner, budget, risk assessment, measurable objective and exit criteria.
+- G8.6 Division sunset and asset decommissioning with data retention, credential revocation and accounting close.
+
+**Exit criteria:** every active asset has an accountable owner and current evidence; no asset is called connected/healthy without a successful check; new divisions pass stage gates.
+
+### Gate 9 — Production Readiness and Continuous Operations
+
+**Purpose:** prove safe continuity, not merely run a local demo.
+
+Work packages:
+- G9.1 Supported deployment topology and threat model; local-first remains default.
+- G9.2 Infrastructure as code only after provider/security/cost review; no paid resources without approval.
+- G9.3 Observability: structured logs, metrics, traces, health checks, redaction and retention.
+- G9.4 Backups, restore tests, disaster recovery, RPO/RTO and database migrations.
+- G9.5 Operational runbooks, on-call/escalation ownership, incident drills and maintenance windows.
+- G9.6 Browser/API E2E for mission creation, execution, review, approval, cancellation, recovery and reporting.
+- G9.7 Load/concurrency tests and resource ceilings.
+- G9.8 Release gates: signed artifact, SBOM, dependency review, CI green, independent review, rollback and Owner approval.
+- G9.9 7-day pilot, then 30-day controlled operation with uptime, failure, cost, task-quality and safety metrics.
+- G9.10 Quarterly access recertification, key rotation and policy review.
+
+**Exit criteria:** recovery objectives demonstrated, release can be rolled back, operations are monitored, and a 30-day pilot report is independently reviewed.
+
+## 5. Global acceptance checklist
+
+The machine-readable companion file `config/master_continuation_acceptance.json` is the canonical checklist registry. Each item must record:
+- stable acceptance ID;
+- phase and work package;
+- status and blocker;
+- owner and independent reviewer;
+- evidence references (commit, CI run, test report, artifact hash, review or signed approval);
+- last verified timestamp and expiry/review date.
+
+Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `FAILED`, `PASS`, `WAIVED`. A waiver requires Owner, rationale, scope, expiry and risk acceptance. Empty evidence means no pass.
+
+## 6. Progress scoring
+
+Report separate measures; never collapse them into one misleading score:
+- **Specification coverage:** requirements with documented acceptance criteria / all requirements.
+- **Implementation coverage:** requirements with code / all requirements.
+- **Integration coverage:** dependencies connected and exercised / required integrations.
+- **Verification coverage:** acceptance checks passing with retained evidence / all acceptance checks.
+- **Operational coverage:** services monitored, recoverable, owned and runbook-covered / required operational capabilities.
+- **Commercial evidence:** buyer interviews, qualified leads, signed pilots, invoices, collected revenue and net contribution reported separately.
+- **Financial assurance:** balanced journals, reconciled accounts, review status and outstanding exceptions.
+- **Safety assurance:** permission tests, security findings, kill-switch drills and unresolved risks.
+
+A phase is not complete if a mandatory critical item is BLOCKED, FAILED or lacks evidence. Overall “100%” means every mandatory acceptance gate is passed or explicitly waived by the Owner with expiry; it does not mean WI stops evolving.
+
+## 7. Immediate next actions
+
+1. Complete a fresh PR/diff/branch/CI inventory and record immutable SHAs.
+2. Resolve CI runner availability and run the unchanged full test suite.
+3. Review the stacked PRs for schema and dependency compatibility.
+4. Integrate only after each PR's own gate passes, in dependency order, under Owner-controlled merge.
+5. Start runtime pilot only after identity, provider, mailbox and recovery gates pass.
+6. Build executive observability and approval workflow on verified runtime events.
+7. Run a narrow opportunity-discovery sprint and select one commercial experiment.
+8. Build the accounting subledger before processing any real business transactions.
+9. Extend AQIL only with licensed data, reproducible research and paper execution.
+10. Keep live financial execution, wallet signing, custody and production deployment disabled.
+
+## 8. Definition of done for this program
+
+This document and checklist are a control framework, not proof that WI is already operational. The program is complete only when the acceptance registry is evidence-backed, each phase gate is passed, the Owner has approved reserved actions, and the institution has completed a controlled operating pilot with independently reviewed results.
+
+**No claim of revenue, active workers, production readiness, passing CI, live exchange connectivity or financial execution may be made without current evidence.**
