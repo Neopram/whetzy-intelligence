@@ -103,6 +103,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,rev
  product_lifecycle=(ProductLifecycle(database,registry=asset_registry,
   development=asset_development,owner_sessions=owner_sessions,owner_id=owner_id)
   if asset_development is not None else None)
+ asset_review=(AssetReviewService(database,product_lifecycle=product_lifecycle,
+  owner_sessions=owner_sessions,owner_id=owner_id,reviewer_authority=reviewer_authority,
+  authorship_authority=authorship_authority)
+  if product_lifecycle is not None and owner_sessions is not None and reviewer_authority is not None and authorship_authority is not None else None)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json"),sessions=sessions,
   model_adapters=adapters,artifacts=ArtifactStore(database.parent/"artifacts"),tools=tools)
