@@ -46,9 +46,13 @@ Metrics distinguish:
 - invoices issued;
 - gross collected amount evidenced;
 - refunds evidenced;
-- net collected before costs.
+- payment processing, infrastructure, support and other direct variable costs;
+- acquisition costs and fixed costs;
+- contribution before acquisition, after acquisition and after fixed costs (before tax).
 
-The module does not calculate profit, tax, VAT, payment fees, FX, cash balance or statutory revenue recognition. Net collected before costs is not net profit and is not a substitute for bank reconciliation.
+Cost evidence types require Owner recording, source reference/hash, amount and currency. These calculations are only as reliable as the evidence entered and do not establish cash settlement or statutory treatment.
+
+The module does not calculate tax, VAT, FX, cash balance or statutory revenue recognition. Its contribution calculations are not net profit. Net collected before costs is not net profit and is not a substitute for bank reconciliation.
 
 ## Privacy and safety
 
