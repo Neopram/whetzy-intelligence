@@ -49,7 +49,7 @@ class MissionControlHttpTests(unittest.TestCase):
             aggregate_id="test-agent",
             correlation_id="test-agent",
             payload={"schema_version": "1.0.0", "location_id": "engineering", "floor_id": "whetzy",
-                     "status": "working", "mission_id": "mission:test"},
+                     "status": "WORKING", "mission_id": "mission:test"},
         )
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
