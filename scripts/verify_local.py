@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(label: str, command: list[str], *, env: dict[str, str] | None = None) -> bool:
-    print(f"\\n== {label} ==")
+    print(f"\n== {label} ==")
     completed = subprocess.run(command, cwd=ROOT, env=env, check=False)
     print(f"[{'PASS' if completed.returncode == 0 else 'FAIL'}] {label}")
     return completed.returncode == 0
@@ -29,7 +29,7 @@ def main() -> int:
                [sys.executable, "-m", "compileall", "-q", "src", "tests"]):
         failures += 1
 
-    print("\\n== Validate versioned JSON configuration ==")
+    print("\n== Validate versioned JSON configuration ==")
     try:
         files = sorted((ROOT / "config").rglob("*.json"))
         for path in files:
@@ -54,7 +54,7 @@ def main() -> int:
                env=env):
         failures += 1
 
-    print(f"\\nLOCAL VERIFICATION RESULT: {'PASS' if failures == 0 else 'FAIL'}")
+    print(f"\nLOCAL VERIFICATION RESULT: {'PASS' if failures == 0 else 'FAIL'}")
     print("This result is local evidence only; it does not prove production deployment or live integrations.")
     return 0 if failures == 0 else 1
 
