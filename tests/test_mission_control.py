@@ -97,13 +97,23 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertGreaterEqual(len(layout["floors"]["whetzy"]["rooms"]), 6)
 
 
-    def test_presence_endpoint_uses_only_explicit_location_events(self) -> None:
+    def test_presence_endpoint_uses_latest_explicit_location_event(self) -> None:
+        self.ledger.append(
+            actor_id="test-agent",
+            actor_version="unassigned",
+            domain="whetzy",
+            event_type="agent.location.changed",
+            aggregate_id="test-agent",
+            correlation_id="test-agent",
+            payload={"schema_version": "1.0.0", "location_id": "quality",
+                     "floor_id": "whetzy", "status": "REVIEWING", "mission_id": "mission:review"},
+        )
         with self.request("/api/presence") as response:
             presence = json.loads(response.read())
         self.assertEqual(len(presence), 1)
         self.assertEqual(presence[0]["agent_id"], "test-agent")
-        self.assertEqual(presence[0]["location_id"], "engineering")
-        self.assertEqual(presence[0]["status"], "WORKING")
+        self.assertEqual(presence[0]["location_id"], "quality")
+        self.assertEqual(presence[0]["status"], "REVIEWING")
 
     def test_static_headquarters_is_served(self) -> None:
         with self.request("/") as response:
