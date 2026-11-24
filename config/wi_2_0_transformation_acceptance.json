@@ -326,22 +326,40 @@
   ],
   "ci_observations": [
     {
-      "run_id": 45311330786,
-      "pr": 10,
-      "head": "554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822",
-      "job": "unit-tests",
-      "conclusion": "failure",
-      "steps_visible": false,
-      "root_cause": "UNKNOWN"
-    },
-    {
       "run_id": 45310113079,
       "pr": 8,
       "head": "3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f",
       "job": "unit-tests",
       "conclusion": "failure",
-      "steps_visible": false,
-      "root_cause": "UNKNOWN"
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45311330786,
+      "pr": 10,
+      "head": "554ad43a9e8d04e782cf8fc6f39d7bc4f1bf3822",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
+    },
+    {
+      "run_id": 45325579663,
+      "pr": 20,
+      "head": "5ab656718b5f4e362861f11fee0447898b78d811",
+      "job": "unit-tests",
+      "conclusion": "failure",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "immediate_failure_mode": "RUNNER_NOT_ASSIGNED",
+      "underlying_cause": "UNCONFIRMED"
     }
   ],
   "economic_design_inputs": {
