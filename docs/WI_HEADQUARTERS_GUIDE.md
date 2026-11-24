@@ -38,7 +38,8 @@ A registered profile is not a running agent. The current prototype displays stat
 - GET /api/agents/{agent_id}/events: up to 100 matching agent/aggregate events, without event payloads.
 - GET /api/office-layout: versioned office layout configuration.
 - GET /api/presence: latest explicit, valid agent location events; only configured rooms and known presence statuses are projected.
-- Presence event contract: config/agent_presence_event.schema.json. The default freshness window is 90 seconds and is configured in office_layout.json; stale events remain visible as last-confirmed location but are not labeled live. A production runtime must authenticate event producers before writing presence events.
+- Presence event producer: src/wi/presence.py (PresenceService.record), called only after the runtime authenticates its session. The ledger envelope binds agent identity and runtime version; the payload contract is config/agent_presence_event.schema.json.
+- The default freshness window is 90 seconds and is configured in office_layout.json; stale events remain visible as last-confirmed location but are not labeled live. PresenceService validates payloads but is not an authentication mechanism.
 - GET /, /app.js, /style.css: static interface assets.
 - All POST requests return 405. The server rejects non-loopback Host headers.
 
