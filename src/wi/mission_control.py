@@ -377,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -425,6 +425,30 @@ class Handler(BaseHTTPRequestHandler):
                     evidence_refs=payload.get("evidence_refs"),
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
                 self._json(result)
+                return
+            if request_path=="/api/owner/schedules/register":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("schedule_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=registry.register_daily(owner_id=principal.get("actor_id"),
+                    schedule_id=payload.get("schedule_id"),department=payload.get("department"),
+                    local_time=payload.get("local_time"),timezone_name=payload.get("timezone_name"),
+                    misfire_policy=payload.get("misfire_policy","SKIP"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/schedules/materialize":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("schedule_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                self._json({"materialized":registry.materialize_due()})
                 return
             if request_path=="/api/owner/schedules/dispatch":
                 host=getattr(self.server,"runtime_host",None)
