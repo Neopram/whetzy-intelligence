@@ -2,7 +2,7 @@ import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge
 class RuntimeHostTests(unittest.TestCase):
  def test_host_lifecycle_requires_explicit_start_and_reports_readiness(self):
   with tempfile.TemporaryDirectory() as td:
@@ -100,3 +100,32 @@ class RuntimeHostTests(unittest.TestCase):
    self.assertEqual(host.status()["state"],"STOPPED")
    self.assertFalse(host.readiness()["ready"])
    self.assertTrue(host.status()["shutdown_requested"])
+ def test_signal_bridge_is_explicit_restorable_and_only_requests_shutdown(self):
+  import signal as signal_module
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3"
+   ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   bridge=RuntimeHostSignalBridge(host)
+   previous={signal_module.SIGINT:object(),signal_module.SIGTERM:object()}
+   installed=[]
+   def fake_signal(signum,handler):
+    installed.append((signum,handler))
+    return previous[signum]
+   with patch("wi.runtime_host.signal.signal",side_effect=fake_signal):
+    self.assertTrue(bridge.install())
+    self.assertFalse(bridge.install())
+    self.assertEqual(len(installed),2)
+    for _,handler in installed:handler(0,None)
+    self.assertTrue(host.shutdown_event.is_set())
+    self.assertEqual(host.status()["state"],"PREPARED_NOT_STARTED")
+    self.assertTrue(bridge.restore())
+    self.assertFalse(bridge.restore())
+   self.assertEqual(len(installed),4)
+ def test_signal_bridge_rejects_install_outside_main_thread(self):
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3"
+   ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   bridge=RuntimeHostSignalBridge(RuntimeHostLifecycle(database=database,ledger=ledger))
+   with patch("wi.runtime_host.threading.current_thread",return_value=object()):
+    with self.assertRaises(RuntimeHostUnavailable):bridge.install()
