@@ -1,6 +1,7 @@
 """Authenticated, policy-gated task execution kernel for WI."""
 from __future__ import annotations
 import base64,hashlib,hmac,json,os,secrets,sqlite3,time
+from concurrent.futures import ThreadPoolExecutor,as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any,Protocol
@@ -85,6 +86,9 @@ class AgentRuntime:
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,provider TEXT NOT NULL,
                 model_id TEXT NOT NULL,status TEXT NOT NULL,artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS provider_daily_usage(
+                provider TEXT NOT NULL, usage_date TEXT NOT NULL, requests INTEGER NOT NULL,
+                PRIMARY KEY(provider,usage_date))""")
     def execute_one(self,*,session_token:str)->dict[str,Any]|None:
         _,principal=self.sessions.verify(session_token)
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
@@ -98,6 +102,19 @@ class AgentRuntime:
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
             adapter=self.adapters.get(choice.provider)
             if adapter is None: raise NoEligibleModel("Selected provider has no configured adapter")
+            allowed_data_classes=getattr(adapter,"allowed_data_classes",("PUBLIC",))
+            if payload.get("data_class","PUBLIC") not in allowed_data_classes:
+                raise RuntimeDenied("Provider adapter is not approved for this data class")
+            daily_limit=getattr(adapter,"daily_request_limit",0)
+            if isinstance(daily_limit,bool) or not isinstance(daily_limit,int) or daily_limit<1:
+                raise NoEligibleModel("Provider adapter has no positive Owner-configured daily request limit")
+            usage_date=time.strftime("%Y-%m-%d",time.gmtime())
+            with sqlite3.connect(self.database) as db:
+                db.execute("BEGIN IMMEDIATE")
+                used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider=? AND usage_date=?",(choice.provider,usage_date)).fetchone()
+                if used and used[0]>=daily_limit: raise NoEligibleModel("Local provider daily request budget exhausted")
+                db.execute("""INSERT INTO provider_daily_usage VALUES (?,?,1)
+                    ON CONFLICT(provider,usage_date) DO UPDATE SET requests=requests+1""",(choice.provider,usage_date))
             prompt=payload.get("prompt",payload.get("objective",task["title"]))
             if not isinstance(prompt,str) or not prompt.strip() or len(prompt)>24000: raise ValueError("Task prompt missing or too large")
             result=adapter.generate(model_id=choice.model_id,
@@ -127,6 +144,22 @@ class AgentRuntime:
                 domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
                 correlation_id=task["mission_id"],payload={"error_code":code})
             raise
+    def execute_parallel(self,*,session_tokens:list[str],max_workers:int=8)->list[dict[str,Any]]:
+        """Execute one task per distinct authenticated agent concurrently."""
+        if not session_tokens or len(session_tokens)>32: raise ValueError("Provide 1–32 agent sessions")
+        if isinstance(max_workers,bool) or not 1<=max_workers<=8: raise ValueError("max_workers must be 1–8")
+        principals=[self.sessions.verify(token)[1] for token in session_tokens]
+        ids=[p.agent_id for p in principals]
+        if len(ids)!=len(set(ids)): raise ValueError("Each parallel worker needs a distinct agent identity")
+        results=[]
+        with ThreadPoolExecutor(max_workers=min(max_workers,len(session_tokens))) as pool:
+            futures={pool.submit(self.execute_one,session_token=token):principal.agent_id
+                     for token,principal in zip(session_tokens,principals)}
+            for future in as_completed(futures):
+                agent_id=futures[future]
+                try: results.append({"agent_id":agent_id,"result":future.result(),"error":None})
+                except Exception as exc: results.append({"agent_id":agent_id,"result":None,"error":type(exc).__name__})
+        return results
     def review(self,*,reviewer_token:str,task_id:str,decision:str,evidence_refs:list[str])->dict[str,Any]:
         _,reviewer=self.sessions.verify(reviewer_token)
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
