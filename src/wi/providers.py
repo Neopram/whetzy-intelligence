@@ -1,6 +1,6 @@
 """Optional, bounded OpenAI-compatible HTTPS adapters. No keys are bundled."""
 from __future__ import annotations
-import json,os
+import json,os,threading,time
 from urllib.error import HTTPError,URLError
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 
@@ -72,6 +72,7 @@ class TavilySearchAdapter:
             raise ValueError("Daily Tavily request limit must be between 1 and 100")
         if not 5<=timeout_seconds<=30: raise ValueError("Timeout must be 5–30 seconds")
         self.api_key=api_key;self.daily_request_limit=daily_request_limit;self.timeout=timeout_seconds
+        self._usage_day=time.strftime("%Y-%m-%d",time.gmtime());self._requests_today=0;self._usage_lock=threading.Lock()
     @classmethod
     def from_environment(cls,*,daily_request_limit:int=30,timeout_seconds:int=20):
         key=os.environ.get("WI_TAVILY_API_KEY","")
@@ -81,6 +82,11 @@ class TavilySearchAdapter:
         if not isinstance(query,str) or not query.strip() or len(query)>1000: raise ValueError("Search query must be 1–1000 characters")
         if isinstance(max_results,bool) or not isinstance(max_results,int) or not 1<=max_results<=10:
             raise ValueError("max_results must be between 1 and 10")
+        with self._usage_lock:
+            today=time.strftime("%Y-%m-%d",time.gmtime())
+            if today!=self._usage_day:self._usage_day=today;self._requests_today=0
+            if self._requests_today>=self.daily_request_limit:raise ProviderUnavailable("Local Tavily daily request limit exhausted")
+            self._requests_today+=1
         payload=json.dumps({"api_key":self.api_key,"query":query.strip(),"search_depth":"basic",
             "max_results":max_results,"include_answer":False,"include_raw_content":False,
             "include_images":False}).encode()
