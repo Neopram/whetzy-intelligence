@@ -1,10 +1,45 @@
-import threading,unittest
-from wi.worker_supervisor import WorkerSupervisor
+import threading,unittest,tempfile,sqlite3
+from pathlib import Path
+from wi.ledger import EventLedger
+from wi.worker_supervisor import WorkerSupervisor,DurableWorkerHeartbeat
 class FakeRuntime:
  def execute_one(self,*,session_token):
   if session_token=="stop":return None
   return {"status":"AWAITING_REVIEW"}
 class WorkerSupervisorTests(unittest.TestCase):
+
+ def test_durable_heartbeat_persists_state_and_hash_chained_event(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   heartbeat=DurableWorkerHeartbeat(database=db,ledger=ledger)
+   heartbeat("agent-a","WORKING");heartbeat("agent-a","WORKED")
+   rows=heartbeat.recent()
+   self.assertEqual(rows[0]["status"],"WORKED")
+   self.assertEqual(rows[0]["sequence"],2)
+   with sqlite3.connect(db) as conn:
+    events=conn.execute("SELECT event_type FROM ledger_events WHERE aggregate_id='agent-a' ORDER BY event_id").fetchall()
+   self.assertEqual(events,[("runtime.worker.heartbeat",),("runtime.worker.heartbeat",)])
+
+ def test_durable_heartbeat_rolls_back_state_when_audit_append_fails(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   heartbeat=DurableWorkerHeartbeat(database=db,ledger=ledger)
+   original=ledger.append_in_transaction
+   def fail(conn,**kwargs): raise OSError("ledger unavailable")
+   ledger.append_in_transaction=fail
+   with self.assertRaises(OSError):heartbeat("agent-a","WORKING")
+   ledger.append_in_transaction=original
+   self.assertEqual(heartbeat.recent(),[])
+   with sqlite3.connect(db) as conn:
+    self.assertEqual(conn.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],0)
+
+ def test_durable_heartbeat_rejects_unrecognized_status_and_database_mismatch(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";other=Path(tmp)/"other.db";ledger=EventLedger(db)
+   heartbeat=DurableWorkerHeartbeat(database=db,ledger=ledger)
+   with self.assertRaises(ValueError):heartbeat("agent-a","UNKNOWN")
+   with self.assertRaises(ValueError):DurableWorkerHeartbeat(database=other,ledger=ledger)
+
  def test_round_robin_visits_all_agents_with_bounded_concurrency(self):
   class OneTaskRuntime:
    def execute_one(self,*,session_token): return {"status":"AWAITING_REVIEW"}
