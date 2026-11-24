@@ -61,7 +61,7 @@ class SafePdfFetcher:
         self,
         *,
         approved_hosts: set[str] | list[str],
-        max_bytes: int = 20 * 1024 * 1024,
+        max_bytes: int = 25_000_000,
         timeout_seconds: float = 15,
         max_redirects: int = 3,
         resolver: Callable = socket.getaddrinfo,
