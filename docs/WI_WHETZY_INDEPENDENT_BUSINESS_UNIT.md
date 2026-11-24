@@ -222,3 +222,8 @@ Added two HTTP-level regression cases to `tests/test_mission_control.py`: the re
 ### W1.17 — Credential redirect isolation
 
 The default GitHub REST transport now uses a redirect handler that refuses all redirects before a second request can be issued. This prevents a credential-bearing request from following a server redirect to another origin; the response-origin check remains defense in depth for injected transports. A regression test covers the default handler. The GitHub reader now has 16 authored tests; all remain NOT EXECUTED. No live credential or network request was used.
+
+
+### W2 integration slice — JARVIS Executive Summary projection
+
+The Owner-authenticated Mission Control/JARVIS `/api/executive/summary` now includes the same evidence-based `whetzy_integration` projection as the dedicated read-only endpoint. This makes the actual gateway/reader attachment, bounded historical read evidence, observer-only autonomy level and disabled reserved surfaces visible in the executive summary without adding a second JARVIS, exposing customer/business metrics or enabling actions. The existing HTTP contract test now asserts these fields. The route remains Owner-authenticated; no active Whetzy agent or live connection is implied. Tests remain NOT EXECUTED.
