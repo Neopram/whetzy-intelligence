@@ -8,6 +8,8 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import PurePosixPath
 from typing import Any, Mapping, Protocol
 
@@ -22,8 +24,17 @@ class WhetzySourceReadDenied(PermissionError):
     """Source was not safe to return to a caller."""
 
 
+@dataclass(frozen=True)
+class GitHubReadOnlyCredential:
+    token: str
+    credential_id: str
+    repository: str
+    permissions: tuple[str, ...]
+    expires_at: str
+
+
 class GitHubTokenProvider(Protocol):
-    def get_read_only_token(self, *, repository: str) -> str: ...
+    def get_read_only_credential(self, *, repository: str) -> GitHubReadOnlyCredential: ...
 
 
 class GitHubRESTContentsClient:
@@ -46,9 +57,28 @@ class GitHubRESTContentsClient:
             raise WhetzySourceReadDenied("GitHub client is restricted to the Whetzy repository")
         WhetzyGitHubReadAdapter._validate_path(path)
         WhetzyGitHubReadAdapter._validate_commit(ref)
-        token = self.token_provider.get_read_only_token(repository=repository)
+        credential = self.token_provider.get_read_only_credential(repository=repository)
+        if not isinstance(credential, GitHubReadOnlyCredential):
+            raise WhetzySourceReadDenied("GitHub credential provider did not return a verifiable credential envelope")
+        if credential.repository != repository:
+            raise WhetzySourceReadDenied("GitHub credential is not restricted to the target repository")
+        if set(credential.permissions) != {"contents:read", "metadata:read"} or len(credential.permissions) != 2:
+            raise WhetzySourceReadDenied("GitHub credential permissions exceed or differ from the read-only policy")
+        if not isinstance(credential.credential_id, str) or not credential.credential_id.strip():
+            raise WhetzySourceReadDenied("GitHub credential identity evidence is missing")
+        token = credential.token
         if not isinstance(token, str) or not token.strip() or any(ch.isspace() for ch in token):
             raise WhetzySourceReadDenied("Read-only GitHub credential is unavailable")
+        try:
+            expiry = datetime.fromisoformat(credential.expires_at.replace("Z", "+00:00"))
+            if expiry.tzinfo is None:
+                raise ValueError("Timezone is required")
+            expiry = expiry.astimezone(timezone.utc)
+        except (AttributeError, TypeError, ValueError):
+            raise WhetzySourceReadDenied("GitHub credential expiry is invalid") from None
+        now = datetime.now(timezone.utc)
+        if expiry <= now or expiry > now + timedelta(days=30):
+            raise WhetzySourceReadDenied("GitHub credential must be active and expire within 30 days")
         encoded_path = urllib.parse.quote(path, safe="/")
         query = urllib.parse.urlencode({"ref": ref})
         request = urllib.request.Request(
