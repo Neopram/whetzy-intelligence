@@ -250,7 +250,9 @@ Evidence:
 - PR #10 tests: `071d42438220aff7032fce9805d12aa1cab3e64c`.
 - PR #14 receives the same runtime and test files in the continuation stack.
 
-Limitations: an `UNCERTAIN` action currently requires manual reconciliation; there is no adapter-specific query/reconciliation protocol yet. Idempotency is scoped to the runtime database and agent identity, so multiple hosts must share the same strongly consistent database. No successful test execution is claimed.
+Mission-level recovery hardening now records the mission ID with each action reservation (including an additive migration for existing databases). When a task lease expires, the scheduler checks for `IN_PROGRESS` or `UNCERTAIN` actions in that mission; if one exists, it moves the task to `BLOCKED_RECONCILIATION` instead of blindly re-queuing work. Unknown-scope legacy reservations are treated conservatively and block recovery. Regression tests cover this fail-closed path, legacy schema migration and mission ID persistence.
+
+Limitations: an `UNCERTAIN` action still requires manual reconciliation; there is no adapter-specific query/reconciliation protocol or automated owner-resolution workflow yet. `BLOCKED_RECONCILIATION` is intentionally not auto-released. Idempotency is scoped to the runtime database and agent identity, so multiple hosts must share the same strongly consistent database. No successful test execution is claimed.
 
 
 ## 12. Zero-cost local verification policy — 24 November 2026
