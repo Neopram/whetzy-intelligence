@@ -46,7 +46,15 @@ class OrchestrationTests(unittest.TestCase):
   result=engine.execute(task=task(),prompt="query")
   self.assertEqual(result.status,"DEFERRED"); self.assertIsNone(result.text)
   self.assertEqual(self.usage.aggregate("status")[0]["group"],"DEFERRED")
- def test_quota_default_deny(self):
+
+ def test_cost_ceiling_uses_estimated_per_request_token_budget(self):
+  expensive=ModelCandidate("paid","m",frozenset({"reasoning"}),frozenset({"PUBLIC"}),8192,
+   .9,.9,.9,1_000_000,1_000_000,True,True,True,True,10,"bench",100)
+  with self.assertRaises(NoEligibleProvider):
+   ModelRouter().route(task(max_cost_micros=0),[expensive])
+  accepted=ModelRouter().route(task(max_cost_micros=200),[expensive])
+  self.assertEqual(accepted[0].candidate.provider_id,"paid")
+\n def test_quota_default_deny(self):
   closed=QuotaManager(self.usage.database,QuotaPolicy())
   with self.assertRaises(QuotaExhausted): closed.reserve(request_id="x",task=task(),provider_id="a")
  def test_emergency_reserve_is_not_spent_by_normal_work(self):
