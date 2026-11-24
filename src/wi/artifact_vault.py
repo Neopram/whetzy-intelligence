@@ -101,8 +101,26 @@ class EncryptedArtifactVault:
         return {"artifact_ref": "sha256:" + digest, "artifact_hash": digest,
                 "encryption_state": "ENCRYPTED", "expires_at": expires}
 
+    def put_runtime(self, value: dict[str, Any], *, actor_id: str,
+                    department: str, agent_id: str, data_class: str = "PUBLIC") -> tuple[str, str]:
+        result = self.put(value, actor_id=actor_id, department=department,
+                          allowed_agents=[agent_id], data_class=data_class)
+        return result["artifact_ref"], result["artifact_hash"]
+
+    def get_owner(self, artifact_ref: str) -> dict[str, Any]:
+        if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
+            raise ArtifactAccessDenied("Invalid artifact reference")
+        digest = artifact_ref[7:]
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT department FROM protected_artifacts WHERE digest=? AND enabled=1",
+                             (digest,)).fetchone()
+        if row is None:
+            raise ArtifactAccessDenied("Artifact is unavailable")
+        return self.get(artifact_ref=artifact_ref, agent_id=self.owner_id,
+                        department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id)
+
     def get(self, *, artifact_ref: str, agent_id: str, department: str,
-            max_data_class: str = "INTERNAL") -> dict[str, Any]:
+            max_data_class: str = "INTERNAL", owner_id: str | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
         if max_data_class not in _CLASSES or not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -116,7 +134,9 @@ class EncryptedArtifactVault:
                              (digest,)).fetchone()
         if row is None or row["expires_at"] <= utc_now():
             raise ArtifactAccessDenied("Artifact is unavailable or expired")
-        if (row["department"] != department or agent_id not in json.loads(row["allowed_agents_json"])
+        owner_access = owner_id == self.owner_id and agent_id == self.owner_id
+        if (row["department"] != department or
+                (not owner_access and agent_id not in json.loads(row["allowed_agents_json"]))
                 or _CLASSES[row["data_class"]] > _CLASSES[max_data_class]):
             raise ArtifactAccessDenied("Artifact ACL or data-class policy denied access")
         ciphertext = (self.root / row["relative_path"]).read_bytes()
@@ -129,6 +149,10 @@ class EncryptedArtifactVault:
                 aggregate_id=digest, correlation_id=digest,
                 payload={"data_class": row["data_class"], "byte_length": row["byte_length"]})
         return json.loads(plaintext.decode("utf-8"))
+
+    def get(self, artifact_ref: str) -> dict[str, Any]:
+        """Owner-only compatibility read for release-readiness services."""
+        return self.get_owner(artifact_ref)
 
     def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
         if owner_id != self.owner_id:
