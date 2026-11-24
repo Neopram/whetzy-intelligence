@@ -24,3 +24,13 @@ WI's adapter uses a fixed loopback endpoint and does not permit a configurable r
 Set `WI_GROQ_API_KEY` or `WI_OPENROUTER_API_KEY` only after checking current account quota, terms, privacy and pricing. Free tiers and rate limits may change. Paid fallback is prohibited by policy.
 
 No provider is enabled by this setup. The catalog remains the source of truth; quota/terms and benchmark evidence must be verified before activation.
+
+
+## Tavily public web search (optional free research tier)
+Tavily official pricing currently advertises 1,000 API credits per month on its free Researcher tier and states that no credit card is required. Credits reset monthly; requests stop when the free allocation is exhausted.
+1. Create a free account and obtain an API key.
+2. Review current terms, retention and permitted use.
+3. Set `WI_TAVILY_API_KEY` in the local runtime host secret manager.
+4. Keep the research provider disabled until the Owner verifies the account quota and enables it in the research provider catalog.
+5. Only public, non-confidential queries are permitted by the current adapter.
+Official pricing: https://www.tavily.com/pricing
