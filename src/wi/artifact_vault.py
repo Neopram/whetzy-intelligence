@@ -63,7 +63,10 @@ class EncryptedArtifactVault:
             raise RuntimeError("Encrypted artifact writes are disabled: no approved encryption provider is configured")
         if data_class not in _CLASSES:
             raise ValueError("Unsupported artifact data class")
-        if not isinstance(allowed_agents, list) or not allowed_agents or len(set(allowed_agents)) != len(allowed_agents):
+        if (not isinstance(allowed_agents, list) or not allowed_agents
+                or any(not isinstance(x, str) or not x.strip() for x in allowed_agents)):
+            raise ValueError("A unique non-empty agent allowlist is required")
+        if len(set(allowed_agents)) != len(allowed_agents):
             raise ValueError("A unique non-empty agent allowlist is required")
         if isinstance(retention_days, bool) or not isinstance(retention_days, int) or not 1 <= retention_days <= 3650:
             raise ValueError("retention_days must be between 1 and 3650")
@@ -102,7 +105,7 @@ class EncryptedArtifactVault:
             max_data_class: str = "INTERNAL") -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
-        if max_data_class not in _CLASSES or not artifact_ref.startswith("sha256:"):
+        if max_data_class not in _CLASSES or not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
             raise ArtifactAccessDenied("Invalid artifact reference or data-class ceiling")
         digest = artifact_ref[7:]
         if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
