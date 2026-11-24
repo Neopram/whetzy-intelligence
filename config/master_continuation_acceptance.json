@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostSignalBridge now provides explicit opt-in SIGINT/SIGTERM handling from the main thread; WorkerSupervisor.wait_stopped() provides a bounded observation wait (0–300 seconds), not forced termination. A shutdown requested before a new supervisor tick is rejected before durable tick/ledger persistence, while existing request IDs remain readable/idempotent. Host lifecycle and supervisor cancellation remain cooperative. External OS service manager/watchdog/restart orchestration, host-integrated worker-pool drain, transport abort, process recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
+      "blocker": "RuntimeHostSignalBridge provides explicit opt-in SIGINT/SIGTERM handling from the main thread; its handler only sets the cooperative Event and does not block on locks. Owner-requested lifecycle shutdown and RuntimeSupervisor tick admission share a lock: shutdown-first rejects before durable tick creation; admission-first treats the active bounded tick as cancellable. A signal arriving after admission is checked before agent dispatch and may leave an empty cancelled tick record. WorkerSupervisor.wait_stopped() is a bounded observation wait (0–300 seconds), not forced termination. External OS service manager/watchdog/restart orchestration, host-integrated worker-pool drain, transport abort, process recovery drills, broader fault/concurrency validation, post-wave test execution and independent review remain outstanding.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -378,7 +378,10 @@
         "tests/test_worker_supervisor.py: regression covers zero-timeout pending state, timeout validation and completion visibility after stop-before-start; 15 test methods authored, NOT EXECUTED.",
         "src/wi/runtime_supervisor.py: shutdown guard is applied in run_once() after idempotent existing-request lookup and before inserting a new tick row or tick_started ledger event; _persist_progress() no longer references out-of-scope cancellation_event.",
         "tests/test_runtime_supervisor.py: test_preexisting_host_shutdown_rejects_tick_before_any_persistence asserts no run row and no agent call; authored, NOT EXECUTED.",
-        "Commit ca0282ea1b25e73af87cbac3bbb2b93ede0ab816: corrected shutdown-guard placement after repository review identified an out-of-scope cancellation_event reference."
+        "Commit ca0282ea1b25e73af87cbac3bbb2b93ede0ab816: corrected shutdown-guard placement after repository review identified an out-of-scope cancellation_event reference.",
+        "src/wi/runtime_host.py: RuntimeHostLifecycle owns a shared RLock; request_shutdown() serializes Owner shutdown with supervisor tick admission; readiness finalization checks shutdown under the same lock. RuntimeHostSignalBridge signal callback sets the Event directly without acquiring a lock.",
+        "src/wi/runtime_host.py + src/wi/runtime_supervisor.py: build_runtime_host injects the same shutdown Event and RLock; RuntimeSupervisor holds the lock across existing-request lookup, pre-start shutdown check and atomic durable tick creation. If shutdown wins, no new tick row/event is created; if admission wins, later shutdown cancels the admitted tick at safe boundaries.",
+        "tests/test_runtime_supervisor.py: pre-existing shutdown regression asserts no durable tick and no agent invocation; 17 methods authored, NOT EXECUTED. RuntimeHost signal bridge tests remain authored, NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
