@@ -17,6 +17,7 @@ from wi.mission_control import Handler
 from wi.profiles import ProfileStore
 from wi.operations import OperationsStore
 from wi.research_intelligence import ResearchIntelligence
+from wi.coordination import CoordinationFabric
 
 
 class MissionControlHttpTests(unittest.TestCase):
@@ -31,6 +32,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.operations = OperationsStore(self.database,self.ledger,owner_id="owner",
             department_catalog=Path(__file__).resolve().parents[1]/"config"/"departments.json")
         self.research_intelligence = ResearchIntelligence(self.database,self.ledger,owner_id="owner")
+        self.coordination = CoordinationFabric(self.database,self.ledger,verify_token=lambda token: {}, agent_directory=lambda: {},owner_id="owner")
         self.profiles = ProfileStore(self.database, self.ledger)
         self.profiles.create(
             agent_id="test-agent",
@@ -67,6 +69,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.whetzy_stewardship = self.whetzy_stewardship
         self.server.operations = self.operations
         self.server.research_intelligence = self.research_intelligence
+        self.server.coordination = self.coordination
         self.server.database = str(self.database)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -164,6 +167,13 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/whetzy/proposals") as response:
             self.assertEqual(json.loads(response.read()), [])
 
+
+    def test_coordination_summary_reports_transport_not_attached(self) -> None:
+        with self.request("/api/coordination/summary") as response:
+            summary = json.loads(response.read())
+        self.assertEqual(summary["service"], "AVAILABLE_IN_CODE")
+        self.assertEqual(summary["transport"], "NOT_ATTACHED")
+        self.assertEqual(summary["messages"], 0)
 
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
         with self.request("/api/runtime/status") as response:
