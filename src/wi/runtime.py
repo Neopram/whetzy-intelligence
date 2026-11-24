@@ -195,7 +195,7 @@ class AgentRuntime:
                     raise RuntimeDenied("Task requests institutional context but no ACL registry is provisioned")
                 records=self.context_registry.retrieve(agent_id=principal.agent_id,
                     department=task["department"],compartment=payload.get("compartment","PUBLIC"),
-                    max_data_class=payload.get("data_class","PUBLIC"),context_refs=context_refs)
+                    max_data_class="PUBLIC",context_refs=context_refs)
                 evidence="\\n\\n".join("[UNTRUSTED CONTEXT "+item["context_ref"]+
                     " | source="+item["source_ref"]+" | sha256="+item["content_hash"]+"]\\n"+
                     item["content"] for item in records)
