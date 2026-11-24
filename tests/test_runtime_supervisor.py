@@ -87,6 +87,42 @@ class RuntimeSupervisorTests(unittest.TestCase):
             self.supervisor.resolve_interrupted(owner_principal=self.owner,
                 request_id="tick-reconcile",decision="REQUEUE",evidence_refs=["evidence"])
 
+    def _fail_atomic_event(self,event_type):
+        original=self.ledger.append_in_transaction
+        def fail(db,**kwargs):
+            if kwargs.get("event_type")==event_type:
+                raise OSError("audit unavailable")
+            return original(db,**kwargs)
+        self.ledger.append_in_transaction=fail
+        return original
+
+    def test_completed_tick_rolls_back_to_interrupted_if_audit_append_fails(self):
+        original=self._fail_atomic_event("runtime.supervisor.tick_completed")
+        with self.assertRaises(OSError):
+            self.supervisor.run_once(owner_principal=self.owner,request_id="tick-audit-failure",max_agents=2)
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id='tick-audit-failure'").fetchone()
+        self.assertEqual(row[0],"RUNNING")
+        self.assertEqual(len(__import__('json').loads(row[1])["results"]),2)
+        self.ledger.append_in_transaction=original
+        retry=self.supervisor.run_once(owner_principal=self.owner,request_id="tick-audit-failure",max_agents=2)
+        self.assertEqual(retry["status"],"IN_PROGRESS_OR_INTERRUPTED")
+        self.assertEqual(len(self.runtime.calls),2)
+
+    def test_interrupted_reconciliation_rolls_back_if_audit_append_fails(self):
+        import sqlite3
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                ("tick-reconcile-audit","RUNNING",None,"2026-11-24T00:00:00Z",None))
+        original=self._fail_atomic_event("runtime.supervisor.tick_reconciled")
+        with self.assertRaises(OSError):
+            self.supervisor.resolve_interrupted(owner_principal=self.owner,request_id="tick-reconcile-audit",
+                decision="CLOSE_WITHOUT_REPLAY",evidence_refs=["artifact:reviewed"])
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM runtime_supervisor_runs WHERE request_id='tick-reconcile-audit'").fetchone()[0]
+        self.assertEqual(status,"RUNNING")
+        self.ledger.append_in_transaction=original
     def test_non_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
