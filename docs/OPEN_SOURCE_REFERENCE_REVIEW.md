@@ -21,3 +21,23 @@ Reviewed through GitHub repository files on 2026-11-24. This is a design-pattern
 
 ## Known limitation
 GitHub code search excerpts and selected project documentation do not substitute for full repository, dependency, license, security and maintenance audits. No third-party code is copied into WI by this review.
+
+## Additional V2 research — knowledge, markets and interface
+
+Reviewed against upstream GitHub metadata/README on 2026-11-24. This remains a shortlist, not a dependency approval.
+
+| Project | Upstream evidence | WI adaptation | Decision / caution |
+|---|---|---|---|
+| [LlamaIndex](https://github.com/run-llama/llama_index) | MIT; document processing platform; current README highlights parsing/extraction and points to LiteParse for open parser work | Adapter for document ingestion, retrieval and connector normalization; preserve WI-owned source registry and citations | Candidate. Do not assume every parser or hosted service is free; evaluate each component and license separately |
+| [Docling](https://github.com/docling-project/docling) | MIT; document conversion/understanding for GenAI, active upstream repository | PDF/DOCX/HTML layout-aware parsing, tables and source structure | Strong candidate for local parsing; test memory/CPU cost on the owner's hardware and validate OCR quality |
+| [Arize Phoenix](https://github.com/Arize-ai/phoenix) | Open-source, self-hostable AI observability; OpenTelemetry/OpenInference traces, evaluations, datasets and experiments | Evaluate retrieval grounding, tool traces, model comparisons and regression experiments | Candidate; inspect telemetry defaults, storage and resource use; do not send private Whetzy learner data without approval |
+| [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) | Rust-native event-driven trading engine; repository declares LGPL-3.0 | Later research/backtest engine for event-driven simulations, multi-venue data and realistic execution assumptions | Powerful but heavyweight; LGPL obligations require review; keep order execution adapters disabled |
+| [LEAN](https://github.com/QuantConnect/Lean) | QuantConnect algorithmic trading engine repository; metadata/license and build requirements need a dedicated review before adoption | Alternative backtesting/research engine to compare against NautilusTrader | Candidate only; no immediate integration or claim of all asset/venue data being free |
+| [PixiJS](https://github.com/pixijs/pixijs) | High-performance 2D renderer with WebGL/WebGPU, touch/mouse input and dynamic assets | Preferred candidate for an animated 2D/isometric office renderer, subject to prototype benchmark | Better fit than full 3D for initial resource constraints; keep accessible list/desk view |
+| [xyflow](https://github.com/xyflow/xyflow) | MIT; node-based React/Svelte/Vue UI library | Workflow designer, mission graph, data lineage and agent handoff visualization | Complement to office scene, not a renderer for the office itself |
+
+### Architecture decision
+Build WI's own thin, event-driven office and Mission Control. Use PixiJS for the office scene, xyflow for workflow/mission graphs, and Phoenix-compatible OpenTelemetry traces for agent observability. Use Docling/LlamaIndex behind a source registry and safe fetcher for documents. For financial research, compare NautilusTrader and LEAN only after the market data and legal gates are defined. No wholesale copy of these projects.
+
+### Resource-aware deployment
+The user's previously measured Windows laptop has limited free RAM and disk headroom. Initial deployment should therefore be modular and local-first: one renderer, one lightweight index, bounded PDF ingestion, low-concurrency workers and optional services started on demand. Phoenix, a full market engine and large embedding models should not all be installed by default.
