@@ -201,7 +201,7 @@
     {
       "department_id": "whetzy-audit",
       "audit_owner": "independent-auditor",
-      "audit_backup": "whetzy-auditor",
+      "audit_backup": "whis",
       "scope": [
         "deliverable quality",
         "evidence and reproducibility",
@@ -222,7 +222,7 @@
     {
       "department_id": "financial-audit",
       "audit_owner": "independent-auditor",
-      "audit_backup": "whis",
+      "audit_backup": "whetzy-auditor",
       "scope": [
         "deliverable quality",
         "evidence and reproducibility",
