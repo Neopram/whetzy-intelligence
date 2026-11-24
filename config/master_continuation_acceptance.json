@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Per-attempt lease fencing, stale-token rejection, and fail-closed audit handling now cover enqueue, claim, heartbeat and checkpoint. Audit/state consistency remains incomplete for submit_for_review, review_submission, complete, fail, cancel, reap_expired and owner reconciliation release; crash recovery, cancellation propagation, concurrent transition tests and independent review remain outstanding. Tests authored but NOT EXECUTED.",
+      "blocker": "In-process fail-closed compensation now covers every scheduler state transition when its event append raises, including related submission records. This is not yet crash-atomic: process termination between the SQLite state commit and ledger append can still leave state without its event. A durable transactional outbox or shared-connection atomic state+ledger transaction, plus crash-recovery reconciliation, cooperative cancellation propagation, concurrent transition/fault-injection tests and independent review remain required. Tests authored but NOT EXECUTED.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -332,7 +332,9 @@
         "src/wi/scheduler.py: enqueue removes the queued record if task.queued audit append fails; claim_next clears the lease and returns the task to QUEUED if task.lease.claimed audit append fails, and does not return the lease capability.",
         "tests/test_scheduler.py: added audit-outage regressions for enqueue rollback and lease-claim rollback/retry (authored, NOT EXECUTED).",
         "src/wi/scheduler.py: heartbeat lease extension and checkpoint reference/hash mutations now use conditional compensation if their corresponding ledger append fails; compensation matches the exact post-mutation updated_at and active lease token to avoid overwriting a newer transition.",
-        "tests/test_scheduler.py: heartbeat and checkpoint audit-outage rollback regressions authored, NOT EXECUTED."
+        "tests/test_scheduler.py: heartbeat and checkpoint audit-outage rollback regressions authored, NOT EXECUTED.",
+        "src/wi/scheduler.py: in-process conditional compensation now covers submit_for_review (including removal of its pending submission row), review_submission (including restoration of review_status), complete, fail, cancel, reap_expired and owner_release_after_reconciliation when their corresponding ledger append fails. Restoration is conditional on the exact transition updated_at; cancellation snapshots retain the active lease token.",
+        "tests/test_scheduler.py: added seven audit-outage rollback regressions for submit, review, completion, failure, cancellation, lease reaping and owner reconciliation. The scheduler test module now contains 23 test methods; all are authored and NOT EXECUTED."
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
