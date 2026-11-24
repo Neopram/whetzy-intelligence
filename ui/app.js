@@ -229,14 +229,44 @@ async function refreshOwnerThread(){
  const messages=await ownerRequest("/api/owner/coordination/thread/"+encodeURIComponent(ownerThreadId));
  renderOwnerThread(messages);
 }
+async function refreshOwnerExecutive(){
+ if(!ownerToken)return;
+ const [summary,inbox]=await Promise.all([
+  ownerRequest("/api/executive/summary"),
+  ownerRequest("/api/owner/coordination/inbox")
+ ]);
+ $("owner-exec-status").textContent=summary.authenticated?"Authenticated · "+(summary.runtime_state||"runtime state unknown"):"Not authenticated";
+ const counts=summary.counts||{};
+ $("owner-exec-missions").textContent=counts.missions??"—";
+ $("owner-exec-tasks").textContent=counts.tasks??"—";
+ $("owner-exec-reviews").textContent=counts.awaiting_owner_review??"—";
+ $("owner-exec-unread").textContent=inbox.filter(m=>m.status==="UNREAD").length;
+ const root=$("owner-inbox");
+ root.innerHTML=inbox.length?inbox.map(m=>'<article class="owner-message"><div><strong>'+esc(m.sender_id)+'</strong><span>'+esc(m.priority)+' · '+esc(m.created_at)+'</span></div><b>'+esc(m.subject)+'</b><p>'+esc(m.body)+'</p><small>'+esc(m.status)+'</small>'+(m.status==="UNREAD"?'<button type="button" class="owner-ack-button" data-message-id="'+esc(m.message_id)+'">Acknowledge</button>':'')+'</article>').join(""):'<div class="knowledge-empty">No messages addressed to FGT.</div>';
+ root.querySelectorAll("[data-message-id]").forEach(button=>button.addEventListener("click",async()=>{
+  button.disabled=true;
+  try{
+   await ownerRequest("/api/owner/coordination/acknowledge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message_id:button.dataset.messageId})});
+   await refreshOwnerExecutive();
+  }catch(error){button.disabled=false;$("owner-auth-status").textContent="Could not acknowledge · "+error.message;}
+ }));
+}
 $("owner-connect")?.addEventListener("click",async()=>{
- ownerToken=$("owner-token").value.trim();
+ const bootstrap=$("owner-token").value.trim();
+ if(!bootstrap){$("owner-auth-status").textContent="Enter the local bootstrap credential.";return;}
+ $("owner-connect").disabled=true;
  try{
-  const inbox=await ownerRequest("/api/owner/coordination/inbox");
-  $("owner-auth-status").textContent="Authenticated · "+inbox.length+" owner inbox messages";
- $("owner-token").value="";
+  const response=await fetch("/api/owner/session",{method:"POST",headers:{"Authorization":"Bearer "+bootstrap,"Content-Type":"application/json"},body:"{}"});
+  if(!response.ok)throw new Error((await response.text())||("HTTP "+response.status));
+  const session=await response.json();
+  if(!session.access_token||session.token_type!=="Bearer")throw new Error("Invalid session response");
+  ownerToken=session.access_token;
+  $("owner-token").value="";
+  await refreshOwnerExecutive();
+  $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
+  $("owner-inbox-refresh").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
  }catch(error){
@@ -244,8 +274,13 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").textContent="Authentication failed · "+error.message;
   $("owner-auth-status").classList.remove("connected");
   $("owner-send-message").disabled=true;
+  $("owner-inbox-refresh").disabled=true;
   $("research-search-button").disabled=true;
- }
+ }finally{$("owner-connect").disabled=false;}
+});
+$("owner-inbox-refresh")?.addEventListener("click",async()=>{
+ try{await refreshOwnerExecutive();$("owner-auth-status").textContent="Executive view refreshed";}
+ catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
  ownerThreadId="";
