@@ -2,8 +2,36 @@ import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle
 class RuntimeHostTests(unittest.TestCase):
+ def test_host_lifecycle_requires_explicit_start_and_reports_readiness(self):
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   self.assertEqual(host.status()["state"],"PREPARED_NOT_STARTED")
+   self.assertFalse(host.readiness()["ready"])
+   self.assertFalse(host.liveness()["live"])
+   ready=host.start()
+   self.assertEqual(ready["state"],"READY")
+   self.assertTrue(ready["ready"]);self.assertTrue(ready["live"])
+   self.assertFalse(ready["workers_started"]);self.assertFalse(ready["providers_called"])
+   stopped=host.shutdown()
+   self.assertEqual(stopped["state"],"STOPPED")
+   self.assertFalse(stopped["ready"]);self.assertFalse(stopped["live"])
+   self.assertEqual(host.shutdown()["state"],"STOPPED")
+   with self.assertRaises(RuntimeHostUnavailable):host.start()
+
+ def test_host_lifecycle_fails_readiness_when_ledger_integrity_fails(self):
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   ledger.verify_chain=lambda:(False,7)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   with self.assertRaises(RuntimeHostUnavailable):host.start()
+   self.assertEqual(host.status()["state"],"DEGRADED")
+   self.assertFalse(host.readiness()["ready"])
+   self.assertTrue(host.liveness()["live"])
+   self.assertEqual(host.status()["checks"]["ledger"],"FAIL")
+
  def test_runtime_does_not_start_without_explicit_principals(self):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);(root/"config").mkdir()
