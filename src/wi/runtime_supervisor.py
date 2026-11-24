@@ -1,0 +1,98 @@
+"""Owner-invoked, bounded runtime supervisor; no daemon or automatic polling."""
+from __future__ import annotations
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+from .ledger import EventLedger, utc_now
+
+
+class RuntimeSupervisor:
+    """Run at most one queued task per selected enabled agent per explicit Owner tick.
+
+    A durable RUNNING tick is never automatically replayed after interruption: it
+    remains visible for reconciliation, avoiding duplicate model calls after crashes.
+    """
+    def __init__(self, *, database: str | Path, ledger: EventLedger, runtime: Any,
+                 session_issuer: Any, agent_ids: list[str], owner_id: str):
+        if not owner_id.strip() or not agent_ids or len(agent_ids) > 32:
+            raise ValueError("Owner and 1–32 enabled agents are required")
+        if len(set(agent_ids)) != len(agent_ids):
+            raise ValueError("Duplicate runtime agent identities are prohibited")
+        self.database = str(database)
+        self.ledger = ledger
+        self.runtime = runtime
+        self.session_issuer = session_issuer
+        self.agent_ids = tuple(agent_ids)
+        self.owner_id = owner_id
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
+                request_id TEXT PRIMARY KEY, status TEXT NOT NULL,
+                result_json TEXT, started_at TEXT NOT NULL, completed_at TEXT)""")
+
+    def run_once(self, *, owner_principal: dict[str, Any], request_id: str,
+                 max_agents: int = 4) -> dict[str, Any]:
+        if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
+            raise PermissionError("Only the authenticated configured Owner may invoke supervision")
+        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 128:
+            raise ValueError("A bounded idempotency request_id is required")
+        if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= min(8, len(self.agent_ids)):
+            raise ValueError("max_agents must be 1–8 and cannot exceed enabled agents")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("SELECT status,result_json FROM runtime_supervisor_runs WHERE request_id=?",
+                                  (request_id,)).fetchone()
+            if existing:
+                if existing[0] == "COMPLETED":
+                    return json.loads(existing[1])
+                return {"request_id": request_id, "status": "IN_PROGRESS_OR_INTERRUPTED",
+                        "automatic_replay": False}
+            db.execute("INSERT INTO runtime_supervisor_runs VALUES (?,?,?,?,?)",
+                       (request_id, "RUNNING", None, utc_now(), None))
+        results = []
+        for agent_id in self.agent_ids[:max_agents]:
+            try:
+                token = self.session_issuer(agent_id)
+                result = self.runtime.execute_one(session_token=token)
+                results.append({"agent_id": agent_id,
+                    "status": "IDLE" if result is None else result.get("status", "UNKNOWN"),
+                    "task_id": None if result is None else result.get("task_id"),
+                    "run_id": None if result is None else result.get("run_id"),
+                    "artifact_hash": None if result is None else result.get("artifact_hash"),
+                    "error": None})
+            except Exception as exc:
+                results.append({"agent_id": agent_id, "status": "ERROR",
+                    "task_id": None, "run_id": None, "artifact_hash": None,
+                    "error": type(exc).__name__})
+        summary = {"request_id": request_id, "status": "COMPLETED",
+            "agents_considered": len(results),
+            "tasks_claimed": sum(1 for item in results if item["task_id"]),
+            "awaiting_review": sum(1 for item in results if item["status"] == "AWAITING_REVIEW"),
+            "idle_agents": sum(1 for item in results if item["status"] == "IDLE"),
+            "errors": sum(1 for item in results if item["status"] == "ERROR"),
+            "results": results, "continuous_supervision": False}
+        with sqlite3.connect(self.database, timeout=10) as db:
+            changed = db.execute("""UPDATE runtime_supervisor_runs
+                SET status='COMPLETED',result_json=?,completed_at=?
+                WHERE request_id=? AND status='RUNNING'""",
+                (json.dumps(summary, sort_keys=True), utc_now(), request_id)).rowcount
+            if changed != 1:
+                raise RuntimeError("Supervisor tick state changed unexpectedly")
+        self.ledger.append(actor_id=self.owner_id, actor_version="owner-session",
+            domain="operations", event_type="runtime.supervisor.tick_completed",
+            aggregate_id=request_id, correlation_id=request_id,
+            payload={"agents_considered": summary["agents_considered"],
+                "tasks_claimed": summary["tasks_claimed"], "awaiting_review": summary["awaiting_review"],
+                "idle_agents": summary["idle_agents"], "errors": summary["errors"]})
+        return summary
+
+    def recent_runs(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("limit must be 1–100")
+        with sqlite3.connect(self.database) as db:
+            rows = db.execute("""SELECT request_id,status,result_json,started_at,completed_at
+                FROM runtime_supervisor_runs ORDER BY started_at DESC LIMIT ?""", (limit,)).fetchall()
+        return [{"request_id": row[0], "status": row[1],
+            "result": json.loads(row[2]) if row[2] else None,
+            "started_at": row[3], "completed_at": row[4]} for row in rows]
