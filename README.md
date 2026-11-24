@@ -37,10 +37,14 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - [Bounded autonomy policy](config/autonomy_policy.json) and [delegated authority grant schema](config/delegated_authority.schema.json).
 - [Ten-leap completion roadmap](docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md).
 
+## Persistent runtime mailbox
+- [Authenticated agent mailbox contract](docs/AGENT_MAILBOX.md)
+- Runtime-host-provisioned durable agent inbox with short-lived session authentication, shared-department routing, idempotent send/reply, claim leases and expiry. Host remains explicitly prepared/not started; no agents are activated.
+
 ## Executable Agent Runtime
 - [Agent Runtime Execution Kernel](docs/AGENT_RUNTIME_EXECUTION_KERNEL.md)
 - [External Model Adapters](docs/EXTERNAL_MODEL_ADAPTERS.md)
-- Authenticated short-lived specialist sessions, durable task claims, evidence-gated model selection, content-addressed artifacts and independent acceptance/rejection.
+- Authenticated short-lived specialist sessions, durable task claims, evidence-gated model selection, content-addressed artifacts and independent acceptance/rejection. Supervisor telemetry failures are isolated from worker outcomes.
 - Tool execution remains default-deny and requires an Owner-created exact-scope capability grant.
 - Model adapters and agent identities are injected by a trusted host; no providers or agents are activated by default.
 
