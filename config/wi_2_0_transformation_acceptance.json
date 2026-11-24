@@ -356,7 +356,8 @@
         "PR #10 authorization-gate tests: 97378fadd6788130791caf1566d16f94ab84a403; ce937b145f635ddbb78b244114d2008e821a8785; c35fedeed2e1db732a16e8c055d2f6da93bbe7a1",
         "PR #14 owner auth implementation integrated with existing environment bearer verifier: d969cb59b43eef2d780bb0dfa98ea06102e8f8d7; tests f4e9f1fe5954962d13fcb4085133ef7753e37644",
         "PR #14 authenticated-operation wrappers: 9a8e3fd8d8460cbf6702fc26358b3d15a34402e4; 6162e067cc30e19cda1bb553e96eb747e36ed91b; ba356ac6247abe4668ec0521ad69ab84bc56f279",
-        "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd"
+        "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd",
+        "PR #10 owner-session wrong-identity regression test correction 879204af050952545133d4b9e24278c2f768628e; PR #14 equivalent correction 671d8dfee06e1082e1a30788a217296613bff536."
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -367,7 +368,8 @@
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
         "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
         "Uncertain external actions require an exact owner decision and evidence reference; reconciliation never causes automatic replay or transfer.",
-        "Privileged reconciliation, scheduler-release and mission-approval service operations can be called through wrappers that verify a durable, short-lived, revocable OwnerSessionAuthority token; token verification checks HMAC, audience, expiry, persistent nonce, revocation and signing-key fingerprint."
+        "Privileged reconciliation, scheduler-release and mission-approval service operations can be called through wrappers that verify a durable, short-lived, revocable OwnerSessionAuthority token; token verification checks HMAC, audience, expiry, persistent nonce, revocation and signing-key fingerprint.",
+        "Regression coverage exercises session persistence across restart, tamper rejection, owner-identity mismatch, individual and global revocation, key rotation, stale-host rejection, and authenticated service wrappers for reconciliation, scheduler release and mission approval."
       ]
     },
     {
