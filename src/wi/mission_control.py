@@ -114,6 +114,21 @@ class Handler(BaseHTTPRequestHandler):
                 except sqlite3.OperationalError: rows=[]
             self._json([{"id":r[0],"name":r[1],"department":r[2],"role":r[3],"runtime":r[4],"profile_version":r[5]} for r in rows])
             return
+        if path=="/api/tasks":
+            with sqlite3.connect(self.server.database) as db:
+                try:
+                    rows = db.execute("""SELECT task_id, mission_id, title, department,
+                        assigned_agent_id, required_skill, status, attempt_count, max_attempts,
+                        lease_expires_at, last_error, updated_at
+                        FROM task_queue ORDER BY updated_at DESC LIMIT 100""").fetchall()
+                except sqlite3.OperationalError:
+                    rows = []
+            self._json([{"id": r[0], "mission_id": r[1], "title": r[2],
+                "department": r[3], "assigned_agent_id": r[4], "required_skill": r[5],
+                "status": r[6], "attempt_count": r[7], "max_attempts": r[8],
+                "lease_expires_at": r[9], "last_error": r[10], "updated_at": r[11]}
+                for r in rows])
+            return
         if path=="/api/missions":
             with sqlite3.connect(self.server.database) as db:
                 try:
