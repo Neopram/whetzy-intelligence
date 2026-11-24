@@ -345,3 +345,16 @@ Implementation implications for this continuation branch:
 - The master wave count remains twelve. W0 is still IN_PROGRESS; later-wave code present on continuation branches is not evidence that those waves have passed their exit gates.
 
 This is an execution alignment note, not a claim that the newly specified domains are implemented, integrated, tested or production-operating.
+## Independent Review authority boundary — static inspection, 24 November 2026
+
+A targeted read-only inspection of the continuation branch's identity, profile, Academy and governance code found useful primitives but no complete authoritative reviewer-eligibility boundary yet:
+
+- Runtime SessionAuthority verifies a signed, persistent, revocable runtime session and resolves it to a host-loaded AgentPrincipal containing agent ID, runtime version, departments and skills. It does not currently expose an independently enforced clearance level or a dedicated assurance/reviewer authorization grant.
+- Runtime principal preparation checks the latest skill assessment score/sample size and that evaluator_id differs from the learner. However, KnowledgeRegistry.record_assessment accepts evaluator_id and actor_id as caller-supplied strings and does not itself authenticate the evaluator. That record alone cannot establish reviewer identity.
+- ProfileStore role and metadata are versioned descriptive records, not an authorization source.
+- CouncilGovernance explicitly documents that it does not authenticate the human Owner; its actor/voter identifiers are not a substitute for a verified reviewer session.
+- The independent-review skill file describes a review procedure, not an executable authorization mechanism.
+
+Therefore the next QA implementation must not accept reviewer_id, clearance, department, role or evaluator identity supplied by the caller as proof. It must use a trusted adapter that verifies the live runtime session and separately resolves the reviewer's current assurance eligibility, scope/compartment and conflict status. Artifact authorship must likewise be derived from authoritative provenance, not a caller-supplied author label.
+
+If either authoritative reviewer eligibility or artifact authorship provenance is unavailable, the QA service must fail closed and remain unavailable through the runtime host. Unit tests may use explicit fake authorities to test the boundary, but such fixtures are not production evidence. No review may be marked APPROVED and no release may be enabled until the real authority sources are connected and independently verified.
