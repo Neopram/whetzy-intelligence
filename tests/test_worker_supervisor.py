@@ -23,6 +23,17 @@ class WorkerSupervisorTests(unittest.TestCase):
   thread.start();stop.wait(2);supervisor.stop();thread.join(2)
   self.assertFalse(thread.is_alive())
   self.assertEqual(supervisor.status()["workers"][0]["status"],"STOPPED")
+ def test_heartbeat_failure_does_not_abort_task_execution_or_shutdown(self):
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token): return {"status":"AWAITING_REVIEW"}
+  def broken_heartbeat(agent,status): raise RuntimeError("telemetry offline")
+  supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"a":"token"},max_workers=1,
+   idle_sleep_seconds=.25,heartbeat=broken_heartbeat)
+  result=supervisor.run_until_stopped(max_tasks_per_agent=1)
+  self.assertEqual(result[0]["completed_runs"],1)
+  self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
+  self.assertGreater(supervisor.status()["heartbeat_errors"],0)
+
  def test_worker_count_and_limits_are_bounded(self):
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={},max_workers=1)
   with self.assertRaises(ValueError):WorkerSupervisor(FakeRuntime(),workers={"a":"x"},max_workers=9)
