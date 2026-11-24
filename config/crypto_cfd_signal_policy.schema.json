@@ -79,9 +79,20 @@
       "items": {
         "type": "string",
         "enum": [
+          "underlying_symbol",
+          "provider_symbol",
+          "quote_currency",
+          "quote_source",
+          "quote_asof",
           "underlying_reference_asof",
           "provider_quote_price",
-          "underlying_reference_price"
+          "underlying_reference_price",
+          "terms_ref",
+          "spread_bps_round_trip",
+          "commission_bps_round_trip",
+          "slippage_bps_round_trip",
+          "overnight_financing_bps_per_day",
+          "provider_basis_bps"
         ]
       }
     },
@@ -182,6 +193,31 @@
     },
     "notes": {
       "type": "string"
+    },
+    "quote_synchronization": {
+      "type": "object",
+      "required": [
+        "max_skew_seconds_default",
+        "requires_both_quotes_fresh",
+        "requires_both_quotes_at_or_before_as_of",
+        "unsynchronized_quotes_suppress_projection"
+      ],
+      "properties": {
+        "max_skew_seconds_default": {
+          "type": "number",
+          "minimum": 0
+        },
+        "requires_both_quotes_fresh": {
+          "const": true
+        },
+        "requires_both_quotes_at_or_before_as_of": {
+          "const": true
+        },
+        "unsynchronized_quotes_suppress_projection": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
