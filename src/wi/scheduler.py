@@ -63,6 +63,9 @@ class TaskScheduler:
                 lease_owner TEXT, lease_expires_at TEXT, evidence_refs_json TEXT NOT NULL,
                 last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
+                task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
+                artifact_hash TEXT NOT NULL, submitted_at TEXT NOT NULL, review_status TEXT NOT NULL)""")
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
@@ -157,6 +160,66 @@ class TaskScheduler:
             payload={"checkpoint_hash": digest})
         return self.get(task_id) | {"event_id": event.event_id}
 
+
+    def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
+                          artifact_ref: str, artifact_hash: str, evidence_refs: list[str]) -> dict[str, Any]:
+        """Release the execution lease and place immutable output into independent review."""
+        task = self.get(task_id)
+        if task["status"] != "RUNNING" or task["lease_owner"] != agent_id:
+            raise PermissionError("Agent does not own an active task lease")
+        if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
+            raise PermissionError("Task lease has expired")
+        if not artifact_ref or len(artifact_ref) > 1024 or not re.fullmatch(r"[a-f0-9]{64}", artifact_hash):
+            raise ValueError("Valid artifact reference and SHA-256 required")
+        if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("Evidence references required")
+        now = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO task_submissions VALUES (?,?,?,?,?,?)",
+                       (task_id, agent_id, artifact_ref, artifact_hash, now, "PENDING"))
+            changed = db.execute("""UPDATE task_queue SET status='AWAITING_REVIEW', lease_owner=NULL,
+                lease_expires_at=NULL, evidence_refs_json=?, checkpoint_ref=?, checkpoint_hash=?, updated_at=?
+                WHERE task_id=? AND status='RUNNING' AND lease_owner=?""",
+                (json.dumps(evidence_refs), artifact_ref, artifact_hash, now, task_id, agent_id)).rowcount
+            if not changed:
+                raise PermissionError("Task lease changed during submission")
+        event = self.ledger.append(actor_id=agent_id, actor_version=runtime_version,
+            domain=task["department"], event_type="task.submitted_for_review", aggregate_id=task_id,
+            correlation_id=task["mission_id"], payload={"artifact_hash": artifact_hash, "evidence_refs": evidence_refs})
+        return self.get(task_id) | {"event_id": event.event_id}
+
+    def review_submission(self, *, task_id: str, reviewer_id: str, reviewer_version: str,
+                          decision: str, evidence_refs: list[str]) -> dict[str, Any]:
+        """Only a different reviewer may accept/reject a submitted result."""
+        if not reviewer_id.strip() or decision not in {"ACCEPT", "REJECT"}:
+            raise ValueError("Reviewer and ACCEPT/REJECT decision required")
+        if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("Independent review evidence required")
+        task = self.get(task_id)
+        if task["status"] != "AWAITING_REVIEW":
+            raise ValueError("Task is not awaiting review")
+        with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT agent_id,artifact_ref,artifact_hash,review_status FROM task_submissions WHERE task_id=?",
+                             (task_id,)).fetchone()
+            if row is None or row[3] != "PENDING":
+                raise ValueError("Submission missing or already reviewed")
+            if row[0] == reviewer_id:
+                raise PermissionError("Author cannot review own submission")
+            status = "COMPLETED" if decision == "ACCEPT" else ("QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED")
+            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND review_status='PENDING'",
+                       ("ACCEPTED" if decision == "ACCEPT" else "REJECTED", task_id))
+            changed = db.execute("UPDATE task_queue SET status=?,last_error=?,updated_at=? WHERE task_id=? AND status='AWAITING_REVIEW'",
+                (status, None if decision == "ACCEPT" else "independent_review_rejected", utc_now(), task_id)).rowcount
+            if not changed:
+                raise ValueError("Task review state changed concurrently")
+        event = self.ledger.append(actor_id=reviewer_id, actor_version=reviewer_version,
+            domain=task["department"], event_type="task.independent_review."+decision.lower(),
+            aggregate_id=task_id, correlation_id=task["mission_id"],
+            payload={"author_agent_id": row[0], "artifact_hash": row[2], "evidence_refs": evidence_refs, "resulting_status": status})
+        return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
+
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str, evaluator_id: str, evaluator_version: str,
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
         """Complete only with independent acceptance evidence and the active lease."""
@@ -208,7 +271,7 @@ class TaskScheduler:
             raise PermissionError("Only the owner can cancel a task")
         reason_code = _safe_code(reason_code, "reason_code")
         task = self.get(task_id)
-        if task["status"] not in {"QUEUED", "RUNNING"}:
+        if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
             raise ValueError("Task cannot be cancelled from its current state")
         with sqlite3.connect(self.database) as db:
             db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
