@@ -129,7 +129,11 @@ function updateHealth(){
 async function refresh(){
  try{
   const [health,agents,missions,events,layout,presence]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/events"),get("/api/office-layout"),get("/api/presence")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));\n  // The checked-in, versioned layout is the editable source for floors and rooms.\n  floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));\n  roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));\n  state.lastSync=new Date();
+  state.health=health;state.agents=agents;state.missions=missions;state.events=events;state.layout=layout;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));
+  // The checked-in, versioned layout is the editable source for floors and rooms.
+  floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
+  roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
+  state.lastSync=new Date();
   updateHealth();renderMap();renderLists();
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
