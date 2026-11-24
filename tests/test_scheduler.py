@@ -75,6 +75,22 @@ class TaskSchedulerTests(unittest.TestCase):
         recovered = self.scheduler.reap_expired()
         self.assertEqual(recovered[0]["status"], "FAILED")
 
+    def test_expired_lease_with_uncertain_tool_action_is_blocked_for_reconciliation(self):
+        self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
+                PRIMARY KEY(agent_id,idempotency_key))""")
+            db.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
+                VALUES('agent-a','uncertain-01','hash','m1','UNCERTAIN','now')""")
+            db.execute("UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        recovered = self.scheduler.reap_expired()
+        self.assertEqual(recovered[0]["status"], "BLOCKED_RECONCILIATION")
+        self.assertEqual(recovered[0]["last_error"], "action_reconciliation_required")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+
     def test_owner_cancellation_and_lease_ownership_are_enforced(self):
         self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with self.assertRaises(PermissionError):
