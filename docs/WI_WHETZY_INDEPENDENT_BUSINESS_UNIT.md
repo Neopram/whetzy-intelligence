@@ -227,3 +227,8 @@ The default GitHub REST transport now uses a redirect handler that refuses all r
 ### W2 integration slice — JARVIS Executive Summary projection
 
 The Owner-authenticated Mission Control/JARVIS `/api/executive/summary` now includes the same evidence-based `whetzy_integration` projection as the dedicated read-only endpoint. This makes the actual gateway/reader attachment, bounded historical read evidence, observer-only autonomy level and disabled reserved surfaces visible in the executive summary without adding a second JARVIS, exposing customer/business metrics or enabling actions. The existing HTTP contract test now asserts these fields. The route remains Owner-authenticated; no active Whetzy agent or live connection is implied. Tests remain NOT EXECUTED.
+
+
+### W1.18 — Canonical Founder identity binding
+
+The runtime host now constructs the Whetzy Governance Gateway with the canonical Owner identifier `FGT`, rather than inheriting an arbitrary identity label from the supplied Owner session authority. A valid Owner session whose identity is not exactly FGT cannot create or revoke Whetzy grants. A dedicated regression test covers a non-FGT session authority; it is authored and NOT EXECUTED. This does not change the separate WI runtime Owner identity or grant any new access.
