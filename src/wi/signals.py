@@ -51,6 +51,9 @@ class ResearchSignalService:
                 active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(agent_id,desk))""")
             db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_members(
                 member_id TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS signal_desk_reviewers(
+                reviewer_id TEXT NOT NULL, desk TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY(reviewer_id,desk))""")
             db.execute("""CREATE TABLE IF NOT EXISTS signal_chamber_votes(
                 signal_id TEXT NOT NULL REFERENCES research_signals(signal_id),
                 voter_id TEXT NOT NULL, vote TEXT NOT NULL, rationale_ref TEXT NOT NULL,
@@ -114,6 +117,19 @@ class ResearchSignalService:
             event_type="signal.reviewer_registered", aggregate_id=agent_id,
             correlation_id=agent_id, payload={"desk": desk, "qualification_ref": qualification_ref})
         return {"agent_id": agent_id, "desk": desk, "active": True}
+
+    def register_desk_reviewer(self, *, reviewer_id: str, desk: str, actor_id: str) -> dict:
+        """Bind an agent to a specialist review desk; only FGT configures assignments."""
+        if actor_id != self.owner_id:
+            raise PermissionError("Only FGT may configure specialist reviewer assignments")
+        if not isinstance(reviewer_id, str) or not reviewer_id.strip() or desk not in REQUIRED_DESKS:
+            raise ValueError("A reviewer ID and valid specialist desk are required")
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO signal_desk_reviewers VALUES(?,?,1)", (reviewer_id, desk))
+        self.ledger.append(actor_id=actor_id, actor_version="signals-v1", domain="FINANCIAL-RESEARCH",
+            event_type="signal.reviewer_registered", aggregate_id=reviewer_id,
+            correlation_id=reviewer_id, payload={"desk": desk})
+        return {"reviewer_id": reviewer_id, "desk": desk, "active": True}
 
     def review(self, *, signal_id: str, desk: str, reviewer_id: str,
                decision: str, evidence_ref: str, rationale: str) -> dict:
