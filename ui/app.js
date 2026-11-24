@@ -199,8 +199,9 @@ function renderRuntime(){
  $("runtime-sessions").textContent=s.active_agent_sessions??"—";
  $("runtime-runs").textContent=s.recorded_runs??"—";
  $("runtime-reviews").textContent=s.awaiting_review??"—";
- $("runtime-execution-state").textContent=s.execution_enabled===false?"Execution inactive":s.execution_enabled==="HOST_ADAPTER_REQUIRED"?"Host adapter required":"Runtime status";
- $("runtime-execution-note").textContent=s.note||"No runtime telemetry available.";
+ $("runtime-execution-state").textContent=s.supervisor_available?"Owner-invoked bounded supervisor prepared":s.execution_enabled===false?"Execution inactive":"Runtime status";
+ $("runtime-execution-note").textContent=s.supervisor_mode==="OWNER_INVOKED_BOUNDED_TICK"?"Manual batches only · max 8 agents · no background loop":s.note||"No runtime telemetry available.";
+ $("owner-supervisor-tick").disabled=!ownerToken||!s.supervisor_available;
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
@@ -267,7 +268,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=false;
-  $("owner-supervisor-tick").disabled=false;
+  $("owner-supervisor-tick").disabled=!state.runtimeStatus?.supervisor_available;
   $("owner-inbox-refresh").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
