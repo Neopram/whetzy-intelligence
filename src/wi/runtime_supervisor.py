@@ -38,6 +38,8 @@ class RuntimeSupervisor:
                           event_type: str, event_payload: dict[str, Any]) -> None:
         if cancellation_event is None:
             cancellation_event = self.shutdown_event
+        if cancellation_event is not None and cancellation_event.is_set():
+            raise RuntimeError("supervisor_shutdown_requested_before_tick_start")
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Runtime supervisor and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
