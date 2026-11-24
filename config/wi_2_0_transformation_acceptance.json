@@ -158,7 +158,10 @@
         "PR #14 evidence-gated interrupted tick closure: RuntimeSupervisor.resolve_interrupted supports CLOSE_WITHOUT_REPLAY only, requiring Owner identity and evidence references.",
         "PR #14 bounded supervisor implementation: src/wi/runtime_supervisor.py commit 0c10a1987964368396105966c67c695beaa257d8, with partial-progress hardening commit 0c10a1987964368396105966c67c695beaa257d8.",
         "PR #14 host integration: src/wi/runtime_host.py commit b0c0f37bf1a25be5b9ed9086ccb00de778364107.",
-        "PR #14 bounded supervisor contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55."
+        "PR #14 bounded supervisor contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55.",
+        "PR #14 local host resource telemetry: src/wi/resource_telemetry.py commit 1840fabbc0134ca7c4e19cf112da9efdfaa9838e; standard-library CPU core/load, RAM and WI data filesystem capacity snapshot without exposing paths.",
+        "PR #14 resource endpoint: src/wi/mission_control.py commit 22844e13fb63125934f05f0d105992fce3cc13ea; GET /api/runtime/resources is read-only.",
+        "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -186,7 +189,9 @@
         "Supervisor tick IDs are idempotent; progress is persisted after each agent. Interrupted ticks are surfaced without automatic replay and may only be closed after Owner reconciliation with evidence; no task or external action is silently retried.",
         "The supervisor is not a daemon and does not poll or start itself. Batch size is capped at eight agents, and results remain subject to independent review.",
         "One Owner-invoked tick considers at most eight enabled principals, sequentially, and each can claim at most one already-approved queued task. Existing runtime, scheduler, model/provider quota and independent-review controls remain authoritative.",
-        "Supervisor progress is durable after each agent. Idempotent request IDs prevent repeat execution; interrupted ticks are surfaced and may only be reconciled by evidence-backed closure without replay."
+        "Supervisor progress is durable after each agent. Idempotent request IDs prevent repeat execution; interrupted ticks are surfaced and may only be reconciled by evidence-backed closure without replay.",
+        "Local host capacity telemetry reports logical CPU count, system load where supported, physical RAM capacity and free/used WI data filesystem capacity without exposing sensitive paths.",
+        "CPU utilization is explicitly reported as not sampled (null); no fabricated percentage, process profiling, GPU telemetry or external telemetry service is claimed."
       ]
     },
     {
@@ -212,7 +217,10 @@
         "PR #14 operational contract: docs/RUNTIME_SUPERVISION.md commit 9318421904bc45ad8b6c91e4b561d171ec26ca55.",
         "PR #14 Mission Control supervisor and reconciliation routes: src/wi/mission_control.py commit af8baca095e616996f1a571e4bd1f44aaa92c1fb.",
         "PR #14 Headquarters manual supervisor control: ui/index.html commit 6fc513d083717da7a0257ec458222d938671d3b7; ui/app.js commit f4c9879e43bea49c125a9c198e6d6fc2dce69596.",
-        "PR #14 regression tests: tests/test_runtime_supervisor.py commit 5ec3a4fea6146e2cd64eb0d1519e785fcc495325; tests/test_mission_control.py commit c01e88b05d8918b553412280ab199aa4b7671e5e."
+        "PR #14 regression tests: tests/test_runtime_supervisor.py commit 5ec3a4fea6146e2cd64eb0d1519e785fcc495325; tests/test_mission_control.py commit c01e88b05d8918b553412280ab199aa4b7671e5e.",
+        "PR #14 Headquarters resource panel: ui/index.html commit 01d3dab344b16ae87a2eb36c6b38ad487f91ccec; ui/app.js commit 1458ac7088d4f8d44a7ae62d387b45a176d73c65.",
+        "PR #14 Mission Control resource endpoint contract: tests/test_mission_control.py commit f5d563d5ea2deb19023c00409ec686c23b3c7d78.",
+        "PR #14 resource telemetry documentation: docs/HOST_RESOURCE_TELEMETRY.md commit 8ca4c3803466ea170283baf13876803605936d53."
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
@@ -229,7 +237,9 @@
         "Owner can inspect recent supervisor ticks and reconcile interrupted ticks only by closing without replay and supplying evidence.",
         "UI and APIs never imply that a dormant host or prepared worker is continuously active; no background loop or production deployment is included.",
         "Headquarters offers an authenticated Owner action to invoke one bounded supervisor batch, with explicit task/review/idle/error counts and no background execution.",
-        "Owner can inspect supervisor history and close an interrupted tick only with evidence and without replaying tasks or model calls."
+        "Owner can inspect supervisor history and close an interrupted tick only with evidence and without replaying tasks or model calls.",
+        "Headquarters displays CPU logical cores, RAM available/total and WI data-disk free capacity; unavailable metrics are labeled honestly.",
+        "Resource telemetry is local and read-only; no external transmission, paid dependency or sensitive path exposure."
       ]
     },
     {
