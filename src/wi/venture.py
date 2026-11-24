@@ -105,7 +105,7 @@ class VentureFoundry:
         record = self.get(venture_id)
         if target not in VENTURE_STAGES.get(record["stage"], set()):
             raise ValueError(f"Invalid venture transition: {record['stage']} -> {target}")
-        if target == "OWNER_DECISION" and not record["audit_ref"]:
+        if target == "OWNER_DECISION" and not evidence_ref:
             raise ValueError("Independent audit evidence is required before owner decision")
         if target == "APPROVED_PILOT" and actor_id != self.owner_id:
             raise PermissionError("Only the owner can approve a venture pilot")
