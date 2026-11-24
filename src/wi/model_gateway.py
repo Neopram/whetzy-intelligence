@@ -78,10 +78,11 @@ class ModelGateway:
                    for v in (quality, reliability, latency)):
                 continue
             # Quality and reliability dominate. Latency is a smaller tie-breaker.
-            score = float(quality) * 0.55 + float(reliability) * 0.35 + float(latency) * 0.10
             if director_priority:
-                # Priority affects selection order only; it never changes permissions.
-                score += 0.000001
+                # The Director prioritizes benchmarked quality over latency; policy stays unchanged.
+                score = float(quality) * 0.65 + float(reliability) * 0.30 + float(latency) * 0.05
+            else:
+                score = float(quality) * 0.55 + float(reliability) * 0.35 + float(latency) * 0.10
             eligible.append((score, model))
         if not eligible:
             raise NoEligibleModel(
