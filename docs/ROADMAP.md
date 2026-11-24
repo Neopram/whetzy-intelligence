@@ -51,3 +51,12 @@ All implementation is performed directly in this repository. Main remains unchan
 - Skills, career rank, position, clearance and permissions are separate concepts.
 - Model upgrades preserve identity and historical attribution and must pass continuity and regression evaluation.
 - No merge until actual CI/test evidence is available.
+
+
+## 18. Technology Intelligence & Adaptation
+- Maintain a continuously reviewed technology radar across data, quant, AI/agents, security, workflow, observability and product systems.
+- Verify primary sources, versions, licenses, transitive dependencies, data rights, security posture and benchmark performance before adoption.
+- Use ADOPT / ADAPT / BUILD / WATCH / REJECT decisions; integrate only through typed adapters, feature flags, budgets and kill switches.
+- Build defensible WI capabilities around evidence lineage, forecast competition, cross-agent falsification, governance and the integrated research terminal.
+- Keep infrastructure local-first and CPU-first until measured bottlenecks justify new dependencies or spend.
+- Reference: [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md).
