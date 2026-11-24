@@ -209,7 +209,7 @@
   {
     "agent_id": "independent-auditor",
     "display_name": "Independent Auditor",
-    "department": "core",
+    "department": "global-audit",
     "role": "independent verification and challenge",
     "runtime_version": "unassigned",
     "declared_style": {
@@ -220,9 +220,7 @@
     "clearance": {
       "level": "C3",
       "compartments": [
-        "CORE",
-        "AUDIT",
-        "SECURITY-METADATA",
+        "GLOBAL-AUDIT",
         "FINANCIAL-AUDIT"
       ],
       "default_access": "read-and-audit",
