@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "default_mode": "public_read_only",
+  "allowlist": [],
+  "quarantine_unreviewed": true,
+  "require_license_metadata": true,
+  "require_sha256": true,
+  "require_page_citations_for_pdf": true,
+  "allow_private_network_targets": false,
+  "allow_paywall_bypass": false,
+  "allow_login_required_sources": false,
+  "allow_redistribution_by_default": false,
+  "max_pdf_bytes": 25000000,
+  "max_pages": 1500,
+  "max_redirects": 3,
+  "per_domain_requests_per_minute": 10,
+  "retention_policy": "owner_configured",
+  "departments": {
+    "whetzy": [],
+    "financial": [],
+    "core": []
+  },
+  "notes": "Empty allowlist by design. Add a source only after terms, copyright, data class, security and purpose review."
+}
