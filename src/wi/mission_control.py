@@ -501,7 +501,7 @@ def main():
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
     if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
         from .runtime_host import build_runtime_host
-        prepared=build_runtime_host(root=ROOT,database=database)
+        prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
     print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
