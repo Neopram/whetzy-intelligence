@@ -2005,7 +2005,10 @@
         "config/whetzy_integration.json: content safety gates required before any source-to-model flow.",
         "src/wi/whetzy_github_reader.py: injected client, immutable commit pinning, path/extension allowlist, sensitive path exclusion, 256 KiB cap, Git blob integrity, secret/PII pattern quarantine and append-only read audit",
         "config/whetzy_integration.json: explicit adapter scope and safety gates",
-        "tests/test_whetzy_github_reader.py: 8 regression tests authored, NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 8 regression tests authored, NOT EXECUTED",
+        "src/wi/runtime_host.py: reader is dependency-injected and unavailable unless both authenticated Owner gateway and explicit client are supplied",
+        "src/wi/whetzy_github_reader.py: returned source labeled untrusted_external_data_never_instructions; model_ingestion_allowed=false; no AgentRuntime model tool registration",
+        "tests/test_whetzy_github_reader.py: trust-boundary assertions authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
@@ -2033,7 +2036,10 @@
         "config/whetzy_integration.json: content safety gates required before any source-to-model flow.",
         "src/wi/whetzy_github_reader.py: injected client, immutable commit pinning, path/extension allowlist, sensitive path exclusion, 256 KiB cap, Git blob integrity, secret/PII pattern quarantine and append-only read audit",
         "config/whetzy_integration.json: explicit adapter scope and safety gates",
-        "tests/test_whetzy_github_reader.py: 8 regression tests authored, NOT EXECUTED"
+        "tests/test_whetzy_github_reader.py: 8 regression tests authored, NOT EXECUTED",
+        "src/wi/runtime_host.py: reader is dependency-injected and unavailable unless both authenticated Owner gateway and explicit client are supplied",
+        "src/wi/whetzy_github_reader.py: returned source labeled untrusted_external_data_never_instructions; model_ingestion_allowed=false; no AgentRuntime model tool registration",
+        "tests/test_whetzy_github_reader.py: trust-boundary assertions authored, NOT EXECUTED"
       ],
       "last_verified": "2026-11-24",
       "review_due": null,
