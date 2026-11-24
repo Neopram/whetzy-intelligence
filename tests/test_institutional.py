@@ -88,7 +88,7 @@ class OpportunityRegistryTests(unittest.TestCase):
         self.registry.create(opportunity_id="o1", title="Open-source bounty",
                              source_url="https://example.org/bounty", description="Research-only lead",
                              estimated_cost_eur=0, hidden_costs=["time"], probability=0.25,
-                             risk_level="medium", terms_reviewed=False,
+                             risk_level="medium", terms_reviewed=True,
                              legal_notes="Terms not yet reviewed", created_by="research-agent")
 
     def tearDown(self):
@@ -102,6 +102,15 @@ class OpportunityRegistryTests(unittest.TestCase):
         approved = self.registry.transition("o1", "APPROVED", actor_id="owner")
         self.assertEqual(approved["status"], "APPROVED")
         self.assertEqual(approved["source_url"], "https://example.org/bounty")
+
+
+    def test_terms_review_is_required_before_approval(self):
+        self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
+        self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
+        with __import__("sqlite3").connect(self.db) as db:
+            db.execute("UPDATE opportunities SET terms_reviewed=0 WHERE opportunity_id='o1'")
+        with self.assertRaises(ValueError):
+            self.registry.transition("o1", "APPROVED", actor_id="owner")
 
     def test_invalid_or_non_http_source_is_rejected(self):
         with self.assertRaises(ValueError):
