@@ -1,8 +1,8 @@
-"""Bounded, stoppable multi-agent worker supervisor.
+"""Bounded, stoppable round-robin multi-agent worker supervisor.
 
-The supervisor does not issue identities or enable agents. The host must supply explicit,
-already-authenticated session tokens for individually enabled principals. It never persists
-tokens or starts automatically at import time.
+The host supplies explicit authenticated sessions. Each cycle gives every eligible
+agent one execution opportunity while at most max_workers calls run concurrently.
+The supervisor never issues identities or starts automatically at import time.
 """
 from __future__ import annotations
 import threading,time
@@ -19,42 +19,52 @@ class WorkerSupervisor:
    raise ValueError("Worker identities and session tokens must be non-empty")
   self.runtime=runtime;self.workers=dict(workers);self.max_workers=min(max_workers,len(workers))
   self.idle_sleep=idle_sleep_seconds;self.heartbeat=heartbeat or (lambda agent,status:None)
-  self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False;self._status={k:"REGISTERED_NOT_STARTED" for k in workers}
-  self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
+  self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
+  self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
  def stop(self)->None:self._stop.set()
  def status(self)->dict:
   with self._lock:return {"supervisor":"STOPPED" if self._finished else "STOPPING" if self._stop.is_set() and self._started else "RUNNING" if self._started else "READY_NOT_STARTED",
    "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k]} for k in self.workers],
    "active_workers":sum(1 for x in self._status.values() if x=="WORKING")}
- def _worker(self,agent_id:str,token:str,max_tasks:int|None):
-  completed=0
-  while not self._stop.is_set() and (max_tasks is None or completed<max_tasks):
-   try:
-    result=self.runtime.execute_one(session_token=token)
-    if result is None:
-     with self._lock:self._status[agent_id]="IDLE"
-     self.heartbeat(agent_id,"IDLE")
-     self._stop.wait(self.idle_sleep)
-     continue
-    completed+=1
-    with self._lock:self._counts[agent_id]+=1;self._status[agent_id]="WORKING"
-    self.heartbeat(agent_id,"WORKING")
-   except Exception as exc:
-    with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
-    self.heartbeat(agent_id,"ERROR_BACKOFF")
-    self._stop.wait(min(30,self.idle_sleep*2))
-  with self._lock:self._status[agent_id]="STOPPED"
-  self.heartbeat(agent_id,"STOPPED")
-  return {"agent_id":agent_id,"completed_runs":completed,"errors":self._errors[agent_id]}
+ def _run_once(self,agent_id:str,token:str)->tuple[str,bool,bool]:
+  if self._stop.is_set():return agent_id,False,False
+  with self._lock:self._status[agent_id]="WORKING"
+  try:
+   result=self.runtime.execute_one(session_token=token)
+   worked=result is not None
+   with self._lock:
+    if worked:self._counts[agent_id]+=1
+    self._status[agent_id]="IDLE"
+   self.heartbeat(agent_id,"WORKED" if worked else "IDLE")
+   return agent_id,worked,False
+  except Exception:
+   with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
+   self.heartbeat(agent_id,"ERROR_BACKOFF")
+   return agent_id,False,True
  def run_until_stopped(self,*,max_tasks_per_agent:int|None=None)->list[dict]:
   if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or max_tasks_per_agent<1):
    raise ValueError("max_tasks_per_agent must be positive")
+  completed={agent:0 for agent in self.workers};next_allowed={agent:0.0 for agent in self.workers}
   self._stop.clear()
   with self._lock:
    self._started=True;self._finished=False
-   for agent in self.workers:self._status[agent]="WORKING"
+   for agent in self.workers:self._status[agent]="IDLE"
   with ThreadPoolExecutor(max_workers=self.max_workers,thread_name_prefix="wi-agent") as pool:
-   futures=[pool.submit(self._worker,agent,token,max_tasks_per_agent) for agent,token in self.workers.items()]
-   results=[future.result() for future in futures]
-  with self._lock:self._finished=True
-  return results
+   while not self._stop.is_set():
+    now=time.monotonic()
+    eligible=[(agent,token) for agent,token in self.workers.items()
+      if (max_tasks_per_agent is None or completed[agent]<max_tasks_per_agent) and now>=next_allowed[agent]]
+    if not eligible:
+     if max_tasks_per_agent is not None and all(completed[a]>=max_tasks_per_agent for a in self.workers):break
+     self._stop.wait(self.idle_sleep);continue
+    futures=[pool.submit(self._run_once,agent,token) for agent,token in eligible]
+    outcomes=[future.result() for future in futures]
+    any_work=False
+    for agent,worked,failed in outcomes:
+     if worked:completed[agent]+=1;any_work=True
+     if failed:next_allowed[agent]=time.monotonic()+min(30,self.idle_sleep*2)
+    if not any_work:self._stop.wait(self.idle_sleep)
+  with self._lock:
+   for agent in self.workers:self._status[agent]="STOPPED"
+   self._finished=True
+  return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent]} for agent in self.workers]
