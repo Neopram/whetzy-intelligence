@@ -63,6 +63,10 @@ class GitHubRESTContentsClient:
         )
         try:
             with self.opener(request, timeout=self.timeout_seconds) as response:
+                final_url = response.geturl() if hasattr(response, "geturl") else request.full_url
+                final_parts = urllib.parse.urlsplit(final_url)
+                if final_parts.scheme != "https" or final_parts.hostname != "api.github.com":
+                    raise WhetzySourceReadDenied("GitHub request redirected outside the trusted API origin")
                 raw = response.read(self.MAX_RESPONSE_BYTES + 1)
             if len(raw) > self.MAX_RESPONSE_BYTES:
                 raise WhetzySourceReadDenied("GitHub response exceeds the 512 KiB transport limit")
