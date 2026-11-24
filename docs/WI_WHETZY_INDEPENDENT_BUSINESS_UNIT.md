@@ -122,3 +122,12 @@ Whetzy level 5 is not achieved by configuration, documents, agent seeds or a das
 8. Explicit FGT signature of the delegation mandate.
 
 Until then, WI is at the highest level actually proven, not the target level. Whetzy repository changes remain separately authorized and are not part of this WI-only architectural commit.
+
+
+## 11. W1 implementation slice — read-only authorization gateway
+
+The trusted runtime host conditionally provisions `WhetzyGovernanceGateway` when an authenticated Owner session authority is supplied. It is an authorization decision point, not a connector: it does not call GitHub or retrieve Whetzy data.
+
+The initial allowlist is limited to read-only GitHub repository metadata/source and PR/issue metadata in the `github_read_only` environment, with `public` or `internal` data class, exact declared purpose, one authenticated runtime principal, an Owner-issued grant, expiry within 24 hours, bounded call quota and unique request IDs. Personal, financial, secret, unknown and mutating resources are denied. Grant and authorization events are appended to the institutional ledger.
+
+No Whetzy API credentials or external connector are provisioned. No route exposes this service. No production, customer or financial data can be fetched through this class. The service returns an authorization decision only; a separate connector must still be implemented. Tests are authored but not executed.
