@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json,os,sqlite3
 from pathlib import Path
-from .ledger import EventLedger
+from .ledger import EventLedger,utc_now
 from .missions import MissionStore
 from .scheduler import TaskScheduler
 from .policy import PolicyEngine
@@ -35,6 +35,52 @@ from .whetzy_gateway import WhetzyGovernanceGateway
 from .whetzy_github_reader import WhetzyGitHubReadAdapter
 
 class RuntimeHostUnavailable(RuntimeError):pass
+
+class RuntimeHostLifecycle:
+ """Explicit readiness state machine; it never starts workers or provider calls."""
+ STATES={"PREPARED_NOT_STARTED","STARTING","READY","DEGRADED","STOPPING","STOPPED"}
+ def __init__(self,*,database,ledger):
+  self.database=str(database);self.ledger=ledger
+  self.state="PREPARED_NOT_STARTED";self.started_at=None;self.stopped_at=None
+  self.last_checks={"database":"NOT_CHECKED","ledger":"NOT_CHECKED"}
+ def start(self):
+  if self.state=="READY":return self.status()
+  if self.state!="PREPARED_NOT_STARTED":
+   raise RuntimeHostUnavailable("Host lifecycle cannot start from its current state")
+  self.state="STARTING";self.started_at=utc_now()
+  try:
+   with sqlite3.connect(self.database,timeout=5) as db:
+    db.execute("SELECT 1").fetchone()
+   self.last_checks["database"]="PASS"
+   valid,bad_event=self.ledger.verify_chain()
+   if not valid:
+    self.last_checks["ledger"]="FAIL"
+    self.state="DEGRADED"
+    raise RuntimeHostUnavailable(f"Event ledger integrity check failed at event {bad_event}")
+   self.last_checks["ledger"]="PASS"
+   self.state="READY"
+  except Exception:
+   if self.state=="STARTING":self.state="DEGRADED"
+   raise
+  return self.status()
+ def liveness(self):
+  return {"live":self.state in {"STARTING","READY","DEGRADED","STOPPING"},"state":self.state}
+ def readiness(self):
+  return {"ready":self.state=="READY","state":self.state,"checks":dict(self.last_checks)}
+ def status(self):
+  return {"state":self.state,"live":self.liveness()["live"],
+   "ready":self.readiness()["ready"],"started_at":self.started_at,
+   "stopped_at":self.stopped_at,"checks":dict(self.last_checks),
+   "workers_started":False,"providers_called":False}
+ def shutdown(self):
+  if self.state=="STOPPED":return self.status()
+  if self.state=="PREPARED_NOT_STARTED":
+   self.state="STOPPED";self.stopped_at=utc_now();return self.status()
+  if self.state not in {"READY","DEGRADED"}:
+   raise RuntimeHostUnavailable("Host lifecycle cannot shut down from its current state")
+  self.state="STOPPING"
+  self.state="STOPPED";self.stopped_at=utc_now()
+  return self.status()
 
 def whetzy_owner_authority_ready(owner_sessions):
  """Whetzy grant administration requires the canonical authenticated FGT identity."""
@@ -170,7 +216,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
- return {"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)\n return {"lifecycle":lifecycle,"runtime":runtime,"sessions":sessions,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
