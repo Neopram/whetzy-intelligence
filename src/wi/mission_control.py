@@ -209,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
                 "recorded_runs":runs,"awaiting_review":pending,
                 "execution_enabled":"OWNER_INVOKED_BOUNDED_TICK_AND_SINGLE_MESSAGE" if attached else False,
                 "workers_started":False,
-                "note":"A prepared host is dormant. One message is processed only after an authenticated Owner request; no polling loop or background worker is started." if attached else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
+                "note":"Prepared host is dormant. Owner can request one bounded batch or one message; no polling loop or background worker is started." if attached else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
         if path=="/api/runtime/runs":
             with sqlite3.connect(self.server.database) as db:
