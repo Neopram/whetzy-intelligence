@@ -83,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
                     continue  # Events arrive newest-first; preserve the first valid event per agent.
                 if event.actor_id != event.aggregate_id or event.actor_version in {"", "unknown"}:
                     continue
-                if event.payload.get("schema_version") != "1.0.0":
+                if event.payload.get("schema_version") != "1.0.0" or not event.payload.get("session_ref"):
                     continue
                 location_id = event.payload.get("location_id")
                 floor_id = event.payload.get("floor_id")
