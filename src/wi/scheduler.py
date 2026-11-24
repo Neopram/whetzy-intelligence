@@ -174,8 +174,7 @@ class TaskScheduler:
         if not isinstance(artifact_ref, str) or not artifact_ref.strip() or len(artifact_ref) > 1024:
             raise ValueError("artifact_ref must be a non-empty reference no longer than 1024 characters")
         task = self._get(task_id, include_lease_token=True)
-        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
-                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         now = utc_now()
         if task["lease_expires_at"] and task["lease_expires_at"] < now:
@@ -198,8 +197,7 @@ class TaskScheduler:
                           evidence_refs: list[str]) -> dict[str, Any]:
         """Release the execution lease and place immutable output into independent review."""
         task = self._get(task_id, include_lease_token=True)
-        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
-                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
@@ -261,8 +259,7 @@ class TaskScheduler:
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
         """Complete only with independent acceptance evidence and the active lease."""
         task = self._get(task_id, include_lease_token=True)
-        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
-                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
@@ -291,8 +288,7 @@ class TaskScheduler:
              lease_token: str, error_code: str) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
         task = self._get(task_id, include_lease_token=True)
-        if (task["status"] != "RUNNING" or task["lease_owner"] != agent_id
-                or not secrets.compare_digest(task["lease_token"] or "", lease_token)):
+        if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
