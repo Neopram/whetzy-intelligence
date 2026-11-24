@@ -134,7 +134,9 @@
         "PR #10 required idempotency-key test call-site correction 610b082b9e9d2b822d24d80ac81c796e8c2eec01",
         "PR #14 synchronized mission-scoped uncertain-action recovery and test commits 15929b3a505997abefd04cc6e4d98d46cab5dec5, 164b138df03060c76fc2d16f625b2530fd8b0d9d, c1575885e5f164981c8bdd61dc173e83884bd978",
         "PR #10 regression coverage for legacy action-ledger migration and persisted mission scope 53b73fc33111fc235b2a72d0dd786acc5060ef2d",
-        "Read-only call-site audit across all 65 Python files on PR #10 runtime branch: execute_tool is defined in runtime and invoked only in tests/test_runtime.py; all seven test invocations supply idempotency_key."
+        "Read-only call-site audit across all 65 Python files on PR #10 runtime branch: execute_tool is defined in runtime and invoked only in tests/test_runtime.py; all seven test invocations supply idempotency_key.",
+        "PR #10 transactional policy authorization and audit commit d086fffbc9641950589d3fadb88929740713a4f8; synchronized to PR #14 as de99b515e814a58af9a31748b3369528934d319c",
+        "PR #10 policy regression tests for default-deny audit atomicity and 12-way concurrent quota enforcement commit 105ba6285e1b68c71e5902f56f0edea6c7ef260a; synchronized to PR #14 as 6f0eca7d63bdcdf2c9fabbe81a327419ac1843c6"
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -145,7 +147,10 @@
         "Signing-key rotation is persisted as a shared fingerprint; stale hosts fail closed on issue/verify, and restart with the retired key is rejected.",
         "Sensitive tool actions require a durable idempotency key bound to agent, mission, tool and canonical input; completed duplicates return the stored result, mismatched reuse is denied, and uncertain outcomes block automatic replay.",
         "Expired task leases are not automatically re-queued when a mission has an IN_PROGRESS or UNCERTAIN tool action; the task is blocked for reconciliation.",
-        "Existing action-ledger databases migrate additively; legacy uncertain rows without mission scope are treated conservatively and block expired-lease recovery."
+        "Existing action-ledger databases migrate additively; legacy uncertain rows without mission scope are treated conservatively and block expired-lease recovery.",
+        "Capability quota consumption, one-time approval consumption and the corresponding allow/deny audit record commit atomically in one SQLite transaction.",
+        "Concurrent authorization attempts cannot exceed the exact grant's max_calls quota; regression test asserts one allow from 12 concurrent requests and 12 durable audit records.",
+        "Owner action approvals insert with explicit consumed_at=NULL schema field and can be consumed exactly once."
       ]
     },
     {
@@ -525,21 +530,11 @@
       "tests_authored": true,
       "tests_executed": false,
       "tests_passed": false,
-      "workflow_run_id": 45380574241,
-      "workflow_job_id": 138398221804,
-      "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
-      "job_steps": [],
-      "underlying_runner_cause": "UNCONFIRMED",
-      "blocker_issue": 21,
       "latest_authored_runtime_test_methods": 13,
       "latest_runtime_hardening_commit": "e9a229cce0d9358c3e592680d4b788eb36c470cd",
       "latest_runtime_test_commit": "44b8b918de98089f49e433c369f578499370a0c8",
       "cross_host_key_rotation_test_authored": true,
       "cross_host_key_rotation_test_executed": false,
-      "latest_workflow_run_id": 45381718368,
-      "latest_workflow_job_id": 138402139389,
-      "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
-      "latest_ci_runner_metadata": "UNAVAILABLE",
       "latest_action_idempotency_commit": "f51dc814b22c9bc23189b029149f44f9f6314256",
       "latest_action_idempotency_test_commit": "071d42438220aff7032fce9805d12aa1cab3e64c",
       "action_idempotency_tests_authored": true,
@@ -554,7 +549,22 @@
       "scheduler_test_methods": 6,
       "runtime_call_site_audit_files": 65,
       "runtime_tool_test_invocations": 7,
-      "runtime_tool_test_invocations_with_idempotency_key": 7
+      "runtime_tool_test_invocations_with_idempotency_key": 7,
+      "latest_policy_authorization_commit": "d086fffbc9641950589d3fadb88929740713a4f8",
+      "latest_policy_test_commit": "105ba6285e1b68c71e5902f56f0edea6c7ef260a",
+      "policy_test_methods": 7,
+      "policy_quota_concurrency_test_authored": true,
+      "policy_quota_concurrency_test_executed": false,
+      "historical_workflow_observations": {
+        "workflow_run_id": 45380574241,
+        "workflow_job_id": 138398221804,
+        "immediate_ci_state": "FAILED_BEFORE_STEPS_RUNNER_NOT_ASSIGNED",
+        "latest_workflow_run_id": 45381718368,
+        "latest_workflow_job_id": 138402139389,
+        "latest_ci_state": "FAILED_BEFORE_VISIBLE_STEPS",
+        "latest_ci_runner_metadata": "UNAVAILABLE",
+        "underlying_runner_cause": "UNCONFIRMED"
+      }
     },
     "safety": {
       "paid_spend_eur": 0,
