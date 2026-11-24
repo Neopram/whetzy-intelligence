@@ -74,6 +74,9 @@ class CryptoCFDSignalTests(unittest.TestCase):
         self.assertFalse(result["execution_enabled"])
         self.assertFalse(result["personalized_advice"])
         self.assertIn("NOT_CALIBRATED", result["scenario_frequencies_after_cost"]["calibration"])
+        self.assertIsNone(result["features"]["annualized_volatility_assumption"])
+        self.assertEqual(result["features"]["annualization_status"], "EXPLICIT_BARS_PER_YEAR_REQUIRED")
+        self.assertGreaterEqual(result["provider_quote_age_seconds"], 0)
         self.assertNotIn("entry_price", result)
         self.assertNotIn("position_size", result)
         self.assertNotIn("stop_loss", result)
@@ -83,6 +86,19 @@ class CryptoCFDSignalTests(unittest.TestCase):
         result = build_crypto_cfd_signal(
             candles, make_contract(), as_of=datetime.now(timezone.utc).isoformat(),
             horizon_bars=6, holding_days=0, max_data_age_seconds=60, paths=500,
+        )
+        self.assertEqual(result["status"], "STALE_DATA")
+        self.assertEqual(result["signal_classification"], "UNAVAILABLE")
+
+    def test_stale_provider_quote_blocks_signal_classification(self):
+        candles = make_candles()
+        old_contract = CFDContract(**{
+            **make_contract().__dict__,
+            "quote_asof": (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat(),
+        })
+        result = build_crypto_cfd_signal(
+            candles, old_contract, as_of=datetime.now(timezone.utc).isoformat(),
+            horizon_bars=6, holding_days=0, max_quote_age_seconds=60, paths=500,
         )
         self.assertEqual(result["status"], "STALE_DATA")
         self.assertEqual(result["signal_classification"], "UNAVAILABLE")
