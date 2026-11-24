@@ -161,6 +161,15 @@ class TaskScheduler:
             raise
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
+    def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate) -> Any:
+        """Commit a task mutation and its ledger event in one SQLite transaction."""
+        if Path(self.ledger.database).resolve() != Path(self.database).resolve():
+            raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            result = mutate(db)
+            event = self.ledger.append_in_transaction(db, **event_kwargs)
+            return event if result is None else (event, result)
     def _restore_task_snapshot(self, snapshot: dict[str, Any], changed_at: str) -> None:
         """Restore a task only if no later transition replaced this mutation."""
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -346,19 +355,18 @@ class TaskScheduler:
         if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
             raise ValueError("Completion requires evidence references")
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        def mutate(db):
             changed = db.execute("""UPDATE task_queue SET status='COMPLETED', evidence_refs_json=?,
                 lease_owner=NULL, lease_expires_at=NULL, lease_token=NULL, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
-                (json.dumps(evidence_refs), now, task_id, agent_id, lease_token, now)).rowcount
-        if changed != 1:
-            raise PermissionError("Task lease expired or was superseded before completion")
-        event = self._append_and_restore_task(
+                (canonical_json(evidence_refs), now, task_id, agent_id, lease_token, now)).rowcount
+            if changed != 1:
+                raise PermissionError("Task lease expired or was superseded before completion")
+        event = self._atomic_transition(
             event_kwargs={"actor_id":evaluator_id,"actor_version":evaluator_version,"domain":task["department"],
                 "event_type":"task.accepted","aggregate_id":task_id,"correlation_id":task["mission_id"],
                 "payload":{"agent_id":agent_id,"evidence_refs":evidence_refs,"acceptance_passed":True,
-                           "agent_runtime_version":runtime_version}},
-            snapshot=task,changed_at=now)
+                           "agent_runtime_version":runtime_version}},mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -372,18 +380,18 @@ class TaskScheduler:
         error_code = _safe_code(error_code, "error_code")
         next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
         transition_at = utc_now()
-        with sqlite3.connect(self.database) as db:
+        def mutate(db):
             changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
                 lease_token=NULL, last_error=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
                 (next_status, error_code, transition_at, task_id, agent_id, lease_token, transition_at)).rowcount
-        if changed != 1:
-            raise PermissionError("Task lease expired or was superseded before failure transition")
-        event = self._append_and_restore_task(
+            if changed != 1:
+                raise PermissionError("Task lease expired or was superseded before failure transition")
+        event = self._atomic_transition(
             event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,"domain":task["department"],
                 "event_type":"task.failed","aggregate_id":task_id,"correlation_id":task["mission_id"],
                 "payload":{"error_code":error_code,"next_status":next_status,"attempt_count":task["attempt_count"]}},
-            snapshot=task,changed_at=transition_at)
+            mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
@@ -395,16 +403,17 @@ class TaskScheduler:
         if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW"}:
             raise ValueError("Task cannot be cancelled from its current state")
         cancelled_at = utc_now()
-        with sqlite3.connect(self.database) as db:
+        def mutate(db):
             changed = db.execute("""UPDATE task_queue SET status='CANCELLED', lease_owner=NULL,
-                lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=? WHERE task_id=? AND updated_at=?""",
+                lease_expires_at=NULL, lease_token=NULL, last_error=?, updated_at=?
+                WHERE task_id=? AND updated_at=? AND status IN ('QUEUED','RUNNING','AWAITING_REVIEW')""",
                 (reason_code, cancelled_at, task_id, task["updated_at"])).rowcount
-        if changed != 1:
-            raise ValueError("Task state changed concurrently during cancellation")
-        event = self._append_and_restore_task(
+            if changed != 1:
+                raise ValueError("Task state changed concurrently during cancellation")
+        event = self._atomic_transition(
             event_kwargs={"actor_id":owner_id,"actor_version":"owner","domain":task["department"],
                 "event_type":"task.cancelled","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"reason_code":reason_code}},snapshot=task,changed_at=cancelled_at)
+                "payload":{"reason_code":reason_code}},mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def reap_expired(self) -> list[dict[str, Any]]:
