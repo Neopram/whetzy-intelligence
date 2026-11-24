@@ -73,8 +73,10 @@ class ResearchSignalService:
             expiry_dt = datetime.fromisoformat(expiry_utc.replace("Z", "+00:00"))
         except ValueError:
             raise ValueError("source_asof and expiry_utc must be ISO-8601 timestamps") from None
-        if source_dt.tzinfo is None or expiry_dt.tzinfo is None or expiry_dt <= datetime.now(timezone.utc):
-            raise ValueError("Signal timestamps must be timezone-aware and expiry must be in the future")
+        now = datetime.now(timezone.utc)
+        if (source_dt.tzinfo is None or expiry_dt.tzinfo is None
+                or source_dt > now or expiry_dt <= now):
+            raise ValueError("Signal timestamps must be timezone-aware, source time cannot be future, and expiry must be future")
         created_at = utc_now()
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO research_signals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'DRAFT',?,?)",
@@ -192,6 +194,12 @@ class ResearchSignalService:
                 raise PermissionError("Voter is not a registered active chamber member")
             if member[0] not in REQUIRED_CHAMBER_ROLES:
                 raise PermissionError("Voter role is not eligible for this chamber")
+            author = db.execute("SELECT created_by FROM research_signals WHERE signal_id=?",
+                                (signal_id,)).fetchone()[0]
+            reviewers = {row[0] for row in db.execute(
+                "SELECT reviewer_id FROM signal_reviews WHERE signal_id=?", (signal_id,)).fetchall()}
+            if voter_id == author or voter_id in reviewers:
+                raise PermissionError("Signal authors and specialist reviewers cannot vote on their own dossier")
             reviews = db.execute("SELECT desk,decision FROM signal_reviews WHERE signal_id=?",
                                  (signal_id,)).fetchall()
             passed = {desk for desk, decision in reviews if decision == "PASS"}
