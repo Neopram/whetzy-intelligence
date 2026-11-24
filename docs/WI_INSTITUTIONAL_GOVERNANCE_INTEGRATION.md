@@ -203,3 +203,16 @@ Changed-file inventories were retrieved for all twelve open Draft PRs in scope:
 This completes the inventory and review-thread census portion of G0-02. Zero review threads means no inline review feedback was returned by the API; it does not mean the code has been independently approved.
 
 Exact head and base SHAs were also refreshed for PR #8 and #10–#14. Their current base/head relationships are recorded in the acceptance registry. G0-01 and G0-02 are PASS for these narrowly defined evidence-gathering requirements. G0-03 remains IN_PROGRESS because GitHub reports mergeable=false for PR #8, #11, #15 and #16, and patch-level reconciliation is still required. No PR was merged, rebased, force-pushed or retargeted.
+
+
+## 12. W0 — patch ancestry and divergence findings
+
+Patch-level Git comparisons now confirm that the remaining mergeability issues are not cosmetic:
+
+- PR #11 is based on #10's older commit `554ad43`; against current PR #10 head `2003636`, #11 is diverged (16 commits ahead / 42 behind; merge base `554ad43`).
+- PR #15 is diverged from current PR #14 head: 20 ahead / 267 behind, merge base `668f179`.
+- PR #16 is diverged from current PR #14 head: 8 ahead / 267 behind, same merge base `668f179`.
+- PR #8 diverges from current main: 31 ahead / 21 behind.
+- PR #20 diverges from PR #19: 86 ahead / 2 behind; both touch `docs/WI_2_0_MASTER_TRANSFORMATION.md`.
+
+The PR #10→#14 chain is not uniformly current: #11 needs dependency reconciliation before it can safely represent a child of current #10. PR #15/#16 are substantially stale and should be reconstructed against current #14 only after a reviewed patch/commit mapping. PR #19/#20 require a single canonical master-transformation document and preservation of PR #19's wave config. No merge, rebase, force-push, retarget or branch rewrite was performed. These operations remain outside the current authorization boundary.
