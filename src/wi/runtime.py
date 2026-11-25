@@ -220,10 +220,21 @@ class AgentRuntime:
             estimated_units=(len(prompt.encode("utf-8"))+3)//4+max_output_tokens
             budget_request_id=f"runtime:{task['task_id']}:{task['attempt_count']}:{choice.provider}"
             budget_period=time.strftime("%Y-%m-%d",time.gmtime())
+            compute_budget_request_id="compute:"+hashlib.sha256(
+                (principal.agent_id+":"+task["task_id"]+":"+str(task["attempt_count"])).encode("utf-8")).hexdigest()
             if self.resource_budgets is not None:
                 self.resource_budgets.reserve(request_id=budget_request_id,actor_id=principal.agent_id,
                     provider=choice.provider,task_id=task["task_id"],agent_id=principal.agent_id,
                     department=task["department"],period=budget_period,estimated_units=estimated_units)
+                try:
+                    self.resource_budgets.reserve_auxiliary(request_id=compute_budget_request_id,
+                        actor_id=principal.agent_id,dimension="compute",scope_id=choice.provider,
+                        correlation_id=task["task_id"],period=budget_period,
+                        estimated_units=estimated_units)
+                except Exception:
+                    self.resource_budgets.release(request_id=budget_request_id,
+                        actor_id=principal.agent_id,reason_code="compute_budget_denied")
+                    raise
             usage_date=time.strftime("%Y-%m-%d",time.gmtime())
             try:
                 with sqlite3.connect(self.database) as db:
@@ -237,6 +248,8 @@ class AgentRuntime:
                 if self.resource_budgets is not None:
                     self.resource_budgets.release(request_id=budget_request_id,
                         actor_id=principal.agent_id,reason_code="provider_daily_limit")
+                    self.resource_budgets.release_auxiliary(request_id=compute_budget_request_id,
+                        actor_id=principal.agent_id,reason_code="provider_daily_limit")
                 raise
             try:
                 self._raise_if_cancelled(cancellation_event)
@@ -247,6 +260,8 @@ class AgentRuntime:
                 if self.resource_budgets is not None:
                     self.resource_budgets.release(request_id=budget_request_id,
                         actor_id=principal.agent_id,reason_code="cancelled_before_provider")
+                    self.resource_budgets.release_auxiliary(request_id=compute_budget_request_id,
+                        actor_id=principal.agent_id,reason_code="cancelled_before_provider")
                 raise
             try:
                 result=adapter.generate(model_id=choice.model_id,
@@ -255,6 +270,8 @@ class AgentRuntime:
             except Exception:
                 if self.resource_budgets is not None:
                     self.resource_budgets.settle(request_id=budget_request_id,
+                        actor_id=principal.agent_id,actual_units=estimated_units)
+                    self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
                         actor_id=principal.agent_id,actual_units=estimated_units)
                 raise
             if self.resource_budgets is not None:
@@ -265,6 +282,8 @@ class AgentRuntime:
                 if isinstance(actual_units,bool) or actual_units<0:
                     actual_units=estimated_units
                 self.resource_budgets.settle(request_id=budget_request_id,
+                    actor_id=principal.agent_id,actual_units=actual_units)
+                self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
                     actor_id=principal.agent_id,actual_units=actual_units)
             self._raise_if_cancelled(cancellation_event)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
