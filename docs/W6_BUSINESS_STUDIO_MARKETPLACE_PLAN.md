@@ -1,0 +1,86 @@
+# W6 — Business Studio & Marketplace
+## Implementation plan — 2026-11-25
+
+**Status:** baseline audited; W6.1 implementation next  
+**Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
+**Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
+**Budget:** EUR 0 new spend  
+**Authority:** FGT is the only final authority  
+**Execution:** local repository implementation only; no tests/CI until the implementation waves are complete
+
+## Objective
+
+Turn the existing venture, asset, product, QA, release, commercial, order, subscription, support and accounting foundations into one coherent, evidence-led Business Studio. Add an accountable external-agent marketplace with verified capabilities, scoped work, independent deliverable review and dispute handling—without confusing a provider profile with a legal counterparty, a task with a contract, a submitted artifact with accepted work, or a payment record with legally settled funds.
+
+W6 reuses the existing canonical services and W5 commercial evidence. It does not create duplicate asset, product, order, accounting, opportunity or decision registries.
+
+## Package sequence
+
+1. **W6.1 — Authenticated Business Studio control plane**
+   - Define the public Mission Control API boundary for W6 services.
+   - Derive actor identity from verified FGT Owner or registered internal-agent sessions; reject caller-supplied actor IDs, roles and permissions.
+   - Expose bounded read models first; mutations require exact action scope, evidence reference and FGT approval.
+   - Add request-size, schema, idempotency, authorization and append-only audit controls.
+2. **W6.2 — Venture mandate and asset intake**
+   - Reuse VentureFoundry, AssetRegistry and VentureAssetIntake.
+   - Bind venture mandate, source evidence, asset ownership/rights, jurisdiction, zero-cost budget and responsible internal owner.
+   - Unknown rights, legal entity, tax or jurisdiction remain BLOCKED.
+3. **W6.3 — Product Studio and development planning**
+   - Reuse AssetDevelopmentEngine and ProductLifecycle.
+   - Bind immutable source commit, artifact digest, dependency/license inventory, data classification, version lineage and explicit non-production sandbox evidence.
+   - No arbitrary code execution, production data, secrets or paid infrastructure.
+4. **W6.4 — Independent QA and Founder release gate**
+   - Reuse AssetReviewService and ReleaseReadinessService.
+   - Require distinct artifact authors and qualified reviewers across all mandatory categories.
+   - Keep release approval separate from publication/deployment; no external release adapter in W6 default mode.
+5. **W6.5 — Commercial catalogue, pricing and entitlements**
+   - Reuse CommercialCatalogService and canonical product versions.
+   - Model one-time, subscription, usage, seat, enterprise, API and bundle price shapes as explicit drafts with currency, territory, tax/fee unknowns, entitlement and cancellation semantics.
+   - Do not infer legal pricing, VAT or distributable revenue from draft terms.
+6. **W6.6 — Channel governance and distribution readiness**
+   - Reuse ChannelGovernanceService.
+   - Record provider terms, fees, data flows, payout timing, disputes, exportability, fallback and concentration risk.
+   - Listing preparation is not publication; paid channels and provider activation remain disabled.
+7. **W6.7 — Order, payment and subscription integrity**
+   - Reuse CommercialOrderService, SubscriptionOperations and W5 settlement/accounting bridge.
+   - Keep quote, order, payment authorization/capture, provider payout, bank settlement, invoice, refund, chargeback, entitlement and journal states distinct.
+   - Require injected, independently reviewed provider signature/timestamp/idempotency verifiers before event intake can be enabled.
+8. **W6.8 — Privacy-minimizing customer success**
+   - Harden CustomerSuccessService intake with verified principal/session and purpose-bound, pseudonymous customer reference.
+   - Add retention/deletion, access scope, evidence-backed escalation and complaint/privacy incident paths.
+   - No real customer contact or external support system.
+9. **W6.9 — External provider identity and capability dossier**
+   - Create a separate provider identity model bound to accountable human/legal provider, jurisdiction, legal/tax state, terms acceptance, data-processing role and revocation.
+   - Capabilities require independently reviewed evidence, expiry, version and conflict-of-interest declaration.
+   - No external identity becomes an internal WI agent or receives internal memory, secrets or unrestricted tools.
+10. **W6.10 — Scoped job contract and work authorization**
+    - Bind provider, capability version, exact task, deliverables, acceptance criteria, allowed tools/data, deadline, zero-cost budget, confidentiality/IP/license terms, cancellation and stop rights.
+    - FGT approval is required before job activation; draft/approved-not-activated are distinct states.
+11. **W6.11 — Independent deliverable verification, disputes and anti-collusion**
+    - Record immutable submissions and artifact hashes.
+    - Require reviewers independent from provider, task author and prior reviewer.
+    - Add challenge window, dispute categories, evidence, escalation, appeal and final FGT decision.
+    - Prevent reciprocal review rings, duplicate identities, self-review and reward/rights inference.
+12. **W6.12 — Marketplace settlement design and Mission Control**
+    - Link accepted work to W5 commercial evidence and W8 accounting prerequisites without creating a second ledger.
+    - Model payable/settlement states as evidence only; no escrow, payment, transfer or legal settlement under EUR 0.
+    - Extend Mission Control with venture, product, offer, channel, provider, job, review, dispute and readiness projections.
+
+## Mandatory controls
+
+- FGT is the sole authority for external commitments, provider onboarding, job activation, product release, channel publication and any financial action.
+- Internal agent identity, external provider identity and customer identity are distinct principals and data compartments.
+- Unknown legal, tax, privacy, IP/license, jurisdiction or provider-identity facts default to BLOCKED.
+- No external provider can self-verify a capability or approve its own deliverable.
+- No agent or provider can alter a published product version, job scope, accepted deliverable or dispute record in place.
+- A marketplace job is not a payment authorization; a payment event is not a bank receipt; a bank reference is not verified settlement; accounting is not distributable profit.
+- No Whetzy asset, customer, credentials, source, learner data or revenue is imported into WI.
+- No paid provider, live webhook, outreach, listing, advertising, transaction, escrow or deployment without a separate exact FGT authorization and completed legal/security review.
+
+## Sequencing and acceptance
+
+W6.1–W6.12 may be implemented in order, reusing canonical services. A package can be recorded as implemented for sequencing while its acceptance control remains IN_PROGRESS. W6 closes for sequencing only when each package has implementation evidence and authored regression coverage. W6 is accepted only after tests actually execute, security/privacy/license/legal review completes, external identity and scoped-job lifecycle are independently verified, and an Owner-facing operational runbook exists.
+
+## Current starting point
+
+See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The known customer-support intake authentication gap is carried into W6.8. The external-agent marketplace identity/job/dispute domain is new and must not be approximated by reusing internal AgentPrincipal records.
