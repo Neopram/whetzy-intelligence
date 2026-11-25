@@ -39,6 +39,16 @@ class HttpModelProbe:
             'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
             'public_zero_price_candidates':[],'candidate_enablement_allowed':False}
 
+class HttpRuntimeOperations:
+    def __init__(self):
+        self.calls=0
+    def retention_preview(self, *, owner_id, limit=500):
+        self.calls+=1
+        if owner_id!="owner": raise PermissionError()
+        return {"status":"READY","read_only":True,"mutations_performed":False,
+                "mailbox":{"payloads_eligible":2},"artifacts":{"artifacts_eligible":3}}
+
+
 class HttpProcessManager:
     def __init__(self):
         self.calls=0
@@ -136,7 +146,8 @@ class MissionControlHttpTests(unittest.TestCase):
             'model_evidence_archive':self.model_evidence_archive,
             'resource_budgets':self.resource_budgets,
             'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner'),
-            'process_manager':HttpProcessManager()}
+            'process_manager':HttpProcessManager(),
+            'operations':HttpRuntimeOperations()}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -526,6 +537,20 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(payload["service_control_commands_issued"])
         self.assertEqual(payload["process_manager"]["state"],"STOPPED")
         self.assertEqual(manager.calls,1)
+
+    def test_owner_retention_preview_endpoint_is_read_only_and_authenticated(self):
+        operations=self.server.runtime_host["operations"]
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/runtime/retention-preview")
+        self.assertEqual(unauthenticated.exception.code,401)
+        self.assertEqual(operations.calls,0)
+        headers={"Authorization":"Bearer "+self.owner_session}
+        with self.request("/api/owner/runtime/retention-preview?limit=10",headers=headers) as response:
+            payload=json.loads(response.read())
+        self.assertTrue(payload["read_only"])
+        self.assertFalse(payload["mutations_performed"])
+        self.assertEqual(payload["mailbox"]["payloads_eligible"],2)
+        self.assertEqual(operations.calls,1)
 
 if __name__ == "__main__":
     unittest.main()
