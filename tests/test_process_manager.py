@@ -45,5 +45,29 @@ class ProcessManagerTests(unittest.TestCase):
                 adapter.request_restart(reason_code="restart", timeout_seconds=30)
 
 
+    def test_systemd_status_is_read_only_and_reports_service_liveness(self):
+        adapter=SystemdProcessManager("wi-runtime-prod.service")
+        with patch("wi.process_manager.sys.platform","linux"),patch(
+                "wi.process_manager.subprocess.run",
+                return_value=SimpleNamespace(returncode=0,stdout="ActiveState=active\\nSubState=running\\nMainPID=4321")) as run:
+            status=adapter.status()
+        self.assertEqual(status["state"],"RUNNING")
+        self.assertEqual(status["main_pid"],4321)
+        self.assertEqual(run.call_args.args[0],
+            ["systemctl","show","wi-runtime-prod.service",
+             "--property=ActiveState","--property=SubState","--property=MainPID"])
+        self.assertNotIn("restart",run.call_args.args[0])
+
+    def test_windows_status_parses_running_state_without_mutation(self):
+        adapter=WindowsServiceProcessManager("WIRuntimeProd")
+        with patch("wi.process_manager.sys.platform","win32"),patch(
+                "wi.process_manager.subprocess.run",
+                return_value=SimpleNamespace(returncode=0,stdout="SERVICE_NAME: WIRuntimeProd\\n        STATE              : 4  RUNNING")) as run:
+            status=adapter.status()
+        self.assertEqual(status["state"],"RUNNING")
+        self.assertEqual(status["service_state_code"],4)
+        self.assertEqual(run.call_args.args[0],["sc.exe","query","WIRuntimeProd"])
+
+
 if __name__ == "__main__":
     unittest.main()
