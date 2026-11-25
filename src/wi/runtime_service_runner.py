@@ -23,6 +23,7 @@ class RuntimeServiceRunner:
         self.install_signal_handlers = bool(install_signal_handlers)
         self._signal_bridge = None
         self._started = False
+        self._started_once = False
         self._lock = threading.RLock()
 
     def status(self) -> dict:
@@ -32,8 +33,9 @@ class RuntimeServiceRunner:
 
     def start(self) -> dict:
         with self._lock:
-            if self._started:
+            if self._started_once:
                 raise RuntimeServiceRunnerError("Runtime service runner is single-use")
+            self._started_once = True
             self.lifecycle.start()
             try:
                 self.lifecycle.attach_managed_service(self.operations)
