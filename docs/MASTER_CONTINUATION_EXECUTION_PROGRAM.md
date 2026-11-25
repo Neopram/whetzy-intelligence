@@ -840,3 +840,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - DoubleEntryBook schema v2 adds effective_date and a safe historical backfill from created_at. Journal creation/posting is blocked in closed effective periods. Reversal effective date defaults to the current period; no general unreviewed reversal endpoint is exposed.
 - Mission Control and Headquarters expose period-close preparation, review, package inventory and FGT close approval. Tests authored in tests/test_accounting_period_close.py, tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.8 remains IN_PROGRESS pending full subledger reconciliation, reversal governance, export/retention, migration rollback, backup/restore and qualified external audit review.
+
+
+## W8.9 — Financial Operations Mission Control, backup and recovery (2026-11-25)
+
+- Added FinancialRecoveryControlPlane for integrity/schema status, encrypted backup readiness, restore preview, retention dry-run and read-only Owner/Agent access inventory. The existing FinancialOperationsWorkspace remains the unified read-only financial dashboard over canonical ledgers.
+- Backup serializes an online SQLite snapshot in memory, compresses it and delegates encryption/storage exclusively to EncryptedArtifactVault as a RESTRICTED Owner-only artifact. No plaintext fallback exists; no approved encryption provider means backup is disabled. Size ceilings fail closed.
+- Restore preview validates decrypted artifact digest, SQLite integrity, foreign keys and schema version in isolated memory. Live restore is DISABLED. External backup destination and schedule are not configured; retention is preview-only.
+- Added docs/W8_FINANCIAL_OPERATIONS_RUNBOOK.md for backup, restore, migration rollback, retention, access review and incident response. Tests authored in tests/test_financial_recovery.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.9 remains IN_PROGRESS pending approved production encryption/key provider, backup/restore and migration rollback rehearsals, external destination/retention decisions, access revocation and incident exercises, and independent accounting/security sign-off. W8 remains unaccepted.
