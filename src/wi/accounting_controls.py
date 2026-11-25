@@ -262,6 +262,10 @@ class AccountingControlService:
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
             prior=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(p,)).fetchone()
+            if closed:
+                pending=db.execute("SELECT COUNT(*) FROM accounting_opening_balances WHERE substr(effective_date,1,7)=? AND status IN ('DRAFT','REVIEWED_NOT_FGT_APPROVED')",(p,)).fetchone()[0]
+                if pending:
+                    raise AccountingControlError("Period cannot close while opening-balance drafts or reviews remain pending")
             db.execute("INSERT INTO accounting_period_locks VALUES(?,?,?,?,?) ON CONFLICT(period) DO UPDATE SET status=excluded.status,evidence_ref=excluded.evidence_ref,actor_id=excluded.actor_id,updated_at=excluded.updated_at",
                        (p,status,evidence,self.owner_id,now))
             db.execute("INSERT INTO accounting_control_events VALUES(?,?,?,?,?,?,?)",
