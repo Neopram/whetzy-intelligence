@@ -679,11 +679,11 @@
       "independent_reviewer": null,
       "blocker": "Bounded JARVIS principal and default-deny authority boundary implemented in code; tests authored but NOT EXECUTED. Independent security review and final integrated verification remain open.",
       "evidence": [
-        "src/wi/executive_authority.py: authenticated FGT-bound JARVIS principal, allowlisted OBSERVE/ANALYZE/COORDINATE/PREPARE/RECOMMEND scopes, default-deny, FGT-reserved action denials, no execution/delegation API, append-only audit linked to EventLedger.",
+        "src/wi/executive_authority.py: authenticated FGT-bound JARVIS principal, ten canonical action-to-scope allowlist, default-deny for unknown actions/scopes and scope mismatch, FGT-reserved action denials, no execution/delegation API, append-only audit linked to EventLedger.",
         "config/jarvis_authority.json: machine-readable bounded mandate; XP, rank, academy status, council votes and seniority explicitly cannot grant authority.",
         "src/wi/runtime_host.py: authority attached only with trusted OwnerSessionAuthority and canonical owner_id FGT.",
         "src/wi/mission_control.py: GET /api/owner/jarvis/authority exposes read-only mandate snapshot behind Owner authentication.",
-        "tests/test_executive_authority.py: regression coverage authored for bounded scopes, reserved-action denial, unknown-scope default deny, revoked sessions and append-only audit; NOT EXECUTED.",
+        "tests/test_executive_authority.py: regression coverage authored for allowed canonical actions, reserved-action denial, unknown action/scope default deny, revoked sessions and append-only audit; NOT EXECUTED.",
         "No execution, spending, contract, hiring, production deployment, legal/IP/ownership change, payment, withdrawal, custody, live trading, token issuance/allocation, authority change or external notification capability is enabled."
       ],
       "last_verified": "2026-11-25",
