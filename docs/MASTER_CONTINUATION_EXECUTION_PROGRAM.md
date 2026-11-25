@@ -703,3 +703,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Reviewer decisions never grant acceptance or payment. Submission intake is gated on job status ACTIVE; no activation endpoint exists, so live submissions remain impossible in this phase.
 - Business Studio exposes read-only assurance inventory and FGT dispute controls. Tests authored but **NOT EXECUTED**.
 - Anti-collusion remains partial: reciprocal-review graph analysis, duplicate-provider identity detection, reviewer concentration analytics and red-team review are not complete. No provider work, submission, acceptance or payment occurred. W6.11 remains IN_PROGRESS.
+
+
+## W6.12 — Marketplace Settlement Design & Integrated Mission Control (2026-11-25)
+
+- BusinessStudioWorkspace now projects external provider dossiers, capability dossiers, scoped job contracts, submission metadata and disputes from the canonical W6 registries with bounded rows and global counts.
+- The FGT-only Business Studio endpoint and UI report the integrated marketplace readiness state and distinguish shared W5 settlement-evidence references from marketplace settlement.
+- The workspace reuses W5 bank-statement/reconciliation records as references only. No duplicate marketplace payable, escrow, payment, settlement, revenue or profit ledger was created.
+- Status is FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL. Provider authentication/legal verification, job activation, work dispatch, publication, contact and financial actions remain disabled. Tests authored but **NOT EXECUTED**. W6.12 remains IN_PROGRESS pending integrated verification and independent security/legal/accounting review.
