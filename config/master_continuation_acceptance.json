@@ -2794,7 +2794,8 @@
         "src/wi/skill_candidates.py: candidate families SKILL, PROFILE, PROMPT and WORKFLOW; profile proposals are restricted to the author's own descriptive profile and authority/permission fields are rejected.",
         "src/wi/evolution_evaluator.py: preflight attestation is verified before execution; run result requires a second valid attestation; boolean-as-integer limits are rejected.",
         "src/wi/runtime_host.py: evaluator remains attached with no sandbox adapter, so candidate execution is unavailable by default.",
-        "tests/test_skill_candidates.py and tests/test_evolution_evaluator.py: authored candidate-family, authority-boundary, no-adapter and preflight attestation regressions; NOT EXECUTED."
+        "tests/test_skill_candidates.py and tests/test_evolution_evaluator.py: authored candidate-family, authority-boundary, no-adapter and preflight attestation regressions; NOT EXECUTED.",
+        "src/wi/skill_candidates.py: PROFILE candidates are restricted to descriptive fields and cannot alter role, department, runtime version, permissions, clearance, authority, autonomy or tool/delegation grants."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
