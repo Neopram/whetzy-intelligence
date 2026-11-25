@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import sqlite3
 from pathlib import Path
 from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
 from wi.ledger import EventLedger
@@ -68,6 +69,37 @@ class ArtifactVaultTests(unittest.TestCase):
         artifact.write_bytes(b"tampered")
         with self.assertRaises(RuntimeError):
             self.vault.verify_backup(backup)
+
+
+    def test_artifact_write_is_byte_metered_and_idempotent(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="FGT")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="FGT",dimension="storage",scope_id="artifact-vault",
+            period=period,max_units=10000)
+        vault=EncryptedArtifactVault(self.db,self.root/"metered-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),resource_budgets=budgets)
+        value={"result":"metered bytes"}
+        first=vault.put(value,actor_id="agent-a",department="research",allowed_agents=["agent-a"])
+        second=vault.put(value,actor_id="agent-a",department="research",allowed_agents=["agent-a"])
+        self.assertTrue(second["idempotent"])
+        self.assertEqual(first["artifact_hash"],second["artifact_hash"])
+        with sqlite3.connect(self.db) as db:
+            rows=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations WHERE dimension='storage'").fetchall()
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0][0],"SETTLED")
+        self.assertEqual(rows[0][1],rows[0][2])
+
+    def test_artifact_write_fails_closed_without_storage_budget(self):
+        from wi.resource_budgets import ResourceBudgetDenied, ResourceBudgetLedger
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="FGT")
+        vault=EncryptedArtifactVault(self.db,self.root/"unbudgeted-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),resource_budgets=budgets)
+        with self.assertRaises(ResourceBudgetDenied):
+            vault.put({"result":"must not persist"},actor_id="agent-a",
+                department="research",allowed_agents=["agent-a"])
+        self.assertEqual(list((self.root/"unbudgeted-vault").glob("**/*.enc")),[])
 
     def test_retention_is_owner_gated_and_removes_expired_files(self):
         item = self.vault.put({"x":1}, actor_id="agent-a", department="research",
