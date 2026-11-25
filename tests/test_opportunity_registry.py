@@ -113,6 +113,22 @@ class OpportunityRegistryTests(unittest.TestCase):
         )
         self.assertEqual(result["state"], "EXPIRED")
 
+    def test_untyped_eligibility_values_are_rejected(self):
+        self.create()
+        with self.assertRaises(OpportunityValidationError):
+            self.registry.assess_eligibility(
+                owner_token=self.owner_token, opportunity_id="opp-001",
+                matrix={"country_eligibility": []}, decision_ref="owner-review:malformed",
+            )
+
+    def test_expiry_takes_precedence_over_missing_bounty_authorization(self):
+        self.create(category="BOUNTY", expires_at="2000-01-01T00:00:00Z")
+        result = self.registry.assess_eligibility(
+            owner_token=self.owner_token, opportunity_id="opp-001",
+            matrix={}, decision_ref="owner-review:expired-bounty",
+        )
+        self.assertEqual(result["state"], "EXPIRED")
+
     def test_record_and_review_history_are_append_only(self):
         self.create()
         with self.assertRaises(sqlite3.IntegrityError):
