@@ -320,7 +320,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   chamber_config=root/"config"/"chamber_governance.json",
   agent_config=root/"config"/"agents.json",owner_sessions=owner_sessions,
   runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None)
- mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider)
+ mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
  commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id)
