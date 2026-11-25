@@ -57,3 +57,13 @@ Status: implementation remains in progress. This document records the code-level
 - RuntimeOperationsSupervisor aggregates all three previews, refuses the preview if any required encryption/protection provider is not ready, and reports `mutations_performed: false`.
 - Mission Control exposes Owner-authenticated `GET /api/owner/runtime/retention-preview?limit=N`. This is a dry-run endpoint only; it does not invoke the retention sweep or alter the daily cadence.
 - Regression coverage is authored in mailbox, artifact vault, context registry, runtime operations and Mission Control tests. All remain NOT EXECUTED.
+
+
+### Retention dry-run verification contract
+
+The Owner preview is a distinct read-only operation, not a retention run:
+- Mailbox preview counts expired payloads awaiting erasure and old rate-limit events awaiting cleanup; it does not erase payloads or delete rate events.
+- Artifact preview counts expired enabled artifacts eligible for expiry and separately reports expired legal-hold artifacts excluded from the batch; it does not disable metadata or unlink files.
+- Context preview counts expired enabled records; it does not disable them.
+- The aggregate supervisor preview checks protection readiness before querying stores, bounds each queue, and reports that no mutations were performed.
+- The HTTP endpoint requires an authenticated Owner principal. No automatic invocation was added to host startup or scheduled maintenance.
