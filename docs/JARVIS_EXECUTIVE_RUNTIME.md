@@ -54,3 +54,14 @@ All message bodies remain in the local coordination database. The append-only le
 - The Headquarters button is an explicit Owner action. If no runtime host is attached, the endpoint returns HTTP 503 and no message is falsely represented as answered.
 
 This is a local, manually invoked bridge, not autonomous continuous operations or production deployment. External actions, payments, trading and Whetzy modifications remain outside its authority.
+
+
+## JARVIS bounded authority (W2.1)
+
+JARVIS is an executive intelligence principal, not a constitutional Owner and not an unrestricted operator. Its code-level mandate is limited to OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Unknown scopes default-deny.
+
+The following remain non-delegable to JARVIS and agents: spending, contracts, hiring, production deployment, legal/IP/ownership changes, out-of-scope sensitive-data access, payments, withdrawals, custody, live trading, token issuance/allocation and authority changes. XP, rank, Academy credentials, council votes and seniority do not grant permissions.
+
+The read-only mandate projection is available at `GET /api/owner/jarvis/authority`, behind the authenticated FGT Owner session. No execution or delegation-administration endpoint is provided. Checks are recorded in the existing EventLedger and a local append-only audit table. This is code-level preparation, not production activation or independent security acceptance.
+
+The W2.1 regression suite is authored but NOT EXECUTED. Exact-action approvals remain a separate W2.4 package and cannot override the reserved-action boundary.
