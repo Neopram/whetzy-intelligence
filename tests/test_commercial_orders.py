@@ -75,6 +75,9 @@ class CommercialOrderTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE commercial_quotes SET amount_minor=1 WHERE quote_id=?",
                     (quote["quote_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE commercial_orders SET quote_id='quote-rewritten' WHERE order_id=?",
+                    (order["order_id"],))
 
     def test_quote_expiry_and_unapproved_quote_block_order(self):
         expired=self.service.create_quote(
