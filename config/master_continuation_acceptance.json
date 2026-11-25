@@ -3805,13 +3805,18 @@
       "phase": "W9",
       "title": "FGT Token Readiness Mission Control",
       "requirement": "Bounded Owner dashboard, readiness blockers, NO_GO/DEFER/DESIGN_ONLY decisions and explicit kill-switch state; no launch authorization.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "FGT Owner-only integrated overview, subsystem inventory counts, explicit blockers, all-disabled launch capability switches, Mission Control read endpoint and Headquarters dashboard are implemented. Tests authored but NOT EXECUTED; HTTP authorization coverage, deployed-schema verification and independent security review remain open. Launch remains BLOCKED.",
       "evidence": [
         "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md",
+        "src/wi/token_readiness_overview.py: FGT-authenticated integrated inventory and explicit all-disabled kill switches.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: Owner-only overview wiring and read endpoint.",
+        "ui/index.html and ui/app.js: integrated blockers and kill-switch dashboard.",
+        "tests/test_token_readiness_overview.py: regression coverage authored; NOT EXECUTED.",
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.10 implementation record."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
