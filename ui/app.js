@@ -834,6 +834,21 @@ async function refreshTreasuryCompartments(){
  const result=await ownerRequest("/api/owner/finance/treasury-compartments?limit=100");
  $("treasury-compartment-list").innerHTML=(result.compartments||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.compartment)+' · v'+esc(x.version)+' · '+esc(x.status)+'</strong><span>'+esc(x.currency)+' · limit '+esc(x.max_exposure_minor)+' minor units</span><small>'+esc(x.compartment_id)+' · accounts '+esc(x.account_codes.join(", "))+' · actual exposure '+esc(x.actual_exposure)+' · execution '+esc(x.execution)+'</small></article>').join("")||'<div class="knowledge-empty">No treasury classifications recorded.</div>';
 }
+$("cashflow-forecast-run")?.addEventListener("click",async()=>{
+ const b=$("cashflow-forecast-run");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/cash-flow/forecast",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({currency:$("cashflow-currency").value.trim(),horizon_days:Number($("cashflow-horizon").value),
+    baseline_evidence_ref:$("cashflow-baseline-evidence").value.trim(),
+    inflow_best_bps:Number($("cashflow-inflow-best").value),inflow_base_bps:Number($("cashflow-inflow-base").value),
+    inflow_worst_bps:Number($("cashflow-inflow-worst").value),outflow_best_bps:Number($("cashflow-outflow-best").value),
+    outflow_base_bps:Number($("cashflow-outflow-base").value),outflow_worst_bps:Number($("cashflow-outflow-worst").value)})});
+  const names=["best","base","worst"];
+  $("cashflow-forecast-results").innerHTML=names.map(k=>'<article class="knowledge-row"><strong>'+esc(k.toUpperCase())+' scenario</strong><span>In '+esc(r.scenarios[k].inflows_minor)+' · Out '+esc(r.scenarios[k].outflows_minor)+' · Net '+esc(r.scenarios[k].net_movement_minor)+' minor units</span><small>Ending ledger balance '+esc(r.scenarios[k].ending_ledger_balance_minor??"NOT AVAILABLE")+'</small></article>').join("");
+  $("cashflow-forecast-status").textContent="Forecast "+r.as_of_date+" → "+r.through_date+" · "+r.source_document_count+" approved due-date documents · overdue "+r.overdue_document_count+" · ledger baseline "+r.opening_balance_state+" · runway "+r.runway_state+" · bank NOT VERIFIED · actual cash NOT VERIFIED.";
+ }catch(e){$("cashflow-forecast-status").textContent="Cash-flow forecast rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 $("treasury-compartments-refresh")?.addEventListener("click",async()=>{
  const b=$("treasury-compartments-refresh");b.disabled=true;
  try{await refreshTreasuryCompartments();}catch(e){$("treasury-compartment-status").textContent="Treasury inventory unavailable · "+e.message;}
