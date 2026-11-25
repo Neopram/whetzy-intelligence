@@ -1523,7 +1523,8 @@ class Handler(BaseHTTPRequestHandler):
                     if set(payload)!=expected: raise ValueError("Opening-balance payload contains missing or unknown fields")
                     result=service.create_opening_balance(owner_session=token,**payload)
                 self._json(result); return
-            if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
+            if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve",
+                "/api/owner/finance/documents/payment-evidence"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
@@ -1531,7 +1532,12 @@ class Handler(BaseHTTPRequestHandler):
                 service=host.get("accounting_documents") if host else None
                 if service is None:
                     self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
-                if request_path.endswith("/approve"):
+                if request_path.endswith("/payment-evidence"):
+                    expected={"document_id","payment_direction","payment_date","currency","amount_minor",
+                        "source_evidence_ref","source_document_sha256","idempotency_key"}
+                    if set(payload)!=expected: raise ValueError("Payment evidence payload contains missing or unknown fields")
+                    result=service.record_payment_evidence(owner_session=token,**payload)
+                elif request_path.endswith("/approve"):
                     expected={"document_id","approval_evidence_ref"}
                     if set(payload)!=expected: raise ValueError("Document approval payload contains missing or unknown fields")
                     result=service.approve_for_bookkeeping(owner_session=token,**payload)
@@ -1587,7 +1593,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
             "/api/owner/finance/accounting-controls/chart-apply","/api/owner/finance/accounting-controls/opening-balances",
             "/api/owner/finance/accounting-controls/opening-balances/approve","/api/owner/finance/accounting-controls/period-locks",
-            "/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
