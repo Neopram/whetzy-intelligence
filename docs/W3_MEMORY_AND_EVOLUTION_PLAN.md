@@ -309,3 +309,12 @@ These tests are authored only. They have not been run, and no CI was triggered.
 ContextRegistry now has append-only legal-hold events. Owner placement and release are separately audited; retention preview distinguishes expired eligible records from expired records held under an active legal hold, and retention sweep excludes active holds.
 
 Owner export decrypts content only after encryption and SHA-256 integrity verification and records an audit event. The memory index exposes Owner-only export and revocation. Revocation disables retrieval through ContextRegistry and records an immutable lifecycle event; it explicitly does not delete underlying content. Supersession remains append-only. Tests are authored but NOT EXECUTED.
+
+
+## 20. W3.9 hardening — deterministic sandbox evaluation boundary
+
+Added `src/wi/evolution_evaluator.py`. It is Owner-requested, records append-only evaluation evidence and accepts results as verified only when a trusted adapter verifies an attestation proving network denial, scratch-only filesystem, one process, bounded memory/CPU/wall time, deterministic execution and an allowlisted isolation provider.
+
+The RuntimeHost currently injects `sandbox_adapter=None`. Therefore the evaluator reports UNAVAILABLE and refuses candidate execution. An adapter's claimed PASS without a verifiable isolation attestation is recorded only as UNVERIFIED. Even VERIFIED_PASS does not promote, install or activate a candidate.
+
+Tests are authored in `tests/test_evolution_evaluator.py`, NOT EXECUTED. The actual Windows AppContainer / Linux namespace+seccomp / WASM adapter and exact-action Owner release path remain open.
