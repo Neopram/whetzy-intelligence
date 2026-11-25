@@ -862,6 +862,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except KeyError:
                 self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/business-studio/reviews/decision":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("asset_review") if host else None
+            if service is None:
+                self._send(503,"Independent AssetReviewService is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"case_id","category","decision","evidence_refs","findings","rationale"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Review payload contains missing or unknown fields")
+                result=service.submit_decision(reviewer_session=header[7:],
+                    case_id=payload["case_id"],category=payload["category"],decision=payload["decision"],
+                    evidence_refs=payload["evidence_refs"],findings=payload["findings"],
+                    rationale=payload["rationale"])
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Review case not found","text/plain; charset=utf-8"); return
         if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -998,7 +1022,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
             "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
-            "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions"}:
+            "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
+            "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1052,6 +1077,33 @@ class Handler(BaseHTTPRequestHandler):
                         changelog=payload["changelog"],dependency_refs=payload["dependency_refs"],
                         license_status=payload["license_status"],license_evidence_refs=payload["license_evidence_refs"],
                         provenance_refs=payload["provenance_refs"],rollback_ref=payload["rollback_ref"])
+                self._json(result); return
+            if request_path=="/api/owner/business-studio/reviews/open":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("asset_review") if host else None
+                if service is None:
+                    self._send(503,"AssetReviewService is not attached","text/plain; charset=utf-8"); return
+                if set(payload)!={"version_id","opening_evidence_refs"}:
+                    raise ValueError("Review-opening payload contains missing or unknown fields")
+                result=service.open_case(owner_session=token,version_id=payload["version_id"],
+                    opening_evidence_refs=payload["opening_evidence_refs"])
+                self._json(result); return
+            if request_path=="/api/owner/business-studio/releases/approve":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("release_readiness") if host else None
+                if service is None:
+                    self._send(503,"ReleaseReadinessService is not attached","text/plain; charset=utf-8"); return
+                if set(payload)!={"version_id","review_case_id","rights_evidence_refs","release_manifest"}:
+                    raise ValueError("Release-approval payload contains missing or unknown fields")
+                result=service.approve(owner_session=token,version_id=payload["version_id"],
+                    review_case_id=payload["review_case_id"],rights_evidence_refs=payload["rights_evidence_refs"],
+                    release_manifest=payload["release_manifest"])
                 self._json(result); return
             if request_path=="/api/owner/governance/decisions/context":
                 host=getattr(self.server,"runtime_host",None)
