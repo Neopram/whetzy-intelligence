@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from wi.windows_dpapi import WindowsDPAPIEncryptionProvider
+from wi.windows_dpapi import WindowsDPAPIEncryptionProvider, WindowsDPAPISecretManager
 
 
 class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
@@ -24,6 +24,33 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
         self.assertTrue(ciphertext.startswith(provider.PREFIX))
         self.assertNotEqual(ciphertext, plaintext)
         self.assertEqual(provider.decrypt(ciphertext), plaintext)
+
+
+    def test_dpapi_secret_manager_stages_activates_and_rolls_back_without_plaintext_storage(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        class TestCipher:
+            def encrypt(self, value):
+                return bytes(byte ^ 0x5A for byte in value)
+            def decrypt(self, value):
+                return bytes(byte ^ 0x5A for byte in value)
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "runtime-secrets.json"
+            manager = WindowsDPAPISecretManager(path, encryption_provider=TestCipher())
+            version_one, secret_one = manager.stage_rotation()
+            manager.activate_version(version_one)
+            self.assertEqual(manager.get_active_secret(), secret_one)
+            version_two, secret_two = manager.stage_rotation()
+            manager.activate_version(version_two)
+            self.assertEqual(manager.get_active_secret(), secret_two)
+            manager.rollback_activation(version_two)
+            self.assertEqual(manager.get_active_secret(), secret_one)
+            store = json.loads(path.read_text("utf-8"))
+            self.assertNotIn(secret_one.hex(), path.read_text("utf-8"))
+            self.assertEqual(store["active_version"], version_one)
 
     def test_rejects_unrecognized_ciphertext_prefix(self):
         provider = WindowsDPAPIEncryptionProvider()
