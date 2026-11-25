@@ -98,6 +98,48 @@ class RevenueAssurance:
             reconciliation_status = "NO_SETTLEMENT_RECORD"
             provisional_contribution = None
 
+        bank_match = {
+            "bank_match_recorded": False,
+            "bank_match_state": "NO_REVIEWED_STATEMENT_MATCH",
+            "bank_statement_review_state": None,
+            "accounting_transfer_state": "NOT_LINKED",
+            "bank_verified": False,
+        }
+        if settlement_recorded:
+            try:
+                with sqlite3.connect(self.database) as db:
+                    bank_row = db.execute(
+                        """SELECT r.match_state,
+                                  (SELECT review_state FROM commercial_bank_statement_reviews
+                                   WHERE statement_line_id=r.statement_line_id
+                                   ORDER BY reviewed_at DESC LIMIT 1),
+                                  CASE WHEN EXISTS(
+                                      SELECT 1 FROM commercial_settlement_accounting_events e
+                                      WHERE e.reconciliation_id=r.reconciliation_id
+                                        AND e.event_type='JOURNAL_POSTED')
+                                  THEN 'JOURNAL_POSTED'
+                                  WHEN EXISTS(
+                                      SELECT 1 FROM commercial_settlement_accounting_events e
+                                      WHERE e.reconciliation_id=r.reconciliation_id
+                                        AND e.event_type='DRAFT_CREATED')
+                                  THEN 'DRAFT_CREATED' ELSE 'NOT_LINKED' END
+                           FROM commercial_settlement_reconciliations r
+                           JOIN commercial_settlements s ON s.settlement_id=r.settlement_id
+                           WHERE s.order_id=?""",
+                        (order_id,),
+                    ).fetchone()
+                if bank_row is not None:
+                    bank_match = {
+                        "bank_match_recorded": True,
+                        "bank_match_state": bank_row[0],
+                        "bank_statement_review_state": bank_row[1],
+                        "accounting_transfer_state": bank_row[2],
+                        "bank_verified": False,
+                    }
+            except sqlite3.OperationalError:
+                # Older/minimal test and historical databases may not have W5.8 tables yet.
+                pass
+
         return {
             "order_id": order_id,
             "currency": currency,
@@ -110,12 +152,14 @@ class RevenueAssurance:
             "settlement_recorded": settlement_recorded,
             "verified_settlement": False,
             "reconciliation_status": reconciliation_status,
+            **bank_match,
             "documented_cost_minor": total,
             "provisional_contribution_before_tax_minor": provisional_contribution,
             "cost_evidence_refs": refs,
             "limitations": [
                 "Settlement evidence reference is not independently verified",
-                "No bank statement reconciliation",
+                "Bank statement reference matching is not proof of bank authenticity",
+                "No independently authenticated bank connection or bank verification",
                 "No VAT/tax determination",
                 "No accounting journal posting",
                 "No cash-distribution calculation",
