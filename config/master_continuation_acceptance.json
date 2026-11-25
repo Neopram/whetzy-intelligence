@@ -3953,13 +3953,18 @@
       "phase": "W10",
       "title": "Reproducible backtest and statistical validation",
       "requirement": "Versioned datasets/code/run manifests, chronological walk-forward and locked holdout, costs, multiple-testing controls and independent reproduction.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Standalone statistics helpers exist; end-to-end backtest/reproduction pipeline is not established.",
+      "blocker": "Immutable chronological walk-forward run-plan registry, purge/embargo validation, data-cutoff checks, holdout commitment binding and statistical-control declarations are implemented. Runs remain blocked and never execute because data rights, point-in-time payloads, independent model-risk approval and clean-room reproduction are absent; tests not executed.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/aqil_research_pipeline.py",
+        "src/wi/aqil_experiment_registry.py",
+        "src/wi/quant_statistics.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_aqil_research_pipeline.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
