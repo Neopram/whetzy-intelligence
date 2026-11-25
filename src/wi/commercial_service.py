@@ -122,6 +122,17 @@ class CommercialEvidenceService:
             consent_ref=consent_ref, amount_minor=amount_minor, currency=currency,
         )
 
+    def review_evidence(self, *, agent_token: str, evidence_id: str,
+                        review_state: str, confidence: float, rationale_ref: str):
+        reviewer = self._agent(agent_token)
+        if not ({"review", "audit"} & set(reviewer.skills)):
+            raise CommercialServiceDenied("Independent evidence review competency is required")
+        return self.ledger.record_evidence_review(
+            evidence_id=evidence_id, reviewer_id=reviewer.agent_id,
+            reviewer_runtime_version=reviewer.runtime_version,
+            review_state=review_state, confidence=confidence, rationale_ref=rationale_ref,
+        )
+
     def metrics(self, *, experiment_id: str,
                 agent_token: str | None = None, owner_token: str | None = None):
         self._actor(owner_token=owner_token, agent_token=agent_token)
