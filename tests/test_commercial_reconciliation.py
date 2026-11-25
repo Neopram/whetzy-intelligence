@@ -165,7 +165,8 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         with self.assertRaises(CommercialReconciliationDenied):
             self.service.record_statement_line(
                 owner_token=self.reviewer_token, statement_ref="s", source_sha256="b" * 64,
-                bank_account_ref_hash="c" * 64, line_ref="l", external_reference="payout-1",
+                bank_account_ref_hash="c" * 64, bank_account_code="1000",
+                line_ref="l", external_reference="payout-1",
                 currency="EUR", amount_minor=1899,
                 booked_at=datetime.now(timezone.utc).isoformat(),
             )
@@ -224,7 +225,7 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         match = self.reviewed_match()
         draft = self.service.prepare_accounting_draft(
             owner_token=self.owner_token, reconciliation_id=match["reconciliation_id"],
-            bank_account_code="1000", provider_clearing_account_code="1100",
+            provider_clearing_account_code="1100",
         )
         with sqlite3.connect(self.database) as db:
             db.execute("""UPDATE journal_lines SET account_code='1100'
@@ -239,7 +240,7 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         with self.assertRaises(CommercialReconciliationError):
             self.service.prepare_accounting_draft(
                 owner_token=self.owner_token, reconciliation_id=match["reconciliation_id"],
-                bank_account_code="1000", provider_clearing_account_code="1000",
+                provider_clearing_account_code="1000",
             )
 
     def test_invalid_timezone_and_unhashed_bank_identity_are_rejected(self):
