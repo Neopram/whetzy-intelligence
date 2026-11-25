@@ -56,7 +56,7 @@ class CommercialOrderTests(unittest.TestCase):
 
     def test_order_requires_approved_offer(self):
         with self.assertRaises(OrderIntegrityError):
-            self.service.create_order(offer_id="unknown",provider="x",provider_order_ref="x",
+            self.service.create_order(owner_token=self.owner_token,offer_id="unknown",provider="x",provider_order_ref="x",
                 buyer_ref_hash="a"*64)
 
     def test_payment_events_are_idempotent(self):
@@ -81,7 +81,7 @@ class CommercialOrderTests(unittest.TestCase):
     def test_settlement_requires_gross_fee_net_identity(self):
         self.event("evt-3","PAYMENT_CAPTURED")
         with self.assertRaises(OrderIntegrityError):
-            self.service.reconcile_settlement(order_id=self.order["order_id"],provider="test-provider",
+            self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],provider="test-provider",
                 payout_ref="payout-1",currency="EUR",gross_minor=1999,fee_minor=200,net_minor=1800,
                 evidence_ref="payout:evidence")
 
@@ -90,7 +90,8 @@ class CommercialOrderTests(unittest.TestCase):
         result=self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
             provider="test-provider",payout_ref="payout-1",currency="EUR",
             gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
-        self.assertEqual("SETTLED_RECONCILED",result["status"])
+        self.assertEqual("PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",result["status"])
+        self.assertFalse(result["bank_verified"])
         intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
         self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
 
