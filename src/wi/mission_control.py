@@ -380,6 +380,18 @@ class Handler(BaseHTTPRequestHandler):
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
             self._json(supervisor.recent_runs(limit=50)); return
+        if path=="/api/owner/jarvis/authority":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            authority=host.get("executive_authority") if host else None
+            if authority is None:
+                self._send(503,"JARVIS executive authority is not attached","text/plain; charset=utf-8"); return
+            try: self._json(authority.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
         if path=="/api/executive/summary":
             try: token=self._owner_token()
             except PermissionError:
