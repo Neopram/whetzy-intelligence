@@ -416,6 +416,25 @@ class Handler(BaseHTTPRequestHandler):
                     "publication":"DISABLED","payments":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/assurance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_deliverable_assurance") if host else None
+            if service is None:
+                self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.list_assurance(owner_session=token,limit=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/jobs":
             try: token=self._owner_token()
             except PermissionError:
@@ -968,6 +987,29 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
+        if request_path=="/api/agent/business-studio/assurance/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_deliverable_assurance") if host else None
+            if service is None:
+                self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified internal Agent reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"submission_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Deliverable review payload contains missing or unknown fields")
+                result=service.review_submission(agent_token=token,**payload)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/providers/capabilities/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1216,6 +1258,29 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/assurance/submissions",
+                "/api/owner/business-studio/assurance/disputes",
+                "/api/owner/business-studio/assurance/disputes/resolve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("marketplace_deliverable_assurance") if host else None
+                if service is None:
+                    self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/resolve"):
+                    expected={"dispute_id","resolution","evidence_ref","rationale"}
+                    if set(payload)!=expected: raise ValueError("Dispute resolution payload contains missing or unknown fields")
+                    result=service.resolve_dispute(owner_session=token,**payload)
+                elif request_path.endswith("/disputes"):
+                    expected={"submission_id","category","reason","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Dispute payload contains missing or unknown fields")
+                    result=service.open_dispute(owner_session=token,**payload)
+                else:
+                    expected={"job_id","submission_ref","artifact_sha256","evidence_refs"}
+                    if set(payload)!=expected: raise ValueError("Submission evidence payload contains missing or unknown fields")
+                    result=service.record_submission(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/jobs",
                 "/api/owner/business-studio/jobs/approve","/api/owner/business-studio/jobs/cancel"}:
                 principal=self.server.verify_principal(token)
@@ -1276,7 +1341,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities",
             "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke",
             "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
-            "/api/owner/business-studio/jobs/cancel"}:
+            "/api/owner/business-studio/jobs/cancel","/api/owner/business-studio/assurance/submissions",
+            "/api/owner/business-studio/assurance/disputes","/api/owner/business-studio/assurance/disputes/resolve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
