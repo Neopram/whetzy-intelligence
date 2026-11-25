@@ -40,11 +40,12 @@ def _digest(value: dict[str, Any]) -> str:
 class AgentMailbox:
     """SQLite-backed agent-to-agent inbox with idempotent sends and leased claims."""
 
-    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500):
+    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500, owner_id: str | None = None):
         self.database = str(database)
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
+        self.owner_id = owner_id
         self.encryption_provider = encryption_provider
         if isinstance(per_minute_limit, bool) or not isinstance(per_minute_limit, int) or not 1 <= per_minute_limit <= 1000:
             raise ValueError("per_minute_limit must be between 1 and 1000")
@@ -498,3 +499,15 @@ class AgentMailbox:
             db.execute("DELETE FROM agent_mailbox_rate_events WHERE occurred_at<=?",
                        (_iso(moment - timedelta(days=1)),))
             return len(rows)
+
+    def list_owner_outbox(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        self._require_protection()
+        if not self.owner_id or owner_id != self.owner_id:
+            raise RuntimeDenied("Canonical Owner identity required for mailbox oversight")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise MailboxError("Owner outbox limit must be between 1 and 100")
+        with self._connect() as db:
+            rows = db.execute("""SELECT message_id FROM agent_messages
+                ORDER BY created_at DESC,message_id DESC LIMIT ?""", (limit,)).fetchall()
+            return [self._get(db, row["message_id"]) for row in rows]
+
