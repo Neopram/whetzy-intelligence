@@ -211,6 +211,25 @@ class EncryptedArtifactVault:
         return self._get_authorized(artifact_ref=artifact_ref, agent_id=agent_id,
             department=department, max_data_class=max_data_class, owner_id=owner_id)
 
+    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict:
+        """Owner-only dry run; legal holds are excluded and no files or metadata are changed."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect artifact retention")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise ValueError("Artifact retention preview limit must be between 1 and 5000")
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("Retention preview time must be timezone-aware")
+        cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            eligible = db.execute("""SELECT COUNT(*) FROM protected_artifacts
+                WHERE enabled=1 AND legal_hold=0 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+            held = db.execute("""SELECT COUNT(*) FROM protected_artifacts
+                WHERE enabled=1 AND legal_hold=1 AND expires_at<=?""", (cutoff,)).fetchone()[0]
+        return {"artifacts_eligible": eligible, "artifacts_in_next_batch": min(eligible, limit),
+                "legal_hold_artifacts_excluded": held, "batch_limit": limit,
+                "read_only": True, "deletion_performed": False}
+
     def retention_sweep(self, *, owner_id: str, now: datetime | None = None) -> int:
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may run artifact retention")
