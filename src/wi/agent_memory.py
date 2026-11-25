@@ -414,8 +414,15 @@ class AgentMemoryIndex:
             if row is None:raise KeyError(memory_id)
             if self._latest_state(db,memory_id)=="REVOKED":
                 raise AgentMemoryDenied("Memory is already revoked")
-            self.context_registry.disable(owner_id=owner.owner_id,
-                context_ref=row[0],reason_code=reason_code)
+            context=db.execute("SELECT department,enabled FROM institutional_context WHERE context_ref=?",
+                (row[0],)).fetchone()
+            if context is None:raise KeyError(row[0])
+            if context[1]:
+                db.execute("UPDATE institutional_context SET enabled=0 WHERE context_ref=?",(row[0],))
+                self.ledger.append_in_transaction(db,actor_id=owner.owner_id,
+                    actor_version="owner-session",domain=context[0],event_type="context.disabled",
+                    aggregate_id=row[0],correlation_id=row[0],payload={"reason_code":reason_code,
+                        "memory_revocation":True})
             now=utc_now()
             db.execute("""INSERT INTO agent_memory_events
                 (memory_id,state,actor_id,actor_kind,reason_ref,related_memory_id,created_at)
