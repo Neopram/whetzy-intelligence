@@ -398,7 +398,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  resource_budgets=ResourceBudgetLedger(database=database,ledger=ledger,owner_id=owner_id)
  context_registry=ContextRegistry(database=database,ledger=ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
  agent_memory=(AgentMemoryIndex(database,context_registry=context_registry,
-  owner_sessions=owner_sessions,runtime_sessions=sessions,ledger=ledger)
+  owner_sessions=owner_sessions,runtime_sessions=sessions,ledger=ledger,artifact_vault=artifact_vault)
   if owner_sessions is not None and owner_id=="FGT" else None)
  skill_candidate_artifacts=ArtifactStore(database.parent/"skill-candidate-artifacts")
  skill_candidates=(SkillCandidateRegistry(database,artifact_store=skill_candidate_artifacts,
