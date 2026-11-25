@@ -674,12 +674,19 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Executive principal and reserved-action authority matrix",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Bounded JARVIS principal and default-deny authority boundary implemented in code; tests authored but NOT EXECUTED. Independent security review and final integrated verification remain open.",
+      "evidence": [
+        "src/wi/executive_authority.py: authenticated FGT-bound JARVIS principal, allowlisted OBSERVE/ANALYZE/COORDINATE/PREPARE/RECOMMEND scopes, default-deny, FGT-reserved action denials, no execution/delegation API, append-only audit linked to EventLedger.",
+        "config/jarvis_authority.json: machine-readable bounded mandate; XP, rank, academy status, council votes and seniority explicitly cannot grant authority.",
+        "src/wi/runtime_host.py: authority attached only with trusted OwnerSessionAuthority and canonical owner_id FGT.",
+        "src/wi/mission_control.py: GET /api/owner/jarvis/authority exposes read-only mandate snapshot behind Owner authentication.",
+        "tests/test_executive_authority.py: regression coverage authored for bounded scopes, reserved-action denial, unknown-scope default deny, revoked sessions and append-only audit; NOT EXECUTED.",
+        "No execution, spending, contract, hiring, production deployment, legal/IP/ownership change, payment, withdrawal, custody, live trading, token issuance/allocation, authority change or external notification capability is enabled."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
