@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import secrets
 import sqlite3
 from pathlib import Path
@@ -776,7 +777,7 @@ class InstitutionalGovernanceEngine:
         if not (set(getattr(principal, "departments", ())) & allowed_departments
                 and set(getattr(principal, "skills", ())) & allowed_skills):
             raise PermissionError("Independent implementation review requires an approved audit/research department and review competency")
-        if review_state not in {"ACCEPTED","REWORK_REQUIRED","REJECTED"}:
+        if not isinstance(review_state, str) or review_state not in {"ACCEPTED","REWORK_REQUIRED","REJECTED"}:
             raise ValueError("Unsupported post-implementation review state")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip() or len(rationale_ref) > 500:
             raise ValueError("A bounded review rationale reference is required")
