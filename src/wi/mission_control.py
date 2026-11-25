@@ -766,6 +766,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/paper-markets":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_paper_market") if host else None
+            if service is None:
+                self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                result={"markets":service.list_markets(owner_session=token,limit=int(raw_limit)),
+                    "live_orders":"DISABLED","wallets":"DISABLED","exchange":"DISABLED"}
+                market_id=query.get("market_id",[None])[0]
+                if market_id:
+                    result["portfolio"]=service.portfolio(owner_session=token,market_id=market_id)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/participation":
             try: token=self._owner_token()
             except PermissionError:
@@ -1398,6 +1422,31 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/agent/token-readiness/paper-orders":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_paper_market") if host else None
+            if service is None:
+                self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"market_id","side","quantity","rationale_sha256","idempotency_key"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Paper order payload contains missing or unknown fields")
+                result=service.submit_order(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/token-readiness/participation":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1881,7 +1930,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
-            "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs"}:
+            "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
+            "/api/owner/token-readiness/paper-markets"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1892,6 +1942,20 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/token-readiness/paper-markets":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_paper_market") if host else None
+                if service is None:
+                    self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","scenario_id","reference_price","liquidity_capacity",
+                    "fee_bps","slippage_bps","virtual_quote_budget","source_sha256","observed_at"}
+                if set(payload)!=expected:
+                    raise ValueError("Paper market payload contains missing or unknown fields")
+                result=service.create_market(owner_session=token,**payload)
+                self._json(result); return
             if request_path=="/api/owner/token-readiness/contract-specs":
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
