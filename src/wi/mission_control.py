@@ -835,6 +835,25 @@ class Handler(BaseHTTPRequestHandler):
                     "launch_eligibility":"BLOCKED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/paper-portfolios":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_paper_portfolio") if host else None
+            if service is None:
+                self._send(503,"AQIL paper portfolio service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/research-runs":
             try: token=self._owner_token()
             except PermissionError:
@@ -1567,6 +1586,41 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path in {"/api/owner/aqil/paper-portfolios/create",
+                "/api/owner/aqil/paper-portfolios/market-snapshots",
+                "/api/owner/aqil/paper-portfolios/simulate-order"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_paper_portfolio") if host else None
+            if service is None:
+                self._send(503,"AQIL paper portfolio service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("Paper portfolio payload must be an object")
+                if request_path.endswith("/create"):
+                    method=service.create_portfolio
+                    expected={"name","base_currency","initial_cash"}
+                elif request_path.endswith("/market-snapshots"):
+                    method=service.record_market_snapshot
+                    expected={"instrument_id","price","currency","as_of","source_data_sha256"}
+                else:
+                    method=service.simulate_order
+                    expected={"portfolio_id","instrument_id","side","quantity","market_snapshot_id",
+                        "idempotency_key","fee_bps","spread_bps","slippage_bps","latency_ms"}
+                if set(payload)!=expected: raise ValueError("Paper portfolio payload contains missing or unknown fields")
+                result=method(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/aqil/research-runs":
             try: token=self._owner_token()
             except PermissionError:
