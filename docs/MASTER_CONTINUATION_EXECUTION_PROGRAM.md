@@ -662,3 +662,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Regression tests were authored for metered pricing, interval/model mismatch, bundle reference integrity and pricing immutability; **NOT EXECUTED**.
 - No offer has been created in the runtime database; no price, VAT, fees, legal terms or entitlement has been validated for a real jurisdiction. No provider, channel, payment, customer or external action is enabled.
 - W6.5 is **IN_PROGRESS**, not accepted. UI workflow, HTTP-level regression coverage, independent pricing/legal review and full integrated verification remain open. Continue with W6.6 Channel Governance & Distribution Readiness.
+
+
+## W6.6–W6.7 implementation continuation — 2026-11-25
+
+- ChannelGovernanceService now has a bounded, privacy-minimizing channel inventory; FGT-authenticated Mission Control exposes channel dossier registration, configuration approval and listing preparation. Business Studio now includes Owner-gated offer and channel forms. All states remain disconnected/unpublished.
+- CommercialOrderService now exposes bounded quote/order inventory. Mission Control exposes FGT-authenticated quote drafts, approval as OWNER_APPROVED_NOT_SENT, order record creation and read-only order/quote projections. Buyer pseudonym hashes are not returned by the list APIs.
+- Order creation remains an internal PENDING_PAYMENT record requiring a valid, unexpired, Owner-approved quote bound to the immutable offer revision and buyer pseudonym. No provider charge, payment event, refund, subscription activation, fulfillment or bank settlement is invoked.
+- No payment/subscription event verifier is configured in RuntimeHost. Tests remain NOT EXECUTED. W6.6 and W6.7 remain IN_PROGRESS pending integrated route tests, provider security review, operational/legal due diligence and actual evidence.
