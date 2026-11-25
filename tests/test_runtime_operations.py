@@ -74,6 +74,20 @@ class FakeVault:
         return 3
 
 
+
+class FakeContextRegistry:
+    protection_ready = True
+
+    def __init__(self):
+        self.calls = 0
+
+    def retention_sweep(self, *, owner_id, now=None):
+        if owner_id != "FGT":
+            raise PermissionError()
+        self.calls += 1
+        return 4
+
+
 class RuntimeOperationsSupervisorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -105,6 +119,20 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
             row = db.execute("""SELECT last_status,last_mailbox_erased,last_artifacts_expired
                 FROM runtime_maintenance_state WHERE maintenance_id='daily-retention'""").fetchone()
         self.assertEqual(row, ("SUCCEEDED", 2, 3))
+
+
+    def test_context_registry_is_included_in_daily_retention_and_status(self):
+        context = FakeContextRegistry()
+        operations = RuntimeOperationsSupervisor(
+            database=self.db, ledger=self.ledger, lifecycle=self.lifecycle,
+            watchdog=self.watchdog, schedule_poller=self.poller,
+            mailbox=self.mailbox, artifact_vault=self.vault,
+            context_registry=context, owner_id="FGT",
+            watchdog_interval_seconds=30, retention_interval_seconds=3600)
+        result = operations.run_once(now=datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc))
+        self.assertEqual(result["retention"]["contexts"], 4)
+        self.assertEqual(context.calls, 1)
+        self.assertEqual(operations.status()["retention"]["contexts_expired"], 4)
 
     def test_retention_is_not_repeated_before_configured_interval(self):
         first = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
