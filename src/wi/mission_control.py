@@ -499,6 +499,39 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/period-close":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"packages":service.list_packages(owner_session=token,limit=100),
+                    "period_close":"FGT_APPROVAL_REQUIRED","bank_authenticity":"NOT_VERIFIED",
+                    "statutory_accounting":"NOT_CERTIFIED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path.startswith("/api/owner/finance/period-close/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            package_id=unquote(path[len("/api/owner/finance/period-close/"):])
+            try:
+                self._json(service.get_package(owner_session=token,package_id=package_id)); return
+            except ValueError as exc:
+                self._send(404,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/tax-obligations":
             try: token=self._owner_token()
             except PermissionError:
@@ -1214,6 +1247,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/period-close/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"package_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Period close review payload contains missing or unknown fields")
+                self._json(service.review(agent_token=token,**payload)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/tax-obligations/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1597,6 +1652,23 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/finance/period-close","/api/owner/finance/period-close/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_period_close") if host else None
+                if service is None:
+                    self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"package_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period close approval payload contains missing or unknown fields")
+                    result=service.approve_close(owner_session=token,**payload)
+                else:
+                    expected={"period","source_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period close preparation payload contains missing or unknown fields")
+                    result=service.prepare_close(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/tax-obligations",
                 "/api/owner/finance/tax-obligations/approve"}:
                 principal=self.server.verify_principal(token)
@@ -1756,6 +1828,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/finance/treasury-compartments","/api/owner/finance/treasury-compartments/approve",
             "/api/owner/finance/treasury-compartments/suspend",
             "/api/owner/finance/tax-obligations","/api/owner/finance/tax-obligations/approve",
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
             "/api/owner/finance/cash-flow/forecast",
             "/api/owner/finance/documents","/api/owner/finance/documents/approve",
             "/api/owner/finance/documents/payment-evidence"}:
