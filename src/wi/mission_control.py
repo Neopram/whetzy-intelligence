@@ -160,6 +160,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             search_id=unquote(path[len("/api/owner/research/searches/"):])
             self._json(self.server.public_web_research.get(search_id)); return
+        if path=="/api/owner/models/evidence":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
         if path=="/api/owner/mailbox/outbox":
             try: token=self._owner_token()
             except PermissionError:
@@ -530,6 +542,13 @@ class Handler(BaseHTTPRequestHandler):
                 if probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
                 result=probes[probe_name].probe()
+                archive=host.get("model_evidence_archive")
+                if archive is None:
+                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+                archived=archive.record_probe(owner_id=principal.get("actor_id"),
+                    probe_name=probe_name,result=result)
+                result.pop("snapshot_content_b64",None)
+                result["archive"]=archived
                 self._json(result)
                 return
             if request_path=="/api/owner/mailbox/retention-sweep":
