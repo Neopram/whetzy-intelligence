@@ -78,7 +78,7 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
             provider.decrypt(b"not-a-dpapi-payload")
 
 
-def test_dpapi_status_reports_readiness_without_secret_material(self):
+    def test_dpapi_status_reports_readiness_without_secret_material(self):
         import tempfile
         from pathlib import Path
         class TestCipher:
