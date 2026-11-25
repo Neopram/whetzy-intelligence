@@ -50,7 +50,7 @@ class ExternalProviderRegistry:
   refs=[_ref(x,n) for x,n in [(legal_entity_ref,"Legal entity evidence"),(accountable_person_ref,"Accountable person evidence"),(legal_status_ref,"Legal status evidence"),(tax_status_ref,"Tax status evidence"),(terms_acceptance_ref,"Terms acceptance evidence"),(privacy_review_ref,"Privacy review evidence")]]
   jurisdiction=_ref(jurisdiction_code,"Jurisdiction",8).upper()
   if not re.fullmatch(r"[A-Z0-9-]{2,8}",jurisdiction): raise ExternalProviderError("Invalid jurisdiction code")
-  if data_processing_role not in self.DATA_ROLES: raise ExternalProviderError("Unsupported data-processing role")
+  if not isinstance(data_processing_role,str) or data_processing_role not in self.DATA_ROLES: raise ExternalProviderError("Unsupported data-processing role")
   pid="extp-"+uuid.uuid4().hex;now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("INSERT INTO external_provider_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(pid,label,*refs[:2],jurisdiction,*refs[2:],data_processing_role,"DOSSIER_RECORDED_NOT_VERIFIED",now,now))
@@ -68,7 +68,9 @@ class ExternalProviderRegistry:
   if not isinstance(scope,dict) or set(scope)!={"allowed_tools","allowed_data_classes","deliverable_types"}: raise ExternalProviderError("Exact capability scope allowlists required")
   for key in ("allowed_tools","allowed_data_classes","deliverable_types"):
    vals=scope[key]
-   if not isinstance(vals,list) or len(vals)>20 or len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must be a bounded unique list")
+   if not isinstance(vals,list) or len(vals)>20 or any(not isinstance(v,str) or not v.strip() or len(v)>80 for v in vals):
+    raise ExternalProviderError(f"{key} must be a bounded string list")
+   if len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must not contain duplicates")
    if key=="allowed_data_classes":
     if any(v!="PUBLIC" for v in vals): raise ExternalProviderError("External provider capability is restricted to PUBLIC data only")
    elif any(not isinstance(v,str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}",v) for v in vals):
@@ -117,7 +119,7 @@ class ExternalProviderRegistry:
   departments=set(getattr(principal,"departments",()) or ())
   if not departments.intersection({"quality-assurance","security","legal-compliance","global-audit"}):
    raise PermissionError("Reviewer must hold a qualified QA, security, legal-compliance or global-audit department")
-  if decision not in {"APPROVE_DOSSIER","REJECT"}: raise ExternalProviderError("Unsupported review decision")
+  if not isinstance(decision,str) or decision not in {"APPROVE_DOSSIER","REJECT"}: raise ExternalProviderError("Unsupported review decision")
   if not isinstance(conflict_of_interest,bool): raise ExternalProviderError("Conflict declaration must be boolean")
   conflict_ref=_ref(conflict_declaration_ref,"Conflict-of-interest declaration")
   if conflict_of_interest and decision=="APPROVE_DOSSIER": raise ExternalProviderError("A conflicted reviewer cannot approve a capability")
