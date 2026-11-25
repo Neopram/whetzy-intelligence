@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from wi.commercial_orders import CommercialOrderService, OrderIntegrityError, OrderServiceUnavailable
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class FakeVerifier:
@@ -27,8 +28,11 @@ class CommercialOrderTests(unittest.TestCase):
             INSERT INTO commercial_offers VALUES('of-1',1,'asset-1','pv-1','EUR',1999,'DOWNLOAD','artifact:1');
             INSERT INTO commercial_offer_events VALUES('of-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION');
             """)
-        self.service=CommercialOrderService(self.db,payment_verifier=FakeVerifier())
-        self.order=self.service.create_order(offer_id="of-1",provider="test-provider",
+        self.owner_sessions=OwnerSessionAuthority(b"o"*32,self.db,owner_id="FGT")
+        self.owner_token=self.owner_sessions.issue()
+        self.service=CommercialOrderService(self.db,payment_verifier=FakeVerifier(),
+            owner_sessions=self.owner_sessions,owner_id="FGT")
+        self.order=self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
             provider_order_ref="checkout-1",buyer_ref_hash=hashlib.sha256(b"buyer pseudonym").hexdigest())
 
     def tearDown(self):
@@ -39,6 +43,16 @@ class CommercialOrderTests(unittest.TestCase):
             "event_type":event_type,"currency":"EUR","amount_minor":amount}).encode()
         return self.service.receive_payment_event(provider="test-provider",raw_body=body,
             signature="valid",headers={})
+
+    def test_order_creation_and_payout_recording_require_owner_session(self):
+        unbound=CommercialOrderService(self.db,payment_verifier=FakeVerifier())
+        with self.assertRaises(OrderServiceUnavailable):
+            unbound.create_order(owner_token="missing",offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-unbound",buyer_ref_hash="a"*64)
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.reconcile_settlement(owner_token="invalid",order_id=self.order["order_id"],
+                provider="test-provider",payout_ref="payout-invalid",currency="EUR",
+                gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
 
     def test_order_requires_approved_offer(self):
         with self.assertRaises(OrderIntegrityError):
@@ -73,16 +87,16 @@ class CommercialOrderTests(unittest.TestCase):
 
     def test_settlement_and_fulfillment_are_separate(self):
         self.event("evt-4","PAYMENT_CAPTURED")
-        result=self.service.reconcile_settlement(order_id=self.order["order_id"],
+        result=self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
             provider="test-provider",payout_ref="payout-1",currency="EUR",
             gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
         self.assertEqual("SETTLED_RECONCILED",result["status"])
-        intent=self.service.prepare_fulfillment_intent(order_id=self.order["order_id"])
+        intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
         self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
 
     def test_buyer_reference_must_be_pseudonymized(self):
         with self.assertRaises(OrderIntegrityError):
-            self.service.create_order(offer_id="of-1",provider="test-provider",
+            self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
                 provider_order_ref="checkout-2",buyer_ref_hash="raw-email@example.com")
 
 
