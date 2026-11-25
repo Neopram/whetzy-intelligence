@@ -800,6 +800,26 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
+        if request_path=="/api/agent/pilot/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            pilot=host.get("read_only_pilot") if host else None
+            if pilot is None:
+                self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                result=pilot.record_independent_pass(agent_token=header[7:],
+                    pilot_id=payload.get("pilot_id"),evidence_refs=payload.get("evidence_refs"))
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
         if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1172,7 +1192,7 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=pilot.prepare(owner_id=principal.get("actor_id"),
+                result=pilot.prepare(owner_token=token,
                     pilot_id=payload.get("pilot_id"),principal_ids=payload.get("principal_ids"),
                     approval_ref=payload.get("approval_ref"),scope=payload.get("scope"))
                 self._json(result)
@@ -1185,9 +1205,8 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=pilot.record_independent_pass(owner_id=principal.get("actor_id"),
-                    pilot_id=payload.get("pilot_id"),reviewer_id=payload.get("reviewer_id"),
-                    evidence_refs=payload.get("evidence_refs"))
+                result=pilot.record_owner_acceptance(owner_token=token,
+                    pilot_id=payload.get("pilot_id"),acceptance_ref=payload.get("acceptance_ref"))
                 self._json(result)
                 return
             if request_path=="/api/owner/models/probe":
