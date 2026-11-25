@@ -11,7 +11,7 @@ class Owner:
 class Runtime:
  def verify(self,t):
   if t!="reviewer": raise PermissionError()
-  return {},SimpleNamespace(agent_id="QA_REVIEWER",enabled=True)
+  return {},SimpleNamespace(agent_id="QA_REVIEWER",enabled=True,departments=("quality-assurance",))
 class ExternalProviderRegistryTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
