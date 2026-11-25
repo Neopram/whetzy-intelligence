@@ -63,7 +63,7 @@ class RecoveryTests(unittest.TestCase):
   snapshot=service.snapshot(owner_session="owner")
   self.assertEqual("FORBIDDEN",snapshot["encrypted_backup"]["plaintext_fallback"])
  def test_owner_authentication_required(self):
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=None,
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
    artifact_vault=Vault(),principals=self.principals)
   with self.assertRaises(PermissionError):service.snapshot(owner_session="forged")
 if __name__=="__main__":unittest.main()
