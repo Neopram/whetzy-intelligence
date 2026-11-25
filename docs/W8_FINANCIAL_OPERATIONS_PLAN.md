@@ -107,3 +107,14 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Payment provider verifier state is exposed as CONFIGURED or NOT_CONFIGURED; no verifier is installed by this projection. No provider, bank, invoice, payment, refund, tax or journal operation is triggered by the dashboard.
 - Added service and HTTP regression tests; **NOT EXECUTED**.
 - W8.4 remains **IN_PROGRESS** pending end-to-end order→payment event→payout→bank evidence→review→FGT reconciliation→journal tests, verified provider event signatures, authenticated bank evidence, fee/refund/chargeback completeness, qualified revenue recognition and accounting review. No bank authenticity or statutory accounting is claimed.
+
+
+## W8.5 — Treasury compartment classification (2026-11-25)
+
+- Added TreasuryCompartmentRegistry for six WI_OPERATING-only classifications: OWNER_RESERVE, OPERATIONAL, RESEARCH, TRADING, DEFI_EXPOSURE and REWARDS. Each immutable version binds currency, account codes from an already applied approved chart, proposed exposure limit and evidence references.
+- Creation requires FGT; approval requires a qualified independent accounting/finance/audit Agent review with conflict declaration and separate FGT approval. Active ASSET account codes cannot be assigned to multiple active compartments; new approved versions supersede prior versions in the same compartment.
+- TRADING, DEFI_EXPOSURE and REWARDS are hard-capped at zero proposed exposure. All approved classifications remain APPROVED_READ_ONLY_CLASSIFICATION; actual balances/exposure are NOT_COMPUTED/NOT_VERIFIED.
+- FGT can suspend a classification with evidence. Mission Control and Headquarters expose inventory, draft, review, approval and suspension workflows.
+- No bank or wallet credentials, custody, withdrawal, transfer, trading, DeFi operation, investment instruction, reserve allocation or financial reward is enabled. Founder-personal and Whetzy finances remain excluded.
+- Service and HTTP regression tests authored in tests/test_treasury_compartments.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.5 remains **IN_PROGRESS** pending risk-limit calibration from actual reviewed WI operating evidence, concentration and stress analysis, dual-control design, independent security/accounting review and integrated verification. No actual cash balance or allocation is claimed.
