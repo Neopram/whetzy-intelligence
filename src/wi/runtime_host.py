@@ -17,7 +17,7 @@ from .mailbox_worker import AgentMailboxWorker
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
 from .runtime_supervisor import RuntimeSupervisor
-from .worker_supervisor import DurableWorkerHeartbeat
+from .worker_supervisor import DurableWorkerHeartbeat, WorkerSupervisor
 from .schedule_registry import ScheduleRegistry, SchedulePoller
 from .resource_budgets import ResourceBudgetLedger
 from .context_registry import ContextRegistry
@@ -403,6 +403,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
+ worker_pool=(WorkerSupervisor(runtime,workers={p.agent_id:tokens[p.agent_id] for p in principals},
+  max_workers=min(8,len(principals)),heartbeat=worker_heartbeat,session_issuer=sessions.issue)
+  if agent_execution_ready and principals else None)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
@@ -410,7 +413,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
  return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
