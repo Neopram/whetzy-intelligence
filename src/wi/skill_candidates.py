@@ -101,6 +101,8 @@ class SkillCandidateRegistry:
         if not all(isinstance(value, str) and value.strip() and len(value) <= 256
                    for value in (candidate_id, skill_id, rationale, risk_class)):
             raise ValueError("Candidate identity, rationale and risk class are required and bounded")
+        if risk_class not in {"R0", "R1", "R2", "R3", "R4", "R5"}:
+            raise ValueError("risk_class must be one of R0..R5")
         if skill_id not in author.skills:
             raise SkillCandidateDenied("Agent may propose revisions only for an evidenced assigned skill")
         if not isinstance(content, dict) or not content:
