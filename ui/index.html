@@ -630,6 +630,12 @@
         <div><small>NON-FINANCIAL POINTS</small><strong id="contribution-points">—</strong></div>
       </div>
       <div id="owner-contribution-status" class="owner-actions"><span>Authenticate FGT Owner to inspect contribution evidence.</span></div>
+      <div class="academy-action-form">
+        <input id="contribution-recognition-slots" type="number" min="1" max="10000" value="100" aria-label="Non-financial recognition slots">
+        <input id="contribution-max-share" type="number" min="10" max="100" value="40" aria-label="Maximum share percent">
+        <button id="contribution-simulate" type="button" disabled>Simulate non-financial recognition</button>
+      </div>
+      <div id="contribution-simulation-results" class="knowledge-list"><div class="knowledge-empty">No reward simulation run.</div></div>
       <div id="owner-contribution-list" class="knowledge-list"><div class="knowledge-empty">No contribution projection loaded.</div></div>
       <div id="owner-contribution-integrity" class="knowledge-list"><div class="knowledge-empty">Integrity analysis not loaded.</div></div>
       <div class="card-heading"><div><div class="eyebrow">GOVERNANCE PARTICIPATION</div><h4>Contribution & Merit Council</h4></div><button id="owner-contribution-governance-refresh" type="button" disabled>Refresh councils</button></div>
