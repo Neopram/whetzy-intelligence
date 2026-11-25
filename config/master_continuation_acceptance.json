@@ -974,16 +974,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Pseudonymous buyer pipeline records consent, proposal, signed, invoice, collection and refund evidence; quote workflow and bank reconciliation are not implemented.",
+      "blocker": "Pseudonymous buyer pipeline evidence and Owner-gated order/payout records are implemented. Reviewed statement-reference matching and an accounting payout-transfer bridge are implemented, but quote/contract/invoice workflow, actual bank-source authentication, provider integration and independent operational review remain absent. A recorded match is explicitly NOT bank-verified.",
       "evidence": [
-        "src/wi/commercial_evidence.py",
-        "src/wi/runtime_host.py",
-        "tests/test_commercial_evidence.py",
-        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
-        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "src/wi/commercial_orders.py: order creation, payout-evidence recording and fulfillment-intent preparation require a verified FGT Owner session; payment-event intake fails closed without an injected provider verifier.",
+        "src/wi/commercial_reconciliation.py: immutable pseudonymous bank-statement line evidence, source SHA-256, currency, amount, payout reference and timezone-aware booking timestamp; separate qualified runtime reviewer; FGT-only exact-match approval; bank verification always false.",
+        "src/wi/commercial_reconciliation.py: FGT-only accounting draft and posting bridge debits configured Bank ASSET and credits configured Provider Clearing ASSET; no revenue recognition, tax classification, provider connection or cash movement.",
+        "src/wi/runtime_host.py: reconciliation and accounting services share the canonical database and are exposed only with trusted FGT Owner/runtime session authorities.",
+        "tests/test_commercial_orders.py and tests/test_commercial_reconciliation.py: authored auth, replay, arithmetic, independent-review, exact-match, immutable evidence and accounting-link regressions; NOT EXECUTED.",
+        "Quote/contract/invoice workflow, provider webhook verifier, authenticated bank statement ingestion, external source authenticity verification and independent operational acceptance remain open."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -995,16 +995,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RevenueAssurance now distinguishes recorded settlement evidence from verified settlement (always false absent independent bank reconciliation) and labels provisional contribution before tax. Quote workflow, payout/bank reconciliation and accounting linkage remain open.",
+      "blocker": "RevenueAssurance now exposes payout evidence, reviewed statement-reference match and accounting-transfer states separately. Bank verification remains false by design; quote/invoice states, VAT/tax treatment, provider/bank source authentication, full accounting policy and professional review remain open.",
       "evidence": [
-        "src/wi/commercial_evidence.py",
-        "src/wi/runtime_host.py",
-        "tests/test_commercial_evidence.py",
-        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
-        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8",
-        "W5 baseline hardening: src/wi/revenue_assurance.py now validates settlement arithmetic, integer minor-unit bounds and cost aggregation; recorded settlement is explicitly not bank-verified. tests/test_revenue_assurance.py updated; NOT EXECUTED.",
-        "src/wi/revenue_assurance.py and tests/test_revenue_assurance.py corrected; tests NOT EXECUTED."
+        "src/wi/revenue_assurance.py: gross, provider fee, net, refunds/costs and provisional pre-tax contribution remain separate; recorded settlement is never promoted to verified settlement.",
+        "src/wi/revenue_assurance.py: bank_match_recorded, bank_match_state, bank_statement_review_state and accounting_transfer_state are separate read-model fields; verified_settlement and bank_verified remain false.",
+        "src/wi/commercial_reconciliation.py: reviewed reference matching is separate from bank authenticity; accounting bridge posts only a net payout transfer between configured asset accounts and does not recognize revenue or tax.",
+        "src/wi/accounting.py: balanced per-currency double-entry journals, immutable posted entries and reversal-only correction remain the canonical accounting primitive.",
+        "tests/test_revenue_assurance.py and tests/test_commercial_reconciliation.py: authored regressions preserve separation between settlement evidence, reviewed bank reference, accounting posting and bank verification; NOT EXECUTED.",
+        "Quote/contract/invoice state integration, refunds/chargebacks reconciliation, VAT/tax/FX policy and qualified accounting review remain open."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
