@@ -282,6 +282,36 @@ class ResourceBudgetLedger:
                 "reserved_units": row["reserved_units"], "actual_units": actual_units,
                 "overrun": bool(overrun), "event_id": event.event_id}
 
+
+    def summary(self, *, owner_id: str, period: str | None = None) -> dict[str, Any]:
+        """Owner-only aggregate reconciliation projection across all budget dimensions."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect aggregate resource budgets")
+        if period is not None and (not isinstance(period, str) or not period.strip() or len(period) > 64):
+            raise ValueError("A bounded budget period is required")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            primary_sql = """SELECT period,provider,task_id,agent_id,department,
+                COUNT(*) AS reservation_count,
+                SUM(CASE WHEN status='RESERVED' THEN reserved_units ELSE 0 END) AS outstanding_units,
+                SUM(CASE WHEN status='SETTLED' THEN actual_units ELSE 0 END) AS settled_units,
+                SUM(overrun) AS overrun_count
+                FROM resource_budget_reservations"""
+            auxiliary_sql = """SELECT period,dimension,scope_id,COUNT(*) AS reservation_count,
+                SUM(CASE WHEN status='RESERVED' THEN reserved_units ELSE 0 END) AS outstanding_units,
+                SUM(CASE WHEN status='SETTLED' THEN actual_units ELSE 0 END) AS settled_units,
+                SUM(overrun) AS overrun_count
+                FROM resource_dimension_reservations"""
+            if period is None:
+                primary = db.execute(primary_sql + " GROUP BY period,provider,task_id,agent_id,department ORDER BY period DESC LIMIT 1000").fetchall()
+                auxiliary = db.execute(auxiliary_sql + " GROUP BY period,dimension,scope_id ORDER BY period DESC LIMIT 1000").fetchall()
+            else:
+                primary = db.execute(primary_sql + " WHERE period=? GROUP BY period,provider,task_id,agent_id,department ORDER BY provider,task_id LIMIT 1000",(period,)).fetchall()
+                auxiliary = db.execute(auxiliary_sql + " WHERE period=? GROUP BY period,dimension,scope_id ORDER BY dimension,scope_id LIMIT 1000",(period,)).fetchall()
+        return {"period": period, "primary_scopes": [dict(row) for row in primary],
+                "auxiliary_scopes": [dict(row) for row in auxiliary],
+                "scope_count": len(primary) + len(auxiliary)}
+
     def release(self, *, request_id: str, actor_id: str, reason_code: str) -> dict[str, Any]:
         if not isinstance(reason_code, str) or not reason_code.replace("_", "").isalnum() or len(reason_code) > 64:
             raise ValueError("A short sanitized reason code is required")
