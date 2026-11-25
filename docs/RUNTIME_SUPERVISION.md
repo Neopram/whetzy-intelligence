@@ -135,3 +135,6 @@ The encrypted mailbox now has an agent-authenticated HTTP surface: GET inbox/out
 
 
 The runtime host can now be provisioned as an Owner-authenticated control plane even when the runtime principal catalog is empty or no model adapter is enabled. It exposes `agent_execution_ready` and `provider_execution_ready` as explicit booleans; both remain false unless principals and an eligible provider adapter are configured. Empty catalogs do not trigger workers, providers or agent sessions, and AgentRuntime continues to deny model execution when ModelGateway has no eligible candidate. This allows Owner-only governance, evidence archiving and read-only probe endpoints to exist without pretending the institution has active agents or model capacity.
+
+
+Mailbox worker delivery now has an Owner-configured bounded retry policy: default five claims, exponential backoff from 15 seconds capped at 900 seconds, and terminal dead-lettering after the attempt budget or message TTL. Retry state is represented by the durable claim lease and append-only MESSAGE_RETRY_SCHEDULED / MESSAGE_RETRY_LIMIT_EXCEEDED events. AgentMailboxWorker catches handler/validation/delivery failures, requests a bounded defer, and returns the resulting state; it never starts itself. Retry policy bounds are configured on the trusted host-side mailbox object, not caller-controlled per message.
