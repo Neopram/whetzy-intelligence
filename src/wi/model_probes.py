@@ -119,7 +119,8 @@ class LocalOllamaProbe(_FixedReadOnlyProbe):
 class ModelEvidenceArchive:
     """Append-only archive for raw, content-addressed public/local probe snapshots."""
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
+                 encryption_provider=None):
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Model evidence archive and ledger must share one database")
         if not isinstance(owner_id, str) or not owner_id.strip():
@@ -127,6 +128,7 @@ class ModelEvidenceArchive:
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
+        self.encryption_provider = encryption_provider
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS model_probe_evidence (
                 evidence_id TEXT PRIMARY KEY, probe_name TEXT NOT NULL, source TEXT NOT NULL,
@@ -248,6 +250,11 @@ class ModelEvidenceArchive:
             raise ValueError("Evidence snapshot must be between 1 byte and 512 KiB")
         if metadata is not None and (not isinstance(metadata, dict) or len(metadata) > 64):
             raise ValueError("Evidence metadata must be a bounded object")
+        if self.encryption_provider is None or not callable(getattr(self.encryption_provider, "encrypt", None)):
+            raise ProbeUnavailable("Policy evidence archival requires an approved encryption provider")
+        ciphertext = self.encryption_provider.encrypt(raw)
+        if not isinstance(ciphertext, bytes) or not ciphertext:
+            raise ProbeUnavailable("Policy evidence encryption provider returned invalid ciphertext")
         digest = hashlib.sha256(raw).hexdigest()
         evidence_id = str(uuid.uuid4())
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -260,7 +267,7 @@ class ModelEvidenceArchive:
                 return {"evidence_id": prior[0], "snapshot_sha256": digest,
                         "evidence_ref": "sha256:" + digest, "idempotent": True}
             db.execute("""INSERT INTO model_policy_evidence VALUES(?,?,?,?,?,?,?,?,?)""",
-                (evidence_id, evidence_type, source_ref, observed_at, digest, raw,
+                (evidence_id, evidence_type, source_ref, observed_at, digest, ciphertext,
                  canonical_json(metadata or {}), owner_id, utc_now()))
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                 domain="models", event_type="model.policy_evidence_archived",
@@ -283,6 +290,14 @@ class ModelEvidenceArchive:
             else:
                 row = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_policy_evidence
                     WHERE source_ref=? AND snapshot_sha256=?""", (reference, digest)).fetchone()
+                if row:
+                    if self.encryption_provider is None:
+                        return False
+                    try:
+                        plaintext = self.encryption_provider.decrypt(bytes(row[0]))
+                    except Exception:
+                        return False
+                    return hashlib.sha256(plaintext).hexdigest() == row[1] == digest
             return bool(row and hashlib.sha256(bytes(row[0])).hexdigest() == row[1] == digest)
 
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
@@ -295,7 +310,13 @@ class ModelEvidenceArchive:
                              (evidence_id,)).fetchone()
             if row is None:
                 raise KeyError(evidence_id)
-            raw = bytes(row["snapshot_bytes"])
+            ciphertext = bytes(row["snapshot_bytes"])
+            if self.encryption_provider is None:
+                raise ProbeUnavailable("Model policy evidence encryption provider is unavailable")
+            try:
+                raw = self.encryption_provider.decrypt(ciphertext)
+            except Exception as exc:
+                raise ProbeUnavailable("Archived model policy evidence cannot be decrypted") from exc
             if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
                 raise ProbeUnavailable("Archived model policy evidence failed integrity verification")
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
