@@ -766,6 +766,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/contract-specs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_contract_specs") if host else None
+            if service is None:
+                self._send(503,"Token contract specification registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"specifications":service.list_specs(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "compilation":"NOT_COMPILED","deployment":"DISABLED","signing":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/tokenomics-scenarios":
             try: token=self._owner_token()
             except PermissionError:
@@ -1763,7 +1785,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
-            "/api/owner/token-readiness/tokenomics-scenarios"}:
+            "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1774,6 +1796,21 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/token-readiness/contract-specs":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_contract_specs") if host else None
+                if service is None:
+                    self._send(503,"Token contract specification registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","spec_version","chain_family","token_standard","upgradeability_model",
+                    "privileged_roles","supply_cap_rule","vesting_rule","emergency_controls","recovery_model",
+                    "threats","invariants","source_spec_sha256","invariant_test_plan_sha256"}
+                if set(payload)!=expected:
+                    raise ValueError("Contract specification payload contains missing or unknown fields")
+                result=service.record_spec(owner_session=token,**payload)
+                self._json(result); return
             if request_path=="/api/owner/token-readiness/tokenomics-scenarios":
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
