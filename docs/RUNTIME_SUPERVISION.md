@@ -144,3 +144,6 @@ Resource budgets now support three additional durable dimensions alongside provi
 
 
 Daily schedules now have a durable bounded polling coordinator. The Owner materialization endpoint passes through a persisted minimum-interval guard (15 seconds by default), records poll completion in the event ledger, and returns a throttled response when invoked too frequently. The poller can also be explicitly started as a cooperative background loop, has bounded error backoff, is single-use, and supports stop/wait_stopped so RuntimeHostLifecycle can attach it for bounded shutdown. RuntimeHost only provisions the poller; it does not start it. A deployment/service runner must explicitly start it after readiness and attach it to lifecycle supervision. No task is executed by occurrence materialization; dispatch still requires the Owner-approved queued mission.
+
+
+Resource-budget reconciliation now has an Owner-only aggregate projection at `GET /api/owner/resource-budgets/summary`. It reports primary provider/task/agent/department scopes and auxiliary tool/compute/storage scopes, split into outstanding reservations, settled actual units and overrun counts, optionally scoped to a period in the service layer. The projection reports resource units only; it does not infer monetary cost or normalize incomparable units. Owner authorization is required.
