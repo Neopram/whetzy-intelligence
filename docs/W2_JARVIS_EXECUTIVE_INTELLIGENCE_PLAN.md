@@ -154,3 +154,12 @@ Authorization requires the exact approval reference and nonce, exact action dige
 The legacy approval and capability grant/revocation APIs that trusted caller-supplied `owner_id` / `actor_id` strings are disabled. Capability grant and revocation administration also require a live authenticated FGT Owner session. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions are denied even when an approval is presented. W2.4 does not enable financial or production actions.
 
 Tests were updated/added in `tests/test_policy.py`, NOT EXECUTED. G2-04 remains IN_PROGRESS pending independent security review and final integrated verification.
+
+
+## W2.5 implementation record — persistent internal alert queue
+
+Added `src/wi/executive_alerts.py` as the single durable executive alert registry. It supports INFO/NOTICE/WARNING/HIGH/CRITICAL, source and evidence references, evidence observation/expiry, active deduplication, FGT/JARVIS assignment, acknowledgement, resolution, explicit escalation levels and alert expiry. The lifecycle history is append-only; alert state transitions and metadata-only EventLedger events share the same SQLite transaction.
+
+The trusted runtime host attaches the queue only when the canonical FGT OwnerSessionAuthority is present. Mission Control exposes Owner-authenticated list/summary, acknowledge, assign, resolve and lifecycle-evaluation routes. Escalation and expiry are explicit Owner-invoked operations; no background polling or external notification occurs. Evidence that expires is surfaced as STALE and cannot be represented as currently verified.
+
+Regression tests are authored in `tests/test_executive_alerts.py`, NOT EXECUTED. G2-05 remains IN_PROGRESS pending independent review and final integrated UI validation.
