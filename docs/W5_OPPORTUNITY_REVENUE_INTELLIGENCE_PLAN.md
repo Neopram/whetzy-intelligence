@@ -161,3 +161,4 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 
 - Additional W5.8 quote linkage: `CommercialOrderService` now records immutable, expiring quotes bound to an Owner-approved offer revision, pseudonymous buyer hash, currency/amount and evidence digest. FGT approval is `OWNER_APPROVED_NOT_SENT`; a subsequent order must match the quote exactly. No buyer contact or quote delivery occurs.
 - Existing CommercialEvidenceLedger proposal, signed-contract and invoice-issued pipeline transitions remain evidence-gated; full legal document generation/delivery and statutory invoicing remain open.
+- Hardening: quote linkage is mandatory for every commercial order; unapproved, expired, buyer-mismatched or offer/currency/amount-mismatched quotes fail closed.
