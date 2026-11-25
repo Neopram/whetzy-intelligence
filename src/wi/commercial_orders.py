@@ -107,6 +107,21 @@ class CommercialOrderService:
                 );
                 CREATE TRIGGER IF NOT EXISTS commercial_orders_no_delete
                 BEFORE DELETE ON commercial_orders BEGIN SELECT RAISE(ABORT,'orders are retained append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_orders_terms_immutable
+                BEFORE UPDATE ON commercial_orders
+                WHEN OLD.order_id IS NOT NEW.order_id
+                  OR OLD.offer_id IS NOT NEW.offer_id
+                  OR OLD.offer_revision IS NOT NEW.offer_revision
+                  OR OLD.asset_id IS NOT NEW.asset_id
+                  OR OLD.version_id IS NOT NEW.version_id
+                  OR OLD.provider IS NOT NEW.provider
+                  OR OLD.provider_order_ref IS NOT NEW.provider_order_ref
+                  OR OLD.buyer_ref_hash IS NOT NEW.buyer_ref_hash
+                  OR OLD.currency IS NOT NEW.currency
+                  OR OLD.amount_minor IS NOT NEW.amount_minor
+                  OR OLD.created_at IS NOT NEW.created_at
+                  OR OLD.quote_id IS NOT NEW.quote_id
+                BEGIN SELECT RAISE(ABORT,'commercial order terms and quote binding are immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS commercial_payment_events_no_update
                 BEFORE UPDATE ON commercial_payment_events BEGIN SELECT RAISE(ABORT,'payment events are immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS commercial_payment_events_no_delete
