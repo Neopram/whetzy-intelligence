@@ -119,6 +119,37 @@ class AgentMailbox:
                 BEFORE DELETE ON agent_message_events
                 BEGIN SELECT RAISE(ABORT, 'agent message events are append-only'); END;
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(agent_messages)")}
+            if "payload_encrypted" not in columns:
+                db.execute("ALTER TABLE agent_messages ADD COLUMN payload_encrypted INTEGER NOT NULL DEFAULT 0")
+            if "payload_erased_at" not in columns:
+                db.execute("ALTER TABLE agent_messages ADD COLUMN payload_erased_at TEXT")
+            db.execute("DROP TRIGGER IF EXISTS prevent_agent_message_payload_update")
+            if self.encryption_provider is not None:
+                legacy = db.execute("""SELECT message_id,subject,body FROM agent_messages
+                    WHERE payload_encrypted=0 AND payload_erased_at IS NULL""").fetchall()
+                for row in legacy:
+                    encrypted = self._encrypt_payload(row["subject"], row["body"])
+                    db.execute("""UPDATE agent_messages SET subject='[ENCRYPTED]',body=?,
+                        payload_encrypted=1 WHERE message_id=?""", (encrypted, row["message_id"]))
+            db.execute("""CREATE TRIGGER prevent_agent_message_payload_update
+                BEFORE UPDATE ON agent_messages
+                WHEN OLD.sender_id IS NOT NEW.sender_id
+                  OR OLD.recipient_id IS NOT NEW.recipient_id
+                  OR (OLD.subject IS NOT NEW.subject AND NOT
+                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND NEW.subject='[ERASED]'))
+                  OR (OLD.body IS NOT NEW.body AND NOT
+                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND NEW.body=''))
+                  OR OLD.correlation_id IS NOT NEW.correlation_id
+                  OR OLD.idempotency_key IS NOT NEW.idempotency_key
+                  OR OLD.payload_sha256 IS NOT NEW.payload_sha256
+                  OR OLD.created_at IS NOT NEW.created_at
+                  OR OLD.expires_at IS NOT NEW.expires_at
+                  OR OLD.response_to IS NOT NEW.response_to
+                  OR (OLD.payload_erased_at IS NOT NEW.payload_erased_at AND
+                      NOT (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL))
+                BEGIN SELECT RAISE(ABORT, 'agent message payload is immutable except one-way retention erasure'); END;
+            """)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database, timeout=10)
