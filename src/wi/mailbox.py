@@ -292,17 +292,26 @@ class AgentMailbox:
                                event_type="MESSAGE_SENT", payload={"recipient_id":recipient_id,"correlation_id":correlation})
             return self._get(db, message_id)
 
-    @staticmethod
-    def _get(db: sqlite3.Connection, message_id: str) -> dict[str, Any]:
+    def _get(self, db: sqlite3.Connection, message_id: str) -> dict[str, Any]:
         row = db.execute(
             """SELECT message_id,sender_id,recipient_id,subject,body,correlation_id,
-               status,created_at,expires_at,lease_until,claim_count,response_to
+               status,created_at,expires_at,lease_until,claim_count,response_to,
+               payload_encrypted,payload_erased_at
                FROM agent_messages WHERE message_id=?""",
             (message_id,),
         ).fetchone()
         if row is None:
             raise MailboxError("Unknown message")
-        return dict(row)
+        result = dict(row)
+        if result["payload_erased_at"] is not None:
+            result["subject"], result["body"] = "[ERASED]", ""
+        elif result["payload_encrypted"]:
+            result["subject"], result["body"] = self._decrypt_payload(result["body"])
+        else:
+            raise MailboxError("Legacy plaintext message is quarantined pending encrypted migration")
+        result.pop("payload_encrypted", None)
+        result.pop("payload_erased_at", None)
+        return result
 
     def claim_next(self, *, recipient_token: str, lease_seconds: int = 120) -> dict[str, Any] | None:
         recipient = self._principal(recipient_token)
