@@ -817,7 +817,8 @@ class Handler(BaseHTTPRequestHandler):
                     service=host.get("skill_candidates")
                     if service is None: raise RuntimeError("Skill candidate registry is not attached")
                     result=service.propose(agent_token=token,candidate_id=payload.get("candidate_id"),
-                        skill_id=payload.get("skill_id"),content=payload.get("content"),
+                        skill_id=payload.get("skill_id"),candidate_kind=payload.get("candidate_kind","SKILL"),
+                        target_id=payload.get("target_id"),content=payload.get("content"),
                         rationale=payload.get("rationale"),risk_class=payload.get("risk_class"),
                         evidence_refs=payload.get("evidence_refs"),
                         parent_candidate_id=payload.get("parent_candidate_id"),
