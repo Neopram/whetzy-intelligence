@@ -53,8 +53,12 @@ class EncryptedArtifactVault:
                 department TEXT NOT NULL, data_class TEXT NOT NULL,
                 allowed_agents_json TEXT NOT NULL, created_at TEXT NOT NULL,
                 expires_at TEXT NOT NULL, byte_length INTEGER NOT NULL,
-                encryption_state TEXT NOT NULL, enabled INTEGER NOT NULL)""")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at)")
+                encryption_state TEXT NOT NULL, enabled INTEGER NOT NULL,
+                legal_hold INTEGER NOT NULL DEFAULT 0)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(protected_artifacts)")}
+            if "legal_hold" not in columns:
+                db.execute("ALTER TABLE protected_artifacts ADD COLUMN legal_hold INTEGER NOT NULL DEFAULT 0")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at,legal_hold)")
 
     @property
     def protection_ready(self) -> bool:
@@ -122,7 +126,10 @@ class EncryptedArtifactVault:
             relative = target.relative_to(self.root).as_posix()
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
-                db.execute("""INSERT INTO protected_artifacts VALUES(?,?,?,?,?,?,?,?,?,1)""",
+                db.execute("""INSERT INTO protected_artifacts
+                    (digest,relative_path,department,data_class,allowed_agents_json,created_at,
+                     expires_at,byte_length,encryption_state,enabled,legal_hold)
+                    VALUES(?,?,?,?,?,?,?,?,?,1,0)""",
                     (digest, relative, department, data_class, allowed_json,
                      now.isoformat(timespec="seconds").replace("+00:00", "Z"), expires,
                      len(plaintext), "ENCRYPTED"))
@@ -215,7 +222,7 @@ class EncryptedArtifactVault:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 AND expires_at<=?",
+            rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 AND legal_hold=0 AND expires_at<=?",
                               (cutoff,)).fetchall()
             for row in rows:
                 db.execute("UPDATE protected_artifacts SET enabled=0 WHERE digest=?", (row["digest"],))
@@ -233,6 +240,36 @@ class EncryptedArtifactVault:
             except OSError:
                 continue
         return len(expired_paths)
+
+
+    def set_legal_hold(self, *, owner_id: str, artifact_ref: str,
+                       held: bool, reason_code: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may change artifact legal holds")
+        if not isinstance(held, bool):
+            raise ValueError("held must be a boolean")
+        if not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
+            raise ValueError("A content-addressed artifact reference is required")
+        digest = artifact_ref[7:]
+        if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise ValueError("Artifact reference must contain a SHA-256 digest")
+        if not isinstance(reason_code, str) or not reason_code.replace("_", "").replace("-", "").isalnum() or len(reason_code) > 64:
+            raise ValueError("A sanitized legal-hold reason code is required")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT department,legal_hold FROM protected_artifacts WHERE digest=? AND enabled=1",
+                             (digest,)).fetchone()
+            if row is None:
+                raise KeyError(artifact_ref)
+            if bool(row[1]) == held:
+                return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": True}
+            db.execute("UPDATE protected_artifacts SET legal_hold=? WHERE digest=?",
+                       (int(held), digest))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain=row[0], event_type="artifact.legal_hold.changed",
+                aggregate_id=digest, correlation_id=digest,
+                payload={"legal_hold": held, "reason_code": reason_code})
+        return {"artifact_ref": artifact_ref, "legal_hold": held, "idempotent": False}
 
     def backup(self, destination: str | Path) -> dict[str, Any]:
         if not self.protection_ready:
@@ -254,7 +291,8 @@ class EncryptedArtifactVault:
                 "ciphertext_sha256": cipher_hash, "department": row["department"],
                 "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
                 "created_at": row["created_at"], "expires_at": row["expires_at"],
-                "byte_length": row["byte_length"], "encryption_state": row["encryption_state"]})
+                "byte_length": row["byte_length"], "encryption_state": row["encryption_state"],
+                "legal_hold": bool(row["legal_hold"])})
         manifest = {"format": "WI-ENCRYPTED-ARTIFACT-BACKUP-V1", "created_at": utc_now(),
                     "artifacts": manifest_rows}
         encoded = canonical_json(manifest).encode("utf-8")
@@ -284,12 +322,12 @@ class EncryptedArtifactVault:
                     shutil.copy2(src, target)
                 db.execute("""INSERT INTO protected_artifacts
                     (digest,relative_path,department,data_class,allowed_agents_json,created_at,
-                     expires_at,byte_length,encryption_state,enabled)
-                    VALUES(?,?,?,?,?,?,?,?,?,1)
-                    ON CONFLICT(digest) DO UPDATE SET enabled=1""",
+                     expires_at,byte_length,encryption_state,enabled,legal_hold)
+                    VALUES(?,?,?,?,?,?,?,?,?,1,?)
+                    ON CONFLICT(digest) DO UPDATE SET enabled=1,legal_hold=excluded.legal_hold""",
                     (item["digest"], item["relative_path"], item["department"], item["data_class"],
                      item["allowed_agents_json"], item["created_at"], item["expires_at"],
-                     item["byte_length"], item["encryption_state"]))
+                     item["byte_length"], item["encryption_state"], int(bool(item.get("legal_hold", False)))))
                 self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                     domain=item["department"], event_type="artifact.backup.restored",
                     aggregate_id=item["digest"], correlation_id=item["digest"],
