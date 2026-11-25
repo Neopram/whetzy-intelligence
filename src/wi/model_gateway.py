@@ -118,7 +118,9 @@ class ModelGateway:
                 continue
             if policy.get("require_terms_verified", True) and model.get("terms_verified") is not True:
                 continue
-            if not isinstance(model.get("terms_evidence_ref"), str) or not model["terms_evidence_ref"].strip():
+            if not self._evidence_ref(model.get("terms_evidence_ref")):
+                continue
+            if not self._evidence_digest(model.get("terms_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("terms_verified_at"), max_age_hours=max_age, now=now):
                 continue
@@ -128,7 +130,9 @@ class ModelGateway:
                 continue
             if not self._positive_int(model.get("free_requests_per_minute")):
                 continue
-            if not isinstance(model.get("quota_evidence_ref"), str) or not model["quota_evidence_ref"].strip():
+            if not self._evidence_ref(model.get("quota_evidence_ref")):
+                continue
+            if not self._evidence_digest(model.get("quota_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("quota_observed_at"), max_age_hours=max_age, now=now):
                 continue
@@ -146,14 +150,14 @@ class ModelGateway:
             # Non-public data is denied unless provider routing and review are explicitly approved.
             eu_region_verified = (
                 model.get("eu_in_region_routing") is True
-                and isinstance(model.get("region_evidence_ref"), str)
-                and bool(model["region_evidence_ref"].strip())
+                and self._evidence_ref(model.get("region_evidence_ref"))
+                and self._evidence_digest(model.get("region_evidence_sha256"))
                 and self._fresh_timestamp(model.get("region_verified_at"), max_age_hours=max_age, now=now)
             )
             local_execution_verified = (
                 model.get("local_execution") is True
-                and isinstance(model.get("local_host_evidence_ref"), str)
-                and bool(model["local_host_evidence_ref"].strip())
+                and self._evidence_ref(model.get("local_host_evidence_ref"))
+                and self._evidence_digest(model.get("local_host_evidence_sha256"))
                 and self._fresh_timestamp(model.get("local_host_verified_at"), max_age_hours=max_age, now=now)
             )
             region = "LOCAL" if required_region == "LOCAL" and local_execution_verified else (
@@ -177,7 +181,9 @@ class ModelGateway:
             benchmark_ref = model.get("benchmark_evidence_ref")
             if not isinstance(benchmark_version, str) or not benchmark_version.strip() or benchmark_version == "not_evaluated":
                 continue
-            if not isinstance(benchmark_ref, str) or not benchmark_ref.strip():
+            if not self._evidence_ref(benchmark_ref):
+                continue
+            if not self._evidence_digest(model.get("benchmark_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("benchmark_observed_at"), max_age_hours=max_age, now=now):
                 continue
@@ -213,4 +219,7 @@ class ModelGateway:
             terms_evidence_ref=model["terms_evidence_ref"],
             quota_evidence_ref=model["quota_evidence_ref"],
             benchmark_evidence_ref=benchmark_ref,
+            terms_evidence_sha256=model["terms_evidence_sha256"],
+            quota_evidence_sha256=model["quota_evidence_sha256"],
+            benchmark_evidence_sha256=model["benchmark_evidence_sha256"],
         )
