@@ -16,6 +16,7 @@ from wi.external_provider_registry import ExternalProviderRegistry
 from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance
 from wi.agent_contribution_projection import AgentContributionProjection
+from wi.contribution_integrity import ContributionIntegrityAnalyzer
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -241,6 +242,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
         self.marketplace_deliverable_assurance = MarketplaceDeliverableAssurance(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.agent_contribution_projection = AgentContributionProjection(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
+        self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -261,7 +263,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -822,6 +824,21 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_contribution_integrity_signals_are_owner_only_and_non_automatic(self):
+        self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",domain="quality-assurance",
+            event_type="merit.assessed",aggregate_id="mail-sender",correlation_id="mail-sender",
+            payload={"tier":"GOLD","non_financial_points":80,"sample_size":5,
+                "evidence_refs":["evidence:shared"],"integrity_flags":[]})
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/economy/integrity")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request("/api/owner/economy/integrity?events_per_agent=100",
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            result=json.loads(response.read())
+        self.assertEqual("CANONICAL_APPEND_ONLY_EVENT_LEDGER",result["source"])
+        self.assertFalse(result["policy"]["automatic_sanctions"])
+        self.assertFalse(result["policy"]["automatic_permission_changes"])
 
     def test_agent_contribution_projection_is_owner_only_and_non_financial(self):
         self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",domain="quality-assurance",
