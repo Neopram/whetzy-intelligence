@@ -179,3 +179,16 @@ Model eligibility now has an injectable evidence-membership verifier. RuntimeHos
 EncryptedArtifactVault now supports canonical-Owner legal holds. A held artifact is excluded from expiry processing; only FGT can place or release the hold, each transition is audited, and backup manifests preserve hold state across restore. The retention scheduler therefore respects legal holds rather than deleting all expired artifacts indiscriminately.
 
 `RuntimeServiceRunner` now provides the explicit process entrypoint contract: it starts the prepared host, attaches and starts the dormant RuntimeOperationsSupervisor, optionally installs the main-thread SIGINT/SIGTERM bridge, waits for shutdown, and performs bounded lifecycle drain. It is not invoked by build_runtime_host; deployment-specific systemd/Windows service registration must launch the runner. If drain is not confirmed, the runner remains active and permits a subsequent shutdown attempt rather than reporting a false stop.
+
+
+### Durable schedule-poller operations metrics
+
+The SchedulePoller maintains persistent operational counters alongside its cadence state:
+- total successful polls and total materialized occurrences;
+- throttled poll attempts (without moving the last successful poll timestamp);
+- failed materialization attempts and the last bounded error class;
+- last and maximum observed poll duration in milliseconds.
+
+Successful poll metrics and the completion ledger event commit in the same SQLite transaction. Materialization failures persist a failure count and append a `schedule.poll.failed` hash-chained event before the exception is propagated to the supervisor. The metrics are exposed through the poller status projection and survive process restarts. They are operational telemetry, not proof that scheduled tasks were executed.
+
+The 366-day lookback remains a hard bound. An explicit Owner-approved recovery policy for outages exceeding that bound is still an acceptance blocker; the poller must not silently claim complete catch-up beyond its configured horizon.
