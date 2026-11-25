@@ -829,6 +829,46 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshTaxObligations(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/tax-obligations?limit=100");
+ $("tax-obligation-list").innerHTML=(result.obligations||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.obligation_type)+' · '+esc(x.status)+'</strong><span>'+esc(x.jurisdiction_code)+' · due '+esc(x.due_date)+' · '+esc(x.deadline_state)+'</span><small>'+esc(x.obligation_id)+' · '+esc(x.currency)+' '+esc(x.source_stated_amount_minor??"amount unassessed")+' · tax '+esc(x.tax_treatment)+' · filing '+esc(x.filing)+'</small></article>').join("")||'<div class="knowledge-empty">No statutory obligations recorded.</div>';
+}
+$("tax-obligations-refresh")?.addEventListener("click",async()=>{
+ const b=$("tax-obligations-refresh");b.disabled=true;
+ try{await refreshTaxObligations();}catch(e){$("tax-obligation-status").textContent="Obligation inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("tax-obligation-create")?.addEventListener("click",async()=>{
+ const b=$("tax-obligation-create");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/tax-obligations",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({policy_id:$("tax-policy-id").value.trim(),obligation_type:$("tax-obligation-type").value,
+    jurisdiction_code:$("tax-jurisdiction").value.trim(),period_ref:$("tax-period").value.trim(),
+    due_date:$("tax-due-date").value,currency:$("tax-currency").value.trim(),
+    source_stated_amount_minor:$("tax-amount").value===""?null:Number($("tax-amount").value),
+    counterparty_ref_hash:$("tax-counterparty").value.trim()||null,
+    source_evidence_ref:$("tax-source-evidence").value.trim(),
+    source_document_sha256:$("tax-source-digest").value.trim(),
+    adviser_review_ref:$("tax-adviser-reference").value.trim(),
+    idempotency_key:$("tax-idempotency").value.trim()})});
+  $("tax-obligation-approve-id").value=r.obligation_id;
+  $("tax-obligation-status").textContent="Obligation "+r.obligation_id+" recorded as "+r.status+"; tax treatment UNASSESSED and filing/payment disabled.";
+  await refreshTaxObligations();
+ }catch(e){$("tax-obligation-status").textContent="Obligation draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("tax-obligation-approve")?.addEventListener("click",async()=>{
+ const b=$("tax-obligation-approve");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/tax-obligations/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({obligation_id:$("tax-obligation-approve-id").value.trim(),
+    approval_evidence_ref:$("tax-obligation-approval").value.trim()})});
+  $("tax-obligation-status").textContent="Obligation "+r.obligation_id+" approved for tracking only; tax UNASSESSED, filing and payments disabled.";
+  await refreshTaxObligations();
+ }catch(e){$("tax-obligation-status").textContent="Obligation tracking approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshTreasuryCompartments(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/treasury-compartments?limit=100");
@@ -893,6 +933,7 @@ async function refreshFinancialOperationsOverview(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/operations?limit=100");
  await refreshTreasuryCompartments();
+ await refreshTaxObligations();
  const orders=result.orders||[],documents=result.documents||[],settlements=result.settlement_totals||[];
  $("finance-journal-integrity").textContent=result.accounting_verification?.ok?"PASS · structural":"REVIEW";
  $("finance-open-orders").textContent=orders.filter(x=>x.status==="PENDING_PAYMENT").length;
