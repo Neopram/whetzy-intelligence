@@ -16,7 +16,7 @@ class VentureStudioDenied(PermissionError):
 class VentureStudioService:
     ACTIONS = {
         "PROPOSE", "ATTACH_VALIDATION", "ATTACH_PROTOTYPE",
-        "TRANSITION", "REGISTER_APPROVED_ASSET", "APPROVE_ASSET",
+        "TRANSITION", "REGISTER_APPROVED_ASSET", "SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET",
     }
 
     def __init__(self, *, foundry: Any, asset_intake: Any, owner_sessions: Any, owner_id: str = "FGT"):
@@ -75,6 +75,7 @@ class VentureStudioService:
             "ATTACH_PROTOTYPE": {"venture_id", "prototype_ref", "cost_eur"},
             "TRANSITION": {"venture_id", "target", "evidence_ref"},
             "REGISTER_APPROVED_ASSET": {"venture_id", "asset_id", "name", "purpose", "license_status", "approval_evidence_ref"},
+            "SUBMIT_ASSET_FOR_REVIEW": {"asset_id", "evidence_refs"},
             "APPROVE_ASSET": {"asset_id", "approval_ref", "evidence_refs"},
         }[action]
         if set(payload) != allowed:
@@ -121,13 +122,18 @@ class VentureStudioService:
                 venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
             )
 
-        if action == "APPROVE_ASSET":
+        if action in {"SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET"}:
             asset_id = self._identifier(payload.get("asset_id"), "asset_id")
-            approval_ref = self._text(payload.get("approval_ref"), "approval_ref", 256)
             evidence_refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
             registry = getattr(self.asset_intake, "registry", None)
             if registry is None or not callable(getattr(registry, "transition", None)):
                 raise RuntimeError("Canonical AssetRegistry is not attached")
+            if action == "SUBMIT_ASSET_FOR_REVIEW":
+                return registry.transition(
+                    actor_id=owner_id, asset_id=asset_id, to_state="UNDER_REVIEW",
+                    evidence_refs=evidence_refs,
+                )
+            approval_ref = self._text(payload.get("approval_ref"), "approval_ref", 256)
             return registry.transition(
                 actor_id=owner_id, asset_id=asset_id, to_state="APPROVED",
                 evidence_refs=evidence_refs, approval_ref=approval_ref,
