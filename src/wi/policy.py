@@ -119,15 +119,15 @@ class PolicyEngine:
               resource:str,operation:str,risk:str,max_calls:int,expires_at:str,
               owner_token:str)->None:
         identity=self._owner_identity(owner_token)
+        values=(grant_id,agent_id,mission_id,compartment,resource,operation,risk,expires_at)
+        if any(not isinstance(x,str) or not x.strip() for x in values):
+            raise ValueError("Grant fields must be non-empty")
         if risk not in RISK_ORDER or risk=="R5":raise ValueError("Unknown or prohibited risk class")
         if any(marker in (resource+":"+operation).lower().replace("-","_") for marker in RESERVED_ACTION_MARKERS):
             raise PermissionError("FGT-reserved capabilities cannot be granted")
         if isinstance(max_calls,bool) or not isinstance(max_calls,int) or max_calls<1:raise ValueError("max_calls must be positive")
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Grant expiry must be in the future")
-        values=(grant_id,agent_id,mission_id,compartment,resource,operation,risk,expires_at)
-        if any(not isinstance(x,str) or not x.strip() for x in values):
-            raise ValueError("Grant fields must be non-empty")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO capability_grants
