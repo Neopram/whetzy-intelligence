@@ -105,9 +105,10 @@ class AccountingPolicyRegistry:
   self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence");now=_now()
   with sqlite3.connect(self.database) as db:
    db.execute("BEGIN IMMEDIATE")
-   row=db.execute("SELECT status,accountant_review_ref,tax_adviser_review_ref FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
+   row=db.execute("SELECT status,accountant_review_ref,tax_adviser_review_ref,accounting_basis FROM accounting_entity_policies WHERE policy_id=?",(policy_id,)).fetchone()
    if not row or row[0]!="REVIEWED_NOT_FGT_APPROVED": raise AccountingPolicyError("Independent positive policy review required")
    if not row[1] or not row[2]: raise AccountingPolicyError("Qualified accountant and tax adviser review references are required")
+   if row[3]=="UNASSESSED": raise AccountingPolicyError("Accounting basis must be reviewed before internal bookkeeping approval")
    db.execute("UPDATE accounting_entity_policies SET status='APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY',updated_at=? WHERE policy_id=?",(now,policy_id))
    db.execute("INSERT INTO accounting_policy_events VALUES(?,?,?,?,?,?,?)",
     (str(uuid.uuid4()),policy_id,self.owner_id,"POLICY_APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY",evidence,
