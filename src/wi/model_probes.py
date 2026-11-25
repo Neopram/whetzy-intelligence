@@ -17,7 +17,7 @@ from urllib.error import URLError, HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from typing import Any
 
-from .ledger import EventLedger, utc_now
+from .ledger import EventLedger, canonical_json, utc_now
 
 
 class ProbeUnavailable(RuntimeError):
