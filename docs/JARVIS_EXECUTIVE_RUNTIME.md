@@ -79,3 +79,8 @@ Mission Control's Owner inbox, thread, send, acknowledge and explicit process ro
 The existing PolicyEngine approval table is extended in place. An approval requires a verified FGT Owner session and binds canonical action identity, full argument digest, target, scope, optional decimal amount/quantity ceilings, expiry, one-time nonce, approver identity and approver session nonce. Authorization requires the exact approval reference and nonce, matching action digest/target/scope, a current non-revoked approver session, a valid active capability grant and unconsumed approval. Consumption and audit are transactionally serialized.
 
 The legacy owner_id-string approval entry point is disabled. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions cannot be approved. W2.4 does not enable financial or production operations. Tests are authored but NOT EXECUTED.
+
+
+## Capability administration hardening (W2.4)
+
+Capability grants and revocations now require a verified OwnerSessionAuthority session. The former caller-supplied `actor_id` / `owner_id` string APIs for grant, revoke and approval are disabled. Grant/revoke/approval records are linked to the existing EventLedger when configured. No agent rank, XP, Academy credential or council resolution can administer capabilities.
