@@ -839,11 +839,69 @@ async function refreshAccountingChartTemplates(){
  const result=await ownerRequest("/api/owner/finance/chart-templates");
  $("accounting-chart-list").innerHTML=(result.templates||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.template_name)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.template_id)+' · '+esc(x.accounts.length)+' account templates · accounts seeded '+esc(x.accounts_seeded)+'</small></article>').join("")||'<div class="knowledge-empty">No chart templates recorded.</div>';
 }
+async function refreshAccountingControls(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/accounting-controls");
+ $("accounting-opening-list").innerHTML=(result.opening_balances||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.effective_date)+' · '+esc(x.currency)+' · '+esc(x.status)+'</strong><span>'+esc(x.opening_id)+'</span><small>'+esc(x.lines.length)+' lines · journal '+esc(x.journal_id||"not posted")+' · reviewer '+esc(x.reviewed_by||"pending")+' · evidence '+esc(x.source_sha256)+'</small></article>').join("")||'<div class="knowledge-empty">No opening-balance records.</div>';
+ $("accounting-period-list").innerHTML=(result.periods||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.period)+' · '+esc(x.status)+'</strong><small>'+esc(x.evidence_ref)+' · '+esc(x.updated_at)+'</small></article>').join("")||'<div class="knowledge-empty">No explicit period locks.</div>';
+}
+$("accounting-controls-refresh")?.addEventListener("click",async()=>{
+ const b=$("accounting-controls-refresh");b.disabled=true;
+ try{await refreshAccountingControls();}catch(e){$("accounting-controls-status").textContent="Accounting controls unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-chart-apply")?.addEventListener("click",async()=>{
+ const b=$("accounting-chart-apply");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/accounting-controls/chart-apply",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({template_id:$("accounting-chart-apply-id").value.trim(),evidence_ref:$("accounting-chart-apply-evidence").value.trim()})});
+  $("accounting-controls-status").textContent="Chart "+r.template_id+" · "+r.status+" · "+r.account_count+" account definitions; no balances created.";
+  $("accounting-chart-apply-id").value=r.template_id;
+  await refreshAccountingChartTemplates();await refreshAccountingControls();
+ }catch(e){$("accounting-controls-status").textContent="Chart application rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-opening-create")?.addEventListener("click",async()=>{
+ const b=$("accounting-opening-create");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/accounting-controls/opening-balances",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({policy_id:$("accounting-opening-policy").value.trim(),template_id:$("accounting-opening-template").value.trim(),
+    effective_date:$("accounting-opening-date").value,currency:$("accounting-opening-currency").value.trim(),
+    lines:JSON.parse($("accounting-opening-lines").value),source_evidence_ref:$("accounting-opening-source").value.trim(),
+    source_sha256:$("accounting-opening-sha").value.trim(),idempotency_key:$("accounting-opening-idempotency").value.trim()})});
+  $("accounting-controls-status").textContent="Opening balance "+r.opening_id+" recorded as "+r.status+". It must be independently reviewed before FGT posting.";
+  $("accounting-opening-approve-id").value=r.opening_id;
+  await refreshAccountingControls();
+ }catch(e){$("accounting-controls-status").textContent="Opening-balance draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-opening-approve")?.addEventListener("click",async()=>{
+ const b=$("accounting-opening-approve");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/accounting-controls/opening-balances/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({opening_id:$("accounting-opening-approve-id").value.trim(),approval_evidence_ref:$("accounting-opening-approve-evidence").value.trim()})});
+  $("accounting-controls-status").textContent="Opening "+r.opening_id+" · "+r.status+" · journal "+r.journal_id+" · bank authenticity not claimed.";
+  await refreshAccountingControls();
+ }catch(e){$("accounting-controls-status").textContent="Opening-balance approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-period-save")?.addEventListener("click",async()=>{
+ const b=$("accounting-period-save");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/accounting-controls/period-locks",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({period:$("accounting-period").value.trim(),closed:$("accounting-period-action").value==="true",
+    evidence_ref:$("accounting-period-evidence").value.trim()})});
+  $("accounting-controls-status").textContent="Accounting period "+r.period+" recorded as "+r.status+".";
+  await refreshAccountingControls();
+ }catch(e){$("accounting-controls-status").textContent="Period control rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshAccountingPolicies(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/accounting-policies");
  await refreshAccountingChartTemplates();
  await refreshAccountingDocuments();
+ await refreshAccountingControls();
  $("accounting-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.entity_key)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.jurisdiction_code)+' · '+esc(x.functional_currency)+' · '+esc(x.accounting_basis)+' · tax UNASSESSED · statutory NOT CERTIFIED</small></article>').join("")||'<div class="knowledge-empty">No accounting policies recorded.</div>';
 }
 $("owner-accounting-policy-refresh")?.addEventListener("click",async()=>{
