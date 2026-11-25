@@ -3763,13 +3763,16 @@
       "phase": "W9",
       "title": "Paper market and scenario simulation",
       "requirement": "Reproducible Decimal-only virtual orders/positions with provenance and no wallet, exchange, RPC, custody or live execution.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "TokenPaperMarketEngine exists and is attached to RuntimeHost; Owner-only Mission Control read inventory/portfolio endpoint is present. This pass adds regression tests and fixes idempotent replay ordering. Creation/order actions remain service-level only; no public API/UI workflow is claimed. Tests authored but NOT EXECUTED; timestamp freshness, reproducibility, adversarial/concurrency testing and independent virtual-ledger review remain open. All wallet/exchange/RPC/live-order capabilities remain disabled.",
       "evidence": [
         "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md",
+        "src/wi/token_paper_market.py: Decimal-only paper market engine; immutable virtual market/order records; Owner/Agent session gates; explicit PAPER_SIMULATION opt-in; Whetzy exclusion.",
+        "tests/test_token_paper_market.py: authored regression coverage for replay, capacity, opt-in, isolation, precision, immutability and virtual-only outputs; NOT EXECUTED.",
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.8 implementation record and remaining blockers."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
