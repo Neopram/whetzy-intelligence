@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** W6.1–W6.2 implementation foundations recorded; W6.3 next  
+**Status:** W6.1–W6.3 implementation foundations recorded; W6.4 next  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -103,3 +103,13 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - RuntimeHost attaches the facade only with the canonical FGT Owner authority. Mission Control exposes `POST /api/owner/business-studio/ventures`; the UI provides an Owner-gated EUR 0 venture-hypothesis form.
 - Added `tests/test_venture_studio.py` and a Mission Control route regression covering FGT identity derivation, unknown fields and nonzero budget rejection. Tests are authored but **NOT EXECUTED**.
 - No venture has been created through the new UI/API in this implementation pass; no prototype was executed, no external agent/provider/customer was contacted and no asset was approved for publication. Rights/title, jurisdiction, tax and legal evidence still require independent review. W6.2 remains IN_PROGRESS.
+
+### W6.3 implementation record — 2026-11-25
+
+- Added authenticated Owner routes for development-plan creation and immutable product-version recording: `POST /api/owner/business-studio/development-plans` and `POST /api/owner/business-studio/product-versions`.
+- The Mission Control boundary requires the constitutional FGT Owner principal, exact request field sets and a verified Owner session passed to the canonical AssetDevelopmentEngine/ProductLifecycle services. Caller-supplied actor identity is not accepted.
+- Development plans can only be created for Owner-owned APPROVED assets; the canonical service binds the current asset registry version, immutable plan digest, evidence references, EUR 0 budget, no network/publication/deployment, no worker assignment and `execution=NOT_AUTHORIZED`.
+- Product versions can only reference an intact, non-executed plan for the same current approved asset. The canonical service validates a lowercase SHA-256 artifact digest, monotonically increasing semantic version, dependency/license/provenance references and rollback reference. A recorded version remains `RECORDED_NOT_RELEASE_APPROVED`, with publication/deployment/distribution false.
+- Extended the Owner Business Studio UI with sequential asset review/approval, zero-budget development-plan creation and immutable product-version evidence forms.
+- Added Mission Control route coverage in `tests/test_mission_control.py`; existing `tests/test_asset_development.py` and `tests/test_asset_lifecycle.py` cover underlying service constraints. All tests remain **NOT EXECUTED**.
+- No development plan or product version was created through the new UI/API in this implementation pass. No code was executed, no worker assigned, no artifact published/deployed and no external service connected. W6.3 remains IN_PROGRESS.
