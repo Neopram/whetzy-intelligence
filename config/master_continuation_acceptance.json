@@ -3233,6 +3233,26 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G6-17",
+      "phase": "G6",
+      "title": "Scoped External Job Contracts and Work Authorization",
+      "requirement": "Each marketplace job is bound to a separately reviewed provider and versioned capability, exact scope/tools/data/deliverables, acceptance criteria, deadline, zero-cost budget, confidentiality/IP/license terms, cancellation and stop rights; immutable terms and explicit Founder approval precede any activation.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Zero-budget immutable job drafts, exact capability-version binding, PUBLIC-only data allowlists, serialized provider/capability revalidation, append-only events, FGT approval as OWNER_APPROVED_NOT_ACTIVATED and cancellation are implemented. Provider identity/legal verification, independent contract/privacy/IP review, activation security design and end-to-end verification remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/marketplace_job_contracts.py: immutable zero-budget job contracts, capability-version binding, exact deliverable allowlists, serialized state revalidation, append-only events and FGT approval without activation.",
+        "src/wi/runtime_host.py: MarketplaceJobContracts provisioned only with FGT Owner authority and ExternalProviderRegistry.",
+        "src/wi/mission_control.py: FGT-only job draft, approval, cancellation and inventory endpoints; no activation route.",
+        "ui/index.html and ui/app.js: Business Studio zero-budget marketplace job workflow.",
+        "tests/test_marketplace_job_contracts.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
