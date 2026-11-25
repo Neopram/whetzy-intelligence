@@ -164,12 +164,12 @@ class ModelGateway:
             # Non-public data is denied unless provider routing and review are explicitly approved.
             eu_region_verified = (
                 model.get("eu_in_region_routing") is True
-                and self._valid_evidence(model.get("region_evidence_ref"), model.get("region_evidence_sha256"))
+                and self._evidence_valid(model.get("region_evidence_ref"), model.get("region_evidence_sha256"))
                 and self._fresh_timestamp(model.get("region_verified_at"), max_age_hours=max_age, now=now)
             )
             local_execution_verified = (
                 model.get("local_execution") is True
-                and self._valid_evidence(model.get("local_host_evidence_ref"), model.get("local_host_evidence_sha256"))
+                and self._evidence_valid(model.get("local_host_evidence_ref"), model.get("local_host_evidence_sha256"))
                 and self._fresh_timestamp(model.get("local_host_verified_at"), max_age_hours=max_age, now=now)
             )
             region = "LOCAL" if required_region == "LOCAL" and local_execution_verified else (
@@ -193,7 +193,7 @@ class ModelGateway:
             benchmark_ref = model.get("benchmark_evidence_ref")
             if not isinstance(benchmark_version, str) or not benchmark_version.strip() or benchmark_version == "not_evaluated":
                 continue
-            if not self._valid_evidence(benchmark_ref, model.get("benchmark_evidence_sha256")):
+            if not self._evidence_valid(benchmark_ref, model.get("benchmark_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("benchmark_observed_at"), max_age_hours=max_age, now=now):
                 continue
