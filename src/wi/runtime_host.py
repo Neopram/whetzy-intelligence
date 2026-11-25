@@ -440,7 +440,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   curriculum_path=root/"config"/"academy_curriculum.json",
   mentorship_policy_path=root/"config"/"mentorship_policy.json")
   if owner_sessions is not None and owner_id=="FGT" else None)
- commercial_workspace=CommercialOpportunityWorkspace(database,owner_sessions=owner_sessions,owner_id=owner_id)
+ commercial_workspace=CommercialOpportunityWorkspace(database,owner_sessions=owner_sessions,commercial_ledger=commercial_evidence_store,owner_id=owner_id)
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id,owner_sessions=owner_sessions,runtime_sessions=sessions,registered_agent_ids=[p.agent_id for p in principals])
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json",evidence_verifier=model_evidence_archive.verify_reference),sessions=sessions,
