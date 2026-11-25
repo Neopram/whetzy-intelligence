@@ -207,3 +207,12 @@ The primary key `(docket_id, motion_id, seat_id)` remains the duplicate-vote gua
 Institutional votes remain deliberative records only; they do not create PolicyEngine capabilities, delegate FGT-reserved authority or authorize financial/production actions.
 
 Regression tests are authored in `tests/test_institutional_governance.py`, NOT EXECUTED. G2-09 remains IN_PROGRESS pending independent governance/security review and final integrated verification.
+
+
+## W2.10 implementation record — Mission Control executive workspace
+
+Extended the existing Virtual Headquarters Owner console rather than creating a second dashboard. The new JARVIS Executive Intelligence workspace surfaces the authenticated authority mandate, telemetry sources and freshness, persistent alert lifecycle, immutable daily briefing, Owner-required exact-action approvals, canonical decision journal and external-notification policy. Founder Direct Line remains in the existing Owner console.
+
+All executive data loads only after explicit Owner authentication and an explicit refresh/briefing/journal action; no new background polling loop or browser token storage was added. API-derived values are HTML-escaped. Missing/unavailable services are displayed as unavailable, not simulated. Alert acknowledgement and assignment use explicit Owner-authenticated actions. External delivery remains disabled.
+
+Tests are authored in `tests/test_executive_workspace_ui.py`, NOT EXECUTED. G2-10 remains IN_PROGRESS pending browser/E2E verification, accessibility review and independent security review.
