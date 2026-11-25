@@ -156,3 +156,9 @@
 #business-studio-workspace .knowledge-row strong{font-size:10px;overflow-wrap:anywhere}
 #business-studio-workspace .knowledge-row span,#business-studio-workspace .knowledge-row small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:900px){#business-studio-workspace .ops-template-grid{grid-template-columns:1fr}}
+#business-studio-workspace .owner-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:end;margin:12px 0}
+#business-studio-workspace .owner-form-grid label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+#business-studio-workspace .owner-form-grid input{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line-soft);border-radius:8px;background:#0b1427;color:var(--text);font:inherit}
+#business-studio-workspace .owner-form-grid button{min-height:36px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:8px;background:#172941;color:var(--text);cursor:pointer}
+#business-studio-workspace .owner-form-grid button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){#business-studio-workspace .owner-form-grid{grid-template-columns:1fr}}
