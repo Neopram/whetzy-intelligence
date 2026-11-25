@@ -216,3 +216,10 @@ Tests are authored in `tests/test_agent_memory.py`, NOT EXECUTED. MEM-02 remains
 EPISODIC memory indexing now requires a canonical `event:<id>` reference. The service resolves the event in EventLedger, restricts eligible event families to mission/runtime-run/agent-run/artifact events, verifies that the event actor/aggregate/payload attributes it to the indexed agent, and requires the supplied source hash to equal the canonical event hash. Missing events, foreign-agent events and hash mismatches are denied.
 
 This is a source-integrity gate, not yet the complete episodic ingestion pipeline. MissionStore status reconciliation, runtime-run artifact linkage, objective/action/result/blocker normalization and independent review remain open. Tests are authored but NOT EXECUTED.
+
+
+## 11. W3.4 implementation record — semantic claim typing
+
+SEMANTIC records now require an explicit claim kind: FACT, HYPOTHESIS, ASSUMPTION or PREFERENCE. Confidence remains a separate bounded numeric field; source evidence and freshness remain independently represented. An optional contradiction-group identifier links competing claims without overwriting or deleting either one. Retrieval exposes claim kind and contradiction group so disagreements remain visible.
+
+This does not yet infer contradictions, determine truth, or automatically resolve claims. Semantic review remains Owner-controlled; tests are authored but NOT EXECUTED.
