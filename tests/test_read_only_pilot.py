@@ -1,8 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
 from wi.read_only_pilot import ReadOnlyPilot
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class ReadOnlyPilotTests(unittest.TestCase):
@@ -10,24 +13,42 @@ class ReadOnlyPilotTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = Path(self.tmp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
-        self.pilot = ReadOnlyPilot(self.db, self.ledger, owner_id="FGT")
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.db, owner_id="FGT")
+        self.owner_token = self.owner_sessions.issue()
+        principals = [
+            AgentPrincipal("agent-a", "v1", ("engineering",), ("python",)),
+            AgentPrincipal("agent-b", "v1", ("research-ventures",), ("research",)),
+            AgentPrincipal("agent-c", "v1", ("engineering",), ("testing",)),
+            AgentPrincipal("agent-d", "v1", ("research-ventures",), ("source-evaluation",)),
+            AgentPrincipal("agent-e", "v1", ("engineering",), ("architecture",)),
+            AgentPrincipal("independent-reviewer", "v1", ("global-audit",), ("quality-assurance",)),
+            AgentPrincipal("participant-reviewer", "v1", ("global-audit",), ("quality-assurance",)),
+        ]
+        self.runtime_sessions = SessionAuthority(b"r" * 32, principals, database=self.db)
+        self.tokens = {p.agent_id: self.runtime_sessions.issue(p.agent_id) for p in principals}
+        self.pilot = ReadOnlyPilot(
+            self.db, self.ledger, owner_id="FGT", owner_sessions=self.owner_sessions,
+            runtime_sessions=self.runtime_sessions, registered_agent_ids=[p.agent_id for p in principals],
+        )
         self.scope = {"capabilities":["runtime.status.read","context.read"],
                       "external_effects":False,"financial_actions":False}
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_prepares_bounded_two_to_four_principal_pilot(self):
-        result = self.pilot.prepare(owner_id="FGT", pilot_id="pilot-01",
+    def test_prepares_bounded_registered_read_only_pilot(self):
+        result = self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-01",
             principal_ids=["agent-a","agent-b"], approval_ref="approval:owner:1",
             scope=self.scope)
         self.assertEqual(result["status"], "PREPARED")
         self.assertEqual(len(result["principal_ids"]), 2)
+        self.assertFalse(result["execution_started"])
 
-    def test_rejects_too_few_or_too_many_principals(self):
-        for principals in [[], ["agent-a"], ["a","b","c","d","e"]]:
+    def test_rejects_too_few_or_too_many_or_unregistered_principals(self):
+        for principals in [[], ["agent-a"], ["agent-a","agent-b","agent-c","agent-d","agent-e"],
+                           ["agent-a","unknown-agent"]]:
             with self.assertRaises(ValueError):
-                self.pilot.prepare(owner_id="FGT", pilot_id="pilot-02",
+                self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-02",
                     principal_ids=principals, approval_ref="approval:1", scope=self.scope)
 
     def test_rejects_mutating_or_financial_capabilities(self):
@@ -37,31 +58,40 @@ class ReadOnlyPilotTests(unittest.TestCase):
             {"capabilities":["context.read"],"external_effects":False,"financial_actions":True},
         ]:
             with self.assertRaises(PermissionError):
-                self.pilot.prepare(owner_id="FGT", pilot_id="pilot-03",
-                    principal_ids=["a","b"], approval_ref="approval:1", scope=scope)
+                self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-03",
+                    principal_ids=["agent-a","agent-b"], approval_ref="approval:1", scope=scope)
 
-    def test_independent_pass_requires_evidence_and_is_single_transition(self):
-        self.pilot.prepare(owner_id="FGT", pilot_id="pilot-04",
-            principal_ids=["a","b"], approval_ref="approval:1", scope=self.scope)
-        result = self.pilot.record_independent_pass(owner_id="FGT", pilot_id="pilot-04",
-            reviewer_id="independent-reviewer", evidence_refs=["evidence:1","evidence:2"])
+    def test_independent_pass_requires_qualified_nonparticipant_reviewer_and_owner_acceptance(self):
+        self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-04",
+            principal_ids=["agent-a","agent-b"], approval_ref="approval:1", scope=self.scope)
+        with self.assertRaises(PermissionError):
+            self.pilot.record_independent_pass(agent_token=self.tokens["participant-reviewer"],
+                pilot_id="pilot-04",evidence_refs=["evidence:1"])
+        result = self.pilot.record_independent_pass(agent_token=self.tokens["independent-reviewer"],
+            pilot_id="pilot-04", evidence_refs=["evidence:1","evidence:2"])
         self.assertEqual(result["status"], "INDEPENDENT_PASS")
         with self.assertRaises(ValueError):
-            self.pilot.record_independent_pass(owner_id="FGT", pilot_id="pilot-04",
-                reviewer_id="independent-reviewer", evidence_refs=["evidence:1"])
+            self.pilot.record_independent_pass(agent_token=self.tokens["independent-reviewer"],
+                pilot_id="pilot-04",evidence_refs=["evidence:1"])
+        accepted=self.pilot.record_owner_acceptance(owner_token=self.owner_token,
+            pilot_id="pilot-04",acceptance_ref="owner:pilot-acceptance")
+        self.assertEqual(accepted["status"],"OWNER_ACCEPTED")
+        with self.assertRaises(ValueError):
+            self.pilot.record_owner_acceptance(owner_token=self.owner_token,
+                pilot_id="pilot-04",acceptance_ref="owner:duplicate")
 
-    def test_only_owner_can_prepare_or_accept(self):
+    def test_only_authenticated_owner_can_prepare_or_accept(self):
         with self.assertRaises(PermissionError):
-            self.pilot.prepare(owner_id="agent-a", pilot_id="pilot-05",
-                principal_ids=["a","b"], approval_ref="approval:1", scope=self.scope)
-
+            self.pilot.prepare(owner_token="invalid", pilot_id="pilot-05",
+                principal_ids=["agent-a","agent-b"], approval_ref="approval:1", scope=self.scope)
 
     def test_owner_can_inspect_and_list_pilots_without_executing_them(self):
-        self.pilot.prepare(owner_id="FGT", pilot_id="pilot-inspect",
-            principal_ids=["a","b"], approval_ref="approval:inspect", scope=self.scope)
+        self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-inspect",
+            principal_ids=["agent-a","agent-b"], approval_ref="approval:inspect", scope=self.scope)
         record=self.pilot.get_pilot(owner_id="FGT", pilot_id="pilot-inspect")
         self.assertEqual(record["status"], "PREPARED")
         self.assertEqual(record["scope"], self.scope)
+        self.assertFalse(record["execution_started"])
         self.assertEqual([x["pilot_id"] for x in self.pilot.list_pilots(owner_id="FGT")],
                          ["pilot-inspect"])
         with self.assertRaises(PermissionError):
