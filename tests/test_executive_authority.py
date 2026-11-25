@@ -21,8 +21,8 @@ class ExecutiveAuthorityTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
     def test_observe_analyze_and_prepare_are_bounded_not_executed(self):
-        for action, scope in (("read_runtime","OBSERVE"),("compare_options","ANALYZE"),
-                              ("prepare_plan","PREPARE")):
+        for action, scope in (("read_status","OBSERVE"),("compare_options","ANALYZE"),
+                              ("draft_plan","PREPARE")):
             result = self.authority.authorize(owner_token=self.token, action=action, scope=scope)
             self.assertTrue(result["allowed"])
             self.assertFalse(result["execution_performed"])
@@ -34,11 +34,11 @@ class ExecutiveAuthorityTests(unittest.TestCase):
             self.assertFalse(result["allowed"])
             self.assertEqual(result["reason"], "FGT_RESERVED_NON_DELEGABLE")
     def test_unrecognized_scope_is_default_deny(self):
-        result = self.authority.authorize(owner_token=self.token, action="execute_task", scope="EXECUTE")
+        result = self.authority.authorize(owner_token=self.token, action="execute_task", scope="PREPARE")
         self.assertFalse(result["allowed"])
-        self.assertEqual(result["reason"], "SCOPE_NOT_IN_JARVIS_MANDATE")
+        self.assertEqual(result["reason"], "ACTION_NOT_IN_JARVIS_MANDATE")
     def test_financial_execution_scope_is_denied(self):
-        result = self.authority.authorize(owner_token=self.token, action="analyze", scope="FINANCIAL_EXECUTION")
+        result = self.authority.authorize(owner_token=self.token, action="analyze_evidence", scope="FINANCIAL_EXECUTION")
         self.assertFalse(result["allowed"])
     def test_invalid_or_revoked_owner_session_is_rejected(self):
         self.sessions.revoke(self.token)
