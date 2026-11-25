@@ -189,3 +189,15 @@ Implemented:
 - FGT-only Mission Control list/prepare endpoints and tests authored.
 
 Outstanding: actual point-in-time data ingestion, backtest/walk-forward execution, locked holdout custody, independent clean-room reproduction and model-risk review. Existing `quant_statistics.py` diagnostics are not yet integrated into an authorized end-to-end runner. Tests not executed.
+
+
+## Implementation log — W10.8 (2026-11-25)
+
+**Status:** IN PROGRESS — paper-only ledger implemented; not independently validated.
+
+Implemented:
+- `src/wi/aqil_paper_portfolio.py`: general multi-asset paper portfolios, source-hashed market snapshots labeled unverified, Decimal-string cash/quantity/price arithmetic, idempotent simulated orders, spread/fee/slippage/latency assumptions, partial fills, insufficient-cash/position rejections and immutable fill/event records.
+- Portfolio cash and positions are replayed from immutable fills. Orders are scoped to one currency; no FX conversion. Every output states paper-only and live execution disabled.
+- FGT-only Mission Control portfolio creation, market snapshot registration, simulated-order and read-only inventory endpoints. Regression tests authored.
+
+Outstanding: test execution, independent accounting/replay/concurrency review, timestamp freshness policy, stress/reconciliation drills and clean-room replay. No external market feed, broker, wallet, exchange, RPC, live order, transfer or custody integration exists.
