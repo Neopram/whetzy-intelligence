@@ -3419,11 +3419,15 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "DoubleEntryBook exists; no actual legal-entity policy or professional approval exists.",
+      "blocker": "Versioned FGT accounting policy registry for WI_OPERATING only is implemented with legal-entity/jurisdiction/fiscal-year/currency evidence, qualified Agent review, conflict declaration and separate FGT approval. Actual legal-entity and qualified adviser evidence remain absent; no statutory certification or posting is enabled; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
         "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
-        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers.",
+        "src/wi/accounting_policy_registry.py: immutable versioned entity policy, qualified independent review, FGT internal-bookkeeping approval boundary.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: registry integration and FGT-only APIs.",
+        "ui/index.html and ui/app.js: W8 accounting policy evidence panel.",
+        "tests/test_accounting_policy_registry.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
