@@ -9,7 +9,7 @@
 - The only supported backup path is the existing EncryptedArtifactVault with an injected, reviewed encryption provider.
 - There is no plaintext fallback. If `artifact_vault.protection_ready` is false, backup creation and restore preview fail closed.
 - Backups are RESTRICTED artifacts, Owner-only, content-addressed, integrity-checked and retained for a bounded period.
-- The current control plane creates backups and validates restore previews only. It does not overwrite the live database or automatically restore.
+- The current control plane creates backups and validates restore previews only. It does not overwrite the live database or automatically restore. Each encrypted backup also receives a small sidecar manifest in the vault root so the artifact reference and encrypted blob can be located if the database's artifact metadata is damaged.
 - A database hash proves byte identity, not authenticity, completeness, accounting correctness or bank truth.
 - No external backup destination or backup schedule is configured by this implementation.
 - Retention is dry-run only. No finance records or artifacts are automatically deleted.
@@ -21,9 +21,9 @@
 2. Inspect `GET /api/owner/finance/recovery`: database integrity must be `ok`, foreign-key errors must be zero, and the encrypted backup provider must be READY.
 3. If the provider is not READY, stop. Do not create a plaintext database copy or bypass the vault.
 4. Supply an evidence reference for the approved backup event and invoke the encrypted backup endpoint from Mission Control.
-5. Record the returned backup artifact reference, database SHA-256, artifact SHA-256, timestamp and evidence reference in the change record.
+5. Record the returned backup artifact reference, database SHA-256, artifact SHA-256, timestamp and evidence reference in an independent change record. Preserve the sidecar manifest and encrypted blob outside the live database failure domain when a separately approved backup destination exists.
 6. Invoke restore preview against that artifact. Require SQLite integrity `ok`, zero foreign-key errors and the expected schema version.
-7. A valid preview is not a production restore rehearsal and does not authorize replacement of the live database.
+7. A valid preview is not a production restore rehearsal and does not authorize replacement of the live database. If the protected-artifact metadata table is unavailable, the preview path may use the sidecar manifest and content-addressed encrypted blob directly; the encryption provider and artifact/database hashes must still validate.
 
 ## Restore and disaster recovery
 
