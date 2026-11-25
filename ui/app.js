@@ -829,6 +829,45 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshFinancialRecovery(){
+ if(!ownerToken)return;
+ const r=await ownerRequest("/api/owner/finance/recovery");
+ const retention=r.retention||{};
+ const agents=(r.configured_agents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+(x.enabled?"enabled":"disabled")+'</strong><small>'+esc(x.departments.join(", "))+' · '+esc(x.runtime_version)+'</small></article>').join("");
+ const sessions=(r.agent_sessions||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.active)+' active sessions</strong><small>'+esc(x.total)+' total · '+esc(x.revoked)+' revoked</small></article>').join("");
+ $("financial-recovery-inventory").innerHTML='<article class="knowledge-row"><strong>Database integrity · '+esc(r.database_integrity.integrity_check)+'</strong><span>Foreign-key errors '+esc(r.database_integrity.foreign_key_errors)+' · schema v'+esc(r.database_integrity.schema_version)+'</span></article>'+
+ '<article class="knowledge-row"><strong>Encrypted backup · '+esc(r.encrypted_backup.status)+'</strong><span>Records '+esc(r.encrypted_backup.records.length)+' · plaintext fallback '+esc(r.encrypted_backup.plaintext_fallback)+'</span></article>'+
+ '<article class="knowledge-row"><strong>Retention preview</strong><span>Eligible '+esc(retention.artifacts_eligible??"unavailable")+' · legal holds excluded '+esc(retention.legal_hold_artifacts_excluded??"unavailable")+'</span></article>'+
+ '<article class="knowledge-row"><strong>Owner sessions</strong><span>'+esc(r.owner_sessions.active??0)+' active · '+esc(r.owner_sessions.revoked??0)+' revoked</span></article>'+agents+sessions;
+ $("financial-recovery-status").textContent="Encrypted provider "+(r.encrypted_backup.provider_ready?"READY":"NOT CONFIGURED")+" · live restore "+r.restore.live_restore+" · rollback rehearsal "+r.restore.rollback_rehearsal+" · access review "+r.access_review+" · external backup "+r.external_backup_destination+".";
+ $("financial-backup-create").disabled=!ownerToken||!r.encrypted_backup.provider_ready;
+ $("financial-restore-preview").disabled=!ownerToken||!r.restore.preview_supported;
+}
+$("financial-recovery-refresh")?.addEventListener("click",async()=>{
+ const b=$("financial-recovery-refresh");b.disabled=true;
+ try{await refreshFinancialRecovery();}catch(e){$("financial-recovery-status").textContent="Recovery status unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("financial-backup-create")?.addEventListener("click",async()=>{
+ const b=$("financial-backup-create");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/recovery/backups",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({evidence_ref:$("financial-backup-evidence").value.trim()})});
+  $("financial-recovery-status").textContent="Backup result · "+r.status+" · encryption "+(r.encryption_state||"not created")+" · live restore DISABLED.";
+  if(r.artifact_ref)$("financial-restore-artifact").value=r.artifact_ref;
+  await refreshFinancialRecovery();
+ }catch(e){$("financial-recovery-status").textContent="Backup creation blocked · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("financial-restore-preview")?.addEventListener("click",async()=>{
+ const b=$("financial-restore-preview");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/recovery/restore-preview",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({artifact_ref:$("financial-restore-artifact").value.trim()})});
+  $("financial-recovery-status").textContent="Restore preview "+(r.preview_valid?"VALID":"INVALID")+" · schema v"+r.schema_version+" · tables "+r.table_count+" · live restore "+r.live_restore+" · restore execution "+r.restore_execution+".";
+ }catch(e){$("financial-recovery-status").textContent="Restore preview rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshTaxObligations(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/tax-obligations?limit=100");
@@ -934,6 +973,7 @@ async function refreshFinancialOperationsOverview(){
  const result=await ownerRequest("/api/owner/finance/operations?limit=100");
  await refreshTreasuryCompartments();
  await refreshTaxObligations();
+ await refreshFinancialRecovery();
  const orders=result.orders||[],documents=result.documents||[],settlements=result.settlement_totals||[];
  $("finance-journal-integrity").textContent=result.accounting_verification?.ok?"PASS · structural":"REVIEW";
  $("finance-open-orders").textContent=orders.filter(x=>x.status==="PENDING_PAYMENT").length;
