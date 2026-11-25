@@ -203,19 +203,24 @@ class ModelEvidenceArchive:
             raise PermissionError("Canonical Owner identity required to read model evidence")
         if not isinstance(evidence_id, str) or not evidence_id.strip() or len(evidence_id) > 64:
             raise ValueError("A bounded evidence ID is required")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT evidence_id,probe_name,source,observed_at,
                 snapshot_sha256,snapshot_bytes,metadata_json FROM model_probe_evidence
                 WHERE evidence_id=?""", (evidence_id,)).fetchone()
-        if row is None:
-            raise KeyError(evidence_id)
-        raw = bytes(row["snapshot_bytes"])
-        if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
-            raise ProbeUnavailable("Archived model evidence failed its integrity check")
-        return {"evidence_id": row["evidence_id"], "probe_name": row["probe_name"],
-                "source": row["source"], "observed_at": row["observed_at"],
-                "snapshot_sha256": row["snapshot_sha256"],
-                "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
-                "metadata": json.loads(row["metadata_json"])}
+            if row is None:
+                raise KeyError(evidence_id)
+            raw = bytes(row["snapshot_bytes"])
+            if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
+                raise ProbeUnavailable("Archived model evidence failed its integrity check")
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain="models", event_type="model.probe_snapshot_read",
+                aggregate_id=evidence_id, correlation_id=evidence_id,
+                payload={"snapshot_sha256": row["snapshot_sha256"]})
+            return {"evidence_id": row["evidence_id"], "probe_name": row["probe_name"],
+                    "source": row["source"], "observed_at": row["observed_at"],
+                    "snapshot_sha256": row["snapshot_sha256"],
+                    "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                    "metadata": json.loads(row["metadata_json"])}
 
