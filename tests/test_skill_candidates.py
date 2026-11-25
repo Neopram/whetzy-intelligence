@@ -67,7 +67,7 @@ class SkillCandidateRegistryTests(unittest.TestCase):
         for kind,target in proposals:
             result=self.registry.propose(agent_token=self.author_token,
                 candidate_id="candidate-"+kind.lower(),candidate_kind=kind,target_id=target,
-                content={"proposal":["bounded descriptive change"]},
+                content={"description":"bounded descriptive change"},
                 rationale="Evidence-backed evolution proposal",risk_class="R2",
                 evidence_refs=["evidence:"+kind.lower()])
             self.assertEqual(result["candidate_kind"],kind)
@@ -79,7 +79,7 @@ class SkillCandidateRegistryTests(unittest.TestCase):
     def test_profile_proposal_cannot_target_another_agent_or_change_authority(self):
         with self.assertRaises(SkillCandidateDenied):
             self.registry.propose(agent_token=self.author_token,candidate_id="foreign-profile",
-                candidate_kind="PROFILE",target_id="agent-b",content={"proposal":["change"]},
+                candidate_kind="PROFILE",target_id="agent-b",content={"description":"change"},
                 rationale="x",risk_class="R1",evidence_refs=["evidence:1"])
         with self.assertRaises(ValueError):
             self.registry.propose(agent_token=self.author_token,candidate_id="authority-profile",
