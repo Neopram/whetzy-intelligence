@@ -209,9 +209,10 @@ class ContextRegistry:
                     raise ContextAccessDenied("Context publication timestamp is in the future")
                 if freshness_max_age_days is not None and age>timedelta(days=freshness_max_age_days):
                     raise ContextAccessDenied("Context reference is older than the requested freshness window")
-                metadata[ref]={"published_at":row[0],"age_days":age.total_seconds()/86400}
+                metadata[ref]={"published_at":row[0],"age_days":age.total_seconds()/86400,
+                    "sort_timestamp":published.astimezone(timezone.utc).timestamp()}
         if ranking=="published_desc":
-            context_refs=sorted(context_refs,key=lambda ref:(metadata[ref]["published_at"],ref),reverse=True)
+            context_refs=sorted(context_refs,key=lambda ref:(metadata[ref]["sort_timestamp"],ref),reverse=True)
         results = []
         for ref in context_refs:
             with sqlite3.connect(self.database, timeout=10) as db:
