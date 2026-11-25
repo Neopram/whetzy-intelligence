@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +95,5 @@ class TokenReadinessOverview:
             "custody": "DISABLED",
             "actual_cash": "NONE",
             "actual_tokens": "NONE",
-            "generated_at": __import__("datetime").datetime.now(
-                __import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
