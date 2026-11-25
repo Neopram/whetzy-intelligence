@@ -158,6 +158,16 @@ class WindowsDPAPISecretManager:
             self._write(state)
             return version, secret
 
+    def provision_initial_key(self):
+        """Explicit one-time bootstrap; refuses to replace an existing active version."""
+        with self._lock:
+            state = self._read()
+            if state.get("active_version") is not None:
+                raise RuntimeError("An active runtime key is already provisioned")
+            version, _secret = self.stage_rotation()
+            self.activate_version(version)
+            return {"active_version": version, "secret_material_returned": False}
+
     def activate_version(self, version):
         with self._lock:
             state = self._read()
