@@ -36,9 +36,9 @@ class AQILPaperPortfolioTests(unittest.TestCase):
   self.assertEqual(sell["status"],"PARTIALLY_FILLED")
   self.assertEqual(sell["filled_quantity"],"5")
   snap=self.paper.snapshot(owner_session="owner")
-  self.assertEqual(snap["positions"][0]["cash"],"997.00000")
+  self.assertEqual(snap["positions"][0]["cash"],"997.000")
   self.assertEqual(snap["positions"][0]["positions"],[])
-  self.assertFalse(snap["live_execution"]!="DISABLED")
+  self.assertEqual(snap["live_execution"],"DISABLED")
  def test_insufficient_cash_rejects_without_fill(self):
   small=self.paper.create_portfolio(owner_session="owner",name="Small",
    base_currency="EUR",initial_cash="1")["portfolio_id"]
