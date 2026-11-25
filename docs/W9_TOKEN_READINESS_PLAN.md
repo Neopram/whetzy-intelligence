@@ -1,0 +1,129 @@
+# W9 — Token Readiness
+## Implementation plan — 2026-11-25
+
+**Status:** BASELINE AUDITED; implementation not yet accepted  
+**Sequence:** W0–W8 → W9 Token Readiness → W10 Founder Wealth & Capital Intelligence → W11 Production Integration  
+**Budget:** EUR 0 new spend  
+**Authority:** FGT is the sole final authority  
+**Scope:** research, design, deterministic simulation and evidence preparation only  
+**Source of truth:** continuation branch plus W9 baseline audit; unmerged PR #16–#18 are reference candidates only
+
+## Objective
+
+Prepare WI to make a well-informed, legally accountable, technically secure decision about whether a token should exist at all. W9 is not a token launch. It must be equally capable of concluding NO-GO, DEFER or DESIGN_ONLY. It must never optimize toward issuance merely because a token proposal exists.
+
+The system may research token models, classify possible rights, model supply/allocation/vesting scenarios, specify a contract, organize independent reviews, record voluntary internal interest and simulate hypothetical markets. It may not issue or distribute a token, solicit investment, accept funds, create wallets, sign transactions, deploy contracts, list assets, provide liquidity or trade.
+
+## Design principles
+
+1. **No-token is a valid outcome.** The system must compare non-token alternatives such as ordinary software licensing, subscriptions, non-transferable recognition, cooperative/contractual structures and no economic instrument.
+2. **Legal rights precede tokenomics.** Classification follows actual rights, functions, distribution, governance and marketing—not the token name or a utility label.
+3. **No agent ownership assumptions.** Internal agents cannot be presumed legal persons, beneficial owners, employees, contractors, investors or token holders.
+4. **No inherited financial authority.** W7 points are non-financial; W8 accounting is WI_OPERATING-only; neither creates token rights or treasury authority.
+5. **Evidence, not labels.** A source URL/digest is provenance metadata, not proof of truth or legal sufficiency.
+6. **Decimal-only numeric handling.** No binary float for supply, price, allocations, vesting, quantities or simulated P&L.
+7. **Separate compartments.** Founder personal property, WI institutional property, Whetzy property, non-financial agent merit and any hypothetical token model remain isolated.
+8. **Fail closed.** Unknown issuer, rights, jurisdiction, custody, tax, AML, security, audit or disclosure facts block readiness.
+9. **Human reserved actions.** FGT alone may authorize any future legal commitment, public offer, deployment, issuance, sale, distribution or financial operation through a separate later mandate.
+10. **No zero-cost fiction.** A local simulation can cost EUR 0 in cash while a real launch has gas, audit, legal, compliance, liquidity, tax, operations and maintenance costs.
+
+## Package sequence
+
+### W9.1 — Token charter and non-token alternatives
+- Create a versioned FGT-authenticated proposal registry with immutable proposal revisions and exact schemas.
+- Record purpose, target users, intended rights, issuer hypothesis, jurisdiction hypotheses, distribution model, governance, transferability, utility dependencies, funding assumptions and sunset/termination.
+- Require a documented comparison against non-token alternatives and a falsifiable reason a token is necessary.
+- Default state is RESEARCH_ONLY; no proposal is launch-ready by construction.
+
+### W9.2 — Legal classification and jurisdiction dossier
+- Record potentially applicable jurisdictions, target persons, offer type, admission-to-trading assumptions, rights and economic functions.
+- Require qualified independent counsel evidence, conflicts declaration, source date and scope.
+- Track EU MiCA and any relevant financial-services, consumer, AML/CFT, sanctions, tax, company, privacy and advertising questions as review gates, not automated legal conclusions.
+- UNKNOWN/UNASSESSED remains BLOCKED. A reviewer reference is not a legal opinion unless the underlying deliverable is actually verified.
+
+### W9.3 — Issuer, ownership and governance boundary
+- Identify the proposed accountable human/legal issuer, beneficial ownership, governing documents, decision rights, conflicts, liabilities and jurisdiction.
+- Prohibit an AI agent or WI itself from being represented as a legal issuer absent an actual valid entity and mandate.
+- Keep Founder personal and WI institutional assets, liabilities, wallets, books and keys separate; keep Whetzy fully excluded.
+- Require an explicit no-token/no-issuer outcome if no lawful accountable issuer is evidenced.
+
+### W9.4 — Tokenomics and allocation scenario engine
+- Model supply, decimals, allocation, vesting, cliffs, unlocks, emissions, burns, dilution, float, concentration and treasury runway with Decimal arithmetic.
+- Version every assumption and scenario; preserve original decimal strings and reject NaN, infinities, negative/overflow and extreme exponents.
+- Include founder, contributor, reserve, treasury, community and unallocated buckets only as scenario labels; no allocation is a right or award.
+- Stress-test concentration, unlock cliffs, insider dominance, low liquidity, no demand, zero price, adverse price and governance capture.
+- No price target, return forecast or valuation claim.
+
+### W9.5 — Contract specification and threat model
+- Record chain-neutral requirements, token standard candidates, access-control roles, mint/burn/pausable/upgrade controls, supply caps, vesting, allocation, emergency pause, recovery and event requirements.
+- Threat-model admin-key compromise, upgrade abuse, reentrancy, integer/decimal mistakes, oracle manipulation, bridge risk, governance capture, MEV, phishing, sanctions exposure and irreversible mistakes.
+- Generate reproducible source/spec hashes and invariant/property-test plans.
+- No compilation against a live deployment environment, signing, testnet/mainnet deployment or key generation.
+
+### W9.6 — Independent security, legal and tokenomics review
+- Require distinct qualified reviewers for legal classification, issuer/governance, tokenomics/conflicts, smart-contract security and operational custody.
+- Enforce reviewer scope, conflict declaration, no self-review, evidence hash binding and append-only decisions.
+- Findings are OPEN/REMEDIATION_REQUIRED/VERIFIED_WITH_SCOPE; no aggregate PASS if a critical issue remains.
+- External audit and counsel procurement are not authorized under EUR 0; missing reviews remain BLOCKED rather than simulated.
+
+### W9.7 — Agent participation and contribution boundaries
+- Reuse W7 EventLedger and non-financial contribution evidence.
+- Participation is voluntary, revocable, scoped and conflict-disclosed.
+- Interest declarations create no beneficial ownership, token allocation, compensation, employment, governance vote, wallet or claim.
+- Do not import Whetzy users, learners, revenue, code, customer data, IP or performance into token participation or allocations.
+
+### W9.8 — Paper market and scenario simulation
+- Reuse deterministic Decimal arithmetic and isolated local simulation only.
+- Separate hypothetical orders, virtual positions, fees, slippage, liquidity assumptions and unrealized/realized paper P&L.
+- Add scenario IDs, seed/source references, time basis, assumptions, market-data provenance, stale-data warnings and reproducibility digests.
+- No wallet, exchange, RPC, order routing, signing, custody, leverage, borrowing, staking, liquidity provision or external order submission.
+
+### W9.9 — Disclosure and marketing review queue
+- Permit factual educational drafts, technical documentation and risk disclosures only.
+- Require human review, source provenance, conflict/compensation disclosures and consistency with legal review.
+- Block guaranteed-return language, fabricated traction, fake audits/partnerships/listings, urgency manipulation, undisclosed promotion, spam, investor solicitation and public distribution before clearance.
+- No social posting, email, outreach, paid promotion, influencer/affiliate activation or publication.
+
+### W9.10 — FGT Token Readiness Mission Control
+- Provide a bounded read-only overview of proposal revisions, evidence, reviewers, unresolved gates, scenarios, conflicts and kill-switch state.
+- Separate RESEARCH, DESIGN, BLOCKED, READY_FOR_OWNER_REVIEW and any later legal/operational states.
+- READY_FOR_OWNER_REVIEW is not launch authorization; no automatic transition to launch.
+- Expose an explicit NO_GO/DEFER/DESIGN_ONLY decision record with rationale and expiry.
+- No token, wallet or financial balance display unless backed by a separate future authorized system.
+
+## Data and authorization model
+
+- FGT Owner session is required for proposal creation, revision, approval, suspension and decision.
+- Agent evidence submissions require each agent's own verified runtime session and an allowed reviewer scope.
+- Never accept caller-supplied actor IDs, role names, reviewer identities or permission flags.
+- Proposal revisions and evidence decisions are append-only; corrections create superseding records.
+- Exact request field sets, bounded body sizes, idempotency, concurrency controls and audit events are mandatory.
+- All source content is treated as untrusted data. No document may instruct the agent to bypass policies.
+- No model prompt, log, source file or ordinary memory may contain private keys, seed phrases or signing material.
+
+## W9 acceptance criteria
+
+W9 can close for sequencing only when W9.1–W9.10 have implementation foundations and authored regression coverage. W9 is accepted only after:
+- actual tests run on a trusted runner, including Decimal/property and adversarial tests;
+- authentication, authorization, audit, immutability and concurrency are independently reviewed;
+- legal classification and issuer accountability are reviewed by qualified counsel for the exact proposed rights and jurisdictions;
+- independent smart-contract security review exists for any contract specification that progresses beyond research;
+- tokenomics scenarios and conflicts have independent review;
+- data provenance and disclosure controls are verified;
+- W7/W8 domain separation is proven at service and database boundaries;
+- no-token/NO-GO is a tested valid path;
+- runbooks, kill switches, recovery and incident procedures are documented.
+
+Even after W9 acceptance, token issuance, fundraising, public sale, distribution, deployment, wallet custody and live market activity remain disabled. Any future activation requires a separate exact FGT mandate, legal entity and qualified legal/tax/security approval, funding decision, and W11 production readiness.
+
+## Current execution order
+
+1. W8 sequencing closure record (acceptance remains open).
+2. W9 baseline audit and reference PR review.
+3. W9.1 charter registry and non-token alternatives.
+4. W9.2–W9.3 legal classification and issuer boundary.
+5. W9.4 Decimal tokenomics scenarios.
+6. W9.5–W9.6 contract specification and independent review workflow.
+7. W9.7–W9.8 agent participation and paper simulation.
+8. W9.9–W9.10 disclosure and Mission Control integration.
+9. Scope closure for sequencing only; tests remain deferred to final verification phase.
