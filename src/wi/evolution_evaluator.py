@@ -1,0 +1,150 @@
+"""Fail-closed deterministic evolution evaluation boundary.
+
+No candidate code is executed unless a trusted OS/WASM sandbox adapter is injected
+and supplies a verifiable isolation attestation. The default host has no adapter.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+
+
+class EvaluationDenied(PermissionError):
+    pass
+
+
+class EvaluationSandboxUnavailable(RuntimeError):
+    pass
+
+
+class EvolutionEvaluator:
+    ALLOWED_ISOLATION_PROVIDERS={"windows_appcontainer","linux_namespaces_seccomp","wasmtime"}
+    DEFAULT_LIMITS={"network_access":False,"filesystem_scope":"temporary_scratch",
+        "process_limit":1,"memory_limit_mb":512,"cpu_seconds":10,"wall_seconds":30}
+    SUITES={"skill-procedure-v1":{"deterministic":True,"required_checks":[
+        "schema","evidence_refs","risk_class","no_authority_mutation","lineage"]}}
+
+    def __init__(self,database:str|Path,*,candidate_registry:Any,
+                 owner_sessions:Any,ledger:EventLedger,sandbox_adapter:Any=None):
+        self.database=str(database)
+        self.candidate_registry=candidate_registry
+        self.owner_sessions=owner_sessions
+        self.ledger=ledger
+        self.sandbox_adapter=sandbox_adapter
+        if Path(self.database).resolve()!=Path(ledger.database).resolve():
+            raise ValueError("Evolution evaluator and EventLedger must share one database")
+        if owner_sessions is None or not callable(getattr(owner_sessions,"verify",None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS evolution_evaluations(
+                evaluation_id TEXT PRIMARY KEY,candidate_id TEXT NOT NULL,suite_id TEXT NOT NULL,
+                state TEXT NOT NULL,result_digest TEXT NOT NULL,attestation_digest TEXT,
+                isolation_provider TEXT,tests_run INTEGER NOT NULL,tests_failed INTEGER NOT NULL,
+                created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS evolution_evaluations_no_update
+                BEFORE UPDATE ON evolution_evaluations
+                BEGIN SELECT RAISE(ABORT,'evolution evaluations are append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS evolution_evaluations_no_delete
+                BEFORE DELETE ON evolution_evaluations
+                BEGIN SELECT RAISE(ABORT,'evolution evaluations are append-only'); END""")
+
+    def _owner(self,token:str):
+        try:identity=self.owner_sessions.verify(token)
+        except Exception as exc:raise EvaluationDenied("Authenticated FGT Owner session required") from exc
+        if identity.owner_id!="FGT":raise EvaluationDenied("Only FGT may request candidate evaluation")
+        return identity
+
+    def status(self)->dict[str,Any]:
+        configured=self.sandbox_adapter is not None
+        return {"adapter_configured":configured,"execution_enabled":configured,
+            "default_state":"READY" if configured else "UNAVAILABLE",
+            "limits":dict(self.DEFAULT_LIMITS),"allowed_isolation_providers":sorted(self.ALLOWED_ISOLATION_PROVIDERS),
+            "promotion_enabled":False,"runtime_activation_enabled":False}
+
+    def evaluate(self,*,owner_token:str,evaluation_id:str,candidate_id:str,
+                 suite_id:str="skill-procedure-v1")->dict[str,Any]:
+        owner=self._owner(owner_token)
+        if not isinstance(evaluation_id,str) or not evaluation_id.strip() or len(evaluation_id)>256:
+            raise ValueError("evaluation_id is required and bounded")
+        suite=self.SUITES.get(suite_id)
+        if suite is None:raise ValueError("Unknown deterministic evaluation suite")
+        if self.sandbox_adapter is None:
+            raise EvaluationSandboxUnavailable("No verified OS/WASM sandbox adapter is configured; candidate execution refused")
+        candidate=self.candidate_registry.get(owner_token=owner_token,candidate_id=candidate_id)
+        raw=self.sandbox_adapter.run_candidate(candidate_id=candidate_id,
+            content=candidate["content"],suite_id=suite_id,
+            suite_manifest=dict(suite),limits=dict(self.DEFAULT_LIMITS))
+        if not isinstance(raw,dict):raise EvaluationDenied("Sandbox adapter returned an invalid result")
+        attestation=raw.get("attestation")
+        verified=False
+        verifier=getattr(self.sandbox_adapter,"verify_attestation",None)
+        if callable(verifier):
+            try:verified=bool(verifier(attestation))
+            except Exception:verified=False
+        valid_shape=isinstance(attestation,dict)
+        if valid_shape:
+            valid_shape=(attestation.get("network_access") is False
+                and attestation.get("filesystem_scope")=="temporary_scratch"
+                and attestation.get("process_limit")==1
+                and isinstance(attestation.get("memory_limit_mb"),int)
+                and 1<=attestation["memory_limit_mb"]<=self.DEFAULT_LIMITS["memory_limit_mb"]
+                and isinstance(attestation.get("cpu_seconds"),int)
+                and 1<=attestation["cpu_seconds"]<=self.DEFAULT_LIMITS["cpu_seconds"]
+                and isinstance(attestation.get("wall_seconds"),int)
+                and 1<=attestation["wall_seconds"]<=self.DEFAULT_LIMITS["wall_seconds"]
+                and attestation.get("isolation_provider") in self.ALLOWED_ISOLATION_PROVIDERS
+                and attestation.get("deterministic") is True)
+        tests_run=raw.get("tests_run",0);tests_failed=raw.get("tests_failed",0)
+        if any(isinstance(v,bool) or not isinstance(v,int) or v<0 for v in (tests_run,tests_failed)):
+            raise EvaluationDenied("Sandbox test counts are invalid")
+        if tests_run<1 or tests_failed>tests_run:
+            raise EvaluationDenied("Sandbox returned impossible test counts")
+        state=("VERIFIED_PASS" if verified and valid_shape and raw.get("passed") is True and tests_failed==0
+            else "VERIFIED_FAIL" if verified and valid_shape and (raw.get("passed") is False or tests_failed>0)
+            else "UNVERIFIED")
+        safe_result={"candidate_id":candidate_id,"suite_id":suite_id,"state":state,
+            "passed":raw.get("passed") is True,"tests_run":tests_run,"tests_failed":tests_failed,
+            "attestation":attestation if valid_shape else {"state":"INVALID_OR_MISSING"},
+            "adapter_result_ref":raw.get("result_ref")}
+        result_digest=hashlib.sha256(canonical_json(safe_result).encode("utf-8")).hexdigest()
+        attestation_digest=(hashlib.sha256(canonical_json(attestation).encode("utf-8")).hexdigest()
+            if valid_shape else None)
+        isolation_provider=attestation.get("isolation_provider") if valid_shape else None
+        now=utc_now()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO evolution_evaluations
+                (evaluation_id,candidate_id,suite_id,state,result_digest,attestation_digest,
+                 isolation_provider,tests_run,tests_failed,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (evaluation_id,candidate_id,suite_id,state,result_digest,attestation_digest,
+                 isolation_provider,tests_run,tests_failed,now))
+            self.ledger.append_in_transaction(db,actor_id=owner.owner_id,
+                actor_version="owner-session",domain="academy",
+                event_type="evolution.candidate.evaluated",aggregate_id=candidate_id,
+                correlation_id=evaluation_id,payload={"suite_id":suite_id,"state":state,
+                    "result_digest":result_digest,"attestation_digest":attestation_digest,
+                    "isolation_provider":isolation_provider,"tests_run":tests_run,
+                    "tests_failed":tests_failed,"promotion_performed":False})
+        return {"evaluation_id":evaluation_id,"candidate_id":candidate_id,"suite_id":suite_id,
+            "state":state,"verified":state in {"VERIFIED_PASS","VERIFIED_FAIL"},
+            "result_digest":result_digest,"attestation_digest":attestation_digest,
+            "tests_run":tests_run,"tests_failed":tests_failed,
+            "promotion_allowed":False,"runtime_activation_performed":False}
+
+    def list(self,*,owner_token:str,limit:int=100)->list[dict[str,Any]]:
+        self._owner(owner_token)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise ValueError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            rows=db.execute("""SELECT evaluation_id,candidate_id,suite_id,state,result_digest,
+                attestation_digest,isolation_provider,tests_run,tests_failed,created_at
+                FROM evolution_evaluations ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
+        keys=("evaluation_id","candidate_id","suite_id","state","result_digest","attestation_digest",
+            "isolation_provider","tests_run","tests_failed","created_at")
+        return [dict(zip(keys,row)) for row in rows]
