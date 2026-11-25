@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,27 @@ class ResourceBudgetDenied(PermissionError):
 
 class ResourceBudgetLedger:
     DIMENSIONS = {"provider", "task", "agent", "department", "tool", "compute", "storage"}
+    DIMENSION_UNITS = {
+        "provider": "inference_tokens", "task": "inference_tokens",
+        "agent": "inference_tokens", "department": "inference_tokens",
+        "tool": "owner_defined_operation_units", "compute": "inference_tokens",
+        "storage": "plaintext_bytes",
+    }
+
+    @staticmethod
+    def _validate_period(period: str) -> str:
+        if not isinstance(period, str):
+            raise ValueError("Budget period must be an ISO UTC date or month")
+        try:
+            if len(period) == 10:
+                datetime.strptime(period, "%Y-%m-%d")
+            elif len(period) == 7:
+                datetime.strptime(period, "%Y-%m")
+            else:
+                raise ValueError()
+        except ValueError:
+            raise ValueError("Budget period must use YYYY-MM-DD or YYYY-MM") from None
+        return period
 
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
         if not owner_id or not owner_id.strip():
@@ -55,8 +77,9 @@ class ResourceBudgetLedger:
                   period: str, max_units: int) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may configure resource budgets")
-        if dimension not in self.DIMENSIONS or not scope_id.strip() or not period.strip():
-            raise ValueError("A supported dimension, scope and period are required")
+        if dimension not in self.DIMENSIONS or not isinstance(scope_id, str) or not scope_id.strip():
+            raise ValueError("A supported dimension and non-empty scope are required")
+        period = self._validate_period(period)
         if isinstance(max_units, bool) or not isinstance(max_units, int) or max_units < 1:
             raise ValueError("max_units must be a positive integer")
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -89,8 +112,7 @@ class ResourceBudgetLedger:
         if isinstance(estimated_units, bool) or not isinstance(estimated_units, int) or estimated_units < 1:
             raise ValueError("estimated_units must be a positive integer")
         scopes = self._scopes(provider=provider, task_id=task_id, agent_id=agent_id, department=department)
-        if not isinstance(period, str) or not period.strip():
-            raise ValueError("Budget period is required")
+        period = self._validate_period(period)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -143,11 +165,12 @@ class ResourceBudgetLedger:
         """Reserve tool/compute/storage units before the corresponding operation."""
         if dimension not in {"tool", "compute", "storage"}:
             raise ValueError("Auxiliary dimension must be tool, compute or storage")
-        values = (request_id, actor_id, scope_id, correlation_id, period)
+        values = (request_id, actor_id, scope_id, correlation_id)
         if any(not isinstance(value, str) or not value.strip() for value in values):
             raise ValueError("Reservation identity, scope, correlation and period are required")
         if len(request_id) > 160 or len(correlation_id) > 160:
             raise ValueError("Reservation identifiers exceed their bounds")
+        period = self._validate_period(period)
         if isinstance(estimated_units, bool) or not isinstance(estimated_units, int) or estimated_units < 1:
             raise ValueError("estimated_units must be a positive integer")
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -287,8 +310,8 @@ class ResourceBudgetLedger:
         """Owner-only aggregate reconciliation projection across all budget dimensions."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may inspect aggregate resource budgets")
-        if period is not None and (not isinstance(period, str) or not period.strip() or len(period) > 64):
-            raise ValueError("A bounded budget period is required")
+        if period is not None:
+            period = self._validate_period(period)
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
             primary_sql = """SELECT period,provider,task_id,agent_id,department,
@@ -308,8 +331,10 @@ class ResourceBudgetLedger:
             else:
                 primary = db.execute(primary_sql + " WHERE period=? GROUP BY period,provider,task_id,agent_id,department ORDER BY provider,task_id LIMIT 1000",(period,)).fetchall()
                 auxiliary = db.execute(auxiliary_sql + " WHERE period=? GROUP BY period,dimension,scope_id ORDER BY dimension,scope_id LIMIT 1000",(period,)).fetchall()
-        return {"period": period, "primary_scopes": [dict(row) for row in primary],
-                "auxiliary_scopes": [dict(row) for row in auxiliary],
+        primary_rows = [dict(row, unit="inference_tokens") for row in primary]
+        auxiliary_rows = [dict(row, unit=self.DIMENSION_UNITS[row["dimension"]]) for row in auxiliary]
+        return {"period": period, "primary_scopes": primary_rows,
+                "auxiliary_scopes": auxiliary_rows,
                 "scope_count": len(primary) + len(auxiliary)}
 
     def release(self, *, request_id: str, actor_id: str, reason_code: str) -> dict[str, Any]:
