@@ -62,7 +62,7 @@ class AccountingChartTemplateRegistry:
    if not isinstance(account,dict) or set(account)!={"account_code","name","account_type","normal_balance"}: raise ChartTemplateError("Account definition has missing or unknown fields")
    code=_ref(account["account_code"],"Account code",32);title=_ref(account["name"],"Account name",160)
    kind=account["account_type"];normal=account["normal_balance"]
-   if kind not in self.TYPES or normal!=self.TYPES[kind]: raise ChartTemplateError("Account normal balance must match its account type")
+   if not isinstance(kind,str) or kind not in self.TYPES or not isinstance(normal,str) or normal!=self.TYPES[kind]: raise ChartTemplateError("Account normal balance must match its account type")
    if code in codes: raise ChartTemplateError("Duplicate account codes are not permitted")
    codes.add(code);clean.append({"account_code":code,"name":title,"account_type":kind,"normal_balance":normal})
   now=_now();tid="coa-"+uuid.uuid4().hex
@@ -104,8 +104,8 @@ class AccountingChartTemplateRegistry:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT policy_id,status FROM accounting_chart_templates WHERE template_id=?",(template_id,)).fetchone()
    if not row or row[1]!="REVIEWED_NOT_FGT_APPROVED": raise ChartTemplateError("Independent positive review required")
-   policy=self.policies.get_policy(owner_session=owner_session,policy_id=row[0])
-   if policy["status"]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY": raise ChartTemplateError("Accounting policy must be FGT-approved for internal bookkeeping")
+   policy=db.execute("SELECT status,entity_key FROM accounting_entity_policies WHERE policy_id=?",(row[0],)).fetchone()
+   if not policy or policy[0]!="APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY" or policy[1]!="WI_OPERATING": raise ChartTemplateError("Accounting policy must be FGT-approved for WI internal bookkeeping")
    db.execute("UPDATE accounting_chart_templates SET status='APPROVED_TEMPLATE_NOT_APPLIED',updated_at=? WHERE template_id=?",(now,template_id))
    db.execute("INSERT INTO accounting_chart_events VALUES(?,?,?,?,?,?,?)",
     (str(uuid.uuid4()),template_id,self.owner_id,"CHART_TEMPLATE_OWNER_APPROVED_NOT_APPLIED",evidence,
