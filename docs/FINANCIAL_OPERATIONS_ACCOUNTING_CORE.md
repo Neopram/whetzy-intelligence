@@ -66,3 +66,12 @@ No bank connection, exchange connection, wallet, custody, private key, signing, 
 ## Tests authored
 
 `tests/test_accounting.py` covers balanced posting, draft exclusion, unbalanced rejection, posted immutability, idempotency, reversals, inactive accounts, currency isolation and invalid amount/hash rejection. These tests are authored but remain **unverified until executed by a functioning CI runner**.
+
+## W5.8 commercial payout-transfer bridge
+
+- RuntimeHost now provisions the canonical `DoubleEntryBook` and an Owner-authenticated `CommercialSettlementReconciliation` over the same SQLite database.
+- Following an FGT-approved match between payout evidence and an independently reviewed statement reference, FGT may prepare a draft that debits a configured Bank ASSET and credits a configured Provider Clearing ASSET for the exact payout net.
+- Posting is a separate FGT-authenticated action. The journal source digest binds to the recorded statement source hash; idempotency is keyed by settlement.
+- This is a balance-sheet payout transfer only. It is not revenue recognition, fee recognition, VAT/tax classification, cash-distribution calculation or bank authenticity verification.
+- No accounts are auto-created. The Owner must choose existing active asset accounts appropriate to the actual accounting policy.
+- See `docs/W5_8_COMMERCIAL_SETTLEMENT_RECONCILIATION.md`. Regression tests are authored but NOT EXECUTED.
