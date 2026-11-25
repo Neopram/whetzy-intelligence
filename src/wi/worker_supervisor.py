@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading,time,sqlite3
 from pathlib import Path
 from .ledger import EventLedger,utc_now
+from .runtime import RuntimeCancelled
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable,Any
 
@@ -141,6 +142,11 @@ class WorkerSupervisor:
      self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF";self._stop.set()
     return agent_id,worked,True
    return agent_id,worked,False
+  except RuntimeCancelled:
+   # Cooperative shutdown is an expected lifecycle outcome, not a worker failure.
+   with self._lock:self._status[agent_id]="STOPPED"
+   self._notify(agent_id,"STOPPED")
+   return agent_id,False,False
   except Exception:
    with self._lock:self._errors[agent_id]+=1;self._status[agent_id]="ERROR_BACKOFF"
    self._notify(agent_id,"ERROR_BACKOFF")
