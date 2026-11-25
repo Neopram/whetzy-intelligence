@@ -3509,12 +3509,17 @@
       "phase": "W8",
       "title": "Treasury compartments and controls",
       "requirement": "Owner Reserve, Operational, Research, Trading, DeFi Exposure and Rewards compartments are separated, read-only and subject to explicit limits/approval boundaries.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "No complete treasury compartment control plane or bank/custody integration.",
+      "blocker": "TreasuryCompartmentRegistry now records six WI_OPERATING-only read-only classifications, binds accounts to applied approved-chart ASSET codes, requires qualified independent review and FGT approval, prevents cross-compartment account overlap, supersedes prior versions and permits evidence-backed suspension. TRADING, DEFI_EXPOSURE and REWARDS limits are hard-capped at zero; actual balances/exposure are not computed. Real risk calibration, concentration/stress analysis, dual-control design and independent review remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline.",
+        "src/wi/treasury_compartments.py: immutable read-only compartment and risk-limit governance.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT/Agent-gated treasury controls.",
+        "ui/index.html and ui/app.js: Headquarters treasury compartment workflow.",
+        "tests/test_treasury_compartments.py and tests/test_mission_control.py: service and HTTP regression coverage authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.5 implementation record and remaining blockers."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
