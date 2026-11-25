@@ -997,7 +997,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures"}:
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1019,6 +1020,38 @@ class Handler(BaseHTTPRequestHandler):
                 action=payload.get("action")
                 venture_payload={key:value for key,value in payload.items() if key!="action"}
                 result=service.execute(owner_token=token,action=action,payload=venture_payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/development-plans",
+                "/api/owner/business-studio/product-versions"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                if request_path.endswith("/development-plans"):
+                    service=host.get("asset_development") if host else None
+                    expected={"asset_id","objective","scope","acceptance_criteria","evidence_refs"}
+                    if service is None:
+                        self._send(503,"Asset Development Engine is not attached","text/plain; charset=utf-8"); return
+                    if set(payload)!=expected:
+                        raise ValueError("Development-plan payload contains missing or unknown fields")
+                    result=service.create_plan(owner_session=token,asset_id=payload["asset_id"],
+                        objective=payload["objective"],scope=payload["scope"],
+                        acceptance_criteria=payload["acceptance_criteria"],evidence_refs=payload["evidence_refs"])
+                else:
+                    service=host.get("product_lifecycle") if host else None
+                    expected={"asset_id","product_version","development_plan_id","artifact_ref",
+                        "artifact_sha256","changelog","dependency_refs","license_status",
+                        "license_evidence_refs","provenance_refs","rollback_ref"}
+                    if service is None:
+                        self._send(503,"Product Lifecycle is not attached","text/plain; charset=utf-8"); return
+                    if set(payload)!=expected:
+                        raise ValueError("Product-version payload contains missing or unknown fields")
+                    result=service.record_version(owner_session=token,asset_id=payload["asset_id"],
+                        product_version=payload["product_version"],development_plan_id=payload["development_plan_id"],
+                        artifact_ref=payload["artifact_ref"],artifact_sha256=payload["artifact_sha256"],
+                        changelog=payload["changelog"],dependency_refs=payload["dependency_refs"],
+                        license_status=payload["license_status"],license_evidence_refs=payload["license_evidence_refs"],
+                        provenance_refs=payload["provenance_refs"],rollback_ref=payload["rollback_ref"])
                 self._json(result); return
             if request_path=="/api/owner/governance/decisions/context":
                 host=getattr(self.server,"runtime_host",None)
