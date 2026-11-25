@@ -343,7 +343,7 @@ class SchedulePoller:
                 "max_lookback_days": effective_lookback,
                 "recovery_policy": recovery_policy,
                 "background_loop_started": self._thread is not None and self._thread.is_alive(),
-                "supervisor": self._loop_state, "last_error_code": self._last_error_code}
+                "supervisor": self._loop_state, "last_error_code": self._last_error_code,\n                "schedule_metrics": self.registry.metrics(), "metrics_are_read_only": True}
 
     def start(self) -> dict:
         with self._lock:
