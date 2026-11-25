@@ -12,7 +12,7 @@ _RECORD_TYPES={"POSITION","CASH","LIABILITY","FEE","COST_BASIS","FX_RATE","TAX_L
 _STATES={"SOURCE_REPORTED","MANUALLY_ENTERED","DERIVED","STALE","DISPUTED","UNKNOWN"}
 _FIELDS={"record_id","record_type","subject_ref","quantity","quantity_unit","amount","currency",
  "provenance_state","source_path","source_value_sha256","evidence_sha256","formula",
- "input_record_ids","as_of","unknown_reason"}
+ "input_record_ids","as_of","unknown_reason","issuer_ref","asset_class","liquidity_state"}
 _SHA=re.compile(r"[0-9a-f]{64}")
 _DECIMAL=re.compile(r"-?(?:0|[1-9][0-9]{0,37})(?:\\.[0-9]{1,18})?")
 
@@ -91,7 +91,7 @@ class FounderPortfolioReconciliationRegistry:
     raise FounderPortfolioReconciliationError("Unsupported record_type or provenance_state")
    ids.add(rid);record={k:item.get(k) for k in _FIELDS if k in item}
    record.update(record_id=rid,record_type=kind,provenance_state=state)
-   for field,limit in (("subject_ref",160),("quantity_unit",32),("formula",500),("unknown_reason",500)):
+   for field,limit in (("subject_ref",160),("issuer_ref",160),("asset_class",80),("liquidity_state",32),("quantity_unit",32),("formula",500),("unknown_reason",500)):
     value=record.get(field)
     if value is not None and (not isinstance(value,str) or len(value)>limit):
      raise FounderPortfolioReconciliationError(f"{field} must be bounded text")
