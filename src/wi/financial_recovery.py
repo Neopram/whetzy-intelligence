@@ -4,7 +4,7 @@ Backups are encrypted only through the existing EncryptedArtifactVault. There is
 no plaintext fallback and no automatic live-database restore operation.
 """
 from __future__ import annotations
-import base64,hashlib,json,sqlite3,zlib,uuid
+import base64,hashlib,json,sqlite3,zlib,uuid,os
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
@@ -95,9 +95,25 @@ class FinancialRecoveryControlPlane:
             "created_at":_now(),"source_evidence_ref":evidence_ref.strip()}
         if len(json.dumps(payload,separators=(",",":")).encode("utf-8"))>1_900_000:
             raise FinancialRecoveryError("Encrypted backup exceeds the current protected-artifact size ceiling; use a separately reviewed external backup target")
+        backup_id="fin-backup-"+uuid.uuid4().hex
         artifact=self.vault.put(payload,actor_id=self.owner_id,department="finance-operations",
             allowed_agents=[self.owner_id],data_class="RESTRICTED",retention_days=365)
-        backup_id="fin-backup-"+uuid.uuid4().hex;now=_now()
+        now=_now()
+        manifest_available=False
+        vault_root=getattr(self.vault,"root",None)
+        if vault_root is not None:
+            root=Path(vault_root)/"financial-backup-manifests"
+            root.mkdir(parents=True,exist_ok=True)
+            manifest={"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
+                "artifact_sha256":artifact["artifact_hash"],"database_sha256":db_digest,
+                "created_at":now,"encryption_state":"ENCRYPTED","format":"WI_SQLITE_BACKUP_V1"}
+            target=root/(artifact["artifact_hash"]+".json")
+            temporary=root/(artifact["artifact_hash"]+"."+uuid.uuid4().hex+".tmp")
+            temporary.write_text(json.dumps(manifest,sort_keys=True),encoding="utf-8")
+            try: os.chmod(temporary,0o600)
+            except OSError: pass
+            os.replace(temporary,target)
+            manifest_available=True
         with sqlite3.connect(self.database) as db:
             db.execute("INSERT INTO financial_backup_records VALUES(?,?,?,?,?,?,'ENCRYPTED_BACKUP_RECORDED')",
                 (backup_id,artifact["artifact_ref"],db_digest,artifact["artifact_hash"],len(compressed),now))
@@ -108,12 +124,31 @@ class FinancialRecoveryControlPlane:
         return {"backup_id":backup_id,"artifact_ref":artifact["artifact_ref"],
             "database_sha256":db_digest,"artifact_sha256":artifact["artifact_hash"],
             "encryption_state":"ENCRYPTED","status":"ENCRYPTED_BACKUP_RECORDED",
-            "live_restore":"DISABLED"}
+            "manifest_available":manifest_available,"live_restore":"DISABLED"}
     def preview_restore(self,*,owner_session,artifact_ref):
         self._owner(owner_session)
         if not self.vault.protection_ready:
             raise FinancialRecoveryError("Restore preview disabled: no approved encryption provider")
-        payload=self.vault.get_owner(artifact_ref)
+        try:
+            payload=self.vault.get_owner(artifact_ref)
+        except Exception as vault_error:
+            root=getattr(self.vault,"root",None)
+            if root is None or not isinstance(artifact_ref,str) or not artifact_ref.startswith("sha256:"):
+                raise FinancialRecoveryError("Backup metadata is unavailable and no sidecar recovery path exists") from vault_error
+            artifact_hash=artifact_ref[7:]
+            if len(artifact_hash)!=64 or any(ch not in "0123456789abcdef" for ch in artifact_hash):
+                raise FinancialRecoveryError("Backup artifact reference is invalid") from vault_error
+            manifest_path=Path(root)/"financial-backup-manifests"/(artifact_hash+".json")
+            ciphertext_path=Path(root)/artifact_hash[:2]/(artifact_hash[2:]+".enc")
+            if not manifest_path.is_file() or not ciphertext_path.is_file():
+                raise FinancialRecoveryError("Backup sidecar or encrypted artifact is unavailable") from vault_error
+            manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("artifact_sha256")!=artifact_hash or manifest.get("artifact_ref")!=artifact_ref:
+                raise FinancialRecoveryError("Backup sidecar does not match artifact reference")
+            plaintext=self.vault.encryption_provider.decrypt(ciphertext_path.read_bytes())
+            if hashlib.sha256(plaintext).hexdigest()!=artifact_hash:
+                raise FinancialRecoveryError("Encrypted artifact integrity check failed")
+            payload=json.loads(plaintext.decode("utf-8"))
         if payload.get("format")!="WI_SQLITE_BACKUP_V1": raise FinancialRecoveryError("Unsupported backup format")
         try: compressed=base64.b64decode(payload["compressed_database_base64"],validate=True)
         except Exception as exc: raise FinancialRecoveryError("Backup payload encoding is invalid") from exc
