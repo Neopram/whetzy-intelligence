@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** W6.1–W6.3 implementation foundations recorded; W6.4 next  
+**Status:** W6.1–W6.4 implementation foundations recorded; W6.5 next  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -113,3 +113,13 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - Extended the Owner Business Studio UI with sequential asset review/approval, zero-budget development-plan creation and immutable product-version evidence forms.
 - Added Mission Control route coverage in `tests/test_mission_control.py`; existing `tests/test_asset_development.py` and `tests/test_asset_lifecycle.py` cover underlying service constraints. All tests remain **NOT EXECUTED**.
 - No development plan or product version was created through the new UI/API in this implementation pass. No code was executed, no worker assigned, no artifact published/deployed and no external service connected. W6.3 remains IN_PROGRESS.
+
+### W6.4 implementation record — 2026-11-25
+
+- Exposed the existing AssetReviewService through `POST /api/owner/business-studio/reviews/open` and `POST /api/agent/business-studio/reviews/decision`. Opening is FGT Owner-session authenticated; each decision uses the reviewer's own runtime bearer session and the existing authoritative reviewer adapter.
+- The canonical review service enforces verified artifact authorship, author self-review denial, reviewer asset scope, conflict declarations, distinct reviewers per category, immutable category decisions and evidence-bound rationale. Required categories remain FUNCTIONAL, TECHNICAL, SECURITY and LICENSE.
+- Exposed the existing ReleaseReadinessService through `POST /api/owner/business-studio/releases/approve`. It requires all four categories independently approved, exact version/artifact digest match, rights evidence included in the LICENSE review, complete release manifest and an intact registered artifact.
+- Mission Control now has Owner controls to open a version-bound QA case and submit a release manifest for FGT approval. Independent reviewers must use their own agent session at the dedicated decision endpoint.
+- A Founder approval is recorded as `OWNER_RELEASE_APPROVED_NOT_PUBLISHED`; no listing, public publication, deployment, payment or customer access is enabled.
+- Existing `tests/test_asset_review.py` and `tests/test_release_readiness.py` cover the underlying independent-review and release gates; all tests remain **NOT EXECUTED**. Integrated HTTP/agent authorization coverage, independent security/license review and actual artifact provenance verification remain residual gates.
+- W6.4 remains IN_PROGRESS. No QA case or release approval was created through the new UI/API in this implementation pass; no artifact was published or deployed.
