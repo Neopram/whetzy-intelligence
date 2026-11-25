@@ -2034,12 +2034,19 @@
       "phase": "G3",
       "title": "Decision ledger and implementation follow-through",
       "requirement": "Resolutions, dissent, evidence, Owner ratification, implementation tasks and post-implementation reviews are linked and append-only.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "The canonical governance decision journal now links FGT-ratified decisions to exact FGT-approved MissionStore tasks, immutable ProductLifecycle versions and complete four-category AssetReviewService cases; a separate qualified runtime agent records post-implementation review and FGT outcomes are gated on review completion. End-to-end integration against live canonical records, conflict/replay tests, CI and independent acceptance remain pending.",
+      "evidence": [
+        "src/wi/institutional_governance.py: link_implementation appends exact mission snapshot/approval digest, immutable product version/artifact/metadata hashes and four-category independent review digests to the existing governance_decision_journal; requires FGT RATIFY and previously journaled decision context.",
+        "src/wi/institutional_governance.py: review_implementation requires terminal mission status, approved audit/research department and quality competency; excludes docket/task/artifact authors and prior artifact reviewers; appends ACCEPTED/REWORK_REQUIRED/REJECTED review.",
+        "src/wi/institutional_governance.py: append_decision_outcome requires every linked mission ID and a post-implementation review for every implementation link before appending the Owner outcome.",
+        "src/wi/runtime_host.py: existing InstitutionalGovernanceEngine remains the canonical exposed service; no duplicate task or decision registry was introduced.",
+        "tests/test_institutional_governance.py: authored ratification, task/version/review linkage, artifact digest, independent reviewer conflict, outcome gate and journal order regressions; NOT EXECUTED.",
+        "docs/W5_9_DECISION_IMPLEMENTATION_FOLLOWTHROUGH.md: scope, authority boundaries and residual verification gates."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -2225,13 +2232,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
+      "blocker": "W5.9 implementation linkage is authored but remains unexecuted and not independently accepted; historical dockets are not retroactively assigned tasks or reviews.",
       "evidence": [
-        "src/wi/institutional_governance.py",
-        "src/wi/runtime_host.py",
-        "tests/test_institutional_governance.py"
+        "src/wi/institutional_governance.py: existing append-only decision journal extended with implementation-link and post-implementation-review events.",
+        "src/wi/runtime_host.py: canonical governance engine remains the host service.",
+        "tests/test_institutional_governance.py: authored follow-through regression coverage; NOT EXECUTED.",
+        "docs/W5_9_DECISION_IMPLEMENTATION_FOLLOWTHROUGH.md"
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
