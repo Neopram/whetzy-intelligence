@@ -123,3 +123,15 @@ The existing commercial evidence ledger now stores append-only, reviewer-bound p
 - Every evidence family is explicitly labelled `RECORDED_NOT_INDEPENDENTLY_VERIFIED`. The dossier service records metadata only; it does not execute code, connect to external systems or deploy.
 - RuntimeHost exposes the service only with trusted FGT Owner and runtime session authorities. Added `tests/test_prototype_dossier.py`; tests are **NOT EXECUTED**.
 - G3-07 remains IN_PROGRESS pending independent supply-chain/security review and actual sandbox-isolation verification. No production/customer data, secrets, network access, paid service, deployment or spend is enabled.
+
+### W5.8 — Commercial settlement evidence and accounting bridge
+
+- FGT session is now required for commercial order creation, payout-evidence recording and fulfillment-intent preparation. RuntimeHost injects canonical OwnerSessionAuthority.
+- Provider payment-event intake remains disabled/fail-closed because no provider verifier is configured.
+- Added `src/wi/commercial_reconciliation.py` for immutable bank statement line metadata, source SHA-256, pseudonymous account reference, external payout reference, currency, integer amount and timezone-aware booking time.
+- A separate qualified runtime reviewer records an immutable review; the evidence author cannot review their own record. FGT approves only exact payout-reference/currency/net-amount matches.
+- Match status explicitly says `OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED`. Hashes/reviewer metadata do not authenticate the source as a bank statement.
+- Added FGT-only accounting draft/post bridge over canonical DoubleEntryBook. It transfers the payout net from provider-clearing asset to bank asset, with separate Owner posting approval. It does not recognize revenue or classify fees/VAT/tax.
+- RevenueAssurance now exposes bank-match, review and accounting-transfer fields independently; bank_verified and verified_settlement remain false.
+- Added `tests/test_commercial_reconciliation.py`; extended `tests/test_commercial_orders.py` and `tests/test_revenue_assurance.py`. Tests are **NOT EXECUTED**.
+- G3-08/G3-09 remain IN_PROGRESS. Quote/contract/invoice workflow, provider verifier, authentic bank statement ingestion, VAT/tax/FX treatment and independent operational review remain open.
