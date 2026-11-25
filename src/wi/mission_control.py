@@ -173,6 +173,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path == "/api/owner/runtime/retention-preview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            operations=host.get("operations") if host else None
+            if operations is None or not callable(getattr(operations,"retention_preview",None)):
+                self._send(503,"Runtime retention preview is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["500"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                result=operations.retention_preview(owner_id=principal.get("actor_id"),limit=int(raw_limit))
+                self._json(result); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Owner permission required","text/plain; charset=utf-8"); return
         if path == "/api/owner/runtime/service-status":
             try: token=self._owner_token()
             except PermissionError:
