@@ -386,6 +386,7 @@ class AgentMailbox:
         self._require_protection()
         recipient = self._principal(recipient_token)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             original = db.execute(
                 "SELECT * FROM agent_messages WHERE message_id=?",
                 (message_id,),
@@ -417,7 +418,6 @@ class AgentMailbox:
             payload_hash = _digest(payload)
             encrypted_payload = self._encrypt_payload(payload["subject"], body)
             response_id = str(uuid.uuid4())
-            db.execute("BEGIN IMMEDIATE")
             existing = db.execute(
                 "SELECT message_id,payload_sha256 FROM agent_messages WHERE sender_id=? AND idempotency_key=?",
                 (recipient.agent_id, idempotency_key),
@@ -465,7 +465,7 @@ class AgentMailbox:
                    ORDER BY created_at DESC LIMIT ?""",
                 (recipient.agent_id, now, limit),
             ).fetchall()
-        return [self._get(db, row['message_id']) for row in rows]
+            return [self._get(db, row['message_id']) for row in rows]
 
     def list_outbox(self, *, sender_token: str, limit: int = 50) -> list[dict[str, Any]]:
         self._require_protection()
@@ -484,6 +484,8 @@ class AgentMailbox:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise MailboxError("Retention batch limit must be between 1 and 5000")
         moment = now or _utc_now()
+        if moment.tzinfo is None:
+            raise MailboxError("Retention sweep requires a timezone-aware timestamp")
         cutoff = _iso(moment)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
