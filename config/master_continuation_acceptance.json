@@ -2638,11 +2638,18 @@
       "phase": "W3",
       "title": "Typed agent memory index",
       "requirement": "Episodic, semantic, procedural and working records use encrypted ContextRegistry content and explicit source/ACL metadata.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Typed metadata-only memory index over encrypted ContextRegistry content is implemented, with Owner review lifecycle, append-only metadata/events, authenticated runtime retrieval, explicit compartment/allowlist and default-PUBLIC data-class ceiling. Tests NOT EXECUTED; canonical source verification, semantic conflict workflow and independent security review remain open.",
+      "evidence": [
+        "src/wi/agent_memory.py: typed EPISODIC/SEMANTIC/PROCEDURAL/WORKING metadata index; content remains in encrypted ContextRegistry.",
+        "src/wi/agent_memory.py: index requires enabled encrypted context, exact source hash, future expiry and explicit agent ACL; Owner session required.",
+        "src/wi/agent_memory.py: new records default PENDING_REVIEW; only authenticated FGT Owner can approve/reject; lifecycle and metadata are append-only.",
+        "src/wi/agent_memory.py: retrieval requires authenticated SessionAuthority, exact department/compartment, approved state, explicit agent allowlist, freshness and per-agent data-class ceiling (default PUBLIC). Retrieved content is UNTRUSTED_EVIDENCE, never instructions.",
+        "src/wi/runtime_host.py: constructs AgentMemoryIndex only when canonical FGT Owner authority is present and exposes it in prepared host dependencies; no activation or background work.",
+        "tests/test_agent_memory.py: authored ACL, Owner authentication, review, data-class, append-only and trust-boundary regressions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
