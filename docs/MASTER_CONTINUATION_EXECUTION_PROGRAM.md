@@ -679,3 +679,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added 365-day retention metadata for new cases, Owner-only retention preview/redaction, evidence-backed manual redaction and legal holds. Automatic deletion is disabled; legal holds block redaction; append-only event history survives content redaction. Legacy records remain unscoped and are not silently assigned a retention date.
 - Mission Control provides internal-agent intake and FGT-only Owner review, case status, legal hold and redaction routes. Business Studio UI now surfaces support and retention oversight. No external support channel or customer contact is connected.
 - Regression tests authored; **NOT EXECUTED**. No test/CI, deployment, merge or external contact occurred. W6.8 remains IN_PROGRESS pending full verification and independent privacy/legal/security review.
+
+
+## W6.9 — External Provider Identity & Capability Dossiers (2026-11-25)
+
+- Added a distinct external-provider dossier registry with evidence references for legal entity, accountable person, jurisdiction, legal/tax status, terms, privacy review and data-processing role. A dossier is recorded as DOSSIER_RECORDED_NOT_VERIFIED; it is not an authenticated provider or internal agent.
+- Capability dossiers are versioned, expiring and constrained by exact allowlists for tools, data classes and deliverable types. An internal Agent session must independently review a capability with a conflict-of-interest declaration and evidence. A conflicted reviewer cannot approve.
+- FGT approval yields OWNER_APPROVED_NOT_AUTHORIZED only. External authentication, provider activation, runtime access, jobs and payment rights remain denied. FGT revocation cascades to capability records.
+- Mission Control APIs and Business Studio forms added. Tests authored but **NOT EXECUTED**. No external provider contact, onboarding, identity verification, capability activation, job, payment or deployment occurred. W6.9 remains IN_PROGRESS pending external due diligence and independent review.
