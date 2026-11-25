@@ -1,6 +1,8 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
+from datetime import timedelta
 from pathlib import Path
 
 from wi.mailbox import AgentMailbox, MailboxError
@@ -200,6 +202,29 @@ class AgentMailboxTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE agent_messages SET subject='[ERASED]',body='',payload_erased_at='2099-01-01T00:00:00+00:00' WHERE message_id=?",
                            (message['message_id'],))
+    def test_delivery_retry_uses_bounded_backoff_and_dead_letters_after_attempt_limit(self):
+        from wi.mailbox import _utc_now
+        message = self.send('retry-policy')
+        first = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
+        deferred = self.mailbox.defer(recipient_token=self.tokens['reviewer'],
+            message_id=message['message_id'],reason_code='ProviderUnavailable',max_claims=2)
+        self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
+        self.assertEqual(deferred['backoff_seconds'],15)
+        later = _utc_now() + timedelta(seconds=16)
+        with patch('wi.mailbox._utc_now',return_value=later):
+            second = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
+            self.assertEqual(second['claim_count'],2)
+            terminal = self.mailbox.defer(recipient_token=self.tokens['reviewer'],
+                message_id=message['message_id'],reason_code='ProviderUnavailable',max_claims=2)
+        self.assertEqual(terminal['status'],'DEAD_LETTERED')
+        with sqlite3.connect(self.database) as db:
+            status=db.execute('SELECT status FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()[0]
+            events=[row[0] for row in db.execute('SELECT event_type FROM agent_message_events WHERE message_id=?',
+                (message['message_id'],)).fetchall()]
+        self.assertEqual(status,'EXPIRED')
+        self.assertIn('MESSAGE_RETRY_SCHEDULED',events)
+        self.assertIn('MESSAGE_RETRY_LIMIT_EXCEEDED',events)
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
