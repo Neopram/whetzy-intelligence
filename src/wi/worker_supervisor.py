@@ -187,4 +187,5 @@ class WorkerSupervisor:
     if self._status[agent]!="WORKING":self._status[agent]="STOPPED"
    self._finished=True
    self._finished_event.set()
-  return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent],\n           "cancelled_runs":self._cancellations[agent]} for agent in self.workers]
+  return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent],
+           "cancelled_runs":self._cancellations[agent]} for agent in self.workers]
