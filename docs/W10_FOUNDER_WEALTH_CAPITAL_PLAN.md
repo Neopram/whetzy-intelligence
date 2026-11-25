@@ -229,3 +229,9 @@ Implemented:
 - Added W10-10 acceptance evidence. The UI exposes only the API capabilities implemented in prior packages; agent reviews remain Agent-authenticated endpoints.
 
 Outstanding: browser/API smoke tests, accessibility and privacy/security review, complete HTTP route coverage, cross-compartment penetration tests and final CI. Tests not executed; no merge.
+
+
+### W10.10 verification artifact update
+
+- Added `tests/test_w10_mission_control_contracts.py` to assert the two workspaces remain distinct, scripts load in the correct order, personal payload fields are cleared after successful submission and the UI exposes paper-only rather than live-order actions.
+- These are authored contract tests only; they have not been executed.
