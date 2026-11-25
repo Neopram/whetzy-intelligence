@@ -163,3 +163,14 @@ Added `src/wi/executive_alerts.py` as the single durable executive alert registr
 The trusted runtime host attaches the queue only when the canonical FGT OwnerSessionAuthority is present. Mission Control exposes Owner-authenticated list/summary, acknowledge, assign, resolve and lifecycle-evaluation routes. Escalation and expiry are explicit Owner-invoked operations; no background polling or external notification occurs. Evidence that expires is surfaced as STALE and cannot be represented as currently verified.
 
 Regression tests are authored in `tests/test_executive_alerts.py`, NOT EXECUTED. G2-05 remains IN_PROGRESS pending independent review and final integrated UI validation.
+
+
+## W2.6 implementation record — deterministic daily executive briefing
+
+Added `src/wi/executive_briefing.py`. The Owner can explicitly generate one immutable UTC-dated briefing per day or retrieve a persisted briefing. Generation reads the canonical telemetry projection, open/acknowledged executive alerts, mission reviews awaiting Owner and unconsumed exact-action approvals, plus recent EventLedger metadata.
+
+Inputs are classified as verified, stale, missing, unavailable, blocked or estimated. Owner-required decisions are listed separately. Recommendations are deterministic rules, not generated assertions. Revenue is explicitly NOT_INCLUDED; projected or uncollected revenue is never presented as collected income. The daily record is immutable and carries a SHA-256 content digest.
+
+Mission Control exposes Owner-authenticated GET retrieval and POST generation. No scheduled job, external provider, external notification or execution is enabled.
+
+Regression tests are authored in `tests/test_executive_briefing.py`, NOT EXECUTED. G2-06 remains IN_PROGRESS pending independent review and integrated UI verification.
