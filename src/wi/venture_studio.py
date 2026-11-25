@@ -16,7 +16,7 @@ class VentureStudioDenied(PermissionError):
 class VentureStudioService:
     ACTIONS = {
         "PROPOSE", "ATTACH_VALIDATION", "ATTACH_PROTOTYPE",
-        "TRANSITION", "REGISTER_APPROVED_ASSET",
+        "TRANSITION", "REGISTER_APPROVED_ASSET", "APPROVE_ASSET",
     }
 
     def __init__(self, *, foundry: Any, asset_intake: Any, owner_sessions: Any, owner_id: str = "FGT"):
@@ -75,6 +75,7 @@ class VentureStudioService:
             "ATTACH_PROTOTYPE": {"venture_id", "prototype_ref", "cost_eur"},
             "TRANSITION": {"venture_id", "target", "evidence_ref"},
             "REGISTER_APPROVED_ASSET": {"venture_id", "asset_id", "name", "purpose", "license_status", "approval_evidence_ref"},
+            "APPROVE_ASSET": {"asset_id", "approval_ref", "evidence_refs"},
         }[action]
         if set(payload) != allowed:
             raise ValueError("Venture Studio payload contains missing or unknown fields")
@@ -118,6 +119,18 @@ class VentureStudioService:
                 evidence_ref = self._text(evidence_ref, "evidence_ref", 256)
             return self.foundry.transition(
                 venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
+            )
+
+        if action == "APPROVE_ASSET":
+            asset_id = self._identifier(payload.get("asset_id"), "asset_id")
+            approval_ref = self._text(payload.get("approval_ref"), "approval_ref", 256)
+            evidence_refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
+            registry = getattr(self.asset_intake, "registry", None)
+            if registry is None or not callable(getattr(registry, "transition", None)):
+                raise RuntimeError("Canonical AssetRegistry is not attached")
+            return registry.transition(
+                actor_id=owner_id, asset_id=asset_id, to_state="APPROVED",
+                evidence_refs=evidence_refs, approval_ref=approval_ref,
             )
 
         venture_id = self._identifier(payload.get("venture_id"), "venture_id")
