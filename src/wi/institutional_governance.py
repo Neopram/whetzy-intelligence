@@ -685,6 +685,8 @@ class InstitutionalGovernanceEngine:
                 raise InstitutionalGovernanceError("Canonical mission, product-version and asset-review registries must be initialized") from exc
             if mission is None or mission["owner_approval_required"] != 1 or approval is None:
                 raise InstitutionalGovernanceError("Implementation task must have a recorded FGT approval")
+            if mission["approval_ref"] is not None and mission["approval_ref"] != approval["approval_ref"]:
+                raise InstitutionalGovernanceError("Mission status projection does not match its canonical Owner approval record")
             if mission["status"] not in {"PLANNED","AWAITING_APPROVAL","QUEUED","RUNNING","BLOCKED","AWAITING_REVIEW","COMPLETED","FAILED"}:
                 raise InstitutionalGovernanceError("Implementation task is not in a linkable lifecycle state")
             if version is None:
