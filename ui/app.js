@@ -1573,6 +1573,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   catch(studioError){$("studio-workspace-status").textContent="Business Studio unavailable · "+studioError.message;}
   try{await refreshTokenReadiness();}
   catch(tokenError){$("token-readiness-status").textContent="Token readiness unavailable · "+tokenError.message;}
+  try{await window.refreshWealthCapital?.();}
+  catch(wealthError){$("w10-aqil-status").textContent="Wealth & capital workspace unavailable · "+wealthError.message;}
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;

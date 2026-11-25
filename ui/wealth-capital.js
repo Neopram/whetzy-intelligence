@@ -59,6 +59,8 @@
       account_pseudonym: $("w10-snapshot-alias").value.trim(),
       retention_days: Number($("w10-snapshot-retention").value || 365)
     });
+    $("w10-snapshot-payload").value = "";
+    $("w10-snapshot-alias").value = "";
     showJson("w10-personal-analysis", result);
     setStatus("w10-personal-status", result.snapshot_created === false ?
       "Intake disabled: approved encryption provider unavailable. No plaintext fallback." :
@@ -70,6 +72,7 @@
       snapshot_id: $("w10-reconcile-snapshot-id").value.trim(),
       records: parsePayload("w10-reconcile-records")
     });
+    $("w10-reconcile-records").value = "";
     showJson("w10-personal-analysis", result);
     setStatus("w10-personal-status", "Reconciliation recorded · "+result.status+" · unknowns preserved.");
   }
