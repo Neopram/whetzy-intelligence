@@ -393,6 +393,18 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,PermissionError,KeyError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
+        if path=="/api/owner/executive/notifications/policy":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            policy=host.get("external_notifications") if host else None
+            if policy is None:
+                self._send(503,"External notification policy is not attached","text/plain; charset=utf-8"); return
+            try: self._json(policy.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
         if path=="/api/owner/executive/briefing":
             try: token=self._owner_token()
             except PermissionError:
