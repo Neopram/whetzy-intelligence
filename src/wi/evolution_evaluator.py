@@ -90,12 +90,17 @@ class EvolutionEvaluator:
         if valid_shape:
             valid_shape=(attestation.get("network_access") is False
                 and attestation.get("filesystem_scope")=="temporary_scratch"
+                and isinstance(attestation.get("process_limit"),int)
+                and not isinstance(attestation.get("process_limit"),bool)
                 and attestation.get("process_limit")==1
                 and isinstance(attestation.get("memory_limit_mb"),int)
+                and not isinstance(attestation.get("memory_limit_mb"),bool)
                 and 1<=attestation["memory_limit_mb"]<=self.DEFAULT_LIMITS["memory_limit_mb"]
                 and isinstance(attestation.get("cpu_seconds"),int)
+                and not isinstance(attestation.get("cpu_seconds"),bool)
                 and 1<=attestation["cpu_seconds"]<=self.DEFAULT_LIMITS["cpu_seconds"]
                 and isinstance(attestation.get("wall_seconds"),int)
+                and not isinstance(attestation.get("wall_seconds"),bool)
                 and 1<=attestation["wall_seconds"]<=self.DEFAULT_LIMITS["wall_seconds"]
                 and attestation.get("isolation_provider") in self.ALLOWED_ISOLATION_PROVIDERS
                 and attestation.get("deterministic") is True)
