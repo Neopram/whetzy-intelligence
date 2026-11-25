@@ -87,7 +87,9 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             statement_ref="statement:november-2026",
             source_sha256="b" * 64,
             bank_account_ref_hash=hashlib.sha256(b"bank-account-pseudonym").hexdigest(),
-            line_ref="line-0001", external_reference=external_reference,
+            line_ref="line-" + hashlib.sha256(
+                f"{amount}:{currency}:{external_reference}".encode()
+            ).hexdigest()[:16], external_reference=external_reference,
             currency=currency, amount_minor=amount, booked_at=booked,
         )
 
