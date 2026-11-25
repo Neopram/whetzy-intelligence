@@ -290,3 +290,15 @@ Mission Control now exposes authenticated projections and bounded actions for th
 - The Headquarters UI now includes a Memory & Evolution panel for Owner review, candidate/reflection inspection and profile lineage. Approval/rejection requires an explicit reason/evidence reference. No promotion, worker activation or mission completion action is exposed.
 
 MEM-10 remains IN_PROGRESS pending endpoint and browser regression tests, API abuse/security review, complete error-state coverage and final integrated verification. Tests and CI remain NOT EXECUTED.
+
+
+## 18. W3.10 HTTP regression coverage authored
+
+`tests/test_mission_control.py` now includes HTTP contract cases for:
+- Owner-only profile, memory, skill-candidate and reflection projections.
+- Owner indexing and reviewing an encrypted memory record.
+- Agent retrieval returning no pending record, then returning the approved record with an explicit untrusted-evidence boundary.
+- Agent-authenticated skill candidate proposal and Owner visibility.
+- Invalid role attempts against Owner-only projections.
+
+These tests are authored only. They have not been run, and no CI was triggered.
