@@ -39,6 +39,14 @@ class HttpModelProbe:
             'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
             'public_zero_price_candidates':[],'candidate_enablement_allowed':False}
 
+class HttpProcessManager:
+    def __init__(self):
+        self.calls=0
+    def status(self, *, timeout_seconds=10):
+        self.calls+=1
+        return {"available":True,"manager":"test","state":"STOPPED","main_pid":None}
+
+
 class HttpMailboxCipher:
     def encrypt(self, value: bytes) -> bytes:
         return b'http-test:' + value[::-1]
@@ -127,7 +135,8 @@ class MissionControlHttpTests(unittest.TestCase):
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
             'resource_budgets':self.resource_budgets,
-            'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner')}
+            'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner'),
+            'process_manager':HttpProcessManager()}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -503,6 +512,20 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as missing:
             self.request("/api/owner/pilots/not-found",headers=headers)
         self.assertEqual(missing.exception.code,404)
+
+    def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
+        manager=self.server.runtime_host["process_manager"]
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/runtime/service-status")
+        self.assertEqual(unauthenticated.exception.code,401)
+        self.assertEqual(manager.calls,0)
+        headers={"Authorization":"Bearer "+self.owner_session}
+        with self.request("/api/owner/runtime/service-status",headers=headers) as response:
+            payload=json.loads(response.read())
+        self.assertTrue(payload["read_only"])
+        self.assertFalse(payload["service_control_commands_issued"])
+        self.assertEqual(payload["process_manager"]["state"],"STOPPED")
+        self.assertEqual(manager.calls,1)
 
 if __name__ == "__main__":
     unittest.main()
