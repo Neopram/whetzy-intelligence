@@ -3253,6 +3253,25 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G6-18",
+      "phase": "G6",
+      "title": "Independent Deliverable Assurance, Disputes and Anti-Collusion",
+      "requirement": "Deliverable submissions are immutable and artifact-hash-bound; qualified reviewers are independent from provider/capability assessment and declare conflicts; duplicate/self-review and collusive review patterns are prevented or detected; disputes have evidence, appeal and final FGT resolution; review does not itself trigger acceptance or payment.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Immutable submission metadata, qualified reviewer sessions, conflict declarations, capability-reviewer separation, duplicate-reviewer prevention and FGT dispute resolution are implemented. Submission is correctly blocked until a job is ACTIVE; no activation path exists. Reciprocal-review graph analysis, duplicate-provider identity detection, reviewer concentration monitoring, appeal lifecycle, red-team review and integrated verification remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/marketplace_deliverable_assurance.py: immutable SHA-256-bound submission metadata, qualified independent reviews, conflict declarations, dispute records and FGT-only resolution.",
+        "src/wi/mission_control.py: Owner-only submission/dispute routes and Agent-authenticated review route; submissions fail closed for non-ACTIVE jobs.",
+        "ui/index.html and ui/app.js: read-only assurance inventory and FGT dispute controls.",
+        "tests/test_marketplace_deliverable_assurance.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
