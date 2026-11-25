@@ -121,3 +121,14 @@ Deliberate limits:
 - Exact-action approval semantics remain W2.4 and cannot override the FGT-reserved action set.
 
 Evidence: `src/wi/executive_authority.py`, `config/jarvis_authority.json`, `src/wi/runtime_host.py`, `src/wi/mission_control.py`, `tests/test_executive_authority.py`.
+
+
+## W2.2 implementation record — evidence-labelled telemetry slice
+
+Implemented a bounded, Owner-authenticated read-only projection in `src/wi/executive_telemetry.py` and attached it to the trusted FGT runtime host. It exposes ledger integrity/latest event/count, mission counts by persisted status, runtime lifecycle, worker supervisor, scheduler metrics, resource-budget summaries and model-adapter configuration.
+
+Every source value carries a source identifier, observation time, expiry/freshness window and explicit status. Missing canonical tables and unattached services are reported as MISSING or UNAVAILABLE; no agent presence, uptime, finance state or provider health is inferred. Provider adapter data is labelled configuration/readiness only, not a live health probe. Security-findings and reconciled business/finance projections remain explicitly UNAVAILABLE until canonical adapters exist.
+
+Owner-only endpoint: `GET /api/owner/executive/telemetry`. No background polling, external request or mutation is performed.
+
+Regression tests are authored in `tests/test_executive_telemetry.py`, NOT EXECUTED. G2-02 remains IN_PROGRESS pending independent review, additional canonical source adapters and final integrated verification.
