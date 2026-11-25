@@ -766,6 +766,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/legal-dossiers":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness") if host else None
+            if service is None:
+                self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"legal_dossiers":service.list_legal_dossiers(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "legal_conclusion":"UNASSESSED","launch_eligibility":"BLOCKED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/proposals":
             try: token=self._owner_token()
             except PermissionError:
@@ -1692,7 +1714,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders",
             "/api/owner/business-studio/support/cases/status","/api/owner/business-studio/support/cases/legal-hold",
             "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
-            "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions"}:
+            "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
+            "/api/owner/token-readiness/legal-dossiers"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1703,6 +1726,21 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/token-readiness/legal-dossiers":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_readiness") if host else None
+                if service is None:
+                    self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","jurisdiction_code","rights_and_functions","distribution_assumption",
+                    "classification_hypothesis","legal_topics","review_scope","source_evidence_sha256",
+                    "as_of_date","counsel_identity_ref","counsel_memo_sha256"}
+                if set(payload)!=expected:
+                    raise ValueError("Legal dossier payload contains missing or unknown fields")
+                result=service.record_legal_dossier(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
