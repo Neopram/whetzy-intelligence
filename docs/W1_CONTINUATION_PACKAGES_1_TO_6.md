@@ -40,7 +40,7 @@ Status: implementation remains in progress. This document records the code-level
 ## 6. Model terms, quota, benchmark and residency evidence (G1-03)
 
 - RuntimeHost binds ModelGateway to the immutable ModelEvidenceArchive. Evidence must match exact archive membership and SHA-256; terms, quota, benchmark and EU/local routing evidence are separately typed and encrypted at rest for Owner-submitted policy evidence. A new bounded Owner-only `list_policy_evidence()` inventory exposes type/source/time/digest metadata without exposing ciphertext or plaintext snapshot content.
-- Owner-authenticated Mission Control routes support evidence submission and retrieval. Read-only OpenRouter/Ollama probes are explicit Owner actions and do not run at startup.
+- Owner-authenticated Mission Control routes support evidence submission, exact-record retrieval and a bounded metadata inventory at `GET /api/owner/models/policy-evidence` with optional type/limit filters. Read-only OpenRouter/Ollama probes are explicit Owner actions and do not run at startup.
 - Still open: current account-specific terms/quota, EU/local routing attestations, independent held-out benchmarks and explicit Owner eligibility approval. No provider or model is enabled by these changes.
 
 ## Verification and release boundary
