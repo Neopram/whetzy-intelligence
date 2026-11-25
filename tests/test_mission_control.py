@@ -775,7 +775,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/owner/business-studio/workspace?limit=10",headers=headers) as response:
             result=json.loads(response.read())
         self.assertTrue(result["read_only"])
-        self.assertEqual(result["marketplace"]["status"],"NOT_IMPLEMENTED")
+        self.assertEqual(result["marketplace"]["status"],"FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL")
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
         self.assertFalse(result["controls"]["public_listing_enabled"])
         self.assertFalse(result["controls"]["financial_actions_enabled"])
