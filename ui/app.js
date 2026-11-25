@@ -420,6 +420,38 @@ $("studio-venture-propose")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+$("studio-asset-transition-button")?.addEventListener("click",async()=>{
+ const button=$("studio-asset-transition-button");button.disabled=true;
+ try{
+  const action=$("studio-asset-transition").value;
+  const payload={action,asset_id:$("studio-asset-id").value.trim(),
+   evidence_refs:[$("studio-asset-evidence").value.trim()]};
+  if(action==="APPROVE_ASSET")payload.approval_ref=$("studio-asset-approval").value.trim();
+  const result=await ownerRequest("/api/owner/business-studio/ventures",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("studio-asset-action-status").textContent="Asset "+result.asset_id+" moved to "+result.lifecycle_state+". No publication, deployment or connection occurred.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-asset-action-status").textContent="Asset transition rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-plan-create")?.addEventListener("click",async()=>{
+ const button=$("studio-plan-create");button.disabled=true;
+ const split=id=>$(id).value.split(",").map(x=>x.trim()).filter(Boolean);
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/development-plans",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    asset_id:$("studio-plan-asset").value.trim(),
+    objective:$("studio-plan-objective").value.trim(),
+    scope:split("studio-plan-scope"),
+    acceptance_criteria:split("studio-plan-criteria"),
+    evidence_refs:split("studio-plan-evidence")
+   })});
+  $("studio-plan-action-status").textContent="Development plan "+result.plan_id+" recorded. Execution NOT_AUTHORIZED · EUR 0 · workers not assigned.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-plan-action-status").textContent="Development plan not created · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 async function refreshCommercialWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
@@ -664,6 +696,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-commercial-refresh").disabled=false;
   $("owner-studio-refresh").disabled=false;
   $("studio-venture-propose").disabled=false;
+  $("studio-asset-transition-button").disabled=false;
+  $("studio-plan-create").disabled=false;
   $("commercial-pilot-prepare").disabled=false;
   $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
@@ -686,6 +720,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-commercial-refresh").disabled=true;
   $("owner-studio-refresh").disabled=true;
   $("studio-venture-propose").disabled=true;
+  $("studio-asset-transition-button").disabled=true;
+  $("studio-plan-create").disabled=true;
   $("commercial-pilot-prepare").disabled=true;
   $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
