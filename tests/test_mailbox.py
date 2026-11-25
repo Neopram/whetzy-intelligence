@@ -206,16 +206,18 @@ class AgentMailboxTests(unittest.TestCase):
         from wi.mailbox import _utc_now
         message = self.send('retry-policy')
         first = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
-        deferred = self.mailbox.defer(recipient_token=self.tokens['reviewer'],
-            message_id=message['message_id'],reason_code='ProviderUnavailable',max_claims=2)
+        deferred = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
+            max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
+            message_id=message['message_id'],reason_code='ProviderUnavailable')
         self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
         self.assertEqual(deferred['backoff_seconds'],15)
         later = _utc_now() + timedelta(seconds=16)
         with patch('wi.mailbox._utc_now',return_value=later):
             second = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
             self.assertEqual(second['claim_count'],2)
-            terminal = self.mailbox.defer(recipient_token=self.tokens['reviewer'],
-                message_id=message['message_id'],reason_code='ProviderUnavailable',max_claims=2)
+            terminal = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
+                max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
+                message_id=message['message_id'],reason_code='ProviderUnavailable')
         self.assertEqual(terminal['status'],'DEAD_LETTERED')
         with sqlite3.connect(self.database) as db:
             status=db.execute('SELECT status FROM agent_messages WHERE message_id=?',
