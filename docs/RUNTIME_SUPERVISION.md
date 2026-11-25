@@ -208,3 +208,16 @@ The worker pool cannot forcibly terminate an in-flight provider socket. Provider
 The fixed-host OpenAI-compatible adapter advertises cancellation support. When AgentRuntime supplies its shared cancellation Event, the adapter runs the bounded HTTP(S) request with a watcher that closes the active connection when shutdown is requested. Redirects remain prohibited, TLS uses the platform default verification context, responses remain size-bounded, and the existing fixed provider endpoint registry is unchanged. Adapters that do not advertise cancellation support retain the legacy call signature.
 
 If the connection closes because cancellation was requested, AgentRuntime maps the transport failure to its cooperative cancellation path and settles the already-reserved budget conservatively. This is best-effort socket interruption, not a hard process kill: DNS/TLS setup and operating-system behavior still require target-host fault-injection and recovery drills.
+
+
+### Owner-governed budget calibration and alerting
+
+Provider usage calibration is an append-only evidence archive. The canonical Owner records the source reference and SHA-256 digest, provider/model identity, observation timestamp, runtime-estimated input/output tokens and provider-reported input/output tokens. The Owner-only projection reports per-sample absolute token error and error ratio. Duplicate evidence identifiers/source tuples are rejected; every accepted record is committed with a hash-chained ledger event.
+
+Calibration is observational only: it does not rewrite estimates, limits, reservations or provider selection. Evidence must be independently obtained and verified; an evidence reference/digest recorded by the Owner is not itself an independent provider attestation.
+
+Budget alert thresholds are configured explicitly by the Owner per dimension, scope and period, and require an existing explicit budget. Warning and critical percentages must be ordered and within 1–100. The read-only evaluator compares reserved plus settled usage against the configured limit and labels results NORMAL/WARNING/CRITICAL with the dimension's unit. No default limits or alert thresholds are invented; scopes without a configured alert policy are silent. This facility does not yet meter future non-inference compute workloads.
+ 
+### Explicit legacy context-retention migration
+
+Legacy context rows without an expiry are not silently assigned a policy. The Owner can inspect a bounded inventory, then explicitly select unique context references and a retention duration (1–3650 days). Migration derives expiry from the original timezone-aware publication timestamp, writes a per-record hash-chained audit event in the same transaction, and reports records already due for the next retention sweep. Invalid/naive legacy timestamps require manual remediation; already-expiring records cannot be overwritten. Inventory is read-only and migration does not itself erase content.
