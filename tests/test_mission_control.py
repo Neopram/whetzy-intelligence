@@ -286,6 +286,65 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(any(event["type"] == "test.evidence.recorded" for event in events))
         self.assertNotIn("payload", events[0])
 
+    def test_owner_memory_index_review_and_agent_retrieval_http(self):
+        import hashlib
+        self.contexts.publish(owner_id="FGT",context_ref="ctx:http-memory",
+            department="research",compartment="PUBLIC",data_class="PUBLIC",
+            allowed_agents=["memory-agent"],source_ref="source:http-memory",
+            source_hash=hashlib.sha256(b"http-memory").hexdigest(),
+            provenance={"source_kind":"test_fixture"},content="HTTP memory evidence")
+        with self.request_json("/api/owner/memory/index",{
+            "memory_id":"memory-http","memory_type":"SEMANTIC","author_agent_id":"memory-agent",
+            "department":"research","compartment":"PUBLIC","context_ref":"ctx:http-memory",
+            "confidence":0.9,"claim_kind":"FACT"
+        },token=self.memory_owner_token) as response:
+            indexed=json.loads(response.read())
+        self.assertEqual(indexed["state"],"PENDING_REVIEW")
+        with self.request("/api/owner/memory/review-queue",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            queue=json.loads(response.read())
+        self.assertEqual(queue[0]["memory_id"],"memory-http")
+        with self.request("/api/agent/memory?department=research&compartment=PUBLIC",headers={
+            "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
+            before=json.loads(response.read())
+        self.assertEqual(before["items"],[])
+        with self.request_json("/api/owner/memory/review",{
+            "memory_id":"memory-http","decision":"APPROVE","reason_ref":"owner-review:http-memory"
+        },token=self.memory_owner_token) as response:
+            reviewed=json.loads(response.read())
+        self.assertEqual(reviewed["state"],"APPROVED")
+        with self.request("/api/agent/memory?department=research&compartment=PUBLIC",headers={
+            "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
+            after=json.loads(response.read())
+        self.assertEqual(after["count"],1)
+        self.assertFalse(after["instruction_authority"])
+        self.assertEqual(after["items"][0]["trust"],"UNTRUSTED_EVIDENCE")
+
+    def test_owner_memory_and_evolution_projections_are_owner_authenticated(self):
+        for path in ("/api/owner/memory/summary","/api/owner/profiles",
+                     "/api/owner/skill-candidates","/api/owner/reflections"):
+            with self.request(path,headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+                self.assertEqual(response.status,200)
+        with self.assertRaises(HTTPError) as denied:
+            self.request("/api/owner/profiles",headers={
+                "Authorization":"Bearer "+self.agent_tokens["memory-agent"]})
+        self.assertEqual(denied.exception.code,401)
+
+    def test_agent_skill_candidate_submission_is_session_bound(self):
+        with self.request_json("/api/agent/skill-candidates/propose",{
+            "candidate_id":"analysis-candidate-1","skill_id":"analysis",
+            "content":{"procedure":["inspect source","record evidence"]},
+            "rationale":"Improve source review procedure","risk_class":"R1",
+            "evidence_refs":["mission:review-1"]
+        },token=self.agent_tokens["memory-agent"]) as response:
+            result=json.loads(response.read())
+        self.assertEqual(result["state"],"PROPOSED")
+        self.assertFalse(result["promotion_performed"])
+        with self.request("/api/owner/skill-candidates",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            rows=json.loads(response.read())
+        self.assertEqual(rows[0]["candidate_id"],"analysis-candidate-1")
+
     def test_office_layout_is_versioned_json(self) -> None:
         with self.request("/api/office-layout") as response:
             layout = json.loads(response.read())
