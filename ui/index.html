@@ -772,6 +772,31 @@
         <div id="finance-operations-status" class="inspector-note"><span>i</span><p>Cash position NOT VERIFIED · revenue recognition NOT ASSESSED · tax/VAT UNASSESSED · bank authenticity NOT VERIFIED · distributable profit NOT COMPUTED.</p></div>
         <div id="finance-settlement-overview" class="knowledge-list"><div class="knowledge-empty">Financial overview not loaded.</div></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.5 · TREASURY COMPARTMENTS</div><h4>Classify WI operating accounts and risk limits</h4><p>Read-only classification only. No actual balance, wallet, custody, transfer or investment authority.</p></div><button id="treasury-compartments-refresh" type="button" disabled>Refresh compartments</button></div>
+        <div class="owner-form-grid">
+          <label>Compartment<select id="treasury-compartment"><option>OWNER_RESERVE</option><option>OPERATIONAL</option><option>RESEARCH</option><option>TRADING</option><option>DEFI_EXPOSURE</option><option>REWARDS</option></select></label>
+          <label>Version<input id="treasury-version" type="number" min="1" value="1"></label>
+          <label>Currency<input id="treasury-currency" value="EUR" maxlength="3"></label>
+          <label>Applied chart ASSET account codes · JSON<input id="treasury-accounts" value='["1000"]'></label>
+          <label>Proposed risk limit · minor units<input id="treasury-limit" type="number" min="0" step="1" value="0"></label>
+          <label>Risk-limit evidence<input id="treasury-limit-evidence" placeholder="risk-limit:evidence-ref"></label>
+          <label>Classification evidence<input id="treasury-class-evidence" placeholder="treasury-classification:evidence-ref"></label>
+          <label>Risk notes<input id="treasury-risk-notes" placeholder="Purpose, constraints and excluded exposures"></label>
+          <button id="treasury-compartment-create" type="button" disabled>Record compartment draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed compartment ID<input id="treasury-approve-id" placeholder="treasury-..."></label>
+          <label>FGT approval evidence<input id="treasury-approve-evidence" placeholder="FGT:treasury:approval"></label>
+          <button id="treasury-compartment-approve" type="button" disabled>Approve read-only classification</button>
+          <label>Suspension compartment ID<input id="treasury-suspend-id" placeholder="treasury-..."></label>
+          <label>Suspension evidence<input id="treasury-suspend-evidence" placeholder="FGT:treasury:suspension"></label>
+          <label>Suspension reason<input id="treasury-suspend-reason" placeholder="Reason and scope"></label>
+          <button id="treasury-compartment-suspend" type="button" disabled>Suspend classification</button>
+        </div>
+        <div id="treasury-compartment-status" class="inspector-note"><span>i</span><p>TRADING, DEFI_EXPOSURE and REWARDS limits are hard-capped at zero. All classifications remain non-executable even after approval.</p></div>
+        <div id="treasury-compartment-list" class="knowledge-list"><div class="knowledge-empty">Treasury compartment inventory not loaded.</div></div>
+      </div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
