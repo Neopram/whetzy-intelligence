@@ -57,7 +57,7 @@ class AgentEconomyPolicyRegistry:
    if supersedes:
     prior=db.execute("SELECT policy_name,version FROM agent_economy_policies WHERE policy_id=?",(supersedes,)).fetchone()
     if not prior or prior[0]!=name or prior[1]>=version: raise AgentEconomyPolicyError("Superseded policy must be an earlier version of the same policy")
-   db.execute("INSERT INTO agent_economy_policies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+   db.execute("INSERT INTO agent_economy_policies VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     (pid,name,version,max_agent_share_percent,min_assessments,minimum_sample_size,evidence,supersedes,
      "NON_FINANCIAL_RECOGNITION_ONLY",0,0,0,0,"DRAFT",now,now))
    db.execute("INSERT INTO agent_economy_policy_events VALUES(?,?,?,?,?,?,?)",
