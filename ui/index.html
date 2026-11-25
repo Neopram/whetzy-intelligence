@@ -303,6 +303,26 @@
         </div>
         <div id="studio-version-action-status" class="inspector-note"><span>i</span><p>Records metadata for an artifact that already exists. It does not execute, publish, distribute or deploy the artifact. License and provenance references are evidence pointers, not independent verification.</p></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">INDEPENDENT QUALITY ASSURANCE</small><strong>Open a version-bound review case</strong></div><span class="subtle-tag">DISTINCT REVIEWERS</span></div>
+        <div class="owner-form-grid">
+          <label>Product version ID<input id="studio-review-version" placeholder="pv-..."></label>
+          <label>Opening evidence references · comma separated<input id="studio-review-evidence" placeholder="qa:scope:1, qa:test:1"></label>
+          <button id="studio-review-open" type="button" disabled>Open independent QA case</button>
+        </div>
+        <div id="studio-review-open-status" class="inspector-note"><span>i</span><p>Opening requires verified artifact authorship. Independent reviewers submit their own signed-in agent sessions to <code>/api/agent/business-studio/reviews/decision</code>. Functional, technical, security and license decisions must be distinct and independently authorized.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">FOUNDER RELEASE GATE</small><strong>Approve a fully reviewed exact version</strong></div><span class="subtle-tag">NOT PUBLISHED</span></div>
+        <div class="owner-form-grid">
+          <label>Product version ID<input id="studio-release-version" placeholder="pv-..."></label>
+          <label>QA review case ID<input id="studio-release-case" placeholder="ar-..."></label>
+          <label>Rights evidence references · comma separated<input id="studio-release-rights" placeholder="rights:chain-of-title:1"></label>
+          <label>Release manifest · JSON<textarea id="studio-release-manifest" rows="4" placeholder='{"distribution_unit":"internal","package_ref":"artifact:package","package_sha256":"64-char-lowercase-sha256","dependency_manifest_sha256":"64-char-lowercase-sha256","build_provenance_ref":"build:provenance","rollback_ref":"rollback:1","release_notes_ref":"release:notes"}'></textarea></label>
+          <button id="studio-release-approve" type="button" disabled>Record Owner release approval</button>
+        </div>
+        <div id="studio-release-action-status" class="inspector-note"><span>i</span><p>Requires all four independent QA categories approved, exact artifact/version match, rights evidence and intact package artifact. Approval is recorded as OWNER_RELEASE_APPROVED_NOT_PUBLISHED; no publication or deployment occurs.</p></div>
+      </div>
       <div class="ops-template-grid">
         <article><strong>Venture & asset portfolio</strong><div id="studio-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
         <article><strong>Development, versions & independent QA</strong><div id="studio-product-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
