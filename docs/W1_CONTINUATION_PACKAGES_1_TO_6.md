@@ -48,3 +48,12 @@ Status: implementation remains in progress. This document records the code-level
 - Tests added/expanded for schedule telemetry, budget unit labels and pilot inspection; provider cancellation tests already cover in-flight closure. All tests remain NOT EXECUTED by instruction.
 - No local test, CI, deployment, service registration, provider call, pilot execution, credential provisioning, key activation, live trading, custody or money movement occurred.
 - W1 remains IN_PROGRESS until operational evidence and independent reviews close each remaining criterion. Final test execution and PR merges remain deferred until all waves are implemented.
+
+
+## Retention dry-run controls — G1-04 / G1-08 / G1-09
+
+- Mailbox, encrypted artifact vault and institutional context registry now each expose bounded Owner-only retention previews. They report eligible records and next-batch counts without erasing payloads, disabling context, deleting artifact files or changing metadata.
+- Artifact preview separately counts expired artifacts protected by legal hold and excludes them from eligible deletion.
+- RuntimeOperationsSupervisor aggregates all three previews, refuses the preview if any required encryption/protection provider is not ready, and reports `mutations_performed: false`.
+- Mission Control exposes Owner-authenticated `GET /api/owner/runtime/retention-preview?limit=N`. This is a dry-run endpoint only; it does not invoke the retention sweep or alter the daily cadence.
+- Regression coverage is authored in mailbox, artifact vault, context registry, runtime operations and Mission Control tests. All remain NOT EXECUTED.
