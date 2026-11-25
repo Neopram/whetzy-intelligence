@@ -140,3 +140,11 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - Channel registration still requires provider terms, fee schedule, privacy and data-processing terms, refund policy, consumer-rights review, jurisdiction review and security review. Listing preparation requires both approved channel configuration and an approved commercial offer.
 - Added regression coverage for bounded inventory, privacy minimization and disabled connectivity. Tests are authored but **NOT EXECUTED**.
 - No channel was registered, approved or connected in the runtime database; no listing was created or published; no provider terms, fee, payout, concentration or fallback was independently verified. No paid channel or provider integration is enabled. W6.6 remains IN_PROGRESS pending integrated HTTP tests, Mission Control UI, provider due diligence and legal/security review.
+
+### W6.7 implementation record — 2026-11-25
+
+- Extended CommercialOrderService with bounded Owner-only quote and order inventories. Read models omit buyer pseudonym hashes and expose order/quote evidence without representing provider payment or bank settlement as verified.
+- Added FGT-authenticated Mission Control APIs for quote draft creation, quote approval marked OWNER_APPROVED_NOT_SENT, order record creation and bounded quote/order reads. Exact request schemas prevent caller-supplied actor identity.
+- Order creation requires an unexpired Owner-approved quote bound to the same offer revision, currency, amount and pseudonymous buyer reference. The operation records PENDING_PAYMENT only; it does not contact a provider or initiate a charge.
+- RuntimeHost still has no payment or subscription event verifier configured. No webhook intake endpoint or provider adapter was activated. Charge, capture, refund, chargeback, entitlement fulfillment and bank verification remain unavailable.
+- Tests remain **NOT EXECUTED**. W6.7 remains IN_PROGRESS pending HTTP regression coverage, event-state integration, provider verifier security review, idempotency/concurrency review, subscription lifecycle integration and accounting reconciliation evidence.
