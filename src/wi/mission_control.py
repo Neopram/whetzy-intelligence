@@ -389,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -516,6 +516,20 @@ class Handler(BaseHTTPRequestHandler):
                 result=pilot.record_independent_pass(owner_id=principal.get("actor_id"),
                     pilot_id=payload.get("pilot_id"),reviewer_id=payload.get("reviewer_id"),
                     evidence_refs=payload.get("evidence_refs"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/models/probe":
+                host=getattr(self.server,"runtime_host",None)
+                probes=host.get("model_probes") if host else None
+                if probes is None:
+                    self._send(503,"Read-only model probes are not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                probe_name=payload.get("probe")
+                if probe_name not in {"openrouter_public_catalog","ollama_local"}:
+                    raise ValueError("Unsupported read-only model probe")
+                result=probes[probe_name].probe()
                 self._json(result)
                 return
             if request_path=="/api/owner/mailbox/retention-sweep":
