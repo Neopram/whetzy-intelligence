@@ -20,6 +20,8 @@ def _ref(v,label,limit=256):
     return v.strip()
 def _iso(v,label):
     value=_ref(v,label,10)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",value):
+        raise TaxObligationError(f"{label} must use YYYY-MM-DD")
     try: date.fromisoformat(value)
     except ValueError as exc: raise TaxObligationError(f"{label} must use YYYY-MM-DD") from exc
     return value
