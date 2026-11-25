@@ -815,3 +815,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Trading, DeFi exposure and Rewards risk limits are constrained to zero. Every approved compartment remains read-only; actual balances/exposure are not computed. Founder-personal and Whetzy compartments remain excluded.
 - Mission Control and Headquarters expose bounded inventory, draft, review, approval and evidence-backed suspension. No custody, wallet, bank, transfer, withdrawal, trade or reward action is enabled.
 - Tests authored in tests/test_treasury_compartments.py and tests/test_mission_control.py; **NOT EXECUTED**. W8.5 remains IN_PROGRESS pending risk calibration, stress/concentration review, dual-control design and independent verification.
+
+
+## W8.6 — Deterministic cash-flow intelligence (2026-11-25)
+
+- Added explicit-assumption best/base/worst forecasts from FGT-approved due-date invoice evidence and approved WI treasury account classifications. Forecasts include overdue documents, unverified payment evidence as a separate measure and counterparty concentration without exposing pseudonymous identifiers.
+- The model labels its baseline as ledger-only, leaves actual cash NOT_VERIFIED, does not deduct unverified payment evidence, and does not compute profit, revenue recognition, tax or solvency. Runway remains NOT_COMPUTED unless an approved treasury ledger baseline exists.
+- FGT-only Mission Control and Headquarters expose the forecast workflow. No financial action or external call is performed. Tests authored in tests/test_cash_flow_forecast.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.6 remains IN_PROGRESS pending verified cash evidence, historical validation, recurring/accrual schedules, scenario backtesting and independent financial review.
