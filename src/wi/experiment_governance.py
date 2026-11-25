@@ -87,6 +87,8 @@ class ExperimentGovernanceService:
                     ON commercial_experiment_measurements(experiment_id,sample_size);
                 CREATE INDEX IF NOT EXISTS idx_experiment_evaluations
                     ON commercial_experiment_evaluations(experiment_id,created_at);
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_experiment_outcome_evaluation
+                    ON commercial_experiment_outcomes(evaluation_id);
                 CREATE TRIGGER IF NOT EXISTS experiment_plans_no_update
                     BEFORE UPDATE ON commercial_experiment_plans
                     BEGIN SELECT RAISE(ABORT,'experiment plans are immutable'); END;
