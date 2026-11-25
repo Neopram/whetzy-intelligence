@@ -1,6 +1,7 @@
 """Optional, bounded OpenAI-compatible HTTPS adapters. No keys are bundled."""
 from __future__ import annotations
-import json,os,threading,time
+import json,os,threading,time,http.client,ssl
+from urllib.parse import urlsplit
 from urllib.error import HTTPError,URLError
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 
@@ -13,6 +14,7 @@ _ENDPOINTS={
 }
 
 class ProviderUnavailable(RuntimeError): pass
+class ProviderCancelled(ProviderUnavailable): pass
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -21,6 +23,7 @@ class _NoRedirect(HTTPRedirectHandler):
 class OpenAICompatibleAdapter:
     """Fixed-host HTTPS chat-completions adapter restricted to PUBLIC data by default."""
     allowed_data_classes=("PUBLIC",)
+    supports_cancellation_event = True
     def __init__(self,*,provider:str,api_key:str,daily_request_limit:int,timeout_seconds:int=45):
         if provider not in _ENDPOINTS: raise ValueError("Provider is not in the fixed endpoint registry")
         if provider == "Ollama Local" and not api_key: api_key = "local-no-auth"
@@ -36,23 +39,77 @@ class OpenAICompatibleAdapter:
         key=os.environ.get(_ENDPOINTS[provider][1],"")
         if not key and provider != "Ollama Local": raise ProviderUnavailable("Provider credential is not configured in the host environment")
         return cls(provider=provider,api_key=key,daily_request_limit=daily_request_limit,timeout_seconds=timeout_seconds)
-    def generate(self,*,model_id:str,system:str,prompt:str,max_output_tokens:int)->dict:
+    def _generate_cancellable(self,*,request_body:bytes,headers:dict,cancellation_event)->bytes:
+        parsed=urlsplit(self.endpoint)
+        if parsed.scheme not in {"http","https"} or not parsed.hostname:
+            raise ProviderUnavailable("Provider endpoint is not a valid fixed transport target")
+        if parsed.scheme=="https":
+            connection=http.client.HTTPSConnection(parsed.hostname,parsed.port or 443,
+                timeout=self.timeout,context=ssl.create_default_context())
+        else:
+            connection=http.client.HTTPConnection(parsed.hostname,parsed.port or 80,
+                timeout=self.timeout)
+        stop_watcher=threading.Event()
+        cancelled=threading.Event()
+        watcher=None
+        if cancellation_event is not None:
+            if cancellation_event.is_set():
+                connection.close()
+                raise ProviderCancelled("Provider request cancelled before transport start")
+            def watch_cancellation():
+                while not stop_watcher.wait(0.05):
+                    if cancellation_event.is_set():
+                        cancelled.set()
+                        connection.close()
+                        return
+            watcher=threading.Thread(target=watch_cancellation,
+                name="wi-provider-cancellation",daemon=True)
+            watcher.start()
+        try:
+            connection.request("POST",parsed.path or "/",body=request_body,headers=headers)
+            response=connection.getresponse()
+            if 300<=response.status<400:
+                raise ProviderUnavailable("Provider redirects are prohibited")
+            if response.status!=200:
+                raise ProviderUnavailable("Provider returned non-success status")
+            raw=response.read(1_000_001)
+            if cancelled.is_set() or (cancellation_event is not None and cancellation_event.is_set()):
+                raise ProviderCancelled("Provider request was cancelled during transport")
+            return raw
+        except ProviderUnavailable:
+            raise
+        except (OSError,TimeoutError,http.client.HTTPException) as exc:
+            if cancelled.is_set() or (cancellation_event is not None and cancellation_event.is_set()):
+                raise ProviderCancelled("Provider transport was closed after cancellation") from exc
+            raise ProviderUnavailable("Provider request failed or timed out") from exc
+        finally:
+            stop_watcher.set()
+            connection.close()
+            if watcher is not None and watcher is not threading.current_thread():
+                watcher.join(timeout=1.0)
+
+    def generate(self,*,model_id:str,system:str,prompt:str,max_output_tokens:int,
+                 cancellation_event=None)->dict:
         if not model_id or len(model_id)>200 or not prompt or len(prompt)>24000: raise ValueError("Invalid model request")
         if not 1<=max_output_tokens<=4096: raise ValueError("Output token limit must be 1–4096")
         body=json.dumps({"model":model_id,"messages":[{"role":"system","content":system},
             {"role":"user","content":prompt}],"max_tokens":max_output_tokens,"stream":False}).encode()
         auth_header = {} if self.provider == "Ollama Local" else ({"x-goog-api-key": self.api_key} if self.provider == "Google Gemini" else {"Authorization": "Bearer " + self.api_key})
-        request=Request(self.endpoint,data=body,headers=auth_header | {
-            "Content-Type":"application/json","Accept":"application/json"},method="POST")
-        try:
-            opener=build_opener(_NoRedirect)
-            with opener.open(request,timeout=self.timeout) as response:
-                if response.status!=200: raise ProviderUnavailable("Provider returned non-success status")
-                raw=response.read(1_000_001)
-        except HTTPError as exc:
-            raise ProviderUnavailable("Provider request rejected with HTTP "+str(exc.code)) from exc
-        except (URLError,TimeoutError) as exc:
-            raise ProviderUnavailable("Provider request failed or timed out") from exc
+        headers=auth_header | {"Content-Type":"application/json","Accept":"application/json"}
+        request=Request(self.endpoint,data=body,headers=headers,method="POST")
+        if cancellation_event is not None:
+            raw=self._generate_cancellable(request_body=body,headers=headers,
+                cancellation_event=cancellation_event)
+        else:
+            try:
+                opener=build_opener(_NoRedirect)
+                with opener.open(request,timeout=self.timeout) as response:
+                    if response.status!=200: raise ProviderUnavailable("Provider returned non-success status")
+                    raw=response.read(1_000_001)
+            except HTTPError as exc:
+                raise ProviderUnavailable("Provider request rejected with HTTP "+str(exc.code)) from exc
+            except (URLError,TimeoutError) as exc:
+                raise ProviderUnavailable("Provider request failed or timed out") from exc
         if len(raw)>1_000_000: raise ProviderUnavailable("Provider response exceeded 1 MB")
         try: data=json.loads(raw)
         except (UnicodeDecodeError,json.JSONDecodeError) as exc: raise ProviderUnavailable("Provider returned invalid JSON") from exc
