@@ -941,3 +941,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - W10-01 is IN_PROGRESS; W10-02..W10-10 remain NOT_STARTED. Tests are authored but not executed; no CI, independent review or acceptance is claimed.
 - Runtime audit also found W9.9/W9.10 services imported but not instantiated; FGT-only instantiation was added in RuntimeHost. This corrective wiring remains unverified by execution.
 - W9 remains CLOSED FOR SEQUENCING ONLY and NOT ACCEPTED. No personal account, bank, broker, wallet, exchange, RPC, paid provider, customer data or Whetzy system was accessed. No connector, custody, signing, order, transfer, publication, deployment or merge was activated.
+
+
+### W10.2 — Owner-only encrypted portfolio snapshot intake
+
+- Implemented `src/wi/founder_portfolio_snapshots.py` with FGT-authenticated manual JSON intake, source SHA-256, timezone-aware timestamps, pseudonym hashing, immutable metadata/events, Owner-only source retrieval and bounded retention.
+- Runtime provisions a dedicated `founder_personal/founder_personal.sqlite3` database, independent EventLedger and encrypted artifact root; the service rejects reuse of the WI_OPERATING database.
+- Added FGT-only `POST /api/owner/wealth/snapshots` and read-only `GET /api/owner/wealth/snapshots`; strict field allowlist, bounded request body and fail-closed encryption-provider behavior.
+- Tests authored in `tests/test_founder_portfolio_snapshots.py`; not executed. No personal data was uploaded or stored by this work.
+- W10-02 is IN_PROGRESS. Retention expiry is recorded, but export, explicit deletion, backup/restore and independent privacy review remain outstanding. No external financial connector or action is enabled.
