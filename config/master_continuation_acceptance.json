@@ -3932,13 +3932,17 @@
       "phase": "W10",
       "title": "Preregistered research hypothesis registry",
       "requirement": "Immutable experiment manifests with hypothesis, universe, benchmark, data cutoff, costs, capacity, failure modes and kill criteria.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Existing research/statistics helpers are not connected to a canonical preregistered experiment registry.",
+      "blocker": "Immutable FGT-authored preregistration manifests, monotonic versions, dataset/source digests, code commit, costs/capacity, failure/kill criteria and holdout commitment are implemented. Dataset rights remain unverified and execution/holdout access are disabled; no tests or independent leakage review have run.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/aqil_experiment_registry.py",
+        "src/wi/institutional_market_data.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_aqil_experiment_registry.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
