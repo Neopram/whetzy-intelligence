@@ -80,6 +80,12 @@ class ResourceBudgetLedger:
                 observed_at TEXT NOT NULL, recorded_at TEXT NOT NULL, recorded_by TEXT NOT NULL,
                 UNIQUE(provider,model_id,evidence_ref))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_provider_calibration ON provider_usage_calibration(provider,model_id,observed_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS resource_budget_alert_policies (
+                dimension TEXT NOT NULL, scope_id TEXT NOT NULL, period TEXT NOT NULL,
+                warning_percent INTEGER NOT NULL, critical_percent INTEGER NOT NULL,
+                updated_at TEXT NOT NULL, updated_by TEXT NOT NULL,
+                PRIMARY KEY(dimension,scope_id,period))""")
+
 
 
     def set_limit(self, *, owner_id: str, dimension: str, scope_id: str,
@@ -315,6 +321,76 @@ class ResourceBudgetLedger:
                 "overrun": bool(overrun), "event_id": event.event_id}
 
 
+
+
+    def set_alert_policy(self, *, owner_id: str, dimension: str, scope_id: str,
+                         period: str, warning_percent: int, critical_percent: int) -> dict[str, Any]:
+        """Persist explicit Owner-approved utilization thresholds; no defaults are inferred."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may configure resource budget alerts")
+        if dimension not in self.DIMENSIONS or not isinstance(scope_id,str) or not scope_id.strip():
+            raise ValueError("A supported dimension and non-empty scope are required")
+        period=self._validate_period(period)
+        if (isinstance(warning_percent,bool) or not isinstance(warning_percent,int)
+                or isinstance(critical_percent,bool) or not isinstance(critical_percent,int)
+                or not 1<=warning_percent<critical_percent<=100):
+            raise ValueError("Alert thresholds must satisfy 1 <= warning < critical <= 100")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            exists=db.execute("""SELECT 1 FROM resource_budget_limits
+                WHERE dimension=? AND scope_id=? AND period=?""",(dimension,scope_id,period)).fetchone()
+            if exists is None:
+                raise ResourceBudgetDenied("An explicit budget limit is required before configuring alerts")
+            db.execute("""INSERT INTO resource_budget_alert_policies
+                (dimension,scope_id,period,warning_percent,critical_percent,updated_at,updated_by)
+                VALUES(?,?,?,?,?,?,?) ON CONFLICT(dimension,scope_id,period) DO UPDATE SET
+                warning_percent=excluded.warning_percent,critical_percent=excluded.critical_percent,
+                updated_at=excluded.updated_at,updated_by=excluded.updated_by""",
+                (dimension,scope_id,period,warning_percent,critical_percent,utc_now(),owner_id))
+            self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                domain="operations",event_type="resource_budget.alert_policy_set",
+                aggregate_id=f"{dimension}:{scope_id}:{period}",
+                correlation_id=f"{dimension}:{scope_id}:{period}",
+                payload={"dimension":dimension,"scope_id":scope_id,"period":period,
+                    "warning_percent":warning_percent,"critical_percent":critical_percent})
+        return {"dimension":dimension,"scope_id":scope_id,"period":period,
+            "warning_percent":warning_percent,"critical_percent":critical_percent,
+            "configured_by":owner_id}
+
+    def evaluate_alerts(self, *, owner_id: str, period: str) -> dict[str, Any]:
+        """Read-only evaluation of Owner-configured thresholds against reserved plus settled usage."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may evaluate resource budget alerts")
+        period=self._validate_period(period)
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            policies=db.execute("""SELECT p.*,l.max_units FROM resource_budget_alert_policies p
+                JOIN resource_budget_limits l USING(dimension,scope_id,period)
+                WHERE p.period=? ORDER BY p.dimension,p.scope_id LIMIT 1000""",(period,)).fetchall()
+            alerts=[]
+            for policy in policies:
+                dimension=policy["dimension"]; scope=policy["scope_id"]
+                if dimension in {"provider","task","agent","department"}:
+                    column={"provider":"provider","task":"task_id","agent":"agent_id","department":"department"}[dimension]
+                    used=db.execute(f"""SELECT COALESCE(SUM(CASE WHEN status='RESERVED' THEN reserved_units
+                        WHEN status='SETTLED' THEN actual_units ELSE 0 END),0)
+                        FROM resource_budget_reservations WHERE period=? AND {column}=?""",(period,scope)).fetchone()[0]
+                else:
+                    used=db.execute("""SELECT COALESCE(SUM(CASE WHEN status='RESERVED' THEN reserved_units
+                        WHEN status='SETTLED' THEN actual_units ELSE 0 END),0)
+                        FROM resource_dimension_reservations WHERE period=? AND dimension=? AND scope_id=?""",
+                        (period,dimension,scope)).fetchone()[0]
+                utilization=used/policy["max_units"]*100
+                level=("CRITICAL" if utilization>=policy["critical_percent"] else
+                       "WARNING" if utilization>=policy["warning_percent"] else "NORMAL")
+                alerts.append({"dimension":dimension,"scope_id":scope,"period":period,
+                    "used_units":used,"limit_units":policy["max_units"],
+                    "utilization_percent":round(utilization,2),
+                    "warning_percent":policy["warning_percent"],
+                    "critical_percent":policy["critical_percent"],"level":level,
+                    "unit":self.DIMENSION_UNITS[dimension]})
+        return {"period":period,"configured_policy_count":len(alerts),"alerts":alerts,
+            "unconfigured_scopes_are_silent":True}
 
     def record_provider_usage_evidence(self, *, owner_id: str, evidence_id: str,
             provider: str, model_id: str, evidence_ref: str, evidence_sha256: str,
