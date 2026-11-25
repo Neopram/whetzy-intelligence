@@ -692,6 +692,9 @@ class InstitutionalGovernanceEngine:
             metadata_digest = hashlib.sha256(version["metadata_json"].encode("utf-8")).hexdigest()
             if metadata_digest != version["metadata_sha256"]:
                 raise InstitutionalGovernanceError("Product version metadata integrity check failed")
+            if (version["artifact_ref"] != "sha256:" + version["artifact_sha256"]
+                    or not re.fullmatch(r"[0-9a-f]{64}", version["artifact_sha256"])):
+                raise InstitutionalGovernanceError("Product artifact reference and SHA-256 digest do not match")
             if version["owner_id"] != self.owner_id or not re.fullmatch(r"pv-[0-9a-f]{32}", version_id):
                 raise InstitutionalGovernanceError("Product version is not owned by FGT or has an invalid identity")
             if review_case is None or (
@@ -703,6 +706,14 @@ class InstitutionalGovernanceEngine:
                 or review_case["source_metadata_sha256"] != version["metadata_sha256"]
             ):
                 raise InstitutionalGovernanceError("Independent review case does not match the exact product artifact/version")
+            try:
+                authorship_refs = json.loads(review_case["authorship_evidence_json"])
+            except (TypeError, json.JSONDecodeError) as exc:
+                raise InstitutionalGovernanceError("Independent artifact review lacks valid authorship evidence") from exc
+            if not isinstance(authorship_refs, list) or not authorship_refs or any(
+                not isinstance(ref, str) or not ref.strip() for ref in authorship_refs
+            ):
+                raise InstitutionalGovernanceError("Independent artifact review requires non-empty authorship evidence")
             expected_categories = {"FUNCTIONAL","TECHNICAL","SECURITY","LICENSE"}
             decisions_by_category = {row["category"]: row for row in review_decisions}
             reviewers = [row["reviewer_id"] for row in review_decisions]
@@ -796,17 +807,47 @@ class InstitutionalGovernanceEngine:
             review_case_id = payload["review"]["review_case_id"]
             docket = db.execute("SELECT author_id FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
-            mission = db.execute("SELECT status,created_by FROM missions WHERE mission_id=?",
-                                 (mission_id,)).fetchone()
-            version = db.execute("SELECT owner_id FROM product_versions WHERE version_id=?",
-                                 (version_id,)).fetchone()
-            case = db.execute("SELECT author_id FROM asset_review_cases WHERE case_id=?",
-                              (review_case_id,)).fetchone()
+            mission = db.execute("""SELECT mission_id,title,department,status,acceptance_json,
+                owner_approval_required,created_by FROM missions WHERE mission_id=?""",
+                (mission_id,)).fetchone()
+            approval = db.execute("""SELECT approval_ref,approved_by,action_digest,approved_at
+                FROM mission_approvals WHERE mission_id=? AND approved_by=?
+                ORDER BY approved_at DESC LIMIT 1""", (mission_id, self.owner_id)).fetchone()
+            version = db.execute("""SELECT owner_id,artifact_ref,artifact_sha256,metadata_json,metadata_sha256
+                FROM product_versions WHERE version_id=?""", (version_id,)).fetchone()
+            case = db.execute("""SELECT author_id,version_id,artifact_ref,artifact_sha256,
+                source_metadata_sha256 FROM asset_review_cases WHERE case_id=?""",
+                (review_case_id,)).fetchone()
             prior_reviewers = {row[0] for row in db.execute(
                 "SELECT reviewer_id FROM asset_review_decisions WHERE case_id=?",
                 (review_case_id,)).fetchall()}
             if mission is None or mission["status"] not in {"COMPLETED","FAILED"}:
                 raise InstitutionalGovernanceError("Post-implementation review requires a terminal mission status")
+            linked_mission = payload["mission_snapshot"]
+            current_acceptance = json.loads(mission["acceptance_json"])
+            if (mission["mission_id"] != linked_mission["mission_id"]
+                    or mission["title"] != linked_mission["title"]
+                    or mission["department"] != linked_mission["department"]
+                    or current_acceptance != linked_mission["acceptance"]
+                    or mission["created_by"] != linked_mission["created_by"]
+                    or bool(mission["owner_approval_required"]) != linked_mission["owner_approval_required"]
+                    or approval is None or approval["approval_ref"] != linked_mission["approval_ref"]
+                    or approval["action_digest"] != linked_mission["approval_action_digest"]
+                    or approval["approved_by"] != self.owner_id):
+                raise InstitutionalGovernanceError("Implementation task no longer matches its ratified decision snapshot")
+            linked_version = payload["version"]
+            if (version is None or version["owner_id"] != self.owner_id
+                    or version["artifact_ref"] != linked_version["artifact_ref"]
+                    or version["artifact_sha256"] != linked_version["artifact_sha256"]
+                    or version["metadata_sha256"] != linked_version["metadata_sha256"]
+                    or hashlib.sha256(version["metadata_json"].encode("utf-8")).hexdigest() != version["metadata_sha256"]
+                    or version["artifact_ref"] != "sha256:" + version["artifact_sha256"]):
+                raise InstitutionalGovernanceError("Implementation artifact version no longer matches the immutable decision link")
+            if (case is None or case["version_id"] != version_id
+                    or case["artifact_ref"] != version["artifact_ref"]
+                    or case["artifact_sha256"] != version["artifact_sha256"]
+                    or case["source_metadata_sha256"] != version["metadata_sha256"]):
+                raise InstitutionalGovernanceError("Independent review case no longer matches the linked artifact version")
             if review_state == "ACCEPTED" and mission["status"] != "COMPLETED":
                 raise InstitutionalGovernanceError("A failed implementation cannot receive ACCEPTED review")
             if (reviewer_id in {self.owner_id, docket["author_id"], mission["created_by"],
