@@ -3703,13 +3703,16 @@
       "phase": "W9",
       "title": "Contract specification and threat model",
       "requirement": "Chain-neutral contract requirements, privileged-role model, threat model, source/spec digests and reproducible invariant/property-test plan; no deployment.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "Immutable FGT-only chain-neutral contract specifications with monotonic versions, allowlisted threat/invariant categories and source/test-plan digests are implemented. Compilation, signing and deployment remain DISABLED; no independent smart-contract audit exists. Tests authored but NOT EXECUTED.",
       "evidence": [
-        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.5 implementation record",
+        "src/wi/token_contract_specs.py: immutable contract specification registry",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT-only specification APIs",
+        "ui/index.html and ui/app.js: contract specification workspace",
+        "tests/test_token_contract_specs.py and tests/test_mission_control.py: regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
