@@ -103,3 +103,13 @@ CommercialEvidenceLedger now rejects signed-64-bit aggregation overflow, reports
 ### W5.5 buyer-evidence review update
 
 The existing commercial evidence ledger now stores append-only, reviewer-bound provenance assessments. Reviewers require authenticated research/review competencies and cannot review their own records. Review status never implies external-source verification; buyer interview/WTP truth and independent buyer confirmation remain open. Regression tests are authored and NOT EXECUTED.
+
+### W5.6 — Governed experiments and deterministic stop rules
+
+- Added `src/wi/experiment_governance.py` as an extension of the canonical CommercialEvidenceLedger database; no parallel commercial ledger was introduced.
+- FGT must define an immutable structured sample plan and stop rule with a zero minor-unit budget ceiling before the authenticated commercial service will approve or activate an experiment.
+- Research-agent measurements derive identity from a verified runtime session, require approved research department/competency, use monotonically increasing cumulative sample sizes and must cite existing immutable evidence references for the same experiment.
+- FGT-only evaluation persists an immutable snapshot. Missing measurements remain UNKNOWN; deterministic states are CONTINUE, STOP_RECOMMENDED and COMPLETE_RECOMMENDED. Recorded cost above the zero budget ceiling yields STOP_RECOMMENDED even if no sample measurement exists.
+- FGT alone records the final outcome. STOP/COMPLETE outcomes must match the latest evaluation and update the canonical experiment lifecycle in the same database transaction. Evaluation itself never automatically starts, stops or completes an experiment.
+- Added `tests/test_experiment_governance.py` and updated `tests/test_commercial_service.py` to cover the governed plan requirement and core stop-rule boundaries. Tests are **NOT EXECUTED**.
+- No experiment has been activated by this implementation; no buyer contact, polling, spend, external action, provider call or deployment occurred. Independent result review and final integrated verification remain open.
