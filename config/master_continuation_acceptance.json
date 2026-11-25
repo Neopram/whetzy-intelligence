@@ -285,7 +285,9 @@
         "tests/test_runtime_host.py: injected secret-manager material validation and fail-closed regressions authored; NOT EXECUTED.",
         "src/wi/windows_dpapi.py: explicit provision_initial_key() bootstraps the first 256-bit current-user DPAPI key once, refuses to overwrite an active key and returns only the version reference.",
         "tests/test_windows_dpapi.py: one-time initial provisioning and refusal to overwrite an active key regression authored; NOT EXECUTED.",
-        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: DPAPI key lifecycle is implemented as an opt-in adapter; no target-host provisioning, backup/recovery drill or activation is claimed."
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: DPAPI key lifecycle is implemented as an opt-in adapter; no target-host provisioning, backup/recovery drill or activation is claimed.",
+        "src/wi/windows_dpapi.py: WindowsDPAPISecretManager.status() exposes secret-free readiness, active key version, inactive-version count and explicit current-user profile/portability limitations; it never returns key material.",
+        "tests/test_windows_dpapi.py: authored regression covers empty/active key-store status and confirms no secret material is exposed; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -325,7 +327,9 @@
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/models/policy-evidence and GET /api/owner/models/policy-evidence/{id} provide encrypted evidence ingestion/retrieval.",
         "tests/test_model_probes.py: encrypted policy evidence, source/owner rejection and archive digest verification regressions authored; NOT EXECUTED.",
         "tests/test_model_gateway.py: runtime evidence verifier denial and exact archived-membership eligibility regressions authored; NOT EXECUTED.",
-        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: evidence archive membership, encrypted Owner policy evidence and read-only probe boundaries are documented; real account terms/quota, residency attestations and held-out benchmarks remain open."
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: evidence archive membership, encrypted Owner policy evidence and read-only probe boundaries are documented; real account terms/quota, residency attestations and held-out benchmarks remain open.",
+        "src/wi/model_probes.py: ModelEvidenceArchive.list_policy_evidence() provides bounded Owner-only metadata inventory by evidence type without returning encrypted snapshot contents.",
+        "tests/test_model_probes.py: authored regression covers Owner-only policy evidence inventory, digest metadata and content exclusion; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
