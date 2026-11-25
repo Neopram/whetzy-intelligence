@@ -1012,3 +1012,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - W10-10 IN_PROGRESS. Browser/API smoke tests, accessibility/privacy/security review and full route coverage remain outstanding; no tests executed and no merge.
 
 - Added `tests/test_w10_mission_control_contracts.py` for dual-workspace separation, script load order, personal payload clearing and paper-only action boundaries. Authored, not executed.
+
+
+### W10 Founder wealth HTTP verification follow-through (2026-11-25)
+
+- Added `tests/test_w10_founder_wealth_http.py` for the actual Mission Control handler paths covering FGT boundary retrieval, denial for non-FGT Owner and Agent identities, snapshot intake/listing, source-bound UNKNOWN reconciliation, descriptive risk diagnostics and operational/personal database separation.
+- The HTTP fixture uses an explicitly test-only reversible cipher. It does not establish production cryptographic readiness. Production intake remains disabled unless an approved encryption provider is injected into RuntimeHost; the default Mission Control launcher currently does not supply one.
+- The suite is authored, not executed. W10.1–W10.4 remain IN_PROGRESS. No acceptance PASS, no merge, and no financial execution capability is enabled.
