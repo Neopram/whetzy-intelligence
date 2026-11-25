@@ -693,6 +693,26 @@
         <button id="accounting-chart-approve" type="button" disabled>Approve template, not apply</button>
       </div>
       <div id="accounting-chart-list" class="knowledge-list"><div class="knowledge-empty">No chart templates loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W8.3 · INVOICE & EXPENSE EVIDENCE</div><h4>Record source document evidence</h4></div></div>
+      <div class="owner-form-grid">
+        <label>Document type<select id="accounting-document-type"><option>SUPPLIER_INVOICE</option><option>CUSTOMER_INVOICE_EVIDENCE</option><option>EXPENSE_RECEIPT</option></select></label>
+        <label>Counterparty pseudonym SHA-256<input id="accounting-document-counterparty" placeholder="64 lowercase hex characters"></label>
+        <label>Document reference<input id="accounting-document-reference" placeholder="invoice or receipt reference"></label>
+        <label>Document date<input id="accounting-document-date" type="date"></label>
+        <label>Due date · optional<input id="accounting-document-due-date" type="date"></label>
+        <label>Currency<input id="accounting-document-currency" value="EUR" maxlength="3"></label>
+        <label>Source-stated gross · minor units<input id="accounting-document-gross" type="number" min="1" step="1"></label>
+        <label>Source-stated tax · optional<input id="accounting-document-tax" type="number" min="0" step="1"></label>
+        <label>Expense category<select id="accounting-document-category"><option>SOFTWARE</option><option>CLOUD</option><option>LEGAL</option><option>ACCOUNTING</option><option>CONTRACTOR</option><option>TRAVEL</option><option>EQUIPMENT</option><option>OFFICE</option><option>OTHER</option></select></label>
+        <label>Source evidence reference<input id="accounting-document-evidence" placeholder="document:evidence:..."></label>
+        <label>Source document SHA-256<input id="accounting-document-digest" placeholder="64 lowercase hex characters"></label>
+        <button id="accounting-document-create" type="button" disabled>Record source evidence</button>
+        <label>Document ID<input id="accounting-document-id" placeholder="fin-doc-..."></label>
+        <label>FGT approval evidence<input id="accounting-document-approval" placeholder="FGT:document:approval"></label>
+        <button id="accounting-document-approve" type="button" disabled>Approve bookkeeping evidence only</button>
+      </div>
+      <div id="accounting-document-status" class="inspector-note"><span>i</span><p>Recording a source document does not issue or send invoices, classify tax, post journals, recognize revenue or pay suppliers. Tax and accounting treatment remain UNASSESSED.</p></div>
+      <div id="accounting-document-list" class="knowledge-list"><div class="knowledge-empty">No accounting documents loaded.</div></div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
