@@ -68,10 +68,9 @@ class RuntimeServiceRunner:
     def shutdown(self, *, timeout_seconds: float = 30.0) -> dict:
         if not self._started:
             return self.status()
-        try:
-            result = self.lifecycle.shutdown(timeout_seconds=timeout_seconds)
-            return result
-        finally:
+        result = self.lifecycle.shutdown(timeout_seconds=timeout_seconds)
+        if result.get("state") == "STOPPED":
             if self._signal_bridge is not None:
                 self._signal_bridge.restore()
             self._started = False
+        return result
