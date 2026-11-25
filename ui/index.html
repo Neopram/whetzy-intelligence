@@ -680,6 +680,19 @@
       </div>
       <div id="accounting-policy-status" class="inspector-note"><span>i</span><p>Independent accounting and tax-adviser review plus FGT approval are required. Approval does not certify statutory accounts or enable journal posting, tax filing, bank access or payments.</p></div>
       <div id="accounting-policy-list" class="knowledge-list"><div class="knowledge-empty">No accounting policies loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W8.2 · CHART OF ACCOUNTS</div><h4>Versioned chart template</h4></div></div>
+      <div class="owner-form-grid">
+        <label>Approved internal policy ID<input id="accounting-chart-policy" placeholder="acp-..."></label>
+        <label>Template name<input id="accounting-chart-name" placeholder="WI operating base"></label>
+        <label>Template version<input id="accounting-chart-version" type="number" min="1" value="1"></label>
+        <label>Source evidence reference<input id="accounting-chart-source" placeholder="coa:source:evidence"></label>
+        <label>Account definitions · JSON<input id="accounting-chart-accounts" value='[{"account_code":"1000","name":"Cash and bank","account_type":"ASSET","normal_balance":"DEBIT"},{"account_code":"3000","name":"Owner equity","account_type":"EQUITY","normal_balance":"CREDIT"}]'></label>
+        <button id="accounting-chart-create" type="button" disabled>Record chart draft</button>
+        <label>Chart template ID<input id="accounting-chart-id" placeholder="coa-..."></label>
+        <label>FGT approval evidence<input id="accounting-chart-approval" placeholder="FGT:chart:approval"></label>
+        <button id="accounting-chart-approve" type="button" disabled>Approve template, not apply</button>
+      </div>
+      <div id="accounting-chart-list" class="knowledge-list"><div class="knowledge-empty">No chart templates loaded.</div></div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
