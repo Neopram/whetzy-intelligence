@@ -316,7 +316,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender/Owner outbox queries, bounded Owner-triggered expired-payload erasure and append-only audit evidence. Agent-authenticated HTTP GET inbox/outbox and POST send/claim/acknowledge/respond routes are implemented. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence, delivery/outbox retry semantics and independent security review.",
+      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender/Owner outbox queries, bounded Owner-triggered expired-payload erasure and append-only audit evidence. Agent-authenticated HTTP GET inbox/outbox and POST send/claim/acknowledge/respond routes are implemented. Worker delivery failures use Owner-configured exponential backoff and bounded dead-lettering. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence and independent security review.",
       "evidence": [
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
@@ -332,7 +332,9 @@
         "Mission Control: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
         "src/wi/mission_control.py: agent bearer-authenticated mailbox HTTP routes and separate canonical Owner outbox/retention routes.",
         "tests/test_mission_control.py: authored HTTP regression for agent send/inbox/outbox and Owner oversight; NOT EXECUTED.",
-        "tests/test_mailbox.py: 15 test methods authored for encryption, disabled mode, idempotency, rate limits, outbox, retention and Owner oversight; NOT EXECUTED."
+        "tests/test_mailbox.py: 15 test methods authored for encryption, disabled mode, idempotency, rate limits, outbox, retention and Owner oversight; NOT EXECUTED.",
+        "src/wi/mailbox.py + src/wi/mailbox_worker.py: Owner-configured maximum delivery attempts, bounded exponential retry delay, append-only retry/dead-letter events and worker failure deferral.",
+        "tests/test_mailbox.py: retry backoff/dead-letter regression authored; tests/test_mailbox_worker.py: worker failures return durable retry state; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
