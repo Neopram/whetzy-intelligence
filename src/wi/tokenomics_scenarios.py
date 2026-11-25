@@ -7,6 +7,7 @@ import re
 import sqlite3
 import uuid
 from decimal import Decimal, InvalidOperation, ROUND_DOWN, localcontext
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -143,14 +144,17 @@ class TokenomicsScenarioEngine:
                 "market_price":"NOT_MODELLED","valuation":"NOT_COMPUTED","returns":"NOT_COMPUTED",
                 "financial_entitlements_created":False,"wallets":"DISABLED","issuance":"DISABLED"}
         scenario_id="tks-"+uuid.uuid4().hex
-        now=__import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds")
+        now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         canonical=json.dumps(assumptions,sort_keys=True,separators=(",",":"))
         digest=hashlib.sha256(canonical.encode()).hexdigest()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            if not db.execute("SELECT 1 FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone():
+            proposal=db.execute("SELECT current_revision,status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
+            if proposal is None:
                 raise TokenomicsScenarioError("Unknown token readiness proposal")
-            revision=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()[0]
+            if proposal[1]=="NO_GO":
+                raise TokenomicsScenarioError("A NO_GO proposal cannot receive new tokenomics scenarios")
+            revision=proposal[0]
             db.execute("INSERT INTO tokenomics_scenarios VALUES(?,?,?,?,?,?,?,?,?)",
                 (scenario_id,proposal_id,revision,scenario_name.strip(),canonical,digest,
                  json.dumps(outputs,sort_keys=True),actor,now))
