@@ -854,6 +854,17 @@
         <div id="tax-obligation-status" class="inspector-note"><span>i</span><p>Tax treatment remains UNASSESSED even after source review and FGT tracking approval. Filing and payments are disabled.</p></div>
         <div id="tax-obligation-list" class="knowledge-list"><div class="knowledge-empty">No obligations loaded.</div></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.9 · BACKUP, RECOVERY & ACCESS REVIEW</div><h4>Financial recovery control plane</h4><p>Encrypted backups only. No plaintext fallback, no automatic live restore and no automatic deletion.</p></div><button id="financial-recovery-refresh" type="button" disabled>Refresh recovery status</button></div>
+        <div class="owner-form-grid">
+          <label>Backup evidence reference<input id="financial-backup-evidence" placeholder="FGT:backup:approved-change"></label>
+          <button id="financial-backup-create" type="button" disabled>Create encrypted backup</button>
+          <label>Encrypted backup artifact reference<input id="financial-restore-artifact" placeholder="sha256:..."></label>
+          <button id="financial-restore-preview" type="button" disabled>Validate restore preview only</button>
+        </div>
+        <div id="financial-recovery-status" class="inspector-note"><span>i</span><p>Backup and restore readiness not loaded. If an approved encryption provider is absent, backup creation remains disabled.</p></div>
+        <div id="financial-recovery-inventory" class="knowledge-list"><div class="knowledge-empty">Recovery and access inventory not loaded.</div></div>
+      </div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
