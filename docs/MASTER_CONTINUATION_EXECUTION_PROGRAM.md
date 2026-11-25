@@ -790,7 +790,7 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Opening-balance drafts bind policy, applied chart, effective date, currency, exact balanced lines, evidence reference and source SHA-256 metadata. A qualified independent accounting/finance/audit Agent review and separate FGT approval are required before the canonical journal is posted.
 - Opening-balance idempotency binds the entire payload. Repeated posting is retry-safe. FGT period close/reopen records are audited; the opening-balance workflow blocks closed periods and pending drafts.
 - Mission Control and Headquarters now expose chart application, opening-balance creation, Agent review, FGT posting and period-lock controls. Tests authored in tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
-- W8-02 remains IN_PROGRESS. General journal review/post/reversal gates, universal period-lock enforcement across every posting path, migration rollback rehearsal, real entity/balance evidence and independent qualified review remain open. No real chart or opening balance was applied to a production database; no bank balance or document authenticity is claimed.
+- W8-02 remains IN_PROGRESS. Independent review/FGT authorization for all general journals and reversals, migration rollback rehearsal, real entity/balance evidence and independent qualified review remain open. DoubleEntryBook schema v2 now enforces effective-date period locks on journal creation and posting. No real chart or opening balance was applied to a production database; no bank balance or document authenticity is claimed.
 
 
 ## W8.3 — Invoice and expense evidence continuation (2026-11-25)
@@ -831,3 +831,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Qualified Agent source review and FGT tracking approval are separate. Every state retains tax_treatment=UNASSESSED; filing, payment and tax determination remain disabled. Deadline inventory reports overdue/upcoming states without external notifications.
 - Mission Control and Headquarters expose Owner/Agent-gated drafting, review, approval and inventory. Tests authored in tests/test_tax_obligations.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.7 remains IN_PROGRESS pending actual adviser determinations, jurisdiction-specific completeness, recurring deadline logic, payroll/contractor validation and independent review.
+
+
+## W8.8 — Period close and immutable audit packages (2026-11-25)
+
+- Added AccountingPeriodCloseService with immutable, versioned snapshots and SHA-256 fingerprints covering effective-date journal totals, ledger integrity, invoice/expense evidence, payment evidence, commercial settlement and bank-review evidence, opening-balance drafts and tax-obligation states.
+- Critical exceptions block positive review. Independent qualified Agent review and separate FGT approval are required. Approval locks the period first and revalidates the snapshot while journal writes are blocked; any changed source state rolls the lock back and requires a fresh package.
+- DoubleEntryBook schema v2 adds effective_date and a safe historical backfill from created_at. Journal creation/posting is blocked in closed effective periods. Reversal effective date defaults to the current period; no general unreviewed reversal endpoint is exposed.
+- Mission Control and Headquarters expose period-close preparation, review, package inventory and FGT close approval. Tests authored in tests/test_accounting_period_close.py, tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.8 remains IN_PROGRESS pending full subledger reconciliation, reversal governance, export/retention, migration rollback, backup/restore and qualified external audit review.
