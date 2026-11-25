@@ -175,5 +175,47 @@ class ScheduleRegistryTests(unittest.TestCase):
         events = self.ledger.list_events(limit=10)
         self.assertTrue(any(item.event_type == "schedule.poll.failed" for item in events))
 
+    def test_extended_schedule_recovery_horizon_requires_canonical_owner_approval(self):
+        with self.assertRaises(PermissionError):
+            self.registry.set_recovery_policy(owner_id="agent-a",
+                max_lookback_days=1200,reason_code="outage_review",
+                approval_ref="owner-approval:recovery-1")
+        with self.assertRaises(ValueError):
+            self.registry.set_recovery_policy(owner_id="FGT",
+                max_lookback_days=1200,reason_code="outage_review",approval_ref="")
+        with self.assertRaises(ValueError):
+            self.registry.set_recovery_policy(owner_id="FGT",
+                max_lookback_days=4000,reason_code="outage_review",
+                approval_ref="owner-approval:recovery-1")
+        safe=self.registry.get_recovery_policy()
+        self.assertEqual(safe["max_lookback_days"],366)
+        self.assertFalse(safe["owner_approved"])
+        configured=self.registry.set_recovery_policy(owner_id="FGT",
+            max_lookback_days=1200,reason_code="outage_review",
+            approval_ref="owner-approval:recovery-1")
+        self.assertEqual(configured["max_lookback_days"],1200)
+        self.assertTrue(configured["owner_approved"])
+        self.assertEqual(configured["approval_ref"],"owner-approval:recovery-1")
+        events=self.ledger.list_events(limit=20)
+        self.assertTrue(any(event.event_type=="schedule.recovery_policy_set"
+            and event.aggregate_id=="default" for event in events))
+
+    def test_schedule_poller_uses_owner_approved_recovery_horizon_dynamically(self):
+        poller=SchedulePoller(self.registry,max_lookback_days=20)
+        self.assertEqual(poller.status()["max_lookback_days"],20)
+        self.registry.set_recovery_policy(owner_id="FGT",
+            max_lookback_days=900,reason_code="verified_outage",
+            approval_ref="owner-approval:recovery-2")
+        captured={}
+        def capture_materialization(*,now,max_lookback_days):
+            captured["max_lookback_days"]=max_lookback_days
+            return []
+        self.registry.materialize_due=capture_materialization
+        result=poller.poll_once(now=datetime(2026,11,25,10,0,tzinfo=timezone.utc))
+        self.assertEqual(captured["max_lookback_days"],900)
+        self.assertEqual(result["poller"]["max_lookback_days"],900)
+        self.assertTrue(result["poller"]["recovery_policy"]["owner_approved"])
+
+
 if __name__ == "__main__":
     unittest.main()
