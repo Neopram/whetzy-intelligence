@@ -14,6 +14,10 @@ from .agent_memory import AgentMemoryIndex
 from .skill_candidates import SkillCandidateRegistry
 from .reflections import ReflectionJournal
 from .evolution_evaluator import EvolutionEvaluator
+from .career import CareerService
+from .merit import MeritEngine
+from .succession import SuccessionRegistry
+from .academy import AcademyService
 from .training import KnowledgeRegistry
 from .model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ModelEvidenceArchive
 from .mailbox import AgentMailbox
@@ -308,7 +312,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  known_departments={item["id"] for item in department_catalog.get("departments",[])}
  skill_catalog=json.loads((root/"config"/"skill_taxonomy.json").read_text(encoding="utf-8"))
  known_skills={skill for domain in skill_catalog.get("domains",[]) for skill in domain.get("skills",[])}
- ledger=EventLedger(database);profile_store=ProfileStore(database,ledger,owner_sessions=owner_sessions);KnowledgeRegistry(database,ledger);principals=[]
+ ledger=EventLedger(database);profile_store=ProfileStore(database,ledger,owner_sessions=owner_sessions)
+ knowledge_registry=KnowledgeRegistry(database,ledger);career_service=CareerService(ledger)
+ merit_engine=MeritEngine(ledger,root/"config"/"merit_rubric.json");principals=[]
  with sqlite3.connect(database) as db:
   profiles={r[0]:(r[1],r[2]) for r in db.execute("SELECT p.agent_id,p.department,p.runtime_version FROM agent_profiles p JOIN (SELECT agent_id,MAX(profile_version) AS v FROM agent_profiles GROUP BY agent_id) latest ON latest.agent_id=p.agent_id AND latest.v=p.profile_version")}
   for item in entries:
@@ -335,6 +341,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  agent_execution_ready=agent_execution_ready and provider_execution_ready
  owner_id=os.environ.get("WI_OWNER_ID","FGT")
  validate_runtime_owner_identity(owner_sessions=owner_sessions,configured_owner_id=owner_id)
+ succession_registry=SuccessionRegistry(database,ledger,owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
  policy=PolicyEngine(database,owner_id=owner_id,owner_sessions=owner_sessions,ledger=ledger)
@@ -412,6 +419,12 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  evolution_evaluator=(EvolutionEvaluator(database,candidate_registry=skill_candidates,
   owner_sessions=owner_sessions,ledger=ledger,sandbox_adapter=None)
   if owner_sessions is not None and owner_id=="FGT" and skill_candidates is not None else None)
+ academy=(AcademyService(database,ledger=ledger,owner_sessions=owner_sessions,
+  runtime_sessions=sessions,knowledge_registry=knowledge_registry,career_service=career_service,
+  merit_engine=merit_engine,succession_registry=succession_registry,artifact_vault=artifact_vault,
+  curriculum_path=root/"config"/"academy_curriculum.json",
+  mentorship_policy_path=root/"config"/"mentorship_policy.json")
+  if owner_sessions is not None and owner_id=="FGT" else None)
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json",evidence_verifier=model_evidence_archive.verify_reference),sessions=sessions,
@@ -451,7 +464,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
  host_result={"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"read_only_pilot":read_only_pilot,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"academy":academy,
+  "knowledge_registry":knowledge_registry,"career_service":career_service,
+  "merit_engine":merit_engine,"succession_registry":succession_registry,
+  "read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
