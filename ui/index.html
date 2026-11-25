@@ -660,6 +660,28 @@
       <div class="inspector-note"><span>i</span><p>Merit points are non-transferable recognition, not money, token balances, equity, payables, authority, clearance or permissions. No Whetzy or external-provider contribution is included. Reputation is not reduced to a single scalar.</p></div>
     </section>
 
+    <section class="surface-card runtime-card" id="financial-operations-policy">
+      <div class="card-heading"><div><div class="eyebrow">W8 · FINANCIAL OPERATIONS</div><h3>Accounting policy & entity boundary</h3><p>Evidence registry only. No statutory accounting, tax filing or posting activation.</p></div><button id="owner-accounting-policy-refresh" type="button" disabled>Refresh accounting policies</button></div>
+      <div class="owner-form-grid">
+        <label>Entity compartment<select id="accounting-entity-key"><option>WI_OPERATING</option><option disabled>FOUNDER_PERSONAL · separate future workstream</option><option disabled>WHETZY · excluded</option></select></label>
+        <label>Policy version<input id="accounting-policy-version" type="number" min="1" value="1"></label>
+        <label>Legal entity evidence ref<input id="accounting-legal-evidence" placeholder="entity:legal:evidence"></label>
+        <label>Jurisdiction code<input id="accounting-jurisdiction" value="GR" maxlength="8"></label>
+        <label>Fiscal year start · MM-DD<input id="accounting-fiscal-year" value="01-01"></label>
+        <label>Accounting basis<select id="accounting-basis"><option>UNASSESSED</option><option>ACCRUAL</option><option>CASH</option></select></label>
+        <label>Functional currency<input id="accounting-functional-currency" value="EUR" maxlength="3"></label>
+        <label>Reporting currency<input id="accounting-reporting-currency" value="EUR" maxlength="3"></label>
+        <label>Qualified accountant review ref<input id="accounting-accountant-review" placeholder="accountant:review:evidence"></label>
+        <label>Qualified tax adviser review ref<input id="accounting-tax-review" placeholder="tax-adviser:review:evidence"></label>
+        <button id="accounting-policy-create" type="button" disabled>Record policy draft</button>
+        <label>Policy ID<input id="accounting-policy-id" placeholder="acp-..."></label>
+        <label>FGT approval evidence<input id="accounting-policy-approval" placeholder="FGT:accounting-policy:approval"></label>
+        <button id="accounting-policy-approve" type="button" disabled>Approve internal bookkeeping only</button>
+      </div>
+      <div id="accounting-policy-status" class="inspector-note"><span>i</span><p>Independent accounting and tax-adviser review plus FGT approval are required. Approval does not certify statutory accounts or enable journal posting, tax filing, bank access or payments.</p></div>
+      <div id="accounting-policy-list" class="knowledge-list"><div class="knowledge-empty">No accounting policies loaded.</div></div>
+    </section>
+
     <section class="surface-card runtime-card" id="public-research-console">
       <div class="card-heading"><div><div class="eyebrow">WORLD INTELLIGENCE NETWORK</div><h3>Public web research desk</h3><p>Search the public web, preserve provenance and quarantine unreviewed findings.</p></div><span class="subtle-tag">TAVILY · OWNER INVOKED</span></div>
       <div class="research-search-bar">
