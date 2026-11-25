@@ -220,8 +220,11 @@ class BusinessStudioWorkspace:
         result["controls"] = {
             "budget_ceiling_eur": 0,
             "external_provider_onboarding_enabled": False,
+            "external_provider_authentication_enabled": False,
+            "external_capability_activation_enabled": False,
             "external_agent_runtime_access_enabled": False,
             "job_activation_enabled": False,
+            "external_work_dispatch_enabled": False,
             "public_listing_enabled": False,
             "payment_provider_configured": False,
             "subscription_provider_configured": False,
@@ -236,6 +239,7 @@ class BusinessStudioWorkspace:
             "Offer and channel records are drafts/governance records; no provider listing is published.",
             "Subscription records are state evidence; no provider is charged, renewed or cancelled.",
             "Support projections omit customer pseudonyms and case summaries by default.",
-            "External-agent marketplace identities, jobs, deliverables, disputes and settlement are not implemented.",
+            "External provider, capability, zero-budget job and assurance records are internal evidence only; no provider is authenticated, legally verified or activated. Job activation and work dispatch are disabled.",
+            "Marketplace settlement is only a read-only reference to W5 reconciliation evidence; no marketplace payable, escrow, payment or settlement ledger is created.",
         ]
         return result
