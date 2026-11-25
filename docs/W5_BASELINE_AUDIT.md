@@ -113,3 +113,13 @@ The existing commercial evidence ledger now stores append-only, reviewer-bound p
 - FGT alone records the final outcome. STOP/COMPLETE outcomes must match the latest evaluation and update the canonical experiment lifecycle in the same database transaction. Evaluation itself never automatically starts, stops or completes an experiment.
 - Added `tests/test_experiment_governance.py` and updated `tests/test_commercial_service.py` to cover the governed plan requirement and core stop-rule boundaries. Tests are **NOT EXECUTED**.
 - No experiment has been activated by this implementation; no buyer contact, polling, spend, external action, provider call or deployment occurred. Independent result review and final integrated verification remain open.
+
+### W5.7 — Isolated prototype dossier foundation
+
+- Added `src/wi/prototype_dossier.py` as an extension of the canonical VentureFoundry lifecycle, not a second venture or asset registry.
+- A dossier can be recorded only for a venture already in `SANDBOX_PROTOTYPE`, with a zero-EUR ceiling and an artifact SHA-256 exactly matching the prototype reference recorded by VentureFoundry.
+- The immutable, versioned manifest binds the full source commit SHA, artifact digest, dependency/version/license/package digests, license evidence refs, test/evaluation refs, isolation evidence refs and PUBLIC/INTERNAL data classification.
+- Isolation attestation is fail-closed: `isolated_sandbox=true`; production/customer data, secrets, outbound network, paid services, production credentials, deployment and WI-executed code are all required to be false.
+- Every evidence family is explicitly labelled `RECORDED_NOT_INDEPENDENTLY_VERIFIED`. The dossier service records metadata only; it does not execute code, connect to external systems or deploy.
+- RuntimeHost exposes the service only with trusted FGT Owner and runtime session authorities. Added `tests/test_prototype_dossier.py`; tests are **NOT EXECUTED**.
+- G3-07 remains IN_PROGRESS pending independent supply-chain/security review and actual sandbox-isolation verification. No production/customer data, secrets, network access, paid service, deployment or spend is enabled.
