@@ -2796,11 +2796,17 @@
       "phase": "W3",
       "title": "Typed agent memory index",
       "requirement": "Typed memory metadata over encrypted ContextRegistry with ACL, provenance and retention.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Existing canonical AgentMemoryIndex is already integrated with encrypted ContextRegistry, runtime/Owner authentication, typed EPISODIC/SEMANTIC/PROCEDURAL/WORKING records, Owner review, scoped retrieval, data-class ceilings and append-only supersession. Canonical source-event ingestion and independent review remain open.",
+      "evidence": [
+        "src/wi/agent_memory.py: existing AgentMemoryIndex stores typed metadata only; encrypted content remains in ContextRegistry; both share the canonical database and EventLedger.",
+        "src/wi/agent_memory.py: Owner-authenticated indexing/review/supersession; runtime-session-authenticated retrieval; explicit per-record allowlists, department/compartment scope, data-class ceiling and freshness limits.",
+        "src/wi/agent_memory.py: PENDING_REVIEW -> APPROVED/REJECTED lifecycle; approved-only retrieval; append-only index/events; supersession requires approved linked replacement; retrieved content is explicitly UNTRUSTED_CONTEXT_NOT_INSTRUCTIONS.",
+        "src/wi/runtime_host.py: AgentMemoryIndex is already attached to the existing ContextRegistry, OwnerSessionAuthority, runtime SessionAuthority and EventLedger.",
+        "tests/test_agent_memory.py: existing tests cover Owner review, cross-agent isolation, default PUBLIC ceiling, append-only history, rejection, and supersession; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
