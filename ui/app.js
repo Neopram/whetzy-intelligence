@@ -365,6 +365,35 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshAcademy(){
+ if(!ownerToken)return;
+ const paths=["/api/owner/academy/summary","/api/owner/academy/curricula",
+  "/api/owner/academy/enrollments","/api/owner/academy/assessments",
+  "/api/owner/academy/certifications","/api/owner/academy/mentorships",
+  "/api/owner/academy/promotions","/api/owner/academy/succession-roles"];
+ const [summary,curricula,enrollments,assessments,certifications,mentorships,promotions,succession]=
+  await Promise.all(paths.map(path=>safeOwnerRequest(path)));
+ const metrics=[["curricula","owner-academy-curricula-count"],["enrollments","owner-academy-enrollments-count"],
+  ["assessments","owner-academy-assessments-count"],["certificates","owner-academy-certificates-count"],
+  ["active_mentorships","owner-academy-mentorships-count"],["pending_promotions","owner-academy-promotions-count"]];
+ metrics.forEach(([key,id])=>$(id).textContent=summary.data?.[key]??"—");
+ const render=(id,response,mapper,empty)=>{
+  const root=$(id);
+  if(!response.data){root.textContent=response.error?.message||"Unavailable";return;}
+  root.innerHTML=response.data.length?response.data.map(mapper).join(""):'<div class="knowledge-empty">'+esc(empty)+'</div>';
+ };
+ render("owner-academy-curricula",curricula,x=>'<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.curriculum_id)+' · v'+esc(x.version)+'</span><small>'+esc(x.department)+' · SHA-256 '+esc(String(x.definition_hash||"").slice(0,16))+'…</small></article>',"No curricula registered.");
+ render("owner-academy-enrollments",enrollments,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.curriculum_id)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.enrollment_id)+' · v'+esc(x.curriculum_version)+'</small></article>',"No enrollments.");
+ render("owner-academy-assessments",assessments,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.skill_id)+'</strong><span>'+esc(x.state)+' · '+Math.round(Number(x.score)*100)+'%</span><small>Assessor '+esc(x.assessor_id)+' · '+esc(x.sample_size)+' evidence samples</small></article>',"No assessments.");
+ render("owner-academy-certifications",certifications,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.certification_id)+'</strong><span>'+esc(x.state)+' · '+esc(x.level)+'</span><small>'+esc(x.certificate_record_id)+' · expires '+esc(x.expires_at)+'</small></article>',"No certificates.");
+ render("owner-academy-mentorships",mentorships,x=>'<article class="knowledge-row"><strong>'+esc(x.learner_id)+' ← '+esc(x.mentor_id)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.department)+' · '+esc(x.mentor_evidence_ref)+'</small></article>',"No mentorships.");
+ render("owner-academy-promotions",promotions,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.proposed_state)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.proposal_id)+' · '+esc(x.rationale)+'</small></article>',"No promotion proposals.");
+ render("owner-academy-succession",succession,x=>'<article class="knowledge-row"><strong>'+esc(x.title||x.role_id)+'</strong><span>'+esc(x.criticality||"UNRATED")+'</span><small>'+esc(x.department)+' · incumbent '+esc(x.incumbent_agent_id)+'</small></article>',"No succession roles.");
+ const errors=[summary,curricula,enrollments,assessments,certifications,mentorships,promotions,succession].filter(x=>x.error).length;
+ $("owner-academy-status").textContent=errors?errors+" Academy projections unavailable; no missing values are inferred.":"Owner-authenticated · canonical records · no permission changes or automatic promotions.";
+}
+$("owner-academy-refresh")?.addEventListener("click",refreshAcademy);
+
 async function refreshJarvisExecutive(){
  if(!ownerToken)return;
  const paths=["/api/owner/jarvis/authority","/api/owner/executive/telemetry","/api/owner/executive/alerts",
@@ -425,6 +454,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshOwnerExecutive();
   await refreshJarvisExecutive();
   await refreshMemoryEvolution();
+  await refreshAcademy();
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
@@ -434,6 +464,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-refresh").disabled=false;
   $("owner-exec-generate-briefing").disabled=false;
   $("owner-memory-refresh").disabled=false;
+  $("owner-academy-refresh").disabled=false;
   $("owner-journal-load").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
@@ -448,12 +479,13 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
+  $("owner-academy-refresh").disabled=true;
   $("owner-journal-load").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
 });
 $("owner-inbox-refresh")?.addEventListener("click",async()=>{
- try{await refreshOwnerExecutive();await refreshJarvisExecutive();$("owner-auth-status").textContent="Executive view refreshed";}
+ try{await refreshOwnerExecutive();await refreshJarvisExecutive();await refreshAcademy();$("owner-auth-status").textContent="Executive view refreshed";}
  catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
