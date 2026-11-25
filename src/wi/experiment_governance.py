@@ -180,7 +180,7 @@ class ExperimentGovernanceService:
         operator = stop_rule["operator"]
         if not isinstance(metric_key, str) or not re.fullmatch(r"[a-z][a-z0-9_]{1,63}", metric_key):
             raise CommercialEvidenceError("metric_key must be a stable lowercase identifier")
-        if operator not in self.OPERATORS:
+        if not isinstance(operator, str) or operator not in self.OPERATORS:
             raise CommercialEvidenceError("Unsupported deterministic stop-rule operator")
         threshold = self._bounded_int(stop_rule["threshold"], "threshold")
         ceiling = self._bounded_int(budget_ceiling_minor, "budget_ceiling_minor")
@@ -275,13 +275,13 @@ class ExperimentGovernanceService:
                              (experiment_id,)).fetchone()
             result = "UNKNOWN"; reason = "NO_MEASUREMENTS_RECORDED"
             measurement_id = None; sample = None; value = None
-            if row is not None:
+            if metrics["budget_overrun_minor"] > 0:
+                result, reason = "STOP_RECOMMENDED", "ZERO_BUDGET_CEILING_EXCEEDED"
+            elif row is not None:
                 measurement_id, sample, metric_key, value, evidence_digest = row
                 plan = plan_record["sample_plan"]; rule = plan_record["stop_rule"]
                 if metric_key != rule["metric_key"]:
                     result, reason = "UNKNOWN", "METRIC_MISMATCH"
-                elif metrics["budget_overrun_minor"] > 0:
-                    result, reason = "STOP_RECOMMENDED", "ZERO_BUDGET_CEILING_EXCEEDED"
                 elif sample < plan["minimum_sample_size"]:
                     result, reason = "CONTINUE", "MINIMUM_SAMPLE_NOT_REACHED"
                 else:
@@ -315,7 +315,7 @@ class ExperimentGovernanceService:
     def record_outcome(self, *, owner_token: str, experiment_id: str, evaluation_id: str,
                        decision: str, decision_ref: str) -> dict[str, Any]:
         owner = self._owner(owner_token)
-        if decision not in {"CONTINUE", "STOP", "COMPLETE"}:
+        if not isinstance(decision, str) or decision not in {"CONTINUE", "STOP", "COMPLETE"}:
             raise CommercialEvidenceError("Outcome decision must be CONTINUE, STOP or COMPLETE")
         if not isinstance(decision_ref, str) or not decision_ref.strip() or len(decision_ref) > 512:
             raise CommercialEvidenceError("Owner outcome evidence reference is required")
