@@ -182,9 +182,14 @@ class Handler(BaseHTTPRequestHandler):
             if mailbox is None or not mailbox.protection_ready:
                 self._send(503,"Encrypted runtime mailbox is not available","text/plain; charset=utf-8"); return
             token=header[7:]
-            if path=="/api/agent/mailbox/inbox":
-                self._json(mailbox.list_inbox(recipient_token=token,limit=50)); return
-            self._json(mailbox.list_outbox(sender_token=token,limit=50)); return
+            try:
+                if path=="/api/agent/mailbox/inbox":
+                    self._json(mailbox.list_inbox(recipient_token=token,limit=50)); return
+                self._json(mailbox.list_outbox(sender_token=token,limit=50)); return
+            except PermissionError:
+                self._send(403,"Agent session is not authorized","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
