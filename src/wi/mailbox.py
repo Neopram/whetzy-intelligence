@@ -151,8 +151,11 @@ class AgentMailbox:
                   OR OLD.created_at IS NOT NEW.created_at
                   OR OLD.expires_at IS NOT NEW.expires_at
                   OR OLD.response_to IS NOT NEW.response_to
+                  OR OLD.payload_encrypted IS NOT NEW.payload_encrypted
                   OR (OLD.payload_erased_at IS NOT NEW.payload_erased_at AND
-                      NOT (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL))
+                      NOT (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL
+                           AND OLD.status='EXPIRED' AND OLD.expires_at<=NEW.payload_erased_at
+                           AND NEW.subject='[ERASED]' AND NEW.body=''))
                 BEGIN SELECT RAISE(ABORT, 'agent message payload is immutable except one-way retention erasure'); END;
             """)
 
