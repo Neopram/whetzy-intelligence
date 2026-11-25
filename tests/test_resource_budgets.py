@@ -198,7 +198,7 @@ class ResourceBudgetTests(unittest.TestCase):
             reported_input_tokens=12,reported_output_tokens=5,
             observed_at="2026-11-25T10:00:00Z")
         self.budgets.record_provider_usage_evidence(**args)
-        with self.assertRaises(Exception):
+        with self.assertRaises(sqlite3.IntegrityError):
             self.budgets.record_provider_usage_evidence(**args)
         report=self.budgets.provider_usage_calibration(owner_id="FGT")
         self.assertEqual(report["sample_count"],1)
