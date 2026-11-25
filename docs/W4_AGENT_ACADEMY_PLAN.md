@@ -76,3 +76,11 @@ The repository already contained `KnowledgeRegistry` (`training.py`), `CareerSer
 - Council voting integration for Academy promotions remains advisory-only and is not yet connected; FGT retains the final decision.
 - SuccessionRegistry's internal current-state table is still mutable; Academy append-only succession events provide an audit layer but not full event-sourced reconstruction.
 - No browser automation, tests, CI, local validation or production activation has been performed. Tests are authored but NOT EXECUTED.
+
+
+### W4 hardening tranche — immutable curriculum seed integrity
+
+- Curriculum seeding now compares the canonical manifest digest against any already-persisted `(curriculum_id, version)` record. A same-version content change is rejected instead of being silently ignored by the SQL insert-or-ignore operation.
+- Malformed assessment definitions are rejected with a bounded validation error before rubric fields are accessed.
+- Regression cases were authored for same-version curriculum tampering and malformed assessment schema. They remain **NOT EXECUTED** under the Owner's all-waves-first verification rule.
+- This hardening does not close ACA-01/ACA-02 or change any acceptance status; independent review and integrated verification remain open.
