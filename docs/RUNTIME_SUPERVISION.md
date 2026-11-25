@@ -147,3 +147,5 @@ Daily schedules now have a durable bounded polling coordinator. The Owner materi
 
 
 Resource-budget reconciliation now has an Owner-only aggregate projection at `GET /api/owner/resource-budgets/summary`. It reports primary provider/task/agent/department scopes and auxiliary tool/compute/storage scopes, split into outstanding reservations, settled actual units and overrun counts, optionally scoped to a period in the service layer. The projection reports resource units only; it does not infer monetary cost or normalize incomparable units. Owner authorization is required.
+
+The aggregate resource-budget projection is also exposed through the Owner-authenticated Mission Control endpoint. The HTTP contract rejects unauthenticated callers and returns the same grouped scope projection; this is read-only and does not configure limits or trigger resource consumption.
