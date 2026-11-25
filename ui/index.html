@@ -22,6 +22,7 @@
       <a class="rail-link" href="#mission-board"><span class="rail-icon">▤</span><span>Mission board</span></a>
       <a class="rail-link" href="#agent-society"><span class="rail-icon">◉</span><span>Agent society</span></a>
       <a class="rail-link" href="#institutional-memory"><span class="rail-icon">⌘</span><span>Institutional memory</span></a>
+      <a class="rail-link" href="#memory-evolution"><span class="rail-icon">✧</span><span>Memory & evolution</span></a>
       <a class="rail-link" href="/quant-lab.html"><span class="rail-icon">∑</span><span>Quant Research Lab</span></a>
     </nav>
     <div class="rail-label">DIVISIONS</div>
@@ -121,6 +122,25 @@
     <section class="surface-card timeline-card" id="institutional-memory">
       <div class="card-heading"><div><div class="eyebrow">INSTITUTIONAL MEMORY</div><h3>Recent activity</h3></div><span class="subtle-tag">APPEND-ONLY EVENT LEDGER</span></div>
       <div id="event-list" class="timeline-list empty-state">No events have been recorded yet.</div>
+    </section>
+
+    <section class="surface-card runtime-card" id="memory-evolution">
+      <div class="card-heading"><div><div class="eyebrow">W3 · AGENT MEMORY & EVOLUTION</div><h3>Memory governance workspace</h3><p>Encrypted memories, provenance, independent reflections and controlled skill evolution.</p></div><span class="subtle-tag">OWNER-REVIEWED · NO SELF-PROMOTION</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>INDEXED MEMORIES</small><strong id="owner-memory-total">—</strong></div>
+        <div><small>PENDING REVIEW</small><strong id="owner-memory-pending">—</strong></div>
+        <div><small>APPROVED</small><strong id="owner-memory-approved">—</strong></div>
+        <div><small>SKILL CANDIDATES</small><strong id="owner-memory-candidates">—</strong></div>
+        <div><small>REFLECTIONS</small><strong id="owner-memory-reflections">—</strong></div>
+      </div>
+      <div class="owner-actions"><button id="owner-memory-refresh" type="button" disabled>Refresh memory & evolution</button><span id="owner-memory-status" aria-live="polite">Connect an authenticated Owner session to inspect institutional memory.</span></div>
+      <div class="memory-evolution-grid">
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">OWNER QUEUE</div><h4>Memory review</h4></div><span class="subtle-tag">PENDING</span></div><div id="owner-memory-review-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CONTROLLED EVOLUTION</div><h4>Skill candidates</h4></div><span class="subtle-tag">NO ACTIVATION</span></div><div id="owner-skill-candidate-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">LEARNING LOOP</div><h4>Agent reflections</h4></div><span class="subtle-tag">EVIDENCE-LINKED</span></div><div id="owner-reflection-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">IDENTITY HISTORY</div><h4>Profile versions</h4></div><span class="subtle-tag">DESCRIPTIVE ONLY</span></div><div id="owner-profile-history" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Memory content remains encrypted in ContextRegistry or EncryptedArtifactVault. Facts and hypotheses remain distinguishable; retrieval is evidence, not instruction. Skill evaluation reports marked UNVERIFIED cannot be promoted. Reflections never complete missions or approve work.</p></div>
     </section>
 
     <section class="surface-card stewardship-card" id="whetzy-stewardship">
