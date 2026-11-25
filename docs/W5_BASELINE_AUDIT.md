@@ -140,3 +140,11 @@ The existing commercial evidence ledger now stores append-only, reviewer-bound p
 - Existing evidence ledger retains proposal, signed-contract and invoice-issued milestones. Document generation/delivery and statutory invoicing remain open.
 - Hardening: quote linkage is mandatory for every commercial order; unapproved, expired, buyer-mismatched or offer/currency/amount-mismatched quotes fail closed.
 - Bank statement lines are also bound at intake to an existing active Bank ASSET account; journal preparation cannot select a different bank ledger account later.
+
+### W5.9 — Decision & implementation follow-through
+
+- Reused the existing InstitutionalGovernanceEngine and append-only governance_decision_journal; no duplicate decision or task registry.
+- FGT-only implementation links require a ratified decision/context, an FGT-approved canonical MissionStore task, exact immutable ProductLifecycle version/artifact digest and four-category AssetReviewService approval.
+- Post-implementation review is appended by a registered audit/research agent with quality competency, after task terminal state, excluding all relevant authors and prior artifact reviewers.
+- FGT outcome recording is blocked until every linked task has a post-implementation review and is explicitly referenced in the outcome.
+- Added regression tests in tests/test_institutional_governance.py; NOT EXECUTED. G3-12/GOV-08 remain IN_PROGRESS pending integrated verification and independent acceptance.
