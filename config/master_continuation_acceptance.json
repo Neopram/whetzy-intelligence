@@ -2641,7 +2641,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Typed index, encrypted ContextRegistry content, Owner review, append-only lifecycle and retrieval exist. Remaining: Owner export/deletion, full canonical provenance, compartment policy audit and legal-hold integration; tests NOT EXECUTED.",
+      "blocker": "Typed encrypted memory, Owner review, export, non-destructive revocation and append-only lifecycle are implemented. Remaining: complete canonical source provenance, digest deduplication, non-PUBLIC ACL audit and independent security review; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: typed EPISODIC/SEMANTIC/PROCEDURAL/WORKING metadata index; content remains in encrypted ContextRegistry.",
         "src/wi/agent_memory.py: index requires enabled encrypted context, exact source hash, future expiry and explicit agent ACL; Owner session required.",
@@ -2892,11 +2892,13 @@
       "phase": "W3",
       "title": "Semantic memory and knowledge claims",
       "requirement": "Evidence-backed facts/hypotheses with confidence, freshness, contradiction and Owner review.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Semantic claim typing and contradiction grouping are implemented in AgentMemoryIndex; source quality grading, automated conflict detection/resolution and independent review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2906,11 +2908,13 @@
       "phase": "W3",
       "title": "Procedural memory and skill versioning",
       "requirement": "Immutable skill candidates with lineage, deterministic evaluation and no permission side effects.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Immutable SKILL/PROFILE/PROMPT/WORKFLOW candidate families, author scope, descriptive-only profile constraints and fail-closed sandbox evaluator are implemented; actual OS/WASM adapter, release approval and rollback remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2920,11 +2924,13 @@
       "phase": "W3",
       "title": "Scoped memory retrieval",
       "requirement": "Authenticated compartment-bounded retrieval with provenance, freshness and untrusted-context treatment.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Authenticated agent retrieval is constrained by department, compartment, ACL, freshness and data-class ceiling; Owner/agent Mission Control projections are present; non-PUBLIC ceiling calibration and independent ACL review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2934,11 +2940,13 @@
       "phase": "W3",
       "title": "Memory consolidation and lifecycle",
       "requirement": "Deduplication, supersession, retention, legal holds and Owner-controlled lifecycle.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Append-only supersession, retention expiry, legal holds, Owner export and non-destructive revocation are implemented; digest deduplication and hold recovery/restore remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2948,11 +2956,13 @@
       "phase": "W3",
       "title": "Evidence-grounded reflection",
       "requirement": "Post-mission reflection tied to actual outcomes, evidence and independent review.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Encrypted reflection journal is bound to persisted runtime outcomes and independently reviewable; failure/aborted-run reflection and deeper status reconciliation remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2962,11 +2972,13 @@
       "phase": "W3",
       "title": "Controlled evolution proposals and evaluation",
       "requirement": "Immutable candidate profile/skill/workflow proposals, local sandbox evaluation, rollback and FGT approval.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Typed evolution candidates and a verified preflight/run attestation boundary are implemented; RuntimeHost has no sandbox adapter, so candidate execution remains disabled; exact-action release and rollback remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2976,11 +2988,173 @@
       "phase": "W3",
       "title": "Agent Academy and Mission Control memory/evolution workspace",
       "requirement": "Authenticated views of profile, memory, reflection, evolution and Academy without permission effects.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Owner/agent memory-evolution APIs and Mission Control workspace include profile history, memory lifecycle, candidate families, reflections and evaluator state; browser coverage and independent security review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py, src/wi/context_registry.py, src/wi/skill_candidates.py, src/wi/evolution_evaluator.py, src/wi/reflections.py, src/wi/mission_control.py and ui/: implementation evidence on branch; regression tests authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-01",
+      "phase": "W4",
+      "title": "Canonical Academy model",
+      "requirement": "Canonical skill taxonomy, course competencies, levels, prerequisites, rubrics and validity windows mapped to the existing taxonomy; one certified skill per curriculum version.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-02",
+      "phase": "W4",
+      "title": "Versioned curriculum registry",
+      "requirement": "Immutable content-addressed curriculum versions seeded from config/academy_curriculum.json; Owner publication requires the next version.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-03",
+      "phase": "W4",
+      "title": "Enrollment and learning paths",
+      "requirement": "Authenticated agent enrollment with department and prerequisite checks; append-only progress events.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-04",
+      "phase": "W4",
+      "title": "Independent deterministic assessment",
+      "requirement": "Qualified independent assessor, no self-assessment, canonical evidence, completed runtime/task checks, rubric-dimension scoring and replay-resistant attempt IDs.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-05",
+      "phase": "W4",
+      "title": "Competency evidence ledger",
+      "requirement": "Assessment evidence must bind ledger event, runtime run, completed task, mission department and encrypted artifact hash/ACL.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-06",
+      "phase": "W4",
+      "title": "Certification lifecycle",
+      "requirement": "Owner-only issuance after revalidating a passed assessment, expiry and Owner revocation; CareerService events; no AgentPrincipal mutation.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-07",
+      "phase": "W4",
+      "title": "Mentorship and apprenticeship",
+      "requirement": "Owner-only assignment requires mentor scope, active skill certificate, shared department, PUBLIC compartment and learner/mentor workload limits.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-08",
+      "phase": "W4",
+      "title": "Merit, rank and promotion proposals",
+      "requirement": "Authenticated evidence-backed merit assessment and descriptive promotion proposals; only Owner can review; no runtime permissions.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-09",
+      "phase": "W4",
+      "title": "Council and succession integrity",
+      "requirement": "Owner-controlled succession roles/candidates, independent readiness assessment and Owner ratification; council-voting integration remains open.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "ACA-10",
+      "phase": "W4",
+      "title": "Mission Control Academy workspace",
+      "requirement": "Authenticated Owner/agent APIs and workspace for curricula, enrollment, assessments, certificates, mentors, promotions and succession.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
