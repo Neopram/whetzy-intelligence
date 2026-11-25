@@ -129,3 +129,13 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Results explicitly distinguish ledger-basis scenarios from actual cash, bank authenticity, revenue recognition, tax/VAT, statutory accounting and profit. Scenario factors are user-supplied assumptions, not inferred probabilities.
 - Service and HTTP tests authored in tests/test_cash_flow_forecast.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.6 remains **IN_PROGRESS** pending actual cash/bank evidence, historical cash-flow validation, recurring/accrual schedules, scenario backtesting, runway methodology review and independent financial review. No solvency or investment-capacity claim is made.
+
+
+## W8.7 — Tax, VAT and statutory obligations register (2026-11-25)
+
+- Added TaxObligationRegistry for evidence-only WI_OPERATING obligations: VAT returns, corporate tax, payroll tax, social security, contractor obligations, withholding and other deadlines. Each draft binds to an FGT-approved WI accounting policy and matching jurisdiction, period, due date, currency, source amount (if supplied), pseudonymous counterparty, source evidence/hash and qualified adviser reference.
+- Source acknowledgement requires a qualified internal accounting/legal-compliance/audit Agent session, conflict declaration and independent review; FGT separately approves only APPROVED_FOR_TRACKING_ONLY. Tax treatment remains UNASSESSED through every state.
+- Added immutable source terms, review records, append-only events, full-payload idempotency and a bounded deadline inventory that marks OVERDUE/UPCOMING without sending notifications or filing anything.
+- FGT-only Mission Control and Headquarters expose obligation drafting, independent review, tracking approval and inventory. Filing, payment, journal posting, tax calculation, statutory determination and external adviser/customer contact remain disabled.
+- Regression tests authored in tests/test_tax_obligations.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.7 remains **IN_PROGRESS** pending actual qualified tax/legal adviser determinations, jurisdiction-specific completeness, payroll/contractor data validation, recurring deadline logic, reminder controls and independent review. No tax advice or filing readiness is claimed.
