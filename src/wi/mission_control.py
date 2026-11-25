@@ -416,6 +416,26 @@ class Handler(BaseHTTPRequestHandler):
                     "publication":"DISABLED","payments":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/jobs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_job_contracts") if host else None
+            if service is None:
+                self._send(503,"Marketplace Job Contracts service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"jobs":service.list_jobs(owner_session=token,limit=int(raw_limit)),
+                    "activation":"DISABLED","external_contact":"DISABLED","payments":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path in {"/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities"}:
             try: token=self._owner_token()
             except PermissionError:
@@ -1196,6 +1216,30 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/jobs",
+                "/api/owner/business-studio/jobs/approve","/api/owner/business-studio/jobs/cancel"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("marketplace_job_contracts") if host else None
+                if service is None:
+                    self._send(503,"Marketplace Job Contracts service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"job_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Job approval payload contains missing or unknown fields")
+                    result=service.approve_draft(owner_session=token,**payload)
+                elif request_path.endswith("/cancel"):
+                    expected={"job_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Job cancellation payload contains missing or unknown fields")
+                    result=service.cancel_draft(owner_session=token,**payload)
+                else:
+                    expected={"provider_id","capability_id","title","task_scope","deliverable_types",
+                        "acceptance_criteria","deadline","budget_minor","currency","confidentiality_ref",
+                        "ip_license_ref","cancellation_ref"}
+                    if set(payload)!=expected: raise ValueError("Job contract payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/providers",
                 "/api/owner/business-studio/providers/capabilities",
                 "/api/owner/business-studio/providers/capabilities/approve",
@@ -1230,7 +1274,9 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/owner/business-studio/support/cases/redact",
                 "/api/owner/business-studio/support/retention/redact",
             "/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities",
-            "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke"}:
+            "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke",
+            "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
+            "/api/owner/business-studio/jobs/cancel"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
