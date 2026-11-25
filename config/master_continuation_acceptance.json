@@ -2774,11 +2774,17 @@
       "phase": "W3",
       "title": "Controlled evolution proposals",
       "requirement": "Profile/prompt/skill/workflow changes are immutable candidates, sandbox-evaluated and Owner-approved before any later release.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Authenticated, immutable skill evolution proposals and reviewer reports are implemented; reports are explicitly UNVERIFIED and cannot be promoted. Profile/prompt/workflow candidate families, isolated deterministic evaluation, verified security review, Owner release approval and rollback activation remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/skill_candidates.py: assigned-skill-only authenticated proposals, immutable ArtifactStore content and parent/rollback references.",
+        "src/wi/skill_candidates.py: independent review requires a different authenticated principal; evaluation reports are explicitly UNVERIFIED and no promotion/activation API exists.",
+        "src/wi/profiles.py: profile descriptive versioning and authenticated Owner assignment exist but do not activate runtime or grant permissions.",
+        "src/wi/runtime_host.py: skill candidate registry is attached to prepared host; no self-modification or candidate execution is enabled.",
+        "tests/test_skill_candidates.py and tests/test_profiles_leadership.py: authored regression coverage; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
