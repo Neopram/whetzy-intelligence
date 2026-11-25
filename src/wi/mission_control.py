@@ -160,6 +160,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             search_id=unquote(path[len("/api/owner/research/searches/"):])
             self._json(self.server.public_web_research.get(search_id)); return
+        if path.startswith("/api/owner/models/evidence/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
+            self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
