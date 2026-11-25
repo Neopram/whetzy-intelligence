@@ -392,6 +392,43 @@ class AgentMemoryIndex:
             "instruction_authority":False,"claim_kind":row[10],
             "contradiction_group":row[11]} for row in eligible if row[2] in by_ref]
 
+    def export(self, *, owner_token: str, memory_id: str) -> dict[str, Any]:
+        owner=self._owner(owner_token)
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT context_ref,memory_type,source_ref,source_hash,metadata_digest FROM agent_memory_index WHERE memory_id=?",
+                (memory_id,)).fetchone()
+        if row is None:raise KeyError(memory_id)
+        exported=self.context_registry.export_owner(owner_id=owner.owner_id,context_ref=row[0])
+        return {"memory_id":memory_id,"memory_type":row[1],"source_ref":row[2],
+            "source_hash":row[3],"metadata_digest":row[4],"content_record":exported,
+            "trust":"UNTRUSTED_EVIDENCE","instruction_authority":False}
+
+    def revoke(self, *, owner_token: str, memory_id: str, reason_code: str) -> dict[str, Any]:
+        owner=self._owner(owner_token)
+        if not isinstance(reason_code,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}",reason_code):
+            raise ValueError("A sanitized revocation reason code is required")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("SELECT context_ref,department FROM agent_memory_index WHERE memory_id=?",
+                (memory_id,)).fetchone()
+            if row is None:raise KeyError(memory_id)
+            if self._latest_state(db,memory_id)=="REVOKED":
+                raise AgentMemoryDenied("Memory is already revoked")
+            self.context_registry.disable(owner_id=owner.owner_id,
+                context_ref=row[0],reason_code=reason_code)
+            now=utc_now()
+            db.execute("""INSERT INTO agent_memory_events
+                (memory_id,state,actor_id,actor_kind,reason_ref,related_memory_id,created_at)
+                VALUES(?,?,?,?,?,?,?)""",
+                (memory_id,"REVOKED",owner.owner_id,"OWNER",reason_code,None,now))
+            self.ledger.append_in_transaction(db,actor_id=owner.owner_id,
+                actor_version="owner-session",domain=row[1],
+                event_type="agent.memory.revoked",aggregate_id=memory_id,
+                correlation_id=row[0],payload={"context_ref":row[0],"reason_code":reason_code,
+                    "content_deleted":False})
+        return {"memory_id":memory_id,"state":"REVOKED","content_deleted":False,
+            "retrieval_disabled":True}
+
     def summary(self, *, owner_token: str) -> dict[str, int]:
         self._owner(owner_token)
         with sqlite3.connect(self.database) as db:
