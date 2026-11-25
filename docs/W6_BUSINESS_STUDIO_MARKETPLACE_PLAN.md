@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** baseline audited; W6.1 implementation next  
+**Status:** W6.1 implementation foundation recorded; W6.2 next  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -84,3 +84,13 @@ W6.1–W6.12 may be implemented in order, reusing canonical services. A package 
 ## Current starting point
 
 See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The known customer-support intake authentication gap is carried into W6.8. The external-agent marketplace identity/job/dispute domain is new and must not be approximated by reusing internal AgentPrincipal records.
+
+### W6.1 implementation record — 2026-11-25
+
+- Added `src/wi/business_studio.py` as an FGT Owner-session-authenticated, read-only projection over existing canonical venture, asset, development-plan, product-version, QA-review, release-approval, offer, channel, subscription and support tables.
+- Projections are bounded to 1–200 records per category while aggregate counts are computed independently across the full canonical tables. Sensitive support summaries, customer pseudonyms, provider subscription references, channel legal-entity references and Owner session nonces are not exposed.
+- RuntimeHost attaches the read model only when the constitutional FGT Owner authority is configured. Mission Control exposes `GET /api/owner/business-studio/workspace`, verifies the FGT Owner principal and rejects unauthenticated/non-Owner requests.
+- Added an Owner-only Business Studio panel in Mission Control. It displays asset/venture/product/release/offer/channel/subscription/support evidence and explicitly labels the external marketplace as NOT_IMPLEMENTED.
+- The projection performs no writes, provider calls, listing publication, payment, subscription mutation, customer contact, agent execution or deployment. Marketplace identity/job/dispute/settlement counts remain zero because those capabilities do not yet exist.
+- Added `tests/test_business_studio.py` and an authenticated Mission Control route regression. Tests are authored but **NOT EXECUTED**.
+- W6.1 remains IN_PROGRESS pending integrated route tests, full authorization review and the remaining W6 lifecycle APIs. W6.2 is next.
