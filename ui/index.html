@@ -262,6 +262,29 @@
         </div>
         <div id="studio-venture-action-status" class="inspector-note"><span>i</span><p>Creates a DISCOVERED record in the canonical Venture Foundry with an EUR 0 ceiling. It does not authorize prototype execution, provider contact, customer contact, spending or publication.</p></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">ASSET GOVERNANCE</small><strong>Submit and approve proposed assets</strong></div><span class="subtle-tag">OWNER EVIDENCE REQUIRED</span></div>
+        <div class="owner-form-grid">
+          <label>Asset ID<input id="studio-asset-id" placeholder="asset-venture-01"></label>
+          <label>Evidence reference<input id="studio-asset-evidence" placeholder="review evidence reference"></label>
+          <label>Approval reference · required for approval<input id="studio-asset-approval" placeholder="FGT approval reference"></label>
+          <label>Transition<select id="studio-asset-transition"><option value="SUBMIT_ASSET_FOR_REVIEW">Submit for independent review</option><option value="APPROVE_ASSET">Approve reviewed asset</option></select></label>
+          <button id="studio-asset-transition-button" type="button" disabled>Record asset transition</button>
+        </div>
+        <div id="studio-asset-action-status" class="inspector-note"><span>i</span><p>Asset lifecycle is sequential: PROPOSED → UNDER_REVIEW → APPROVED. Approval does not connect, publish, deploy or authorize spending.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">PRODUCT STUDIO</small><strong>Create a zero-budget development plan</strong></div><span class="subtle-tag">NO EXECUTION</span></div>
+        <div class="owner-form-grid">
+          <label>Approved asset ID<input id="studio-plan-asset" placeholder="asset-venture-01"></label>
+          <label>Objective<input id="studio-plan-objective" placeholder="Measurable development objective"></label>
+          <label>Scope · comma separated<input id="studio-plan-scope" placeholder="module A, module B"></label>
+          <label>Acceptance criteria · comma separated<input id="studio-plan-criteria" placeholder="criterion A, criterion B"></label>
+          <label>Evidence references · comma separated<input id="studio-plan-evidence" placeholder="source:1, source:2"></label>
+          <button id="studio-plan-create" type="button" disabled>Create development plan</button>
+        </div>
+        <div id="studio-plan-action-status" class="inspector-note"><span>i</span><p>Plans require an Owner-owned APPROVED asset and explicitly retain EUR 0 budget, no network, no publication, no deployment and no worker assignment.</p></div>
+      </div>
       <div class="ops-template-grid">
         <article><strong>Venture & asset portfolio</strong><div id="studio-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
         <article><strong>Development, versions & independent QA</strong><div id="studio-product-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
