@@ -970,6 +970,9 @@ $("treasury-compartment-suspend")?.addEventListener("click",async()=>{
 });
 async function refreshTokenReadiness(){
  if(!ownerToken)return;
+ const overview=await ownerRequest("/api/owner/token-readiness/overview");
+ $("token-readiness-overview").innerHTML='<span>i</span><p><strong>'+esc(overview.program)+'</strong> · launch '+esc(overview.launch_eligibility)+' · legal clearance '+esc(overview.external_legal_clearance)+' · external audit '+esc(overview.external_security_audit)+' · publication '+esc(overview.publication)+' · fundraising '+esc(overview.fundraising)+' · live markets '+esc(overview.live_market_activity)+'</p><p>Blockers: '+esc((overview.blockers||[]).join(" · "))+'</p>';
+ $("token-readiness-kill-switches").innerHTML=Object.entries(overview.kill_switches||{}).map(([k,v])=>'<article class="knowledge-row"><strong>'+esc(k.replaceAll("_"," "))+'</strong><span>'+esc(v)+'</span></article>').join("")||'<div class="knowledge-empty">No kill-switch data.</div>';
  const result=await ownerRequest("/api/owner/token-readiness/proposals?limit=50");
  $("token-readiness-list").innerHTML=(result.proposals||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.name)+' · '+esc(x.symbol)+' · '+esc(x.status)+'</strong><span>'+esc(x.proposal_id)+' · revision '+esc(x.revision)+'</span><small>'+esc(x.purpose)+' · alternatives: '+esc((x.alternatives||[]).join(", "))+' · issuer: '+esc(x.issuer_hypothesis)+' · decisions: '+esc(x.decisions.length)+' · issuance '+esc(x.issuance)+' · wallets '+esc(x.wallets)+'</small></article>').join("")||'<div class="knowledge-empty">No token research proposals.</div>';
  const legal=await ownerRequest("/api/owner/token-readiness/legal-dossiers?limit=50");
