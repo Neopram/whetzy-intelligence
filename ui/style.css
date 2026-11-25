@@ -113,3 +113,11 @@
 .memory-review-actions button[data-memory-decision="REJECT"]{background:rgba(132,48,65,.18)}
 .memory-review-actions button:disabled{opacity:.5;cursor:wait}
 @media(max-width:900px){.memory-evolution-grid{grid-template-columns:1fr}}
+
+.academy-workspace-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
+.academy-workspace-metrics>div{background:var(--surface-raised);border:1px solid var(--line-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.academy-workspace-metrics small{font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.academy-workspace-metrics strong{font-size:22px;font-weight:650}
+.academy-workspace-grid{margin-top:12px}
+@media(max-width:900px){.academy-workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.academy-workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
