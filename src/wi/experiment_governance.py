@@ -245,11 +245,19 @@ class ExperimentGovernanceService:
             if previous is not None and sample <= previous:
                 raise CommercialEvidenceError("Cumulative sample_size must increase monotonically")
             placeholders = ",".join("?" for _ in refs)
-            found = db.execute(f"SELECT source_ref FROM commercial_evidence WHERE experiment_id=? AND source_ref IN ({placeholders})",
-                               (experiment_id, *refs)).fetchall()
-            if {row[0] for row in found} != set(refs):
-                raise CommercialEvidenceError("Every measurement reference must identify existing immutable experiment evidence")
-            evidence_digest = _hash(_canonical(refs))
+            found = db.execute(f"""SELECT source_ref,evidence_id,evidence_type,source_sha256
+                FROM commercial_evidence WHERE experiment_id=? AND source_ref IN ({placeholders})
+                ORDER BY source_ref,evidence_id""", (experiment_id, *refs)).fetchall()
+            by_ref = {}
+            for evidence_row in found:
+                by_ref.setdefault(evidence_row[0], []).append({
+                    "evidence_id": evidence_row[1], "evidence_type": evidence_row[2],
+                    "source_sha256": evidence_row[3],
+                })
+            if set(by_ref) != set(refs) or any(len(items) != 1 for items in by_ref.values()):
+                raise CommercialEvidenceError("Each measurement reference must resolve to exactly one immutable experiment evidence item")
+            evidence_snapshot = [{"source_ref": ref, **by_ref[ref][0]} for ref in refs]
+            evidence_digest = _hash(_canonical(evidence_snapshot))
             measurement_id = __import__("uuid").uuid4().hex
             now = _now()
             db.execute("INSERT INTO commercial_experiment_measurements VALUES(?,?,?,?,?,?,?,?,?,?)",
