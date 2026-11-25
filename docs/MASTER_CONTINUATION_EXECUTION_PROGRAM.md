@@ -994,3 +994,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Implemented `src/wi/aqil_paper_portfolio.py`: multi-asset paper portfolios, source-hashed but unverified market snapshots, Decimal-string cash/quantity/price arithmetic, idempotent simulated orders, spread/fee/slippage/latency assumptions, partial fills, rejection states and immutable fill/event records.
 - Cash and positions replay from fills; one currency per portfolio, no FX. FGT-only Mission Control portfolio/snapshot/simulated-order endpoints. All outputs paper-only; live execution disabled.
 - W10-08 is IN_PROGRESS. Tests authored but not executed; independent accounting/replay/concurrency review and freshness/recovery drills remain open. No external market or execution connector exists.
+
+
+### W10.9 — AQIL internal risk governance and FGT decision journal
+
+- Implemented `src/wi/aqil_risk_governance.py`: immutable reviews bound to subject hashes; reviewer department scopes for data lineage, model risk, portfolio risk, operations, privacy and paper execution; conflict recusal; APPROVE/REQUEST_CHANGES/VETO outcomes.
+- VETO blocks FGT external-review recommendation. FGT decisions are limited to STOP, DEFER, REMEDIATE or RECOMMEND_FOR_EXTERNAL_REVIEW; none grants promotion or live authority.
+- Internal Agents cannot clear legal/license rights; external counsel and security audit remain NOT_PROVIDED. FGT/Agent Mission Control endpoints and tests added.
+- W10-09 IN_PROGRESS; reviewer independence, full coverage, external clearance and tests remain outstanding.
