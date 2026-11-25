@@ -72,6 +72,30 @@ class ChannelGovernanceService:
             raise PermissionError("Only the configured authenticated Owner may govern channels")
         return identity
 
+    def list_channels(self,*,owner_session: str,limit: int=50) -> list[dict[str,Any]]:
+        self._owner(owner_session)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise ChannelGovernanceError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("SELECT * FROM commercial_channels WHERE owner_id=? ORDER BY created_at DESC LIMIT ?",
+                (self.owner_id,limit)).fetchall()
+            result=[]
+            for row in rows:
+                events=db.execute("SELECT event_type,evidence_ref,payload_json,occurred_at FROM commercial_channel_events WHERE channel_id=? ORDER BY occurred_at",
+                    (row["channel_id"],)).fetchall()
+                listings=db.execute("SELECT listing_id,offer_id,offer_revision,status,created_at FROM commercial_channel_listings WHERE channel_id=? ORDER BY created_at DESC",
+                    (row["channel_id"],)).fetchall()
+                approved=any(event["event_type"]=="CHANNEL_CONFIGURATION_APPROVED" for event in events)
+                result.append({"channel_id":row["channel_id"],"channel_type":row["channel_type"],
+                    "provider_name":row["provider_name"],"jurisdiction":row["jurisdiction"],
+                    "currency":row["currency"],"status":"CHANNEL_CONFIGURATION_APPROVED_NOT_CONNECTED" if approved else "DRAFT_NOT_CONNECTED",
+                    "evidence_refs":json.loads(row["evidence_json"]),
+                    "events":[dict(event) for event in events],
+                    "listings":[dict(item) for item in listings],
+                    "external_connection":"DISABLED","publication":"DISABLED"})
+        return result
+
     def register_channel(self,*,owner_session: str,channel_type: str,provider_name: str,
                          legal_entity_ref: str,jurisdiction: str,currency: str,
                          evidence_refs: dict[str,str]) -> dict[str,Any]:
