@@ -3272,6 +3272,25 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G6-19",
+      "phase": "G6",
+      "title": "Integrated Marketplace Mission Control and Settlement Evidence Boundary",
+      "requirement": "Business Studio exposes bounded, authenticated projections for providers, capabilities, jobs, deliverables and disputes; marketplace financial reporting reuses the canonical W5 settlement/accounting evidence without creating duplicate ledgers or overstating provider payout, bank settlement, revenue or profit.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "BusinessStudioWorkspace and FGT Mission Control now project canonical W6 provider/capability/job/submission/dispute records and global counts. Shared W5 bank-statement/reconciliation records are referenced only, not treated as marketplace settlement. Provider/legal verification, live workflow, complete integrated tests and independent security/legal/accounting review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/business_studio.py: bounded read-only projections and global counts for external providers, capabilities, jobs, submissions and disputes; marketplace readiness remains FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL.",
+        "src/wi/mission_control.py: existing FGT-only Business Studio workspace endpoint exposes the integrated projection.",
+        "ui/app.js: Business Studio reports provider/capability/job/submission/dispute counts and labels shared W5 settlement evidence separately.",
+        "tests/test_business_studio.py and tests/test_mission_control.py: projection and disabled-boundary regressions authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
