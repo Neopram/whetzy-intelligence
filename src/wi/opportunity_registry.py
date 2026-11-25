@@ -226,10 +226,13 @@ class OpportunityRegistry:
                     not isinstance(auth_ref, str) or not auth_ref.strip() or len(auth_ref) > 512
                     or not isinstance(scope_ref, str) or not scope_ref.strip() or len(scope_ref) > 512
                     or not isinstance(targets, list) or not 1 <= len(targets) <= 100
-                    or any(not isinstance(x, str) or not x.strip() or len(x) > 512 for x in targets)
-                    or len(set(targets)) != len(targets) if isinstance(targets, list)
-                    else True
                 )
+                if isinstance(targets, list):
+                    bounty_invalid = bounty_invalid or any(
+                        not isinstance(x, str) or not x.strip() or len(x) > 512 for x in targets
+                    )
+                    if not bounty_invalid:
+                        bounty_invalid = len(set(targets)) != len(targets)
                 normalized.update({
                     "program_authorization_ref": auth_ref if isinstance(auth_ref, str) else None,
                     "scope_evidence_ref": scope_ref if isinstance(scope_ref, str) else None,
