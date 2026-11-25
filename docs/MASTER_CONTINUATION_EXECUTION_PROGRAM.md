@@ -849,3 +849,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Restore preview validates decrypted artifact digest, SQLite integrity, foreign keys and schema version in isolated memory. Live restore is DISABLED. External backup destination and schedule are not configured; retention is preview-only.
 - Added docs/W8_FINANCIAL_OPERATIONS_RUNBOOK.md for backup, restore, migration rollback, retention, access review and incident response. Tests authored in tests/test_financial_recovery.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.9 remains IN_PROGRESS pending approved production encryption/key provider, backup/restore and migration rollback rehearsals, external destination/retention decisions, access revocation and incident exercises, and independent accounting/security sign-off. W8 remains unaccepted.
+
+
+## W8 sequencing closure and W9 Token Readiness kickoff — 2026-11-25
+
+- W8.1–W8.9 have implementation foundations recorded in `docs/W8_FINANCIAL_OPERATIONS_PLAN.md`; the scope inventory and residual blockers are recorded in `docs/W8_IMPLEMENTATION_SCOPE_CLOSURE.md`. W8 is **CLOSED FOR SEQUENCING ONLY**. All W8 acceptance controls remain IN_PROGRESS; tests/CI, migration rehearsal, backup/restore drill, independent accounting/tax/security reviews and evidence verification have not been completed.
+- W9 baseline audit: `docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md`. W9 implementation plan: `docs/W9_TOKEN_READINESS_PLAN.md`. Ten W9 controls have been added to `config/master_continuation_acceptance.json`; W9-01 is IN_PROGRESS for charter implementation, W9-02–W9-10 are NOT_STARTED.
+- PR #16 (Founder Wealth/Agent Economy), PR #17 (Token Launch & Market Intelligence) and PR #18 (Decimal hardening) remain Draft/Open/Unmerged stacked candidates. They are reference material only; their code has not been merged, rebased, cherry-picked or copied into this branch.
+- The W9 boundary is research, design, deterministic Decimal scenarios, independent evidence review, voluntary interest and paper-only simulation. No issuer status, legal classification, token right, wallet, signing, custody, contract deployment, mint/burn, sale, fundraising, listing, transfer, liquidity, live order, public marketing or external publication is enabled.
+- Token/no-token alternatives must be compared. NO_GO, DEFER and DESIGN_ONLY are valid outcomes. The proposed token allocations and profit split in separate candidate documents remain illustrative and unadopted.
