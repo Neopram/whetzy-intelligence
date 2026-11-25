@@ -974,16 +974,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Pseudonymous buyer pipeline evidence and Owner-gated order/payout records are implemented. Reviewed statement-reference matching and an accounting payout-transfer bridge are implemented, but quote/contract/invoice workflow, actual bank-source authentication, provider integration and independent operational review remain absent. A recorded match is explicitly NOT bank-verified.",
+      "blocker": "Pseudonymous buyer pipeline evidence, immutable expiring quotes, mandatory quote-to-order binding, Owner-gated payout records, reviewed statement-reference matching and an accounting payout-transfer bridge are implemented. Full contract/invoice document authoring and delivery, actual bank-source authentication, provider integration and independent operational review remain absent. A recorded match is explicitly NOT bank-verified.",
       "evidence": [
         "src/wi/commercial_orders.py: order creation, payout-evidence recording and fulfillment-intent preparation require a verified FGT Owner session; payment-event intake fails closed without an injected provider verifier.",
-        "src/wi/commercial_orders.py: immutable quote records bind an Owner-approved offer revision, pseudonymous buyer hash, currency/amount, expiry and source evidence digest; FGT approval is explicitly OWNER_APPROVED_NOT_SENT and orders can bind only to a matching unexpired approved quote.",
+        "src/wi/commercial_orders.py: immutable quote records bind an Owner-approved offer revision, pseudonymous buyer hash, currency/amount, expiry and source evidence digest; FGT approval is explicitly OWNER_APPROVED_NOT_SENT and every order must bind to a matching unexpired approved quote.",
         "tests/test_commercial_orders.py: authored quote immutability, expiry, Owner approval, not-sent status and order-binding coverage; NOT EXECUTED.",
         "src/wi/commercial_reconciliation.py: immutable pseudonymous bank-statement line evidence, source SHA-256, bank-account hash and bound active Bank ASSET code, currency, amount, payout reference and timezone-aware booking timestamp; separate qualified runtime reviewer; FGT-only exact-match approval; bank verification always false.",
         "src/wi/commercial_reconciliation.py: FGT-only accounting draft and posting bridge debits configured Bank ASSET and credits configured Provider Clearing ASSET; no revenue recognition, tax classification, provider connection or cash movement.",
         "src/wi/runtime_host.py: reconciliation and accounting services share the canonical database and are exposed only with trusted FGT Owner/runtime session authorities.",
         "tests/test_commercial_orders.py and tests/test_commercial_reconciliation.py: authored auth, replay, arithmetic, independent-review, exact-match, immutable evidence and accounting-link regressions; NOT EXECUTED.",
-        "Quote/contract/invoice workflow, provider webhook verifier, authenticated bank statement ingestion, external source authenticity verification and independent operational acceptance remain open."
+        "Full contract/invoice document generation and delivery, provider webhook verifier, authenticated bank statement ingestion, external source authenticity verification and independent operational acceptance remain open."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
