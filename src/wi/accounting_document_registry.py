@@ -154,9 +154,9 @@ class AccountingDocumentRegistry:
    expected_direction="CUSTOMER_RECEIPT" if doc[0]=="CUSTOMER_INVOICE_EVIDENCE" else "SUPPLIER_PAYMENT"
    if payment_direction!=expected_direction: raise AccountingDocumentError("Payment evidence direction does not match document type")
    if doc[1]!=curr: raise AccountingDocumentError("Payment evidence currency must match source document")
-   prior=db.execute("SELECT payment_evidence_id,document_id,payment_direction,payment_date,currency,amount_minor,source_document_sha256,status FROM accounting_document_payment_evidence WHERE idempotency_key=?",(key,)).fetchone()
+   prior=db.execute("SELECT payment_evidence_id,document_id,payment_direction,payment_date,currency,amount_minor,source_evidence_ref,source_document_sha256,status FROM accounting_document_payment_evidence WHERE idempotency_key=?",(key,)).fetchone()
    if prior:
-    expected=(document_id,payment_direction,paid_on,curr,amount,digest,"RECORDED_NOT_BANK_VERIFIED")
+    expected=(document_id,payment_direction,paid_on,curr,amount,evidence,digest,"RECORDED_NOT_BANK_VERIFIED")
     if tuple(prior[1:])!=expected: raise AccountingDocumentError("Idempotency key belongs to different payment evidence")
     return {"payment_evidence_id":prior[0],"status":prior[7],"idempotent":True,"bank_verified":False}
    total=db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM accounting_document_payment_evidence WHERE document_id=?",(document_id,)).fetchone()[0]
