@@ -320,7 +320,7 @@ class TokenReadinessRegistry:
             if row is None:
                 raise TokenReadinessError("Unknown token proposal")
             revision=row[0]
-            db.execute("""INSERT INTO token_readiness_issuer_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO token_readiness_issuer_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (dossier_id,proposal_id,revision,issuer_type,party,jurisdiction,legal,beneficial,
                  governance_digest,governance,liabilities,1,1,1,"UNVERIFIED",actor,now))
             self._event(db,proposal_id,actor,"ISSUER_DOSSIER_RECORDED",
