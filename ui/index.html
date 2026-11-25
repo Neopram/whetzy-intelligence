@@ -674,6 +674,23 @@
         <label>Distribution model<select id="token-charter-distribution"><option>NONE</option><option>COMMUNITY</option><option>PRIVATE</option><option>PUBLIC_OFFER_HYPOTHESIS</option><option>OTHER</option></select></label>
         <button id="token-charter-create" type="button" disabled>Record research charter</button>
       </div>
+      <div class="card-heading"><div><div class="eyebrow">W9.2 · CLASSIFICATION EVIDENCE</div><h4>Jurisdiction and legal review dossier</h4><p>Evidence capture only. WI does not classify a token or provide legal advice; every legal conclusion stays UNASSESSED.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-legal-proposal-id" placeholder="tr-..."></label>
+        <label>Jurisdiction code<input id="token-legal-jurisdiction" value="EU" maxlength="12"></label>
+        <label>Rights and functions<input id="token-legal-rights" placeholder="Describe actual and proposed rights"></label>
+        <label>Distribution assumption<input id="token-legal-distribution" placeholder="Who, how and where distribution may occur"></label>
+        <label>Classification hypothesis<input id="token-legal-classification" value="UNKNOWN" placeholder="UNKNOWN · hypothesis only"></label>
+        <label>Legal topics · JSON array<input id="token-legal-topics" value='["MICA","FINANCIAL_SERVICES","AML_CFT","SANCTIONS","TAX","COMPANY_LAW","CONSUMER","PRIVACY","MARKETING"]'></label>
+        <label>Review scope<input id="token-legal-scope" placeholder="Questions and limits for qualified counsel"></label>
+        <label>Source evidence SHA-256<input id="token-legal-source" placeholder="64 lowercase hex characters"></label>
+        <label>Evidence date<input id="token-legal-date" type="date" value="2026-11-25"></label>
+        <label>Counsel identity reference · optional<input id="token-legal-counsel" placeholder="Qualified counsel reference"></label>
+        <label>Counsel memo SHA-256 · optional<input id="token-legal-memo" placeholder="64 lowercase hex characters"></label>
+        <button id="token-legal-record" type="button" disabled>Record legal evidence dossier</button>
+      </div>
+      <div id="token-legal-status" class="inspector-note"><span>i</span><p>Recording a source or counsel reference does not authenticate it or constitute a legal opinion. Status remains UNASSESSED and launch eligibility BLOCKED.</p></div>
+      <div id="token-legal-list" class="knowledge-list"><div class="knowledge-empty">No legal dossiers loaded.</div></div>
       <div class="owner-form-grid">
         <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
         <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
