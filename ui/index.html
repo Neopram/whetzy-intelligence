@@ -636,6 +636,23 @@
         <button id="contribution-simulate" type="button" disabled>Simulate non-financial recognition</button>
       </div>
       <div id="contribution-simulation-results" class="knowledge-list"><div class="knowledge-empty">No reward simulation run.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">VERSIONED RECOGNITION POLICY</div><h4>Founder-controlled simulation policy</h4></div></div>
+      <div class="academy-action-form">
+        <input id="economy-policy-name" placeholder="Policy name" aria-label="Economy policy name">
+        <input id="economy-policy-version" type="number" min="1" value="1" aria-label="Policy version">
+        <input id="economy-policy-share" type="number" min="10" max="100" value="40" aria-label="Maximum agent share">
+        <input id="economy-policy-min-assessments" type="number" min="1" value="1" aria-label="Minimum assessments">
+        <input id="economy-policy-min-sample" type="number" min="1" value="5" aria-label="Minimum sample size">
+        <input id="economy-policy-evidence" placeholder="Policy evidence reference" aria-label="Policy evidence reference">
+        <input id="economy-policy-supersedes" placeholder="Previous policy ID · optional" aria-label="Superseded policy ID">
+        <button id="economy-policy-create" type="button" disabled>Record policy draft</button>
+        <input id="economy-policy-id" placeholder="Policy ID" aria-label="Economy policy ID">
+        <input id="economy-policy-approval" placeholder="FGT approval evidence" aria-label="Founder policy approval evidence">
+        <button id="economy-policy-approve" type="button" disabled>Approve for simulation only</button>
+        <input id="economy-policy-simulation-slots" type="number" min="1" max="10000" value="100" aria-label="Policy simulation slots">
+        <button id="economy-policy-simulate" type="button" disabled>Simulate approved policy</button>
+      </div>
+      <div id="economy-policy-list" class="knowledge-list"><div class="knowledge-empty">No versioned economy policies.</div></div>
       <div id="owner-contribution-list" class="knowledge-list"><div class="knowledge-empty">No contribution projection loaded.</div></div>
       <div id="owner-contribution-integrity" class="knowledge-list"><div class="knowledge-empty">Integrity analysis not loaded.</div></div>
       <div class="card-heading"><div><div class="eyebrow">GOVERNANCE PARTICIPATION</div><h4>Contribution & Merit Council</h4></div><button id="owner-contribution-governance-refresh" type="button" disabled>Refresh councils</button></div>
