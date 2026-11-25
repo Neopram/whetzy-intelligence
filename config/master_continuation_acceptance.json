@@ -736,12 +736,18 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Approvals bind exact action, arguments hash, limit, expiry and nonce",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "PolicyEngine upgraded to authenticated exact-action approvals with action/arguments digest, target, scope, decimal amount/quantity ceilings, expiry, nonce, Owner session binding and atomic one-time consumption. Legacy owner_id-string approval disabled. Tests authored but NOT EXECUTED; independent security review and full runtime integration remain open.",
+      "evidence": [
+        "src/wi/policy.py: action_approvals extended in place (no duplicate approval registry); authenticated OwnerSessionAuthority approval API binds canonical action name, full argument digest, target, scope, optional Decimal amount/quantity ceilings, expiry, random nonce, FGT identity and session nonce.",
+        "src/wi/policy.py: authorization checks exact digest/target/scope/nonce, current non-revoked approver session, amount/quantity ceilings, capability grant and one-time consumption in a serialized transaction; policy audit append-only.",
+        "src/wi/runtime_host.py: PolicyEngine receives trusted OwnerSessionAuthority and existing EventLedger.",
+        "FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions are denied regardless of approval; legacy owner_id-string approval API is disabled.",
+        "tests/test_policy.py: authored regression coverage for exact action, changed arguments/target/scope, nonce replay, decimal limits, revoked session, reserved-action denial, concurrency and legacy approval rejection; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
