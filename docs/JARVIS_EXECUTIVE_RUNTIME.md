@@ -58,7 +58,7 @@ This is a local, manually invoked bridge, not autonomous continuous operations o
 
 ## JARVIS bounded authority (W2.1)
 
-JARVIS is an executive intelligence principal, not a constitutional Owner and not an unrestricted operator. Its code-level mandate is limited to OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Unknown scopes default-deny.
+JARVIS is an executive intelligence principal, not a constitutional Owner and not an unrestricted operator. Its code-level mandate is limited to ten canonical actions mapped to OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Unknown actions, scope mismatches and unknown scopes default-deny.
 
 The following remain non-delegable to JARVIS and agents: spending, contracts, hiring, production deployment, legal/IP/ownership changes, out-of-scope sensitive-data access, payments, withdrawals, custody, live trading, token issuance/allocation and authority changes. XP, rank, Academy credentials, council votes and seniority do not grant permissions.
 
