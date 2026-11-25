@@ -185,5 +185,46 @@ class ContextRegistryTests(unittest.TestCase):
                 compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
 
 
+    def test_owner_compartment_policy_adds_agent_and_data_class_boundaries(self):
+        self.registry.set_compartment_policy(owner_id="FGT",department="research",
+            compartment="PUBLIC",allowed_agents=["agent-a"],
+            allowed_data_classes=["PUBLIC"],enabled=True)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a",department="research",
+                compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
+        self.registry.publish(owner_id="FGT",context_ref="ctx:policy",
+            department="research",compartment="PUBLIC",data_class="PUBLIC",
+            allowed_agents=["agent-a"],source_ref="sha256:policy",
+            source_hash=hashlib.sha256(b"policy").hexdigest(),
+            provenance={"origin":"approved-source"},content="policy constrained")
+        rows=self.registry.retrieve(agent_id="agent-a",department="research",
+            compartment="PUBLIC",max_data_class="PUBLIC",context_refs=["ctx:policy"])
+        self.assertEqual(rows[0]["content"],"policy constrained")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.publish(owner_id="FGT",context_ref="ctx:denied",
+                department="research",compartment="PUBLIC",data_class="PUBLIC",
+                allowed_agents=["agent-b"],source_ref="sha256:denied",
+                source_hash=hashlib.sha256(b"denied").hexdigest(),
+                provenance={"origin":"approved-source"},content="must be denied")
+
+    def test_disabled_compartment_policy_denies_retrieval(self):
+        self.registry.set_compartment_policy(owner_id="FGT",department="research",
+            compartment="PUBLIC",allowed_agents=["agent-a"],
+            allowed_data_classes=["INTERNAL"],enabled=False)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a",department="research",
+                compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
+
+    def test_compartment_policy_is_owner_only_and_requires_explicit_allowlists(self):
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.set_compartment_policy(owner_id="agent-a",department="research",
+                compartment="PUBLIC",allowed_agents=["agent-a"],
+                allowed_data_classes=["PUBLIC"])
+        with self.assertRaises(ValueError):
+            self.registry.set_compartment_policy(owner_id="FGT",department="research",
+                compartment="PUBLIC",allowed_agents=[],
+                allowed_data_classes=["PUBLIC"])
+
+
 if __name__ == "__main__":
     unittest.main()
