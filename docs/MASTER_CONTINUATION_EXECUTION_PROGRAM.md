@@ -606,3 +606,8 @@ Next implementation wave. The detailed package plan, reuse boundaries, acceptanc
 ### W3.1 progress — canonical ProfileStore hardening
 
 W3 has started. W3-01 reuses the existing ProfileStore and KnowledgeRegistry rather than creating duplicate profile or learning stores. Profile/metadata versions are immutable and lineage-linked; runtime-version assignment requires an authenticated FGT Owner session; profile observations require an independent authenticated agent session; descriptive metadata cannot confer permissions. Regression tests are authored but NOT EXECUTED. See docs/W3_MEMORY_AND_EVOLUTION_PLAN.md. W3-01 remains IN_PROGRESS.
+
+
+## W3 sequencing closure — 2026-11-25
+
+W3 Memory & Evolution implementation foundation is closed for sequencing only. MEM-01..MEM-10 remain IN_PROGRESS; none is PASS. See `docs/W3_IMPLEMENTATION_SCOPE_CLOSURE.md` for implemented foundation and carried-forward gates. Next wave: W4 Agent Academy; Academy standing never grants permissions.
