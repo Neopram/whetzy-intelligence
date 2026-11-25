@@ -56,9 +56,7 @@ class ReadOnlyPilotTests(unittest.TestCase):
                 principal_ids=["a","b"], approval_ref="approval:1", scope=self.scope)
 
 
-if __name__ == "__main__":
-    unittest.main()
-\n    def test_owner_can_inspect_and_list_pilots_without_executing_them(self):
+def test_owner_can_inspect_and_list_pilots_without_executing_them(self):
         self.pilot.prepare(owner_id="FGT", pilot_id="pilot-inspect",
             principal_ids=["a","b"], approval_ref="approval:inspect", scope=self.scope)
         record=self.pilot.get_pilot(owner_id="FGT", pilot_id="pilot-inspect")
@@ -70,3 +68,7 @@ if __name__ == "__main__":
             self.pilot.get_pilot(owner_id="not-owner", pilot_id="pilot-inspect")
         with self.assertRaises(ValueError):
             self.pilot.list_pilots(owner_id="FGT", limit=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
