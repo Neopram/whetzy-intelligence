@@ -318,3 +318,10 @@ Added `src/wi/evolution_evaluator.py`. It is Owner-requested, records append-onl
 The RuntimeHost currently injects `sandbox_adapter=None`. Therefore the evaluator reports UNAVAILABLE and refuses candidate execution. An adapter's claimed PASS without a verifiable isolation attestation is recorded only as UNVERIFIED. Even VERIFIED_PASS does not promote, install or activate a candidate.
 
 Tests are authored in `tests/test_evolution_evaluator.py`, NOT EXECUTED. The actual Windows AppContainer / Linux namespace+seccomp / WASM adapter and exact-action Owner release path remain open.
+
+
+## 21. W3.9 candidate-family and sandbox preflight hardening
+
+The candidate registry now supports SKILL, PROFILE, PROMPT and WORKFLOW proposals. PROFILE proposals can target only the author's own descriptive profile and the candidate content filter rejects permission, clearance, authority, autonomy-level, tool-grant and delegation-scope fields. PROMPT and WORKFLOW proposals require their corresponding assigned skills. Candidate families retain independent artifact lineage and do not change runtime capabilities.
+
+The evaluator now requires a verified isolation preflight before invoking the candidate runner, then independently verifies the run attestation. Boolean values cannot satisfy integer resource limits. The prepared RuntimeHost still injects no adapter, so the execution path remains unavailable and fail-closed.
