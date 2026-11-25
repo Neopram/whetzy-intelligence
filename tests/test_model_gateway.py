@@ -69,6 +69,28 @@ class ModelGatewayTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+
+    def test_runtime_evidence_verifier_requires_exact_archived_membership(self):
+        rejecting = ModelGateway(self.path, evidence_verifier=lambda **kwargs: False)
+        with self.assertRaises(NoEligibleModel):
+            rejecting.select(task_category="planning", required_context=1000,
+                data_class="CORE", required_capabilities={"tools"})
+        accepted_refs = {
+            ("https://evidence.example/terms", "a" * 64),
+            ("https://evidence.example/quota", "b" * 64),
+            ("https://evidence.example/region", "c" * 64),
+            ("https://evidence.example/benchmark", "d" * 64),
+            ("https://evidence.example/quality-terms", "e" * 64),
+            ("https://evidence.example/quality-quota", "f" * 64),
+            ("https://evidence.example/quality-region", "1" * 64),
+            ("https://evidence.example/quality-benchmark", "2" * 64),
+        }
+        verifier = lambda reference, digest: (reference, digest) in accepted_refs
+        verified = ModelGateway(self.path, evidence_verifier=verifier)
+        choice = verified.select(task_category="planning", required_context=1000,
+            data_class="CORE", required_capabilities={"tools"})
+        self.assertEqual(choice.model_id, "best-free")
+
     def test_selects_best_eligible_free_model(self):
         choice = self.gateway.select(task_category="planning", required_context=16000,
                                      data_class="CORE", required_capabilities={"tools"},
