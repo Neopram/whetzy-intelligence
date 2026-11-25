@@ -101,6 +101,24 @@ class ArtifactVaultTests(unittest.TestCase):
                 department="research",allowed_agents=["agent-a"])
         self.assertEqual(list((self.root/"unbudgeted-vault").glob("**/*.enc")),[])
 
+
+    def test_owner_legal_hold_prevents_expiry_until_released(self):
+        from datetime import datetime, timedelta, timezone
+        result = self.vault.put({"record":"legal hold"}, actor_id="agent-a",
+            department="research", allowed_agents=["agent-a"], retention_days=1)
+        with self.assertRaises(PermissionError):
+            self.vault.set_legal_hold(owner_id="agent-a",
+                artifact_ref=result["artifact_ref"], held=True, reason_code="legal_case")
+        held = self.vault.set_legal_hold(owner_id="FGT",
+            artifact_ref=result["artifact_ref"], held=True, reason_code="legal_case")
+        self.assertTrue(held["legal_hold"])
+        future = datetime.now(timezone.utc) + timedelta(days=2)
+        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=future), 0)
+        released = self.vault.set_legal_hold(owner_id="FGT",
+            artifact_ref=result["artifact_ref"], held=False, reason_code="hold_released")
+        self.assertFalse(released["legal_hold"])
+        self.assertEqual(self.vault.retention_sweep(owner_id="FGT", now=future), 1)
+
     def test_retention_is_owner_gated_and_removes_expired_files(self):
         item = self.vault.put({"x":1}, actor_id="agent-a", department="research",
             allowed_agents=["agent-a"], retention_days=1)
