@@ -193,3 +193,27 @@ class WorkerSupervisorTests(unittest.TestCase):
   supervisor.stop()
   supervisor.run_until_stopped()
   self.assertTrue(supervisor.wait_stopped(timeout_seconds=0))
+
+ def test_runtime_cancellation_is_normal_shutdown_not_worker_error(self):
+  from wi.runtime import RuntimeCancelled
+  entered=threading.Event()
+  class Runtime:
+   supports_cancellation_event=True
+   def execute_one(self,*,session_token,cancellation_event):
+    entered.set()
+    cancellation_event.wait(2)
+    raise RuntimeCancelled("shutdown requested")
+  heartbeats=[]
+  supervisor=WorkerSupervisor(Runtime(),workers={"agent-a":"token"},max_workers=1,
+   idle_sleep_seconds=.25,heartbeat=lambda agent,status:heartbeats.append(status))
+  thread=threading.Thread(target=supervisor.run_until_stopped)
+  thread.start()
+  self.assertTrue(entered.wait(2))
+  supervisor.stop()
+  thread.join(2)
+  self.assertFalse(thread.is_alive())
+  self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
+  self.assertEqual(supervisor.status()["workers"][0]["errors"],0)
+  self.assertEqual(supervisor.status()["workers"][0]["status"],"STOPPED")
+  self.assertIn("STOPPED",heartbeats)
+  self.assertNotIn("ERROR_BACKOFF",heartbeats)
