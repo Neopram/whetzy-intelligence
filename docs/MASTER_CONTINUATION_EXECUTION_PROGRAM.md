@@ -930,3 +930,14 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - W9.1–W9.10 implementation foundations and residual gates are recorded in `docs/W9_TOKEN_READINESS_PLAN.md` and `docs/W9_IMPLEMENTATION_SCOPE_CLOSURE.md`.
 - W9 is **CLOSED FOR SEQUENCING ONLY**. W9-01..W9-10 remain IN_PROGRESS; none is PASS or accepted. Tests/CI, HTTP authorization review, independent legal/security/tokenomics/communications review, provenance checks and operational drills remain pending.
 - PR #14 remains Draft/Open/Unmerged. No merge, deployment, token launch, wallet, custody, public communication, fundraising or live market capability is authorized.
+
+
+## W10 — Founder Wealth & Capital Intelligence (2026-11-25)
+
+- W10 sequencing is based on the 12-wave master transformation candidate: Founder Wealth & Capital Intelligence follows W9 Token Readiness and precedes W11 Production Integration. PR #20 remains a Draft/unmerged planning reference only.
+- Baseline audit: `docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md`; implementation plan and log: `docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md`.
+- W10 is split into `FOUNDER_PERSONAL` (FGT-only, restricted) and `WI_INSTITUTIONAL_RESEARCH` (AQIL, public/licensed research). No underlying records, accounts, holdings, ledgers or balances may be joined or cross-netted.
+- W10.1 policy boundary is implemented in `src/wi/founder_wealth_boundary.py`, attached to RuntimeHost, and exposed read-only at `GET /api/owner/wealth/boundary`. Agent access is default-deny; no personal data, storage, connector or financial action is enabled.
+- W10-01 is IN_PROGRESS; W10-02..W10-10 remain NOT_STARTED. Tests are authored but not executed; no CI, independent review or acceptance is claimed.
+- Runtime audit also found W9.9/W9.10 services imported but not instantiated; FGT-only instantiation was added in RuntimeHost. This corrective wiring remains unverified by execution.
+- W9 remains CLOSED FOR SEQUENCING ONLY and NOT ACCEPTED. No personal account, bank, broker, wallet, exchange, RPC, paid provider, customer data or Whetzy system was accessed. No connector, custody, signing, order, transfer, publication, deployment or merge was activated.
