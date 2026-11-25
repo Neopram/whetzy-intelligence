@@ -17,6 +17,7 @@ from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance
 from wi.agent_contribution_projection import AgentContributionProjection
 from wi.contribution_integrity import ContributionIntegrityAnalyzer
+from wi.agent_reward_simulator import AgentRewardSimulator
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
@@ -247,6 +248,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
         self.marketplace_deliverable_assurance = MarketplaceDeliverableAssurance(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.agent_contribution_projection = AgentContributionProjection(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
+        self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
@@ -268,7 +270,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -878,6 +880,14 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual("NOT_COMPUTED",row["reputation_scalar"])
         self.assertFalse(result["policy"]["transferable_points"])
         self.assertFalse(result["policy"]["permissions_from_merit"])
+
+        with self.request_json("/api/owner/economy/reward-simulation",{
+            "recognition_slots":10,"max_agent_share_percent":100
+        },token=self.memory_owner_token) as response:
+            simulation=json.loads(response.read())
+        self.assertEqual("SIMULATION_ONLY_NOT_AWARD",simulation["status"])
+        self.assertFalse(simulation["transferable"])
+        self.assertIsNone(simulation["financial_value"])
 
     def test_deliverable_assurance_inventory_is_owner_only_and_submission_fails_closed(self):
         with self.assertRaises(HTTPError) as unauthenticated:
