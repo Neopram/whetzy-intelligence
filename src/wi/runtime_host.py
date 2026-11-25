@@ -402,16 +402,18 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
+ worker_execution_ready=bool(agent_execution_ready and artifact_vault.protection_ready
+  and context_registry.protection_ready)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  worker_pool=(WorkerSupervisor(runtime,workers={p.agent_id:tokens[p.agent_id] for p in principals},
   max_workers=min(8,len(principals)),heartbeat=worker_heartbeat,session_issuer=sessions.issue)
-  if agent_execution_ready and principals else None)
+  if worker_execution_ready and principals else None)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
- return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
