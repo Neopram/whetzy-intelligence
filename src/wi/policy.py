@@ -104,20 +104,42 @@ class PolicyEngine:
             db.execute("""CREATE TRIGGER IF NOT EXISTS policy_audit_no_delete BEFORE DELETE ON policy_audit
                 BEGIN SELECT RAISE(ABORT,'policy audit is append-only'); END""")
 
-    def grant(self,*,grant_id:str,agent_id:str,mission_id:str,compartment:str,
+    def _owner_identity(self,owner_token:str):
+        if self.owner_sessions is None or not callable(getattr(self.owner_sessions,"verify",None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        identity=self.owner_sessions.verify(owner_token)
+        if identity.owner_id!=self.owner_id:
+            raise PermissionError("Only the authenticated constitutional Owner may administer capabilities")
+        return identity
+
+    def grant(self,**_legacy:Any)->None:
+        raise PermissionError("Unauthenticated actor_id-string grants are disabled; use grant_authenticated")
+
+    def grant_authenticated(self,*,grant_id:str,agent_id:str,mission_id:str,compartment:str,
               resource:str,operation:str,risk:str,max_calls:int,expires_at:str,
-              actor_id:str)->None:
-        if actor_id!=self.owner_id:raise PermissionError("Only owner-authorized administration may grant capabilities")
+              owner_token:str)->None:
+        identity=self._owner_identity(owner_token)
         if risk not in RISK_ORDER or risk=="R5":raise ValueError("Unknown or prohibited risk class")
         if isinstance(max_calls,bool) or not isinstance(max_calls,int) or max_calls<1:raise ValueError("max_calls must be positive")
-        if _utc(expires_at)<=_utc():raise ValueError("Grant expiry must be in the future")
-        values=(grant_id,agent_id,mission_id,compartment,resource,operation,risk,max_calls,expires_at,actor_id)
-        if any(not isinstance(x,str) or not x.strip() for x in values if not isinstance(x,int)):
+        expiry=_utc(expires_at)
+        if expiry<=_utc():raise ValueError("Grant expiry must be in the future")
+        values=(grant_id,agent_id,mission_id,compartment,resource,operation,risk,expires_at)
+        if any(not isinstance(x,str) or not x.strip() for x in values):
             raise ValueError("Grant fields must be non-empty")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO capability_grants
                 (grant_id,agent_id,mission_id,compartment,resource,operation,risk,max_calls,expires_at,created_by)
-                VALUES(?,?,?,?,?,?,?,?,?,?)""",values)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (grant_id,agent_id,mission_id,compartment,resource,operation,risk,max_calls,
+                 expiry.isoformat(),identity.owner_id))
+            if self.ledger is not None:
+                self.ledger.append_in_transaction(db,actor_id=identity.owner_id,
+                    actor_version="owner-session",domain="policy",event_type="policy.capability_granted",
+                    aggregate_id=grant_id,correlation_id=grant_id,
+                    payload={"agent_id":agent_id,"mission_id":mission_id,"compartment":compartment,
+                        "resource":resource,"operation":operation,"risk":risk,"max_calls":max_calls,
+                        "expires_at":expiry.isoformat()})
 
     def approve_action(self,**_legacy:Any)->str:
         raise PermissionError("Unauthenticated legacy approvals are disabled; use approve_action_authenticated")
@@ -176,9 +198,19 @@ class PolicyEngine:
                 "approver_session_nonce":identity.nonce}
 
     def revoke(self,grant_id:str,*,actor_id:str)->None:
-        if actor_id!=self.owner_id:raise PermissionError("Only owner can revoke capability grants")
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE capability_grants SET enabled=0 WHERE grant_id=?",(grant_id,))
+        raise PermissionError("Unauthenticated actor_id-string revocations are disabled; use revoke_authenticated")
+
+    def revoke_authenticated(self,grant_id:str,*,owner_token:str)->None:
+        identity=self._owner_identity(owner_token)
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed=db.execute("UPDATE capability_grants SET enabled=0 WHERE grant_id=? AND enabled=1",
+                (grant_id,)).rowcount
+            if changed!=1:raise KeyError(grant_id)
+            if self.ledger is not None:
+                self.ledger.append_in_transaction(db,actor_id=identity.owner_id,
+                    actor_version="owner-session",domain="policy",event_type="policy.capability_revoked",
+                    aggregate_id=grant_id,correlation_id=grant_id,payload={})
 
     def authorize(self,action:Action,*,now:str|None=None)->Decision:
         at=_utc(now);digest=digest_action(action)
