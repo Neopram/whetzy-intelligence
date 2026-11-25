@@ -11,6 +11,7 @@ import json
 import re
 import sqlite3
 from pathlib import Path
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from urllib.error import URLError, HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -138,6 +139,17 @@ class ModelEvidenceArchive:
             db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_model_probe_evidence_delete
                 BEFORE DELETE ON model_probe_evidence
                 BEGIN SELECT RAISE(ABORT, 'model probe evidence is append-only'); END""")
+            db.execute("""CREATE TABLE IF NOT EXISTS model_policy_evidence (
+                evidence_id TEXT PRIMARY KEY, evidence_type TEXT NOT NULL,
+                source_ref TEXT NOT NULL, observed_at TEXT NOT NULL,
+                snapshot_sha256 TEXT NOT NULL UNIQUE, snapshot_bytes BLOB NOT NULL,
+                metadata_json TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_model_policy_evidence_update
+                BEFORE UPDATE ON model_policy_evidence
+                BEGIN SELECT RAISE(ABORT, 'model policy evidence is append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_model_policy_evidence_delete
+                BEFORE DELETE ON model_policy_evidence
+                BEGIN SELECT RAISE(ABORT, 'model policy evidence is append-only'); END""")
 
     def record_probe(self, *, owner_id: str, probe_name: str,
                      result: dict[str, Any]) -> dict[str, Any]:
@@ -198,6 +210,104 @@ class ModelEvidenceArchive:
                          "snapshot_bytes": len(raw)})
         return {"evidence_id": evidence_id, "snapshot_sha256": digest,
                 "evidence_ref": "sha256:" + digest, "idempotent": False}
+
+
+    def record_policy_evidence(self, *, owner_id: str, evidence_type: str,
+                               source_ref: str, observed_at: str,
+                               snapshot_content_b64: str,
+                               metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Archive Owner-supplied terms/quota/benchmark/routing evidence immutably."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required to archive model policy evidence")
+        if evidence_type not in {"terms", "quota", "benchmark", "region", "local_host"}:
+            raise ValueError("Unsupported model policy evidence type")
+        if not isinstance(source_ref, str) or not source_ref.strip() or len(source_ref) > 2048:
+            raise ValueError("A bounded evidence source reference is required")
+        parsed = urlsplit(source_ref)
+        if evidence_type == "local_host":
+            if parsed.scheme != "local" or not parsed.netloc:
+                raise ValueError("Local host evidence must use a local:// reference")
+        elif (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+              or parsed.password is not None or parsed.fragment):
+            raise ValueError("Remote policy evidence must use a credential-free HTTPS source")
+        if not isinstance(observed_at, str) or not observed_at.strip():
+            raise ValueError("Evidence observation timestamp is required")
+        try:
+            observed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("Evidence timestamp must be ISO-8601") from None
+        if observed.tzinfo is None or (datetime.now(timezone.utc) - observed.astimezone(timezone.utc)).total_seconds() < -300:
+            raise ValueError("Evidence timestamp must be timezone-aware and not future-dated")
+        if not isinstance(snapshot_content_b64, str):
+            raise ValueError("Evidence snapshot must be base64 text")
+        try:
+            raw = base64.b64decode(snapshot_content_b64, validate=True)
+        except Exception:
+            raise ValueError("Evidence snapshot base64 is invalid") from None
+        if not raw or len(raw) > 512 * 1024:
+            raise ValueError("Evidence snapshot must be between 1 byte and 512 KiB")
+        if metadata is not None and (not isinstance(metadata, dict) or len(metadata) > 64):
+            raise ValueError("Evidence metadata must be a bounded object")
+        digest = hashlib.sha256(raw).hexdigest()
+        evidence_id = str(uuid.uuid4())
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute("SELECT evidence_id,evidence_type,source_ref FROM model_policy_evidence WHERE snapshot_sha256=?",
+                               (digest,)).fetchone()
+            if prior:
+                if prior[1] != evidence_type or prior[2] != source_ref:
+                    raise ValueError("Identical evidence bytes were archived under a different source/type")
+                return {"evidence_id": prior[0], "snapshot_sha256": digest,
+                        "evidence_ref": "sha256:" + digest, "idempotent": True}
+            db.execute("""INSERT INTO model_policy_evidence VALUES(?,?,?,?,?,?,?,?,?)""",
+                (evidence_id, evidence_type, source_ref, observed_at, digest, raw,
+                 canonical_json(metadata or {}), owner_id, utc_now()))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain="models", event_type="model.policy_evidence_archived",
+                aggregate_id=evidence_id, correlation_id=evidence_id,
+                payload={"evidence_type": evidence_type, "source_ref": source_ref,
+                         "snapshot_sha256": digest, "snapshot_bytes": len(raw)})
+        return {"evidence_id": evidence_id, "snapshot_sha256": digest,
+                "evidence_ref": "sha256:" + digest, "idempotent": False}
+
+    def verify_reference(self, *, reference: str, digest: str) -> bool:
+        """Return true only when the exact digest/source is present in immutable archive."""
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            return False
+        with sqlite3.connect(self.database) as db:
+            if reference == "sha256:" + digest:
+                row = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_probe_evidence
+                    WHERE snapshot_sha256=? UNION ALL SELECT snapshot_bytes,snapshot_sha256
+                    FROM model_policy_evidence WHERE snapshot_sha256=? LIMIT 1""",
+                    (digest, digest)).fetchone()
+            else:
+                row = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_policy_evidence
+                    WHERE source_ref=? AND snapshot_sha256=?""", (reference, digest)).fetchone()
+            return bool(row and hashlib.sha256(bytes(row[0])).hexdigest() == row[1] == digest)
+
+    def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required to read model policy evidence")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM model_policy_evidence WHERE evidence_id=?",
+                             (evidence_id,)).fetchone()
+            if row is None:
+                raise KeyError(evidence_id)
+            raw = bytes(row["snapshot_bytes"])
+            if hashlib.sha256(raw).hexdigest() != row["snapshot_sha256"]:
+                raise ProbeUnavailable("Archived model policy evidence failed integrity verification")
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain="models", event_type="model.policy_evidence_read",
+                aggregate_id=evidence_id, correlation_id=evidence_id,
+                payload={"evidence_type": row["evidence_type"],
+                         "snapshot_sha256": row["snapshot_sha256"]})
+            return {"evidence_id": row["evidence_id"], "evidence_type": row["evidence_type"],
+                    "source_ref": row["source_ref"], "observed_at": row["observed_at"],
+                    "snapshot_sha256": row["snapshot_sha256"],
+                    "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                    "metadata": json.loads(row["metadata_json"])}
 
     def list_evidence(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
         if owner_id != self.owner_id:
