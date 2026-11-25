@@ -76,7 +76,7 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
         self.market = self.engine.create_market(
             owner_session=self.owner, proposal_id=self.proposal_id,
             scenario_id=self.scenario_id, reference_price="2.50",
-            liquidity_capacity="10000", fee_bps=25, slippage_bps=50,
+            liquidity_capacity="10", fee_bps=25, slippage_bps=50,
             virtual_quote_budget="1000", source_sha256="c" * 64,
             observed_at="2026-11-25T10:00:00+00:00",
         )
