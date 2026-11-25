@@ -18,13 +18,14 @@ class CommercialWorkspaceDenied(PermissionError):
 
 
 class CommercialOpportunityWorkspace:
-    def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
+    def __init__(self, database: str | Path, *, owner_sessions: Any, commercial_ledger: Any = None, owner_id: str = "FGT"):
         if owner_id != "FGT":
             raise ValueError("Commercial workspace is bound to constitutional Owner FGT")
         if owner_sessions is not None and not callable(getattr(owner_sessions, "verify", None)):
             raise ValueError("OwnerSessionAuthority is invalid")
         self.database = str(database)
         self.owner_sessions = owner_sessions
+        self.commercial_ledger = commercial_ledger
         self.owner_id = owner_id
 
     def _owner(self, token: str) -> str:
@@ -60,6 +61,49 @@ class CommercialOpportunityWorkspace:
                      ORDER BY event_id DESC LIMIT 1) AS decision_ref
                     FROM opportunity_records o ORDER BY o.created_at DESC LIMIT ?""", (limit,)).fetchall()
                 opportunities = [dict(row) for row in rows]
+
+            experiments = []
+            buyer_evidence = []
+            buyer_pipeline = {}
+            if "commercial_experiments" in tables:
+                experiment_rows = db.execute("""SELECT e.experiment_id,e.venture_id,e.title,e.hypothesis,
+                    e.target_buyer,e.metric,e.cohort,e.stop_rule,e.currency,e.max_cost_minor,e.state,
+                    (SELECT v.result FROM commercial_experiment_evaluations v
+                     WHERE v.experiment_id=e.experiment_id ORDER BY v.created_at DESC LIMIT 1) AS latest_evaluation,
+                    (SELECT o.decision FROM commercial_experiment_outcomes o
+                     WHERE o.experiment_id=e.experiment_id ORDER BY o.created_at DESC LIMIT 1) AS final_outcome,
+                    (SELECT COUNT(*) FROM commercial_experiment_measurements m
+                     WHERE m.experiment_id=e.experiment_id) AS measurement_count
+                    FROM commercial_experiments e ORDER BY e.created_at DESC LIMIT ?""",
+                    (limit,)).fetchall()
+                for row in experiment_rows:
+                    item = dict(row)
+                    item["unit_economics"] = None
+                    item["unit_economics_status"] = "UNAVAILABLE"
+                    if self.commercial_ledger is not None:
+                        try:
+                            item["unit_economics"] = self.commercial_ledger.metrics(item["experiment_id"])
+                            item["unit_economics_status"] = "RECORDED_EVIDENCE_ONLY"
+                        except Exception as exc:
+                            item["unit_economics_status"] = "INTEGRITY_ERROR"
+                            item["unit_economics_error"] = type(exc).__name__
+                    experiments.append(item)
+
+            if {"commercial_buyers", "commercial_evidence"} <= tables:
+                buyer_rows = db.execute("""SELECT pipeline_state,COUNT(*) AS count
+                    FROM commercial_buyers GROUP BY pipeline_state ORDER BY pipeline_state""").fetchall()
+                buyer_pipeline = {row["pipeline_state"]: row["count"] for row in buyer_rows}
+                if "commercial_evidence_reviews" in tables:
+                    evidence_rows = db.execute("""SELECT e.evidence_id,e.experiment_id,e.evidence_type,
+                        e.source_ref,e.source_sha256,e.consent_ref,e.amount_minor,e.currency,e.created_at,
+                        (SELECT r.review_state FROM commercial_evidence_reviews r
+                         WHERE r.evidence_id=e.evidence_id ORDER BY r.created_at DESC LIMIT 1) AS latest_review_state,
+                        (SELECT r.confidence FROM commercial_evidence_reviews r
+                         WHERE r.evidence_id=e.evidence_id ORDER BY r.created_at DESC LIMIT 1) AS latest_review_confidence,
+                        (SELECT COUNT(*) FROM commercial_evidence_reviews r
+                         WHERE r.evidence_id=e.evidence_id) AS review_count
+                        FROM commercial_evidence e ORDER BY e.created_at DESC LIMIT ?""", (limit,)).fetchall()
+                    buyer_evidence = [dict(row) for row in evidence_rows]
 
             quotes = []
             if {"commercial_quotes", "commercial_quote_events"} <= tables:
@@ -157,6 +201,10 @@ class CommercialOpportunityWorkspace:
             "counts": {
                 "opportunities": len(opportunities),
                 "eligible_opportunities": sum(1 for x in opportunities if x["state"] == "ELIGIBLE"),
+                "experiments": len(experiments),
+                "active_experiments": sum(1 for x in experiments if x["state"] == "ACTIVE"),
+                "buyer_evidence_records": len(buyer_evidence),
+                "buyer_evidence_reviewed": sum(1 for x in buyer_evidence if x["latest_review_state"] == "SOURCE_REFERENCE_REVIEWED"),
                 "quotes": len(quotes),
                 "approved_quotes_not_sent": sum(1 for x in quotes if x["status"] == "OWNER_APPROVED_NOT_SENT"),
                 "orders": len(orders), "payout_records": len(settlements),
@@ -166,6 +214,9 @@ class CommercialOpportunityWorkspace:
                 "ventures": len(ventures), "pilots": len(pilots),
             },
             "opportunities": opportunities,
+            "experiments": experiments,
+            "buyer_pipeline": buyer_pipeline,
+            "buyer_evidence": buyer_evidence,
             "quotes": quotes,
             "orders": orders,
             "payout_records": settlements,
