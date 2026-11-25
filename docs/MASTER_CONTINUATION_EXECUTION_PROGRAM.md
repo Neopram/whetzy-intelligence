@@ -767,3 +767,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - W8 baseline audit confirms existing foundations: src/wi/accounting.py DoubleEntryBook; src/wi/commercial_reconciliation.py Owner/reviewer payout-to-bank evidence workflow; src/wi/revenue_assurance.py read-only order revenue/cost summary. Existing W5 reconciliation must be reused, not duplicated.
 - W8 gaps include entity-specific chart of accounts/opening balances, invoices/expenses, treasury separation, cash-flow forecasts, tax/VAT/obligation registers, period close, backup/restore and complete financial Mission Control. No bank, exchange, wallet, custody, payment or withdrawal integration is enabled.
 - Canonical W8 plan: docs/W8_FINANCIAL_OPERATIONS_PLAN.md; audit: docs/W8_BASELINE_AUDIT.md. W8 Financial Operations precedes W9 Token Readiness in the canonical 12-wave sequence. W8 is not accepted and no accounting/tax certification is claimed.
+
+
+## W8.1 — Accounting Policy & Entity Boundary (2026-11-25)
+
+- Added immutable versioned accounting policy evidence registry for WI_OPERATING only. Founder-personal and Whetzy compartments are excluded and cannot be registered through this W8 workflow.
+- Policy binds legal-entity evidence, jurisdiction, fiscal-year start, accounting basis and functional/reporting currency. Independent qualified internal accounting/finance/audit review and FGT approval are separate gates; accountant and tax-adviser evidence references are required before internal bookkeeping approval.
+- Approval is only APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY. It does not certify statutory accounts, determine tax treatment, enable posting, file taxes, connect banks or move money. Tests authored but **NOT EXECUTED**.
+- W8.1 remains IN_PROGRESS pending actual entity/adviser evidence and independent review.
