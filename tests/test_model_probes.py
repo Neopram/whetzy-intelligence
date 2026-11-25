@@ -1,7 +1,13 @@
+import base64
+import hashlib
 import json
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-from wi.model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ProbeUnavailable
+from wi.model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ProbeUnavailable, ModelEvidenceArchive
+from wi.ledger import EventLedger
 
 class FakeResponse:
     def __init__(self, value, url):
@@ -49,6 +55,40 @@ class ModelProbeTests(unittest.TestCase):
             with self.assertRaises(ProbeUnavailable):
                 OpenRouterPublicCatalogProbe().probe()
 
+    def test_owner_probe_snapshot_is_archived_content_addressed_and_audited(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / 'wi.sqlite3'
+            ledger = EventLedger(database)
+            archive = ModelEvidenceArchive(database, ledger, owner_id='FGT')
+            raw = b'{"data":[]}'
+            digest = hashlib.sha256(raw).hexdigest()
+            result = {'source':'https://openrouter.ai/api/v1/models',
+                      'observed_at':'2026-11-25T00:00:00+00:00',
+                      'snapshot_sha256':digest,
+                      'snapshot_content_b64':base64.b64encode(raw).decode('ascii')}
+            recorded = archive.record_probe(owner_id='FGT',
+                probe_name='openrouter_public_catalog', result=result)
+            replay = archive.record_probe(owner_id='FGT',
+                probe_name='openrouter_public_catalog', result=result)
+            self.assertEqual(recorded['evidence_id'], replay['evidence_id'])
+            self.assertTrue(replay['idempotent'])
+            self.assertEqual(archive.list_evidence(owner_id='FGT')[0]['snapshot_sha256'], digest)
+            with sqlite3.connect(database) as db:
+                events = db.execute("SELECT event_type FROM ledger_events WHERE event_type='model.probe_snapshot_archived'").fetchall()
+            self.assertEqual(len(events), 1)
+
+    def test_model_evidence_archive_rejects_wrong_owner_and_digest_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / 'wi.sqlite3'
+            archive = ModelEvidenceArchive(database, EventLedger(database), owner_id='FGT')
+            result = {'source':'https://openrouter.ai/api/v1/models',
+                      'observed_at':'2026-11-25T00:00:00+00:00',
+                      'snapshot_sha256':'0'*64,
+                      'snapshot_content_b64':base64.b64encode(b'not-matching').decode('ascii')}
+            with self.assertRaises(PermissionError):
+                archive.record_probe(owner_id='intruder',probe_name='openrouter_public_catalog',result=result)
+            with self.assertRaises(ValueError):
+                archive.record_probe(owner_id='FGT',probe_name='openrouter_public_catalog',result=result)
     def test_probe_timeout_is_bounded(self):
         with self.assertRaises(ValueError):
             OpenRouterPublicCatalogProbe(timeout_seconds=99)
