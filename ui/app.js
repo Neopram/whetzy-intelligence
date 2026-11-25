@@ -365,6 +365,11 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshMarketplaceJobs(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/business-studio/jobs?limit=50");
+ $("studio-job-list").innerHTML=(result.jobs||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.title)+' · '+esc(x.status)+'</strong><span>€0 · '+esc(x.currency)+' · '+esc(x.deadline)+'</span><small>'+esc(x.job_id)+' · '+esc(x.provider_id)+' · '+esc(x.capability_id)+' · execution '+esc(x.execution)+'</small></article>').join("")||'<div class="knowledge-empty">No marketplace job drafts.</div>';
+}
 async function refreshExternalProviders(){
  if(!ownerToken)return;
  const [providers,caps]=await Promise.all([
@@ -389,6 +394,7 @@ async function refreshBusinessStudioWorkspace(){
  const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
  await refreshBusinessSupport();
  await refreshExternalProviders();
+ await refreshMarketplaceJobs();
  await refreshCommercialCatalogAndChannels();
  const counts=result.counts||{};
  $("studio-assets").textContent=counts.assets??"—";
@@ -490,6 +496,37 @@ $("studio-listing-prepare")?.addEventListener("click",async()=>{
   await refreshBusinessStudioWorkspace();
  }catch(error){$("studio-channel-action-status").textContent="Listing preparation rejected · "+error.message;}
  finally{button.disabled=!ownerToken;}
+});
+$("studio-job-create")?.addEventListener("click",async()=>{
+ const b=$("studio-job-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/jobs",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({provider_id:$("studio-job-provider").value.trim(),capability_id:$("studio-job-capability").value.trim(),
+   title:$("studio-job-title").value.trim(),task_scope:$("studio-job-scope").value.trim(),
+   deliverable_types:JSON.parse($("studio-job-deliverables").value),acceptance_criteria:JSON.parse($("studio-job-criteria").value),
+   deadline:$("studio-job-deadline").value.trim(),budget_minor:Number($("studio-job-budget").value),currency:"EUR",
+   confidentiality_ref:$("studio-job-confidentiality").value.trim(),ip_license_ref:$("studio-job-ip").value.trim(),
+   cancellation_ref:$("studio-job-cancellation").value.trim()})});
+  $("studio-job-status").textContent="Job "+r.job_id+" recorded as "+r.status+"; execution remains DISABLED.";
+  $("studio-job-approve-id").value=r.job_id;$("studio-job-cancel-id").value=r.job_id;await refreshMarketplaceJobs();
+ }catch(e){$("studio-job-status").textContent="Job draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-job-approve")?.addEventListener("click",async()=>{
+ const b=$("studio-job-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/jobs/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({job_id:$("studio-job-approve-id").value.trim(),approval_evidence_ref:$("studio-job-approve-evidence").value.trim()})});
+  $("studio-job-status").textContent="Job "+r.job_id+" is "+r.status+"; activation and external contact remain disabled.";await refreshMarketplaceJobs();
+ }catch(e){$("studio-job-status").textContent="Job approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-job-cancel")?.addEventListener("click",async()=>{
+ const b=$("studio-job-cancel");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/jobs/cancel",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({job_id:$("studio-job-cancel-id").value.trim(),evidence_ref:$("studio-job-cancel-evidence").value.trim(),
+   reason:$("studio-job-cancel-reason").value.trim()})});
+  $("studio-job-status").textContent="Job "+r.job_id+" cancelled; "+r.execution+".";await refreshMarketplaceJobs();
+ }catch(e){$("studio-job-status").textContent="Job cancellation rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
 });
 $("studio-provider-create")?.addEventListener("click",async()=>{
  const b=$("studio-provider-create");b.disabled=true;
