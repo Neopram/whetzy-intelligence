@@ -467,7 +467,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Provider model-call reservations are wired into AgentRuntime; tool/compute/storage dimensions have idempotent reserve/settle/release primitives with atomic ledger events. Owner-only aggregate reconciliation now reports outstanding units, settled actual units and overruns by scope. Remaining implementation: wire auxiliary reservations into every tool invocation, compute execution and artifact write/read boundary; define centrally governed unit calibration and reset/rollover policy. The projection intentionally does not convert heterogeneous units into money.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Provider/task/agent/department model-call budgets are enforced in AgentRuntime; model inference also reserves token-equivalent compute units; tool calls reserve before adapter execution and settle actual configured units, conservatively charging on uncertain adapter failure. Storage has explicit auxiliary reserve/settle/release primitives but artifact byte metering is not yet wired. Owner-only aggregate reconciliation reports outstanding units, settled actual units and overruns by scope. Remaining implementation: wire storage reservations into artifact write/read/retention boundaries; define centrally governed unit calibration and period rollover policy.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -480,7 +480,10 @@
         "src/wi/resource_budgets.py + src/wi/mission_control.py: Owner-only aggregate budget reconciliation endpoint covers primary and auxiliary dimensions, outstanding reservations, settled units and overruns.",
         "tests/test_resource_budgets.py: 13 test methods authored, including aggregate reconciliation and Owner-only access; NOT EXECUTED.",
         "tests/test_mission_control.py: Owner-authenticated resource-budget summary HTTP regression covers auxiliary scope aggregation and unauthenticated denial; authored, NOT EXECUTED.",
-        "tests/test_resource_budgets.py: 13 test methods authored for primary/auxiliary reservation, settlement, release, overrun and aggregate reconciliation; NOT EXECUTED."
+        "tests/test_resource_budgets.py: 13 test methods authored for primary/auxiliary reservation, settlement, release, overrun and aggregate reconciliation; NOT EXECUTED.",
+        "src/wi/runtime.py: AgentRuntime.execute_tool requires tool-specific auxiliary budget before adapter invocation; missing limits fail closed, and calls settle configured units including conservative charge on adapter exception.",
+        "src/wi/runtime.py: model inference reserves/settles auxiliary compute units alongside provider/task/agent/department budgets, using valid provider usage metadata or conservative estimated token units.",
+        "tests/test_runtime.py: tool preflight/settlement and missing-tool-budget denial regressions authored; provider execution test now asserts compute reservation/settlement; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
