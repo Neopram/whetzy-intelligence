@@ -1,7 +1,7 @@
 # W8 — Financial Operations
 ## Implementation plan — 2026-11-25
 
-**Status:** BASELINE AUDIT COMPLETE; W8.1–W8.2 next  
+**Status:** W8.1–W8.2 implementation foundations recorded; W8 remains IN_PROGRESS and unaccepted  
 **Sequence:** W8 Financial Operations → W9 Token Readiness → W10 Founder Wealth & Capital Intelligence → W11 Production Integration  
 **Budget:** EUR 0 new spend  
 **Authority:** FGT retains all financial, custody and legal decisions.
@@ -75,3 +75,15 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - No chart template is applied to DoubleEntryBook; no live account is created, no opening balance is posted and no journal entry is made. This prevents unreviewed account structures from becoming operational.
 - RuntimeHost, Mission Control and Headquarters now expose chart template draft, review, approval and inventory workflows. Tests authored in tests/test_accounting_chart_templates.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.2 remains IN_PROGRESS pending approved policy/entity evidence, opening-balance controls, account-seeding migration/rollback and independent accounting review.
+
+
+## W8.2 implementation continuation — 2026-11-25
+
+- Added AccountingControlService on the canonical DoubleEntryBook database. It applies only FGT-approved chart templates bound to an APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY WI_OPERATING policy; account creation is atomic and idempotent, conflicting existing account codes fail closed, and applying a chart creates no balances.
+- Added evidence-bound opening-balance drafts with exact line schemas, positive integer minor-unit amounts, one-currency balance validation, approved-chart account allowlists, source-document SHA-256 metadata and full-payload idempotency keys.
+- Opening balances require a qualified independent accounting/finance/audit Agent review with conflict declaration and a separate FGT approval before a canonical DoubleEntryBook journal is created and posted. Posting is retry-safe and the record binds to the resulting journal ID.
+- Added FGT period close/reopen evidence records. The opening-balance workflow blocks drafts in closed periods and refuses to close a period while opening-balance drafts/reviews remain pending. This period gate is not yet a universal lock on every journal-writing integration; that remains an explicit W8.2 gap.
+- Added Mission Control GET/POST routes and Headquarters controls for chart application, opening-balance drafting, Agent review, FGT posting, and period-lock inventory/actions. The UI does not populate real balances; zero placeholders are rejected by the service.
+- Added service and HTTP regression tests. They are authored but **NOT EXECUTED**. No test, CI, migration rehearsal or restore drill was run.
+- No chart was applied in a production database, no actual opening balances were supplied, no journal was posted in a live WI environment, and no legal-entity or bank balance was invented. Source digests are recorded as supplied metadata; document authenticity is not independently verified.
+- W8.2 remains **IN_PROGRESS** pending general journal review/post/reversal gates, universal period-lock enforcement across all posting paths, schema migration/rollback rehearsal, independent accounting review and final test execution.
