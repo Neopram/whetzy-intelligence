@@ -116,6 +116,26 @@ class ResourceBudgetTests(unittest.TestCase):
                 dimension="tool",scope_id="browser",correlation_id="task-1",
                 period="2026-11-25",estimated_units=1)
 
+
+    def test_owner_summary_reconciles_primary_and_auxiliary_dimensions(self):
+        self.configure(limit=100)
+        self.reserve(request_id="summary-primary",units=20)
+        self.budgets.settle(request_id="summary-primary",actor_id="agent-1",actual_units=25)
+        self.budgets.set_limit(owner_id="FGT",dimension="storage",scope_id="vault",
+            period="2026-11-24",max_units=100)
+        self.budgets.reserve_auxiliary(request_id="summary-storage",actor_id="agent-1",
+            dimension="storage",scope_id="vault",correlation_id="task-1",
+            period="2026-11-24",estimated_units=30)
+        summary=self.budgets.summary(owner_id="FGT",period="2026-11-24")
+        self.assertEqual(summary["scope_count"],2)
+        self.assertEqual(summary["primary_scopes"][0]["settled_units"],25)
+        self.assertEqual(summary["primary_scopes"][0]["overrun_count"],1)
+        self.assertEqual(summary["auxiliary_scopes"][0]["outstanding_units"],30)
+
+    def test_aggregate_budget_summary_is_owner_only(self):
+        with self.assertRaises(PermissionError):
+            self.budgets.summary(owner_id="agent-1")
+
     def test_non_owner_cannot_change_limits(self):
         with self.assertRaises(PermissionError):
             self.budgets.set_limit(owner_id="agent-1", dimension="agent",
