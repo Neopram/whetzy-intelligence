@@ -1510,6 +1510,31 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/owner/wealth/risk":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_risk") if host else None
+            if service is None:
+                self._send(503,"Founder portfolio risk service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=100_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"reconciliation_id"}
+                allowed=required|{"scenarios"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Risk-analysis payload contains missing or unknown fields")
+                result=service.analyze(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/wealth/reconciliations":
             try: token=self._owner_token()
             except PermissionError:
