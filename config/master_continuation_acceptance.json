@@ -3530,12 +3530,17 @@
       "phase": "W8",
       "title": "Cash-flow and liquidity intelligence",
       "requirement": "Forecasts use posted journals and due-date evidence, separate actual cash from profit/revenue and include runway and stress scenarios.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "No connected cash-flow/runway forecast.",
+      "blocker": "CashFlowForecastService now generates deterministic best/base/worst ledger-basis scenarios from FGT-approved WI_OPERATING invoice due-date evidence and posted balances in approved OWNER_RESERVE/OPERATIONAL/RESEARCH account classifications. Scenario assumptions are explicit FGT inputs; overdue invoices and counterparty concentration are included; unverified payment evidence is not netted. Actual cash remains NOT_VERIFIED and runway is not computed without approved classified ledger accounts. Historical cash-flow validation, recurring/accrual schedules, scenario backtesting, verified bank data and independent review remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline.",
+        "src/wi/cash_flow_forecast.py: deterministic explicit-assumption best/base/worst forecast service.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT-only forecast service and API.",
+        "ui/index.html and ui/app.js: Headquarters cash-flow scenario panel.",
+        "tests/test_cash_flow_forecast.py and tests/test_mission_control.py: service and HTTP regression cases authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.6 implementation record and limitations."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
