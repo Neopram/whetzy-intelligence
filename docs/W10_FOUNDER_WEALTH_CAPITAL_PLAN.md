@@ -1,0 +1,88 @@
+# W10 — Founder Wealth & Capital Intelligence
+## Implementation plan — 2026-11-25
+
+**Status:** PLANNED — implementation not started
+**Dependency:** W9 Token Readiness sequencing closure; W9 remains unaccepted.
+**Owner:** FGT / Founder
+**Budget:** EUR 0 new spend
+**Repository boundary:** WI repository only. Whetzy and Founder personal accounts remain outside WI access.
+**Baseline:** `docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md`
+
+## Objective
+
+Deliver two independent, evidence-led intelligence workstreams:
+
+1. **Founder Personal-Portfolio Intelligence** — a private, Owner-controlled and initially manual/read-only portfolio record with exposure, concentration, liquidity and scenario analysis. It is not a brokerage, custodian, tax adviser or trading agent.
+2. **Institutional Capital Intelligence (AQIL)** — a reproducible research institution for licensed/public data, preregistered hypotheses, robust statistics, backtests, hypothetical portfolios and paper execution.
+
+The workstreams must remain technically, legally, financially and permissionally separate. A shared UI may display two separate status summaries; it must never combine underlying account records, holdings, ledgers or capital.
+
+## Sequencing
+
+### W10.1 — Dual-compartment constitution and authority
+Define `FOUNDER_PERSONAL` and `WI_INSTITUTIONAL_RESEARCH` data classes, storage boundaries, identity, Owner-only access, retention, export and deletion semantics. No agent principal receives personal-portfolio access. Founder personal data cannot be copied to shared memory, model prompts, ordinary logs or the WI operating ledger. Add explicit default-deny policies and threat model.
+
+### W10.2 — Personal portfolio intake and immutable snapshots
+Support Owner-entered or Owner-uploaded snapshots only, without broker/wallet connectors. Bind each source to a content hash, capture time, source/as-of time, currency, account pseudonym, data classification and import manifest. Reject unsupported fields and preserve raw-source provenance in restricted storage. No automatic account discovery.
+
+### W10.3 — Personal position and cash reconciliation
+Model positions, cash, liabilities, fees, corporate actions and cost-basis status as distinct records. Preserve original currency and source units. Distinguish source-reported, manually entered, derived, stale, disputed and reconciled values. Missing cost basis, FX, ownership, tax lot, fees or liability evidence remains UNKNOWN/UNASSESSED; never fill gaps with guesses. Do not write to WI_OPERATING accounting tables.
+
+### W10.4 — Personal risk and scenario analytics
+Replace or wrap float-only descriptive calculations with deterministic Decimal arithmetic, bounded inputs and versioned assumptions. Calculate concentration and explicitly labeled scenario impacts only from source-bound snapshots. Report stale/missing prices, currency exposure, issuer/sector concentration and liquidity classifications as unknown where not evidenced. No trade recommendation or transaction action.
+
+### W10.5 — Institutional market-data catalog
+Extend the existing AQIL/market coverage foundations with instrument and venue identifiers, provider/license/territory, permitted use, source timestamp, ingestion timestamp, delay, calendar, corporate actions, quality flags, revision lineage and retention. Default to PUBLIC_RESEARCH_ONLY or UNAVAILABLE until rights and freshness are verified. No paid provider or network probe without Owner authorization.
+
+### W10.6 — Preregistered research registry
+Create immutable versioned experiment manifests before holdout inspection: hypothesis, universe, benchmark, horizon, signal, feature set, data cutoff, target, costs, capacity, failure modes, kill criteria, author, source hashes and code commit. Separate hypothesis author, data custodian, reviewer and risk veto. Preserve rejected and inconclusive experiments.
+
+### W10.7 — Reproducible research and validation pipeline
+Connect existing `quant_statistics.py` helpers to versioned run manifests, point-in-time datasets, chronological splits, purged/embargoed validation where needed, locked holdouts, multiple-testing correction, bootstrap uncertainty, baselines, costs and independent clean-room reproduction. Results remain RESEARCH_DIAGNOSTIC until independent validation; no automatic promotion from an attractive backtest.
+
+### W10.8 — General-purpose Decimal paper portfolio
+Implement a separate multi-asset paper portfolio ledger for hypothetical allocations and simulated fills, with idempotent event replay, timestamped market snapshots, explicit spread/fees/slippage/latency assumptions, partial/rejected fills, reconciliation and immutable position history. No network, broker, exchange, wallet, RPC or real order endpoint. Do not repurpose the W9 token-only paper market as a general execution engine.
+
+### W10.9 — Independent capital and model-risk governance
+Provide independent risk review and veto for data lineage, leakage, selection bias, concentration, liquidity/capacity, drawdown, tail risk, counterparty, operational, legal and model risk. Require distinct identities, conflict declarations, immutable findings, preserved dissent and FGT decision. Risk veto blocks research promotion; it never triggers liquidation or trading.
+
+### W10.10 — Founder Mission Control
+Expose two separately permissioned workspaces:
+- Founder Personal Portfolio: owner-only snapshot inventory, source freshness, reconciliation gaps, exposures and scenario results.
+- Institutional Capital Intelligence: AQIL datasets, hypotheses, experiment runs, paper portfolios, risk reviews and decision journal.
+
+The dashboard must visibly distinguish configured, recorded, stale, unverified, simulated, independently reviewed and operational states. It must not expose personal identifiers to agents or institutional researchers. All live financial/wallet capabilities remain disabled.
+
+## Acceptance controls
+
+Each W10 package receives one stable control in `config/master_continuation_acceptance.json`:
+
+- W10-01: personal/institutional compartment and authority isolation.
+- W10-02: immutable Owner-controlled personal snapshot intake and provenance.
+- W10-03: holdings/cash/liability/cost-basis/FX reconciliation with unknown-state preservation.
+- W10-04: Decimal personal exposure and stress analytics.
+- W10-05: licensed, timestamped institutional market-data catalog.
+- W10-06: immutable preregistered research hypotheses and experiment manifests.
+- W10-07: reproducible backtest, walk-forward, holdout and statistical controls.
+- W10-08: general-purpose Decimal paper portfolio and realistic simulated execution.
+- W10-09: independent model/portfolio risk review and veto.
+- W10-10: separate Owner-only Personal Portfolio and AQIL Mission Control workspaces.
+
+All controls start NOT_STARTED. Authored tests do not count as executed. No W10 package may enable an external connection, paid resource, account action, custody, signing or live order.
+
+## Exit criteria
+
+W10 may close for sequencing only after all ten implementation foundations and residual blockers are documented. W10 cannot be accepted until:
+- the complete test suite executes in the Founder-authorized final verification phase;
+- personal/institutional data isolation and privacy controls pass independent review;
+- personal snapshots reconcile without silently inventing ownership, valuation, tax, FX or liability facts;
+- institutional data rights, timestamps and point-in-time integrity are evidenced;
+- backtests use realistic costs, chronological validation and locked holdouts;
+- a clean-room reviewer reproduces selected research runs;
+- Decimal paper events replay deterministically and reconcile;
+- independent risk veto and all kill switches are verified;
+- recovery, retention, export and access-revocation procedures are exercised.
+
+## Final authority
+
+FGT alone decides whether any future personal or institutional connector is enabled. Any broker, bank, exchange, wallet, chain RPC, paid data provider, capital mandate, transaction or live-risk proposal requires a separate scoped decision, independent security/legal review and explicit approval. W10 itself grants no execution authority.
