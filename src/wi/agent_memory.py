@@ -114,12 +114,14 @@ class AgentMemoryIndex:
         ):
             raise ValueError("confidence must be between 0 and 1")
         with sqlite3.connect(self.database, timeout=10) as db:
-            row = db.execute("""SELECT data_class,allowed_agents_json,source_ref,source_hash,
-                expires_at,enabled,published_at FROM institutional_context
-                WHERE context_ref=?""", (context_ref,)).fetchone()
-            if row is None or row[5] != 1:
+            row = db.execute("""SELECT department,compartment,data_class,allowed_agents_json,
+                source_ref,source_hash,expires_at,enabled,published_at
+                FROM institutional_context WHERE context_ref=?""", (context_ref,)).fetchone()
+            if row is None or row[7] != 1:
                 raise AgentMemoryDenied("Only an enabled encrypted ContextRegistry record can be indexed")
-            data_class, allowed_json, source_ref, source_hash, expires_at, _, published_at = row
+            context_department, context_compartment, data_class, allowed_json, source_ref, source_hash, expires_at, _, published_at = row
+            if context_department != department or context_compartment != compartment:
+                raise AgentMemoryDenied("Memory scope must exactly match the encrypted context scope")
             if author_agent_id not in json.loads(allowed_json):
                 raise AgentMemoryDenied("Author agent is not in the ContextRegistry allowlist")
             if expires_at is None or expires_at <= utc_now():
