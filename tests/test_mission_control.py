@@ -424,7 +424,7 @@ class MissionControlHttpTests(unittest.TestCase):
             "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none"}
         with self.assertRaises(HTTPError) as denied:
             self.request_json("/api/agent/token-readiness/reviews",payload,token=self.agent_tokens["memory-agent"])
-        self.assertEqual(400,denied.exception.code)
+        self.assertEqual(403,denied.exception.code)
         with self.request_json("/api/agent/token-readiness/reviews",payload,token=self.agent_tokens["legal-reviewer"]) as response:
             result=json.loads(response.read())
         self.assertEqual("INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE",result["review_status"])
