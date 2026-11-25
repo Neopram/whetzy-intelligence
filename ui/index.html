@@ -691,6 +691,21 @@
       </div>
       <div id="token-legal-status" class="inspector-note"><span>i</span><p>Recording a source or counsel reference does not authenticate it or constitute a legal opinion. Status remains UNASSESSED and launch eligibility BLOCKED.</p></div>
       <div id="token-legal-list" class="knowledge-list"><div class="knowledge-empty">No legal dossiers loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.3 · ISSUER & OWNERSHIP BOUNDARY</div><h4>Accountable issuer hypothesis</h4><p>Legal issuer, beneficial ownership and governance are unverified. Founder personal assets and Whetzy remain separate; AI agents cannot be issuers.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-issuer-proposal-id" placeholder="tr-..."></label>
+        <label>Issuer type<select id="token-issuer-type"><option>NO_ISSUER</option><option>WI_ENTITY_CANDIDATE</option><option>EXTERNAL_ENTITY_CANDIDATE</option></select></label>
+        <label>Accountable party reference<input id="token-issuer-party" placeholder="Entity dossier reference or NONE"></label>
+        <label>Jurisdiction<input id="token-issuer-jurisdiction" value="EU" maxlength="12"></label>
+        <label>Governance model<input id="token-issuer-governance" placeholder="Proposed governance and reserved decisions"></label>
+        <label>Liability scope<input id="token-issuer-liability" placeholder="Proposed responsibility and liability boundary"></label>
+        <label>Legal entity evidence SHA-256 · optional<input id="token-issuer-legal-digest" placeholder="64 lowercase hex characters"></label>
+        <label>Beneficial ownership evidence SHA-256 · optional<input id="token-issuer-beneficial-digest" placeholder="64 lowercase hex characters"></label>
+        <label>Governance evidence SHA-256 · optional<input id="token-issuer-governance-digest" placeholder="64 lowercase hex characters"></label>
+        <button id="token-issuer-record" type="button" disabled>Record issuer boundary dossier</button>
+      </div>
+      <div id="token-issuer-status" class="inspector-note"><span>i</span><p>Every issuer dossier remains UNVERIFIED and launch BLOCKED. Founder personal, WI institutional, agent recognition and Whetzy domains are not pooled.</p></div>
+      <div id="token-issuer-list" class="knowledge-list"><div class="knowledge-empty">No issuer dossiers loaded.</div></div>
       <div class="owner-form-grid">
         <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
         <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
