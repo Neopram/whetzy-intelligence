@@ -120,6 +120,42 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
             department="research", compartment="PUBLIC"), [])
 
+    def test_episodic_memory_requires_existing_agent_attributed_hash_verified_event(self):
+        event = self.ledger.append(actor_id="agent-a", actor_version="runtime-a",
+            domain="research", event_type="mission.run.completed",
+            aggregate_id="mission-1", correlation_id="mission-1",
+            payload={"agent_id":"agent-a","outcome":"completed"})
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:episode",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref=f"event:{event.event_id}",
+            source_hash=event.event_hash,
+            provenance={"source_kind":"canonical_event","event_id":event.event_id},
+            content="Agent A completed a source-backed mission run")
+        indexed = self.memory.index_context(owner_token=self.owner_token,
+            memory_id="episode-1", memory_type="EPISODIC", author_agent_id="agent-a",
+            department="research", compartment="PUBLIC", context_ref="ctx:episode")
+        self.assertEqual(indexed["state"], "PENDING_REVIEW")
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.index_context(owner_token=self.owner_token,
+                memory_id="episode-missing", memory_type="EPISODIC", author_agent_id="agent-a",
+                department="research", compartment="PUBLIC", context_ref="ctx:memory-a")
+
+    def test_episodic_memory_rejects_event_from_another_agent(self):
+        event = self.ledger.append(actor_id="agent-b", actor_version="runtime-b",
+            domain="research", event_type="mission.run.completed",
+            aggregate_id="mission-2", correlation_id="mission-2",
+            payload={"agent_id":"agent-b","outcome":"completed"})
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:foreign-episode",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref=f"event:{event.event_id}",
+            source_hash=event.event_hash,
+            provenance={"source_kind":"canonical_event","event_id":event.event_id},
+            content="Foreign agent event")
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.index_context(owner_token=self.owner_token,
+                memory_id="episode-foreign", memory_type="EPISODIC", author_agent_id="agent-a",
+                department="research", compartment="PUBLIC", context_ref="ctx:foreign-episode")
+
     def test_supersession_requires_approved_linked_replacement_and_preserves_history(self):
         self._index()
         self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
