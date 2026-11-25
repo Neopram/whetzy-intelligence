@@ -18,6 +18,7 @@ from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance
 from wi.agent_contribution_projection import AgentContributionProjection
 from wi.contribution_integrity import ContributionIntegrityAnalyzer
 from wi.agent_reward_simulator import AgentRewardSimulator
+from wi.agent_economy_policies import AgentEconomyPolicyRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
@@ -248,7 +249,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
         self.marketplace_deliverable_assurance = MarketplaceDeliverableAssurance(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.agent_contribution_projection = AgentContributionProjection(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
-        self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection)
+        self.agent_economy_policy_registry = AgentEconomyPolicyRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection,policy_registry=self.agent_economy_policy_registry)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
@@ -270,7 +272,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -831,6 +833,27 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_economy_policy_requires_fgt_approval_and_simulates_without_award(self):
+        with self.request_json("/api/owner/economy/policies",{
+            "policy_name":"merit-recognition","version":1,"max_agent_share_percent":100,
+            "min_assessments":1,"minimum_sample_size":1,"policy_evidence_ref":"policy:evidence",
+            "supersedes_policy_id":None
+        },token=self.memory_owner_token) as response:
+            policy=json.loads(response.read())
+        self.assertEqual("DRAFT",policy["status"])
+        with self.request_json("/api/owner/economy/policies/approve",{
+            "policy_id":policy["policy_id"],"approval_evidence_ref":"FGT:policy:approval"
+        },token=self.memory_owner_token) as response:
+            approved=json.loads(response.read())
+        self.assertEqual("APPROVED_FOR_SIMULATION_ONLY",approved["status"])
+        with self.request_json("/api/owner/economy/reward-simulation/policy",{
+            "policy_id":policy["policy_id"],"recognition_slots":10
+        },token=self.memory_owner_token) as response:
+            simulation=json.loads(response.read())
+        self.assertEqual("SIMULATION_ONLY_NOT_AWARD",simulation["status"])
+        self.assertEqual(policy["policy_id"],simulation["policy_id"])
+        self.assertIsNone(simulation["financial_value"])
 
     def test_agent_dao_governance_inventory_is_owner_only_and_preserves_fgt_authority(self):
         with self.assertRaises(HTTPError) as unauthenticated:
