@@ -54,6 +54,7 @@ from .accounting import DoubleEntryBook
 from .commercial_reconciliation import CommercialSettlementReconciliation
 from .commercial_workspace import CommercialOpportunityWorkspace
 from .business_studio import BusinessStudioWorkspace
+from .venture_studio import VentureStudioService
 from .institutional_governance import InstitutionalGovernanceEngine
 from .executive_authority import ExecutiveAuthority
 from .executive_telemetry import ExecutiveTelemetry
@@ -407,6 +408,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if owner_sessions is not None and owner_id=="FGT" else None)
  venture_asset_intake=(VentureAssetIntake(foundry=venture_foundry,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
+ venture_studio=(VentureStudioService(foundry=venture_foundry,asset_intake=venture_asset_intake,
+  owner_sessions=owner_sessions,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" and venture_asset_intake is not None else None)
  asset_development=(AssetDevelopmentEngine(database,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  reviewer_authority=OwnerGrantedReviewerAuthority(database,owner_sessions=owner_sessions,
@@ -492,7 +496,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "merit_engine":merit_engine,"succession_registry":succession_registry,
   "read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"opportunity_registry":opportunity_registry,
-  "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,
+  "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,"venture_studio":venture_studio,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"business_studio_workspace":business_studio_workspace,"accounting_book":accounting_book,"channel_governance":channel_governance,
   "subscription_operations":subscription_operations,"customer_success":customer_success,
