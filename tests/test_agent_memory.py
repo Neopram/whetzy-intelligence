@@ -91,8 +91,11 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self._index()
         self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
             decision="APPROVE", reason_ref="owner-review:3")
+        public_only = AgentMemoryIndex(self.database, context_registry=self.contexts,
+            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions,
+            ledger=self.ledger)
         with self.assertRaises(ContextAccessDenied):
-            self.memory.retrieve(agent_token=self.agent_b_token,
+            public_only.retrieve(agent_token=self.agent_a_token,
                 department="research", compartment="PUBLIC")
 
     def test_memory_index_and_lifecycle_are_append_only(self):
@@ -110,6 +113,29 @@ class AgentMemoryIndexTests(unittest.TestCase):
             decision="REJECT", reason_ref="owner-review:reject")
         self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
             department="research", compartment="PUBLIC"), [])
+
+    def test_supersession_requires_approved_linked_replacement_and_preserves_history(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="APPROVE", reason_ref="owner-review:old")
+        new_hash = hashlib.sha256(b"new-source").hexdigest()
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-b",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="event:43", source_hash=new_hash,
+            provenance={"source_kind":"canonical_event","event_ref":"event:43"},
+            content="A corrected research lesson")
+        self.memory.index_context(owner_token=self.owner_token, memory_id="memory-b",
+            memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
+            compartment="PUBLIC", context_ref="ctx:memory-b", confidence=.9,
+            supersedes_memory_id="memory-a")
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-b",
+            decision="APPROVE", reason_ref="owner-review:new")
+        old = self.memory.supersede(owner_token=self.owner_token, memory_id="memory-a",
+            replacement_memory_id="memory-b", reason_ref="correction:43")
+        self.assertEqual(old["state"], "SUPERSEDED")
+        rows = self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research", compartment="PUBLIC")
+        self.assertEqual([row["memory_id"] for row in rows], ["memory-b"])
 
 
 if __name__ == "__main__":
