@@ -1,0 +1,53 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.evolution_evaluator import EvaluationSandboxUnavailable, EvolutionEvaluator
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+
+
+class CandidateStub:
+    def get(self,*,owner_token,candidate_id):
+        return {"candidate_id":candidate_id,"content":{"procedure":["step"]}}
+
+
+class UnattestedSandbox:
+    def run_candidate(self,**kwargs):
+        return {"passed":True,"tests_run":3,"tests_failed":0,
+            "attestation":{"network_access":True,"filesystem_scope":"host",
+                "process_limit":8,"memory_limit_mb":4096,"cpu_seconds":60,
+                "wall_seconds":60,"isolation_provider":"unknown","deterministic":False}}
+    def verify_attestation(self,attestation):
+        return False
+
+
+class EvolutionEvaluatorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.database=Path(self.tmp.name)/"wi.db"
+        self.ledger=EventLedger(self.database)
+        self.owner=OwnerSessionAuthority(b"o"*32,self.database,owner_id="FGT")
+        self.token=self.owner.issue()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_default_evaluator_fails_closed_without_sandbox_adapter(self):
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger)
+        self.assertFalse(evaluator.status()["execution_enabled"])
+        with self.assertRaises(EvaluationSandboxUnavailable):
+            evaluator.evaluate(owner_token=self.token,evaluation_id="eval-1",candidate_id="candidate-1")
+
+    def test_unattested_adapter_cannot_produce_verified_evaluation(self):
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=UnattestedSandbox())
+        result=evaluator.evaluate(owner_token=self.token,evaluation_id="eval-2",candidate_id="candidate-1")
+        self.assertEqual(result["state"],"UNVERIFIED")
+        self.assertFalse(result["promotion_allowed"])
+        self.assertFalse(result["runtime_activation_performed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
