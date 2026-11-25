@@ -132,5 +132,25 @@ class ArtifactVaultTests(unittest.TestCase):
                 department="research", max_data_class="INTERNAL")
 
 
+    def test_retention_preview_excludes_legal_holds_without_mutation(self):
+        from datetime import datetime, timedelta, timezone
+        first=self.put();held=self.put()
+        self.vault.set_legal_hold(owner_id="FGT",artifact_ref=held["artifact_ref"],
+            held=True,reason_code="litigation_hold")
+        expired=(datetime.now(timezone.utc)-timedelta(days=1)).isoformat().replace("+00:00","Z")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE protected_artifacts SET expires_at=?",(expired,))
+        preview=self.vault.retention_preview(owner_id="FGT",
+            now=datetime.now(timezone.utc),limit=1)
+        self.assertEqual(preview["artifacts_eligible"],1)
+        self.assertEqual(preview["artifacts_in_next_batch"],1)
+        self.assertEqual(preview["legal_hold_artifacts_excluded"],1)
+        self.assertTrue(preview["read_only"])
+        self.assertFalse(preview["deletion_performed"])
+        with sqlite3.connect(self.db) as db:
+            rows=db.execute("SELECT enabled,legal_hold FROM protected_artifacts ORDER BY digest").fetchall()
+        self.assertEqual(sum(row[0] for row in rows),2)
+        self.assertEqual(sum(row[1] for row in rows),1)
+
 if __name__ == "__main__":
     unittest.main()
