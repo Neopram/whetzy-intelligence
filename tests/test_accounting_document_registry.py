@@ -28,7 +28,7 @@ class AccountingDocumentTests(unittest.TestCase):
   self.assertEqual("RECORDED_UNCLASSIFIED",d["status"])
   self.assertFalse(d["journal_posted"])
   self.s.review_document(agent_token="reviewer",document_id=d["document_id"],decision="REVIEW_SOURCE",
-   rationale="Source document reviewed","evidence_ref":"review:evidence",
+   rationale="Source document reviewed",evidence_ref="review:evidence",
    conflict_of_interest=False,conflict_declaration_ref="conflict:none")
   approved=self.s.approve_for_bookkeeping(owner_session="owner",document_id=d["document_id"],approval_evidence_ref="FGT:approval")
   self.assertEqual("APPROVED_FOR_INTERNAL_BOOKKEEPING_NOT_POSTED",approved["status"])
