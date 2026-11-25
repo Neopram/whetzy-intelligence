@@ -73,9 +73,12 @@ class ModelProbeTests(unittest.TestCase):
             self.assertEqual(recorded['evidence_id'], replay['evidence_id'])
             self.assertTrue(replay['idempotent'])
             self.assertEqual(archive.list_evidence(owner_id='FGT')[0]['snapshot_sha256'], digest)
+            retrieved = archive.get_snapshot(owner_id='FGT', evidence_id=recorded['evidence_id'])
+            self.assertEqual(base64.b64decode(retrieved['snapshot_content_b64']), raw)
             with sqlite3.connect(database) as db:
-                events = db.execute("SELECT event_type FROM ledger_events WHERE event_type='model.probe_snapshot_archived'").fetchall()
-            self.assertEqual(len(events), 1)
+                events = db.execute("SELECT event_type FROM ledger_events WHERE event_type LIKE 'model.probe_snapshot_%'").fetchall()
+            self.assertEqual({row[0] for row in events},
+                {'model.probe_snapshot_archived', 'model.probe_snapshot_read'})
 
     def test_model_evidence_archive_rejects_wrong_owner_and_digest_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
