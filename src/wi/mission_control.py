@@ -198,6 +198,12 @@ class Handler(BaseHTTPRequestHandler):
                     service=host.get("agent_memory")
                     if service is None: raise RuntimeError("Agent memory service is not attached")
                     self._json(service.list_review_queue(owner_token=token)); return
+                if path.startswith("/api/owner/memory/records/") and path.endswith("/export"):
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    memory_id=unquote(path[len("/api/owner/memory/records/"):-len("/export")])
+                    if not memory_id or "/" in memory_id: raise ValueError("Invalid memory identifier")
+                    self._json(service.export(owner_token=token,memory_id=memory_id)); return
                 if path.startswith("/api/owner/memory/records/"):
                     service=host.get("agent_memory")
                     if service is None: raise RuntimeError("Agent memory service is not attached")
@@ -834,7 +840,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
-        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review",
+        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke",
             "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
@@ -968,6 +974,17 @@ class Handler(BaseHTTPRequestHandler):
                     compartment=payload.get("compartment"),context_ref=payload.get("context_ref"),
                     confidence=payload.get("confidence"),supersedes_memory_id=payload.get("supersedes_memory_id"),
                     claim_kind=payload.get("claim_kind"),contradiction_group=payload.get("contradiction_group"))
+                self._json(result); return
+            if request_path=="/api/owner/memory/revoke":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.revoke(owner_token=token,memory_id=payload.get("memory_id"),
+                    reason_code=payload.get("reason_code"))
                 self._json(result); return
             if request_path=="/api/owner/memory/review":
                 host=getattr(self.server,"runtime_host",None)
