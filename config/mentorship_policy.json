@@ -44,5 +44,6 @@
     "electives_require_workload_budget": true,
     "observed_interests_require_evidence": true,
     "validation_requires_independent_assessment": true
-  }
+  },
+  "max_active_mentees_per_mentor": 3
 }
