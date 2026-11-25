@@ -150,11 +150,11 @@ class AcademyTests(unittest.TestCase):
             candidate_agent_id="mentor")
         readiness_refs=self.evidence(prefix="succession",learner="mentor",assessor="assessor")
         assessment=self.academy.assess_succession(assessor_token=self.assessor,role_id="core-lead",
-            candidate_agent_id="mentor",evidence_refs=readiness_refs,result="READY")
-        self.assertEqual(assessment["readiness"],"READY")
+            candidate_agent_id="mentor",evidence_refs=readiness_refs,result="PASS")
+        self.assertEqual(assessment["candidates"][0]["status"],"READY")
         appointed=self.academy.appoint_successor(owner_token=self.owner_token,role_id="core-lead",
             candidate_agent_id="mentor",approval_ref="fgt-approval:succession-1")
-        self.assertTrue(appointed["appointed"])
+        self.assertEqual(appointed["incumbent_agent_id"],"mentor")
         self.assertEqual(self.sessions.get_principal("mentor").skills,("mentoring","evidence-synthesis"))
 
     def test_certificate_revocation_does_not_change_agent_principal(self):
