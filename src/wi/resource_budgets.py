@@ -24,7 +24,7 @@ class ResourceBudgetLedger:
     DIMENSION_UNITS = {
         "provider": "inference_tokens", "task": "inference_tokens",
         "agent": "inference_tokens", "department": "inference_tokens",
-        "tool": "owner_defined_operation_units", "compute": "owner_defined_compute_units",
+        "tool": "owner_defined_operation_units", "compute": "inference_token_equivalents",
         "storage": "plaintext_bytes",
     }
 
