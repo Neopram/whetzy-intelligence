@@ -750,3 +750,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added deterministic equal, evidence-weighted and capped evidence-weighted recognition-slot simulations based on valid non-void EventLedger merit assessments.
 - The output is SIMULATION_ONLY_NOT_AWARD. No balance, token, wallet, cash, payable, career event, actual recognition or permission change is created. FGT approval remains necessary for any real non-financial recognition; financial rewards are excluded.
 - Added FGT-only Mission Control route and Headquarters controls. Tests authored but **NOT EXECUTED**. Department fairness, newcomer opportunity, appeal-adjusted scoring, policy versioning and adversarial validation remain open. W7.5–W7.6 remain IN_PROGRESS.
+
+
+## W7.7–W7.8 — Agent Economy Mission Control, Policy Governance & Rollback (2026-11-25)
+
+- Headquarters now combines contribution evidence, integrity triage, institutional governance bodies/seats and non-financial recognition simulation.
+- Added an immutable, versioned FGT-controlled recognition policy registry. Database constraints prohibit transferable points, tokenization, financial value and permission grants. Policy approval means APPROVED_FOR_SIMULATION_ONLY, never an award.
+- Reward simulations bind to an approved policy version, apply minimum evidence/sample thresholds and share caps, and can use a previous approved version after a newer policy is suspended. No actual reward is issued.
+- Existing InstitutionalGovernanceEngine, AcademyService, CareerService and SuccessionRegistry remain canonical. Tests authored but **NOT EXECUTED**. W7.7–W7.8 remain IN_PROGRESS pending fairness/appeal completeness, independent review and final verification.
