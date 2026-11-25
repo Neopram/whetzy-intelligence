@@ -168,3 +168,12 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - RuntimeHost provisions the registry only with FGT Owner and runtime-session authorities. Mission Control exposes FGT-only dossier/capability creation, inventory, approval and revocation plus Agent-authenticated independent capability review. Business Studio includes provider/capability controls.
 - Added service and HTTP regression coverage for authentication, scope allowlists, conflict declarations, independent review, Founder approval boundary, revocation and privacy-minimizing inventory. Tests are authored but **NOT EXECUTED**.
 - No external provider was contacted, onboarded or authenticated; no legal/tax status was independently verified; no capability was activated; no job or payment authority was granted. W6.9 remains **IN_PROGRESS** pending provider identity verification, due diligence, independent security/legal/privacy review and integrated verification.
+
+### W6.10 implementation record — 2026-11-25
+
+- Added MarketplaceJobContracts as a separate zero-budget job-contract ledger. Drafts bind a provider and exact capability version to bounded task scope, deliverable allowlists, acceptance criteria, deadline, EUR 0 budget, confidentiality, IP/license and cancellation/stop-rights evidence.
+- Job creation and Founder approval re-check the provider and capability state inside a serialized SQLite transaction. Revoked, expired or downgraded capabilities cannot be used to create or approve a job. Deliverables cannot exceed the capability's explicit allowlist.
+- Contract terms are immutable; job status changes are separately audited through append-only events. FGT may approve a draft only to OWNER_APPROVED_NOT_ACTIVATED or cancel an unactivated draft.
+- There is intentionally no activation, external assignment, provider login, work dispatch, data transfer, escrow, payment or execution endpoint. Capability scopes remain PUBLIC-data-only; direct contact data is rejected in contract text.
+- RuntimeHost, Mission Control and Business Studio expose the contract draft, approval, cancellation and inventory workflow. Tests authored in tests/test_marketplace_job_contracts.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- No provider was contacted or assigned work; no job was activated and no money or data was transferred. W6.10 remains **IN_PROGRESS** pending provider identity/legal verification, independent contract/IP/privacy review, anti-collusion controls, integration verification and a separately authorized operational phase.
