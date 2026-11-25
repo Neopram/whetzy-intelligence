@@ -92,3 +92,11 @@ W7 remains IN_PROGRESS until each package is implemented, connected, tested, ind
 - Added an FGT-only governance inventory endpoint and Headquarters panel exposing configured bodies and seats. The projection is read-only; it does not create seats, dockets, motions or votes.
 - Existing governance rules remain authoritative: verified Owner/Agent sessions, quorum/recusal controls, immutable voting records and separate FGT ratification. Governance resolutions cannot grant runtime permissions or execute financial, deployment, publication or custody actions.
 - Tests authored in tests/test_mission_control.py; **NOT EXECUTED**. W7.4 remains IN_PROGRESS pending governance policy review, actual council composition/seat evidence, conflict/recusal tests and integrated verification.
+
+## W7.5–W7.6 implementation record — 2026-11-25
+
+- Added AgentRewardSimulator, a deterministic, read-only simulator over the canonical EventLedger merit projection. It compares equal, evidence-weighted and capped evidence-weighted non-financial recognition-slot distributions.
+- Inputs are bounded integer recognition slots and maximum per-agent share. Outputs include deterministic allocations, top-share concentration and Gini comparison. Only independently assessed non-void evidence contributes to weights.
+- Results are SIMULATION_ONLY_NOT_AWARD. The service creates no balance, token, wallet, cash, payable, career event, actual recognition or permission change. FGT approval is still required for any real recognition; monetary or enforceable rewards remain outside W7.
+- Added FGT-only Mission Control route and Headquarters simulation controls. Tests authored in tests/test_agent_reward_simulator.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- Remaining: department fairness, newcomer opportunity, mentor/learning-slot policies, appeal-adjusted scoring, budget governance, policy versioning and adversarial scenario validation. W7.5–W7.6 remain IN_PROGRESS.
