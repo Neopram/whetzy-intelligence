@@ -711,3 +711,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - The FGT-only Business Studio endpoint and UI report the integrated marketplace readiness state and distinguish shared W5 settlement-evidence references from marketplace settlement.
 - The workspace reuses W5 bank-statement/reconciliation records as references only. No duplicate marketplace payable, escrow, payment, settlement, revenue or profit ledger was created.
 - Status is FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL. Provider authentication/legal verification, job activation, work dispatch, publication, contact and financial actions remain disabled. Tests authored but **NOT EXECUTED**. W6.12 remains IN_PROGRESS pending integrated verification and independent security/legal/accounting review.
+
+
+## W6 sequencing closure and W7 baseline — 2026-11-25
+
+- W6.1–W6.12 have implementation foundations and package records. W6 is **CLOSED FOR SEQUENCING ONLY**, not accepted. Its acceptance controls remain open; tests/CI were not executed, and provider verification, legal/security reviews, job activation, anti-collusion and real operational evidence remain blocked.
+- Canonical closure record: docs/W6_IMPLEMENTATION_SCOPE_CLOSURE.md.
+- W7 baseline audit confirms reuse candidates: MeritEngine (independent non-financial points with integrity flags), CareerService (append-only career evidence), AcademyService (mentorship/assessment/merit/succession), SuccessionRegistry (evidence-backed continuity), and EventLedger (historical source of truth). No dedicated Agent Economy module exists on this branch.
+- W7 must not create token balances, cash, payables, transferable points or financial obligations. It will derive reputation and contributions from verified evidence, enforce anti-gaming and reviewer independence, use existing governance for deliberation, and simulate only non-financial recognition. Financial Operations is W8; Token Readiness is W9 per canonical WI 2.0 sequence.
+- W7 plan: docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md. No W7 implementation or acceptance is claimed yet.
