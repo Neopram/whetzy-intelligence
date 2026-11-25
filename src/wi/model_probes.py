@@ -153,14 +153,25 @@ class ModelEvidenceArchive:
         observed_at = result.get("observed_at")
         if not isinstance(encoded, str) or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ValueError("Probe snapshot is missing its content or SHA-256 digest")
-        if not isinstance(source, str) or not source.startswith(("https://", "http://127.0.0.1:")):
-            raise ValueError("Probe source is outside the approved fixed endpoints")
+        if probe_name == "openrouter_public_catalog" and source != OpenRouterPublicCatalogProbe.ENDPOINT:
+            raise ValueError("OpenRouter probe source must match the fixed public catalog endpoint")
+        if probe_name == "ollama_local" and (not isinstance(source, str)
+                or not source.startswith(LocalOllamaProbe.BASE_URL + "/")):
+            raise ValueError("Local probe source must match the fixed Ollama loopback endpoint")
         if not isinstance(observed_at, str) or not observed_at.strip():
             raise ValueError("Probe observation timestamp is required")
+        try:
+            observed = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("Probe observation timestamp must be ISO-8601") from exc
+        if observed.tzinfo is None or (datetime.now(timezone.utc) - observed.astimezone(timezone.utc)).total_seconds() < -300:
+            raise ValueError("Probe observation timestamp must be timezone-aware and not future-dated")
         try:
             raw = base64.b64decode(encoded, validate=True)
         except Exception as exc:
             raise ValueError("Probe snapshot encoding is invalid") from exc
+        if not raw or len(raw) > 512 * 1024:
+            raise ValueError("Archived probe snapshot must be between 1 byte and 512 KiB")
         actual = hashlib.sha256(raw).hexdigest()
         if actual != digest:
             raise ValueError("Probe snapshot digest does not match archived bytes")
