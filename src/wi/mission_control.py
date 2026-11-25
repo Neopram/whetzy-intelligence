@@ -354,6 +354,26 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/channels":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("channel_governance") if host else None
+            if service is None:
+                self._send(503,"Channel Governance service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"channels":service.list_channels(owner_session=token,limit=int(raw_limit)),
+                    "external_connection":"DISABLED","publication":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/offers":
             try: token=self._owner_token()
             except PermissionError:
@@ -1046,7 +1066,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
-            "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve"}:
+            "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
+            "/api/owner/business-studio/channels","/api/owner/business-studio/channels/approve",
+            "/api/owner/business-studio/listings/prepare"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1057,6 +1079,34 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/channels",
+                "/api/owner/business-studio/channels/approve","/api/owner/business-studio/listings/prepare"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("channel_governance") if host else None
+                if service is None:
+                    self._send(503,"Channel Governance service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"channel_id","owner_decision_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Channel approval payload contains missing or unknown fields")
+                    result=service.approve_configuration(owner_session=token,
+                        channel_id=payload["channel_id"],owner_decision_ref=payload["owner_decision_ref"])
+                elif request_path.endswith("/prepare"):
+                    expected={"channel_id","offer_id"}
+                    if set(payload)!=expected:
+                        raise ValueError("Listing preparation payload contains missing or unknown fields")
+                    result=service.prepare_listing(owner_session=token,
+                        channel_id=payload["channel_id"],offer_id=payload["offer_id"])
+                else:
+                    expected={"channel_type","provider_name","legal_entity_ref","jurisdiction",
+                        "currency","evidence_refs"}
+                    if set(payload)!=expected:
+                        raise ValueError("Channel payload contains missing or unknown fields")
+                    result=service.register_channel(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
