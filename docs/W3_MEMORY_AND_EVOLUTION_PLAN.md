@@ -249,3 +249,17 @@ Returned items preserve source provenance, confidence, freshness, review state a
 Memory correction is represented by linked append-only lifecycle events rather than rewriting prior claims. A supersession requires an already approved replacement with matching author agent, memory type, department and compartment, and the replacement must explicitly reference the prior memory. The prior record remains in history and is excluded from current retrieval after supersession.
 
 Memory expiry is inherited from the encrypted ContextRegistry record; expired entries are excluded and ContextRegistry denies expired content retrieval. No autonomous forgetting or content deletion is added. Digest-based deduplication, Owner export/deletion workflow and legal-hold integration remain open. Tests are authored but NOT EXECUTED.
+
+
+## 15. W3.8 implementation record — evidence-grounded reflection journal
+
+Added `src/wi/reflections.py`, backed by the existing MissionStore, TaskScheduler records, runtime_runs, EventLedger and EncryptedArtifactVault.
+
+- A reflection must bind to a persisted runtime run, the exact task/mission relationship and the authenticated author agent.
+- The service verifies the canonical `runtime.result.persisted` ledger event, exact run ID/mission correlation and the run artifact SHA-256 through the encrypted artifact vault.
+- Reflection content records intended outcome, agent self-reported outcome, canonical mission/task/run statuses, failure modes, assumptions, dissent, reusable lessons, confidence and evidence references.
+- Reflection content is encrypted in EncryptedArtifactVault; metadata and review lifecycle are append-only.
+- An independent authenticated agent may review; authors cannot review their own reflection.
+- Reflection and review events explicitly do not change mission/task status or accept the underlying work.
+
+Tests are authored in `tests/test_reflections.py`, NOT EXECUTED. MEM-08 remains IN_PROGRESS pending full run/mission acceptance reconciliation, fault injection, Owner review UX and independent verification.
