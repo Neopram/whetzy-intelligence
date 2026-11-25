@@ -88,20 +88,31 @@ class CommercialOpportunityWorkspace:
             settlements = []
             totals = defaultdict(lambda: {"gross_minor": 0, "fee_minor": 0, "net_minor": 0, "count": 0})
             if "commercial_settlements" in tables:
-                rows = db.execute("""SELECT s.settlement_id,s.order_id,s.provider,s.currency,
-                    s.gross_minor,s.fee_minor,s.net_minor,s.reconciled_at,
-                    (SELECT r.match_state FROM commercial_settlement_reconciliations r
-                     WHERE r.settlement_id=s.settlement_id LIMIT 1) AS bank_match_state,
-                    (SELECT CASE WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events a
-                       JOIN commercial_settlement_reconciliations r2 ON r2.reconciliation_id=a.reconciliation_id
-                       WHERE r2.settlement_id=s.settlement_id AND a.event_type='JOURNAL_POSTED')
-                       THEN 'JOURNAL_POSTED'
-                       WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events a
-                       JOIN commercial_settlement_reconciliations r2 ON r2.reconciliation_id=a.reconciliation_id
-                       WHERE r2.settlement_id=s.settlement_id AND a.event_type='DRAFT_CREATED')
-                       THEN 'DRAFT_CREATED' ELSE 'NOT_LINKED' END) AS accounting_transfer_state
-                    FROM commercial_settlements s ORDER BY s.reconciled_at DESC LIMIT ?""",
-                    (limit,)).fetchall()
+                if {"commercial_settlement_reconciliations","commercial_settlement_accounting_events",
+                    "commercial_bank_statement_reviews"} <= tables:
+                    settlement_sql = """SELECT s.settlement_id,s.order_id,s.provider,s.currency,
+                        s.gross_minor,s.fee_minor,s.net_minor,s.reconciled_at,
+                        (SELECT r.match_state FROM commercial_settlement_reconciliations r
+                         WHERE r.settlement_id=s.settlement_id LIMIT 1) AS bank_match_state,
+                        (SELECT br.review_state FROM commercial_settlement_reconciliations r
+                         JOIN commercial_bank_statement_reviews br ON br.statement_line_id=r.statement_line_id
+                         WHERE r.settlement_id=s.settlement_id ORDER BY br.reviewed_at DESC LIMIT 1) AS bank_statement_review_state,
+                        (SELECT CASE WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events a
+                           JOIN commercial_settlement_reconciliations r2 ON r2.reconciliation_id=a.reconciliation_id
+                           WHERE r2.settlement_id=s.settlement_id AND a.event_type='JOURNAL_POSTED')
+                           THEN 'JOURNAL_POSTED'
+                           WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events a
+                           JOIN commercial_settlement_reconciliations r2 ON r2.reconciliation_id=a.reconciliation_id
+                           WHERE r2.settlement_id=s.settlement_id AND a.event_type='DRAFT_CREATED')
+                           THEN 'DRAFT_CREATED' ELSE 'NOT_LINKED' END) AS accounting_transfer_state
+                        FROM commercial_settlements s ORDER BY s.reconciled_at DESC LIMIT ?"""
+                else:
+                    settlement_sql = """SELECT s.settlement_id,s.order_id,s.provider,s.currency,
+                        s.gross_minor,s.fee_minor,s.net_minor,s.reconciled_at,
+                        NULL AS bank_match_state,NULL AS bank_statement_review_state,
+                        'NOT_LINKED' AS accounting_transfer_state
+                        FROM commercial_settlements s ORDER BY s.reconciled_at DESC LIMIT ?"""
+                rows = db.execute(settlement_sql, (limit,)).fetchall()
                 for row in rows:
                     item = dict(row) | {"bank_verified": False}
                     settlements.append(item)
@@ -144,10 +155,14 @@ class CommercialOpportunityWorkspace:
             "owner_id": self.owner_id,
             "read_only": True,
             "counts": {
-                "opportunities": len(opportunities), "quotes": len(quotes),
+                "opportunities": len(opportunities),
+                "eligible_opportunities": sum(1 for x in opportunities if x["state"] == "ELIGIBLE"),
+                "quotes": len(quotes),
+                "approved_quotes_not_sent": sum(1 for x in quotes if x["status"] == "OWNER_APPROVED_NOT_SENT"),
                 "orders": len(orders), "payout_records": len(settlements),
                 "reviewed_statement_matches": sum(1 for x in settlements if x["bank_match_state"]),
                 "posted_payout_transfers": sum(1 for x in settlements if x["accounting_transfer_state"] == "JOURNAL_POSTED"),
+                "owner_accepted_pilots": sum(1 for x in pilots if x["status"] == "OWNER_ACCEPTED"),
                 "ventures": len(ventures), "pilots": len(pilots),
             },
             "opportunities": opportunities,
