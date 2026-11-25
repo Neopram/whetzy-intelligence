@@ -3683,13 +3683,16 @@
       "phase": "W9",
       "title": "Decimal tokenomics scenario engine",
       "requirement": "Decimal-only immutable supply, allocation, vesting, dilution, concentration and downside scenarios; no financial entitlement or valuation claim.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "FGT-only immutable Decimal scenario engine, exact 100% allocation validation, mandatory UNALLOCATED bucket, bounded vesting and concentration/stress projections are implemented. No prices/valuations/returns/entitlements are computed. Tests authored but NOT EXECUTED; property/adversarial validation and independent tokenomics review remain open.",
       "evidence": [
-        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.4 implementation record",
+        "src/wi/tokenomics_scenarios.py: Decimal-only immutable scenario engine",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT-only scenario APIs",
+        "ui/index.html and ui/app.js: scenario form and inventory",
+        "tests/test_tokenomics_scenarios.py and tests/test_mission_control.py: regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
