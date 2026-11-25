@@ -137,6 +137,9 @@ class CommercialSettlementReconciliation:
                     BEFORE DELETE ON commercial_settlement_accounting_events
                     BEGIN SELECT RAISE(ABORT,'accounting linkage events are immutable'); END;
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(commercial_bank_statement_lines)")}
+            if "bank_account_code" not in columns:
+                db.execute("ALTER TABLE commercial_bank_statement_lines ADD COLUMN bank_account_code TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database, timeout=10)
@@ -225,7 +228,10 @@ class CommercialSettlementReconciliation:
         recorded = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         statement_line_id = "bankline-" + uuid.uuid4().hex
         with self._connection() as db:
-            db.execute("INSERT INTO commercial_bank_statement_lines VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("""INSERT INTO commercial_bank_statement_lines
+                (statement_line_id,statement_ref,source_sha256,bank_account_ref_hash,bank_account_code,
+                 line_ref,external_reference,currency,amount_minor,direction,booked_at,recorded_by,recorded_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (statement_line_id, statement_ref, source_sha256, bank_account_ref_hash,
                  bank_code, line_ref, external_reference, currency, amount_minor, "CREDIT",
                  booked, actor, recorded))
