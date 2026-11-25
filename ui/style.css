@@ -162,3 +162,4 @@
 #business-studio-workspace .owner-form-grid button{min-height:36px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:8px;background:#172941;color:var(--text);cursor:pointer}
 #business-studio-workspace .owner-form-grid button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:760px){#business-studio-workspace .owner-form-grid{grid-template-columns:1fr}}
+#business-studio-workspace .owner-form-grid textarea{width:100%;min-width:0;min-height:86px;padding:9px 10px;border:1px solid var(--line-soft);border-radius:8px;background:#0b1427;color:var(--text);font:inherit;resize:vertical}
