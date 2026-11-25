@@ -110,6 +110,14 @@ class CommercialOrderTests(unittest.TestCase):
                 provider="test-provider",payout_ref="payout-invalid",currency="EUR",
                 gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
 
+    def test_order_without_quote_is_rejected(self):
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_order(
+                owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-without-quote",buyer_ref_hash=self.buyer_hash,
+                quote_id="",
+            )
+
     def test_order_requires_approved_offer(self):
         with self.assertRaises(OrderIntegrityError):
             self.service.create_order(owner_token=self.owner_token,offer_id="unknown",provider="x",provider_order_ref="x",
