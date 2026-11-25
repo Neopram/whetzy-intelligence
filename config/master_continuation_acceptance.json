@@ -2619,7 +2619,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Authenticated Owner/runtime session profile administration, immutable profile/metadata versions, lineage metadata and authority-key filtering are implemented. Existing tests are being aligned with the hardened API; tests NOT EXECUTED. Full AgentPrincipal linkage/migration review and independent security review remain open.",
+      "blocker": "Authenticated profile registry code and regression cases are present. Remaining: verify all bootstrapped agent profiles map to canonical AgentPrincipal IDs, migration/rollback review and independent security review; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/profiles.py: ProfileStore reuses canonical registry; OwnerSessionAuthority and runtime SessionAuthority injected by RuntimeHost.",
         "src/wi/profiles.py: profile and metadata versions are immutable; new versions preserve parent_profile_version, change_kind and approval_ref.",
@@ -2641,7 +2641,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Typed metadata-only memory index over encrypted ContextRegistry content is implemented, with Owner review lifecycle, append-only metadata/events, authenticated runtime retrieval, explicit compartment/allowlist and default-PUBLIC data-class ceiling. Tests NOT EXECUTED; canonical source verification, semantic conflict workflow and independent security review remain open.",
+      "blocker": "Typed index, encrypted ContextRegistry content, Owner review, append-only lifecycle and retrieval exist. Remaining: Owner export/deletion, full canonical provenance, compartment policy audit and legal-hold integration; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: typed EPISODIC/SEMANTIC/PROCEDURAL/WORKING metadata index; content remains in encrypted ContextRegistry.",
         "src/wi/agent_memory.py: index requires enabled encrypted context, exact source hash, future expiry and explicit agent ACL; Owner session required.",
@@ -2662,7 +2662,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Episodic index registration now requires an existing canonical ledger event of an eligible mission/runtime/artifact type, agent attribution and exact event-hash match. MissionStore/runtime-run/artifact ownership reconciliation and full ingestion/reflection pipeline remain open; tests NOT EXECUTED.",
+      "blocker": "Canonical event/hash attribution and runtime.result.persisted mission/task/run/artifact verification are implemented. Remaining: full MissionStore acceptance reconciliation, artifact lineage edge cases and independent verification; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: EPISODIC indexing resolves event:<id> against ledger_events, restricts eligible event types, verifies agent attribution and exact canonical event_hash.",
         "tests/test_agent_memory.py: authored valid event/hash ingestion, missing event and cross-agent attribution regressions; NOT EXECUTED.",
@@ -2680,7 +2680,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Semantic memory now requires explicit FACT/HYPOTHESIS/ASSUMPTION/PREFERENCE claim kinds; confidence and contradiction groups are stored independently, and competing claims remain separate rather than overwriting. Source-quality grading, contradiction discovery/resolution and independent review remain open; tests NOT EXECUTED.",
+      "blocker": "Typed semantic claims and contradiction groups are implemented. Remaining: source quality grading, contradiction detection/resolution workflow and independent semantic review; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: semantic claim_kind is required and constrained to FACT, HYPOTHESIS, ASSUMPTION or PREFERENCE.",
         "src/wi/agent_memory.py: confidence and contradiction_group are distinct metadata; separate claims remain independently indexed and append-only.",
@@ -2698,7 +2698,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Immutable skill candidate registry now stores non-sensitive candidates in content-addressed ArtifactStore with parent/rollback lineage, authenticated author sessions, independent evaluation reports and explicit UNVERIFIED status. No promotion or activation API exists. Deterministic sandbox evaluation, verified security review and final release workflow remain open; tests NOT EXECUTED.",
+      "blocker": "Immutable skill candidates, bounded risk classes, assigned-skill authoring and UNVERIFIED independent evaluation reports are implemented. Remaining: deterministic sandbox, security attestation and Owner release approval; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/skill_candidates.py: agent-authenticated proposals limited to skills assigned to the principal; sensitive-key content is rejected.",
         "src/wi/skill_candidates.py: immutable candidate metadata/event history, ArtifactStore SHA-256 integrity check, parent and rollback candidate references.",
@@ -2719,7 +2719,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "SessionAuthority-bound retrieval, exact department/compartment scope, approved-only filtering, explicit ContextRegistry allowlists, freshness checks and per-agent data-class ceilings (default PUBLIC) are implemented. Authenticated Mission Control retrieval endpoint, complete principal compartment ceilings and independent ACL review remain open; tests NOT EXECUTED.",
+      "blocker": "Authenticated scoped retrieval and Mission Control agent endpoint are implemented. Remaining: complete API abuse review, configured non-PUBLIC ceilings and independent ACL review; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: retrieve verifies SessionAuthority token and derives agent identity/departments from the principal.",
         "src/wi/agent_memory.py: exact department/compartment, approved lifecycle state, ContextRegistry ACL, freshness and per-agent data-class ceiling enforced; callers cannot raise the ceiling.",
@@ -2738,7 +2738,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Append-only supersession links and ContextRegistry expiry enforcement are implemented. Canonical digest deduplication, Owner export/deletion workflow, legal-hold integration and lifecycle recovery evidence remain open; tests NOT EXECUTED.",
+      "blocker": "Append-only supersession and ContextRegistry expiry enforcement are implemented. Remaining: digest deduplication, Owner export/deletion, legal holds and recovery evidence; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: memory metadata and lifecycle are append-only; supersession requires an approved replacement with matching agent/type/department/compartment lineage.",
         "src/wi/agent_memory.py: expired records are excluded and content retrieval delegates to ContextRegistry expiry/retention enforcement.",
@@ -2757,7 +2757,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Authenticated reflection journal now binds each reflection to an existing runtime run, assigned task, mission, exact persisted runtime.result.persisted ledger event and verified encrypted run artifact. Reflections are encrypted, pending independent review and cannot mutate mission/task status. Full failure injection, canonical status reconciliation and review UI remain open; tests NOT EXECUTED.",
+      "blocker": "Encrypted evidence-grounded reflection journal and independent review route are implemented. Remaining: complete status reconciliation, evidence review verification, Owner UX and fault injection; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/reflections.py: SessionAuthority-bound reflection creation verifies runtime_runs, task_queue assignment, mission linkage, canonical runtime.result.persisted event, exact artifact hash and artifact ACL.",
         "src/wi/reflections.py: reflection content is stored through EncryptedArtifactVault; metadata/events are append-only; independent self-review is denied.",
@@ -2777,7 +2777,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Authenticated, immutable skill evolution proposals and reviewer reports are implemented; reports are explicitly UNVERIFIED and cannot be promoted. Profile/prompt/workflow candidate families, isolated deterministic evaluation, verified security review, Owner release approval and rollback activation remain open; tests NOT EXECUTED.",
+      "blocker": "Profile/skill candidate evolution foundation and Owner Mission Control inspection are implemented. Remaining: prompt/workflow candidate families, isolated deterministic sandbox, verified security attestation, exact-action release and rollback; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/skill_candidates.py: assigned-skill-only authenticated proposals, immutable ArtifactStore content and parent/rollback references.",
         "src/wi/skill_candidates.py: independent review requires a different authenticated principal; evaluation reports are explicitly UNVERIFIED and no promotion/activation API exists.",
@@ -2797,7 +2797,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-authenticated Mission Control read projections and review actions now expose memory summary/queue/detail, profile lineage, skill candidates and reflections; agent routes expose scoped memory retrieval, skill proposals/evaluation reports and reflection creation/review. UI panel renders these persisted records. Endpoint/UI regression tests, full API abuse review and final integration remain open; tests NOT EXECUTED.",
+      "blocker": "Owner/agent APIs, review queue and Headquarters workspace are implemented; HTTP contract tests authored. Remaining: run tests in final integrated wave, browser coverage, API abuse/security review and full error-state coverage; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/mission_control.py: Owner-only GET memory summary/review queue/detail, profiles, skill candidates and reflections.",
         "src/wi/mission_control.py: Owner-only memory index/review actions; agent-session-only memory retrieval, skill proposal/evaluation and reflection create/review routes.",
@@ -2805,7 +2805,8 @@
         "ui/app.js: Owner-authenticated projections, explicit reason reference before memory approval/rejection, no simulated records or promotion action.",
         "ui/style.css: responsive memory/evolution panel styling.",
         "Underlying services: src/wi/agent_memory.py, src/wi/skill_candidates.py, src/wi/reflections.py, src/wi/profiles.py.",
-        "Endpoint and browser regression tests remain to be authored/expanded; no tests or CI have been executed."
+        "Endpoint and browser regression tests remain to be authored/expanded; no tests or CI have been executed.",
+        "tests/test_mission_control.py: authored authenticated HTTP coverage for Owner memory index/review, agent retrieval, Owner profile/skill/reflection projections and agent skill candidate proposal; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
