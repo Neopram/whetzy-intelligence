@@ -330,3 +330,8 @@ The evaluator now requires a verified isolation preflight before invoking the ca
 ## 22. W3.9 profile proposal authority boundary
 
 PROFILE candidates are now limited to descriptive fields (display name, description, biography, personality, strengths/weaknesses, interests, communication style and goals). Role, department, runtime version, owner identity, security level, permissions, clearance, autonomy and tool/delegation fields are rejected. Proposals can target only the authenticated author's own profile and remain inactive artifacts.
+
+
+## Sequencing status
+
+**Implementation foundation closed for sequencing only.** See `docs/W3_IMPLEMENTATION_SCOPE_CLOSURE.md`. MEM-01 through MEM-10 remain IN_PROGRESS; no acceptance or production-readiness claim is made. W4 Agent Academy is next.
