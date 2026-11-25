@@ -410,6 +410,7 @@ class AgentMailbox:
                 "response_to": message_id,
             }
             payload_hash = _digest(payload)
+            encrypted_payload = self._encrypt_payload(payload["subject"], body)
             response_id = str(uuid.uuid4())
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute(
@@ -423,12 +424,13 @@ class AgentMailbox:
             if original["status"] not in {"CLAIMED", "READ"} or original["expires_at"] <= _iso(now):
                 raise MailboxError("Only a claimed or read, unexpired message can be answered")
             try:
+                self._enforce_rate_limit(db, recipient.agent_id, now)
                 db.execute(
                     """INSERT INTO agent_messages
                     (message_id,sender_id,recipient_id,subject,body,correlation_id,
-                     idempotency_key,payload_sha256,status,created_at,expires_at,response_to)
-                    VALUES (?,?,?,?,?,?,?,?, 'QUEUED',?,?,?)""",
-                    (response_id, recipient.agent_id, sender_id, payload["subject"], body,
+                     idempotency_key,payload_sha256,status,created_at,expires_at,response_to,payload_encrypted)
+                    VALUES (?,?,?,?,?,?,?,?, 'QUEUED',?,?,?,1)""",
+                    (response_id, recipient.agent_id, sender_id, "[ENCRYPTED]", encrypted_payload,
                      original["correlation_id"], idempotency_key, payload_hash,
                      _iso(now), _iso(expires), message_id),
                 )
