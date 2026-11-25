@@ -499,6 +499,25 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/integrity":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("contribution_integrity") if host else None
+            if service is None:
+                self._send(503,"Contribution integrity analyzer is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("events_per_agent",["1000"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"events_per_agent must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.analyze(owner_session=token,events_per_agent=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/contributions":
             try: token=self._owner_token()
             except PermissionError:
