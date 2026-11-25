@@ -282,6 +282,52 @@ class RuntimeTests(unittest.TestCase):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
 
+
+    def test_tool_execution_requires_and_settles_tool_budget(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",
+            period=period,max_units=5)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
+            resource_budgets=budgets)
+        self.policy.grant(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
+            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="tool-budget-call-01")
+        self.assertTrue(result["ok"])
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations").fetchone()
+        self.assertEqual(row,("SETTLED",3,3))
+
+    def test_tool_budget_denial_prevents_adapter_invocation_and_clears_pending_action(self):
+        from wi.resource_budgets import ResourceBudgetLedger
+        class CountingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input): self.calls+=1; return {"ok":True}
+        tool=CountingTool()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            resource_budgets=budgets)
+        self.policy.grant(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
+            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        with self.assertRaises(Exception):
+            runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="tool-budget-denied-01")
+        self.assertEqual(tool.calls,0)
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='tool-budget-denied-01'").fetchone()[0]
+        self.assertEqual(row,0)
+
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
