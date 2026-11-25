@@ -41,6 +41,7 @@ from .customer_success import CustomerSuccessService
 from .revenue_assurance import RevenueAssurance
 from .institutional_governance import InstitutionalGovernanceEngine
 from .executive_authority import ExecutiveAuthority
+from .executive_telemetry import ExecutiveTelemetry
 from .runtime_administration import RuntimeAdministration
 from .whetzy_gateway import WhetzyGovernanceGateway
 from .whetzy_github_reader import WhetzyGitHubReadAdapter
@@ -356,6 +357,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id) if owner_sessions is not None else None)
  executive_authority=(ExecutiveAuthority(database,owner_sessions=owner_sessions,
   ledger=ledger,owner_id=owner_id) if owner_sessions is not None and owner_id=="FGT" else None)
+ executive_telemetry=(ExecutiveTelemetry(str(database),ledger=ledger,
+  owner_sessions=owner_sessions,runtime_host=None,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" else None)
  mailbox=AgentMailbox(database,sessions,encryption_provider=artifact_encryption_provider,owner_id=owner_id)
  model_probes={"openrouter_public_catalog":OpenRouterPublicCatalogProbe(),"ollama_local":LocalOllamaProbe()}
  model_evidence_archive=ModelEvidenceArchive(database,ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
@@ -416,8 +420,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
- return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
-  "institutional_governance":institutional_governance,"executive_authority":executive_authority,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
+ host_result={"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+  "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
@@ -427,3 +431,5 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "revenue_assurance":revenue_assurance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
+ if executive_telemetry is not None: executive_telemetry.runtime_host = host_result
+ return host_result
