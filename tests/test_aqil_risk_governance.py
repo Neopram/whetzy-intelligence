@@ -1,0 +1,66 @@
+from __future__ import annotations
+import sqlite3,tempfile,unittest
+from pathlib import Path
+from types import SimpleNamespace
+from wi.aqil_risk_governance import AQILRiskGovernance,AQILRiskGovernanceError
+
+class Owner:
+ def verify(self,t):
+  if t!="owner":raise PermissionError()
+  return SimpleNamespace(owner_id="FGT")
+class Agents:
+ def verify(self,t):
+  table={"audit":("auditor-1",["global-audit"]),
+   "finance":("auditor-2",["financial-audit"]),
+   "security":("auditor-3",["security-trust"])}
+  if t not in table:raise PermissionError()
+  aid,depts=table[t]
+  return object(),SimpleNamespace(agent_id=aid,departments=depts)
+
+class AQILRiskGovernanceTests(unittest.TestCase):
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory();self.db=str(Path(self.temp.name)/"aqil.sqlite3")
+  with sqlite3.connect(self.db) as db:
+   db.execute("CREATE TABLE aqil_experiment_manifests(experiment_id TEXT PRIMARY KEY,manifest_sha256 TEXT NOT NULL)")
+   db.execute("INSERT INTO aqil_experiment_manifests VALUES('exp-1',?)",("a"*64,))
+  self.gov=AQILRiskGovernance(self.db,owner_sessions=Owner(),runtime_sessions=Agents())
+ def tearDown(self):self.temp.cleanup()
+ def _review(self,token,scope,decision="APPROVE",conflict=False):
+  return self.gov.review(agent_token=token,subject_type="EXPERIMENT",subject_id="exp-1",
+   subject_sha256="a"*64,review_scope=scope,decision=decision,rationale="Independent bounded review",
+   evidence_sha256="b"*64,conflict_of_interest=conflict,conflict_declaration_sha256="c"*64)
+ def test_veto_blocks_owner_external_review_recommendation(self):
+  self._review("audit","DATA_LINEAGE","VETO")
+  summary=self.gov.review_summary(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1")
+  self.assertTrue(summary["risk_veto"])
+  with self.assertRaises(PermissionError):
+   self.gov.owner_decide(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1",
+    decision="RECOMMEND_FOR_EXTERNAL_REVIEW",rationale="continue",evidence_sha256="d"*64)
+  result=self.gov.owner_decide(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1",
+   decision="REMEDIATE",rationale="address veto",evidence_sha256="d"*64)
+  self.assertTrue(result["risk_veto_present"])
+ def test_two_distinct_scopes_and_reviewers_needed_for_external_review(self):
+  self._review("audit","DATA_LINEAGE")
+  with self.assertRaises(PermissionError):
+   self.gov.owner_decide(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1",
+    decision="RECOMMEND_FOR_EXTERNAL_REVIEW",rationale="send for counsel",evidence_sha256="d"*64)
+  self._review("finance","MODEL_RISK")
+  result=self.gov.owner_decide(owner_session="owner",subject_type="EXPERIMENT",subject_id="exp-1",
+   decision="RECOMMEND_FOR_EXTERNAL_REVIEW",rationale="send for counsel",evidence_sha256="d"*64)
+  self.assertEqual(result["external_review"],"RECOMMENDED_NOT_PERFORMED")
+  self.assertEqual(result["research_promotion"],"NOT_AUTHORIZED")
+ def test_conflicted_reviewer_must_recuse(self):
+  with self.assertRaises(PermissionError):self._review("audit","DATA_LINEAGE","APPROVE",True)
+  result=self._review("audit","DATA_LINEAGE","RECUSAL",True)
+  self.assertEqual(result["decision"],"RECUSAL")
+ def test_legal_rights_cannot_be_cleared_by_internal_agent(self):
+  with self.assertRaises(PermissionError):self._review("audit","LEGAL_RIGHTS")
+ def test_wrong_department_and_bad_subject_digest_are_rejected(self):
+  with self.assertRaises(PermissionError):self._review("security","MODEL_RISK")
+  with self.assertRaises(AQILRiskGovernanceError):
+   self.gov.review(agent_token="audit",subject_type="EXPERIMENT",subject_id="exp-1",
+    subject_sha256="f"*64,review_scope="DATA_LINEAGE",decision="APPROVE",
+    rationale="bad digest",evidence_sha256="b"*64,conflict_of_interest=False,
+    conflict_declaration_sha256="c"*64)
+
+if __name__=="__main__":unittest.main()
