@@ -82,6 +82,7 @@ from .token_paper_market import TokenPaperMarketEngine
 from .token_disclosures import TokenDisclosureRegistry
 from .token_readiness_overview import TokenReadinessOverview
 from .founder_wealth_boundary import FounderWealthBoundary
+from .founder_portfolio_snapshots import FounderPortfolioSnapshotRegistry
 from .executive_authority import ExecutiveAuthority
 from .executive_telemetry import ExecutiveTelemetry
 from .executive_alerts import ExecutiveAlertQueue
@@ -550,6 +551,16 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if owner_sessions is not None and owner_id=="FGT" else None)
  founder_wealth_boundary=(FounderWealthBoundary(owner_sessions=owner_sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
+ founder_personal_database=database.parent/"founder_personal"/"founder_personal.sqlite3"
+ founder_personal_ledger=(EventLedger(founder_personal_database)
+  if owner_sessions is not None and owner_id=="FGT" else None)
+ founder_personal_vault=(EncryptedArtifactVault(founder_personal_database,
+  founder_personal_database.parent/"artifacts",founder_personal_ledger,owner_id=owner_id,
+  encryption_provider=artifact_encryption_provider,storage_scope_id="founder-personal")
+  if owner_sessions is not None and owner_id=="FGT" and founder_personal_ledger is not None else None)
+ founder_portfolio_snapshots=(FounderPortfolioSnapshotRegistry(founder_personal_database,
+  operational_database=database,owner_sessions=owner_sessions,artifact_vault=founder_personal_vault,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" and founder_personal_vault is not None else None)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  mailbox_workers={p.agent_id:AgentMailboxWorker(mailbox,agent_id=p.agent_id,
   session_issuer=sessions.issue,response_handler=runtime.generate_mailbox_reply) for p in principals}
@@ -580,7 +591,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"business_studio_workspace":business_studio_workspace,"token_readiness":token_readiness,"tokenomics_scenarios":tokenomics_scenarios,"token_contract_specs":token_contract_specs,"token_readiness_reviews":token_readiness_reviews,"token_participation":token_participation,"token_paper_market":token_paper_market,"token_disclosures":token_disclosures,"token_readiness_overview":token_readiness_overview,"accounting_book":accounting_book,"channel_governance":channel_governance,
   "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"agent_contribution_projection":contribution_projection,"agent_reward_simulator":reward_simulator,"agent_economy_policy_registry":economy_policy_registry,"accounting_policy_registry":accounting_policy_registry,"accounting_chart_templates":accounting_chart_templates,"accounting_controls":accounting_controls,"accounting_documents":accounting_documents,"contribution_integrity":contribution_integrity,"marketplace_job_contracts":marketplace_job_contracts,"marketplace_deliverable_assurance":marketplace_deliverable_assurance,
-  "revenue_assurance":revenue_assurance,"financial_operations_workspace":financial_operations_workspace,"treasury_compartments":treasury_compartments,"cash_flow_forecast":cash_flow_forecast,"tax_obligations":tax_obligations,"accounting_period_close":accounting_period_close,"financial_recovery":financial_recovery,"founder_wealth_boundary":founder_wealth_boundary,
+  "revenue_assurance":revenue_assurance,"financial_operations_workspace":financial_operations_workspace,"treasury_compartments":treasury_compartments,"cash_flow_forecast":cash_flow_forecast,"tax_obligations":tax_obligations,"accounting_period_close":accounting_period_close,"financial_recovery":financial_recovery,"founder_wealth_boundary":founder_wealth_boundary,"founder_portfolio_snapshots":founder_portfolio_snapshots,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
  if executive_telemetry is not None: executive_telemetry.runtime_host = host_result
