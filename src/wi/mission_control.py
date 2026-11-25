@@ -499,6 +499,26 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/treasury-compartments":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("treasury_compartments") if host else None
+            if service is None:
+                self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"compartments":service.list_compartments(owner_session=token,limit=int(raw_limit)),
+                    "cash_movement":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/operations":
             try: token=self._owner_token()
             except PermissionError:
@@ -1174,6 +1194,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/treasury-compartments/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("treasury_compartments") if host else None
+            if service is None:
+                self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified finance reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"compartment_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Treasury review payload contains missing or unknown fields")
+                self._json(service.review(agent_token=token,**payload)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/opening-balances/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1513,6 +1555,30 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/finance/treasury-compartments",
+                "/api/owner/finance/treasury-compartments/approve",
+                "/api/owner/finance/treasury-compartments/suspend"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("treasury_compartments") if host else None
+                if service is None:
+                    self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"compartment_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Treasury approval payload contains missing or unknown fields")
+                    result=service.approve(owner_session=token,**payload)
+                elif request_path.endswith("/suspend"):
+                    expected={"compartment_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Treasury suspension payload contains missing or unknown fields")
+                    result=service.suspend(owner_session=token,**payload)
+                else:
+                    expected={"compartment","version","currency","account_codes","max_exposure_minor",
+                        "risk_limit_evidence_ref","classification_evidence_ref","risk_notes"}
+                    if set(payload)!=expected: raise ValueError("Treasury compartment payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/accounting-controls/chart-apply",
                 "/api/owner/finance/accounting-controls/opening-balances",
                 "/api/owner/finance/accounting-controls/opening-balances/approve",
@@ -1612,6 +1678,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
             "/api/owner/finance/accounting-controls/chart-apply","/api/owner/finance/accounting-controls/opening-balances",
             "/api/owner/finance/accounting-controls/opening-balances/approve","/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/finance/treasury-compartments","/api/owner/finance/treasury-compartments/approve",
+            "/api/owner/finance/treasury-compartments/suspend",
             "/api/owner/finance/documents","/api/owner/finance/documents/approve",
             "/api/owner/finance/documents/payment-evidence"}:
                 principal=self.server.verify_principal(token)
