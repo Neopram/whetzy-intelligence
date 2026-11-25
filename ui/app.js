@@ -285,6 +285,55 @@ function renderExecutiveBriefing(result){
   '<div class="owner-exec-owner-required">'+(owner.length?owner.map(x=>'<div><b>'+esc(x.type)+'</b><span>'+esc(x.title||x.action||x.id)+'</span><small>'+esc(x.status||x.severity||"OWNER REQUIRED")+'</small></div>').join(""):'<div class="knowledge-empty">No Owner-required items in this snapshot.</div>')+'</div>'+
   '<small>Revenue: NOT INCLUDED · projected income is not reported as collected.</small>';
 }
+async function refreshMemoryEvolution(){
+ if(!ownerToken)return;
+ const paths=["/api/owner/memory/summary","/api/owner/memory/review-queue",
+  "/api/owner/profiles","/api/owner/skill-candidates","/api/owner/reflections"];
+ const [summary,queue,profiles,candidates,reflections]=await Promise.all(paths.map(path=>safeOwnerRequest(path)));
+ if(summary.data){
+  $("owner-memory-total").textContent=summary.data.indexed??"—";
+  $("owner-memory-pending").textContent=summary.data.pending_review??"—";
+  $("owner-memory-approved").textContent=summary.data.approved??"—";
+ }else{
+  $("owner-memory-total").textContent="—";$("owner-memory-pending").textContent="—";
+  $("owner-memory-approved").textContent="—";
+ }
+ if(candidates.data)$("owner-memory-candidates").textContent=candidates.data.length;
+ else $("owner-memory-candidates").textContent="—";
+ if(reflections.data)$("owner-memory-reflections").textContent=reflections.data.length;
+ else $("owner-memory-reflections").textContent="—";
+ const queueRoot=$("owner-memory-review-list");
+ if(queue.data){
+  queueRoot.innerHTML=queue.data.length?queue.data.map(item=>'<article class="knowledge-row memory-review-row"><strong>'+esc(item.memory_type)+' · '+esc(item.memory_id)+'</strong><span>'+esc(item.author_agent_id)+' · '+esc(item.data_class)+' · '+esc(item.compartment)+'</span><small>'+esc(item.source_ref)+' · SHA-256 '+esc(String(item.source_hash||"").slice(0,16))+'…</small><input type="text" aria-label="Review evidence reference" placeholder="Reason / evidence reference" data-memory-reason><div class="memory-review-actions"><button type="button" data-memory-decision="APPROVE" data-memory-id="'+esc(item.memory_id)+'">Approve</button><button type="button" data-memory-decision="REJECT" data-memory-id="'+esc(item.memory_id)+'">Reject</button></div></article>').join(""):'<div class="knowledge-empty">No memory records await Owner review.</div>';
+  queueRoot.querySelectorAll("[data-memory-decision]").forEach(button=>button.addEventListener("click",async()=>{
+   const row=button.closest(".memory-review-row"),reason=row.querySelector("[data-memory-reason]").value.trim();
+   if(!reason){$("owner-memory-status").textContent="A reason or evidence reference is required before review.";return;}
+   button.disabled=true;
+   try{
+    await ownerRequest("/api/owner/memory/review",{method:"POST",headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({memory_id:button.dataset.memoryId,decision:button.dataset.memoryDecision,reason_ref:reason})});
+    await refreshMemoryEvolution();
+   }catch(error){button.disabled=false;$("owner-memory-status").textContent="Review not recorded · "+error.message;}
+  }));
+ }else queueRoot.textContent=queue.error?.message||"Memory review queue unavailable.";
+ const candidateRoot=$("owner-skill-candidate-list");
+ if(candidates.data){
+  candidateRoot.innerHTML=candidates.data.length?candidates.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.skill_id)+' · '+esc(item.candidate_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.risk_class)+'</span><small>'+esc(item.author_agent_id)+' · SHA-256 '+esc(String(item.artifact_hash||"").slice(0,18))+'…</small><small>Promotion and activation disabled.</small></article>').join(""):'<div class="knowledge-empty">No skill candidates recorded.</div>';
+ }else candidateRoot.textContent=candidates.error?.message||"Skill candidate registry unavailable.";
+ const reflectionRoot=$("owner-reflection-list");
+ if(reflections.data){
+  reflectionRoot.innerHTML=reflections.data.length?reflections.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.reflection_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.agent_id)+'</span><small>Mission '+esc(item.mission_id)+' · Run '+esc(item.run_id)+'</small><small>Mission '+esc(item.mission_status)+' · Task '+esc(item.task_status)+' · Run '+esc(item.run_status)+'</small></article>').join(""):'<div class="knowledge-empty">No evidence-grounded reflections recorded.</div>';
+ }else reflectionRoot.textContent=reflections.error?.message||"Reflection journal unavailable.";
+ const profileRoot=$("owner-profile-history");
+ if(profiles.data){
+  const entries=Object.entries(profiles.data);
+  profileRoot.innerHTML=entries.length?entries.map(([agent,versions])=>'<article class="knowledge-row"><strong>'+esc(agent)+'</strong><span>'+versions.length+' immutable profile versions</span><small>'+versions.map(v=>'v'+esc(v.profile_version)+' · '+esc(v.change_kind||"LEGACY")+' · '+esc(v.runtime_version)).join(" / ")+'</small></article>').join(""):'<div class="knowledge-empty">No profile history available.</div>';
+ }else profileRoot.textContent=profiles.error?.message||"Profile history unavailable.";
+ const errors=[summary,queue,profiles,candidates,reflections].filter(x=>x.error).length;
+ $("owner-memory-status").textContent=errors?errors+" memory/evolution projections unavailable; see individual panels.":"Owner-authenticated · source-backed records · no activation or promotion performed.";
+}
+$("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
+
 async function refreshJarvisExecutive(){
  if(!ownerToken)return;
  const paths=["/api/owner/jarvis/authority","/api/owner/executive/telemetry","/api/owner/executive/alerts",
@@ -344,6 +393,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-token").value="";
   await refreshOwnerExecutive();
   await refreshJarvisExecutive();
+  await refreshMemoryEvolution();
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
@@ -352,6 +402,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-inbox-refresh").disabled=false;
   $("owner-exec-refresh").disabled=false;
   $("owner-exec-generate-briefing").disabled=false;
+  $("owner-memory-refresh").disabled=false;
   $("owner-journal-load").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
@@ -365,6 +416,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-inbox-refresh").disabled=true;
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
+  $("owner-memory-refresh").disabled=true;
   $("owner-journal-load").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
