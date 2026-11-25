@@ -2662,11 +2662,12 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Canonical event/hash attribution and runtime.result.persisted mission/task/run/artifact verification are implemented. Remaining: full MissionStore acceptance reconciliation, artifact lineage edge cases and independent verification; tests NOT EXECUTED.",
+      "blocker": "Canonical event/hash attribution and runtime.result.persisted mission/task assignment/run/artifact verification are implemented. Remaining: full MissionStore acceptance reconciliation, artifact lineage edge cases and independent verification; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: EPISODIC indexing resolves event:<id> against ledger_events, restricts eligible event types, verifies agent attribution and exact canonical event_hash.",
         "tests/test_agent_memory.py: authored valid event/hash ingestion, missing event and cross-agent attribution regressions; NOT EXECUTED.",
-        "ContextRegistry remains the encrypted content store; episodic index metadata stores only references and hashes."
+        "ContextRegistry remains the encrypted content store; episodic index metadata stores only references and hashes.",
+        "src/wi/agent_memory.py: runtime-result episodes also verify the canonical task_queue mission, department, assigned agent and eligible task state against runtime_runs and the encrypted artifact."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
