@@ -98,6 +98,29 @@ class AgentMemoryIndex:
             WHERE memory_id=? ORDER BY event_id DESC LIMIT 1""", (memory_id,)).fetchone()
         return row[0] if row else None
 
+
+    def _verify_episodic_source(self, *, author_agent_id: str,
+                                source_ref: str, source_hash: str) -> int:
+        if not re.fullmatch(r"event:[1-9][0-9]*", source_ref):
+            raise AgentMemoryDenied("Episodic memory must reference a canonical ledger event")
+        event_id = int(source_ref.split(":", 1)[1])
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("""SELECT actor_id,event_type,aggregate_id,payload_json,event_hash
+                FROM ledger_events WHERE event_id=?""", (event_id,)).fetchone()
+        if row is None:
+            raise AgentMemoryDenied("Episodic source event does not exist")
+        actor_id, event_type, aggregate_id, payload_json, event_hash = row
+        payload = json.loads(payload_json)
+        if not event_type.startswith(("mission.", "runtime.run.", "agent.run.", "artifact.")):
+            raise AgentMemoryDenied("Ledger event type is not an eligible episodic source")
+        if (actor_id != author_agent_id and aggregate_id != author_agent_id
+                and payload.get("agent_id") != author_agent_id
+                and payload.get("owner_agent_id") != author_agent_id):
+            raise AgentMemoryDenied("Episodic source event is not attributable to the author agent")
+        if source_hash != event_hash:
+            raise AgentMemoryDenied("Episodic source hash does not match the canonical ledger event")
+        return event_id
+
     def index_context(self, *, owner_token: str, memory_id: str, memory_type: str,
                       author_agent_id: str, department: str, compartment: str,
                       context_ref: str, confidence: float | None = None,
@@ -128,6 +151,9 @@ class AgentMemoryIndex:
                 raise AgentMemoryDenied("Context record must have a future retention expiry")
             if not _HASH.fullmatch(source_hash or ""):
                 raise AgentMemoryDenied("Context source hash is invalid")
+            source_event_id = (self._verify_episodic_source(author_agent_id=author_agent_id,
+                source_ref=source_ref, source_hash=source_hash)
+                if memory_type == "EPISODIC" else None)
             if supersedes_memory_id:
                 previous = db.execute("""SELECT author_agent_id,memory_type,department,compartment
                     FROM agent_memory_index WHERE memory_id=?""", (supersedes_memory_id,)).fetchone()
@@ -161,7 +187,7 @@ class AgentMemoryIndex:
                 actor_version="owner-session", domain=department,
                 event_type="agent.memory.indexed", aggregate_id=memory_id,
                 correlation_id=context_ref, payload={"memory_type":memory_type,
-                    "context_ref":context_ref,"source_ref":source_ref,"source_hash":source_hash,
+                    "context_ref":context_ref,"source_ref":source_ref,"source_hash":source_hash,"source_event_id":source_event_id,
                     "metadata_digest":digest,"review_state":"PENDING_REVIEW"})
         return self.get(memory_id, owner_token=owner_token)
 
