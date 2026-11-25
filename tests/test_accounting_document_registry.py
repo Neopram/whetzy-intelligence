@@ -42,6 +42,41 @@ class AccountingDocumentTests(unittest.TestCase):
    self.record(document_reference="receipt:002")
   with self.assertRaises(AccountingDocumentError):
    self.record(entity_key="WHETZY")
+ def test_payment_evidence_is_immutable_idempotent_and_never_bank_verified(self):
+  d=self.record()
+  self.s.review_document(agent_token="reviewer",document_id=d["document_id"],decision="REVIEW_SOURCE",
+   rationale="Source reviewed","evidence_ref":"review:payment",
+   conflict_of_interest=False,conflict_declaration_ref="conflict:none")
+  self.s.approve_for_bookkeeping(owner_session="owner",document_id=d["document_id"],approval_evidence_ref="FGT:payment-doc")
+  payload={"owner_session":"owner","document_id":d["document_id"],"payment_direction":"SUPPLIER_PAYMENT",
+   "payment_date":"2026-11-25","currency":"EUR","amount_minor":4000,
+   "source_evidence_ref":"bank-statement:line:1",
+   "source_document_sha256":hashlib.sha256(b"bank statement line").hexdigest(),
+   "idempotency_key":"payment-evidence:001"}
+  result=self.s.record_payment_evidence(**payload)
+  self.assertEqual("RECORDED_NOT_BANK_VERIFIED",result["status"])
+  self.assertFalse(result["bank_verified"])
+  again=self.s.record_payment_evidence(**payload)
+  self.assertTrue(again["idempotent"])
+  row=self.s.list_documents(owner_session="owner")[0]
+  self.assertEqual(1,len(row["payment_evidence"]))
+  self.assertFalse(row["bank_verified"])
+  with self.assertRaises(AccountingDocumentError):
+   self.s.record_payment_evidence(**(payload|{"amount_minor":7000,"idempotency_key":"payment-evidence:002"}))
+  with sqlite3.connect(self.db) as db:
+   with self.assertRaises(sqlite3.IntegrityError):
+    db.execute("UPDATE accounting_document_payment_evidence SET amount_minor=1 WHERE payment_evidence_id=?",
+     (result["payment_evidence_id"],))
+
+ def test_payment_evidence_requires_approved_document_and_matching_direction(self):
+  d=self.record()
+  payload={"owner_session":"owner","document_id":d["document_id"],"payment_direction":"SUPPLIER_PAYMENT",
+   "payment_date":"2026-11-25","currency":"EUR","amount_minor":100,
+   "source_evidence_ref":"payment:evidence","source_document_sha256":hashlib.sha256(b"pay").hexdigest(),
+   "idempotency_key":"payment-evidence:unapproved"}
+  with self.assertRaises(AccountingDocumentError):
+   self.s.record_payment_evidence(**payload)
+
  def test_tax_stated_amount_does_not_become_tax_classification(self):
   d=self.record(source_stated_tax_minor=2000)
   self.assertEqual("UNASSESSED",self.s.list_documents(owner_session="owner")[0]["tax_treatment"])
