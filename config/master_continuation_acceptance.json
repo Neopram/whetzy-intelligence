@@ -911,16 +911,17 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Buyer records and WTP/interview evidence can be attached to pseudonymous buyer refs with consent refs; independent buyer verification, interview quality review and real buyer evidence do not yet exist.",
+      "blocker": "Pseudonymous buyer records, consent refs and append-only independent source-reference review are implemented. Actual buyer contact/confirmation, interview quality review, independent willingness-to-pay verification and professional evidence review remain absent.",
       "evidence": [
         "src/wi/commercial_evidence.py",
         "src/wi/runtime_host.py",
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
         "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
-        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8",
+        "src/wi/commercial_evidence.py, src/wi/commercial_service.py and tests/test_commercial_service.py: immutable independent evidence review; author self-review denied; external_source_independently_verified remains false; tests NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
