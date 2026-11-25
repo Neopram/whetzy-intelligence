@@ -119,6 +119,21 @@ class AgentMemoryIndexTests(unittest.TestCase):
             with sqlite3.connect(self.database) as db:
                 db.execute("UPDATE agent_memory_events SET state='APPROVED' WHERE memory_id='memory-a'")
 
+    def test_owner_export_and_revocation_preserve_content_and_disable_retrieval(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token,memory_id="memory-a",
+            decision="APPROVE",reason_ref="owner-review:export")
+        exported=self.memory.export(owner_token=self.owner_token,memory_id="memory-a")
+        self.assertEqual(exported["content_record"]["content"],"A source-backed research lesson")
+        revoked=self.memory.revoke(owner_token=self.owner_token,memory_id="memory-a",
+            reason_code="owner_revoke")
+        self.assertTrue(revoked["retrieval_disabled"])
+        self.assertFalse(revoked["content_deleted"])
+        self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research",compartment="PUBLIC"),[])
+        self.assertEqual(self.memory.export(owner_token=self.owner_token,
+            memory_id="memory-a")["content_record"]["content"],"A source-backed research lesson")
+
     def test_rejected_memory_never_enters_agent_retrieval(self):
         self._index()
         self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
