@@ -139,8 +139,9 @@ class PrototypeDossierService:
             raise PrototypeDossierError(f"{field} must not contain duplicate references")
         return refs
 
-    def record_dossier(self, *, venture_id: str, source_commit_sha: str,
-                       artifact_sha256: str, dependency_inventory: list[dict[str, Any]],
+    def record_dossier(self, *, venture_id: str, source_repository: str,
+                       source_commit_sha: str, artifact_sha256: str,
+                       dependency_inventory: list[dict[str, Any]],
                        test_evidence_refs: list[str], evaluation_evidence_refs: list[str],
                        isolation_evidence_refs: list[str], data_class: str,
                        isolation: dict[str, Any],
@@ -148,6 +149,9 @@ class PrototypeDossierService:
         actor = self._actor(owner_token=owner_token, agent_token=agent_token)
         if not isinstance(venture_id, str) or not venture_id.strip():
             raise PrototypeDossierError("A canonical venture identifier is required")
+        if (not isinstance(source_repository, str)
+                or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", source_repository)):
+            raise PrototypeDossierError("Source repository must be a canonical owner/name reference")
         if not isinstance(source_commit_sha, str) or not self.HASH_RE.fullmatch(source_commit_sha):
             raise PrototypeDossierError("Source commit must be a full lowercase Git SHA")
         if not isinstance(artifact_sha256, str) or not self.SHA256_RE.fullmatch(artifact_sha256):
@@ -205,7 +209,8 @@ class PrototypeDossierService:
             dossier_id = "proto-" + uuid.uuid4().hex
             manifest = {
                 "dossier_id": dossier_id, "venture_id": venture_id, "version": version,
-                "source_commit_sha": source_commit_sha, "artifact_ref": artifact_ref,
+                "source_repository": source_repository, "source_commit_sha": source_commit_sha,
+                "artifact_ref": artifact_ref,
                 "artifact_sha256": artifact_sha256, "dependency_inventory": dependencies,
                 "test_evidence_refs": tests, "evaluation_evidence_refs": evaluations,
                 "isolation_evidence_refs": isolation_refs, "data_class": data_class,
