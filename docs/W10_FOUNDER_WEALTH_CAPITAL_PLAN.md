@@ -151,3 +151,16 @@ Implemented:
 - FGT-only Mission Control endpoint `POST /api/owner/wealth/risk` and regression tests added.
 
 Not provided: market prices, valuation, ownership verification, tax conclusions, personalized investment recommendations, trading or transaction execution. Tests and independent model-risk review remain outstanding.
+
+
+## Implementation log — W10.5 (2026-11-25)
+
+**Status:** IN PROGRESS — metadata catalog implemented; no provider or data rights are verified.
+
+Implemented:
+- `src/wi/institutional_market_data.py`: separate AQIL database with immutable instrument, provider-rights and dataset-manifest records; FGT-only writes and read access.
+- Captures instrument/venue/currency identifiers, provider/domain/license/territory, permitted-use declarations, evidence digests, source-as-of and ingestion timestamps, delay, calendar, corporate-action coverage, quality flags, revision lineage and retention metadata.
+- Provider records are hard-disabled; rights status is always `OWNER_RECORDED_UNVERIFIED`; dataset manifests remain `QUARANTINED_NOT_RESEARCH_READY`. No payload or market data is ingested, and no provider/network/paid-data connection is made.
+- Runtime and FGT-only Mission Control catalog/provider/instrument/dataset endpoints added. Regression tests authored.
+
+Outstanding: independently verify license/territory/usage rights, instrument identity and point-in-time quality; actual data ingestion and retention workflows are not implemented. Tests not executed.
