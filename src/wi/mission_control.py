@@ -766,6 +766,26 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/proposals":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness") if host else None
+            if service is None:
+                self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"proposals":service.list_proposals(owner_session=token,limit=int(raw_limit)),
+                    "launch":"DISABLED","wallets":"DISABLED","publication":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/workspace":
             try: token=self._owner_token()
             except PermissionError:
@@ -1671,7 +1691,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/listings/prepare","/api/owner/business-studio/quotes",
             "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders",
             "/api/owner/business-studio/support/cases/status","/api/owner/business-studio/support/cases/legal-hold",
-            "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact"}:
+            "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
+            "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1682,6 +1703,26 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_readiness") if host else None
+                if service is None:
+                    self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/decisions"):
+                    expected={"proposal_id","decision","rationale","evidence_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Token decision payload contains missing or unknown fields")
+                    result=service.record_decision(owner_session=token,**payload)
+                else:
+                    expected={"name","symbol","purpose","token_necessity","alternatives",
+                        "issuer_hypothesis","jurisdiction_hypotheses","rights_summary","distribution_model"}
+                    if set(payload)!=expected:
+                        raise ValueError("Token proposal payload contains missing or unknown fields")
+                    result=service.create_proposal(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/recovery/backups",
                 "/api/owner/finance/recovery/restore-preview"}:
                 principal=self.server.verify_principal(token)
