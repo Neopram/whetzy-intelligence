@@ -14,7 +14,7 @@ Status: implementation remains in progress. This document records the code-level
 
 - `RuntimeServiceRunner` is an explicit process entrypoint; host construction remains dormant. It starts the READY lifecycle, managed operations and only starts workers when explicitly constructed with `start_workers=True`. Shutdown is bounded and preserves a non-stopped state if drain is unconfirmed.
 - Systemd and Windows service adapters expose bounded read-only status and fixed-argument restart requests. They do not install, start or stop services automatically.
-- `WindowsDPAPISecretManager` supports one-time initial provisioning, encrypted key versions, activation, rollback and active-key retrieval under the current Windows user profile. RuntimeHost only consumes an injected secret manager and fails closed on invalid key material.
+- `WindowsDPAPISecretManager` supports one-time initial provisioning, encrypted key versions, activation, rollback and active-key retrieval under the current Windows user profile. Its new secret-free `status()` projection reports configured/provider readiness, active version and profile-bound portability limitations without returning key material. RuntimeHost only consumes an injected secret manager and fails closed on invalid key material.
 - Still open: deployment-specific bootstrap/service registration, approved restart policy, actual target-host key provisioning, same-profile backup/recovery drills, partial-rotation/audit-failure drills and independent security review. No service or key store was provisioned or activated here.
 
 ## 3. Schedule recovery and operational telemetry (G1-06)
@@ -39,7 +39,7 @@ Status: implementation remains in progress. This document records the code-level
 
 ## 6. Model terms, quota, benchmark and residency evidence (G1-03)
 
-- RuntimeHost binds ModelGateway to the immutable ModelEvidenceArchive. Evidence must match exact archive membership and SHA-256; terms, quota, benchmark and EU/local routing evidence are separately typed and encrypted at rest for Owner-submitted policy evidence.
+- RuntimeHost binds ModelGateway to the immutable ModelEvidenceArchive. Evidence must match exact archive membership and SHA-256; terms, quota, benchmark and EU/local routing evidence are separately typed and encrypted at rest for Owner-submitted policy evidence. A new bounded Owner-only `list_policy_evidence()` inventory exposes type/source/time/digest metadata without exposing ciphertext or plaintext snapshot content.
 - Owner-authenticated Mission Control routes support evidence submission and retrieval. Read-only OpenRouter/Ollama probes are explicit Owner actions and do not run at startup.
 - Still open: current account-specific terms/quota, EU/local routing attestations, independent held-out benchmarks and explicit Owner eligibility approval. No provider or model is enabled by these changes.
 
