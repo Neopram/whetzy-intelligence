@@ -1,0 +1,178 @@
+"""Owner-only, read-only Business Studio projection over canonical W6 registries.
+
+No duplicate records are created and no asset, offer, listing, subscription, support
+case, provider, job, payment, deployment or publication action is performed.
+"""
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+class BusinessStudioDenied(PermissionError):
+    """The caller is not an authenticated constitutional Owner."""
+
+
+class BusinessStudioWorkspace:
+    def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
+        if owner_id != "FGT":
+            raise ValueError("Business Studio is bound to constitutional Owner FGT")
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
+        self.database = str(database)
+        self.owner_sessions = owner_sessions
+        self.owner_id = owner_id
+
+    def _owner(self, token: str) -> None:
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise BusinessStudioDenied("Authenticated FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise BusinessStudioDenied("Only constitutional Owner FGT may view Business Studio")
+
+    @staticmethod
+    def _tables(db: sqlite3.Connection) -> set[str]:
+        return {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+    def snapshot(self, *, owner_token: str, limit: int = 50) -> dict[str, Any]:
+        self._owner(owner_token)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("limit must be between 1 and 200")
+        as_of = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        result: dict[str, Any] = {
+            "as_of": as_of, "owner_id": self.owner_id, "read_only": True,
+            "assets": [], "ventures": [], "development_plans": [], "product_versions": [],
+            "review_cases": [], "release_approvals": [], "offers": [], "channels": [],
+            "channel_listings": [], "subscriptions": [], "support_cases": [],
+        }
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            tables = self._tables(db)
+
+            if "institutional_assets" in tables:
+                rows = db.execute("""SELECT asset_id,asset_type,name,owner_id,lifecycle_state,
+                    approval_ref,created_at,updated_at,last_verified_at,version
+                    FROM institutional_assets ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["assets"] = [dict(row) for row in rows]
+
+            if "ventures" in tables:
+                rows = db.execute("""SELECT venture_id,title,stage,cost_ceiling_eur,
+                    prototype_ref,audit_ref,updated_at FROM ventures ORDER BY updated_at DESC LIMIT ?""",
+                    (limit,)).fetchall()
+                result["ventures"] = [dict(row) for row in rows]
+
+            if "asset_development_plans" in tables:
+                rows = db.execute("""SELECT plan_id,asset_id,asset_version,owner_id,status,
+                    plan_sha256,created_at,updated_at FROM asset_development_plans
+                    ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["development_plans"] = [dict(row) for row in rows]
+
+            if "product_versions" in tables:
+                rows = db.execute("""SELECT version_id,asset_id,product_version,
+                    asset_registry_version,development_plan_id,artifact_sha256,metadata_sha256,
+                    owner_id,recorded_at FROM product_versions ORDER BY recorded_at DESC LIMIT ?""",
+                    (limit,)).fetchall()
+                result["product_versions"] = [dict(row) for row in rows]
+
+            if "asset_review_cases" in tables:
+                if "asset_review_decisions" in tables:
+                    rows = db.execute("""SELECT c.case_id,c.asset_id,c.version_id,c.product_version,
+                        c.artifact_sha256,c.author_id,c.status,c.created_at,
+                        (SELECT COUNT(*) FROM asset_review_decisions d WHERE d.case_id=c.case_id) AS decision_count,
+                        (SELECT COUNT(DISTINCT category) FROM asset_review_decisions d
+                         WHERE d.case_id=c.case_id AND d.decision='APPROVED') AS approved_categories
+                        FROM asset_review_cases c ORDER BY c.created_at DESC LIMIT ?""", (limit,)).fetchall()
+                else:
+                    rows = db.execute("""SELECT case_id,asset_id,version_id,product_version,
+                        artifact_sha256,author_id,status,created_at,0 AS decision_count,
+                        0 AS approved_categories FROM asset_review_cases
+                        ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["review_cases"] = [dict(row) for row in rows]
+
+            if "owner_release_approvals" in tables:
+                rows = db.execute("""SELECT approval_id,asset_id,version_id,artifact_sha256,
+                    review_case_id,owner_id,approved_at,status FROM owner_release_approvals
+                    ORDER BY approved_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["release_approvals"] = [dict(row) for row in rows]
+
+            if "commercial_offers" in tables:
+                rows = db.execute("""SELECT offer_id,offer_revision,asset_id,version_id,
+                    release_approval_id,product_type,title,currency,amount_minor,billing_interval,
+                    fulfillment_type,owner_id,created_at FROM commercial_offers
+                    ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["offers"] = [dict(row) for row in rows]
+
+            if "commercial_channels" in tables:
+                rows = db.execute("""SELECT channel_id,channel_type,provider_name,jurisdiction,
+                    currency,owner_id,created_at FROM commercial_channels ORDER BY created_at DESC LIMIT ?""",
+                    (limit,)).fetchall()
+                result["channels"] = [dict(row) for row in rows]
+
+            if "commercial_channel_listings" in tables:
+                rows = db.execute("""SELECT listing_id,channel_id,offer_id,offer_revision,status
+                    FROM commercial_channel_listings ORDER BY listing_id DESC LIMIT ?""", (limit,)).fetchall()
+                result["channel_listings"] = [dict(row) for row in rows]
+
+            if "commercial_subscriptions" in tables:
+                rows = db.execute("""SELECT subscription_id,order_id,offer_id,currency,amount_minor,
+                    interval,status,current_period_end,created_at,updated_at
+                    FROM commercial_subscriptions ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["subscriptions"] = [dict(row) for row in rows]
+
+            if "support_cases" in tables:
+                rows = db.execute("""SELECT case_id,order_id,category,severity,status,created_at,updated_at
+                    FROM support_cases ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["support_cases"] = [dict(row) for row in rows]
+
+        counts = {name: len(result[name]) for name in (
+            "assets", "ventures", "development_plans", "product_versions", "review_cases",
+            "release_approvals", "offers", "channels", "channel_listings", "subscriptions",
+            "support_cases",
+        )}
+        counts["assets_approved_or_connected"] = sum(
+            1 for item in result["assets"] if item["lifecycle_state"] in {"APPROVED", "CONNECTED", "HEALTHY"}
+        )
+        counts["release_approvals_not_published"] = sum(
+            1 for item in result["release_approvals"]
+            if item["status"] == "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"
+        )
+        counts["active_subscriptions"] = sum(1 for item in result["subscriptions"] if item["status"] == "ACTIVE")
+        counts["support_cases_escalation_required"] = sum(
+            1 for item in result["support_cases"]
+            if item["severity"] in {"HIGH", "CRITICAL"} or item["category"] in {"PRIVACY", "COMPLAINT"}
+        )
+        result["counts"] = counts
+        result["marketplace"] = {
+            "external_provider_identities": 0,
+            "verified_external_capabilities": 0,
+            "scoped_jobs": 0,
+            "submitted_deliverables": 0,
+            "open_disputes": 0,
+            "settlement_records": 0,
+            "status": "NOT_IMPLEMENTED",
+        }
+        result["controls"] = {
+            "budget_ceiling_eur": 0,
+            "external_provider_onboarding_enabled": False,
+            "external_agent_runtime_access_enabled": False,
+            "job_activation_enabled": False,
+            "public_listing_enabled": False,
+            "payment_provider_configured": False,
+            "subscription_provider_configured": False,
+            "customer_contact_enabled": False,
+            "deployment_enabled": False,
+            "financial_actions_enabled": False,
+            "publication_enabled": False,
+        }
+        result["limitations"] = [
+            "Asset lifecycle and health fields are recorded governance evidence, not live provisioning or health checks.",
+            "Owner release approval is NOT_PUBLISHED and does not imply a public release or deployment.",
+            "Offer and channel records are drafts/governance records; no provider listing is published.",
+            "Subscription records are state evidence; no provider is charged, renewed or cancelled.",
+            "Support projections omit customer pseudonyms and case summaries by default.",
+            "External-agent marketplace identities, jobs, deliverables, disputes and settlement are not implemented.",
+        ]
+        return result
