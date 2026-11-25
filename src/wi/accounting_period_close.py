@@ -69,7 +69,7 @@ class AccountingPeriodCloseService:
             journal_rows=db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries WHERE substr(effective_date,1,7)=? GROUP BY currency,status ORDER BY currency,status",(period,)).fetchall()
             period_totals=db.execute("""SELECT e.currency,l.side,SUM(l.amount_minor) AS amount_minor
                 FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
-                WHERE substr(e.created_at,1,7)=? AND e.status='POSTED'
+                WHERE substr(e.effective_date,1,7)=? AND e.status='POSTED'
                 GROUP BY e.currency,l.side ORDER BY e.currency,l.side""",(period,)).fetchall()
             docs=db.execute("SELECT status,COUNT(*) AS count,COALESCE(SUM(source_stated_gross_minor),0) AS gross_minor FROM accounting_documents WHERE substr(document_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"accounting_documents") else []
             payment_count=db.execute("SELECT COUNT(*) FROM accounting_document_payment_evidence WHERE substr(payment_date,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"accounting_document_payment_evidence") else 0
@@ -78,7 +78,7 @@ class AccountingPeriodCloseService:
             bank_reviews=db.execute("SELECT COUNT(*) FROM commercial_bank_statement_reviews WHERE substr(reviewed_at,1,7)=?",(period,)).fetchone()[0] if self._exists(db,"commercial_bank_statement_reviews") else 0
             pending_openings=db.execute("SELECT COUNT(*) FROM accounting_opening_balances WHERE substr(effective_date,1,7)=? AND status IN ('DRAFT','REVIEWED_NOT_FGT_APPROVED')",(period,)).fetchone()[0] if self._exists(db,"accounting_opening_balances") else 0
             obligations=db.execute("SELECT status,COUNT(*) AS count FROM tax_obligations WHERE substr(due_date,1,7)=? GROUP BY status",(period,)).fetchall() if self._exists(db,"tax_obligations") else []
-            drafts=db.execute("SELECT COUNT(*) FROM journal_entries WHERE substr(created_at,1,7)=? AND status='DRAFT'",(period,)).fetchone()[0]
+            drafts=db.execute("SELECT COUNT(*) FROM journal_entries WHERE substr(effective_date,1,7)=? AND status='DRAFT'",(period,)).fetchone()[0]
             unreviewed_docs=db.execute("SELECT COUNT(*) FROM accounting_documents WHERE substr(document_date,1,7)=? AND status='RECORDED_UNCLASSIFIED'",(period,)).fetchone()[0] if self._exists(db,"accounting_documents") else 0
         critical=[]
         warnings=[]
