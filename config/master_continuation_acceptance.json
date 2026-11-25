@@ -951,12 +951,18 @@
       "phase": "G3",
       "title": "Opportunity and Revenue Engine",
       "requirement": "Prototype delivery is isolated from production and customer data",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Immutable venture-linked prototype dossiers now bind source commit, artifact digest, dependency/license inventory, test/evaluation references, data classification and a fail-closed isolation attestation. The service records evidence only and does not execute code or deploy. Independent verification of the evidence, supply-chain review, and a real sandbox isolation assessment remain open.",
+      "evidence": [
+        "src/wi/prototype_dossier.py: authenticated Owner/research-engineering session boundary; requires canonical VentureFoundry SANDBOX_PROTOTYPE stage and exact sha256 artifact match; immutable versioned manifest and integrity digest.",
+        "src/wi/prototype_dossier.py: dependency name/version/license/license evidence/package digest inventory; test/evaluation/isolation evidence refs; PUBLIC/INTERNAL-only classification; requires isolated_sandbox=true and production_data/customer_data/secrets/network/paid_services/production_credentials/deployment/WI code execution all false.",
+        "src/wi/runtime_host.py: prototype dossier service is exposed only with canonical FGT Owner and trusted runtime session authorities.",
+        "tests/test_prototype_dossier.py: authored coverage for immutable manifests, integrity state, Owner/agent access, sandbox stage, artifact binding and isolation denials; NOT EXECUTED.",
+        "Evidence status is RECORDED_NOT_INDEPENDENTLY_VERIFIED; no code execution, deployment, external access or spend is performed by the dossier service."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
