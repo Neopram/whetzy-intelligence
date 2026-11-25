@@ -152,6 +152,49 @@ class AgentMailbox:
             (str(uuid.uuid4()), message_id, actor_id, event_type, digest, _iso(_utc_now())),
         )
 
+    @property
+    def protection_ready(self) -> bool:
+        return (self.encryption_provider is not None
+                and callable(getattr(self.encryption_provider, "encrypt", None))
+                and callable(getattr(self.encryption_provider, "decrypt", None)))
+
+    def _require_protection(self) -> None:
+        if not self.protection_ready:
+            raise MailboxError("Mailbox encryption provider is not configured; mailbox operations are disabled")
+
+    def _encrypt_payload(self, subject: str, body: str) -> str:
+        self._require_protection()
+        raw = json.dumps({"subject": subject, "body": body}, sort_keys=True,
+                         separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        encrypted = self.encryption_provider.encrypt(raw)
+        if not isinstance(encrypted, bytes) or not encrypted:
+            raise MailboxError("Encryption provider returned invalid ciphertext")
+        return base64.b64encode(encrypted).decode("ascii")
+
+    def _decrypt_payload(self, ciphertext: str) -> tuple[str, str]:
+        self._require_protection()
+        try:
+            encrypted = base64.b64decode(ciphertext, validate=True)
+            value = json.loads(self.encryption_provider.decrypt(encrypted).decode("utf-8"))
+            subject, body = value["subject"], value["body"]
+        except Exception as exc:
+            raise MailboxError("Mailbox ciphertext cannot be authenticated or decoded") from exc
+        if not isinstance(subject, str) or not isinstance(body, str):
+            raise MailboxError("Mailbox decrypted payload has invalid shape")
+        return subject, body
+
+    def _enforce_rate_limit(self, db: sqlite3.Connection, sender_id: str, now: datetime) -> None:
+        minute_ago = _iso(now - timedelta(minutes=1))
+        day_ago = _iso(now - timedelta(days=1))
+        minute_count = db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE sender_id=? AND occurred_at>?",
+                                  (sender_id, minute_ago)).fetchone()[0]
+        day_count = db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE sender_id=? AND occurred_at>?",
+                               (sender_id, day_ago)).fetchone()[0]
+        if minute_count >= self.per_minute_limit or day_count >= self.per_day_limit:
+            raise MailboxError("Mailbox sender rate limit exceeded")
+        db.execute("INSERT INTO agent_mailbox_rate_events VALUES (?,?,?)",
+                   (str(uuid.uuid4()), sender_id, _iso(now)))
+
     def _principal(self, token: str):
         _, principal = self.sessions.verify(token)
         return principal
