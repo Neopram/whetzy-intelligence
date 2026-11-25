@@ -24,6 +24,7 @@ from wi.public_web_research import PublicWebResearch
 from wi.learning_memory import LearningMemory
 from wi.mailbox import AgentMailbox
 from wi.model_probes import ModelEvidenceArchive
+from wi.resource_budgets import ResourceBudgetLedger
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -120,9 +121,11 @@ class MissionControlHttpTests(unittest.TestCase):
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
+        self.resource_budgets = ResourceBudgetLedger(self.database,self.ledger,owner_id='owner')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
-            'model_evidence_archive':self.model_evidence_archive}
+            'model_evidence_archive':self.model_evidence_archive,
+            'resource_budgets':self.resource_budgets}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -177,6 +180,23 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             snapshot=json.loads(response.read())
         self.assertEqual(snapshot['snapshot_sha256'],result['snapshot_sha256'])
+
+    def test_owner_resource_budget_summary_http_is_authenticated_and_aggregated(self):
+        self.resource_budgets.set_limit(owner_id='owner',dimension='tool',
+            scope_id='web-search',period='2026-11-25',max_units=20)
+        self.resource_budgets.reserve_auxiliary(request_id='http-budget-1',actor_id='mail-sender',
+            dimension='tool',scope_id='web-search',correlation_id='task-http',
+            period='2026-11-25',estimated_units=8)
+        with self.request('/api/owner/resource-budgets/summary',headers={
+            'Authorization':'Bearer '+self.owner_session}) as response:
+            result=json.loads(response.read())
+        self.assertEqual(result['scope_count'],1)
+        self.assertEqual(result['auxiliary_scopes'][0]['dimension'],'tool')
+        self.assertEqual(result['auxiliary_scopes'][0]['outstanding_units'],8)
+        with self.assertRaises(HTTPError) as denied:
+            self.request('/api/owner/resource-budgets/summary')
+        self.assertEqual(denied.exception.code,401)
+
     def test_health_reports_controlled_local_runtime_state(self) -> None:
         with self.request("/api/health") as response:
             data = json.loads(response.read())
