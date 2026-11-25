@@ -68,6 +68,54 @@ class ResourceBudgetTests(unittest.TestCase):
             reason_code="provider_not_called")
         self.assertEqual(self.reserve(request_id="request-2", units=40)["status"], "RESERVED")
 
+
+    def test_auxiliary_tool_compute_storage_budgets_are_explicit_and_enforced(self):
+        for dimension, scope in (("tool","web-search"),("compute","cpu-pool"),("storage","artifact-store")):
+            self.budgets.set_limit(owner_id="FGT",dimension=dimension,scope_id=scope,
+                period="2026-11-25",max_units=10)
+            self.budgets.reserve_auxiliary(request_id="aux-"+dimension,actor_id="agent-1",
+                dimension=dimension,scope_id=scope,correlation_id="task-aux",
+                period="2026-11-25",estimated_units=7)
+            with self.assertRaises(ResourceBudgetDenied):
+                self.budgets.reserve_auxiliary(request_id="aux-over-"+dimension,actor_id="agent-1",
+                    dimension=dimension,scope_id=scope,correlation_id="task-aux",
+                    period="2026-11-25",estimated_units=4)
+
+    def test_auxiliary_reservation_is_idempotent_and_settlement_immutable(self):
+        self.budgets.set_limit(owner_id="FGT",dimension="compute",scope_id="cpu",
+            period="2026-11-25",max_units=20)
+        first=self.budgets.reserve_auxiliary(request_id="compute-1",actor_id="agent-1",
+            dimension="compute",scope_id="cpu",correlation_id="task-1",
+            period="2026-11-25",estimated_units=8)
+        second=self.budgets.reserve_auxiliary(request_id="compute-1",actor_id="agent-1",
+            dimension="compute",scope_id="cpu",correlation_id="task-1",
+            period="2026-11-25",estimated_units=8)
+        self.assertEqual(first["request_id"],second["request_id"])
+        settled=self.budgets.settle_auxiliary(request_id="compute-1",actor_id="agent-1",actual_units=9)
+        self.assertTrue(settled["overrun"])
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.settle_auxiliary(request_id="compute-1",actor_id="agent-1",actual_units=10)
+
+    def test_auxiliary_reservation_cannot_be_released_by_another_actor(self):
+        self.budgets.set_limit(owner_id="FGT",dimension="storage",scope_id="vault",
+            period="2026-11-25",max_units=20)
+        self.budgets.reserve_auxiliary(request_id="storage-1",actor_id="agent-1",
+            dimension="storage",scope_id="vault",correlation_id="task-1",
+            period="2026-11-25",estimated_units=8)
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.release_auxiliary(request_id="storage-1",actor_id="agent-2",
+                reason_code="operation_cancelled")
+
+    def test_auxiliary_budget_requires_known_dimension_and_explicit_limit(self):
+        with self.assertRaises(ValueError):
+            self.budgets.reserve_auxiliary(request_id="bad",actor_id="agent-1",
+                dimension="network",scope_id="egress",correlation_id="task-1",
+                period="2026-11-25",estimated_units=1)
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.reserve_auxiliary(request_id="no-limit",actor_id="agent-1",
+                dimension="tool",scope_id="browser",correlation_id="task-1",
+                period="2026-11-25",estimated_units=1)
+
     def test_non_owner_cannot_change_limits(self):
         with self.assertRaises(PermissionError):
             self.budgets.set_limit(owner_id="agent-1", dimension="agent",
