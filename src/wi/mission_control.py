@@ -380,6 +380,19 @@ class Handler(BaseHTTPRequestHandler):
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
             self._json(supervisor.recent_runs(limit=50)); return
+        if path.startswith("/api/owner/governance/decisions/") and path.endswith("/journal"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            docket_id=unquote(path[len("/api/owner/governance/decisions/"):-len("/journal")].strip("/"))
+            try: self._json(governance.list_decision_journal(owner_token=token,docket_id=docket_id))
+            except (ValueError,PermissionError,KeyError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
         if path=="/api/owner/executive/briefing":
             try: token=self._owner_token()
             except PermissionError:
@@ -666,7 +679,7 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
-        if request_path not in {"/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
+        if request_path not in {"/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -677,6 +690,26 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/governance/decisions/context":
+                host=getattr(self.server,"runtime_host",None)
+                governance=host.get("institutional_governance") if host else None
+                if governance is None:
+                    self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+                result=governance.append_decision_context(owner_token=token,docket_id=payload.get("docket_id"),
+                    context_refs=payload.get("context_refs"),alternatives=payload.get("alternatives"),
+                    assumptions=payload.get("assumptions"),dissent_refs=payload.get("dissent_refs"),
+                    risks=payload.get("risks"),recommendation_ref=payload.get("recommendation_ref"),
+                    implementation_refs=payload.get("implementation_refs"))
+                self._json(result); return
+            if request_path=="/api/owner/governance/decisions/outcome":
+                host=getattr(self.server,"runtime_host",None)
+                governance=host.get("institutional_governance") if host else None
+                if governance is None:
+                    self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+                result=governance.append_decision_outcome(owner_token=token,docket_id=payload.get("docket_id"),
+                    outcome=payload.get("outcome"),outcome_refs=payload.get("outcome_refs"),
+                    implementation_refs=payload.get("implementation_refs"))
+                self._json(result); return
             if request_path=="/api/owner/executive/briefing/generate":
                 host=getattr(self.server,"runtime_host",None)
                 service=host.get("executive_briefing") if host else None
