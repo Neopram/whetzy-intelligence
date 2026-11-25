@@ -81,10 +81,14 @@ class TreasuryCompartmentRegistry:
             if code in clean: raise TreasuryCompartmentError("Duplicate account codes are not permitted")
             clean.append(code)
         with sqlite3.connect(self.database) as db:
+            applied_codes=set()
+            for (raw_accounts,) in db.execute("""SELECT t.accounts_json FROM accounting_chart_templates t
+                JOIN accounting_applied_charts a ON a.template_id=t.template_id""").fetchall():
+                applied_codes.update(item["account_code"] for item in json.loads(raw_accounts))
             for code in clean:
                 row=db.execute("SELECT account_type,active FROM accounts WHERE account_code=?",(code,)).fetchone()
-                if not row or row[0]!="ASSET" or row[1]!=1:
-                    raise TreasuryCompartmentError("Treasury classifications may reference only existing active ASSET accounts")
+                if not row or row[0]!="ASSET" or row[1]!=1 or code not in applied_codes:
+                    raise TreasuryCompartmentError("Treasury classifications may reference only active ASSET accounts in an applied approved chart")
         limit_ref=_ref(risk_limit_evidence_ref,"Risk-limit evidence")
         class_ref=_ref(classification_evidence_ref,"Classification evidence")
         notes=_ref(risk_notes,"Risk notes",1000)
@@ -129,9 +133,10 @@ class TreasuryCompartmentRegistry:
             row=db.execute("SELECT compartment,status,account_codes_json,max_exposure_minor FROM treasury_compartment_versions WHERE compartment_id=?",(compartment_id,)).fetchone()
             if not row or row[1]!="REVIEWED_NOT_FGT_APPROVED": raise TreasuryCompartmentError("Independent positive review required")
             codes=json.loads(row[2])
-            active=db.execute("SELECT account_codes_json FROM treasury_compartment_versions WHERE status='APPROVED_READ_ONLY_CLASSIFICATION'").fetchall()
-            used={code for item in active for code in json.loads(item[0])}
+            active=db.execute("SELECT compartment,account_codes_json FROM treasury_compartment_versions WHERE status='APPROVED_READ_ONLY_CLASSIFICATION'").fetchall()
+            used={code for item in active if item[0]!=row[0] for code in json.loads(item[1])}
             if any(code in used for code in codes): raise TreasuryCompartmentError("An ASSET account cannot be assigned to multiple active treasury compartments")
+            db.execute("UPDATE treasury_compartment_versions SET status='SUPERSEDED',updated_at=? WHERE compartment=? AND status='APPROVED_READ_ONLY_CLASSIFICATION'",(now,row[0]))
             db.execute("UPDATE treasury_compartment_versions SET status='APPROVED_READ_ONLY_CLASSIFICATION',updated_at=? WHERE compartment_id=?",(now,compartment_id))
             db.execute("INSERT INTO treasury_compartment_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),compartment_id,self.owner_id,"TREASURY_COMPARTMENT_APPROVED_READ_ONLY",evidence,
