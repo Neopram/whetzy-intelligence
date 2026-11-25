@@ -138,3 +138,16 @@ Implemented:
 - Added FGT-only Mission Control reconciliation create/list endpoints and tests for source binding, unknown preservation, float rejection and metadata privacy.
 
 Outstanding: real-source format adapters, stronger derived-dependency validation, independent reconciliation/reviewer controls, backup/restore and final verification. Tests are authored but not executed.
+
+
+## Implementation log — W10.4 (2026-11-25)
+
+**Status:** IN PROGRESS — descriptive Decimal analytics implemented; not independently validated.
+
+Implemented:
+- `src/wi/founder_portfolio_risk.py`: source-bound descriptive position exposure, gross/net exposure by currency, issuer/instrument/asset-class concentration, data-quality counters and owner-defined stress shocks.
+- Uses Decimal strings only; floats and unbounded shocks are rejected. No cross-currency aggregation or FX conversion occurs. Unknown/disputed records are excluded and counted; stale records remain visibly counted.
+- Liquidity classification is allowlisted. Missing liquidity remains unknown. Stress assumptions are owner-supplied and their output is a hypothetical arithmetic diagnostic only.
+- FGT-only Mission Control endpoint `POST /api/owner/wealth/risk` and regression tests added.
+
+Not provided: market prices, valuation, ownership verification, tax conclusions, personalized investment recommendations, trading or transaction execution. Tests and independent model-risk review remain outstanding.
