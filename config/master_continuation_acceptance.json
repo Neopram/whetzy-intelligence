@@ -371,7 +371,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. RuntimeServiceRunner starts the control-plane operations supervisor and lifecycle drains managed services and workers within a shared deadline. Remaining gaps: deployment-specific OS service registration, automatic worker construction/start orchestration, forced provider transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review remain deferred until after W11.",
+      "blocker": "Task-level leases, fencing, interruption reconciliation with explicit uncertainty hold and no automatic replay are implemented. RuntimeHost now provisions a dormant bounded WorkerSupervisor only when principals, providers, artifact encryption and context encryption are all ready. WorkerSupervisor supports explicit background start, bounded concurrency, session renewal, durable required heartbeats, cooperative cancellation and single-use shutdown; RuntimeServiceRunner can start it only with explicit start_workers=True and drains it through host lifecycle. Remaining gaps: cancellation-aware provider transport abort for in-flight HTTP calls, process-kill recovery/fault-injection evidence, target-host orchestration and independent operational review.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -451,7 +451,12 @@
         "tests/test_scheduler.py: added expired-lease no-auto-replay, explicit hold, idempotency and immutable-evidence regressions; authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: RuntimeHostLifecycle now stops and waits for explicitly attached managed services before closing the durable process session; an unconfirmed drain leaves host STOPPING and session RUNNING.",
         "src/wi/runtime_operations.py: schedule poller and watchdog loop cooperatively stop on host shutdown; service construction is dormant and start requires READY plus lifecycle attachment.",
-        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction.",
+        "src/wi/worker_supervisor.py: WorkerSupervisor exposes explicit single-use start() on a managed background thread and wait_stopped(); constructor remains dormant and run loop retains bounded concurrency and cooperative stop.",
+        "src/wi/runtime_host.py: provisions a dormant WorkerSupervisor only when agent/provider readiness and both artifact/context encryption providers are protection-ready; returns worker_execution_ready separately from agent_execution_ready.",
+        "src/wi/runtime_service_runner.py: worker execution is disabled by default and requires explicit start_workers=True; started pool is attached to RuntimeHostLifecycle for bounded shutdown. Status reports whether workers are running and whether providers may be called.",
+        "tests/test_worker_supervisor.py: authored managed background start/stop regression; NOT EXECUTED.",
+        "tests/test_runtime_service_runner.py: authored explicit worker opt-in, no-pool denial and lifecycle drain regressions; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
