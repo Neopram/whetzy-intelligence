@@ -225,23 +225,23 @@ class CommercialOrderService:
 
     def create_order(self, *, owner_token: str, offer_id: str, provider: str,
                      provider_order_ref: str, buyer_ref_hash: str,
-                     quote_id: str | None = None) -> dict[str, Any]:
+                     quote_id: str) -> dict[str, Any]:
         self._owner(owner_token)
+        if not isinstance(quote_id, str) or not quote_id.strip():
+            raise OrderIntegrityError("Every commercial order must reference an Owner-approved quote")
         if not all(isinstance(x,str) and x.strip() for x in
                    (offer_id,provider,provider_order_ref,buyer_ref_hash)):
             raise OrderIntegrityError("Order references must be non-empty strings")
         if len(buyer_ref_hash) != 64 or any(c not in "0123456789abcdef" for c in buyer_ref_hash):
             raise OrderIntegrityError("Buyer reference must be a SHA-256 hash; raw personal data is not accepted")
         with sqlite3.connect(self.database) as db:
-            quote = None
-            if quote_id is not None:
-                quote = db.execute("""SELECT offer_id,offer_revision,buyer_ref_hash,currency,amount_minor,expires_at
-                    FROM commercial_quotes WHERE quote_id=?""", (quote_id,)).fetchone()
-                approved_quote = db.execute("""SELECT 1 FROM commercial_quote_events
-                    WHERE quote_id=? AND event_type='OWNER_APPROVED_NOT_SENT'""", (quote_id,)).fetchone()
-                if (quote is None or approved_quote is None or quote[0] != offer_id
-                        or quote[2] != buyer_ref_hash or datetime.fromisoformat(quote[5]) <= datetime.now(timezone.utc)):
-                    raise OrderIntegrityError("Order quote must be Owner-approved, unexpired and bound to the same offer and buyer")
+            quote = db.execute("""SELECT offer_id,offer_revision,buyer_ref_hash,currency,amount_minor,expires_at
+                FROM commercial_quotes WHERE quote_id=?""", (quote_id,)).fetchone()
+            approved_quote = db.execute("""SELECT 1 FROM commercial_quote_events
+                WHERE quote_id=? AND event_type='OWNER_APPROVED_NOT_SENT'""", (quote_id,)).fetchone()
+            if (quote is None or approved_quote is None or quote[0] != offer_id
+                    or quote[2] != buyer_ref_hash or datetime.fromisoformat(quote[5]) <= datetime.now(timezone.utc)):
+                raise OrderIntegrityError("Order quote must be Owner-approved, unexpired and bound to the same offer and buyer")
             offer = db.execute("""SELECT offer_revision,asset_id,version_id,currency,amount_minor,
                 fulfillment_type,fulfillment_ref FROM commercial_offers WHERE offer_id=?""",(offer_id,)).fetchone()
             if not offer:
@@ -252,7 +252,7 @@ class CommercialOrderService:
                 raise OrderIntegrityError("Order requires an Owner-approved commercial offer")
             order_id = "ord-" + uuid.uuid4().hex
             created = _now()
-            if quote is not None and (quote[1] != offer[0] or quote[3] != offer[3] or quote[4] != offer[4]):
+            if quote[1] != offer[0] or quote[3] != offer[3] or quote[4] != offer[4]:
                 raise OrderIntegrityError("Order offer revision, currency and amount must match the approved quote")
             db.execute("""INSERT INTO commercial_orders
                 (order_id,offer_id,offer_revision,asset_id,version_id,provider,provider_order_ref,
