@@ -22,6 +22,17 @@ from wi.research_intelligence import ResearchIntelligence
 from wi.coordination import CoordinationFabric
 from wi.public_web_research import PublicWebResearch
 from wi.learning_memory import LearningMemory
+from wi.mailbox import AgentMailbox
+from wi.runtime import AgentPrincipal, SessionAuthority
+
+
+class HttpMailboxCipher:
+    def encrypt(self, value: bytes) -> bytes:
+        return b'http-test:' + value[::-1]
+    def decrypt(self, value: bytes) -> bytes:
+        if not value.startswith(b'http-test:'):
+            raise ValueError('invalid test ciphertext')
+        return value[len(b'http-test:'):][::-1]
 
 
 class MissionControlHttpTests(unittest.TestCase):
@@ -89,6 +100,15 @@ class MissionControlHttpTests(unittest.TestCase):
             except OwnerAuthenticationError:
                 raise PermissionError("Invalid owner session")
         self.server.verify_principal = verify_principal
+        self.agent_sessions = SessionAuthority(b'mission-control-agent-session-secret-32bytes', [
+            AgentPrincipal('mail-sender','v1',('core',),('research',)),
+            AgentPrincipal('mail-recipient','v1',('core',),('research',)),
+        ], database=self.database)
+        self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
+                             'mail-recipient':self.agent_sessions.issue('mail-recipient')}
+        self.mailbox = AgentMailbox(self.database,self.agent_sessions,
+            encryption_provider=HttpMailboxCipher(),owner_id='owner')
+        self.server.runtime_host = {'mailbox':self.mailbox}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
