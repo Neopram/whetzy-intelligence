@@ -194,3 +194,73 @@ class ScheduleRegistry:
                                 "scheduled_local": local_key, "scheduled_utc": scheduled_utc,
                                 "status": "MATERIALIZED", "event_id": event.event_id})
         return created
+
+
+
+class SchedulePoller:
+    """Durable, bounded, explicitly-invoked polling coordinator; never starts a thread."""
+    def __init__(self, registry: ScheduleRegistry, *, min_interval_seconds: int = 15,
+                 max_lookback_days: int = 366):
+        if isinstance(min_interval_seconds, bool) or not isinstance(min_interval_seconds, int) or not 5 <= min_interval_seconds <= 3600:
+            raise ValueError("min_interval_seconds must be between 5 and 3600")
+        if isinstance(max_lookback_days, bool) or not isinstance(max_lookback_days, int) or not 1 <= max_lookback_days <= 366:
+            raise ValueError("max_lookback_days must be between 1 and 366")
+        self.registry = registry
+        self.database = registry.database
+        self.ledger = registry.ledger
+        self.min_interval_seconds = min_interval_seconds
+        self.max_lookback_days = max_lookback_days
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS schedule_poller_state (
+                poller_id TEXT PRIMARY KEY, last_poll_at TEXT, last_status TEXT NOT NULL,
+                last_materialized_count INTEGER NOT NULL DEFAULT 0)""")
+            db.execute("""INSERT OR IGNORE INTO schedule_poller_state
+                (poller_id,last_poll_at,last_status,last_materialized_count)
+                VALUES('daily-schedules',NULL,'NEVER_POLLED',0)""")
+
+    def status(self) -> dict:
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("""SELECT last_poll_at,last_status,last_materialized_count
+                FROM schedule_poller_state WHERE poller_id='daily-schedules'""").fetchone()
+        return {"last_poll_at": row[0], "last_status": row[1],
+                "last_materialized_count": row[2],
+                "min_interval_seconds": self.min_interval_seconds,
+                "max_lookback_days": self.max_lookback_days,
+                "background_loop_started": False}
+
+    def poll_once(self, *, now: datetime | None = None) -> dict:
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("Schedule poll time must be timezone-aware")
+        stamp = moment.astimezone(timezone.utc).isoformat(timespec="microseconds")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT last_poll_at FROM schedule_poller_state
+                WHERE poller_id='daily-schedules'""").fetchone()
+            if row is None:
+                raise RuntimeError("Schedule poller state is missing")
+            if row[0]:
+                previous = datetime.fromisoformat(row[0])
+                elapsed = (moment.astimezone(timezone.utc) - previous.astimezone(timezone.utc)).total_seconds()
+                if elapsed < self.min_interval_seconds:
+                    return {"status": "THROTTLED", "retry_after_seconds":
+                        max(0, int(self.min_interval_seconds - elapsed)),
+                        "materialized": [], "poller": self.status()}
+        # Occurrence IDs are deterministic and unique. If this process stops after
+        # materialization but before poll-state commit, a retry cannot duplicate work.
+        created = self.registry.materialize_due(now=moment,
+            max_lookback_days=self.max_lookback_days)
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""UPDATE schedule_poller_state SET last_poll_at=?,
+                last_status='POLLED',last_materialized_count=?
+                WHERE poller_id='daily-schedules'""", (stamp, len(created)))
+            self.ledger.append_in_transaction(db, actor_id="WI-SCHEDULER",
+                actor_version="schedule-poller", domain="operations",
+                event_type="schedule.poll.completed", aggregate_id="daily-schedules",
+                correlation_id="daily-schedules",
+                payload={"materialized_count": len(created),
+                         "min_interval_seconds": self.min_interval_seconds,
+                         "max_lookback_days": self.max_lookback_days})
+        return {"status": "POLLED", "materialized": created, "poller": self.status()}
+
