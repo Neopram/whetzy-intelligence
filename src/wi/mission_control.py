@@ -380,6 +380,21 @@ class Handler(BaseHTTPRequestHandler):
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
             self._json(supervisor.recent_runs(limit=50)); return
+        if path=="/api/owner/executive/briefing":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("executive_briefing") if host else None
+            if service is None:
+                self._send(503,"Executive briefing service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query)
+            try:
+                result=service.get(owner_token=token,briefing_date=query.get("date",[None])[0])
+                self._json({"briefing":result,"available":result is not None})
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
         if path=="/api/owner/executive/alerts":
             try: token=self._owner_token()
             except PermissionError:
@@ -651,7 +666,7 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
-        if request_path not in {"/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
+        if request_path not in {"/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -662,6 +677,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/executive/briefing/generate":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("executive_briefing") if host else None
+                if service is None:
+                    self._send(503,"Executive briefing service is not attached","text/plain; charset=utf-8"); return
+                self._json(service.generate(owner_token=token,briefing_date=payload.get("briefing_date")))
+                return
             if request_path.startswith("/api/owner/executive/alerts/"):
                 host=getattr(self.server,"runtime_host",None)
                 queue=host.get("executive_alerts") if host else None
