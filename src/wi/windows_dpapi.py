@@ -89,3 +89,114 @@ class WindowsDPAPIEncryptionProvider:
         finally:
             kernel32.LocalFree(ctypes.cast(output.pbData, wintypes.HLOCAL))
             del source_buffer, entropy_buffer
+
+
+
+class WindowsDPAPISecretManager:
+    """Single-host current-user DPAPI secret store implementing runtime key rollover.
+
+    The JSON store contains ciphertext only. It is not portable to another Windows
+    user profile. A backup must be restored under the same identity/profile.
+    """
+    FORMAT = "WI-DPAPI-SECRET-STORE-V1"
+
+    def __init__(self, path, *, encryption_provider=None):
+        import json
+        import threading
+        from pathlib import Path
+        self.path = Path(path)
+        self.provider = encryption_provider or WindowsDPAPIEncryptionProvider()
+        if not callable(getattr(self.provider, "encrypt", None)) or not callable(
+                getattr(self.provider, "decrypt", None)):
+            raise ValueError("A DPAPI-compatible encryption provider is required")
+        self._lock = threading.RLock()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists():
+            self._write({"format": self.FORMAT, "active_version": None,
+                         "previous_active_version": None, "versions": {}})
+
+    def _read(self):
+        import json
+        try:
+            value = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError("DPAPI secret store is unavailable or corrupt") from exc
+        if (not isinstance(value, dict) or value.get("format") != self.FORMAT
+                or not isinstance(value.get("versions"), dict)):
+            raise RuntimeError("Unsupported DPAPI secret store format")
+        return value
+
+    def _write(self, value):
+        import json
+        import os
+        import tempfile
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"))
+        fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp",
+                                         dir=str(self.path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self.path)
+        finally:
+            try:
+                os.unlink(temporary)
+            except FileNotFoundError:
+                pass
+
+    def stage_rotation(self):
+        import base64
+        import secrets
+        import uuid
+        with self._lock:
+            state = self._read()
+            version = "wi-" + uuid.uuid4().hex
+            secret = secrets.token_bytes(32)
+            ciphertext = self.provider.encrypt(secret)
+            state["versions"][version] = base64.b64encode(ciphertext).decode("ascii")
+            self._write(state)
+            return version, secret
+
+    def activate_version(self, version):
+        with self._lock:
+            state = self._read()
+            if version not in state["versions"]:
+                raise KeyError(version)
+            if state.get("active_version") == version:
+                return
+            state["previous_active_version"] = state.get("active_version")
+            state["active_version"] = version
+            self._write(state)
+
+    def rollback_activation(self, version):
+        with self._lock:
+            state = self._read()
+            if state.get("active_version") != version:
+                return
+            previous = state.get("previous_active_version")
+            if previous is not None and previous not in state["versions"]:
+                raise RuntimeError("Previous DPAPI secret version is missing")
+            state["active_version"] = previous
+            state["previous_active_version"] = None
+            self._write(state)
+
+    def get_active_secret(self):
+        import base64
+        with self._lock:
+            state = self._read()
+            version = state.get("active_version")
+            if not isinstance(version, str) or version not in state["versions"]:
+                raise RuntimeError("DPAPI secret store has no active runtime key")
+            try:
+                ciphertext = base64.b64decode(state["versions"][version], validate=True)
+                secret = self.provider.decrypt(ciphertext)
+            except Exception as exc:
+                raise RuntimeError("Active DPAPI runtime key cannot be decrypted") from exc
+            if not isinstance(secret, bytes) or len(secret) < 32:
+                raise RuntimeError("Active DPAPI runtime key is invalid")
+            return secret
+
+    @property
+    def configured(self):
+        return self.path.exists() and self.provider.available()
