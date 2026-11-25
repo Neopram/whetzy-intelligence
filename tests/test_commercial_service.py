@@ -1,0 +1,94 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.commercial_evidence import CommercialEvidenceLedger
+from wi.commercial_service import CommercialEvidenceService, CommercialServiceDenied
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+
+
+class CommercialEvidenceServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.database = Path(self.temp.name) / "wi.sqlite"
+        self.events = EventLedger(self.database)
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="FGT")
+        self.owner_token = self.owner_sessions.issue()
+        principals = [
+            AgentPrincipal("researcher", "research-v1", ("research-ventures",), ("source-evaluation",)),
+            AgentPrincipal("unqualified", "unqualified-v1", ("research-ventures",), ("python",)),
+        ]
+        self.runtime_sessions = SessionAuthority(b"r" * 32, principals, database=self.database)
+        self.researcher_token = self.runtime_sessions.issue("researcher")
+        self.unqualified_token = self.runtime_sessions.issue("unqualified")
+        self.ledger = CommercialEvidenceLedger(self.database, owner_id="FGT")
+        self.service = CommercialEvidenceService(
+            self.ledger, owner_sessions=self.owner_sessions,
+            runtime_sessions=self.runtime_sessions, owner_id="FGT",
+        )
+        self.service.create_experiment(
+            owner_token=self.owner_token, experiment_id="exp-001", venture_id="venture-001",
+            title="Research experiment", hypothesis="A defined buyer segment has a documented need",
+            target_buyer="Small training providers", metric="Qualified evidence records",
+            cohort="Publicly identified organizations", stop_rule="Stop if evidence quality is insufficient",
+        )
+        self.service.approve_experiment(
+            owner_token=self.owner_token, experiment_id="exp-001", approval_ref="owner-approval:exp-001",
+        )
+        self.service.activate_experiment(owner_token=self.owner_token, experiment_id="exp-001")
+
+    def test_agent_identity_is_derived_from_session_not_caller_input(self):
+        buyer = self.service.register_buyer(
+            agent_token=self.researcher_token, experiment_id="exp-001",
+            buyer_ref="buyer:anon-001", consent_ref="consent:001",
+        )
+        self.assertEqual(buyer["buyer_ref"], "buyer:anon-001")
+        with sqlite3.connect(self.database) as db:
+            row = db.execute(
+                "SELECT recorded_by FROM commercial_buyers WHERE buyer_ref=?",
+                ("buyer:anon-001",),
+            ).fetchone()
+        self.assertEqual(row[0], "researcher")
+        with self.assertRaises(TypeError):
+            self.service.register_buyer(
+                actor_id="FGT", agent_token=self.researcher_token,
+                experiment_id="exp-001", buyer_ref="buyer:spoofed",
+                consent_ref="consent:002",
+            )
+
+    def test_agent_cannot_record_financial_evidence_or_approve_experiment(self):
+        with self.assertRaises(PermissionError):
+            self.service.record_evidence(
+                agent_token=self.researcher_token, experiment_id="exp-001",
+                evidence_type="PAYMENT_COLLECTED", source_ref="payment:1",
+                source_sha256="a" * 64, buyer_ref=None, amount_minor=100, currency="EUR",
+            )
+        with self.assertRaises(TypeError):
+            self.service.approve_experiment(
+                agent_token=self.researcher_token, experiment_id="exp-001",
+                approval_ref="forged-approval",
+            )
+
+    def test_agent_requires_both_research_department_and_competency(self):
+        with self.assertRaises(CommercialServiceDenied):
+            self.service.register_buyer(
+                agent_token=self.unqualified_token, experiment_id="exp-001",
+                buyer_ref="buyer:anon-002", consent_ref="consent:003",
+            )
+
+    def test_exactly_one_authenticated_identity_is_required(self):
+        with self.assertRaises(CommercialServiceDenied):
+            self.service.metrics(experiment_id="exp-001")
+        with self.assertRaises(CommercialServiceDenied):
+            self.service.metrics(
+                experiment_id="exp-001", owner_token=self.owner_token,
+                agent_token=self.researcher_token,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
