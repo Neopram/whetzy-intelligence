@@ -52,6 +52,26 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
             self.assertNotIn(secret_one.hex(), path.read_text("utf-8"))
             self.assertEqual(store["active_version"], version_one)
 
+
+    def test_dpapi_secret_manager_explicit_initial_provisioning_is_one_time(self):
+        import tempfile
+        from pathlib import Path
+
+        class TestCipher:
+            def encrypt(self, value):
+                return bytes(byte ^ 0x35 for byte in value)
+            def decrypt(self, value):
+                return bytes(byte ^ 0x35 for byte in value)
+
+        with tempfile.TemporaryDirectory() as td:
+            manager = WindowsDPAPISecretManager(Path(td) / "secrets.json",
+                encryption_provider=TestCipher())
+            result = manager.provision_initial_key()
+            self.assertFalse(result["secret_material_returned"])
+            self.assertEqual(len(manager.get_active_secret()), 32)
+            with self.assertRaises(RuntimeError):
+                manager.provision_initial_key()
+
     def test_rejects_unrecognized_ciphertext_prefix(self):
         provider = WindowsDPAPIEncryptionProvider()
         with self.assertRaises(ValueError):
