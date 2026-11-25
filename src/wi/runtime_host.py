@@ -37,6 +37,7 @@ from .runtime_watchdog import RuntimeWatchdog
 from .runtime_operations import RuntimeOperationsSupervisor
 from .runtime_key_rotation import RuntimeKeyRotationCoordinator
 from .venture import VentureFoundry
+from .prototype_dossier import PrototypeDossierService
 from .venture_asset_intake import VentureAssetIntake
 from .asset_development import AssetDevelopmentEngine
 from .asset_lifecycle import ProductLifecycle
@@ -397,6 +398,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id)
+ prototype_dossiers=(PrototypeDossierService(database,foundry=venture_foundry,ledger=ledger,
+  owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" else None)
  venture_asset_intake=(VentureAssetIntake(foundry=venture_foundry,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  asset_development=(AssetDevelopmentEngine(database,registry=asset_registry,
@@ -477,7 +481,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "merit_engine":merit_engine,"succession_registry":succession_registry,
   "read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"opportunity_registry":opportunity_registry,
-  "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
+  "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"channel_governance":channel_governance,
   "subscription_operations":subscription_operations,"customer_success":customer_success,
