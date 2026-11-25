@@ -3297,13 +3297,17 @@
       "phase": "G7",
       "title": "Verified Agent Contribution and Reputation",
       "requirement": "Contribution/reputation projections derive from immutable, provenance-bound evidence and independent assessment; disputed, stale, superseded and invalidated evidence is distinguished; reputation never grants permissions, authority or financial rights.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W7 baseline audit complete. Existing MeritEngine/CareerService/EventLedger are reuse foundations; no integrated contribution-evidence projection has been implemented.",
+      "blocker": "Read-only EventLedger contribution projection is implemented with evidence provenance, evaluator, rubric, sample size, integrity flags, void separation and non-financial points. Scalar reputation, anti-collusion, appeals, fairness simulation and integrated governance remain open; tests NOT EXECUTED.",
       "evidence": [
         "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.1–W7.2 requirements and invariants.",
-        "src/wi/merit.py and src/wi/career.py: existing non-financial merit and append-only career foundations; not yet integrated as a W7 economy."
+        "src/wi/merit.py and src/wi/career.py: existing non-financial merit and append-only career foundations; not yet integrated as a W7 economy.",
+        "src/wi/agent_contribution_projection.py: read-only projection over canonical EventLedger; no duplicate ledger or transferable balances.",
+        "src/wi/mission_control.py: FGT-only bounded contribution projection endpoint.",
+        "ui/index.html and ui/app.js: Headquarters contribution evidence panel; no authority or financial entitlement.",
+        "tests/test_agent_contribution_projection.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
