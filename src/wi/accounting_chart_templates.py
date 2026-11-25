@@ -117,4 +117,11 @@ class AccountingChartTemplateRegistry:
   with sqlite3.connect(self.database) as db:
    db.row_factory=sqlite3.Row
    rows=db.execute("SELECT template_id,policy_id,template_name,version,accounts_json,status,created_at,updated_at FROM accounting_chart_templates ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
-  return [dict(x)|{"accounts":json.loads(x["accounts_json"]),"accounts_seeded":False,"opening_balances":"NOT_CREATED"} for x in rows]
+   result=[]
+   for row in rows:
+    applied=db.execute("SELECT account_count,applied_at FROM accounting_applied_charts WHERE template_id=?",(row["template_id"],)).fetchone()
+    result.append(dict(row)|{"accounts":json.loads(row["accounts_json"]),
+     "accounts_seeded":bool(applied),"applied_account_count":applied["account_count"] if applied else 0,
+     "applied_at":applied["applied_at"] if applied else None,
+     "opening_balances":"RECORDED_SEPARATELY"})
+  return result
