@@ -2781,13 +2781,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Profile/skill candidate evolution foundation and Owner Mission Control inspection are implemented. Remaining: prompt/workflow candidate families, isolated deterministic sandbox, verified security attestation, exact-action release and rollback; tests NOT EXECUTED.",
+      "blocker": "Profile/skill candidate evolution and an Owner-requested deterministic evaluation boundary are implemented. Current host deliberately has no sandbox adapter, so evaluation is unavailable and no candidate executes. Remaining: verified OS/WASM adapter, prompt/workflow candidate families, exact-action release approval and rollback; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/skill_candidates.py: assigned-skill-only authenticated proposals, immutable ArtifactStore content and parent/rollback references.",
         "src/wi/skill_candidates.py: independent review requires a different authenticated principal; evaluation reports are explicitly UNVERIFIED and no promotion/activation API exists.",
         "src/wi/profiles.py: profile descriptive versioning and authenticated Owner assignment exist but do not activate runtime or grant permissions.",
         "src/wi/runtime_host.py: skill candidate registry is attached to prepared host; no self-modification or candidate execution is enabled.",
-        "tests/test_skill_candidates.py and tests/test_profiles_leadership.py: authored regression coverage; NOT EXECUTED."
+        "tests/test_skill_candidates.py and tests/test_profiles_leadership.py: authored regression coverage; NOT EXECUTED.",
+        "src/wi/evolution_evaluator.py: Owner-requested deterministic evaluation boundary, strict OS/WASM isolation attestation checks, append-only evaluation records and default-deny behavior when no sandbox adapter is configured.",
+        "src/wi/runtime_host.py: EvolutionEvaluator is attached with sandbox_adapter=None; no candidate code can execute in the current prepared host.",
+        "tests/test_evolution_evaluator.py: authored no-adapter fail-closed and unverified-attestation regressions; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
