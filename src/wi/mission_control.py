@@ -601,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
                 probe_name=payload.get("probe")
-                if probe_name not in {"openrouter_public_catalog","ollama_local"}:
+                if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
                     raise ValueError("Unsupported read-only model probe")
                 result=probes[probe_name].probe()
                 archive=host.get("model_evidence_archive")
