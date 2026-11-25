@@ -81,6 +81,29 @@ class TokenReadinessRegistryTests(unittest.TestCase):
                 review_scope="Scope",source_evidence_sha256="e"*64,as_of_date="2026-11-25",
                 counsel_identity_ref="counsel:ref")
 
+    def test_issuer_dossier_keeps_domains_separate_and_unverified(self):
+        created=self.proposal()
+        dossier=self.service.record_issuer_dossier(owner_session=self.token,
+            proposal_id=created["proposal_id"],issuer_type="NO_ISSUER",
+            accountable_party_ref="NONE",jurisdiction_code="EU",
+            governance_model="No issuer or governance body established.",
+            liability_scope="No liabilities or rights are created.")
+        self.assertEqual("UNVERIFIED",dossier["verification_state"])
+        self.assertTrue(dossier["founder_personal_separate"])
+        self.assertTrue(dossier["whetzy_excluded"])
+        self.assertTrue(dossier["agent_ownership_disabled"])
+        rows=self.service.list_issuer_dossiers(owner_session=self.token,
+            proposal_id=created["proposal_id"])
+        self.assertEqual(dossier["issuer_dossier_id"],rows[0]["issuer_dossier_id"])
+
+    def test_agent_cannot_be_issuer_type(self):
+        created=self.proposal()
+        with self.assertRaises(TokenReadinessError):
+            self.service.record_issuer_dossier(owner_session=self.token,
+                proposal_id=created["proposal_id"],issuer_type="AI_AGENT",
+                accountable_party_ref="agent:one",jurisdiction_code="EU",
+                governance_model="Agent controls token",liability_scope="Unknown")
+
     def test_launch_or_financial_decisions_are_not_supported(self):
         created=self.proposal()
         with self.assertRaises(TokenReadinessError):
