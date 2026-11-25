@@ -113,7 +113,7 @@ class W10FounderWealthHttpTests(unittest.TestCase):
         self.assertEqual(set(result["compartments"]), {
             "FOUNDER_PERSONAL", "WI_INSTITUTIONAL_RESEARCH"})
         self.assertEqual(result["compartments"]["FOUNDER_PERSONAL"]["agent_access"], "DENIED")
-        self.assertEqual(result["compartments"]["WI_INSTITUTIONAL_RESEARCH"]["agent_access"], "DENIED")
+        self.assertEqual(result["compartments"]["WI_INSTITUTIONAL_RESEARCH"]["agent_access"], "DENIED_BY_DEFAULT")
         for token in (self.other_owner_token, self.agent_token):
             with self.assertRaises(HTTPError) as denied:
                 self.request("/api/owner/wealth/boundary", token=token)
@@ -144,7 +144,7 @@ class W10FounderWealthHttpTests(unittest.TestCase):
                               "snapshot_id": snapshot["snapshot_id"], "records": [record]}) as response:
             reconciliation = json.loads(response.read())
         self.assertEqual(reconciliation["status"], "OWNER_PREPARED_NOT_INDEPENDENTLY_RECONCILED")
-        self.assertEqual(reconciliation["unknown_count"], 1)
+        self.assertEqual(reconciliation["unknown_or_disputed_count"], 1)
 
         with self.request("/api/owner/wealth/risk", token=self.owner_token,
                           method="POST", payload={
