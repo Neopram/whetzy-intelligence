@@ -284,7 +284,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "ModelGateway now requires HTTPS or content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing, in addition to fresh timestamps, zero price, quota/rate limits and privacy policy. Candidate entries remain disabled and contain no evidence snapshots. Remaining work: obtain actual provider/account terms and quota snapshots, verify local-host or EU data-routing attestations, run held-out independent WI benchmarks, and only then request Owner approval; no discovery probe, credential or provider activation is configured.",
+      "blocker": "ModelGateway now requires HTTPS/content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing, in addition to fresh timestamps, zero price, quota/rate limits and privacy policy. Dormant read-only probes now discover OpenRouter public zero-price catalog entries and installed models from the fixed local Ollama loopback endpoint; Owner can trigger them explicitly. Public discovery does not prove account-specific quota, terms acceptance, residency or quality. Remaining work: execute authorized probes, archive and review source snapshots, obtain current provider/account quota and terms evidence, verify EU/local data-routing attestations, run held-out independent WI benchmarks and obtain Owner approval. No provider is enabled.",
       "evidence": [
         "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
         "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
@@ -293,7 +293,12 @@
         "config/model_catalog.json: region_evidence_ref/region_verified_at and local_host_evidence_ref/local_host_verified_at explicit nulls",
         "tests/test_model_gateway.py: 8 tests authored, NOT EXECUTED",
         "src/wi/model_gateway.py: rejects evidence refs outside HTTPS/content-addressed form and requires 64-character SHA-256 snapshot digests for terms, quota, benchmark and region/local-host evidence.",
-        "tests/test_model_gateway.py: 9 tests authored, including rejection of missing/invalid evidence snapshot digest; NOT EXECUTED."
+        "tests/test_model_gateway.py: 9 tests authored, including rejection of missing/invalid evidence snapshot digest; NOT EXECUTED.",
+        "src/wi/model_probes.py + src/wi/runtime_host.py: fixed-destination GET-only OpenRouter public catalog and local Ollama discovery probes; dormant on host construction, no credentials/prompts sent, redirects refused and response/time bounds enforced.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/models/probe explicitly invokes only the allowlisted read-only probes; results do not enable catalog candidates.",
+        "src/wi/model_gateway.py: HTTPS/content-addressed evidence references and SHA-256 snapshot digest gates for terms, quota, benchmark and EU/local-host evidence.",
+        "tests/test_model_probes.py: 4 tests authored for read-only discovery, loopback confinement, redirect refusal and timeout bounds; NOT EXECUTED.",
+        "tests/test_model_gateway.py: 9 tests authored including evidence digest rejection; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -319,7 +324,8 @@
         "src/wi/mailbox.py: encrypted-at-rest subject/body payloads, optional-provider fail-closed behavior, provider-backed migration of legacy plaintext, persistent per-sender rate counters, sender outbox, Owner outbox, and bounded one-way expired-payload erasure.",
         "src/wi/runtime_host.py: same optional artifact_encryption_provider is injected into AgentMailbox; no provider configured by default.",
         "src/wi/mission_control.py: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
-        "tests/test_mailbox.py: 14 tests authored for encrypted storage, fail-closed mode, outbox, rate limits, retention and Owner oversight; NOT EXECUTED. Test cipher is reversible and test-only."
+        "tests/test_mailbox.py: 14 tests authored for encrypted storage, fail-closed mode, outbox, rate limits, retention and Owner oversight; NOT EXECUTED. Test cipher is reversible and test-only.",
+        "Mission Control: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
