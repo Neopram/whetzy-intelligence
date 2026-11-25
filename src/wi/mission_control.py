@@ -1514,6 +1514,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except PermissionError as exc:
                 self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/token-readiness/paper-orders":
