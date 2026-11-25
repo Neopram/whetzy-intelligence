@@ -3598,12 +3598,17 @@
       "phase": "W8",
       "title": "Financial Operations Mission Control and recovery",
       "requirement": "FGT dashboard integrates accounting, treasury, obligations and reconciliation with encrypted backup/restore, migration rollback, access review and runbooks.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Existing Mission Control shows partial commercial evidence; no integrated W8 financial operations dashboard/recovery acceptance.",
+      "blocker": "FinancialRecoveryControlPlane now exposes database integrity/schema status, encrypted backup readiness and metadata, restore-preview validation, retention dry-run and read-only Owner/Agent session/principal inventory. Encrypted backup delegates only to the existing RESTRICTED EncryptedArtifactVault; absent an approved injected provider, backup fails closed with no plaintext fallback. Live restore, external backup destination and recurring schedule remain disabled/unconfigured. Manual backup/restore/migration/incident runbook is documented. Production encryption/key review, encrypted backup and restore rehearsal, migration rollback rehearsal, retention/access revocation testing, observability/runbook exercises and independent accounting/security sign-off remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline.",
+        "src/wi/financial_recovery.py: encrypted backup and isolated restore-preview control plane.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT recovery/access APIs and runtime integration.",
+        "ui/index.html and ui/app.js: recovery, retention, access review and backup preview panel.",
+        "docs/W8_FINANCIAL_OPERATIONS_RUNBOOK.md: backup, restore, migration, retention, access and incident procedures.",
+        "tests/test_financial_recovery.py and tests/test_mission_control.py: recovery service/HTTP regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
