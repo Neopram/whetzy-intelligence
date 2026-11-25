@@ -1,0 +1,228 @@
+"""FGT-authenticated, design-only token readiness charter.
+
+This module records research proposals and explicit no-token alternatives. It has
+no chain, wallet, signer, mint, transfer, sale, exchange, or publication adapter.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+class TokenReadinessError(ValueError):
+    pass
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _text(value: Any, field: str, limit: int) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+        raise TokenReadinessError(f"{field} must be non-empty and <= {limit} characters")
+    return value.strip()
+
+
+def _string_list(value: Any, field: str, *, minimum: int = 1, maximum: int = 20) -> list[str]:
+    if not isinstance(value, list) or not minimum <= len(value) <= maximum:
+        raise TokenReadinessError(f"{field} must contain {minimum}..{maximum} items")
+    normalized = [_text(item, field, 300) for item in value]
+    if len({item.casefold() for item in normalized}) != len(normalized):
+        raise TokenReadinessError(f"{field} must not contain duplicates")
+    return normalized
+
+
+def _digest(value: str) -> str:
+    result = _text(value, "evidence_ref", 256)
+    if not re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", result):
+        raise TokenReadinessError("evidence_ref must be a lowercase SHA-256 digest or sha256-prefixed digest")
+    return result.removeprefix("sha256:")
+
+
+class TokenReadinessRegistry:
+    """Immutable FGT-only proposal charter and non-token decision record."""
+
+    DISTRIBUTION_MODELS = {"NONE", "COMMUNITY", "PRIVATE", "PUBLIC_OFFER_HYPOTHESIS", "OTHER"}
+    DECISIONS = {"NO_GO", "DEFER", "DESIGN_ONLY"}
+
+    def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
+        if owner_sessions is None:
+            raise ValueError("FGT Owner session authority is required")
+        self.database = str(database)
+        self.owner_sessions = owner_sessions
+        self.owner_id = _text(owner_id, "owner_id", 128)
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS token_readiness_proposals(
+                    proposal_id TEXT PRIMARY KEY,
+                    current_revision INTEGER NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('RESEARCH_ONLY','NO_GO','DEFERRED','DESIGN_ONLY')),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS token_readiness_revisions(
+                    proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
+                    revision INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    symbol TEXT NOT NULL,
+                    purpose TEXT NOT NULL,
+                    token_necessity TEXT NOT NULL,
+                    alternatives_json TEXT NOT NULL,
+                    issuer_hypothesis TEXT NOT NULL,
+                    jurisdiction_hypotheses_json TEXT NOT NULL,
+                    rights_summary TEXT NOT NULL,
+                    distribution_model TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    created_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY(proposal_id, revision)
+                );
+                CREATE TABLE IF NOT EXISTS token_readiness_decisions(
+                    decision_id TEXT PRIMARY KEY,
+                    proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
+                    revision INTEGER NOT NULL,
+                    decision TEXT NOT NULL CHECK(decision IN ('NO_GO','DEFER','DESIGN_ONLY')),
+                    rationale TEXT NOT NULL,
+                    evidence_sha256 TEXT NOT NULL,
+                    decided_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(proposal_id,revision) REFERENCES token_readiness_revisions(proposal_id,revision)
+                );
+                CREATE TABLE IF NOT EXISTS token_readiness_events(
+                    event_id TEXT PRIMARY KEY,
+                    proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
+                    actor_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS token_readiness_revisions_no_update
+                BEFORE UPDATE ON token_readiness_revisions BEGIN SELECT RAISE(ABORT,'token readiness revisions are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_revisions_no_delete
+                BEFORE DELETE ON token_readiness_revisions BEGIN SELECT RAISE(ABORT,'token readiness revisions are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_decisions_no_update
+                BEFORE UPDATE ON token_readiness_decisions BEGIN SELECT RAISE(ABORT,'token readiness decisions are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_decisions_no_delete
+                BEFORE DELETE ON token_readiness_decisions BEGIN SELECT RAISE(ABORT,'token readiness decisions are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_events_no_update
+                BEFORE UPDATE ON token_readiness_events BEGIN SELECT RAISE(ABORT,'token readiness events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_events_no_delete
+                BEFORE DELETE ON token_readiness_events BEGIN SELECT RAISE(ABORT,'token readiness events are append-only'); END;
+            """)
+
+    def _owner(self, token: str) -> str:
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise PermissionError("Valid FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Constitutional FGT Owner authorization required")
+        return self.owner_id
+
+    @staticmethod
+    def _event(db: sqlite3.Connection, proposal_id: str, actor: str, event_type: str, payload: str) -> None:
+        db.execute("INSERT INTO token_readiness_events VALUES(?,?,?,?,?,?)",
+            (str(uuid.uuid4()), proposal_id, actor, event_type,
+             hashlib.sha256(payload.encode("utf-8")).hexdigest(), _now()))
+
+    def create_proposal(self, *, owner_session: str, name: str, symbol: str, purpose: str,
+                        token_necessity: str, alternatives: list[str], issuer_hypothesis: str,
+                        jurisdiction_hypotheses: list[str], rights_summary: str,
+                        distribution_model: str = "NONE") -> dict[str, Any]:
+        actor = self._owner(owner_session)
+        name = _text(name, "name", 120)
+        symbol = _text(symbol, "symbol", 20).upper()
+        if not re.fullmatch(r"[A-Z0-9_]+", symbol):
+            raise TokenReadinessError("symbol may contain only uppercase letters, digits and underscore")
+        purpose = _text(purpose, "purpose", 1200)
+        necessity = _text(token_necessity, "token_necessity", 1600)
+        alternatives = _string_list(alternatives, "alternatives", minimum=2, maximum=12)
+        if not any(x.casefold() in {"no token", "no-token", "non-token", "no_token"} for x in alternatives):
+            raise TokenReadinessError("alternatives must explicitly include a NO_TOKEN alternative")
+        issuer = _text(issuer_hypothesis, "issuer_hypothesis", 500)
+        jurisdictions = _string_list(jurisdiction_hypotheses, "jurisdiction_hypotheses", maximum=12)
+        rights = _text(rights_summary, "rights_summary", 1600)
+        if distribution_model not in self.DISTRIBUTION_MODELS:
+            raise TokenReadinessError("Unsupported distribution model")
+        proposal_id = "tr-" + uuid.uuid4().hex
+        now = _now()
+        payload = {"name":name,"symbol":symbol,"purpose":purpose,"token_necessity":necessity,
+            "alternatives":alternatives,"issuer_hypothesis":issuer,"jurisdiction_hypotheses":jurisdictions,
+            "rights_summary":rights,"distribution_model":distribution_model}
+        canonical = json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+        digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO token_readiness_proposals VALUES(?,1,'RESEARCH_ONLY',?,?)",
+                (proposal_id,now,now))
+            db.execute("""INSERT INTO token_readiness_revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (proposal_id,1,name,symbol,purpose,necessity,json.dumps(alternatives,ensure_ascii=False),
+                 issuer,json.dumps(jurisdictions,ensure_ascii=False),rights,distribution_model,digest,actor,now))
+            self._event(db,proposal_id,actor,"PROPOSAL_CREATED",canonical)
+        return {"proposal_id":proposal_id,"revision":1,"status":"RESEARCH_ONLY",
+            "payload_sha256":digest,"no_token_alternative_required":True,
+            "issuance":"DISABLED","wallets":"DISABLED","publication":"DISABLED"}
+
+    def record_decision(self, *, owner_session: str, proposal_id: str, decision: str,
+                        rationale: str, evidence_ref: str) -> dict[str, Any]:
+        actor = self._owner(owner_session)
+        if decision not in self.DECISIONS:
+            raise TokenReadinessError("Decision must be NO_GO, DEFER or DESIGN_ONLY")
+        rationale = _text(rationale,"rationale",1600)
+        digest = _digest(evidence_ref)
+        now = _now()
+        decision_id = "td-" + uuid.uuid4().hex
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",
+                (proposal_id,)).fetchone()
+            if row is None:
+                raise TokenReadinessError("Unknown token proposal")
+            revision = row[0]
+            db.execute("INSERT INTO token_readiness_decisions VALUES(?,?,?,?,?,?,?,?)",
+                (decision_id,proposal_id,revision,decision,rationale,digest,actor,now))
+            status = {"NO_GO":"NO_GO","DEFER":"DEFERRED","DESIGN_ONLY":"DESIGN_ONLY"}[decision]
+            db.execute("UPDATE token_readiness_proposals SET status=?,updated_at=? WHERE proposal_id=?",
+                (status,now,proposal_id))
+            self._event(db,proposal_id,actor,"FOUNDER_DECISION:"+decision,
+                json.dumps({"decision_id":decision_id,"revision":revision,"rationale":rationale,
+                    "evidence_sha256":digest},sort_keys=True))
+        return {"decision_id":decision_id,"proposal_id":proposal_id,"revision":revision,
+            "decision":decision,"status":status,"issuance":"DISABLED","financial_rights":"NONE"}
+
+    def list_proposals(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_session)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 200:
+            raise TokenReadinessError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("""SELECT p.proposal_id,p.current_revision,p.status,p.created_at,p.updated_at,
+                r.name,r.symbol,r.purpose,r.token_necessity,r.alternatives_json,r.issuer_hypothesis,
+                r.jurisdiction_hypotheses_json,r.rights_summary,r.distribution_model,r.payload_sha256
+                FROM token_readiness_proposals p JOIN token_readiness_revisions r
+                ON r.proposal_id=p.proposal_id AND r.revision=p.current_revision
+                ORDER BY p.created_at DESC LIMIT ?""",(limit,)).fetchall()
+            result=[]
+            for row in rows:
+                decisions=db.execute("""SELECT decision_id,revision,decision,rationale,evidence_sha256,decided_by,created_at
+                    FROM token_readiness_decisions WHERE proposal_id=? ORDER BY created_at""",(row["proposal_id"],)).fetchall()
+                result.append({"proposal_id":row["proposal_id"],"revision":row["current_revision"],
+                    "status":row["status"],"name":row["name"],"symbol":row["symbol"],
+                    "purpose":row["purpose"],"token_necessity":row["token_necessity"],
+                    "alternatives":json.loads(row["alternatives_json"]),
+                    "issuer_hypothesis":row["issuer_hypothesis"],
+                    "jurisdiction_hypotheses":json.loads(row["jurisdiction_hypotheses_json"]),
+                    "rights_summary":row["rights_summary"],"distribution_model":row["distribution_model"],
+                    "payload_sha256":row["payload_sha256"],"decisions":[dict(d) for d in decisions],
+                    "issuance":"DISABLED","wallets":"DISABLED","publication":"DISABLED"})
+        return result
