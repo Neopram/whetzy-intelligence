@@ -643,6 +643,200 @@ class InstitutionalGovernanceEngine:
         return {"entry_id":entry_id,"docket_id":docket_id,"event_type":"CONTEXT_RECORDED",
                 "at":at,"payload_digest":digest}
 
+    def link_implementation(self, *, owner_token: str, docket_id: str,
+                            mission_id: str, version_id: str,
+                            review_case_id: str) -> dict[str, Any]:
+        """Bind a ratified decision to an Owner-approved mission and independently reviewed immutable artifact version."""
+        actor = self._owner(owner_token)
+        for value, field in ((docket_id, "docket_id"), (mission_id, "mission_id"),
+                             (version_id, "version_id"), (review_case_id, "review_case_id")):
+            if not isinstance(value, str) or not value.strip() or len(value) > 200:
+                raise ValueError(f"{field} must be a bounded non-empty identifier")
+        at = utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            decision = db.execute("""SELECT d.author_id,r.outcome,r.owner_decision,r.decision_digest
+                FROM governance_dockets d JOIN governance_resolutions r USING(docket_id)
+                WHERE d.docket_id=?""", (docket_id,)).fetchone()
+            if decision is None or decision["outcome"] != "RATIFIED" or decision["owner_decision"] != "RATIFY":
+                raise InstitutionalGovernanceError("Implementation can be linked only to an FGT-ratified decision")
+            if not db.execute("""SELECT 1 FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='CONTEXT_RECORDED'""", (docket_id,)).fetchone():
+                raise InstitutionalGovernanceError("Append the decision context before linking implementation")
+            try:
+                mission = db.execute("""SELECT mission_id,title,department,status,acceptance_json,
+                    owner_approval_required,approval_ref,created_by
+                    FROM missions WHERE mission_id=?""", (mission_id,)).fetchone()
+                approval = db.execute("""SELECT approval_ref,approved_by,action_digest,approved_at
+                    FROM mission_approvals WHERE mission_id=? AND approved_by=?
+                    ORDER BY approved_at DESC LIMIT 1""", (mission_id, self.owner_id)).fetchone()
+                version = db.execute("""SELECT version_id,asset_id,product_version,asset_registry_version,
+                    development_plan_id,artifact_ref,artifact_sha256,metadata_json,metadata_sha256,owner_id
+                    FROM product_versions WHERE version_id=?""", (version_id,)).fetchone()
+                review_case = db.execute("""SELECT case_id,asset_id,version_id,product_version,
+                    artifact_ref,artifact_sha256,author_id,authorship_evidence_json,
+                    source_metadata_sha256 FROM asset_review_cases WHERE case_id=?""",
+                    (review_case_id,)).fetchone()
+                review_decisions = db.execute("""SELECT category,reviewer_id,decision,payload_sha256
+                    FROM asset_review_decisions WHERE case_id=? ORDER BY category""",
+                    (review_case_id,)).fetchall()
+            except sqlite3.OperationalError as exc:
+                raise InstitutionalGovernanceError("Canonical mission, product-version and asset-review registries must be initialized") from exc
+            if mission is None or mission["owner_approval_required"] != 1 or approval is None:
+                raise InstitutionalGovernanceError("Implementation task must have a recorded FGT approval")
+            if mission["status"] not in {"PLANNED","AWAITING_APPROVAL","QUEUED","RUNNING","BLOCKED","AWAITING_REVIEW","COMPLETED","FAILED"}:
+                raise InstitutionalGovernanceError("Implementation task is not in a linkable lifecycle state")
+            if version is None:
+                raise InstitutionalGovernanceError("Exact immutable product version does not exist")
+            metadata_digest = hashlib.sha256(version["metadata_json"].encode("utf-8")).hexdigest()
+            if metadata_digest != version["metadata_sha256"]:
+                raise InstitutionalGovernanceError("Product version metadata integrity check failed")
+            if version["owner_id"] != self.owner_id or not re.fullmatch(r"pv-[0-9a-f]{32}", version_id):
+                raise InstitutionalGovernanceError("Product version is not owned by FGT or has an invalid identity")
+            if review_case is None or (
+                review_case["version_id"] != version_id
+                or review_case["asset_id"] != version["asset_id"]
+                or review_case["product_version"] != version["product_version"]
+                or review_case["artifact_ref"] != version["artifact_ref"]
+                or review_case["artifact_sha256"] != version["artifact_sha256"]
+                or review_case["source_metadata_sha256"] != version["metadata_sha256"]
+            ):
+                raise InstitutionalGovernanceError("Independent review case does not match the exact product artifact/version")
+            expected_categories = {"FUNCTIONAL","TECHNICAL","SECURITY","LICENSE"}
+            decisions_by_category = {row["category"]: row for row in review_decisions}
+            reviewers = [row["reviewer_id"] for row in review_decisions]
+            if (set(decisions_by_category) != expected_categories
+                    or any(row["decision"] != "APPROVED" for row in review_decisions)
+                    or len(set(reviewers)) != len(reviewers)
+                    or review_case["author_id"] in reviewers):
+                raise InstitutionalGovernanceError("All four independent artifact-review categories must be APPROVED by distinct non-authors")
+            mission_acceptance = json.loads(mission["acceptance_json"])
+            mission_snapshot = {
+                "mission_id": mission["mission_id"], "title": mission["title"],
+                "department": mission["department"], "status_at_link": mission["status"],
+                "acceptance": mission_acceptance, "created_by": mission["created_by"],
+                "owner_approval_required": bool(mission["owner_approval_required"]),
+                "approval_ref": approval["approval_ref"],
+                "approval_action_digest": approval["action_digest"],
+                "approved_by": approval["approved_by"], "approved_at": approval["approved_at"],
+            }
+            mission_digest = hashlib.sha256(canonical_json(mission_snapshot).encode("utf-8")).hexdigest()
+            version_snapshot = {
+                "version_id": version["version_id"], "asset_id": version["asset_id"],
+                "product_version": version["product_version"],
+                "asset_registry_version": version["asset_registry_version"],
+                "development_plan_id": version["development_plan_id"],
+                "artifact_ref": version["artifact_ref"],
+                "artifact_sha256": version["artifact_sha256"],
+                "metadata_sha256": version["metadata_sha256"],
+            }
+            review_snapshot = {
+                "review_case_id": review_case_id,
+                "author_id": review_case["author_id"],
+                "reviewer_ids": sorted(reviewers),
+                "decisions": {key: decisions_by_category[key]["decision"] for key in sorted(expected_categories)},
+                "decision_digests": {key: decisions_by_category[key]["payload_sha256"] for key in sorted(expected_categories)},
+            }
+            existing = db.execute("""SELECT payload_json FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='IMPLEMENTATION_LINKED'""", (docket_id,)).fetchall()
+            for row in existing:
+                payload = json.loads(row["payload_json"])
+                if payload.get("mission_id") == mission_id or payload.get("version_id") == version_id:
+                    raise InstitutionalGovernanceError("Mission and product version may each be linked only once per decision")
+            payload = {
+                "mission_id": mission_id, "mission_snapshot": mission_snapshot,
+                "mission_snapshot_sha256": mission_digest, "version": version_snapshot,
+                "review": review_snapshot, "decision_digest": decision["decision_digest"],
+                "linked_by": actor, "linked_at": at,
+            }
+            digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+            entry_id = "dj-" + secrets.token_hex(16)
+            db.execute("""INSERT INTO governance_decision_journal
+                (entry_id,docket_id,event_type,actor_id,at,payload_json,payload_digest)
+                VALUES(?,?,'IMPLEMENTATION_LINKED',?,?,?,?)""",
+                (entry_id, docket_id, actor, at, canonical_json(payload), digest))
+            self.ledger.append_in_transaction(db, actor_id=actor, actor_version="owner-session",
+                domain="governance", event_type="governance.implementation_linked",
+                aggregate_id=docket_id, correlation_id=entry_id,
+                payload={"entry_id": entry_id, "mission_id": mission_id,
+                         "version_id": version_id, "payload_digest": digest})
+        return {"link_id": entry_id, "docket_id": docket_id, "mission_id": mission_id,
+                "version_id": version_id, "mission_snapshot_sha256": mission_digest,
+                "payload_digest": digest, "status": "LINKED_TO_RATIFIED_DECISION"}
+
+    def review_implementation(self, *, agent_token: str, docket_id: str,
+                              link_id: str, review_state: str,
+                              rationale_ref: str, evidence_refs: list[str]) -> dict[str, Any]:
+        claims, principal = self.runtime_sessions.verify(agent_token)
+        reviewer_id = getattr(principal, "agent_id", None)
+        if not isinstance(reviewer_id, str) or reviewer_id not in self.agent_ids:
+            raise PermissionError("Implementation reviewer must be a registered institutional agent")
+        allowed_departments = {"whetzy-audit","financial-audit","global-audit","research-ventures"}
+        allowed_skills = {"quality-assurance","systematic-review","audit-trail-integrity"}
+        if not (set(getattr(principal, "departments", ())) & allowed_departments
+                and set(getattr(principal, "skills", ())) & allowed_skills):
+            raise PermissionError("Independent implementation review requires an approved audit/research department and review competency")
+        if review_state not in {"ACCEPTED","REWORK_REQUIRED","REJECTED"}:
+            raise ValueError("Unsupported post-implementation review state")
+        if not isinstance(rationale_ref, str) or not rationale_ref.strip() or len(rationale_ref) > 500:
+            raise ValueError("A bounded review rationale reference is required")
+        evidence_refs = self._journal_refs(evidence_refs, "evidence_refs", required=True)
+        at = utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            link = db.execute("""SELECT payload_json FROM governance_decision_journal
+                WHERE entry_id=? AND docket_id=? AND event_type='IMPLEMENTATION_LINKED'""",
+                (link_id, docket_id)).fetchone()
+            if link is None:
+                raise InstitutionalGovernanceError("Unknown implementation link")
+            payload = json.loads(link["payload_json"])
+            mission_id = payload["mission_id"]
+            version_id = payload["version"]["version_id"]
+            review_case_id = payload["review"]["review_case_id"]
+            docket = db.execute("SELECT author_id FROM governance_dockets WHERE docket_id=?",
+                                (docket_id,)).fetchone()
+            mission = db.execute("SELECT status,created_by FROM missions WHERE mission_id=?",
+                                 (mission_id,)).fetchone()
+            version = db.execute("SELECT owner_id FROM product_versions WHERE version_id=?",
+                                 (version_id,)).fetchone()
+            case = db.execute("SELECT author_id FROM asset_review_cases WHERE case_id=?",
+                              (review_case_id,)).fetchone()
+            prior_reviewers = {row[0] for row in db.execute(
+                "SELECT reviewer_id FROM asset_review_decisions WHERE case_id=?",
+                (review_case_id,)).fetchall()}
+            if mission is None or mission["status"] not in {"COMPLETED","FAILED"}:
+                raise InstitutionalGovernanceError("Post-implementation review requires a terminal mission status")
+            if review_state == "ACCEPTED" and mission["status"] != "COMPLETED":
+                raise InstitutionalGovernanceError("A failed implementation cannot receive ACCEPTED review")
+            if (reviewer_id in {self.owner_id, docket["author_id"], mission["created_by"],
+                                case["author_id"], version["owner_id"]}
+                    or reviewer_id in prior_reviewers):
+                raise PermissionError("Post-implementation reviewer must be independent of decision, task and artifact authors/reviewers")
+            existing = db.execute("""SELECT payload_json FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='IMPLEMENTATION_REVIEWED'""", (docket_id,)).fetchall()
+            if any(json.loads(row["payload_json"]).get("link_id") == link_id for row in existing):
+                raise InstitutionalGovernanceError("This implementation link already has an immutable post-implementation review")
+            review_payload = {
+                "link_id": link_id, "mission_id": mission_id, "version_id": version_id,
+                "reviewer_id": reviewer_id, "review_state": review_state,
+                "mission_terminal_status": mission["status"],
+                "rationale_ref": rationale_ref.strip(), "evidence_refs": evidence_refs,
+                "reviewed_at": at,
+            }
+            digest = hashlib.sha256(canonical_json(review_payload).encode("utf-8")).hexdigest()
+            entry_id = "dj-" + secrets.token_hex(16)
+            db.execute("""INSERT INTO governance_decision_journal
+                (entry_id,docket_id,event_type,actor_id,at,payload_json,payload_digest)
+                VALUES(?,?,'IMPLEMENTATION_REVIEWED',?,?,?,?)""",
+                (entry_id, docket_id, reviewer_id, at, canonical_json(review_payload), digest))
+            self.ledger.append_in_transaction(db, actor_id=reviewer_id, actor_version="runtime-session",
+                domain="governance", event_type="governance.implementation_reviewed",
+                aggregate_id=docket_id, correlation_id=entry_id,
+                payload={"entry_id": entry_id, "link_id": link_id,
+                         "review_state": review_state, "payload_digest": digest})
+        return {"review_id": entry_id, "link_id": link_id, "review_state": review_state,
+                "reviewer_id": reviewer_id, "payload_digest": digest}
+
     def append_decision_outcome(self, *, owner_token: str, docket_id: str,
                                 outcome: str, outcome_refs: list[str],
                                 implementation_refs: list[str] | None = None) -> dict[str, Any]:
@@ -662,8 +856,33 @@ class InstitutionalGovernanceEngine:
             if db.execute("""SELECT 1 FROM governance_decision_journal
                 WHERE docket_id=? AND event_type='OUTCOME_RECORDED'""",(docket_id,)).fetchone():
                 raise InstitutionalGovernanceError("Decision outcome is append-only and already recorded")
+            linked_rows = db.execute("""SELECT entry_id,payload_json FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='IMPLEMENTATION_LINKED'""", (docket_id,)).fetchall()
+            implementation_reviews = []
+            if linked_rows:
+                linked_missions = set()
+                for linked in linked_rows:
+                    linked_payload = json.loads(linked["payload_json"])
+                    linked_missions.add(linked_payload["mission_id"])
+                    review_rows = db.execute("""SELECT payload_json FROM governance_decision_journal
+                        WHERE docket_id=? AND event_type='IMPLEMENTATION_REVIEWED'""", (docket_id,)).fetchall()
+                    review_payload = next((json.loads(item["payload_json"]) for item in review_rows
+                        if json.loads(item["payload_json"]).get("link_id") == linked["entry_id"]), None)
+                    if review_payload is None:
+                        raise InstitutionalGovernanceError("Every linked implementation task requires an independent post-implementation review")
+                    implementation_reviews.append({
+                        "link_id": linked["entry_id"], "mission_id": linked_payload["mission_id"],
+                        "review_state": review_payload["review_state"],
+                        "review_id": next(item["entry_id"] for item in db.execute(
+                            "SELECT entry_id,payload_json FROM governance_decision_journal WHERE docket_id=? AND event_type='IMPLEMENTATION_REVIEWED'",
+                            (docket_id,)).fetchall()
+                            if json.loads(item["payload_json"]).get("link_id") == linked["entry_id"]),
+                    })
+                if not linked_missions.issubset(set(implementation_refs)):
+                    raise InstitutionalGovernanceError("Outcome must reference every linked implementation mission")
             payload={"outcome":outcome.strip(),"outcome_refs":outcome_refs,
-                     "implementation_refs":implementation_refs}
+                     "implementation_refs":implementation_refs,
+                     "implementation_reviews":implementation_reviews}
             digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
             entry_id="dj-"+secrets.token_hex(16)
             db.execute("""INSERT INTO governance_decision_journal
