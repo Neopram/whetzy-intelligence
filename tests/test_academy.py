@@ -69,6 +69,24 @@ class AcademyTests(unittest.TestCase):
             skill_id="evidence-synthesis",rubric_scores={d:score for d in ("accuracy","provenance","reasoning","policy","handoff")},
             evidence_refs=refs)
 
+    def test_curriculum_manifest_cannot_rewrite_an_existing_version(self):
+        manifest=json.loads(self.academy.curriculum_path.read_text(encoding="utf-8"))
+        manifest["curricula"][0]["title"]="Tampered same-version curriculum"
+        path=Path(self.tmp.name)/"tampered-curriculum.json"
+        path.write_text(json.dumps(manifest),encoding="utf-8")
+        with self.assertRaises(AcademyDenied):
+            AcademyService(self.db,ledger=self.ledger,owner_sessions=self.owner,
+                runtime_sessions=self.sessions,knowledge_registry=self.knowledge,
+                career_service=self.career,merit_engine=self.merit,
+                succession_registry=self.succession,artifact_vault=self.vault,
+                curriculum_path=path)
+
+    def test_malformed_assessment_definition_fails_with_validation_error(self):
+        course=self.academy._course("WI-FOUNDATIONS",1)
+        course["assessment"]=None
+        with self.assertRaises(ValueError):
+            self.academy._validate_course(course)
+
     def test_curriculum_enrollment_and_prerequisite_gate(self):
         courses=self.academy.list_curricula(agent_token=self.learner)
         self.assertIn("WI-FOUNDATIONS",{x["curriculum_id"] for x in courses})
