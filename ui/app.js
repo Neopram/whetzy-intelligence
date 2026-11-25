@@ -832,6 +832,7 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
 async function refreshContributionEconomy(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/economy/contributions?limit_agents=100&events_per_agent=1000");
+ await refreshEconomyPolicies();
  const totals=result.totals||{};
  $("contribution-agents").textContent=totals.agents_included??"—";
  $("contribution-assessments").textContent=totals.assessments??"—";
@@ -840,6 +841,11 @@ async function refreshContributionEconomy(){
  $("contribution-points").textContent=totals.non_financial_points??"—";
  $("owner-contribution-list").innerHTML=(result.agents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+'</strong><span>'+esc(x.independently_assessed_count)+' independent · '+esc(x.void_count)+' void</span><small>'+esc(x.non_financial_points)+' non-financial points · sample '+esc(x.sample_size_total)+' · scalar reputation '+esc(x.reputation_scalar)+'</small></article>').join("")||'<div class="knowledge-empty">No merit assessments in the canonical ledger.</div>';
  $("owner-contribution-status").textContent="Read-only EventLedger projection · "+result.as_of+" · permissions and financial entitlements unchanged.";
+}
+async function refreshEconomyPolicies(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/economy/policies?limit=100");
+ $("economy-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.policy_name)+' v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.policy_id)+' · max share '+esc(x.max_agent_share_percent)+'% · min assessments '+esc(x.min_assessments)+' · non-financial only</small></article>').join("")||'<div class="knowledge-empty">No versioned policies.</div>';
 }
 async function refreshContributionGovernance(){
  if(!ownerToken)return;
@@ -860,6 +866,36 @@ async function refreshContributionIntegrity(){
 $("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-integrity-refresh");b.disabled=true;
  try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("economy-policy-create")?.addEventListener("click",async()=>{
+ const b=$("economy-policy-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/economy/policies",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({policy_name:$("economy-policy-name").value.trim(),version:Number($("economy-policy-version").value),
+   max_agent_share_percent:Number($("economy-policy-share").value),min_assessments:Number($("economy-policy-min-assessments").value),
+   minimum_sample_size:Number($("economy-policy-min-sample").value),policy_evidence_ref:$("economy-policy-evidence").value.trim(),
+   supersedes_policy_id:$("economy-policy-supersedes").value.trim()||null})});
+  $("economy-policy-id").value=r.policy_id;$("owner-contribution-status").textContent="Policy "+r.policy_id+" recorded as DRAFT; no reward authority.";
+  await refreshEconomyPolicies();
+ }catch(e){$("owner-contribution-status").textContent="Policy draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("economy-policy-approve")?.addEventListener("click",async()=>{
+ const b=$("economy-policy-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/economy/policies/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({policy_id:$("economy-policy-id").value.trim(),approval_evidence_ref:$("economy-policy-approval").value.trim()})});
+  $("owner-contribution-status").textContent="Policy "+r.policy_id+" approved for simulation only; awards remain disabled.";
+  await refreshEconomyPolicies();
+ }catch(e){$("owner-contribution-status").textContent="Policy approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("economy-policy-simulate")?.addEventListener("click",async()=>{
+ const b=$("economy-policy-simulate");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/economy/reward-simulation/policy",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({policy_id:$("economy-policy-id").value.trim(),recognition_slots:Number($("economy-policy-simulation-slots").value)})});
+  $("contribution-simulation-results").innerHTML=Object.entries(r.scenarios||{}).map(([name,x])=>'<article class="knowledge-row"><strong>'+esc(name)+'</strong><span>'+esc(x.total_slots)+' slots · top '+esc(x.top_share_percent)+'%</span><small>Gini '+esc(x.gini)+'</small></article>').join("")||'<div class="knowledge-empty">No eligible agents.</div>';
+  $("owner-contribution-status").textContent="Policy "+r.policy_id+" v"+r.policy_version+" · SIMULATION_ONLY_NOT_AWARD.";
+ }catch(e){$("owner-contribution-status").textContent="Policy simulation rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("contribution-simulate")?.addEventListener("click",async()=>{
