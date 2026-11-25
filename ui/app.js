@@ -829,6 +829,16 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshAccountingPolicies(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/accounting-policies");
+ $("accounting-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.entity_key)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.jurisdiction_code)+' · '+esc(x.functional_currency)+' · '+esc(x.accounting_basis)+' · tax UNASSESSED · statutory NOT CERTIFIED</small></article>').join("")||'<div class="knowledge-empty">No accounting policies recorded.</div>';
+}
+$("owner-accounting-policy-refresh")?.addEventListener("click",async()=>{
+ const b=$("owner-accounting-policy-refresh");b.disabled=true;
+ try{await refreshAccountingPolicies();}catch(e){$("accounting-policy-status").textContent="Accounting policy inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshContributionEconomy(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/economy/contributions?limit_agents=100&events_per_agent=1000");
@@ -866,6 +876,29 @@ async function refreshContributionIntegrity(){
 $("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-integrity-refresh");b.disabled=true;
  try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-policy-create")?.addEventListener("click",async()=>{
+ const b=$("accounting-policy-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/finance/accounting-policies",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({entity_key:$("accounting-entity-key").value,version:Number($("accounting-policy-version").value),
+   legal_entity_evidence_ref:$("accounting-legal-evidence").value.trim(),jurisdiction_code:$("accounting-jurisdiction").value.trim(),
+   fiscal_year_start:$("accounting-fiscal-year").value.trim(),accounting_basis:$("accounting-basis").value,
+   functional_currency:$("accounting-functional-currency").value.trim(),reporting_currency:$("accounting-reporting-currency").value.trim(),
+   accountant_review_ref:$("accounting-accountant-review").value.trim()||null,
+   tax_adviser_review_ref:$("accounting-tax-review").value.trim()||null})});
+  $("accounting-policy-id").value=r.policy_id;$("accounting-policy-status").textContent="Policy "+r.policy_id+" recorded as "+r.status+"; tax UNASSESSED and posting disabled.";
+  await refreshAccountingPolicies();
+ }catch(e){$("accounting-policy-status").textContent="Accounting policy rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-policy-approve")?.addEventListener("click",async()=>{
+ const b=$("accounting-policy-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/finance/accounting-policies/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({policy_id:$("accounting-policy-id").value.trim(),approval_evidence_ref:$("accounting-policy-approval").value.trim()})});
+  $("accounting-policy-status").textContent="Policy "+r.policy_id+" is "+r.status+"; statutory accounting NOT CERTIFIED and posting disabled.";
+  await refreshAccountingPolicies();
+ }catch(e){$("accounting-policy-status").textContent="Accounting policy approval rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("economy-policy-create")?.addEventListener("click",async()=>{
