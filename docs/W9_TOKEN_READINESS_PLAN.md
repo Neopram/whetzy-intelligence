@@ -165,3 +165,12 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 - RuntimeHost, FGT-only Mission Control APIs and Headquarters scenario form/inventory are connected. No token proposal or scenario was created in the runtime database. No allocation is adopted or vested.
 - Added `tests/test_tokenomics_scenarios.py` and Mission Control HTTP regression coverage for Decimal-only input, exact 100% allocation, explicit unallocated bucket, vesting shape, immutability and no-entitlement outputs. Tests authored but **NOT EXECUTED**.
 - W9.4 remains IN_PROGRESS pending static code review, Decimal/property/adversarial test execution, independent tokenomics review and verified policy/rights inputs.
+
+
+## W9.5 implementation record — 2026-11-25
+
+- Added `src/wi/token_contract_specs.py`, a chain-neutral FGT-only specification registry with immutable monotonic versions. It records chain/standard hypotheses, upgradeability, privileged roles, supply cap, vesting, emergency/recovery controls, threat categories, invariant requirements and source/test-plan SHA-256 references.
+- Threat and invariant taxonomies are allowlisted and bounded. A NO_GO proposal cannot receive a new contract specification. The record reports NOT_COMPILED, NOT_REVIEWED, signing DISABLED and deployment DISABLED.
+- RuntimeHost, FGT-only Mission Control endpoints and Headquarters contract-spec form/inventory are connected. No compiler, chain RPC, signer, key generation, testnet or mainnet adapter is present.
+- Added `tests/test_token_contract_specs.py` and HTTP regression coverage for immutable versioning, allowlists and disabled compilation/deployment. Tests authored but **NOT EXECUTED**.
+- No contract source was compiled or deployed, no audit was commissioned or performed, no keys were generated, and no standard or chain was selected. W9.5 remains IN_PROGRESS pending independent smart-contract security review, actual source/spec provenance verification and invariant/property test execution.
