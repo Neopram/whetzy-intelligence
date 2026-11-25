@@ -880,3 +880,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added immutable proposal-revision-bound issuer dossiers with only legal-entity candidate types or NO_ISSUER. AI_AGENT is rejected. Dossiers capture accountable-party reference, jurisdiction, entity/beneficial ownership/governance evidence digests, governance hypothesis and liability scope.
 - Founder-personal separation, Whetzy exclusion and disabled agent ownership are enforced as database invariants. All issuer records remain UNVERIFIED and launch BLOCKED; digests do not authenticate an entity, owner or legal instrument.
 - FGT-only Mission Control APIs and Headquarters forms are connected. No entity was created/selected/verified and no ownership, allocation or liability was granted. Tests authored but **NOT EXECUTED**. W9-03 remains IN_PROGRESS.
+
+
+## W9.4 — Decimal tokenomics and unlock scenarios (2026-11-25)
+
+- Added a deterministic Decimal-only scenario engine with immutable assumption/output records and canonical SHA-256. It rejects float inputs, non-finite/extreme values, unsupported precision, invalid allocation totals and missing UNALLOCATED bucket.
+- Models hypothetical allocations, bounded vesting, unlock snapshots, largest/top-two concentration and explicit no-demand/zero-price/no-liquidity/maximum-unlock stress cases. Market price, valuation, returns, cash, awards and financial entitlements remain NOT_COMPUTED/NONE.
+- RuntimeHost, FGT-only Mission Control and Headquarters UI are integrated. Tests authored but **NOT EXECUTED**. No scenario or token proposal has been created in the runtime database; W9-04 remains IN_PROGRESS.
