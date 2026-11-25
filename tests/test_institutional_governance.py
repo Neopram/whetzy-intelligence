@@ -26,10 +26,11 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 AgentPrincipal("chair", "v1", ("global",), ("governance",)),
                 AgentPrincipal("voter", "v1", ("global",), ("governance",)),
                 AgentPrincipal("reviewer", "v1", ("global-audit",), ("quality-assurance",)),
+                AgentPrincipal("functional-reviewer", "v1", ("global-audit",), ("quality-assurance",)),
             ],
             database=self.db,
         )
-        self.tokens = {agent: self.runtime.issue(agent) for agent in ("author", "chair", "voter", "reviewer")}
+        self.tokens = {agent: self.runtime.issue(agent) for agent in ("author", "chair", "voter", "reviewer", "functional-reviewer")}
         self.chambers = self.root / "chambers.json"
         self.chambers.write_text(json.dumps({
             "owner_identity": "FGT",
@@ -189,6 +190,12 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.engine.append_decision_outcome(owner_token=self.owner_token,docket_id="docket-1",
                 outcome="Completed",outcome_refs=["outcome:evidence"],implementation_refs=["mission-1"])
+        with self.assertRaises(PermissionError):
+            self.engine.review_implementation(
+                agent_token=self.tokens["functional-reviewer"],docket_id="docket-1",
+                link_id=link["link_id"],review_state="ACCEPTED",
+                rationale_ref="conflicted-review:rationale",evidence_refs=["conflicted-review:evidence"],
+            )
         review=self.engine.review_implementation(
             agent_token=self.tokens["reviewer"],docket_id="docket-1",link_id=link["link_id"],
             review_state="ACCEPTED",rationale_ref="post-review:rationale",
