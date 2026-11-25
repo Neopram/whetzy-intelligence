@@ -192,3 +192,19 @@ Profile and metadata versions now have append-only update/delete protections and
 RuntimeHost now exposes the same canonical ProfileStore with trusted OwnerSessionAuthority and runtime SessionAuthority references. This does not mutate the live SessionAuthority principal set.
 
 Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. W3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
+
+
+## 9. W3.2 implementation record — typed index over encrypted context
+
+Added `src/wi/agent_memory.py` as a metadata-only typed index. It does not create a second content store: memory text remains in the existing encrypted `ContextRegistry`.
+
+- Supports EPISODIC, SEMANTIC, PROCEDURAL and WORKING categories.
+- Owner indexing requires an enabled ContextRegistry record, exact source reference/hash, explicit agent allowlist and unexpired retention.
+- Every indexed record begins in PENDING_REVIEW. Only a verified FGT Owner session can approve or reject it; transitions are append-only.
+- Agent retrieval requires a valid runtime SessionAuthority token and exact department/compartment scope. It returns only approved, unexpired records allowed for that agent.
+- Per-agent data-class ceilings are injected by trusted configuration; the default is PUBLIC. The retrieval caller cannot raise its own ceiling.
+- Content retrieval delegates to ContextRegistry for encryption/decryption, ACL, freshness and integrity enforcement. Returned content is explicitly UNTRUSTED_EVIDENCE and has no instruction authority.
+- Memory metadata and lifecycle history are append-only; supersession links preserve prior records.
+- RuntimeHost attaches the service only with canonical FGT Owner authority. No scheduler, external provider or production service is activated.
+
+Tests are authored in `tests/test_agent_memory.py`, NOT EXECUTED. MEM-02 remains IN_PROGRESS pending canonical evidence-source verification, richer contradiction handling, migration/retention review and independent security review.
