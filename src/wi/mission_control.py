@@ -1555,6 +1555,19 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/finance/cash-flow/forecast":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("cash_flow_forecast") if host else None
+                if service is None:
+                    self._send(503,"Cash-flow forecast service is not attached","text/plain; charset=utf-8"); return
+                expected={"currency","horizon_days","baseline_evidence_ref","inflow_best_bps","inflow_base_bps",
+                    "inflow_worst_bps","outflow_best_bps","outflow_base_bps","outflow_worst_bps"}
+                if set(payload)!=expected: raise ValueError("Cash-flow forecast payload contains missing or unknown fields")
+                result=service.forecast(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/treasury-compartments",
                 "/api/owner/finance/treasury-compartments/approve",
                 "/api/owner/finance/treasury-compartments/suspend"}:
@@ -1680,6 +1693,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/finance/accounting-controls/opening-balances/approve","/api/owner/finance/accounting-controls/period-locks",
             "/api/owner/finance/treasury-compartments","/api/owner/finance/treasury-compartments/approve",
             "/api/owner/finance/treasury-compartments/suspend",
+            "/api/owner/finance/cash-flow/forecast",
             "/api/owner/finance/documents","/api/owner/finance/documents/approve",
             "/api/owner/finance/documents/payment-evidence"}:
                 principal=self.server.verify_principal(token)
