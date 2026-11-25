@@ -515,6 +515,25 @@ class Handler(BaseHTTPRequestHandler):
                     "journal_posting":"DISABLED","payments":"DISABLED","tax_treatment":"UNASSESSED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/accounting-controls":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_controls") if host else None
+            if service is None:
+                self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"opening_balances":service.list_openings(owner_session=token,limit=100),
+                    "periods":service.list_periods(owner_session=token,limit=60),
+                    "accounting_verification":host.get("accounting_book").verify() if host.get("accounting_book") else None,
+                    "cash_movement":"DISABLED","bank_authenticity":"NOT_VERIFIED",
+                    "statutory_accounting":"NOT_CERTIFIED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/chart-templates":
             try: token=self._owner_token()
             except PermissionError:
@@ -1136,6 +1155,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/opening-balances/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_controls") if host else None
+            if service is None:
+                self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=24000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"opening_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Opening-balance review payload contains missing or unknown fields")
+                self._json(service.review_opening_balance(agent_token=token,**payload)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/chart-templates/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1453,6 +1494,35 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/finance/accounting-controls/chart-apply",
+                "/api/owner/finance/accounting-controls/opening-balances",
+                "/api/owner/finance/accounting-controls/opening-balances/approve",
+                "/api/owner/finance/accounting-controls/period-locks"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_controls") if host else None
+                if service is None:
+                    self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/chart-apply"):
+                    expected={"template_id","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Chart application payload contains missing or unknown fields")
+                    result=service.apply_chart(owner_session=token,**payload)
+                elif request_path.endswith("/opening-balances/approve"):
+                    expected={"opening_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Opening approval payload contains missing or unknown fields")
+                    result=service.approve_and_post_opening_balance(owner_session=token,**payload)
+                elif request_path.endswith("/period-locks"):
+                    expected={"period","closed","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period lock payload contains missing or unknown fields")
+                    result=service.set_period_lock(owner_session=token,**payload)
+                else:
+                    expected={"policy_id","template_id","effective_date","currency","lines",
+                        "source_evidence_ref","source_sha256","idempotency_key"}
+                    if set(payload)!=expected: raise ValueError("Opening-balance payload contains missing or unknown fields")
+                    result=service.create_opening_balance(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
@@ -1515,6 +1585,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
             "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
             "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/accounting-controls/chart-apply","/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve","/api/owner/finance/accounting-controls/period-locks",
             "/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
