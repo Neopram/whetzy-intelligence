@@ -972,3 +972,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Implemented `src/wi/institutional_market_data.py` in a separate AQIL database: immutable instrument, provider-rights and dataset-manifest records with venue/currency identifiers, provider/license/territory, permitted-use declarations, evidence digests, source/ingestion timestamps, delay, calendar, corporate-action coverage, quality flags, revision lineage and retention metadata.
 - Provider records remain disabled and `OWNER_RECORDED_UNVERIFIED`; dataset manifests remain `QUARANTINED_NOT_RESEARCH_READY`. No market data payload, external feed, paid provider or network access is enabled.
 - FGT-only Mission Control endpoints and tests added. W10-05 is IN_PROGRESS; license/data rights and point-in-time integrity remain independently unverified; tests not executed.
+
+
+### W10.6 — Preregistered AQIL experiment registry
+
+- Implemented `src/wi/aqil_experiment_registry.py` with immutable FGT-authored manifests, monotonic versions, hypotheses/universe/benchmark/horizon/signal/features, data cutoff, targets, Decimal-string costs/capacity, failure and kill criteria, dataset/source hashes, code commit and holdout commitment.
+- Dataset references must exist in the AQIL catalog. Because rights remain unverified and datasets quarantined, manifests stay `PREREGISTERED_NOT_EXECUTED`; holdout access `NOT_ACCESSED`; execution `DISABLED`.
+- FGT-only Mission Control list/preregister endpoints and tests added. W10-06 is IN_PROGRESS; no backtests, holdout inspection, test execution or independent review claimed.
