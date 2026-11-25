@@ -1,5 +1,6 @@
 import hashlib
 import tempfile
+import sqlite3
 import unittest
 from pathlib import Path
 from wi.context_registry import ContextAccessDenied, ContextRegistry
@@ -111,6 +112,38 @@ class ContextRegistryTests(unittest.TestCase):
             self.registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="INTERNAL",
                 context_refs=["ctx:one","ctx:one"])
+
+
+    def test_legacy_expiry_inventory_is_read_only_and_owner_migration_is_audited(self):
+        from datetime import datetime, timedelta, timezone
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET expires_at=NULL WHERE context_ref='ctx:one'")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.legacy_expiry_inventory(owner_id="agent-a")
+        inventory=self.registry.legacy_expiry_inventory(owner_id="FGT")
+        self.assertEqual(inventory["legacy_count"],1)
+        self.assertEqual(inventory["records"][0]["context_ref"],"ctx:one")
+        self.assertEqual(inventory["policy_effect"],"NONE; inventory does not assign expiry or disable records")
+        migrated=self.registry.migrate_legacy_expiry(owner_id="FGT",
+            retention_days=30,context_refs=["ctx:one"])
+        self.assertEqual(migrated["migrated_count"],1)
+        self.assertEqual(self.registry.legacy_expiry_inventory(owner_id="FGT")["legacy_count"],0)
+        events=self.ledger.list_events(limit=100)
+        self.assertTrue(any(event.event_type=="context.retention.legacy_migrated"
+            and event.aggregate_id=="ctx:one" for event in events))
+        with self.assertRaises(ValueError):
+            self.registry.migrate_legacy_expiry(owner_id="FGT",
+                retention_days=30,context_refs=["ctx:one"])
+
+    def test_legacy_expiry_migration_rejects_naive_timestamp_and_duplicate_refs(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET expires_at=NULL,published_at='2026-11-25T10:00:00' WHERE context_ref='ctx:one'")
+        with self.assertRaises(ValueError):
+            self.registry.migrate_legacy_expiry(owner_id="FGT",
+                retention_days=30,context_refs=["ctx:one"])
+        with self.assertRaises(ValueError):
+            self.registry.migrate_legacy_expiry(owner_id="FGT",
+                retention_days=30,context_refs=["ctx:one","ctx:one"])
 
 
 if __name__ == "__main__":
