@@ -330,7 +330,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  validate_runtime_owner_identity(owner_sessions=owner_sessions,configured_owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
- policy=PolicyEngine(database,owner_id=owner_id)
+ policy=PolicyEngine(database,owner_id=owner_id,owner_sessions=owner_sessions,ledger=ledger)
  tools={}
  try:
   research_catalog=json.loads((root/"config"/"research_provider_catalog.json").read_text(encoding="utf-8"))
