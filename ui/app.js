@@ -829,6 +829,23 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshContributionEconomy(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/economy/contributions?limit_agents=100&events_per_agent=1000");
+ const totals=result.totals||{};
+ $("contribution-agents").textContent=totals.agents_included??"—";
+ $("contribution-assessments").textContent=totals.assessments??"—";
+ $("contribution-independent").textContent=totals.independent_assessments??"—";
+ $("contribution-void").textContent=totals.void_assessments??"—";
+ $("contribution-points").textContent=totals.non_financial_points??"—";
+ $("owner-contribution-list").innerHTML=(result.agents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+'</strong><span>'+esc(x.independently_assessed_count)+' independent · '+esc(x.void_count)+' void</span><small>'+esc(x.non_financial_points)+' non-financial points · sample '+esc(x.sample_size_total)+' · scalar reputation '+esc(x.reputation_scalar)+'</small></article>').join("")||'<div class="knowledge-empty">No merit assessments in the canonical ledger.</div>';
+ $("owner-contribution-status").textContent="Read-only EventLedger projection · "+result.as_of+" · permissions and financial entitlements unchanged.";
+}
+$("owner-contribution-refresh")?.addEventListener("click",async()=>{
+ const b=$("owner-contribution-refresh");b.disabled=true;
+ try{await refreshContributionEconomy();}catch(e){$("owner-contribution-status").textContent="Contribution projection unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshAcademy(){
  if(!ownerToken)return;
  const paths=["/api/owner/academy/summary","/api/owner/academy/curricula",
