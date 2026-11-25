@@ -3291,6 +3291,56 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G7-09",
+      "phase": "G7",
+      "title": "Verified Agent Contribution and Reputation",
+      "requirement": "Contribution/reputation projections derive from immutable, provenance-bound evidence and independent assessment; disputed, stale, superseded and invalidated evidence is distinguished; reputation never grants permissions, authority or financial rights.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W7 baseline audit complete. Existing MeritEngine/CareerService/EventLedger are reuse foundations; no integrated contribution-evidence projection has been implemented.",
+      "evidence": [
+        "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.1–W7.2 requirements and invariants.",
+        "src/wi/merit.py and src/wi/career.py: existing non-financial merit and append-only career foundations; not yet integrated as a W7 economy."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G7-10",
+      "phase": "G7",
+      "title": "Anti-Collusion and Independent Contribution Review",
+      "requirement": "Contribution assessment detects or prevents self-review, reciprocal review rings, duplicate evidence, evaluator concentration, fabricated outcomes and conflicts; challenges and appeals preserve immutable evidence.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W7 baseline audit complete. Existing MeritEngine rejects self-assessment and supports integrity-invalidating flags; no cross-review graph or W7 anti-collusion analytics implemented.",
+      "evidence": [
+        "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.3 controls.",
+        "src/wi/merit.py: self-assessment rejection and integrity-invalidating flags; no claim of full anti-collusion."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G7-11",
+      "phase": "G7",
+      "title": "Non-Financial Agent Reward Simulation",
+      "requirement": "Reward policies simulate non-transferable non-financial recognition only, with fairness/concentration analysis and no token, wallet, cash, payable, equity or enforceable financial entitlement.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W7 baseline audit complete. Existing MeritEngine points are non-financial; no integrated reward-policy simulator or economy dashboard implemented.",
+      "evidence": [
+        "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.5–W7.7; financial rewards remain excluded."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
