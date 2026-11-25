@@ -365,6 +365,45 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshBusinessStudioWorkspace(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
+ const counts=result.counts||{};
+ $("studio-assets").textContent=counts.assets??"—";
+ $("studio-ventures").textContent=counts.ventures??"—";
+ $("studio-versions").textContent=counts.product_versions??"—";
+ $("studio-releases").textContent=counts.release_approvals_not_published??"—";
+ $("studio-offers").textContent=counts.offers??"—";
+ $("studio-listings").textContent=counts.channel_listings??"—";
+ $("studio-subscriptions").textContent=counts.subscriptions??"—";
+ $("studio-support").textContent=counts.support_cases??"—";
+ const render=(id,items,mapper,empty)=>{
+  const root=$(id);
+  root.innerHTML=items?.length?items.map(mapper).join(""):'<div class="knowledge-empty">'+esc(empty)+'</div>';
+ };
+ render("studio-venture-list",[...(result.ventures||[]),...(result.assets||[])],x=>
+  '<article class="knowledge-row"><strong>'+esc(x.title||x.name)+'</strong><span>'+esc(x.stage||x.lifecycle_state||x.asset_type)+'</span><small>'+esc(x.venture_id||x.asset_id)+' · '+esc(x.cost_ceiling_eur??x.owner_id)+' · '+esc(x.updated_at||"")+'</small></article>',
+  "No ventures or assets.");
+ render("studio-product-list",[...(result.development_plans||[]),...(result.product_versions||[]),...(result.review_cases||[])],x=>
+  '<article class="knowledge-row"><strong>'+esc(x.plan_id||x.version_id||x.case_id)+'</strong><span>'+esc(x.status||x.product_version||"VERSION")+'</span><small>'+esc(x.asset_id)+' · '+esc(x.artifact_sha256||x.plan_sha256||"")+' · '+esc(x.decision_count??"")+' decisions</small></article>',
+  "No development plans, versions or review cases.");
+ render("studio-release-list",result.release_approvals,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.version_id)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.approval_id)+' · artifact '+esc(x.artifact_sha256)+' · approved '+esc(x.approved_at)+'</small></article>',
+  "No Owner release approvals.");
+ render("studio-channel-list",[...(result.offers||[]),...(result.channels||[]),...(result.channel_listings||[])],x=>
+  '<article class="knowledge-row"><strong>'+esc(x.title||x.provider_name||x.listing_id)+'</strong><span>'+esc(x.product_type||x.channel_type||x.status||"RECORD")+'</span><small>'+esc(x.offer_id||x.channel_id||x.asset_id)+' · '+esc(x.currency||"")+' '+esc(x.amount_minor??"")+' · '+esc(x.billing_interval||x.jurisdiction||"")+'</small></article>',
+  "No offers or channels.");
+ render("studio-customer-list",[...(result.subscriptions||[]),...(result.support_cases||[])],x=>
+  '<article class="knowledge-row"><strong>'+esc(x.subscription_id||x.case_id)+'</strong><span>'+esc(x.status)+' · '+esc(x.interval||x.category||"")+' '+esc(x.severity||"")+'</span><small>'+esc(x.order_id||"")+' · '+esc(x.current_period_end||x.updated_at||"")+'</small></article>',
+  "No subscription or support records.");
+ $("studio-marketplace-status").innerHTML='<div class="knowledge-row"><strong>'+esc(result.marketplace?.status||"UNKNOWN")+'</strong><span>External providers '+esc(result.marketplace?.external_provider_identities??0)+' · scoped jobs '+esc(result.marketplace?.scoped_jobs??0)+'</span><small>External onboarding, capability verification, jobs, deliverables, disputes and settlement are not enabled.</small></div>';
+ $("studio-workspace-status").textContent="Owner-authenticated · read-only projection · "+result.as_of;
+}
+$("owner-studio-refresh")?.addEventListener("click",async()=>{
+ try{await refreshBusinessStudioWorkspace();}
+ catch(error){$("studio-workspace-status").textContent="Business Studio unavailable · "+error.message;}
+});
+
 async function refreshCommercialWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
@@ -594,6 +633,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshAcademy();
   try{await refreshCommercialWorkspace();}
   catch(workspaceError){$("commercial-workspace-status").textContent="Workspace unavailable · "+workspaceError.message;}
+  try{await refreshBusinessStudioWorkspace();}
+  catch(studioError){$("studio-workspace-status").textContent="Business Studio unavailable · "+studioError.message;}
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
@@ -605,6 +646,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-memory-refresh").disabled=false;
   $("owner-academy-refresh").disabled=false;
   $("owner-commercial-refresh").disabled=false;
+  $("owner-studio-refresh").disabled=false;
   $("commercial-pilot-prepare").disabled=false;
   $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
@@ -625,6 +667,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-memory-refresh").disabled=true;
   $("owner-academy-refresh").disabled=true;
   $("owner-commercial-refresh").disabled=true;
+  $("owner-studio-refresh").disabled=true;
   $("commercial-pilot-prepare").disabled=true;
   $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
