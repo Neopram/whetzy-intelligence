@@ -799,3 +799,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Mission Control and Headquarters expose payment-evidence intake and inventory. State remains RECORDED_NOT_BANK_VERIFIED; no cash movement, bank authenticity, journal posting, revenue recognition, invoice issuance or tax treatment is inferred.
 - Tests authored in tests/test_accounting_document_registry.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.3 remains IN_PROGRESS pending complete net/gross/tax source fields, authentic attachment handling, qualified classification, W5 settlement linkage and independent review. W8.2 also remains IN_PROGRESS; the opening-balance period gate is not yet universal across every journal-writing path.
+
+
+## W8.4 — Integrated commercial settlement evidence (2026-11-25)
+
+- Added a read-only FinancialOperationsWorkspace over canonical W5 CommercialOrderService, CommercialSettlementReconciliation and RevenueAssurance plus the same WI accounting/document ledgers. No duplicate financial ledger was created.
+- FGT-only Mission Control and Headquarters now show journal integrity/trial balances, invoice/expense and payment evidence, order/settlement totals, reviewed statement-match states and accounting-transfer states. All bank_verified/verified_settlement indicators remain false.
+- The overview explicitly distinguishes ledger arithmetic from actual cash, bank authenticity, revenue recognition, tax/VAT, statutory accounting and distributable profit. It performs no mutations or external calls.
+- Tests authored in tests/test_financial_operations_workspace.py and tests/test_mission_control.py; **NOT EXECUTED**. W8.4 remains IN_PROGRESS pending verified payment-event intake, authentic bank evidence, complete fee/refund/chargeback linkage, qualified accounting review and end-to-end verification.
