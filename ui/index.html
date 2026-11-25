@@ -384,6 +384,26 @@
         <div id="studio-channel-action-status" class="inspector-note"><span>i</span><p>Registration and approval are internal records only. Listing preparation does not publish, connect a provider, create an account, spend money or contact customers.</p></div>
         <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">CUSTOMER SUCCESS · W6.8</small><strong>Internal support case oversight</strong></div><span class="subtle-tag">NO EXTERNAL CONTACT</span></div>
+        <div class="owner-form-grid">
+          <label>Case ID<input id="studio-support-case-id" placeholder="cs-..."></label>
+          <label>Status<select id="studio-support-status"><option>IN_PROGRESS</option><option>WAITING_CUSTOMER</option><option>ESCALATED</option><option>RESOLVED</option><option>CLOSED</option></select></label>
+          <label>Decision evidence reference<input id="studio-support-status-evidence" placeholder="evidence:..."></label>
+          <label>Decision note<input id="studio-support-status-note" placeholder="Short, non-identifying note"></label>
+          <button id="studio-support-update" type="button" disabled>Update case status</button>
+          <label>Legal hold<select id="studio-support-hold"><option value="true">Enable hold</option><option value="false">Release hold</option></select></label>
+          <label>Hold evidence reference<input id="studio-support-hold-evidence" placeholder="legal:..."></label>
+          <button id="studio-support-hold-submit" type="button" disabled>Apply legal hold</button>
+          <label>Redaction evidence reference<input id="studio-support-redact-evidence" placeholder="privacy:..."></label>
+          <label>Redaction reason<input id="studio-support-redact-reason" placeholder="Verified request / retention"></label>
+          <button id="studio-support-redact" type="button" disabled>Redact closed case</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">RETENTION GOVERNANCE</small><strong>Review eligible records</strong></div></div>
+        <div id="studio-support-retention" class="inspector-note"><span>i</span><p>Retention is 365 days for new cases. No automatic deletion; Owner review and evidence are required. Legal holds block redaction.</p></div>
+        <div class="owner-form-grid"><label>Retention review evidence<input id="studio-support-retention-evidence" placeholder="retention-review:..."></label><button id="studio-support-retention-refresh" type="button" disabled>Refresh retention preview</button><button id="studio-support-retention-run" type="button" disabled>Redact expired eligible records</button></div>
+        <div id="studio-support-list" class="timeline-list empty-state">Support cases are not loaded.</div>
+      </div>
       <div class="inspector-note"><span>i</span><p>Release approval is not publication. Offer and channel records are not live listings. Subscription records do not prove provider collection. No external provider, marketplace, customer contact, payment, public listing, deployment or financial action is enabled. W6 is under implementation, not accepted.</p></div>
     </section>
 
