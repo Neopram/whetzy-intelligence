@@ -3489,11 +3489,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "CommercialSettlementReconciliation exists and reuses DoubleEntryBook; it cannot authenticate bank statements or move funds.",
+      "blocker": "Canonical CommercialSettlementReconciliation and RevenueAssurance remain the settlement/revenue evidence source. FinancialOperationsWorkspace now provides a FGT-only read-only projection over canonical orders, settlements, bank statement references, reconciliation decisions, accounting transfer states, documents and journals; verified_settlement/bank_verified remain false. End-to-end verified provider payment-event intake, authentic bank statement verification, complete fee/refund/chargeback treatment, qualified revenue recognition and accounting review remain unavailable; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
         "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
-        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers.",
+        "src/wi/financial_operations_workspace.py: read-only integrated projection reusing canonical W5 and accounting ledgers.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT-only Financial Operations workspace integration.",
+        "ui/index.html and ui/app.js: integrated settlement and financial evidence dashboard.",
+        "tests/test_financial_operations_workspace.py and tests/test_mission_control.py: service/HTTP regression cases authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.4 implementation record and remaining acceptance blockers."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
