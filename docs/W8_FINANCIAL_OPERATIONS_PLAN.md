@@ -58,3 +58,12 @@ Turn WI's existing accounting primitive into a controlled, evidence-led internal
 - Tests must be executed only in the final verification phase, after implementation waves, as directed by FGT.
 
 W8 is not accepted until all in-scope controls have reproducible test results, independent accounting/security review, migration/backup/restore evidence and an Owner-facing operational runbook.
+
+## W8.1 implementation record — 2026-11-25
+
+- Added AccountingPolicyRegistry with immutable, monotonic FGT-controlled policy versions for the WI_OPERATING compartment only. Whetzy and Founder-personal compartments are explicitly rejected from this W8 registry.
+- Policy records bind legal-entity evidence reference, jurisdiction code, fiscal-year start, accounting basis, functional/reporting currencies and qualified accountant/tax-adviser review references.
+- A qualified internal accounting/finance/audit Agent session must independently review the draft with a conflict declaration; FGT separately approves only APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY. UNASSESSED accounting basis or missing professional-review references blocks approval.
+- Approval does not certify statutory accounting, determine tax treatment, enable journal posting, file taxes, connect banks, move funds or activate payments. No legal entity name, tax ID or opening balance was invented or entered.
+- Added FGT-only Mission Control routes and Headquarters entity/accounting-policy panel. Tests authored in tests/test_accounting_policy_registry.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.1 remains IN_PROGRESS pending actual legal-entity evidence, qualified adviser review, jurisdiction-specific accounting policy and independent verification.
