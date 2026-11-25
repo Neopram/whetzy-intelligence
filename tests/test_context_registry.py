@@ -226,5 +226,21 @@ class ContextRegistryTests(unittest.TestCase):
                 allowed_data_classes=["PUBLIC"])
 
 
+    def test_retention_preview_does_not_disable_expired_context(self):
+        from datetime import datetime, timezone
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET expires_at='2020-01-01T00:00:00Z' WHERE context_ref='ctx:one'")
+        preview=self.registry.retention_preview(owner_id="FGT",
+            now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
+        self.assertEqual(preview["contexts_eligible"],1)
+        self.assertEqual(preview["contexts_in_next_batch"],1)
+        self.assertTrue(preview["read_only"])
+        self.assertFalse(preview["disablement_performed"])
+        with sqlite3.connect(self.db) as db:
+            enabled=db.execute("SELECT enabled FROM institutional_context WHERE context_ref='ctx:one'").fetchone()[0]
+        self.assertEqual(enabled,1)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retention_preview(owner_id="not-owner")
+
 if __name__ == "__main__":
     unittest.main()
