@@ -70,5 +70,37 @@ class RuntimeServiceRunnerTests(unittest.TestCase):
             self.runner.start()
 
 
+    def test_worker_pool_requires_explicit_opt_in_and_is_drained_by_host(self):
+        class FakeWorkerPool:
+            def __init__(self):
+                self.running = False
+                self.stop_calls = 0
+            def start(self):
+                self.running = True
+                return self.status()
+            def status(self):
+                return {"supervisor": "RUNNING" if self.running else "STOPPED"}
+            def stop(self):
+                self.stop_calls += 1
+                self.running = False
+            def wait_stopped(self, *, timeout_seconds=30):
+                return not self.running
+        pool = FakeWorkerPool()
+        host = {"lifecycle": self.lifecycle, "operations": self.operations,
+                "worker_supervisor": pool}
+        runner = RuntimeServiceRunner(runtime_host=host, start_workers=True)
+        result = runner.start()
+        self.assertTrue(result["workers_started"])
+        self.assertTrue(result["providers_may_be_called"])
+        stopped = runner.shutdown(timeout_seconds=5)
+        self.assertEqual(stopped["state"], "STOPPED")
+        self.assertEqual(pool.stop_calls, 1)
+        self.assertFalse(runner.status()["workers_started"])
+
+    def test_worker_start_is_rejected_when_no_pool_is_provisioned(self):
+        with self.assertRaises(RuntimeServiceRunnerError):
+            RuntimeServiceRunner(runtime_host={"lifecycle": self.lifecycle,
+                "operations": self.operations}, start_workers=True)
+
 if __name__ == "__main__":
     unittest.main()
