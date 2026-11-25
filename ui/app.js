@@ -431,7 +431,7 @@ async function refreshBusinessStudioWorkspace(){
  render("studio-customer-list",[...(result.subscriptions||[]),...(result.support_cases||[])],x=>
   '<article class="knowledge-row"><strong>'+esc(x.subscription_id||x.case_id)+'</strong><span>'+esc(x.status)+' · '+esc(x.interval||x.category||"")+' '+esc(x.severity||"")+'</span><small>'+esc(x.order_id||"")+' · '+esc(x.current_period_end||x.updated_at||"")+'</small></article>',
   "No subscription or support records.");
- $("studio-marketplace-status").innerHTML='<div class="knowledge-row"><strong>'+esc(result.marketplace?.status||"UNKNOWN")+'</strong><span>External providers '+esc(result.marketplace?.external_provider_identities??0)+' · scoped jobs '+esc(result.marketplace?.scoped_jobs??0)+'</span><small>External onboarding, capability verification, jobs, deliverables, disputes and settlement are not enabled.</small></div>';
+ $("studio-marketplace-status").innerHTML='<div class="knowledge-row"><strong>'+esc(result.marketplace?.status||"UNKNOWN")+'</strong><span>Provider dossiers '+esc(result.marketplace?.external_provider_identities??0)+' · capabilities '+esc(result.marketplace?.capability_dossiers??0)+' · jobs '+esc(result.marketplace?.scoped_jobs??0)+'</span><small>Submissions '+esc(result.marketplace?.submitted_deliverables??0)+' · open disputes '+esc(result.marketplace?.open_disputes??0)+' · W5 settlement evidence refs '+esc(result.marketplace?.settlement_records??0)+'. No provider activation, work dispatch, public listing, payment or marketplace settlement.</small></div>';
  $("studio-workspace-status").textContent="Owner-authenticated · read-only projection · "+result.as_of;
 }
 async function refreshCommercialCatalogAndChannels(){
