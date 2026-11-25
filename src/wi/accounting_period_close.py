@@ -66,7 +66,7 @@ class AccountingPeriodCloseService:
         verification=self.accounting.verify()
         with sqlite3.connect(self.database) as db:
             db.row_factory=sqlite3.Row
-            journal_rows=db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries WHERE substr(created_at,1,7)=? GROUP BY currency,status ORDER BY currency,status",(period,)).fetchall()
+            journal_rows=db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries WHERE substr(effective_date,1,7)=? GROUP BY currency,status ORDER BY currency,status",(period,)).fetchall()
             period_totals=db.execute("""SELECT e.currency,l.side,SUM(l.amount_minor) AS amount_minor
                 FROM journal_entries e JOIN journal_lines l ON l.entry_id=e.entry_id
                 WHERE substr(e.created_at,1,7)=? AND e.status='POSTED'
