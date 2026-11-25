@@ -154,3 +154,14 @@ The repository already contains partial foundations; W3 must extend them rather 
 **Control namespace correction:** the current acceptance registry already uses `G3-01..G3-12` for the Opportunity and Revenue Engine. The original W3 draft's reference to `G3-01..G3-10` collided with those existing controls. W3 therefore uses the distinct stable identifiers `MEM-01..MEM-10`; the G7-05 Academy/memory umbrella remains a cross-reference, not a substitute for these ten package-level controls.
 
 **Baseline rule:** no legacy prototype is considered accepted merely because its module or tests exist. All newly authored tests remain NOT EXECUTED until the final integrated verification wave.
+
+
+## W3.1 implementation record — existing ProfileStore hardened
+
+The initial audit found an existing canonical ProfileStore in src/wi/profiles.py and ProfileStore is reused; no second profile registry was created. It already held profile versions, declared style, observed dimensions and versioned metadata. W3.1 hardened this existing store.
+
+Profile and metadata versions now have append-only update/delete protections and explicit parent-version/change-kind/approval-reference metadata. Profile creation and version changes are committed atomically with EventLedger entries. Runtime-version assignment requires a live authenticated FGT OwnerSessionAuthority session; the former caller-supplied actor_id/owner_id string API is disabled and no worker is activated. Profile observations require a live authenticated independent Agent SessionAuthority principal; self-assessment is denied. Profile metadata rejects permission, clearance, tool, capability, authority, budget, autonomy and runtime-state fields.
+
+RuntimeHost now exposes the same canonical ProfileStore with trusted OwnerSessionAuthority and runtime SessionAuthority references. This does not mutate the live SessionAuthority principal set.
+
+Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. G3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
