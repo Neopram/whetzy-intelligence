@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from .commercial_evidence import CommercialEvidenceLedger
+from .experiment_governance import ExperimentGovernanceService
 
 
 class CommercialServiceDenied(PermissionError):
@@ -37,6 +38,9 @@ class CommercialEvidenceService:
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
+        self.experiment_governance = ExperimentGovernanceService(
+            ledger, owner_sessions=owner_sessions, runtime_sessions=runtime_sessions, owner_id=owner_id,
+        )
 
     def _owner(self, token: str):
         try:
@@ -78,20 +82,52 @@ class CommercialEvidenceService:
             metric=metric, cohort=cohort, stop_rule=stop_rule, currency=currency,
         )
 
+    def define_experiment_plan(self, *, owner_token: str, experiment_id: str,
+                               sample_plan: dict[str, Any], stop_rule: dict[str, Any],
+                               budget_ceiling_minor: int = 0):
+        return self.experiment_governance.define_plan(
+            owner_token=owner_token, experiment_id=experiment_id,
+            sample_plan=sample_plan, stop_rule=stop_rule,
+            budget_ceiling_minor=budget_ceiling_minor,
+        )
+
     def approve_experiment(self, *, owner_token: str, experiment_id: str, approval_ref: str):
         owner = self._owner(owner_token)
+        self.experiment_governance.require_plan(experiment_id)
         return self.ledger.approve_experiment(
             actor_id=owner.owner_id, experiment_id=experiment_id, approval_ref=approval_ref,
         )
 
     def activate_experiment(self, *, owner_token: str, experiment_id: str):
         owner = self._owner(owner_token)
+        self.experiment_governance.require_plan(experiment_id)
         return self.ledger.activate_experiment(actor_id=owner.owner_id, experiment_id=experiment_id)
 
     def stop_experiment(self, *, owner_token: str, experiment_id: str, reason_ref: str):
         owner = self._owner(owner_token)
         return self.ledger.stop_experiment(
             actor_id=owner.owner_id, experiment_id=experiment_id, reason_ref=reason_ref,
+        )
+
+    def record_experiment_measurement(self, *, experiment_id: str, sample_size: int,
+                                      metric_key: str, metric_value: int, evidence_refs: list[str],
+                                      agent_token: str | None = None,
+                                      owner_token: str | None = None,
+                                      observed_at: str | None = None):
+        return self.experiment_governance.record_measurement(
+            experiment_id=experiment_id, sample_size=sample_size, metric_key=metric_key,
+            metric_value=metric_value, evidence_refs=evidence_refs,
+            agent_token=agent_token, owner_token=owner_token, observed_at=observed_at,
+        )
+
+    def evaluate_experiment(self, *, owner_token: str, experiment_id: str):
+        return self.experiment_governance.evaluate(owner_token=owner_token, experiment_id=experiment_id)
+
+    def record_experiment_outcome(self, *, owner_token: str, experiment_id: str,
+                                  evaluation_id: str, decision: str, decision_ref: str):
+        return self.experiment_governance.record_outcome(
+            owner_token=owner_token, experiment_id=experiment_id, evaluation_id=evaluation_id,
+            decision=decision, decision_ref=decision_ref,
         )
 
     def register_buyer(self, *, experiment_id: str, buyer_ref: str, consent_ref: str,
