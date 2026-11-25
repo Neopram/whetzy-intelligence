@@ -601,3 +601,8 @@ W2 implementation scope closed for sequencing on 2026-11-25; see docs/W2_IMPLEME
 ## W3 — Agent Memory, Reflection and Controlled Evolution
 
 Next implementation wave. The detailed package plan, reuse boundaries, acceptance gates and explicit exclusions are in docs/W3_MEMORY_AND_EVOLUTION_PLAN.md. W3 must reuse ContextRegistry, EventLedger, ArtifactStore, MissionStore and InstitutionalGovernanceEngine rather than creating competing canonical stores.
+
+
+### W3.1 progress — canonical ProfileStore hardening
+
+W3 has started. W3-01 reuses the existing ProfileStore and KnowledgeRegistry rather than creating duplicate profile or learning stores. Profile/metadata versions are immutable and lineage-linked; runtime-version assignment requires an authenticated FGT Owner session; profile observations require an independent authenticated agent session; descriptive metadata cannot confer permissions. Regression tests are authored but NOT EXECUTED. See docs/W3_MEMORY_AND_EVOLUTION_PLAN.md. W3-01 remains IN_PROGRESS.
