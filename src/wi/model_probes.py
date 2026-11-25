@@ -301,6 +301,28 @@ class ModelEvidenceArchive:
                 return hashlib.sha256(plaintext).hexdigest() == policy[1] == digest
             return False
 
+    def list_policy_evidence(self, *, owner_id: str, evidence_type: str | None = None,
+                             limit: int = 100) -> list[dict[str, Any]]:
+        """Owner-only metadata inventory; ciphertext/content is never returned here."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required to list model policy evidence")
+        if evidence_type is not None and evidence_type not in {"terms", "quota", "benchmark", "region", "local_host"}:
+            raise ValueError("Unsupported model policy evidence type")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Evidence limit must be between 1 and 500")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            if evidence_type is None:
+                rows = db.execute("""SELECT evidence_id,evidence_type,source_ref,observed_at,
+                    snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
+                    FROM model_policy_evidence ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+            else:
+                rows = db.execute("""SELECT evidence_id,evidence_type,source_ref,observed_at,
+                    snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
+                    FROM model_policy_evidence WHERE evidence_type=? ORDER BY created_at DESC LIMIT ?""",
+                    (evidence_type, limit)).fetchall()
+        return [{**dict(row), "metadata": json.loads(row["metadata_json"])} for row in rows]
+
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to read model policy evidence")
