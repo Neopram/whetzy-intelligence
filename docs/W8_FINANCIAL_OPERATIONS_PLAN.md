@@ -118,3 +118,14 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - No bank or wallet credentials, custody, withdrawal, transfer, trading, DeFi operation, investment instruction, reserve allocation or financial reward is enabled. Founder-personal and Whetzy finances remain excluded.
 - Service and HTTP regression tests authored in tests/test_treasury_compartments.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.5 remains **IN_PROGRESS** pending risk-limit calibration from actual reviewed WI operating evidence, concentration and stress analysis, dual-control design, independent security/accounting review and integrated verification. No actual cash balance or allocation is claimed.
+
+
+## W8.6 — Cash-flow and liquidity scenarios (2026-11-25)
+
+- Added CashFlowForecastService with deterministic best/base/worst scenarios using only FGT-approved WI_OPERATING customer/supplier invoice evidence with due dates and existing posted ledger balances for approved OWNER_RESERVE/OPERATIONAL/RESEARCH treasury account classifications.
+- Forecast factors are explicit FGT-supplied basis-point assumptions; inflow and outflow ordering/ranges are validated. Overdue source-stated invoices are included and separately counted. Concentration is summarized as a top-counterparty share without exposing pseudonymous counterparty identifiers.
+- Payment evidence remains unverified and is shown separately rather than deducted as paid. Opening ledger balance is labeled BOOK_LEDGER_CLASSIFICATION_ONLY; if no approved treasury account classification exists, ending ledger balance and runway are not computed.
+- FGT-only Mission Control POST generates a read-only scenario; Headquarters includes a scenario control panel. No forecast is persisted as a financial fact, and no payment, transfer, trading or investment instruction is produced.
+- Results explicitly distinguish ledger-basis scenarios from actual cash, bank authenticity, revenue recognition, tax/VAT, statutory accounting and profit. Scenario factors are user-supplied assumptions, not inferred probabilities.
+- Service and HTTP tests authored in tests/test_cash_flow_forecast.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.6 remains **IN_PROGRESS** pending actual cash/bank evidence, historical cash-flow validation, recurring/accrual schedules, scenario backtesting, runway methodology review and independent financial review. No solvency or investment-capacity claim is made.
