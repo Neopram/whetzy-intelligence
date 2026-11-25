@@ -475,7 +475,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization, Owner-authenticated dispatch and explicit RuntimeServiceRunner lifecycle are implemented. SchedulePoller now persists poll, throttle, failure and materialization counters, last/max duration and last error code; failures append a hash-chained schedule.poll.failed event. Remaining gaps: an explicit Owner-approved recovery policy for outages beyond the 366-day lookback, deployment-specific service registration, and target-host operational evidence.",
+      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization, Owner-authenticated dispatch and explicit RuntimeServiceRunner lifecycle are implemented. SchedulePoller persists poll/throttle/failure/materialization counters, duration and last error. The default recovery horizon remains 366 days; canonical Owner FGT can explicitly approve a bounded 1–3650-day horizon with a reason and approval reference, persisted in the hash-chained ledger and read dynamically by each poll. SKIP still avoids replay of older missed days; CATCH_UP_ONCE coalesces to one most-recent occurrence. Remaining: deployment-specific service registration, target-host operational evidence and independent recovery review. No extended horizon is activated.",
       "evidence": [
         "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
         "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
@@ -491,7 +491,11 @@
         "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction.",
         "src/wi/schedule_registry.py: SchedulePoller persists aggregate poll_count, throttled_count, failure_count, total_materialized_count, last/max duration and last error code; schema migrations preserve existing poller state.",
         "src/wi/schedule_registry.py: failed materialization increments durable failure metrics and appends schedule.poll.failed to the hash-chained ledger; throttled calls are counted without advancing last_poll_at.",
-        "tests/test_schedule_registry.py: authored regressions cover persisted success/throttle metrics and failure metrics plus ledger event; NOT EXECUTED."
+        "tests/test_schedule_registry.py: authored regressions cover persisted success/throttle metrics and failure metrics plus ledger event; NOT EXECUTED.",
+        "src/wi/schedule_registry.py: schedule_recovery_policy stores a canonical Owner-approved horizon (1–3650 days), reason code, approval reference and timestamp; schedule.recovery_policy_set is appended atomically.",
+        "src/wi/schedule_registry.py: SchedulePoller resolves the persisted policy on every poll; without an Owner-approved record it retains its configured conservative horizon, default 366 days.",
+        "tests/test_schedule_registry.py: authored non-Owner denial, missing approval reference, 3650-day bound, ledger event and dynamic poller policy regressions; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: documents that extended lookback is not activated and that SKIP/CATCH_UP_ONCE semantics prevent replay bursts."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
