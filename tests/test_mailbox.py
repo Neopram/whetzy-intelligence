@@ -7,6 +7,15 @@ from wi.mailbox import AgentMailbox, MailboxError
 from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
 
 
+class TestCipher:
+    def encrypt(self, value: bytes) -> bytes:
+        return b'test-only:' + value[::-1]
+    def decrypt(self, value: bytes) -> bytes:
+        if not value.startswith(b'test-only:'):
+            raise ValueError('invalid test ciphertext')
+        return value[len(b'test-only:'):][::-1]
+
+
 class AgentMailboxTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -19,7 +28,7 @@ class AgentMailboxTests(unittest.TestCase):
         ]
         self.sessions = SessionAuthority(b"m" * 32, principals)
         self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
-        self.mailbox = AgentMailbox(self.database, self.sessions)
+        self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher())
 
     def send(self, key="m-1"):
         return self.mailbox.send(
