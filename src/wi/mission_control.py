@@ -173,6 +173,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path.startswith("/api/owner/models/policy-evidence/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
+            self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
         if path in {"/api/agent/mailbox/inbox","/api/agent/mailbox/outbox"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -477,14 +490,15 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
-        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe"}:
+        if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
             self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
         try:
             length=int(self.headers.get("Content-Length","0"))
-            if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+            body_limit=700000 if request_path=="/api/owner/models/policy-evidence" else 16000
+            if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
             if request_path=="/api/owner/coordination/acknowledge":
@@ -625,6 +639,22 @@ class Handler(BaseHTTPRequestHandler):
                     probe_name=probe_name,result=result)
                 result.pop("snapshot_content_b64",None)
                 result["archive"]=archived
+                self._json(result)
+                return
+            if request_path=="/api/owner/models/policy-evidence":
+                host=getattr(self.server,"runtime_host",None)
+                archive=host.get("model_evidence_archive") if host else None
+                if archive is None:
+                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
+                    evidence_type=payload.get("evidence_type"),
+                    source_ref=payload.get("source_ref"),
+                    observed_at=payload.get("observed_at"),
+                    snapshot_content_b64=payload.get("snapshot_content_b64"),
+                    metadata=payload.get("metadata"))
                 self._json(result)
                 return
             if request_path=="/api/owner/mailbox/retention-sweep":
