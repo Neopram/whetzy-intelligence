@@ -27,6 +27,7 @@ from wi.model_probes import ModelEvidenceArchive
 from wi.resource_budgets import ResourceBudgetLedger
 from wi.read_only_pilot import ReadOnlyPilot
 from wi.commercial_workspace import CommercialOpportunityWorkspace
+from wi.business_studio import BusinessStudioWorkspace
 from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
 from wi.context_registry import ContextRegistry
 from wi.artifact_vault import EncryptedArtifactVault
@@ -221,6 +222,8 @@ class MissionControlHttpTests(unittest.TestCase):
             'agent_ids':['test-agent'],'context_registry':self.contexts,
             'artifact_vault':self.artifact_vault,
             'commercial_workspace':CommercialOpportunityWorkspace(self.database,
+                owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
+            'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT')}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -727,6 +730,19 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["controls"]["financial_actions_enabled"])
         self.assertFalse(result["controls"]["bank_verified"])
         self.assertEqual(result["counts"]["orders"],0)
+
+    def test_business_studio_workspace_endpoint_is_owner_only_and_read_only(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/business-studio/workspace")
+        self.assertEqual(unauthenticated.exception.code,401)
+        headers={"Authorization":"Bearer "+self.memory_owner_token}
+        with self.request("/api/owner/business-studio/workspace?limit=10",headers=headers) as response:
+            result=json.loads(response.read())
+        self.assertTrue(result["read_only"])
+        self.assertEqual(result["marketplace"]["status"],"NOT_IMPLEMENTED")
+        self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
+        self.assertFalse(result["controls"]["public_listing_enabled"])
+        self.assertFalse(result["controls"]["financial_actions_enabled"])
 
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
