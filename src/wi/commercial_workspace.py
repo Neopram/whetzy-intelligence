@@ -58,14 +58,25 @@ class CommercialOpportunityWorkspace:
                     (SELECT state FROM opportunity_review_events e WHERE e.opportunity_id=o.opportunity_id
                      ORDER BY event_id DESC LIMIT 1) AS state,
                     (SELECT decision_ref FROM opportunity_review_events e WHERE e.opportunity_id=o.opportunity_id
-                     ORDER BY event_id DESC LIMIT 1) AS decision_ref
+                     ORDER BY event_id DESC LIMIT 1) AS decision_ref,
+                    (SELECT matrix_json FROM opportunity_review_events e WHERE e.opportunity_id=o.opportunity_id
+                     ORDER BY event_id DESC LIMIT 1) AS eligibility_matrix_json
                     FROM opportunity_records o ORDER BY o.created_at DESC LIMIT ?""", (limit,)).fetchall()
-                opportunities = [dict(row) for row in rows]
+                opportunities = []
+                for row in rows:
+                    item = dict(row)
+                    try:
+                        item["eligibility_matrix"] = json.loads(item.pop("eligibility_matrix_json") or "{}")
+                    except (TypeError, json.JSONDecodeError):
+                        item["eligibility_matrix"] = {"integrity_state": "MALFORMED_REVIEW_MATRIX"}
+                        item.pop("eligibility_matrix_json", None)
+                    opportunities.append(item)
 
             experiments = []
             buyer_evidence = []
             buyer_pipeline = {}
-            if "commercial_experiments" in tables:
+            if {"commercial_experiments", "commercial_experiment_evaluations",
+                "commercial_experiment_outcomes", "commercial_experiment_measurements"} <= tables:
                 experiment_rows = db.execute("""SELECT e.experiment_id,e.venture_id,e.title,e.hypothesis,
                     e.target_buyer,e.metric,e.cohort,e.stop_rule,e.currency,e.max_cost_minor,e.state,
                     (SELECT v.result FROM commercial_experiment_evaluations v
