@@ -408,16 +408,22 @@ class AcademyService:
             raise ValueError("Revocation reason reference required and bounded")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row=db.execute("SELECT agent_id,curriculum_id,curriculum_version,skill_ids_json FROM academy_certifications WHERE certificate_record_id=?",
+            row=db.execute("SELECT agent_id,curriculum_id,curriculum_version,skill_ids_json,assessment_id FROM academy_certifications WHERE certificate_record_id=?",
                 (certificate_record_id,)).fetchone()
             if row is None:raise KeyError(certificate_record_id)
             latest=db.execute("SELECT state FROM academy_certification_events WHERE certificate_record_id=? ORDER BY event_id DESC LIMIT 1",
                 (certificate_record_id,)).fetchone()
             if latest is None or latest[0]!="ISSUED":raise AcademyDenied("Only active certificates can be revoked")
             course=self._course(row[1],row[2])
+            now=utc_now()
             db.execute("""INSERT INTO academy_certification_events
                 (certificate_record_id,state,actor_id,reason_ref,created_at) VALUES(?,?,?,?,?)""",
-                (certificate_record_id,"REVOKED",owner.owner_id,reason_ref,utc_now()))
+                (certificate_record_id,"REVOKED",owner.owner_id,reason_ref,now))
+            enrollment=db.execute("SELECT enrollment_id FROM academy_assessment_attempts WHERE assessment_id=?",
+                (row[4],)).fetchone()
+            if enrollment:
+                db.execute("""INSERT INTO academy_enrollment_events(enrollment_id,state,actor_id,reason_ref,created_at)
+                    VALUES(?,?,?,?,?)""",(enrollment[0],"CERTIFICATION_REVOKED",owner.owner_id,reason_ref,now))
             self.ledger.append_in_transaction(db,actor_id=owner.owner_id,actor_version="owner-session",
                 domain=course["department"],event_type="academy.certification.revoked",
                 aggregate_id=certificate_record_id,correlation_id=certificate_record_id,
