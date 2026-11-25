@@ -841,6 +841,16 @@ async function refreshContributionEconomy(){
  $("owner-contribution-list").innerHTML=(result.agents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+'</strong><span>'+esc(x.independently_assessed_count)+' independent · '+esc(x.void_count)+' void</span><small>'+esc(x.non_financial_points)+' non-financial points · sample '+esc(x.sample_size_total)+' · scalar reputation '+esc(x.reputation_scalar)+'</small></article>').join("")||'<div class="knowledge-empty">No merit assessments in the canonical ledger.</div>';
  $("owner-contribution-status").textContent="Read-only EventLedger projection · "+result.as_of+" · permissions and financial entitlements unchanged.";
 }
+async function refreshContributionGovernance(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/economy/governance");
+ $("owner-contribution-governance").innerHTML=(result.bodies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.body.name)+'</strong><span>'+esc(x.body.body_type)+' · '+(x.body.active?"ACTIVE":"INACTIVE")+'</span><small>'+esc(x.body.body_id)+' · '+esc(x.seats.length)+' seats · FGT reserved authority</small></article>').join("")||'<div class="knowledge-empty">No governance bodies configured.</div>';
+}
+$("owner-contribution-governance-refresh")?.addEventListener("click",async()=>{
+ const b=$("owner-contribution-governance-refresh");b.disabled=true;
+ try{await refreshContributionGovernance();}catch(e){$("owner-contribution-status").textContent="Governance inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshContributionIntegrity(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/economy/integrity?events_per_agent=1000");
