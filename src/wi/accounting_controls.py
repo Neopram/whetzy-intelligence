@@ -175,12 +175,12 @@ class AccountingControlService:
         opening_id="ob-"+uuid.uuid4().hex;now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            existing=db.execute("SELECT opening_id,policy_id,template_id,effective_date,currency,lines_json,source_sha256,status FROM accounting_opening_balances WHERE idempotency_key=?",(key,)).fetchone()
+            existing=db.execute("SELECT opening_id,policy_id,template_id,effective_date,currency,lines_json,source_evidence_ref,source_sha256,status FROM accounting_opening_balances WHERE idempotency_key=?",(key,)).fetchone()
             if existing:
-                expected=(policy_id,template_id,date,curr,json.dumps(clean,sort_keys=True),source_sha256)
-                if tuple(existing[1:7])!=expected:
+                expected=(policy_id,template_id,date,curr,json.dumps(clean,sort_keys=True),source,source_sha256)
+                if tuple(existing[1:8])!=expected:
                     raise AccountingControlError("Idempotency key already belongs to a different opening-balance payload")
-                return {"opening_id":existing[0],"status":existing[7],"idempotent":True}
+                return {"opening_id":existing[0],"status":existing[8],"idempotent":True}
             locked=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(date[:7],)).fetchone()
             if locked and locked[0]=="CLOSED": raise AccountingControlError("Accounting period is closed")
             applied=db.execute("SELECT 1 FROM accounting_applied_charts WHERE template_id=? AND policy_id=?",(template_id,policy_id)).fetchone()
