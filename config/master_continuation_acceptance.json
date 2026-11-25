@@ -371,7 +371,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Task-level leases, fencing, interruption reconciliation with explicit uncertainty hold and no automatic replay are implemented. RuntimeHost now provisions a dormant bounded WorkerSupervisor only when principals, providers, artifact encryption and context encryption are all ready. WorkerSupervisor supports explicit background start, bounded concurrency, session renewal, durable required heartbeats, cooperative cancellation and single-use shutdown; RuntimeServiceRunner can start it only with explicit start_workers=True and drains it through host lifecycle. Remaining gaps: cancellation-aware provider transport abort for in-flight HTTP calls, process-kill recovery/fault-injection evidence, target-host orchestration and independent operational review.",
+      "blocker": "Task-level leases, fencing, interruption reconciliation with explicit uncertainty hold and no automatic replay are implemented. RuntimeHost provisions a dormant bounded WorkerSupervisor only when principals, providers and both encryption stores are ready; RuntimeServiceRunner starts it only with explicit start_workers=True and drains it through host lifecycle. The fixed-host OpenAI-compatible adapter now accepts the shared cancellation Event and closes its active HTTP(S) connection on cancellation; AgentRuntime maps cancellation-triggered transport failure to RuntimeCancelled and conservatively settles reserved budgets. Remaining gaps: target-host socket/process-kill fault-injection and crash-recovery evidence, OS service orchestration, and independent operational review. Socket closure is best-effort, not a hard kill guarantee.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -456,7 +456,11 @@
         "src/wi/runtime_host.py: provisions a dormant WorkerSupervisor only when agent/provider readiness and both artifact/context encryption providers are protection-ready; returns worker_execution_ready separately from agent_execution_ready.",
         "src/wi/runtime_service_runner.py: worker execution is disabled by default and requires explicit start_workers=True; started pool is attached to RuntimeHostLifecycle for bounded shutdown. Status reports whether workers are running and whether providers may be called.",
         "tests/test_worker_supervisor.py: authored managed background start/stop regression; NOT EXECUTED.",
-        "tests/test_runtime_service_runner.py: authored explicit worker opt-in, no-pool denial and lifecycle drain regressions; NOT EXECUTED."
+        "tests/test_runtime_service_runner.py: authored explicit worker opt-in, no-pool denial and lifecycle drain regressions; NOT EXECUTED.",
+        "src/wi/providers.py: OpenAICompatibleAdapter advertises cancellation support and closes its active fixed-host HTTP(S) connection when the shared cancellation Event is set; redirects remain prohibited, TLS verification remains enabled and response size remains bounded.",
+        "src/wi/runtime.py: passes cancellation_event only to adapters that explicitly advertise support; cancellation-triggered provider exceptions enter RuntimeCancelled after conservative budget settlement.",
+        "tests/test_providers.py: authored fake-transport regressions cover cancellation closing an in-flight connection and pre-cancelled requests making no connection; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: documents best-effort socket interruption and retains target-host DNS/TLS/process fault-injection limitations."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
