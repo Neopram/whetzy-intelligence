@@ -2,7 +2,7 @@ import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge,load_runtime_session_secret
 class RuntimeHostTests(unittest.TestCase):
  def test_host_lifecycle_requires_explicit_start_and_reports_readiness(self):
   with tempfile.TemporaryDirectory() as td:
@@ -272,3 +272,13 @@ class RuntimeHostTests(unittest.TestCase):
    host=RuntimeHostLifecycle(database=database,ledger=ledger)
    with self.assertRaisesRegex(RuntimeHostUnavailable,"ready host"):
     host.attach_managed_service(FakeManagedService())
+
+ def test_runtime_session_secret_uses_injected_secret_manager_and_rejects_invalid_material(self):
+  class SecretManager:
+   def __init__(self,value):self.value=value
+   def get_active_secret(self):return self.value
+  self.assertEqual(load_runtime_session_secret(SecretManager(b"x"*32)),b"x"*32)
+  with self.assertRaises(RuntimeHostUnavailable):
+   load_runtime_session_secret(SecretManager("not-bytes"))
+  with self.assertRaises(RuntimeHostUnavailable):
+   load_runtime_session_secret(SecretManager(b"short"))
