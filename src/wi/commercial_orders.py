@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -169,6 +170,10 @@ class CommercialOrderService:
                 AND event_type='OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'""", (offer_id,)).fetchone()
             if offer is None or approved is None:
                 raise OrderIntegrityError("Quote requires an existing Owner-approved immutable offer")
+            if (not isinstance(offer[2], int) or isinstance(offer[2], bool)
+                    or offer[2] < 0 or offer[2] > (1 << 63) - 1
+                    or not isinstance(offer[1], str) or not re.fullmatch(r"[A-Z]{3}", offer[1])):
+                raise OrderIntegrityError("Approved offer must have a bounded integer amount and uppercase currency")
             quote_id = "quote-" + uuid.uuid4().hex
             created = _now()
             db.execute("INSERT INTO commercial_quotes VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -195,11 +200,10 @@ class CommercialOrderService:
                 raise OrderIntegrityError("Expired quotes cannot be approved")
             events = db.execute("SELECT event_type FROM commercial_quote_events WHERE quote_id=? ORDER BY occurred_at",
                                 (quote_id,)).fetchall()
-            if any(row[0] == "OWNER_APPROVED_NOT_SENT" for row in events):
-                return self.get_quote(owner_token=owner_token, quote_id=quote_id)
-            db.execute("INSERT INTO commercial_quote_events VALUES(?,?,?,?,?,?)",
-                ("qe-" + uuid.uuid4().hex, quote_id, "OWNER_APPROVED_NOT_SENT",
-                 approval_evidence_ref.strip(), actor, _now()))
+            if not any(row[0] == "OWNER_APPROVED_NOT_SENT" for row in events):
+                db.execute("INSERT INTO commercial_quote_events VALUES(?,?,?,?,?,?)",
+                    ("qe-" + uuid.uuid4().hex, quote_id, "OWNER_APPROVED_NOT_SENT",
+                     approval_evidence_ref.strip(), actor, _now()))
         return self.get_quote(owner_token=owner_token, quote_id=quote_id)
 
     def get_quote(self, *, owner_token: str, quote_id: str) -> dict[str, Any]:
@@ -212,7 +216,10 @@ class CommercialOrderService:
                 (quote_id,)).fetchall()
         if quote is None:
             raise OrderIntegrityError("Unknown quote")
-        status = "OWNER_APPROVED_NOT_SENT" if any(row["event_type"] == "OWNER_APPROVED_NOT_SENT" for row in events) else "DRAFT_NOT_SENT"
+        if datetime.fromisoformat(quote["expires_at"]) <= datetime.now(timezone.utc):
+            status = "EXPIRED"
+        else:
+            status = "OWNER_APPROVED_NOT_SENT" if any(row["event_type"] == "OWNER_APPROVED_NOT_SENT" for row in events) else "DRAFT_NOT_SENT"
         return dict(quote) | {"status": status, "events": [dict(row) for row in events],
                               "external_contact_performed": False}
 
