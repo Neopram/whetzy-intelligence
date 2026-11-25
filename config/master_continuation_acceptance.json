@@ -3410,6 +3410,158 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "W8-01",
+      "phase": "W8",
+      "title": "Accounting policy and entity compartments",
+      "requirement": "Legal-entity-specific accounting policy, jurisdiction, fiscal year, functional currencies and isolated ledgers are approved by FGT and qualified advisers.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "DoubleEntryBook exists; no actual legal-entity policy or professional approval exists.",
+      "evidence": [
+        "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
+        "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-02",
+      "phase": "W8",
+      "title": "Chart of accounts and opening balances",
+      "requirement": "Versioned chart of accounts, account normal balances, opening-balance evidence and controlled journal lifecycle are reviewed and idempotent.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "DoubleEntryBook supports accounts, draft/post/reversal, per-currency balance, immutability and idempotency; no approved production chart/opening balances.",
+      "evidence": [
+        "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
+        "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-03",
+      "phase": "W8",
+      "title": "Invoice and expense evidence",
+      "requirement": "Supplier/customer invoices, expenses, due dates, supporting hashes, payment evidence and approval trails are recorded without issuing or paying invoices.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "No complete invoice/expense lifecycle exists.",
+      "evidence": [
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-04",
+      "phase": "W8",
+      "title": "Commercial settlement reconciliation",
+      "requirement": "Order/payout/fee/refund evidence reconciles to bank statement references with qualified review, FGT match approval and separate accounting posting.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "CommercialSettlementReconciliation exists and reuses DoubleEntryBook; it cannot authenticate bank statements or move funds.",
+      "evidence": [
+        "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
+        "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-05",
+      "phase": "W8",
+      "title": "Treasury compartments and controls",
+      "requirement": "Owner Reserve, Operational, Research, Trading, DeFi Exposure and Rewards compartments are separated, read-only and subject to explicit limits/approval boundaries.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "No complete treasury compartment control plane or bank/custody integration.",
+      "evidence": [
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-06",
+      "phase": "W8",
+      "title": "Cash-flow and liquidity intelligence",
+      "requirement": "Forecasts use posted journals and due-date evidence, separate actual cash from profit/revenue and include runway and stress scenarios.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "No connected cash-flow/runway forecast.",
+      "evidence": [
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-07",
+      "phase": "W8",
+      "title": "Tax, VAT and obligations register",
+      "requirement": "Tax/VAT/payroll/contractor obligations and deadlines are evidence-linked and remain UNASSESSED until qualified jurisdiction-specific review.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "No tax/VAT determination, filing or professional sign-off.",
+      "evidence": [
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-08",
+      "phase": "W8",
+      "title": "Period close and audit reporting",
+      "requirement": "Trial balance, subledgers, bank evidence, exceptions, period locks, reversals and exportable audit packages are reconciled and independently reviewed.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "DoubleEntryBook has trial balance and verify(); no full period-close or independent audit process.",
+      "evidence": [
+        "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
+        "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W8-09",
+      "phase": "W8",
+      "title": "Financial Operations Mission Control and recovery",
+      "requirement": "FGT dashboard integrates accounting, treasury, obligations and reconciliation with encrypted backup/restore, migration rollback, access review and runbooks.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Existing Mission Control shows partial commercial evidence; no integrated W8 financial operations dashboard/recovery acceptance.",
+      "evidence": [
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
