@@ -1,6 +1,6 @@
 """Zero-budget external marketplace job contracts; no job activation or provider execution."""
 from __future__ import annotations
-import json,sqlite3,uuid
+import json,re,sqlite3,uuid
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
@@ -9,6 +9,8 @@ class MarketplaceJobError(ValueError): pass
 def _now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def _ref(v,label,limit=500):
  if not isinstance(v,str) or not v.strip() or len(v.strip())>limit: raise MarketplaceJobError(f"{label} is required and bounded")
+ if re.search(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b",v) or re.search(r"(?<!\\w)(?:\\+?\\d[\\d .()/-]{6,}\\d)(?!\\w)",v):
+  raise MarketplaceJobError(f"{label} must not contain direct contact data")
  return v.strip()
 
 class MarketplaceJobContracts:
