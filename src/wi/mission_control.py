@@ -173,6 +173,24 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path == "/api/owner/runtime/service-status":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            manager=host.get("process_manager") if host else None
+            if manager is None or not callable(getattr(manager,"status",None)):
+                self._send(503,"Read-only process manager status is not attached","text/plain; charset=utf-8"); return
+            try:
+                result=manager.status(timeout_seconds=10)
+                if not isinstance(result,dict):
+                    raise TypeError("Process manager status must return an object")
+                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
+            except Exception:
+                self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
         if path == "/api/owner/pilots":
             try: token=self._owner_token()
             except PermissionError:
