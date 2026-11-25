@@ -67,3 +67,11 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Approval does not certify statutory accounting, determine tax treatment, enable journal posting, file taxes, connect banks, move funds or activate payments. No legal entity name, tax ID or opening balance was invented or entered.
 - Added FGT-only Mission Control routes and Headquarters entity/accounting-policy panel. Tests authored in tests/test_accounting_policy_registry.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.1 remains IN_PROGRESS pending actual legal-entity evidence, qualified adviser review, jurisdiction-specific accounting policy and independent verification.
+
+## W8.2 implementation record — 2026-11-25
+
+- Added AccountingChartTemplateRegistry with versioned, immutable chart templates bound to a WI_OPERATING accounting policy. Account definitions validate account type and normal balance, duplicate codes and bounded schema.
+- Chart templates require qualified accounting/audit Agent review with conflict declaration and separate FGT approval. FGT approval is APPROVED_TEMPLATE_NOT_APPLIED only.
+- No chart template is applied to DoubleEntryBook; no live account is created, no opening balance is posted and no journal entry is made. This prevents unreviewed account structures from becoming operational.
+- RuntimeHost, Mission Control and Headquarters now expose chart template draft, review, approval and inventory workflows. Tests authored in tests/test_accounting_chart_templates.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.2 remains IN_PROGRESS pending approved policy/entity evidence, opening-balance controls, account-seeding migration/rollback and independent accounting review.
