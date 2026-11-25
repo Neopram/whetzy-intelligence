@@ -814,6 +814,31 @@
         <div id="cashflow-forecast-status" class="inspector-note"><span>i</span><p>Forecasts exclude unapproved documents, do not deduct unverified payment evidence, and do not compute actual cash, statutory revenue, profit or investment capacity.</p></div>
         <div id="cashflow-forecast-results" class="knowledge-list"><div class="knowledge-empty">No forecast generated.</div></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.7 · TAX, VAT & OBLIGATIONS REGISTER</div><h4>Record source-backed statutory deadlines</h4><p>Tracking only. No tax determination, filing, payment or legal advice.</p></div><button id="tax-obligations-refresh" type="button" disabled>Refresh obligations</button></div>
+        <div class="owner-form-grid">
+          <label>Approved WI policy ID<input id="tax-policy-id" placeholder="acp-..."></label>
+          <label>Obligation type<select id="tax-obligation-type"><option>VAT_RETURN</option><option>CORPORATE_TAX</option><option>PAYROLL_TAX</option><option>SOCIAL_SECURITY</option><option>CONTRACTOR_OBLIGATION</option><option>WITHHOLDING</option><option>OTHER</option></select></label>
+          <label>Jurisdiction<input id="tax-jurisdiction" value="GR" maxlength="8"></label>
+          <label>Period reference<input id="tax-period" placeholder="2026-Q4 or 2026-11"></label>
+          <label>Due date<input id="tax-due-date" type="date"></label>
+          <label>Currency<input id="tax-currency" value="EUR" maxlength="3"></label>
+          <label>Source-stated amount · optional minor units<input id="tax-amount" type="number" min="0" step="1"></label>
+          <label>Counterparty pseudonym SHA-256 · optional<input id="tax-counterparty" placeholder="64 lowercase hex characters"></label>
+          <label>Source evidence reference<input id="tax-source-evidence" placeholder="obligation:source:evidence"></label>
+          <label>Source document SHA-256<input id="tax-source-digest" placeholder="64 lowercase hex characters"></label>
+          <label>Qualified adviser review reference<input id="tax-adviser-reference" placeholder="adviser:review:evidence"></label>
+          <label>Idempotency key<input id="tax-idempotency" placeholder="tax-obligation:unique-key"></label>
+          <button id="tax-obligation-create" type="button" disabled>Record obligation draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed obligation ID<input id="tax-obligation-approve-id" placeholder="tax-ob-..."></label>
+          <label>FGT tracking approval evidence<input id="tax-obligation-approval" placeholder="FGT:tax-tracking:approval"></label>
+          <button id="tax-obligation-approve" type="button" disabled>Approve tracking only</button>
+        </div>
+        <div id="tax-obligation-status" class="inspector-note"><span>i</span><p>Tax treatment remains UNASSESSED even after source review and FGT tracking approval. Filing and payments are disabled.</p></div>
+        <div id="tax-obligation-list" class="knowledge-list"><div class="knowledge-empty">No obligations loaded.</div></div>
+      </div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
