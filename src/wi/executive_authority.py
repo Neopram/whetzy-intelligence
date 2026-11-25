@@ -18,6 +18,13 @@ class ExecutiveAuthority:
     PRINCIPAL_ID = "JARVIS"
     OWNER_ID = "FGT"
     ALLOWED_SCOPES = frozenset({"OBSERVE", "ANALYZE", "COORDINATE", "PREPARE", "RECOMMEND"})
+    ALLOWED_ACTION_SCOPES = {
+        "READ_STATUS": "OBSERVE", "READ_TELEMETRY": "OBSERVE",
+        "READ_GOVERNANCE": "OBSERVE", "READ_MISSION": "OBSERVE",
+        "ANALYZE_EVIDENCE": "ANALYZE", "COMPARE_OPTIONS": "ANALYZE",
+        "COORDINATE_INTERNAL": "COORDINATE", "DRAFT_PLAN": "PREPARE",
+        "PREPARE_RECOMMENDATION": "PREPARE", "RECOMMEND_ACTION": "RECOMMEND",
+    }
     RESERVED_ACTIONS = frozenset({
         "SPEND", "SPENDING", "CONTRACT", "CONTRACTS", "HIRE", "HIRING",
         "DEPLOY_PRODUCTION", "PRODUCTION_DEPLOYMENT", "CHANGE_LEGAL", "CHANGE_IP",
@@ -102,7 +109,9 @@ class ExecutiveAuthority:
             scope_key.startswith(prefix) for prefix in self.RESERVED_SCOPE_PREFIXES
         ):
             decision, reason = "DENY", "FGT_RESERVED_NON_DELEGABLE"
-        elif scope_key not in self.ALLOWED_SCOPES:
+        elif action_key not in self.ALLOWED_ACTION_SCOPES:
+            decision, reason = "DENY", "ACTION_NOT_IN_JARVIS_MANDATE"
+        elif scope_key not in self.ALLOWED_SCOPES or self.ALLOWED_ACTION_SCOPES[action_key] != scope_key:
             decision, reason = "DENY", "SCOPE_NOT_IN_JARVIS_MANDATE"
         else:
             decision, reason = "ALLOW", "WITHIN_BOUNDED_EXECUTIVE_MANDATE"
