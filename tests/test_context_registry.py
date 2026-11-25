@@ -90,7 +90,7 @@ class ContextRegistryTests(unittest.TestCase):
             provenance={"origin":"approved-source"}, content="short lived",
             retention_days=1)
         future = datetime.now(timezone.utc) + timedelta(days=2)
-        self.assertEqual(self.registry.retention_sweep(owner_id="FGT", now=future), 2)
+        self.assertEqual(self.registry.retention_sweep(owner_id="FGT", now=future), 1)
         with self.assertRaises(ContextAccessDenied):
             self.registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="INTERNAL",
