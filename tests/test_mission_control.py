@@ -33,6 +33,7 @@ from wi.tax_obligations import TaxObligationRegistry
 from wi.accounting_period_close import AccountingPeriodCloseService
 from wi.financial_recovery import FinancialRecoveryControlPlane
 from wi.token_readiness import TokenReadinessRegistry
+from wi.tokenomics_scenarios import TokenomicsScenarioEngine
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -218,6 +219,7 @@ class MissionControlHttpTests(unittest.TestCase):
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher())
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             artifact_vault=self.artifact_vault,
             principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
@@ -304,6 +306,7 @@ class MissionControlHttpTests(unittest.TestCase):
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'token_readiness':self.token_readiness,
+            'tokenomics_scenarios':self.tokenomics_scenarios,
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
@@ -395,6 +398,28 @@ class MissionControlHttpTests(unittest.TestCase):
             inventory=json.loads(response.read())
         self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
         self.assertEqual("BLOCKED",inventory["launch_eligibility"])
+
+    def test_tokenomics_scenario_http_is_fgt_only_and_decimal(self):
+        proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Tokenomics HTTP",symbol="TSC",purpose="Scenario research",
+            token_necessity="Test whether any token is necessary.",
+            alternatives=["NO_TOKEN","subscription"],issuer_hypothesis="Unknown",
+            jurisdiction_hypotheses=["EU"],rights_summary="No rights")
+        categories={"FOUNDER_HYPOTHESIS":"40","AGENT_RESERVE_HYPOTHESIS":"20",
+            "WI_TREASURY_HYPOTHESIS":"20","UNALLOCATED":"20"}
+        vesting={k:{"cliff_months":0,"vesting_months":12,"tge_unlock_percent":"0"} for k in categories}
+        payload={"proposal_id":proposal["proposal_id"],"scenario_name":"HTTP illustrative",
+            "max_supply":"1000000","decimals":2,"allocation_percentages":categories,
+            "vesting_schedule":vesting}
+        with self.request_json("/api/owner/token-readiness/tokenomics-scenarios",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("SIMULATION_ONLY_NOT_AWARD",result["status"])
+        self.assertEqual("DISABLED",result["issuance"])
+        with self.request("/api/owner/token-readiness/tokenomics-scenarios?proposal_id="+proposal["proposal_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(result["scenario_id"],inventory["scenarios"][0]["scenario_id"])
+        self.assertFalse(inventory["financial_entitlements_created"])
 
     def test_token_issuer_dossier_http_keeps_whetzy_and_agents_excluded(self):
         created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
