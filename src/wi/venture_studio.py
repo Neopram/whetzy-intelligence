@@ -69,6 +69,15 @@ class VentureStudioService:
             raise ValueError("Unsupported Venture Studio action")
         if not isinstance(payload, dict):
             raise ValueError("Venture Studio payload must be an object")
+        allowed = {
+            "PROPOSE": {"venture_id", "title", "problem_statement", "evidence_refs", "cost_ceiling_eur"},
+            "ATTACH_VALIDATION": {"venture_id", "validation_plan", "evidence_refs"},
+            "ATTACH_PROTOTYPE": {"venture_id", "prototype_ref", "cost_eur"},
+            "TRANSITION": {"venture_id", "target", "evidence_ref"},
+            "REGISTER_APPROVED_ASSET": {"venture_id", "asset_id", "name", "purpose", "license_status", "approval_evidence_ref"},
+        }[action]
+        if set(payload) != allowed:
+            raise ValueError("Venture Studio payload contains missing or unknown fields")
 
         if action == "PROPOSE":
             venture_id = self._identifier(payload.get("venture_id"), "venture_id")
