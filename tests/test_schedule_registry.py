@@ -220,3 +220,12 @@ class ScheduleRegistryTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 \n    def test_schedule_metrics_are_per_schedule_and_read_only(self):\n        self.registry.register_daily(schedule_id="metrics", owner_id="FGT",\n            department="operations", local_time="09:00", timezone_name="UTC",\n            misfire_policy="CATCH_UP_ONCE")\n        now=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)\n        self.registry.materialize_due(now=now, max_lookback_days=1)\n        metrics=self.registry.metrics(now=now)\n        row=next(x for x in metrics["schedules"] if x["schedule_id"]=="metrics")\n        self.assertEqual(row["total_occurrences"], 1)\n        self.assertEqual(row["materialized"], 1)\n        self.assertEqual(row["dispatched"], 0)\n        self.assertTrue(metrics["read_only"])\n        self.assertFalse(metrics["automatic_dispatch"])\n
+    def test_poller_status_includes_read_only_schedule_health_inventory(self):
+        self.registry.register_daily(schedule_id="poller-health", owner_id="FGT",
+            department="operations", local_time="09:00", timezone_name="UTC",
+            misfire_policy="SKIP")
+        poller=SchedulePoller(self.registry, min_interval_seconds=5)
+        status=poller.status()
+        self.assertTrue(status["metrics_are_read_only"])
+        self.assertEqual(status["schedule_metrics"]["schedule_count"], 1)
+        self.assertFalse(status["schedule_metrics"]["automatic_dispatch"])
