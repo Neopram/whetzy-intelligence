@@ -92,8 +92,8 @@ class ReadOnlyPilot:
             raise ValueError("Every pilot principal must be a registered runtime agent")
         if not isinstance(approval_ref, str) or not approval_ref.strip() or len(approval_ref) > 256:
             raise ValueError("Explicit Owner approval reference is required")
-        if not isinstance(scope, dict) or not scope:
-            raise ValueError("An exact bounded read-only scope is required")
+        if not isinstance(scope, dict) or set(scope) != {"capabilities", "external_effects", "financial_actions"}:
+            raise ValueError("Pilot scope must contain exactly capabilities, external_effects and financial_actions")
         requested = scope.get("capabilities")
         if (not isinstance(requested, list) or not requested
                 or any(not isinstance(x, str) or not x.strip() for x in requested)
@@ -105,6 +105,8 @@ class ReadOnlyPilot:
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone():
+                raise ValueError("Pilot identifier already exists")
             db.execute("""INSERT INTO read_only_pilots
                 (pilot_id,status,principal_ids_json,capabilities_json,approval_ref,scope_json,
                  created_at,completed_at,reviewer_id,evidence_refs_json,
@@ -125,6 +127,8 @@ class ReadOnlyPilot:
     def record_independent_pass(self, *, agent_token: str, pilot_id: str,
                                 evidence_refs: list[str]) -> dict:
         reviewer = self._reviewer(agent_token)
+        if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
+            raise ValueError("Invalid pilot identifier")
         if not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32:
             raise ValueError("Bounded independent evidence references are required")
         if any(not isinstance(x, str) or not x.strip() or len(x) > 1024 for x in evidence_refs):
@@ -159,6 +163,8 @@ class ReadOnlyPilot:
     def record_owner_acceptance(self, *, owner_token: str, pilot_id: str,
                                 acceptance_ref: str) -> dict:
         owner_id = self._owner(owner_token)
+        if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
+            raise ValueError("Invalid pilot identifier")
         if not isinstance(acceptance_ref, str) or not acceptance_ref.strip() or len(acceptance_ref) > 512:
             raise ValueError("A bounded Owner acceptance evidence reference is required")
         now = utc_now()
