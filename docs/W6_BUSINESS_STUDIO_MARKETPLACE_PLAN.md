@@ -177,3 +177,13 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - There is intentionally no activation, external assignment, provider login, work dispatch, data transfer, escrow, payment or execution endpoint. Capability scopes remain PUBLIC-data-only; direct contact data is rejected in contract text.
 - RuntimeHost, Mission Control and Business Studio expose the contract draft, approval, cancellation and inventory workflow. Tests authored in tests/test_marketplace_job_contracts.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - No provider was contacted or assigned work; no job was activated and no money or data was transferred. W6.10 remains **IN_PROGRESS** pending provider identity/legal verification, independent contract/IP/privacy review, anti-collusion controls, integration verification and a separately authorized operational phase.
+
+### W6.11 implementation record — 2026-11-25
+
+- Added MarketplaceDeliverableAssurance with immutable artifact-submission metadata (reference and SHA-256 only), qualified internal reviewer decisions, mandatory conflict declarations, immutable review/event records, dispute opening and FGT-only dispute resolution.
+- Reviewers require a qualified QA, security, legal-compliance or global-audit department. A capability reviewer cannot review a deliverable for the same capability/provider. Duplicate reviewer decisions for the same submission are blocked.
+- Acceptance is not granted by a reviewer decision; payment remains disabled. FGT dispute outcomes are separately recorded. Core dispute evidence cannot be edited or deleted.
+- Submission intake fails closed unless the related job is ACTIVE. W6.10 intentionally has no activation endpoint, so no real submission can currently be recorded. This is a prepared governance framework, not a functioning live marketplace review cycle.
+- Mission Control exposes Owner inventory, gated submission intake, Agent review and FGT dispute routes. Business Studio shows the read-only assurance state and dispute controls.
+- Regression tests authored in tests/test_marketplace_deliverable_assurance.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- Anti-collusion is not fully accepted: the current controls enforce reviewer qualification, one review per reviewer/submission, conflict declarations and separation from capability review. Reciprocal-review graph analysis, duplicate-provider identity detection, reviewer concentration monitoring and independent red-team review remain open. No work, deliverable, acceptance or payment occurred. W6.11 remains **IN_PROGRESS**.
