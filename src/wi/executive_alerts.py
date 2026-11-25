@@ -92,10 +92,19 @@ class ExecutiveAlertQueue:
             existing=db.execute("""SELECT alert_id,status,created_at,escalation_level FROM executive_alerts
                 WHERE dedupe_key=?""",(dedupe,)).fetchone()
             if existing:
-                db.execute("UPDATE executive_alerts SET last_seen_at=?,updated_at=? WHERE alert_id=?",
-                    (now,now,existing[0]))
+                if existing[1] in {"OPEN","ACKNOWLEDGED"}:
+                    db.execute("""UPDATE executive_alerts SET title=?,summary=?,severity=?,
+                        evidence_refs_json=?,evidence_observed_at=?,evidence_expires_at=?,
+                        last_seen_at=?,updated_at=? WHERE alert_id=?""",
+                        (title.strip(),summary.strip(),severity,canonical_json(evidence_refs),
+                         _stamp(observed),_stamp(evidence_expiry),now,now,existing[0]))
+                else:
+                    db.execute("UPDATE executive_alerts SET last_seen_at=?,updated_at=? WHERE alert_id=?",
+                        (now,now,existing[0]))
                 self._history(db,alert_id=existing[0],event_type="DUPLICATE_OBSERVED",
-                    actor_id=source_id,details={"source_ref":source_ref,"status":existing[1]},at=now)
+                    actor_id=source_id,details={"source_ref":source_ref,"status":existing[1],
+                        "severity":severity,"evidence_refs":evidence_refs,
+                        "evidence_observed_at":_stamp(observed),"evidence_expires_at":_stamp(evidence_expiry)},at=now)
                 return {"alert_id":existing[0],"status":existing[1],"deduplicated":True,
                         "created_at":existing[2],"escalation_level":existing[3]}
             db.execute("""INSERT INTO executive_alerts(
@@ -129,7 +138,9 @@ class ExecutiveAlertQueue:
             rows=db.execute("SELECT * FROM executive_alerts"+where+
                 " ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'WARNING' THEN 2 WHEN 'NOTICE' THEN 3 ELSE 4 END,created_at DESC LIMIT ?",
                 (*params,limit)).fetchall()
-        moment=now or datetime.now(timezone.utc);result=[]
+        moment=now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:raise ValueError("Alert list time must be timezone-aware")
+        result=[]
         for row in rows:
             item=dict(row);item["evidence_refs"]=json.loads(item.pop("evidence_refs_json"))
             item["evidence_status"]="VERIFIED" if _time(item["evidence_expires_at"])>moment.astimezone(timezone.utc) else "STALE"
