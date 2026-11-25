@@ -1966,8 +1966,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
             "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
             "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
-            "/api/owner/token-readiness/paper-markets","/api/owner/token-readiness/disclosures",
-            "/api/owner/token-readiness/disclosures/reviews"}:
+            "/api/owner/token-readiness/paper-markets"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
