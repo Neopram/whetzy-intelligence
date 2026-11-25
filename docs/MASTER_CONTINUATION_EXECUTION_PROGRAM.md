@@ -592,3 +592,12 @@ Mission Control now derives the last successful source-read observation from `wh
 ### W1.15 — Updated regression inventory
 
 Current authored suite: 15 gateway + 15 reader/REST-client + 6 status tests = 36 tests. None executed.
+
+
+## W2 — JARVIS / Executive Intelligence
+
+W2 implementation scope closed for sequencing on 2026-11-25; see docs/W2_IMPLEMENTATION_SCOPE_CLOSURE.md. All G2-01..G2-10 and GOV-04..GOV-07 acceptance gates remain IN_PROGRESS. No tests/CI executed, no services/providers activated, no external notifications, no deployment or merge.
+
+## W3 — Agent Memory, Reflection and Controlled Evolution
+
+Next implementation wave. The detailed package plan, reuse boundaries, acceptance gates and explicit exclusions are in docs/W3_MEMORY_AND_EVOLUTION_PLAN.md. W3 must reuse ContextRegistry, EventLedger, ArtifactStore, MissionStore and InstitutionalGovernanceEngine rather than creating competing canonical stores.
