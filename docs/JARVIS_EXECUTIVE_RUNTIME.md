@@ -65,3 +65,10 @@ The following remain non-delegable to JARVIS and agents: spending, contracts, hi
 The read-only mandate projection is available at `GET /api/owner/jarvis/authority`, behind the authenticated FGT Owner session. No execution or delegation-administration endpoint is provided. Checks are recorded in the existing EventLedger and a local append-only audit table. This is code-level preparation, not production activation or independent security acceptance.
 
 The W2.1 regression suite is authored but NOT EXECUTED. Exact-action approvals remain a separate W2.4 package and cannot override the reserved-action boundary.
+
+
+## Founder Direct Line delivery and replay semantics (W2.3)
+
+The existing coordination database is the single durable message store. A message ID is bound to a canonical SHA-256 payload digest; an identical retry is idempotent and a changed payload/destination under the same ID is rejected. Delivery states are QUEUED, DELIVERED (authenticated recipient inbox retrieval) and ACKNOWLEDGED (explicit recipient action). State transitions and metadata-only EventLedger events are committed together.
+
+Mission Control's Owner inbox, thread, send, acknowledge and explicit process routes remain in-app only. No email, push, SMS, chat provider or external notification is enabled. Delivery is not approval to execute an action.
