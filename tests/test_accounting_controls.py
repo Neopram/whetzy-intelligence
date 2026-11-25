@@ -108,7 +108,7 @@ class AccountingControlTests(unittest.TestCase):
         self.assertEqual("POSTED", posted["status"])
         journal = self.book.get_journal(posted["journal_id"])
         self.assertEqual("POSTED", journal["status"])
-        self.assertEqual(12500, self.book.trial_balance(currency="EUR")[0]["debit_minor"])
+        self.assertEqual(12500, self.book.trial_balance(currency="EUR")[0]["debits_minor"])
         again = self.controls.approve_and_post_opening_balance(owner_session="owner",
             opening_id=draft["opening_id"], approval_evidence_ref="FGT:opening-approval")
         self.assertTrue(again["idempotent"])
