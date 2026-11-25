@@ -52,7 +52,11 @@ class RuntimeOperationsSupervisor:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_maintenance_state (
                 maintenance_id TEXT PRIMARY KEY, last_success_at TEXT,
                 last_status TEXT NOT NULL, last_mailbox_erased INTEGER NOT NULL DEFAULT 0,
-                last_artifacts_expired INTEGER NOT NULL DEFAULT 0)""")
+                last_artifacts_expired INTEGER NOT NULL DEFAULT 0,
+                last_contexts_expired INTEGER NOT NULL DEFAULT 0)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(runtime_maintenance_state)")}
+            if "last_contexts_expired" not in columns:
+                db.execute("ALTER TABLE runtime_maintenance_state ADD COLUMN last_contexts_expired INTEGER NOT NULL DEFAULT 0")
             db.execute("""INSERT OR IGNORE INTO runtime_maintenance_state
                 (maintenance_id,last_success_at,last_status)
                 VALUES('daily-retention',NULL,'NEVER_RUN')""")
@@ -60,7 +64,7 @@ class RuntimeOperationsSupervisor:
     def status(self) -> dict:
         with sqlite3.connect(self.database) as db:
             row = db.execute("""SELECT last_success_at,last_status,
-                last_mailbox_erased,last_artifacts_expired FROM runtime_maintenance_state
+                last_mailbox_erased,last_artifacts_expired,last_contexts_expired FROM runtime_maintenance_state
                 WHERE maintenance_id='daily-retention'""").fetchone()
         return {
             "state": self._state,
@@ -70,7 +74,8 @@ class RuntimeOperationsSupervisor:
             "last_watchdog": self._last_watchdog,
             "retention": {"last_success_at": row[0], "status": row[1],
                           "mailbox_payloads_erased": row[2],
-                          "artifacts_expired": row[3]},
+                          "artifacts_expired": row[3],
+                          "contexts_expired": row[4]},
             "last_error_code": self._last_error,
             "schedule_poller": self.schedule_poller.status(),
             "external_effects_enabled": False,
@@ -110,9 +115,9 @@ class RuntimeOperationsSupervisor:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""UPDATE runtime_maintenance_state SET last_success_at=?,
-                last_status='SUCCEEDED',last_mailbox_erased=?,last_artifacts_expired=?
-                WHERE maintenance_id='daily-retention'""",
-                (stamp, mailbox_erased, artifacts_expired))
+                last_status='SUCCEEDED',last_mailbox_erased=?,last_artifacts_expired=?,
+                last_contexts_expired=? WHERE maintenance_id='daily-retention'""",
+                (stamp, mailbox_erased, artifacts_expired, contexts_expired))
             self.ledger.append_in_transaction(db, actor_id="WI-RETENTION",
                 actor_version="runtime-operations", domain="operations",
                 event_type="runtime.retention.sweep.completed",
