@@ -354,6 +354,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
+        if path in {"/api/owner/business-studio/orders","/api/owner/business-studio/quotes"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("commercial_orders") if host else None
+            if service is None:
+                self._send(503,"Commercial Order Service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                rows=(service.list_orders(owner_token=token,limit=int(raw_limit)) if path.endswith("/orders")
+                    else service.list_quotes(owner_token=token,limit=int(raw_limit)))
+                self._json({"records":rows,"payment_events":"NO_VERIFIER_CONFIGURED",
+                    "charges":"DISABLED","refunds":"DISABLED","bank_settlement":"NOT_VERIFIED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/channels":
             try: token=self._owner_token()
             except PermissionError:
@@ -1068,7 +1090,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
             "/api/owner/business-studio/channels","/api/owner/business-studio/channels/approve",
-            "/api/owner/business-studio/listings/prepare"}:
+            "/api/owner/business-studio/listings/prepare","/api/owner/business-studio/quotes",
+            "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1079,6 +1102,32 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/quotes",
+                "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("commercial_orders") if host else None
+                if service is None:
+                    self._send(503,"Commercial Order Service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"quote_id","approval_evidence_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Quote approval payload contains missing or unknown fields")
+                    result=service.approve_quote_not_sent(owner_token=token,quote_id=payload["quote_id"],
+                        approval_evidence_ref=payload["approval_evidence_ref"])
+                elif request_path.endswith("/quotes"):
+                    expected={"offer_id","buyer_ref_hash","source_evidence_ref","source_sha256","expires_at"}
+                    if set(payload)!=expected:
+                        raise ValueError("Quote payload contains missing or unknown fields")
+                    result=service.create_quote(owner_token=token,**payload)
+                else:
+                    expected={"offer_id","provider","provider_order_ref","buyer_ref_hash","quote_id"}
+                    if set(payload)!=expected:
+                        raise ValueError("Order payload contains missing or unknown fields")
+                    result=service.create_order(owner_token=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/channels",
                 "/api/owner/business-studio/channels/approve","/api/owner/business-studio/listings/prepare"}:
                 principal=self.server.verify_principal(token)
