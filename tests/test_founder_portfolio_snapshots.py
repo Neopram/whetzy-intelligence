@@ -85,13 +85,11 @@ class FounderPortfolioSnapshotTests(unittest.TestCase):
                 artifact_vault=self.vault)
 
     def test_unencrypted_vault_fails_closed(self):
-        class DisabledVault:
-            database = str(self.personal_db)
-            owner_id = "FGT"
-            protection_ready = False
+        disabled_vault = SimpleNamespace(database=str(self.personal_db),
+            owner_id="FGT", protection_ready=False)
         registry = FounderPortfolioSnapshotRegistry(self.personal_db,
             operational_database=self.operational_db, owner_sessions=OwnerSessions(),
-            artifact_vault=DisabledVault())
+            artifact_vault=disabled_vault)
         result = registry.create_snapshot(owner_session="owner", source_payload={"x": 1},
             source_as_of="2026-11-24T12:00:00Z", currency="EUR", account_pseudonym="alias")
         self.assertFalse(result["snapshot_created"])
