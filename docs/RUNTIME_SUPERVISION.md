@@ -235,3 +235,10 @@ Retrieval accepts either caller-specified order or deterministic newest-publicat
 The default scheduler lookback remains 366 days. It can be extended only through `ScheduleRegistry.set_recovery_policy`, which requires canonical Owner FGT, an explicit bounded reason code and an approval reference. The approved horizon is bounded to 1–3650 days and is persisted with a hash-chained `schedule.recovery_policy_set` event. SchedulePoller reads the policy on each poll, so a policy change is applied without rebuilding the poller. Without an Owner-approved record, the configured conservative constructor horizon remains in effect.
 
 An extended horizon does not create a replay burst: SKIP schedules still consider only the current local day; CATCH_UP_ONCE coalesces backlog to one most-recent due occurrence; occurrence IDs remain deterministic and unique. The policy records an approval reference but does not independently validate an external approval system. No extended horizon has been activated in this repository's runtime.
+
+
+### Read-only operating-system service liveness
+
+The fixed-identity systemd and Windows Service Control Manager adapters now expose bounded read-only status queries in addition to their explicit restart request methods. systemd status reads ActiveState/SubState/MainPID; Windows status parses the SCM service state. Unknown platform, command timeout, missing service or unrecognized output returns UNKNOWN/unavailable rather than implying health. Status probes do not install, start, stop or restart a service.
+
+This provides a service-manager liveness primitive only. No deployment unit, Windows service registration, restart policy, runner invocation or target-host recovery drill is installed or activated by this repository change.
