@@ -976,11 +976,18 @@ async function refreshTokenReadiness(){
  $("token-legal-list").innerHTML=(legal.legal_dossiers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.jurisdiction_code)+' · '+esc(x.classification_hypothesis)+'</strong><span>'+esc(x.dossier_id)+' · '+esc(x.evidence_state)+'</span><small>'+esc((x.legal_topics||[]).join(", "))+' · conclusion '+esc(x.legal_conclusion)+' · launch '+esc(x.launch_eligibility)+' · counsel '+esc(x.counsel_identity_ref||"not provided")+'</small></article>').join("")||'<div class="knowledge-empty">No legal dossiers.</div>';
  const issuers=await ownerRequest("/api/owner/token-readiness/issuer-dossiers?limit=50");
  $("token-issuer-list").innerHTML=(issuers.issuer_dossiers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.issuer_type)+' · '+esc(x.jurisdiction_code)+'</strong><span>'+esc(x.issuer_dossier_id)+' · '+esc(x.verification_state)+'</span><small>'+esc(x.accountable_party_ref)+' · Founder separate '+esc(x.founder_personal_separate)+' · Whetzy excluded '+esc(x.whetzy_excluded)+' · agent ownership disabled '+esc(x.agent_ownership_disabled)+'</small></article>').join("")||'<div class="knowledge-empty">No issuer dossiers.</div>';
+ const reviews=await ownerRequest("/api/owner/token-readiness/reviews?limit=100");
+ $("token-reviews-list").innerHTML=(reviews.reviews||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.artifact_type)+' · '+esc(x.review_category)+' · '+esc(x.decision)+'</strong><span>'+esc(x.review_id)+' · '+esc(x.reviewer_id)+'</span><small>'+esc(x.review_status)+' · legal opinion '+esc(x.legal_opinion)+' · external audit '+esc(x.external_audit)+' · launch '+esc(x.launch_eligibility)+'</small></article>').join("")||'<div class="knowledge-empty">No token reviews.</div>';
  const specs=await ownerRequest("/api/owner/token-readiness/contract-specs?limit=50");
  $("token-spec-list").innerHTML=(specs.specifications||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.chain_family)+' · '+esc(x.token_standard)+' · v'+esc(x.spec_version)+'</strong><span>'+esc(x.spec_id)+' · '+esc(x.security_review)+'</span><small>'+esc(x.threats.length)+' threat categories · '+esc(x.invariants.length)+' invariants · '+esc(x.payload_sha256)+' · '+esc(x.compilation)+' · deployment '+esc(x.deployment)+'</small></article>').join("")||'<div class="knowledge-empty">No contract specifications.</div>';
  const scenarios=await ownerRequest("/api/owner/token-readiness/tokenomics-scenarios?limit=50");
  $("tokenomics-list").innerHTML=(scenarios.scenarios||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.scenario_name)+' · '+esc(x.status)+'</strong><span>'+esc(x.scenario_id)+' · '+esc(x.assumptions_sha256)+'</span><small>Supply '+esc(x.outputs.max_supply)+' · decimals '+esc(x.outputs.decimals)+' · largest allocation '+esc(x.outputs.concentration.largest_allocation_percent)+'% · valuation '+esc(x.outputs.valuation)+' · issuance '+esc(x.issuance)+'</small></article>').join("")||'<div class="knowledge-empty">No tokenomics scenarios.</div>';
 }
+$("token-reviews-refresh")?.addEventListener("click",async()=>{
+ const b=$("token-reviews-refresh");b.disabled=true;
+ try{await refreshTokenReadiness();}catch(e){$("token-readiness-status").textContent="Token review inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 $("token-readiness-refresh")?.addEventListener("click",async()=>{
  const b=$("token-readiness-refresh");b.disabled=true;
  try{await refreshTokenReadiness();}catch(e){$("token-readiness-status").textContent="Token readiness unavailable · "+e.message;}
