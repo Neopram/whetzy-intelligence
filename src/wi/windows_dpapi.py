@@ -218,7 +218,7 @@ class WindowsDPAPISecretManager:
                 "provider_ready": bool(available),
                 "active_key_present": isinstance(active, str) and active in versions,
                 "active_version": active if isinstance(active, str) and active in versions else None,
-                "staged_version_count": max(0, len(versions) - (1 if active in versions else 0)),
+                "inactive_version_count": max(0, len(versions) - (1 if active in versions else 0)),
                 "profile_bound": True, "portable_backup_supported": False,
                 "secret_material_exposed": False}
 
