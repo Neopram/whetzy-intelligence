@@ -653,13 +653,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if request_path=="/api/owner/schedules/materialize":
                 host=getattr(self.server,"runtime_host",None)
-                registry=host.get("schedule_registry") if host else None
-                if registry is None:
-                    self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
+                poller=host.get("schedule_poller") if host else None
+                if poller is None:
+                    self._send(503,"Prepared schedule poller is not attached","text/plain; charset=utf-8"); return
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                self._json({"materialized":registry.materialize_due()})
+                self._json(poller.poll_once())
                 return
             if request_path=="/api/owner/schedules/dispatch":
                 host=getattr(self.server,"runtime_host",None)
