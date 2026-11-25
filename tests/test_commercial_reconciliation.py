@@ -98,6 +98,12 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
 
     def reviewed_match(self):
         line = self.record_line()
+        review_view=self.service.get_statement_line_for_review(
+            agent_token=self.reviewer_token,statement_line_id=line["statement_line_id"],
+        )
+        self.assertEqual("RECORDED_REFERENCE_AND_METADATA_ONLY",review_view["review_scope"])
+        self.assertFalse(review_view["source_bytes_available"])
+        self.assertFalse(review_view["external_bank_authenticity_verified"])
         self.service.review_statement_line(
             agent_token=self.reviewer_token, statement_line_id=line["statement_line_id"],
             review_state="APPROVED", rationale_ref="review:source-reference-check-1",
