@@ -1316,6 +1316,19 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path=="/api/owner/economy/reward-simulation":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                simulator=host.get("agent_reward_simulator") if host else None
+                if simulator is None:
+                    self._send(503,"Non-financial reward simulator is not attached","text/plain; charset=utf-8"); return
+                expected={"recognition_slots","max_agent_share_percent"}
+                if set(payload)!=expected:
+                    raise ValueError("Reward simulation payload contains missing or unknown fields")
+                result=simulator.simulate(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/assurance/submissions",
                 "/api/owner/business-studio/assurance/disputes",
                 "/api/owner/business-studio/assurance/disputes/resolve"}:
@@ -1400,7 +1413,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke",
             "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
             "/api/owner/business-studio/jobs/cancel","/api/owner/business-studio/assurance/submissions",
-            "/api/owner/business-studio/assurance/disputes","/api/owner/business-studio/assurance/disputes/resolve"}:
+            "/api/owner/business-studio/assurance/disputes","/api/owner/business-studio/assurance/disputes/resolve",
+            "/api/owner/economy/reward-simulation"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
