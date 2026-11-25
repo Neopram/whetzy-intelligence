@@ -499,6 +499,22 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/documents":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_documents") if host else None
+            if service is None:
+                self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"documents":service.list_documents(owner_session=token,limit=100),
+                    "journal_posting":"DISABLED","payments":"DISABLED","tax_treatment":"UNASSESSED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/chart-templates":
             try: token=self._owner_token()
             except PermissionError:
@@ -1097,6 +1113,29 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
+        if request_path=="/api/agent/finance/documents/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_documents") if host else None
+            if service is None:
+                self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"document_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Accounting document review payload contains missing or unknown fields")
+                result=service.review_document(agent_token=token,**payload)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/chart-templates/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1414,6 +1453,25 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_documents") if host else None
+                if service is None:
+                    self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"document_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Document approval payload contains missing or unknown fields")
+                    result=service.approve_for_bookkeeping(owner_session=token,**payload)
+                else:
+                    expected={"entity_key","document_type","counterparty_ref_hash","document_reference",
+                        "document_date","due_date","currency","source_stated_gross_minor","source_stated_tax_minor",
+                        "expense_category","source_evidence_ref","source_document_sha256"}
+                    if set(payload)!=expected: raise ValueError("Accounting document payload contains missing or unknown fields")
+                    result=service.record_document(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/chart-templates",
                 "/api/owner/finance/chart-templates/approve"}:
                 principal=self.server.verify_principal(token)
@@ -1456,7 +1514,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/owner/economy/policies","/api/owner/economy/policies/approve",
                 "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
             "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
-            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve"}:
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
