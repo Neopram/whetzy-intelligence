@@ -718,6 +718,26 @@
       </div>
       <div id="tokenomics-status" class="inspector-note"><span>i</span><p>Percentages must total exactly 100 and include UNALLOCATED. Values are hypothetical labels, not ownership or token rights. Decimal-only; no price or return forecast.</p></div>
       <div id="tokenomics-list" class="knowledge-list"><div class="knowledge-empty">No tokenomics scenarios loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.5 · CONTRACT SPECIFICATION</div><h4>Chain-neutral design and threat model</h4><p>Specification only. No Solidity/Rust compilation, key generation, RPC, testnet or deployment is connected.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-spec-proposal-id" placeholder="tr-..."></label>
+        <label>Spec version<input id="token-spec-version" type="number" min="1" value="1"></label>
+        <label>Chain family hypothesis<select id="token-spec-chain"><option>CHAIN_AGNOSTIC</option><option>EVM_COMPATIBLE</option><option>SOLANA</option><option>COSMOS</option><option>OTHER</option></select></label>
+        <label>Token standard hypothesis<select id="token-spec-standard"><option>UNDECIDED</option><option>ERC20_CANDIDATE</option><option>ERC721_CANDIDATE</option><option>ERC1155_CANDIDATE</option><option>SPL_CANDIDATE</option><option>OTHER</option></select></label>
+        <label>Upgradeability model<input id="token-spec-upgrade" placeholder="Immutable or governed upgrade hypothesis"></label>
+        <label>Privileged roles · JSON array<input id="token-spec-roles" value='["DEFAULT_ADMIN_CANDIDATE","PAUSE_GUARDIAN_CANDIDATE"]'></label>
+        <label>Supply cap rule<input id="token-spec-cap" placeholder="Hard cap and mint restrictions"></label>
+        <label>Vesting rule<input id="token-spec-vesting" placeholder="Cliffs, schedules and bypass controls"></label>
+        <label>Emergency controls<input id="token-spec-emergency" placeholder="Pause and incident controls"></label>
+        <label>Recovery model<input id="token-spec-recovery" placeholder="Recovery assumptions; no signer or custody"></label>
+        <label>Threats · JSON array<input id="token-spec-threats" value='["ADMIN_KEY_COMPROMISE","UPGRADE_ABUSE","REENTRANCY","ARITHMETIC_PRECISION","ORACLE_MANIPULATION","BRIDGE_RISK","GOVERNANCE_CAPTURE","MEV","PHISHING","SANCTIONS_EXPOSURE","IRREVERSIBLE_ACTION","ACCESS_CONTROL_FAILURE"]'></label>
+        <label>Invariants · JSON array<input id="token-spec-invariants" value='["MAX_SUPPLY_ENFORCED","NO_UNAUTHORIZED_MINT","NO_UNAUTHORIZED_BURN","VESTING_CANNOT_BE_BYPASSED","PAUSE_AUTHORIZATION_SCOPED","UPGRADE_AUTHORIZATION_SCOPED","NO_CROSS_DOMAIN_ASSET_FLOW","DECIMAL_PRECISION_BOUNDED","EVENTS_AUDITABLE","RECOVERY_PATH_DOCUMENTED"]'></label>
+        <label>Source spec SHA-256<input id="token-spec-source" placeholder="64 lowercase hex characters"></label>
+        <label>Invariant test-plan SHA-256<input id="token-spec-test-plan" placeholder="64 lowercase hex characters"></label>
+        <button id="token-spec-record" type="button" disabled>Record contract specification</button>
+      </div>
+      <div id="token-spec-status" class="inspector-note"><span>i</span><p>Contract specification remains NOT_COMPILED, NOT_REVIEWED and NOT_DEPLOYED. No private keys, signing, wallets or chain calls.</p></div>
+      <div id="token-spec-list" class="knowledge-list"><div class="knowledge-empty">No contract specifications loaded.</div></div>
       <div class="owner-form-grid">
         <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
         <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
