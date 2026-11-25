@@ -325,3 +325,8 @@ Tests are authored in `tests/test_evolution_evaluator.py`, NOT EXECUTED. The act
 The candidate registry now supports SKILL, PROFILE, PROMPT and WORKFLOW proposals. PROFILE proposals can target only the author's own descriptive profile and the candidate content filter rejects permission, clearance, authority, autonomy-level, tool-grant and delegation-scope fields. PROMPT and WORKFLOW proposals require their corresponding assigned skills. Candidate families retain independent artifact lineage and do not change runtime capabilities.
 
 The evaluator now requires a verified isolation preflight before invoking the candidate runner, then independently verifies the run attestation. Boolean values cannot satisfy integer resource limits. The prepared RuntimeHost still injects no adapter, so the execution path remains unavailable and fail-closed.
+
+
+## 22. W3.9 profile proposal authority boundary
+
+PROFILE candidates are now limited to descriptive fields (display name, description, biography, personality, strengths/weaknesses, interests, communication style and goals). Role, department, runtime version, owner identity, security level, permissions, clearance, autonomy and tool/delegation fields are rejected. Proposals can target only the authenticated author's own profile and remain inactive artifacts.
