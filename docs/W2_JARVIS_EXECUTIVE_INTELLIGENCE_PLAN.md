@@ -108,7 +108,7 @@ Opportunity/revenue generation, commercial product launches, financial operation
 
 Implemented:
 - `src/wi/executive_authority.py` establishes JARVIS as a fixed executive principal bound to authenticated constitutional Owner FGT.
-- Permitted mandate scopes: OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Unknown scopes default-deny.
+- Permitted mandate scopes: OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Only ten canonical action identifiers map to those scopes; unknown actions and unknown scopes default-deny.
 - FGT-reserved actions are denied even under an otherwise permitted scope: spending, contracts, hiring, production deployment, legal/IP/ownership changes, out-of-scope sensitive-data access, payments, withdrawals, custody, live trading, token issuance/allocation and authority changes.
 - XP, rank, Academy credentials, council votes and seniority never confer authority.
 - Checks are recorded in an append-only audit table and the existing EventLedger.
