@@ -97,3 +97,13 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Mission Control and Headquarters expose payment-evidence capture and display alongside invoice/expense source documents. No invoice is issued or sent; no payment, refund, tax filing or external contact is enabled.
 - Regression coverage added for immutable payment evidence, full-payload idempotency, cumulative amount ceiling, unapproved document rejection and HTTP route behavior. Tests are authored but **NOT EXECUTED**.
 - W8.3 remains **IN_PROGRESS** pending net/gross/tax source-field completeness, invoice/expense document authenticity verification, attachments/storage lifecycle, professional classification, settlement linkage to W5, and integrated migration/retention/security review.
+
+
+## W8.4 — Commercial settlement and revenue evidence integration (2026-11-25)
+
+- Added FinancialOperationsWorkspace as a read-only projection over the existing DoubleEntryBook, CommercialOrderService, CommercialSettlementReconciliation, RevenueAssurance, accounting document register and W5 bank-statement evidence. It creates no duplicate order, settlement, reconciliation, accounting or event ledger.
+- The projection reports journal integrity/trial balances, order and invoice evidence, payment evidence counts, settlement gross/fee/net totals, reviewed statement-match states and accounting-transfer states. Per-order settlement summaries explicitly preserve verified_settlement=false and bank_verified=false.
+- FGT-only Mission Control GET /api/owner/finance/operations and Headquarters dashboard provide an integrated financial view. It explicitly reports actual cash NOT_VERIFIED, revenue recognition NOT_ASSESSED, tax/VAT UNASSESSED, statutory accounting NOT_CERTIFIED and distributable profit NOT_COMPUTED.
+- Payment provider verifier state is exposed as CONFIGURED or NOT_CONFIGURED; no verifier is installed by this projection. No provider, bank, invoice, payment, refund, tax or journal operation is triggered by the dashboard.
+- Added service and HTTP regression tests; **NOT EXECUTED**.
+- W8.4 remains **IN_PROGRESS** pending end-to-end order→payment event→payout→bank evidence→review→FGT reconciliation→journal tests, verified provider event signatures, authenticated bank evidence, fee/refund/chargeback completeness, qualified revenue recognition and accounting review. No bank authenticity or statutory accounting is claimed.
