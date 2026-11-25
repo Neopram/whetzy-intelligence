@@ -146,5 +146,44 @@ class ContextRegistryTests(unittest.TestCase):
                 retention_days=30,context_refs=["ctx:one","ctx:one"])
 
 
+    def test_context_retrieval_can_rank_by_freshness_and_enforce_max_age(self):
+        from datetime import datetime, timedelta, timezone
+        self.registry.publish(owner_id="FGT",context_ref="ctx:newer",
+            department="research",compartment="PUBLIC",data_class="PUBLIC",
+            allowed_agents=["agent-a"],source_ref="sha256:newer",
+            source_hash=hashlib.sha256(b"newer").hexdigest(),
+            provenance={"origin":"approved-source"},content="newer evidence")
+        now=datetime.now(timezone.utc)
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET published_at=? WHERE context_ref='ctx:one'",
+                ((now-timedelta(days=5)).isoformat().replace("+00:00","Z"),))
+            db.execute("UPDATE institutional_context SET published_at=? WHERE context_ref='ctx:newer'",
+                ((now-timedelta(days=1)).isoformat().replace("+00:00","Z"),))
+        rows=self.registry.retrieve(agent_id="agent-a",department="research",
+            compartment="PUBLIC",max_data_class="INTERNAL",
+            context_refs=["ctx:one","ctx:newer"],ranking="published_desc",
+            freshness_max_age_days=10)
+        self.assertEqual([row["context_ref"] for row in rows],["ctx:newer","ctx:one"])
+        self.assertLess(rows[0]["age_days"],rows[1]["age_days"])
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a",department="research",
+                compartment="PUBLIC",max_data_class="INTERNAL",
+                context_refs=["ctx:one"],freshness_max_age_days=1)
+
+    def test_context_retrieval_rejects_future_or_naive_publication_timestamps(self):
+        from datetime import datetime, timedelta, timezone
+        future=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace("+00:00","Z")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET published_at=? WHERE context_ref='ctx:one'",(future,))
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a",department="research",
+                compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE institutional_context SET published_at='2026-11-25T10:00:00' WHERE context_ref='ctx:one'")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a",department="research",
+                compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
+
+
 if __name__ == "__main__":
     unittest.main()
