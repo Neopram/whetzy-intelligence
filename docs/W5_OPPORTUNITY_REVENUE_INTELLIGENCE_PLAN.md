@@ -1,6 +1,6 @@
 # W5 — Opportunity & Revenue Intelligence Plan
 
-**Status:** next implementation wave  
+**Status:** active implementation; W5.1–W5.6 implementation recorded; W5.7 is next  
 **Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
 **Authority:** FGT is the sole final authority.  
 **Budget:** EUR 0 initial; local-first and existing infrastructure only.  
@@ -128,3 +128,12 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - Review submission requires an authenticated runtime agent with research scope and an explicit review/audit competency. The author cannot review their own evidence, and each reviewer can submit only one immutable review per evidence record.
 - Review states are SOURCE_REFERENCE_REVIEWED, NEEDS_MORE_EVIDENCE and REJECTED. The response explicitly states external_source_independently_verified=false; this workflow reviews the recorded source reference and does not claim external truth or verified willingness-to-pay.
 - Regression tests cover independent reviewer identity, duplicate review and self-review denial. Tests remain NOT EXECUTED.
+
+
+### W5.6 implementation record — 2026-11-25
+
+- The canonical commercial service now requires a structured zero-budget sample plan and deterministic stop rule before Owner approval/activation.
+- Immutable measurement records are session-bound, research-scope gated, monotonic by cumulative sample size and tied to existing immutable evidence references.
+- Owner-only evaluation persists content-digested snapshots. Missing measurements remain UNKNOWN; threshold, minimum-sample, maximum-sample and zero-budget-overrun outcomes are deterministic.
+- Only FGT can record a final outcome, and the decision must match the latest evaluation. The resulting STOPPED/COMPLETED lifecycle transition and immutable outcome are persisted atomically.
+- No experiment was activated or executed by this code; all tests are authored and NOT EXECUTED. Independent result review remains a residual acceptance gate.
