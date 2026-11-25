@@ -910,8 +910,7 @@ class Handler(BaseHTTPRequestHandler):
                         curriculum_id=payload.get("curriculum_id"),version=payload.get("version"))
                 elif request_path=="/api/agent/academy/assess":
                     result=service.record_assessment(assessor_token=token,assessment_id=payload.get("assessment_id"),
-                        enrollment_id=payload.get("enrollment_id"),skill_id=payload.get("skill_id"),
-                        score=payload.get("score"),sample_size=payload.get("sample_size"),
+                        enrollment_id=payload.get("enrollment_id"),skill_id=payload.get("skill_id"),rubric_scores=payload.get("rubric_scores"),
                         evidence_refs=payload.get("evidence_refs"))
                 elif request_path=="/api/agent/academy/promotion/propose":
                     result=service.propose_promotion(agent_token=token,proposal_id=payload.get("proposal_id"),
