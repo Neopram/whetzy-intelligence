@@ -85,3 +85,10 @@ W7 remains IN_PROGRESS until each package is implemented, connected, tested, ind
 - No automatic sanctions, score changes, rank changes, career changes, access changes or permission changes are performed. FGT must review evidence and decide any follow-up through existing governance/Owner controls.
 - Added FGT-only Mission Control endpoint and Headquarters UI integrity review panel. Tests authored in tests/test_contribution_integrity.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - Remaining: duplicate artifact digest analysis beyond reference equality, identity-cluster analysis, temporal review-ring detection, independent appeals and red-team validation. W7.3 remains IN_PROGRESS.
+
+## W7.4 implementation record — 2026-11-25
+
+- Reused the existing InstitutionalGovernanceEngine rather than introducing a second DAO/voting system. Its configured bodies include the Contribution & Merit Committee (contribution-merit) and Nominations & Succession Committee.
+- Added an FGT-only governance inventory endpoint and Headquarters panel exposing configured bodies and seats. The projection is read-only; it does not create seats, dockets, motions or votes.
+- Existing governance rules remain authoritative: verified Owner/Agent sessions, quorum/recusal controls, immutable voting records and separate FGT ratification. Governance resolutions cannot grant runtime permissions or execute financial, deployment, publication or custody actions.
+- Tests authored in tests/test_mission_control.py; **NOT EXECUTED**. W7.4 remains IN_PROGRESS pending governance policy review, actual council composition/seat evidence, conflict/recusal tests and integrated verification.
