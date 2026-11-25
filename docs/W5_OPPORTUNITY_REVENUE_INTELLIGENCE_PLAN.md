@@ -1,0 +1,94 @@
+# W5 — Opportunity & Revenue Intelligence Plan
+
+**Status:** next implementation wave  
+**Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
+**Authority:** FGT is the sole final authority.  
+**Budget:** EUR 0 initial; local-first and existing infrastructure only.  
+**Execution:** repository implementation only. No tests/CI until all implementation waves are complete.
+
+## Objective
+
+Build the evidence-to-opportunity-to-founder-owned-asset loop without pretending that a research lead is demand, a proposal is a sale, an invoice is cash, a provider event is a bank settlement, or accounting contribution is legally distributable profit.
+
+W5 maps to G3-01..G3-12. It does not create a new master wave or duplicate the later Business Studio/Financial Operations/Founder Wealth scopes.
+
+## Packages
+
+1. **W5.1 — Authenticated commercial evidence boundary (G3 cross-cutting):**
+   - Add a session-bound façade for CommercialEvidenceLedger.
+   - Derive actor identity from verified FGT Owner or runtime agent sessions; never trust caller-supplied actor_id.
+   - Keep the existing low-level ledger internal to RuntimeHost; expose only authenticated service methods.
+   - Owner-only experiment approval/activation/stop and contractual/financial evidence remain non-delegable.
+   - Preserve immutable records, digest provenance, pseudonymous buyers and consent refs.
+
+2. **W5.2 — Opportunity discovery registry (G3-01):**
+   - Durable source, opportunity, category, jurisdiction, discovered_at, expiry, eligibility status, evidence refs and reviewer state.
+   - Categories include grants, credits, affiliates, bounties, partnerships and evidenced demand.
+   - Source freshness and duplicate detection; no hidden web polling or paid feeds.
+   - Discovery is research only; no applications or outreach.
+
+3. **W5.3 — Eligibility and legal scope matrix (G3-02/G3-03):**
+   - Country/residency, entity eligibility, terms, IP/license, tax, deadline, permitted activity, safe harbor, bounty scope and prohibited targets.
+   - Unknown/expired/contradictory terms default to BLOCKED.
+   - Bug-bounty work requires exact program authorization, in-scope target, expiry and explicit FGT approval; no active scanning or testing is enabled.
+
+4. **W5.4 — Evidence-grade unit economics (G3-04):**
+   - Integer minor units, currency and FX source/time kept distinct.
+   - Acquisition, provider fees, hosting, support, refunds, VAT/tax, chargebacks, fixed/variable costs and reserves.
+   - Show gross, refunds, net collected before costs, contribution before/after acquisition, contribution after fixed costs, tax estimate (unverified) and cash available (unavailable until reconciled).
+   - Never label a projection as collected revenue or pre-tax contribution as profit.
+
+5. **W5.5 — Buyer evidence and willingness-to-pay review (G3-05):**
+   - Pseudonymous buyer reference, consent/legal-basis evidence, interview protocol, source hash, observed date, reviewer, confidence and quality state.
+   - Separate self-report, independent verification and Owner decision.
+   - No contact, interview scheduling or data enrichment.
+
+6. **W5.6 — Governed experiments and stop rules (G3-06):**
+   - Hypothesis, cohort, metric, sample plan, zero budget ceiling, stop rule, Owner approval, execution evidence and immutable outcome.
+   - Evaluate stop conditions from recorded data; missing measurements remain UNKNOWN.
+   - No experiment may start from a draft or bypass Owner approval.
+
+7. **W5.7 — Isolated prototype dossier (G3-07):**
+   - Immutable prototype manifest, source commit/artifact digest, dependency/license inventory, test/evaluation evidence, data classification and isolation proof.
+   - Explicitly prohibit production data, customer data, secrets, outbound network, paid services and production credentials.
+   - W5 can record/inspect a prototype dossier; it does not execute arbitrary candidate code or deploy.
+
+8. **W5.8 — Commercial pipeline and settlement evidence (G3-08/G3-09):**
+   - Quote, proposal, contract, invoice, payment event, refund, chargeback, payout and bank reconciliation remain distinct.
+   - Provider event verifier is injected and disabled unless explicitly configured; no webhook secret or provider key is provisioned.
+   - Reconciliation requires source statement reference, currency, amount, timestamps and independent review.
+   - Connect orders to revenue assurance and accounting only through explicit evidence-backed reconciliation; no charge/refund execution.
+
+9. **W5.9 — Decision and implementation follow-through (G3-12):**
+   - Link canonical governance docket/resolution, FGT ratification, chosen venture, exact implementation task, artifact/version, independent review and post-implementation outcome.
+   - Preserve dissent, alternatives and failed outcomes.
+   - No silent rewrite or automatic release.
+
+10. **W5.10 — Mission Control opportunity workspace and pilot gate (G3-10/G3-11):**
+    - Owner-authenticated opportunity queue, eligibility blockers, experiment status, buyer evidence quality, unit economics and pipeline/revenue states.
+    - A pilot dossier requires zero-cost budget, lawful basis/consent, scope, data minimization, stop criteria, independent review and explicit FGT approval.
+    - Workspace is read-only until later release/commerce waves; no outreach, publication, charge or deployment.
+
+## Required implementation sequence
+
+1. Re-audit current source and PR head; preserve canonical services and avoid duplicate registries.
+2. Implement authenticated commercial facade and Host wiring.
+3. Implement opportunity/source and eligibility records.
+4. Harden unit economics and evidence-state projections.
+5. Add independent buyer evidence review and experiment outcome lifecycle.
+6. Add prototype isolation manifests.
+7. Link commercial order/payment/refund evidence to settlement reconciliation and accounting read models.
+8. Link decisions to tasks and outcomes.
+9. Add authenticated Mission Control projections and workspace.
+10. Update G3-01..G3-12 evidence and author regressions; do not execute tests.
+
+## Acceptance
+
+- All G3 controls have implementation evidence and authored regression coverage.
+- Every identity derives from a verified session at public service boundaries.
+- Unknown legal/jurisdiction/program scope defaults to BLOCKED.
+- Forecast, signed, invoiced, collected, refunded, settled, reconciled, accounted and distributable amounts are separate.
+- No recorded settlement is called bank-verified without independent source reconciliation.
+- All experiments and pilots are zero-budget and Owner-approved.
+- No external contact, publication, payment/refund, provider activation, bank connection, production deployment or Whetzy modification.
+- Tests authored but **NOT EXECUTED** until final integrated verification.
