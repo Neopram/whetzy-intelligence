@@ -106,6 +106,9 @@ class AcademyService:
             raise ValueError("Invalid curriculum identifier")
         if isinstance(course["version"],bool) or not isinstance(course["version"],int) or course["version"]<1:
             raise ValueError("Curriculum version must be positive")
+        for key in ("title","department","rubric_version","benchmark_version","certification_id","certification_level"):
+            if not isinstance(course[key],str) or not course[key].strip() or len(course[key])>256:
+                raise ValueError("Curriculum text fields must be non-empty and bounded")
         if course["department"] not in self.known_departments:
             raise ValueError("Curriculum department is not in the canonical department registry")
         if not isinstance(course["skill_ids"],list) or len(course["skill_ids"])!=1 or course["skill_ids"][0] not in self.known_skills:
@@ -125,8 +128,11 @@ class AcademyService:
             raise ValueError("Curriculum module identifiers must be unique and non-empty")
         if not isinstance(course["assessment"].get("rubric_dimensions"),list) or not course["assessment"]["rubric_dimensions"]:
             raise ValueError("Assessment rubric dimensions are required")
-        if course["assessment"].get("mode")!="independent_evidence_review":
+        if not isinstance(course["assessment"],dict) or course["assessment"].get("mode")!="independent_evidence_review":
             raise ValueError("Only independent evidence review is supported")
+        dimensions=course["assessment"].get("rubric_dimensions")
+        if not isinstance(dimensions,list) or not dimensions or any(not isinstance(x,str) or not x.strip() for x in dimensions) or len(set(dimensions))!=len(dimensions):
+            raise ValueError("Assessment rubric dimensions must be unique non-empty identifiers")
 
     def _seed_curricula(self):
         data=json.loads(self.curriculum_path.read_text(encoding="utf-8"))
