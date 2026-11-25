@@ -3827,13 +3827,17 @@
       "phase": "W10",
       "title": "Founder/personal and institutional compartment isolation",
       "requirement": "Personal assets and records remain Owner-only and separate from WI_OPERATING, Whetzy, Agent Economy and token systems.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "No authoritative personal compartment service or isolation tests exist; implementation not started.",
+      "blocker": "W10.1 policy boundary, FGT Owner authorization and read-only Mission Control endpoint are implemented; separate personal storage, retention/export/deletion controls, HTTP integration tests, independent privacy/security review and final verification remain outstanding.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/founder_wealth_boundary.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_founder_wealth_boundary.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
