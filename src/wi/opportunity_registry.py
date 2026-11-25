@@ -153,7 +153,7 @@ class OpportunityRegistry:
         actor = self._actor(owner_token=owner_token, agent_token=agent_token)
         if not isinstance(opportunity_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{2,127}", opportunity_id):
             raise OpportunityValidationError("Invalid opportunity identifier")
-        if category not in self.CATEGORIES:
+        if not isinstance(category, str) or category not in self.CATEGORIES:
             raise OpportunityValidationError("Unsupported opportunity category")
         for field, value in (("title", title), ("jurisdiction", jurisdiction), ("source_ref", source_ref)):
             if not isinstance(value, str) or not value.strip() or len(value) > 1000:
