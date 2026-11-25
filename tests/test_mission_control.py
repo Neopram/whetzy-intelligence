@@ -468,9 +468,6 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIsNone(status["business_metrics"])
         self.assertIsNone(status["active_whetzy_agents"])
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_model_policy_evidence_inventory_is_owner_only_and_read_only(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/api/owner/models/policy-evidence")
@@ -483,3 +480,7 @@ if __name__ == "__main__":
             self.request("/api/owner/models/policy-evidence?type=unknown",
                 headers={"Authorization":"Bearer "+self.owner_session})
         self.assertEqual(invalid.exception.code,400)
+
+
+if __name__ == "__main__":
+    unittest.main()
