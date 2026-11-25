@@ -1,6 +1,6 @@
 # W1 continuation packages 1–6 — implementation evidence
 
-Status: implementation remains in progress. This document records the code-level work and the exact operational evidence still required. Authored tests are not executed; no host service, worker, provider, key store, pilot, deployment or financial integration is activated.
+Status: implementation scope closed for sequencing on 2026-11-25. The G1 controls remain IN_PROGRESS; residual target-host, evidence, independent-review and operational gates are carried forward and are not waived. Authored tests are NOT EXECUTED; no host service, worker, provider, key store, pilot, deployment or financial integration is activated. See `docs/W1_IMPLEMENTATION_SCOPE_CLOSURE.md`.
 
 ## 1. Worker cancellation and crash recovery (G1-05)
 
