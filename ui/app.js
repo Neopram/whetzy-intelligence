@@ -296,9 +296,10 @@ async function refreshMemoryEvolution(){
   $("owner-memory-total").textContent=summary.data.indexed??"—";
   $("owner-memory-pending").textContent=summary.data.pending_review??"—";
   $("owner-memory-approved").textContent=summary.data.approved??"—";
+  $("owner-memory-revoked").textContent=summary.data.revoked??"—";
  }else{
   $("owner-memory-total").textContent="—";$("owner-memory-pending").textContent="—";
-  $("owner-memory-approved").textContent="—";
+  $("owner-memory-approved").textContent="—";$("owner-memory-revoked").textContent="—";
  }
  if(candidates.data)$("owner-memory-candidates").textContent=candidates.data.length;
  else $("owner-memory-candidates").textContent="—";
