@@ -25,7 +25,7 @@ class AQILResearchPipelineTests(unittest.TestCase):
   self.experiments=AQILExperimentRegistry(self.db,owner_sessions=self.owner,market_data_catalog=self.market)
   self.experiment=self.experiments.preregister(owner_session="owner",experiment_key="alpha",version=1,
    hypothesis="test hypothesis",universe="ABC",benchmark="benchmark",horizon="20 sessions",signal="signal",
-   feature_set=["f1"],data_cutoff="2026-11-20T00:00:00Z",target="target",
+   feature_set=["f1"],data_cutoff="2026-11-05T00:00:00Z",target="target",
    costs={"commission_bps":"1","spread_bps":"1","slippage_bps":"1","market_impact_bps":"1","financing_bps":"0"},
    capacity="100",failure_modes=["leakage"],kill_criteria=["holdout breach"],
    dataset_ids=[d["dataset_id"]],source_hashes=["c"*64],code_commit="d"*40,holdout_commitment_sha256="e"*64)

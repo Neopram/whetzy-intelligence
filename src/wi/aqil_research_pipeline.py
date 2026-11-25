@@ -92,6 +92,8 @@ class AQILResearchPipeline:
     raise AQILResearchPipelineError("Experiment manifest integrity check failed")
    if experiment.get("status")!="PREREGISTERED_NOT_EXECUTED" or experiment.get("holdout_access")!="NOT_ACCESSED":
     raise AQILResearchPipelineError("Experiment is not in a valid preregistered state")
+   if _time(experiment["data_cutoff"],"experiment data_cutoff")>_time(folds[-1]["train_end"],"last train_end"):
+    raise AQILResearchPipelineError("Experiment data_cutoff must not exceed the final training window end")
    dataset_status=[]
    for did in experiment["dataset_ids"]:
     ds=db.execute("SELECT rights_status,research_readiness,source_as_of FROM aqil_dataset_manifests WHERE dataset_id=?",(did,)).fetchone()
