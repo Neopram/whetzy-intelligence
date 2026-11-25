@@ -3372,6 +3372,44 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G7-13",
+      "phase": "G7",
+      "title": "Integrated Agent Economy Mission Control",
+      "requirement": "Founder-facing workspace combines canonical contribution evidence, integrity signals, governance participation, career/succession context and reward simulations without creating duplicate ledgers or granting permissions.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Headquarters now combines read-only EventLedger contributions, anti-gaming triage, InstitutionalGovernanceEngine body/seat inventory and non-financial reward simulations. Department/newcomer fairness, appeal integration, full cross-system traceability and integrated verification remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "ui/index.html and ui/app.js: W7 contribution, integrity, governance and reward simulation dashboard.",
+        "src/wi/mission_control.py: FGT-only contribution, integrity, governance and reward simulation endpoints.",
+        "tests/test_mission_control.py: route regression cases authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G7-14",
+      "phase": "G7",
+      "title": "Versioned Non-Financial Economy Policy and Rollback",
+      "requirement": "Recognition policies are immutable/versioned, Owner-approved, suspendable and rollback-capable; policy constraints prohibit tokenization, transferability, cash value, payables, equity or permission grants; simulations are bound to an approved policy version only.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Versioned immutable FGT policy registry, simulation-only approval, monotonic versions, supersession references, suspension and previous-version simulation rollback are implemented. Full fairness policy, appeal-adjusted evaluation, policy security review and tests remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_economy_policies.py: immutable versioned FGT-only non-financial policies with DB-level no-transfer/no-token/no-cash/no-permission constraints.",
+        "src/wi/agent_reward_simulator.py: simulations bind to APPROVED_FOR_SIMULATION_ONLY policy version and evidence thresholds.",
+        "src/wi/mission_control.py: FGT-only policy draft/approval/suspension/simulation routes.",
+        "ui/index.html and ui/app.js: Headquarters policy versioning and simulation controls.",
+        "tests/test_agent_economy_policies.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
