@@ -47,6 +47,7 @@ class PrototypeDossierTests(unittest.TestCase):
     def manifest_args(self):
         return {
             "venture_id": "venture-prototype-1",
+            "source_repository": "Neopram/example-prototype",
             "source_commit_sha": "1" * 40,
             "artifact_sha256": self.artifact_sha,
             "dependency_inventory": [{
