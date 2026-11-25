@@ -123,3 +123,12 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - A Founder approval is recorded as `OWNER_RELEASE_APPROVED_NOT_PUBLISHED`; no listing, public publication, deployment, payment or customer access is enabled.
 - Existing `tests/test_asset_review.py` and `tests/test_release_readiness.py` cover the underlying independent-review and release gates; all tests remain **NOT EXECUTED**. Integrated HTTP/agent authorization coverage, independent security/license review and actual artifact provenance verification remain residual gates.
 - W6.4 remains IN_PROGRESS. No QA case or release approval was created through the new UI/API in this implementation pass; no artifact was published or deployed.
+
+### W6.5 implementation record — 2026-11-25
+
+- Extended the canonical CommercialCatalogService with explicit FIXED, SUBSCRIPTION, USAGE_BASED, SEAT_BASED, ENTERPRISE_LICENSE, BUNDLE and API_METERED pricing models while retaining compatibility for existing fixed/monthly/annual offers.
+- Added a separate immutable commercial_offer_pricing table rather than altering or rewriting existing immutable offer rows. Pricing details, territory codes, entitlement reference, tax treatment and fee treatment are version-bound; tax/fee remain UNASSESSED until supported by jurisdiction-specific evidence.
+- Added model/interval consistency checks, exact per-model field allowlists, bounded usage units, non-negative integer metering terms, seat bounds, enterprise term/commitment fields, unique bounded bundle component references and uppercase territory codes.
+- Added FGT-authenticated Mission Control routes: GET /api/owner/business-studio/offers, POST /api/owner/business-studio/offers and POST /api/owner/business-studio/offers/approve. Payloads use exact field sets; caller-supplied actor identity is not accepted. Approval means APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED only.
+- Added service regression cases for usage pricing, interval mismatch, duplicate bundle components and immutable pricing metadata. Tests are authored but **NOT EXECUTED**.
+- No offer was created or approved in the live WI database. No price was published, no channel configured, no payment provider connected, no VAT/tax conclusion made and no customer contacted. W6.5 remains IN_PROGRESS pending integrated HTTP tests, UI workflow, pricing/legal review and independent verification.
