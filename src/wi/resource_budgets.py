@@ -397,7 +397,7 @@ class ResourceBudgetLedger:
             estimated_input_tokens: int, estimated_output_tokens: int,
             reported_input_tokens: int, reported_output_tokens: int,
             observed_at: str) -> dict[str, Any]:
-        """Append Owner-verified usage metadata; never changes limits or runtime estimates."""
+        """Append Owner-recorded usage evidence; never changes limits or runtime estimates."""
         import re
         from datetime import datetime, timezone
         if owner_id != self.owner_id:
@@ -405,7 +405,7 @@ class ResourceBudgetLedger:
         identifiers=(evidence_id,provider,model_id,evidence_ref)
         if any(not isinstance(value,str) or not value.strip() or len(value)>200 for value in identifiers):
             raise ValueError("Bounded evidence, provider, model and source identifiers are required")
-        if not re.fullmatch(r"[a-f0-9]{64}",evidence_sha256 or ""):
+        if not isinstance(evidence_sha256,str) or not re.fullmatch(r"[a-f0-9]{64}",evidence_sha256):
             raise ValueError("Evidence SHA-256 digest is required")
         counts=(estimated_input_tokens,estimated_output_tokens,reported_input_tokens,reported_output_tokens)
         if any(isinstance(value,bool) or not isinstance(value,int) or value<0 for value in counts):
