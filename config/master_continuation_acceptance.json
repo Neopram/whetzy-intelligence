@@ -505,7 +505,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage. Model inference is metered against primary inference-token scopes plus token-equivalent compute units; tool calls reserve configured operation units before invocation and settle after; EncryptedArtifactVault reserves and settles canonical plaintext bytes on encrypted writes. Owner-only aggregate reconciliation reports outstanding/settled units and overruns with explicit unit labels. Daily (YYYY-MM-DD) and monthly (YYYY-MM) periods are canonical and rollover by explicit period key. Remaining implementation: validate provider usage metadata calibration against independent provider evidence, define Owner-approved default limits and alert thresholds, and extend metering to any future non-inference compute workloads.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage, with explicit units and UTC daily/monthly periods. Owner-only aggregate reconciliation reports outstanding/settled units and overruns. New append-only provider usage calibration records capture evidence references/digests, model identity, observed estimates and provider-reported token counts; the Owner projection computes per-sample absolute error without changing runtime estimates or limits. Owner-configured warning/critical alert thresholds now evaluate reserved plus settled usage against explicit limits. Remaining: independently verify actual provider usage exports/metadata and calibrate against provider evidence, FGT must explicitly configure operational limits and alert policies (none are invented), and meter any future non-inference compute workloads.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -525,7 +525,12 @@
         "src/wi/artifact_vault.py + src/wi/runtime_host.py: EncryptedArtifactVault receives ResourceBudgetLedger, reserves canonical plaintext byte length against storage:artifact-vault before writing, settles after encrypted file durability and deduplicates identical content without double charging.",
         "tests/test_artifact_vault.py: storage byte-budget settlement, idempotent deduplication and missing-limit fail-closed tests authored; NOT EXECUTED.",
         "src/wi/resource_budgets.py: only canonical UTC daily/monthly period keys accepted; Owner aggregate summary labels inference_tokens, plaintext_bytes and owner_defined_operation_units so incomparable tool units are not conflated.",
-        "tests/test_resource_budgets.py: canonical period validation and unit-label reconciliation regression authored; NOT EXECUTED."
+        "tests/test_resource_budgets.py: canonical period validation and unit-label reconciliation regression authored; NOT EXECUTED.",
+        "src/wi/resource_budgets.py: append-only provider_usage_calibration archive records Owner-supplied evidence reference/SHA-256, provider/model, timezone-aware observation, estimated and reported input/output tokens; duplicate evidence tuples are rejected and writes share a transaction with a hash-chained ledger event.",
+        "src/wi/resource_budgets.py: Owner-only provider_usage_calibration projection calculates absolute token error and ratio; explicit policy_effect confirms calibration never changes runtime estimates or limits.",
+        "src/wi/resource_budgets.py: Owner-only set_alert_policy requires an existing explicit limit and ordered 1..100 warning/critical percentages; evaluate_alerts computes reserved plus settled utilization and emits NORMAL/WARNING/CRITICAL with explicit units. Unconfigured scopes remain silent.",
+        "tests/test_resource_budgets.py: four provider evidence archive/authorization/integrity/immutability/no-policy-mutation tests and three Owner alert policy/evaluation tests authored; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: records evidence provenance requirements and explicitly states no automatic budget or provider policy adjustment."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -539,7 +544,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and encrypts content at rest through the injected provider. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. New records have a bounded UTC expiry (default 365 days); retrieval denies expired records and an Owner-only audited retention sweep disables them. RuntimeOperationsSupervisor includes context retention in its daily cadence, but remains dormant until explicitly attached/started. An opt-in Windows current-user DPAPI adapter exists but is not activated. Remaining implementation: target-host key injection and recovery validation, legacy no-expiry context migration decision, retrieval ranking/freshness policy, broader compartment model and independent access-control review.",
+      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and encrypts content at rest through the injected provider. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. New records have bounded UTC expiry; expired retrieval is denied and Owner-only retention sweeps disable expired rows. The Owner now has a bounded read-only inventory for legacy no-expiry rows and an explicit per-reference migration requiring an Owner-selected 1–3650-day retention duration, timezone-aware original publication timestamp, immutable expiry and atomic audit event. Remaining: target-host key injection and recovery validation, retrieval ranking/freshness policy, broader compartment model and independent access-control review.",
       "evidence": [
         "src/wi/context_registry.py: Owner-published ACL/provenance context store with per-agent allowlists, exact department/compartment, data-class ceiling and audit-before-return.",
         "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
@@ -551,7 +556,10 @@
         "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED.",
         "src/wi/context_registry.py: new records receive bounded UTC expiry, expired retrieval is denied, and Owner-only retention_sweep disables expired rows with atomic audit events; legacy no-expiry rows remain explicit migration cases.",
         "src/wi/runtime_operations.py + src/wi/runtime_host.py: daily operations retention includes ContextRegistry and persists mailbox/artifact/context expiry counts; loop is dormant until explicit lifecycle attachment/start.",
-        "tests/test_context_registry.py: expired context disabling, audit evidence, non-Owner denial and naive timestamp rejection authored; NOT EXECUTED."
+        "tests/test_context_registry.py: expired context disabling, audit evidence, non-Owner denial and naive timestamp rejection authored; NOT EXECUTED.",
+        "src/wi/context_registry.py: legacy_expiry_inventory is bounded and read-only; migrate_legacy_expiry requires canonical Owner, explicit unique context references and retention_days 1..3650, derives expiry from original timezone-aware published_at, and appends context.retention.legacy_migrated atomically.",
+        "tests/test_context_registry.py: authored legacy inventory, Owner authorization, migration audit, immutability, naive timestamp and duplicate-reference regressions; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: documents explicit Owner-led legacy migration and manual remediation for invalid timestamps."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
