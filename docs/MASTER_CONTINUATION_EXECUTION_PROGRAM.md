@@ -670,3 +670,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - CommercialOrderService now exposes bounded quote/order inventory. Mission Control exposes FGT-authenticated quote drafts, approval as OWNER_APPROVED_NOT_SENT, order record creation and read-only order/quote projections. Buyer pseudonym hashes are not returned by the list APIs.
 - Order creation remains an internal PENDING_PAYMENT record requiring a valid, unexpired, Owner-approved quote bound to the immutable offer revision and buyer pseudonym. No provider charge, payment event, refund, subscription activation, fulfillment or bank settlement is invoked.
 - No payment/subscription event verifier is configured in RuntimeHost. Tests remain NOT EXECUTED. W6.6 and W6.7 remain IN_PROGRESS pending integrated route tests, provider security review, operational/legal due diligence and actual evidence.
+
+
+## W6.8 — Customer Success & Privacy implementation record (2026-11-25)
+
+- Customer support intake now requires a verified internal runtime-agent session and derives the actor identity from that session; a purpose evidence reference and SHA-256 pseudonymous customer reference are mandatory. Optional order linkage must match the same buyer pseudonym.
+- Support summaries and Owner decision notes reject apparent direct contact data. Owner inventory omits customer hashes. Privacy/complaint/high-severity cases generate explicit escalation events.
+- Added 365-day retention metadata for new cases, Owner-only retention preview/redaction, evidence-backed manual redaction and legal holds. Automatic deletion is disabled; legal holds block redaction; append-only event history survives content redaction. Legacy records remain unscoped and are not silently assigned a retention date.
+- Mission Control provides internal-agent intake and FGT-only Owner review, case status, legal hold and redaction routes. Business Studio UI now surfaces support and retention oversight. No external support channel or customer contact is connected.
+- Regression tests authored; **NOT EXECUTED**. No test/CI, deployment, merge or external contact occurred. W6.8 remains IN_PROGRESS pending full verification and independent privacy/legal/security review.
