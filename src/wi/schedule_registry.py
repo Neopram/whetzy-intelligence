@@ -257,10 +257,11 @@ class ScheduleRegistry:
                 COUNT(o.occurrence_id) AS total_occurrences,
                 SUM(CASE WHEN o.status='MATERIALIZED' THEN 1 ELSE 0 END) AS materialized,
                 SUM(CASE WHEN o.status='DISPATCHED' THEN 1 ELSE 0 END) AS dispatched,
+                SUM(CASE WHEN o.status='MATERIALIZED' AND o.scheduled_utc<=? THEN 1 ELSE 0 END) AS overdue_materialized_count,
                 MIN(CASE WHEN o.status='MATERIALIZED' THEN o.scheduled_utc END) AS oldest_materialized_utc,
                 MAX(o.materialized_at) AS last_materialized_at
                 FROM scheduled_jobs j LEFT JOIN schedule_occurrences o ON o.schedule_id=j.schedule_id
-                GROUP BY j.schedule_id,j.enabled ORDER BY j.schedule_id LIMIT 1000""").fetchall()
+                GROUP BY j.schedule_id,j.enabled ORDER BY j.schedule_id LIMIT 1000""", (stamp,)).fetchall()
         schedules=[]
         for row in rows:
             oldest=row["oldest_materialized_utc"]
@@ -270,7 +271,7 @@ class ScheduleRegistry:
                 overdue_seconds=max(0,int((moment.astimezone(timezone.utc)-due).total_seconds()))
             schedules.append({"schedule_id":row["schedule_id"],"enabled":bool(row["enabled"]),
                 "total_occurrences":row["total_occurrences"],"materialized":row["materialized"] or 0,
-                "dispatched":row["dispatched"] or 0,"oldest_materialized_utc":oldest,
+                "dispatched":row["dispatched"] or 0,"overdue_materialized_count":row["overdue_materialized_count"] or 0,\n                "oldest_materialized_utc":oldest,
                 "oldest_materialized_age_seconds":overdue_seconds,
                 "last_materialized_at":row["last_materialized_at"]})
         return {"observed_at":stamp,"schedule_count":len(schedules),"schedules":schedules,
