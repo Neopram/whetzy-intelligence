@@ -183,3 +183,12 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 - The system explicitly labels every result INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE. It does not represent an internal Agent as qualified external counsel, statutory auditor, smart-contract auditor or custody provider. External legal opinion and independent security audit remain NOT_PROVIDED; launch remains BLOCKED.
 - Added Agent-authenticated Mission Control review submission, FGT-only review inventory and a Headquarters read-only review panel. Regression tests authored for qualification, conflicts, artifact digest matching, duplicate review and Owner inventory; **NOT EXECUTED**.
 - No external counsel or auditor was engaged, no smart-contract audit was performed and no legal/security gate passed. W9.6 remains IN_PROGRESS pending real qualified external reviews and independent validation of reviewer credentials/independence.
+
+
+## W9.7 implementation record — 2026-11-25
+
+- Added `src/wi/token_participation.py` with verified internal-Agent-session voluntary interest declarations. Agent identity is derived from the runtime principal; Whetzy-domain agents are explicitly denied. Only RESEARCH, DOCUMENTATION and PAPER_SIMULATION scopes are allowed.
+- Opt-in and opt-out declarations are append-only, versioned and revocable by a later declaration from the same agent. Each declaration requires conflict-disclosure and declaration SHA-256 references. Owner inventory projects only the latest declaration per agent/proposal.
+- The schema/API exposes no ownership, beneficial interest, token allocation, compensation, wallet, voting right or financial entitlement. Those fields are explicitly NONE. No W7 merit points or Whetzy data/assets are imported.
+- Added Agent-authenticated declaration API, FGT-only inventory API and Headquarters read-only oversight. Regression coverage authored for opt-in/opt-out, Whetzy exclusion, unsupported scopes and evidence validation; **NOT EXECUTED**.
+- No agent has opted in or out in the runtime database. No agent has received rights, allocations, compensation or tokens. W9.7 remains IN_PROGRESS pending integrated privacy/identity review and actual agent consent governance.
