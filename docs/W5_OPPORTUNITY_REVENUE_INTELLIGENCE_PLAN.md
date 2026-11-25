@@ -172,3 +172,15 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - FGT's final outcome journal is gated on a post-implementation review for every linked task and must reference every linked mission ID.
 - Added W5.9 regression coverage in `tests/test_institutional_governance.py`; tests are **NOT EXECUTED**. G3-12/GOV-08 remain IN_PROGRESS pending integrated verification and independent acceptance.
 - W5.10 — Mission Control Opportunity Workspace & Pilot Gate — is next in sequence.
+
+### W5.10 implementation record — 2026-11-25
+
+- Added `src/wi/commercial_workspace.py`, an Owner-session-authenticated read model over the canonical SQLite registries. It does not create parallel commercial, opportunity, experiment, buyer, settlement, venture or decision records.
+- The projection includes source-hashed opportunities and latest eligibility review, governed experiment lifecycle and deterministic evaluation, recorded unit-economics metrics, pseudonymous buyer evidence and review state, buyer pipeline counts, expiring quotes, orders, payout/statement-reference/accounting states, Venture Foundry records, governance decision journal and read-only pilot records.
+- Unit economics are delegated to the canonical `CommercialEvidenceLedger.metrics` implementation; the workspace labels them as recorded evidence only. If the canonical ledger cannot provide metrics, the projection reports the unavailable/integrity state rather than inventing values.
+- RuntimeHost attaches the workspace to the existing commercial evidence ledger and FGT Owner session authority. `GET /api/owner/commercial/workspace` is Owner-authenticated and bounded.
+- Mission Control now has an Owner-only Opportunity & Revenue workspace with refresh, pipeline and evidence panels. It displays that quotes are not sent, payout references are not bank verification, no buyer contact is performed, and no external or financial effects are enabled.
+- Added a separate read-only pilot gate: FGT prepares a pilot for 2–4 registered agents with a strict capability allowlist; a qualified, non-participating registered audit agent submits independent review using its own runtime session; FGT acceptance is a separate action. Preparation and acceptance never start agents or execute a pilot.
+- The workspace and pilot gate are governance/read-model capabilities only. No real pilot was authorized or executed, no buyer was contacted, no bank/provider was connected, no payment was made, no deployment occurred, and the EUR 0 budget remains unchanged.
+- Added regression coverage in `tests/test_commercial_workspace.py` and extended Mission Control/pilot tests. All tests remain **NOT EXECUTED** by instruction; CI, integrated verification and deployment remain pending.
+- G3-10 and G3-11 are now **IN_PROGRESS**, not PASS: an actual Owner-approved and independently reviewed pilot, complete lawful-basis/consent and data-minimization policy, legal/privacy review and evidence-backed pilot outcome remain outstanding.
