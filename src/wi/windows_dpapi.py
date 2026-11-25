@@ -207,6 +207,21 @@ class WindowsDPAPISecretManager:
                 raise RuntimeError("Active DPAPI runtime key is invalid")
             return secret
 
+    def status(self):
+        """Read-only key-store readiness projection; never returns secret material."""
+        with self._lock:
+            state = self._read()
+            active = state.get("active_version")
+            versions = state.get("versions", {})
+            available = self.configured
+            return {"configured": bool(available),
+                "provider_ready": bool(available),
+                "active_key_present": isinstance(active, str) and active in versions,
+                "active_version": active if isinstance(active, str) and active in versions else None,
+                "staged_version_count": max(0, len(versions) - (1 if active in versions else 0)),
+                "profile_bound": True, "portable_backup_supported": False,
+                "secret_material_exposed": False}
+
     @property
     def configured(self):
         available = getattr(self.provider, "available", None)
