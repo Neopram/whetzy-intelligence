@@ -979,3 +979,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Implemented `src/wi/aqil_experiment_registry.py` with immutable FGT-authored manifests, monotonic versions, hypotheses/universe/benchmark/horizon/signal/features, data cutoff, targets, Decimal-string costs/capacity, failure and kill criteria, dataset/source hashes, code commit and holdout commitment.
 - Dataset references must exist in the AQIL catalog. Because rights remain unverified and datasets quarantined, manifests stay `PREREGISTERED_NOT_EXECUTED`; holdout access `NOT_ACCESSED`; execution `DISABLED`.
 - FGT-only Mission Control list/preregister endpoints and tests added. W10-06 is IN_PROGRESS; no backtests, holdout inspection, test execution or independent review claimed.
+
+
+### W10.7 — Reproducible AQIL research run planning and gates
+
+- Implemented `src/wi/aqil_research_pipeline.py`: immutable run plans bound to preregistered experiment hashes, dataset manifests, code/reproduction commits, random seed, baseline, chronological walk-forward folds, purge/embargo windows and locked holdout commitment.
+- Validates chronology and data-cutoff leakage; declares BH, Holm-Bonferroni, moving-block bootstrap, PSR and net-of-cost controls for future authorized execution.
+- Runs remain `BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED`; execution disabled, holdout `NOT_ACCESSED`. This is a run-plan foundation, not a functioning backtest engine yet.
+- FGT-only Mission Control endpoints and tests added. W10-07 IN_PROGRESS; point-in-time data ingestion, backtest execution, clean-room reproduction and independent risk review remain outstanding; tests not executed.
