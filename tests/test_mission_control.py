@@ -421,10 +421,20 @@ class MissionControlHttpTests(unittest.TestCase):
             issuer_hypothesis="Unknown",jurisdiction_hypotheses=["EU"],rights_summary="No rights")
         payload={"proposal_id":proposal["proposal_id"],"interested":True,"scope":"RESEARCH",
             "conflict_disclosure_sha256":"a"*64,"declaration_sha256":"b"*64}
+        with self.assertRaises(HTTPError) as excluded:
+            self.request_json("/api/agent/token-readiness/participation",payload,
+                token=self.agent_tokens["whetzy-token-agent"])
+        self.assertEqual(403,excluded.exception.code)
         with self.request_json("/api/agent/token-readiness/participation",payload,
-            token=self.agent_tokens["whetzy-token-agent"]) as response:
-            pass
-        # Whetzy-domain participation is denied and must not create a declaration.
+            token=self.agent_tokens["research-agent"]) as response:
+            declared=json.loads(response.read())
+        self.assertEqual("RECORDED_VOLUNTARY_REVOCABLE",declared["status"])
+        self.assertEqual("NONE",declared["token_allocation"])
+        with self.request("/api/owner/token-readiness/participation?proposal_id="+proposal["proposal_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(declared["declaration_id"],inventory["declarations"][0]["declaration_id"])
+        self.assertEqual("NONE",inventory["compensation"])
     def test_token_readiness_review_http_requires_qualified_agent_and_is_not_clearance(self):
         proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
             name="Review HTTP",symbol="RVH",purpose="Review workflow",
