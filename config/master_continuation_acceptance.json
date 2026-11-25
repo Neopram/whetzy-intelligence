@@ -442,7 +442,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Timezone-aware daily schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization, and an explicit Owner-authenticated dispatch adapter are implemented. Dispatch requires an already-QUEUED MissionStore mission in the matching department, derives deterministic task IDs, and recovers idempotently from a crash between task enqueue and occurrence status commit. Remaining implementation: durable recurring poll orchestration with bounded cadence/backpressure and operational missed-run policy across long host outages. Tests are authored and deferred, not executed.",
+      "blocker": "Timezone-aware daily schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. A durable poller now enforces persisted minimum cadence, idempotent materialization, bounded lookback, cooperative opt-in background operation, bounded error backoff and stop/wait lifecycle compatible with RuntimeHostLifecycle attachment. RuntimeHost provisions but never starts it. Remaining implementation: deployment/service runner must explicitly start and attach the poller after readiness; define a long-outage missed-run policy beyond the configured 366-day bounded lookback and aggregate poller operational metrics.",
       "evidence": [
         "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
         "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
@@ -450,9 +450,12 @@
         "src/wi/schedule_registry.py: explicit dispatch to pre-approved queued MissionStore mission; deterministic task ID, immutable binding check and retry after partial dispatch.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/schedules/dispatch.",
         "tests/test_schedule_registry.py: 7 tests authored for timezone/DST, duplicate materialization, misfire behavior, invalid inputs, approved mission dispatch and dispatch retry; NOT EXECUTED.",
-        "src/wi/mission_control.py: Owner-authenticated schedule register, materialize and dispatch endpoints; no background polling loop is started."
+        "src/wi/mission_control.py: Owner-authenticated schedule register, materialize and dispatch endpoints; no background polling loop is started.",
+        "src/wi/schedule_registry.py: SchedulePoller persists poll cadence, throttles calls, records completion atomically with ledger, supports bounded lookback, explicit single-use background loop, error backoff and cooperative stop/wait.",
+        "src/wi/runtime_host.py + src/wi/mission_control.py: poller provisioned dormant and Owner materialization route uses cadence-guarded poll_once; no automatic startup.",
+        "tests/test_schedule_registry.py: 11 test methods authored, including cadence throttling, crash-idempotency and explicit poller lifecycle; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
