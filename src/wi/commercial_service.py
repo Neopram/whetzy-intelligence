@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .commercial_evidence import CommercialEvidenceLedger, CommercialEvidenceError
+from .commercial_evidence import CommercialEvidenceLedger
 
 
 class CommercialServiceDenied(PermissionError):
