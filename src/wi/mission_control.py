@@ -835,6 +835,25 @@ class Handler(BaseHTTPRequestHandler):
                     "launch_eligibility":"BLOCKED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/market-data/catalog":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_market_data") if host else None
+            if service is None:
+                self._send(503,"AQIL market-data catalog is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/wealth/boundary":
             try: token=self._owner_token()
             except PermissionError:
@@ -1510,6 +1529,46 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path in {"/api/owner/aqil/market-data/providers",
+                "/api/owner/aqil/market-data/instruments","/api/owner/aqil/market-data/datasets"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_market_data") if host else None
+            if service is None:
+                self._send(503,"AQIL market-data catalog is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("Catalog payload must be an object")
+                if request_path.endswith("/providers"):
+                    method=service.register_provider
+                    expected={"provider_name","domain","license_type","territory","permitted_uses","rights_evidence_sha256"}
+                elif request_path.endswith("/instruments"):
+                    method=service.register_instrument
+                    expected={"asset_class","symbol","venue","currency","identifier_type","identifier_value"}
+                else:
+                    method=service.register_dataset
+                    expected={"instrument_id","provider_id","source_as_of","delay_seconds","calendar_id",
+                        "corporate_actions_status","quality_flags","data_sha256"}
+                    expected_optional={"revision_of","retention_days"}
+                    if not expected.issubset(payload) or not set(payload).issubset(expected|expected_optional):
+                        raise ValueError("Dataset manifest contains missing or unknown fields")
+                    result=method(owner_session=token,**payload)
+                    self._json(result); return
+                if set(payload)!=expected:
+                    raise ValueError("Catalog payload contains missing or unknown fields")
+                result=method(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/wealth/risk":
             try: token=self._owner_token()
             except PermissionError:
