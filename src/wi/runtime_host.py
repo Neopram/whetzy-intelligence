@@ -449,7 +449,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if product_lifecycle is not None and asset_review is not None and owner_sessions is not None else None)
  commercial_catalog=(CommercialCatalogService(database,owner_sessions=owner_sessions,owner_id=owner_id)
   if release_readiness is not None and owner_sessions is not None else None)
- commercial_orders=CommercialOrderService(database)
+ commercial_orders=CommercialOrderService(database,owner_sessions=owner_sessions,owner_id=owner_id)
  accounting_book=DoubleEntryBook(database)
  commercial_reconciliation=(CommercialSettlementReconciliation(database,accounting=accounting_book,
   owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
