@@ -56,6 +56,7 @@ class CommercialSettlementReconciliation:
                     statement_ref TEXT NOT NULL,
                     source_sha256 TEXT NOT NULL,
                     bank_account_ref_hash TEXT NOT NULL,
+                    bank_account_code TEXT NOT NULL,
                     line_ref TEXT NOT NULL,
                     external_reference TEXT NOT NULL,
                     currency TEXT NOT NULL,
@@ -198,7 +199,8 @@ class CommercialSettlementReconciliation:
 
     def record_statement_line(self, *, owner_token: str, statement_ref: str,
                               source_sha256: str, bank_account_ref_hash: str,
-                              line_ref: str, external_reference: str, currency: str,
+                              bank_account_code: str, line_ref: str,
+                              external_reference: str, currency: str,
                               amount_minor: int, booked_at: str) -> dict[str, Any]:
         actor = self._owner(owner_token)
         statement_ref = self._text(statement_ref, "statement_ref")
@@ -213,13 +215,19 @@ class CommercialSettlementReconciliation:
         if (isinstance(amount_minor, bool) or not isinstance(amount_minor, int)
                 or amount_minor <= 0 or amount_minor > self.MAX_MINOR_UNITS):
             raise CommercialReconciliationError("Statement amount must be a positive signed-64-bit integer")
+        bank_code = self._text(bank_account_code, "bank_account_code", 32)
+        with self._connection() as db:
+            account = db.execute("SELECT account_type,active FROM accounts WHERE account_code=?",
+                                 (bank_code,)).fetchone()
+            if account is None or account["account_type"] != "ASSET" or account["active"] != 1:
+                raise CommercialReconciliationError("Statement line must map to an existing active Bank ASSET account")
         booked = self._timestamp(booked_at, "booked_at")
         recorded = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         statement_line_id = "bankline-" + uuid.uuid4().hex
         with self._connection() as db:
-            db.execute("INSERT INTO commercial_bank_statement_lines VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO commercial_bank_statement_lines VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (statement_line_id, statement_ref, source_sha256, bank_account_ref_hash,
-                 line_ref, external_reference, currency, amount_minor, "CREDIT",
+                 bank_code, line_ref, external_reference, currency, amount_minor, "CREDIT",
                  booked, actor, recorded))
         return {"statement_line_id": statement_line_id, "currency": currency,
                 "amount_minor": amount_minor, "direction": "CREDIT",
@@ -230,7 +238,7 @@ class CommercialSettlementReconciliation:
         reviewer = self._reviewer(agent_token)
         with self._connection() as db:
             row = db.execute("""SELECT statement_line_id,statement_ref,source_sha256,
-                bank_account_ref_hash,line_ref,external_reference,currency,amount_minor,
+                bank_account_ref_hash,bank_account_code,line_ref,external_reference,currency,amount_minor,
                 direction,booked_at,recorded_by,recorded_at
                 FROM commercial_bank_statement_lines WHERE statement_line_id=?""",
                 (statement_line_id,)).fetchone()
@@ -303,15 +311,14 @@ class CommercialSettlementReconciliation:
                 "bank_verified": False}
 
     def prepare_accounting_draft(self, *, owner_token: str, reconciliation_id: str,
-                                 bank_account_code: str, provider_clearing_account_code: str) -> dict[str, Any]:
+                                 provider_clearing_account_code: str) -> dict[str, Any]:
         actor = self._owner(owner_token)
-        bank_code = self._text(bank_account_code, "bank_account_code", 32)
         clearing_code = self._text(provider_clearing_account_code, "provider_clearing_account_code", 32)
         if bank_code == clearing_code:
             raise CommercialReconciliationError("Bank and provider-clearing accounts must be distinct")
         with self._connection() as db:
             match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.currency,s.net_minor,
-                l.source_sha256,l.statement_ref,l.line_ref,o.status AS order_status,
+                l.source_sha256,l.statement_ref,l.line_ref,l.bank_account_code,o.status AS order_status,
                 (SELECT review_state FROM commercial_bank_statement_reviews
                  WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state
                 FROM commercial_settlement_reconciliations r
@@ -321,6 +328,7 @@ class CommercialSettlementReconciliation:
                 WHERE r.reconciliation_id=?""", (reconciliation_id,)).fetchone()
             if match is None or match["order_status"] != "SETTLED" or match["review_state"] != "APPROVED":
                 raise CommercialReconciliationError("A current Owner match and independent APPROVED review are required")
+            bank_code = match["bank_account_code"]
             accounts = db.execute("""SELECT account_code,account_type,active FROM accounts
                 WHERE account_code IN (?,?)""", (bank_code, clearing_code)).fetchall()
             account_map = {row["account_code"]: row for row in accounts}
