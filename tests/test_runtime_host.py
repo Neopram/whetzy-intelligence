@@ -240,3 +240,35 @@ class RuntimeHostTests(unittest.TestCase):
    host=RuntimeHostLifecycle(database=database,ledger=ledger);host.start()
    with self.assertRaisesRegex(RuntimeHostUnavailable,"already-running"):host.attach_worker_supervisor(UnstartedWorker())
    host.shutdown()
+
+ def test_host_shutdown_drains_attached_operations_service(self):
+  class FakeManagedService:
+   def __init__(self):self.stop_calls=0;self.wait_calls=0
+   def status(self):return {"state":"RUNNING"}
+   def start(self):return self.status()
+   def stop(self):self.stop_calls+=1
+   def wait_stopped(self,*,timeout_seconds):
+    self.wait_calls+=1
+    return True
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger);host.start()
+   service=FakeManagedService()
+   self.assertTrue(host.attach_managed_service(service)["attached"])
+   stopped=host.shutdown(timeout_seconds=5)
+   self.assertEqual(stopped["state"],"STOPPED")
+   self.assertEqual(service.stop_calls,1)
+   self.assertEqual(service.wait_calls,1)
+   self.assertEqual(stopped["managed_services"],1)
+
+ def test_host_rejects_managed_service_attachment_before_readiness(self):
+  class FakeManagedService:
+   def status(self):return {}
+   def start(self):pass
+   def stop(self):pass
+   def wait_stopped(self,*,timeout_seconds):return True
+  with tempfile.TemporaryDirectory() as td:
+   database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+   host=RuntimeHostLifecycle(database=database,ledger=ledger)
+   with self.assertRaisesRegex(RuntimeHostUnavailable,"ready host"):
+    host.attach_managed_service(FakeManagedService())
