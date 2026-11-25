@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** W6.1–W6.4 implementation foundations recorded; W6.5 next  
+**Status:** W6.1–W6.8 implementation foundations recorded; W6 remains IN_PROGRESS and unaccepted  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -148,3 +148,13 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - Order creation requires an unexpired Owner-approved quote bound to the same offer revision, currency, amount and pseudonymous buyer reference. The operation records PENDING_PAYMENT only; it does not contact a provider or initiate a charge.
 - RuntimeHost still has no payment or subscription event verifier configured. No webhook intake endpoint or provider adapter was activated. Charge, capture, refund, chargeback, entitlement fulfillment and bank verification remain unavailable.
 - Tests remain **NOT EXECUTED**. W6.7 remains IN_PROGRESS pending HTTP regression coverage, event-state integration, provider verifier security review, idempotency/concurrency review, subscription lifecycle integration and accounting reconciliation evidence.
+
+### W6.8 implementation record — 2026-11-25
+
+- Hardened the canonical CustomerSuccessService. Case intake now requires a verified internal runtime-agent session, derives the actor from that principal, requires a bounded purpose-evidence reference and accepts only a lowercase SHA-256 customer pseudonym. Optional order references must match the order's pseudonymous buyer reference.
+- Added rejection of apparent email addresses and phone/account-like numeric strings in support summaries and Owner decision notes. Support inventory omits customer pseudonym hashes. No external customer identity or contact channel is integrated.
+- Added bounded 365-day retention metadata for new cases, retention preview, Owner-invoked redaction of expired resolved/closed cases, legal holds and evidence-backed manual redaction. Automatic deletion remains DISABLED; legal holds block redaction; immutable event history is retained after content redaction. Legacy rows are explicitly marked as legacy/unscoped and have no inferred retention deadline.
+- Added authenticated Mission Control endpoints: agent case intake; FGT-only case inventory and retention preview; FGT-only status changes, legal-hold changes, manual redaction and retention redaction. Payload schemas are exact and request bodies bounded. No external support system, email, messaging or customer contact is enabled.
+- Added a Business Studio Owner panel for support case oversight and retention governance. It exposes status, legal-hold, evidence-backed redaction and Owner-triggered retention review.
+- Added service and Mission Control regression coverage for forged/missing agent sessions, purpose binding, PII-like summary rejection, pseudonym minimization, privacy escalation, legal holds, terminal transitions, redaction, immutable audit events and retention preview. Tests are authored but **NOT EXECUTED**.
+- No real customer data or external support records were imported. No customer was contacted. W6.8 remains **IN_PROGRESS** pending integrated test execution, independent privacy/legal review, retention-policy validation for applicable jurisdictions and security review of the redaction/audit model.
