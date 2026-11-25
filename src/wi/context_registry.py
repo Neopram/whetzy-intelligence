@@ -316,6 +316,23 @@ class ContextRegistry:
         return results
 
 
+    def retention_preview(self, *, owner_id: str, now=None, limit: int = 500) -> dict:
+        """Owner-only dry run of expired context rows; performs no disablement."""
+        from datetime import datetime, timezone
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may inspect context retention")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise ValueError("Context retention preview limit must be between 1 and 5000")
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("Context retention preview timestamp must be timezone-aware")
+        cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            eligible = db.execute("""SELECT COUNT(*) FROM institutional_context
+                WHERE enabled=1 AND expires_at IS NOT NULL AND expires_at<=?""", (cutoff,)).fetchone()[0]
+        return {"contexts_eligible": eligible, "contexts_in_next_batch": min(eligible, limit),
+                "batch_limit": limit, "read_only": True, "disablement_performed": False}
+
     def retention_sweep(self, *, owner_id: str, now=None, limit: int = 500) -> int:
         from datetime import datetime, timezone
         if owner_id != self.owner_id:
