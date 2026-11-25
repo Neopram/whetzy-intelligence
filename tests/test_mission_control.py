@@ -344,6 +344,18 @@ class MissionControlHttpTests(unittest.TestCase):
                 "Authorization":"Bearer "+self.agent_tokens["memory-agent"]})
         self.assertEqual(denied.exception.code,403)
 
+    def test_evolution_evaluator_status_is_owner_only_and_execution_fails_closed(self):
+        with self.request("/api/owner/evolution/evaluator",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            status=json.loads(response.read())
+        self.assertFalse(status["execution_enabled"])
+        self.assertEqual(status["default_state"],"UNAVAILABLE")
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/owner/evolution/evaluate",{
+                "evaluation_id":"eval-http","candidate_id":"missing"
+            },token=self.memory_owner_token)
+        self.assertEqual(unavailable.exception.code,503)
+
     def test_agent_skill_candidate_submission_is_session_bound(self):
         with self.request_json("/api/agent/skill-candidates/propose",{
             "candidate_id":"analysis-candidate-1","skill_id":"analysis",
