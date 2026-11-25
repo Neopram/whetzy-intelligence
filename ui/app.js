@@ -365,6 +365,73 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshCommercialWorkspace(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
+ const counts=result.counts||{};
+ $("commercial-opportunities").textContent=counts.opportunities??"—";
+ $("commercial-eligible").textContent=counts.eligible_opportunities??"—";
+ $("commercial-quotes").textContent=counts.approved_quotes_not_sent??"—";
+ $("commercial-orders").textContent=counts.orders??"—";
+ $("commercial-payouts").textContent=counts.payout_records??"—";
+ $("commercial-pilots").textContent=counts.pilots??"—";
+ const render=(id,items,mapper,empty)=>{
+  const root=$(id);
+  root.innerHTML=items?.length?items.map(mapper).join(""):'<div class="knowledge-empty">'+esc(empty)+'</div>';
+ };
+ render("commercial-opportunity-list",result.opportunities,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.category)+' · '+esc(x.state)+'</span><small>'+esc(x.opportunity_id)+' · '+esc(x.jurisdiction)+' · expires '+esc(x.expires_at)+'</small></article>',
+  "No opportunity records.");
+ render("commercial-order-list",[...(result.quotes||[]),...(result.orders||[])],x=>
+  '<article class="knowledge-row"><strong>'+esc(x.quote_id||x.order_id)+'</strong><span>'+esc(x.status||x.latest_event)+'</span><small>'+esc(x.currency)+' '+esc(x.amount_minor)+' minor units · '+esc(x.offer_id)+'</small></article>',
+  "No quotes or orders.");
+ render("commercial-payout-list",result.payout_records,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.settlement_id)+'</strong><span>'+esc(x.currency)+' · net '+esc(x.net_minor)+' minor units</span><small>Bank match: '+esc(x.bank_match_state||"NONE")+' · review '+esc(x.bank_statement_review_state||"—")+' · accounting '+esc(x.accounting_transfer_state)+' · bank verified: NO</small></article>',
+  "No payout records.");
+ render("commercial-venture-list",result.ventures,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.stage)+'</span><small>'+esc(x.venture_id)+' · budget ceiling EUR '+esc(x.cost_ceiling_eur)+'</small></article>',
+  "No venture records.");
+ render("commercial-pilot-list",result.read_only_pilots,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.pilot_id)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.principal_count)+' participants · '+esc((x.capabilities||[]).join(", "))+' · reviewer '+esc(x.reviewer_id||"pending")+'</small></article>',
+  "No read-only pilots prepared.");
+ $("commercial-workspace-status").textContent="Owner-authenticated · read-only projection · "+esc(result.as_of);
+}
+$("owner-commercial-refresh")?.addEventListener("click",async()=>{
+ try{await refreshCommercialWorkspace();}
+ catch(error){$("commercial-workspace-status").textContent="Workspace unavailable · "+error.message;}
+});
+$("commercial-pilot-prepare")?.addEventListener("click",async()=>{
+ const payload={
+  pilot_id:$("commercial-pilot-id").value.trim(),
+  principal_ids:$("commercial-pilot-agents").value.split(",").map(x=>x.trim()).filter(Boolean),
+  approval_ref:$("commercial-pilot-approval").value.trim(),
+  scope:{capabilities:["runtime.status.read","context.read","artifact.read"],
+   external_effects:false,financial_actions:false}
+ };
+ const button=$("commercial-pilot-prepare");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/pilot/prepare",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("commercial-pilot-action-status").textContent="Pilot "+result.pilot_id+" prepared. Execution has not started.";
+  $("commercial-pilot-accept-id").value=result.pilot_id;
+  await refreshCommercialWorkspace();
+ }catch(error){$("commercial-pilot-action-status").textContent="Pilot not prepared · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("commercial-pilot-accept")?.addEventListener("click",async()=>{
+ const button=$("commercial-pilot-accept");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/pilot/accept",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    pilot_id:$("commercial-pilot-accept-id").value.trim(),
+    acceptance_ref:$("commercial-pilot-accept-ref").value.trim()
+   })});
+  $("commercial-pilot-action-status").textContent="FGT acceptance recorded for "+result.pilot_id+". No pilot execution occurred.";
+  await refreshCommercialWorkspace();
+ }catch(error){$("commercial-pilot-action-status").textContent="Pilot acceptance not recorded · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 async function refreshAcademy(){
  if(!ownerToken)return;
  const paths=["/api/owner/academy/summary","/api/owner/academy/curricula",
@@ -511,6 +578,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshJarvisExecutive();
   await refreshMemoryEvolution();
   await refreshAcademy();
+  await refreshCommercialWorkspace();
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
@@ -521,6 +589,9 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-generate-briefing").disabled=false;
   $("owner-memory-refresh").disabled=false;
   $("owner-academy-refresh").disabled=false;
+  $("owner-commercial-refresh").disabled=false;
+  $("commercial-pilot-prepare").disabled=false;
+  $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
   $("academy-role-add-candidate").disabled=false;$("academy-role-appoint").disabled=false;
   $("owner-journal-load").disabled=false;
@@ -538,6 +609,9 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
   $("owner-academy-refresh").disabled=true;
+  $("owner-commercial-refresh").disabled=true;
+  $("commercial-pilot-prepare").disabled=true;
+  $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
   $("academy-role-add-candidate").disabled=true;$("academy-role-appoint").disabled=true;
   $("owner-journal-load").disabled=true;
