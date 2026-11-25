@@ -143,7 +143,7 @@ class ModelEvidenceArchive:
                      result: dict[str, Any]) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Canonical Owner identity required to archive model evidence")
-        if probe_name not in {"openrouter_public_catalog", "ollama_local"}:
+        if not isinstance(probe_name, str) or probe_name not in {"openrouter_public_catalog", "ollama_local"}:
             raise ValueError("Unsupported model evidence probe")
         if not isinstance(result, dict):
             raise ValueError("Probe result must be an object")
@@ -180,9 +180,11 @@ class ModelEvidenceArchive:
         evidence_id = str(uuid.uuid4())
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            prior = db.execute("SELECT evidence_id FROM model_probe_evidence WHERE snapshot_sha256=?",
+            prior = db.execute("SELECT evidence_id,probe_name,source FROM model_probe_evidence WHERE snapshot_sha256=?",
                                (digest,)).fetchone()
             if prior:
+                if prior[1] != probe_name or prior[2] != source:
+                    raise ValueError("Identical snapshot bytes were already archived under a different source")
                 return {"evidence_id": prior[0], "snapshot_sha256": digest,
                         "evidence_ref": "sha256:" + digest, "idempotent": True}
             db.execute("""INSERT INTO model_probe_evidence
