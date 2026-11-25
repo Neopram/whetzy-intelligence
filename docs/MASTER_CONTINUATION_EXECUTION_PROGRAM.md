@@ -894,3 +894,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added immutable monotonic contract-spec records with chain/standard hypotheses, privileged roles, supply cap, vesting, emergency/recovery controls, allowlisted threat categories and invariant requirements. A NO_GO proposal cannot receive a contract spec.
 - FGT-only Mission Control and Headquarters UI are connected. The record is NOT_COMPILED/NOT_REVIEWED; signing and deployment are DISABLED. No compiler, RPC, wallet, key generation or chain adapter exists.
 - Tests authored but **NOT EXECUTED**. No contract was compiled/deployed and no independent audit was performed. W9-05 remains IN_PROGRESS.
+
+
+## W9.6 — Authenticated internal completeness review (2026-11-25)
+
+- Added qualified internal Agent-session review for immutable legal, issuer, tokenomics and contract-spec artifacts. Reviewer identity is derived from verified runtime sessions; department scope, no-conflict declaration, artifact digest recomputation and duplicate-review prevention are enforced.
+- Decisions are limited to COMPLETENESS_CONFIRMED or REMEDIATION_REQUIRED and remain INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE. Legal opinion and external security audit remain NOT_PROVIDED; launch stays BLOCKED.
+- FGT review inventory and Agent review submission are connected to Mission Control. Tests authored but **NOT EXECUTED**. No counsel or auditor was engaged. W9-06 remains IN_PROGRESS.
