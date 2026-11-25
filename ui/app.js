@@ -365,6 +365,16 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshExternalProviders(){
+ if(!ownerToken)return;
+ const [providers,caps]=await Promise.all([
+  ownerRequest("/api/owner/business-studio/providers?limit=50"),
+  ownerRequest("/api/owner/business-studio/providers/capabilities?limit=100")
+ ]);
+ const providerRows=(providers.records||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.display_label)+' · '+esc(x.jurisdiction_code)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.provider_id)+' · '+esc(x.data_processing_role)+' · external auth '+esc(x.external_authentication)+' · runtime '+esc(x.runtime_access)+'</small></article>');
+ const capRows=(caps.records||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.capability_name)+' v'+esc(x.version)+' · '+esc(x.provider_label)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.capability_id)+' · expires '+esc(x.expires_at)+' · '+esc(x.execution_authority)+'</small></article>');
+ $("studio-provider-list").innerHTML=providerRows.concat(capRows).join("")||'<div class="knowledge-empty">No external provider dossiers.</div>';
+}
 async function refreshBusinessSupport(){
  if(!ownerToken)return;
  const [cases,retention]=await Promise.all([
@@ -378,6 +388,7 @@ async function refreshBusinessStudioWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
  await refreshBusinessSupport();
+ await refreshExternalProviders();
  await refreshCommercialCatalogAndChannels();
  const counts=result.counts||{};
  $("studio-assets").textContent=counts.assets??"—";
@@ -479,6 +490,50 @@ $("studio-listing-prepare")?.addEventListener("click",async()=>{
   await refreshBusinessStudioWorkspace();
  }catch(error){$("studio-channel-action-status").textContent="Listing preparation rejected · "+error.message;}
  finally{button.disabled=!ownerToken;}
+});
+$("studio-provider-create")?.addEventListener("click",async()=>{
+ const b=$("studio-provider-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/providers",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({display_label:$("studio-provider-label").value.trim(),legal_entity_ref:$("studio-provider-legal").value.trim(),
+   accountable_person_ref:$("studio-provider-person").value.trim(),jurisdiction_code:$("studio-provider-jurisdiction").value.trim(),
+   legal_status_ref:$("studio-provider-legal-status").value.trim(),tax_status_ref:$("studio-provider-tax").value.trim(),
+   terms_acceptance_ref:$("studio-provider-terms").value.trim(),privacy_review_ref:$("studio-provider-privacy").value.trim(),
+   data_processing_role:$("studio-provider-role").value})});
+  $("studio-provider-status").textContent="Provider "+r.provider_id+" recorded as "+r.status+". All external access remains denied.";
+  $("studio-provider-cap-provider").value=r.provider_id;$("studio-provider-revoke-id").value=r.provider_id;await refreshExternalProviders();
+ }catch(e){$("studio-provider-status").textContent="Provider dossier rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-provider-cap-create")?.addEventListener("click",async()=>{
+ const b=$("studio-provider-cap-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/providers/capabilities",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({provider_id:$("studio-provider-cap-provider").value.trim(),capability_name:$("studio-provider-cap-name").value.trim(),
+   version:Number($("studio-provider-cap-version").value),scope:JSON.parse($("studio-provider-cap-scope").value),
+   evidence_refs:JSON.parse($("studio-provider-cap-evidence").value),expires_at:$("studio-provider-cap-expiry").value.trim()})});
+  $("studio-provider-status").textContent="Capability "+r.capability_id+" recorded as DRAFT; execution denied.";
+  $("studio-provider-cap-approve-id").value=r.capability_id;await refreshExternalProviders();
+ }catch(e){$("studio-provider-status").textContent="Capability draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-provider-cap-approve")?.addEventListener("click",async()=>{
+ const b=$("studio-provider-cap-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/providers/capabilities/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({capability_id:$("studio-provider-cap-approve-id").value.trim(),
+   approval_evidence_ref:$("studio-provider-cap-approve-evidence").value.trim()})});
+  $("studio-provider-status").textContent="Capability "+r.capability_id+" approved as "+r.status+"; provider activation and job authority remain disabled.";
+  await refreshExternalProviders();
+ }catch(e){$("studio-provider-status").textContent="Capability approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-provider-revoke")?.addEventListener("click",async()=>{
+ const b=$("studio-provider-revoke");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/providers/revoke",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({provider_id:$("studio-provider-revoke-id").value.trim(),
+   evidence_ref:$("studio-provider-revoke-evidence").value.trim(),reason:$("studio-provider-revoke-reason").value.trim()})});
+  $("studio-provider-status").textContent="Provider "+r.provider_id+" revoked; all capability and access states disabled.";
+  await refreshExternalProviders();
+ }catch(e){$("studio-provider-status").textContent="Provider revocation rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
 });
 $("studio-support-update")?.addEventListener("click",async()=>{
  const b=$("studio-support-update");b.disabled=true;
