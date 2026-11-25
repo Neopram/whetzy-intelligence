@@ -1,3 +1,4 @@
+import sqlite3
 import json
 import tempfile
 import unittest
@@ -90,6 +91,55 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         )
         self.assertEqual(self.engine.get_resolution("docket-1")["outcome"], "RATIFIED")
         self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_decision_journal_preserves_alternatives_dissent_and_outcome(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="dissent:minority")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="RATIFY",rationale_ref="owner:decision")
+        context=self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:1"],
+            alternatives=[{"label":"Option A","evidence_refs":["evidence:a"]},
+                          {"label":"Option B","evidence_refs":["evidence:b"]}],
+            assumptions=["Demand remains stable"],dissent_refs=["dissent:minority"],
+            risks=["Implementation delay"],recommendation_ref="recommendation:1",
+            implementation_refs=["mission:follow-up-1"])
+        outcome=self.engine.append_decision_outcome(owner_token=self.owner_token,docket_id="docket-1",
+            outcome="Implementation completed within approved scope",
+            outcome_refs=["outcome:evidence:1"],implementation_refs=["mission:follow-up-1"])
+        journal=self.engine.list_decision_journal(owner_token=self.owner_token,docket_id="docket-1")
+        self.assertEqual(journal["canonical_resolution"]["owner_decision"],"RATIFY")
+        self.assertEqual([x["event_type"] for x in journal["journal"]],
+            ["CONTEXT_RECORDED","OUTCOME_RECORDED"])
+        self.assertEqual(journal["journal"][0]["payload"]["dissent_refs"],["dissent:minority"])
+        self.assertEqual(journal["journal"][1]["payload"]["outcome_refs"],["outcome:evidence:1"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+    def test_decision_context_requires_final_authenticated_owner_decision(self):
+        self.engine.create_docket(agent_token=self.tokens["author"],docket_id="docket-pending",
+            body_id="global",title="Pending",question="Should we proceed?",evidence_refs=["evidence:1"])
+        with self.assertRaises(Exception):
+            self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-pending",
+                context_refs=["context:1"],alternatives=[{"label":"A","evidence_refs":[]}],
+                assumptions=[],dissent_refs=[],risks=[],recommendation_ref="recommendation:1")
+    def test_decision_journal_is_append_only_and_owner_authenticated(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="REJECT",rationale_ref="owner:reject")
+        self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:1"],alternatives=[{"label":"A","evidence_refs":[]}],
+            assumptions=[],dissent_refs=[],risks=["Risk"],recommendation_ref="recommendation:1")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM governance_decision_journal WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_decision_journal SET event_type='CHANGED' WHERE docket_id='docket-1'")
+        with self.assertRaises(PermissionError):
+            self.engine.list_decision_journal(owner_token="FGT",docket_id="docket-1")
 
     def test_raw_owner_identifier_cannot_appoint_a_seat(self):
         with self.assertRaises(Exception):
