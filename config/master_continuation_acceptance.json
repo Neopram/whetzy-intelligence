@@ -695,12 +695,18 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Unified telemetry uses source-of-truth events and freshness markers",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Read-only telemetry projections implemented for ledger, missions, runtime lifecycle, workers, scheduler, resource budgets and provider adapter configuration. Missing finance/security sources explicitly report UNAVAILABLE. Tests authored but NOT EXECUTED; independent verification and integrated UI remain open.",
+      "evidence": [
+        "src/wi/executive_telemetry.py: Owner-authenticated, bounded read-only telemetry projections with source, observed_at, expiry/freshness, status and explicit unavailable/missing states.",
+        "src/wi/runtime_host.py: telemetry service attached only under trusted FGT OwnerSessionAuthority and wired to completed runtime host read models.",
+        "src/wi/mission_control.py: GET /api/owner/executive/telemetry exposes the read-only projection behind Owner authentication.",
+        "tests/test_executive_telemetry.py: authored tests for source provenance, freshness, unavailable states and revoked Owner sessions; NOT EXECUTED.",
+        "No hidden polling, external calls, service activation, provider probe or financial inference; provider adapter data is explicitly configuration/readiness only."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
