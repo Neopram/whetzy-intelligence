@@ -3007,9 +3007,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "Canonical taxonomy and curriculum validation are implemented; malformed assessment definitions now fail closed. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3023,9 +3024,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "Immutable curriculum versions are seeded from the canonical manifest; same-version content-digest conflicts now fail closed. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
