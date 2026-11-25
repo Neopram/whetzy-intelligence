@@ -40,10 +40,28 @@ class MarketplaceDeliverableAssurance:
    CREATE TRIGGER IF NOT EXISTS marketplace_reviews_no_delete BEFORE DELETE ON marketplace_deliverable_reviews BEGIN SELECT RAISE(ABORT,'reviews immutable'); END;
    CREATE TRIGGER IF NOT EXISTS marketplace_assurance_events_no_update BEFORE UPDATE ON marketplace_assurance_events BEGIN SELECT RAISE(ABORT,'assurance events immutable'); END;
    CREATE TRIGGER IF NOT EXISTS marketplace_assurance_events_no_delete BEFORE DELETE ON marketplace_assurance_events BEGIN SELECT RAISE(ABORT,'assurance events immutable'); END;
+   CREATE TRIGGER IF NOT EXISTS marketplace_disputes_core_immutable
+   BEFORE UPDATE OF submission_id,category,reason,evidence_ref,created_at ON marketplace_disputes
+   BEGIN SELECT RAISE(ABORT,'dispute evidence immutable'); END;
+   CREATE TRIGGER IF NOT EXISTS marketplace_disputes_no_delete
+   BEFORE DELETE ON marketplace_disputes BEGIN SELECT RAISE(ABORT,'disputes immutable'); END;
    """)
  def _owner(self,token):
   ident=self.owner_sessions.verify(token)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
+ def list_assurance(self,*,owner_session,limit=50):
+  self._owner(owner_session)
+  if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise MarketplaceAssuranceError("limit must be 1..200")
+  with sqlite3.connect(self.database) as db:
+   db.row_factory=sqlite3.Row
+   submissions=db.execute("SELECT submission_id,job_id,provider_id,capability_id,submission_ref,artifact_sha256,evidence_refs_json,status,recorded_by,recorded_at FROM marketplace_submissions ORDER BY recorded_at DESC LIMIT ?",(limit,)).fetchall()
+   result=[]
+   for row in submissions:
+    item=dict(row);item["evidence_refs"]=json.loads(item.pop("evidence_refs_json"))
+    item["reviews"]=[dict(x) for x in db.execute("SELECT reviewer_agent_id,decision,rationale,evidence_ref,conflict_of_interest,conflict_declaration_ref,created_at FROM marketplace_deliverable_reviews WHERE submission_id=? ORDER BY created_at",(row["submission_id"],)).fetchall()]
+    item["disputes"]=[dict(x) for x in db.execute("SELECT dispute_id,category,reason,evidence_ref,status,resolution,resolution_evidence_ref,resolved_by,created_at,resolved_at FROM marketplace_disputes WHERE submission_id=? ORDER BY created_at",(row["submission_id"],)).fetchall()]
+    result.append(item)
+  return {"submissions":result,"acceptance":"NOT_GRANTED_BY_REVIEW_ALONE","payments":"DISABLED"}
  def record_submission(self,*,owner_session,job_id,submission_ref,artifact_sha256,evidence_refs):
   self._owner(owner_session);submission_ref=_ref(submission_ref,"Submission evidence reference")
   if not isinstance(artifact_sha256,str) or len(artifact_sha256)!=64 or any(c not in "0123456789abcdef" for c in artifact_sha256):
