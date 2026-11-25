@@ -58,6 +58,7 @@ from .agent_reward_simulator import AgentRewardSimulator
 from .agent_economy_policies import AgentEconomyPolicyRegistry
 from .accounting_policy_registry import AccountingPolicyRegistry
 from .accounting_chart_templates import AccountingChartTemplateRegistry
+from .accounting_controls import AccountingControlService
 from .accounting_document_registry import AccountingDocumentRegistry
 from .revenue_assurance import RevenueAssurance
 from .accounting import DoubleEntryBook
@@ -486,6 +487,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  accounting_chart_templates=(AccountingChartTemplateRegistry(database,owner_sessions=owner_sessions,runtime_sessions=sessions,
   accounting=accounting_book,policy_registry=accounting_policy_registry,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" and accounting_policy_registry is not None else None)
+ accounting_controls=(AccountingControlService(database,owner_sessions=owner_sessions,runtime_sessions=sessions,
+  accounting=accounting_book,chart_templates=accounting_chart_templates,policy_registry=accounting_policy_registry,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" and accounting_policy_registry is not None and accounting_chart_templates is not None else None)
  accounting_documents=(AccountingDocumentRegistry(database,owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
  channel_governance=(ChannelGovernanceService(database,owner_sessions=owner_sessions,owner_id=owner_id)
@@ -530,7 +534,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,"venture_studio":venture_studio,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"business_studio_workspace":business_studio_workspace,"accounting_book":accounting_book,"channel_governance":channel_governance,
-  "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"agent_contribution_projection":contribution_projection,"agent_reward_simulator":reward_simulator,"agent_economy_policy_registry":economy_policy_registry,"accounting_policy_registry":accounting_policy_registry,"accounting_chart_templates":accounting_chart_templates,"accounting_documents":accounting_documents,"contribution_integrity":contribution_integrity,"marketplace_job_contracts":marketplace_job_contracts,"marketplace_deliverable_assurance":marketplace_deliverable_assurance,
+  "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"agent_contribution_projection":contribution_projection,"agent_reward_simulator":reward_simulator,"agent_economy_policy_registry":economy_policy_registry,"accounting_policy_registry":accounting_policy_registry,"accounting_chart_templates":accounting_chart_templates,"accounting_controls":accounting_controls,"accounting_documents":accounting_documents,"contribution_integrity":contribution_integrity,"marketplace_job_contracts":marketplace_job_contracts,"marketplace_deliverable_assurance":marketplace_deliverable_assurance,
   "revenue_assurance":revenue_assurance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
