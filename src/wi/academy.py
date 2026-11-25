@@ -78,6 +78,7 @@ class AcademyService:
             db.execute("""CREATE TABLE IF NOT EXISTS academy_succession_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,role_id TEXT NOT NULL,event_type TEXT NOT NULL,
                 actor_id TEXT NOT NULL,subject_agent_id TEXT,payload_json TEXT NOT NULL,created_at TEXT NOT NULL)""")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS academy_certificate_assessment_unique ON academy_certifications(assessment_id)")
             for table in ("academy_curriculum_versions","academy_enrollments","academy_assessment_attempts",
                           "academy_certifications","academy_promotion_proposals",
                           "academy_enrollment_events","academy_certification_events",
@@ -331,6 +332,8 @@ class AcademyService:
         if state!="PASSED" or agent_id==assessor_id:raise AcademyDenied("Only independently passed assessments may be certified")
         course=self._course(curriculum_id,version)
         if skill_id not in course["skill_ids"]:raise AcademyDenied("Assessment skill does not match curriculum certification")
+        if any(cert["certification_id"]==course["certification_id"] for cert in self._active_certifications(agent_id)):
+            raise AcademyDenied("Agent already holds an active certificate for this curriculum")
         evidence_refs=json.loads(evidence_json)
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor_id,
             department=course["department"],evidence_refs=evidence_refs,
