@@ -391,7 +391,7 @@ class AgentMailbox:
             if row["expires_at"] <= _iso(now) or row["claim_count"] >= self.max_delivery_attempts:
                 db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
                            (message_id,))
-                event = "MESSAGE_RETRY_LIMIT_EXCEEDED" if row["claim_count"] >= max_claims else "MESSAGE_EXPIRED"
+                event = "MESSAGE_RETRY_LIMIT_EXCEEDED" if row["claim_count"] >= self.max_delivery_attempts else "MESSAGE_EXPIRED"
                 self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
                                    event_type=event, payload={"reason_code": reason_code,
                                                               "claim_count": row["claim_count"]})
