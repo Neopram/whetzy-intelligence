@@ -33,6 +33,7 @@ from wi.agent_memory import AgentMemoryIndex
 from wi.skill_candidates import SkillCandidateRegistry
 from wi.reflections import ReflectionJournal
 from wi.missions import MissionStore
+from wi.evolution_evaluator import EvolutionEvaluator
 
 
 class HttpModelProbe:
@@ -177,6 +178,9 @@ class MissionControlHttpTests(unittest.TestCase):
             artifact_store=ArtifactStore(self.root/'skill-candidates'),
             runtime_sessions=self.agent_sessions,owner_sessions=self.memory_owner_sessions,
             ledger=self.ledger)
+        self.evolution_evaluator = EvolutionEvaluator(self.database,
+            candidate_registry=self.skill_candidates,owner_sessions=self.memory_owner_sessions,
+            ledger=self.ledger,sandbox_adapter=None)
         self.missions = MissionStore(self.database,self.ledger,owner_id='FGT')
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
@@ -189,6 +193,7 @@ class MissionControlHttpTests(unittest.TestCase):
             'process_manager':HttpProcessManager(),
             'operations':HttpRuntimeOperations(),
             'agent_memory':self.agent_memory,'skill_candidates':self.skill_candidates,
+            'evolution_evaluator':self.evolution_evaluator,
             'reflections':self.reflections,'profile_store':self.profiles,
             'agent_ids':['test-agent'],'context_registry':self.contexts,
             'artifact_vault':self.artifact_vault}
