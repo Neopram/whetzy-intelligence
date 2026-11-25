@@ -271,7 +271,8 @@ class ScheduleRegistry:
                 overdue_seconds=max(0,int((moment.astimezone(timezone.utc)-due).total_seconds()))
             schedules.append({"schedule_id":row["schedule_id"],"enabled":bool(row["enabled"]),
                 "total_occurrences":row["total_occurrences"],"materialized":row["materialized"] or 0,
-                "dispatched":row["dispatched"] or 0,"overdue_materialized_count":row["overdue_materialized_count"] or 0,\n                "oldest_materialized_utc":oldest,
+                "dispatched":row["dispatched"] or 0,"overdue_materialized_count":row["overdue_materialized_count"] or 0,
+                "oldest_materialized_utc":oldest,
                 "oldest_materialized_age_seconds":overdue_seconds,
                 "last_materialized_at":row["last_materialized_at"]})
         return {"observed_at":stamp,"schedule_count":len(schedules),"schedules":schedules,
