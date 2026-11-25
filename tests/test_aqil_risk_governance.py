@@ -12,7 +12,7 @@ class Agents:
  def verify(self,t):
   table={"audit":("auditor-1",["global-audit"]),
    "finance":("auditor-2",["financial-audit"]),
-   "security":("auditor-3",["security-trust"])}
+   "security":("auditor-3",["compliance"])}
   if t not in table:raise PermissionError()
   aid,depts=table[t]
   return object(),SimpleNamespace(agent_id=aid,departments=depts)

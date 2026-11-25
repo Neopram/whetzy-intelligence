@@ -7,12 +7,12 @@ from typing import Any
 class AQILRiskGovernanceError(ValueError):pass
 _SHA=re.compile(r"[0-9a-f]{64}")
 _REVIEW_RULES={
- "DATA_LINEAGE":{"global-audit","security-trust"},
+ "DATA_LINEAGE":{"global-audit","financial-audit"},
  "MODEL_RISK":{"global-audit","financial-audit"},
  "PORTFOLIO_RISK":{"financial-audit","global-audit"},
- "OPERATIONAL_RISK":{"security-trust","global-audit"},
- "PRIVACY":{"security-trust","global-audit"},
- "PAPER_EXECUTION":{"financial-audit","security-trust"},
+ "OPERATIONAL_RISK":{"compliance","global-audit"},
+ "PRIVACY":{"compliance","global-audit"},
+ "PAPER_EXECUTION":{"financial-audit","global-audit"},
 }
 
 class AQILRiskGovernance:
