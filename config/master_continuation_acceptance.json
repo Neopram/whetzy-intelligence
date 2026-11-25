@@ -232,16 +232,19 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle, durable process sessions, cooperative shutdown, explicit SIGINT/SIGTERM bridge, explicitly-polled RuntimeWatchdog and fixed-argument Systemd/Windows service-manager adapters are implemented. The watchdog only recommends; service adapters are not configured or activated. Remaining implementation: deployment-specific service unit/registration, lifecycle-to-service manager wiring, automatic bounded watchdog polling/restart policy and dependency-specific operational liveness.",
+      "blocker": "RuntimeHostLifecycle now supports bounded attachment/drain of explicitly started managed services. RuntimeOperationsSupervisor is provisioned dormant and, after READY + explicit attachment/start by a trusted service runner, polls watchdog and starts the durable schedule poller; it never auto-starts or terminates the host. Fixed-argument Systemd/Windows service-manager adapters exist but are not configured/activated. Remaining implementation: deployment-specific service unit/registration and runner, service-manager adapter lifecycle wiring, approved restart policy, dependency-specific liveness, real host/service recovery drills and independent review.",
       "evidence": [
         "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
         "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED).",
         "src/wi/runtime_watchdog.py + src/wi/runtime_host.py: explicit polling checks lifecycle readiness, database, ledger integrity and optional worker heartbeat freshness; emits INVESTIGATE/RESTART_RECOMMENDED/OWNER_INTERVENTION_REQUIRED without restarting or terminating processes.",
         "tests/test_runtime_watchdog.py: 4 tests authored for healthy, stale heartbeat threshold, host degraded and corrupt-ledger no-append behavior; NOT EXECUTED.",
         "src/wi/process_manager.py: fixed-argument SystemdProcessManager and WindowsServiceProcessManager adapters with strict service-name allowlists, bounded timeouts and no shell execution; not instantiated by RuntimeHost.",
-        "tests/test_process_manager.py: 4 tests authored for fixed argument vectors, allowlist, timeout and platform gating; NOT EXECUTED."
+        "tests/test_process_manager.py: 4 tests authored for fixed argument vectors, allowlist, timeout and platform gating; NOT EXECUTED.",
+        "src/wi/runtime_operations.py + src/wi/runtime_host.py: dormant operations supervisor periodically evaluates watchdog and coordinates schedule poller; RuntimeHostLifecycle.attach_managed_service provides explicit attachment and bounded stop/wait drain. No service is auto-started and no automatic restart is performed.",
+        "tests/test_runtime_operations.py: watchdog/retention cadence, fail-closed encryption gate, READY requirement, explicit attachment and cooperative stop regressions authored; NOT EXECUTED.",
+        "tests/test_runtime_host.py: managed-service attachment readiness gate and bounded shutdown drain regressions authored; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -318,7 +321,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, sender/Owner outbox queries, bounded expired-payload erasure, append-only audit evidence and bounded retry/dead-lettering. Agent-authenticated inbox/outbox/send/claim/ack/respond routes are implemented. An opt-in Windows current-user DPAPI provider is available but is not activated. Remaining implementation: explicit target-host injection and DPAPI recovery/backup drill (or an approved portable production key manager), automated retention cadence and independent security review.",
+      "blocker": "AgentMailbox encryption, authenticated inbox/outbox/send/claim/ack/respond routes, per-sender rate limits, retries/dead-lettering and bounded payload erasure are implemented. RuntimeOperationsSupervisor now provides a persisted daily UTC retention cadence for mailbox payloads and encrypted artifacts, but only when both injected encryption providers are protection-ready; it is dormant until explicitly attached and started by a trusted service runner. An opt-in Windows current-user DPAPI adapter exists but is not activated. Remaining implementation: target-host encryption injection and backup/recovery drill (or approved portable production key manager), independent security review and real operational cadence evidence.",
       "evidence": [
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
@@ -339,7 +342,9 @@
         "tests/test_mailbox.py: retry backoff/dead-letter regression authored; tests/test_mailbox_worker.py: worker failures return durable retry state; NOT EXECUTED.",
         "tests/test_mailbox.py: 16 tests authored; tests/test_mailbox_worker.py: 3 tests authored; tests/test_mission_control.py: agent mailbox HTTP routes and Owner outbox test authored. All NOT EXECUTED.",
         "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
-        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED.",
+        "src/wi/runtime_operations.py: durable daily UTC retention cadence for mailbox and artifact sweeps, persisted last-success/counts and ledger event; fail-closed when either encryption provider is unavailable.",
+        "tests/test_runtime_operations.py: retention due/not-due cadence and fail-closed protection gate regressions authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -353,7 +358,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. Every expired RUNNING task now blocks for Owner reconciliation; replay is never automatic, explicit HOLD_FOR_MANUAL_REVIEW plus unique evidence is required, and identical reconciliation retries are idempotent. Remaining implementation gaps: OS service-manager/watchdog/restart integration, automatic worker construction/start orchestration, forced transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review are deferred until after W11.",
+      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. RuntimeOperationsSupervisor can now be explicitly attached to host lifecycle and is stopped/waited within the same bounded shutdown deadline. Remaining implementation gaps: deployment-specific OS service runner/registration and watchdog restart integration, automatic worker construction/start orchestration, forced provider transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review remain deferred until after W11.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -430,9 +435,11 @@
         "src/wi/scheduler.py: reap_expired always moves an expired lease to BLOCKED_RECONCILIATION; no replay occurs even when no action row is visible.",
         "src/wi/scheduler.py: Owner release requires HOLD_FOR_MANUAL_REVIEW, unique evidence and explicit decision; per-task/attempt reconciliation is immutable and idempotent, with atomic ledger event.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/tasks/reconcile-expired exposes the bounded reconciliation transition.",
-        "tests/test_scheduler.py: added expired-lease no-auto-replay, explicit hold, idempotency and immutable-evidence regressions; authored, NOT EXECUTED."
+        "tests/test_scheduler.py: added expired-lease no-auto-replay, explicit hold, idempotency and immutable-evidence regressions; authored, NOT EXECUTED.",
+        "src/wi/runtime_host.py: RuntimeHostLifecycle now stops and waits for explicitly attached managed services before closing the durable process session; an unconfirmed drain leaves host STOPPING and session RUNNING.",
+        "src/wi/runtime_operations.py: schedule poller and watchdog loop cooperatively stop on host shutdown; service construction is dormant and start requires READY plus lifecycle attachment."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -444,7 +451,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Timezone-aware daily schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. A durable poller now enforces persisted minimum cadence, idempotent materialization, bounded lookback, cooperative opt-in background operation, bounded error backoff and stop/wait lifecycle compatible with RuntimeHostLifecycle attachment. RuntimeHost provisions but never starts it. Remaining implementation: deployment/service runner must explicitly start and attach the poller after readiness; define a long-outage missed-run policy beyond the configured 366-day bounded lookback and aggregate poller operational metrics.",
+      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. SchedulePoller persists cadence, materializes idempotently, has bounded lookback/backoff and cooperative stop/wait. RuntimeOperationsSupervisor now starts it only after explicit READY-host attachment/start and integrates its shutdown with host drain. Remaining implementation: deployment-specific service runner/registration, policy for outages beyond 366-day lookback and aggregate poller operational metrics.",
       "evidence": [
         "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
         "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
@@ -455,7 +462,8 @@
         "src/wi/mission_control.py: Owner-authenticated schedule register, materialize and dispatch endpoints; no background polling loop is started.",
         "src/wi/schedule_registry.py: SchedulePoller persists poll cadence, throttles calls, records completion atomically with ledger, supports bounded lookback, explicit single-use background loop, error backoff and cooperative stop/wait.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: poller provisioned dormant and Owner materialization route uses cadence-guarded poll_once; no automatic startup.",
-        "tests/test_schedule_registry.py: 11 test methods authored, including cadence throttling, crash-idempotency and explicit poller lifecycle; NOT EXECUTED."
+        "tests/test_schedule_registry.py: 11 test methods authored, including cadence throttling, crash-idempotency and explicit poller lifecycle; NOT EXECUTED.",
+        "src/wi/runtime_operations.py + src/wi/runtime_host.py: explicit operations service starts SchedulePoller after host readiness and drains it cooperatively during lifecycle shutdown; host construction remains dormant."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
