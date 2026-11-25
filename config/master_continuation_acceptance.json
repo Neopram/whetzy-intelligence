@@ -247,7 +247,10 @@
         "src/wi/process_manager.py: SystemdProcessManager.status() and WindowsServiceProcessManager.status() perform bounded fixed-argument read-only service-state queries and return UNKNOWN/unavailable on timeout, missing service or unrecognized state; no mutation occurs.",
         "tests/test_process_manager.py: authored systemd and Windows read-only liveness parser/argument-vector regressions; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: distinguishes liveness primitives from service registration, runner invocation, restart policy and target-host recovery, none of which are activated.",
-        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: service entrypoint and read-only OS status are implemented; deployment-specific registration/bootstrap, restart policy and target-host recovery evidence remain open."
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: service entrypoint and read-only OS status are implemented; deployment-specific registration/bootstrap, restart policy and target-host recovery evidence remain open.",
+        "src/wi/runtime_host.py: returns the injected process-manager adapter without invoking it during host construction.",
+        "src/wi/mission_control.py: GET /api/owner/runtime/service-status is Owner-authenticated and calls only the adapter's bounded read-only status() method; no service-control command is issued.",
+        "tests/test_mission_control.py: authored HTTP regression verifies unauthenticated access does not invoke the adapter and Owner access returns read-only status; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -642,7 +645,9 @@
         "src/wi/read_only_pilot.py: Owner-only get_pilot() and bounded list_pilots() expose persisted scope, principals, approval, reviewer and evidence without executing a pilot.",
         "tests/test_read_only_pilot.py: authored regression covers Owner-only inspection and inventory; NOT EXECUTED. Actual pilot remains NOT RUN.",
         "src/wi/mission_control.py: added GET /api/owner/pilots and GET /api/owner/pilots/{pilot_id}; both require Owner authentication and Owner role, listing is bounded, and detail is read-only.",
-        "tests/test_mission_control.py: authored HTTP regression verifies unauthenticated rejection, Owner inventory/detail retrieval and missing-pilot 404; NOT EXECUTED."
+        "tests/test_mission_control.py: authored HTTP regression verifies unauthenticated rejection, Owner inventory/detail retrieval and missing-pilot 404; NOT EXECUTED.",
+        "src/wi/mission_control.py: GET /api/owner/pilots and GET /api/owner/pilots/{pilot_id} expose bounded Owner-only pilot inventory and read-only detail.",
+        "tests/test_mission_control.py: authored HTTP regression covers unauthenticated rejection, Owner inventory/detail retrieval and missing-pilot 404; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
