@@ -3339,12 +3339,16 @@
       "phase": "G7",
       "title": "Non-Financial Agent Reward Simulation",
       "requirement": "Reward policies simulate non-transferable non-financial recognition only, with fairness/concentration analysis and no token, wallet, cash, payable, equity or enforceable financial entitlement.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W7 baseline audit complete. Existing MeritEngine points are non-financial; no integrated reward-policy simulator or economy dashboard implemented.",
+      "blocker": "Deterministic equal, evidence-weighted and capped non-financial recognition-slot simulations are implemented over valid EventLedger merit evidence. No award or balance is created. Department fairness, newcomer opportunity, appeal-adjusted scoring, policy versioning, budget governance and adversarial scenario validation remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.5–W7.7; financial rewards remain excluded."
+        "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.5–W7.7; financial rewards remain excluded.",
+        "src/wi/agent_reward_simulator.py: deterministic equal/evidence-weighted/capped non-financial simulation; no award, token, wallet or financial value.",
+        "src/wi/mission_control.py: FGT-only reward simulation endpoint.",
+        "ui/index.html and ui/app.js: Headquarters simulation controls clearly marked SIMULATION_ONLY_NOT_AWARD.",
+        "tests/test_agent_reward_simulator.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
