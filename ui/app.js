@@ -968,6 +968,36 @@ $("treasury-compartment-suspend")?.addEventListener("click",async()=>{
  }catch(e){$("treasury-compartment-status").textContent="Treasury suspension rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
+async function refreshTokenReadiness(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/token-readiness/proposals?limit=50");
+ $("token-readiness-list").innerHTML=(result.proposals||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.name)+' · '+esc(x.symbol)+' · '+esc(x.status)+'</strong><span>'+esc(x.proposal_id)+' · revision '+esc(x.revision)+'</span><small>'+esc(x.purpose)+' · alternatives: '+esc((x.alternatives||[]).join(", "))+' · issuer: '+esc(x.issuer_hypothesis)+' · decisions: '+esc(x.decisions.length)+' · issuance '+esc(x.issuance)+' · wallets '+esc(x.wallets)+'</small></article>').join("")||'<div class="knowledge-empty">No token research proposals.</div>';
+}
+$("token-readiness-refresh")?.addEventListener("click",async()=>{
+ const b=$("token-readiness-refresh");b.disabled=true;
+ try{await refreshTokenReadiness();}catch(e){$("token-readiness-status").textContent="Token readiness unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-charter-create")?.addEventListener("click",async()=>{
+ const b=$("token-charter-create");b.disabled=true;
+ try{
+  const payload={name:$("token-charter-name").value.trim(),symbol:$("token-charter-symbol").value.trim(),purpose:$("token-charter-purpose").value.trim(),token_necessity:$("token-charter-necessity").value.trim(),alternatives:JSON.parse($("token-charter-alternatives").value),issuer_hypothesis:$("token-charter-issuer").value.trim(),jurisdiction_hypotheses:JSON.parse($("token-charter-jurisdictions").value),rights_summary:$("token-charter-rights").value.trim(),distribution_model:$("token-charter-distribution").value};
+  const result=await ownerRequest("/api/owner/token-readiness/proposals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("token-charter-decision-id").value=result.proposal_id;
+  $("token-readiness-status").textContent="Research charter "+result.proposal_id+" recorded · RESEARCH_ONLY. Issuance, wallets and publication remain DISABLED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-readiness-status").textContent="Token charter rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-charter-decide")?.addEventListener("click",async()=>{
+ const b=$("token-charter-decide");b.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/token-readiness/decisions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proposal_id:$("token-charter-decision-id").value.trim(),decision:$("token-charter-decision").value,rationale:$("token-charter-rationale").value.trim(),evidence_ref:$("token-charter-evidence").value.trim()})});
+  $("token-readiness-status").textContent="Founder decision recorded: "+result.decision+" · financial rights NONE · issuance DISABLED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-readiness-status").textContent="Token decision rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshFinancialOperationsOverview(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/operations?limit=100");
@@ -1423,6 +1453,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   catch(workspaceError){$("commercial-workspace-status").textContent="Workspace unavailable · "+workspaceError.message;}
   try{await refreshBusinessStudioWorkspace();}
   catch(studioError){$("studio-workspace-status").textContent="Business Studio unavailable · "+studioError.message;}
+  try{await refreshTokenReadiness();}
+  catch(tokenError){$("token-readiness-status").textContent="Token readiness unavailable · "+tokenError.message;}
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
