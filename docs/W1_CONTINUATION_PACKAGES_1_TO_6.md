@@ -19,10 +19,10 @@ Status: implementation remains in progress. This document records the code-level
 
 ## 3. Schedule recovery and operational telemetry (G1-06)
 
-- `ScheduleRegistry.metrics()` now returns a bounded read-only per-schedule inventory: enabled state, total/materialized/dispatched occurrences, oldest materialized due time/age and last materialization timestamp.
+- `ScheduleRegistry.metrics()` now returns a bounded read-only per-schedule inventory: enabled state, total/materialized/dispatched occurrences, count of overdue materialized occurrences at the observation timestamp, oldest materialized due time/age and last materialization timestamp.
 - `SchedulePoller.status()` includes that inventory and explicitly labels it read-only. Existing poll counters, failure/throttle counters and duration metrics remain persisted.
 - No metric triggers dispatch or replay. `SKIP` and `CATCH_UP_ONCE` behavior remains unchanged; extended lookback still requires explicit Owner approval.
-- New regression coverage is authored, NOT EXECUTED.
+- New regression coverage asserts overdue occurrence count and is authored, NOT EXECUTED.
 
 ## 4. Resource-budget unit integrity (G1-07)
 
