@@ -155,3 +155,13 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 - Every dossier remains verification_state=UNVERIFIED and launch_eligibility=BLOCKED. Evidence digests are metadata only; no entity, beneficial owner, governance instrument or liability allocation is authenticated by this registry.
 - Added FGT-only Mission Control inventory/record routes and Headquarters issuer-boundary form. Regression coverage authored for domain separation and rejection of AI-agent issuer types; tests **NOT EXECUTED**.
 - No legal issuer or entity was created, selected or verified. No Founder personal asset, Whetzy asset, agent recognition or hypothetical token allocation was pooled or granted. W9.3 remains IN_PROGRESS pending actual legal-entity/beneficial-ownership evidence and qualified review.
+
+
+## W9.4 implementation record — 2026-11-25
+
+- Added `src/wi/tokenomics_scenarios.py`, a deterministic FGT-only Decimal scenario engine with immutable scenario records, canonical assumptions digest and bounded inventory. Supply and allocation values must be decimal strings; binary floats, NaN/Infinity, extreme magnitudes, unsupported precision, negative values and non-exact allocation totals are rejected.
+- Every allocation requires an explicit UNALLOCATED bucket; allocation categories are clearly labeled hypotheses. Vesting schedules must exactly match the allocation categories and use bounded cliff/month values and Decimal TGE unlock percentages.
+- Outputs include hypothetical token-unit allocations, deterministic unlock snapshots (0/3/6/12/24/36/60 months), largest/top-two concentration and no-demand/zero-price/no-liquidity/maximum-unlock stress labels. No market price, valuation, return, cash, award, balance or financial entitlement is calculated or created.
+- RuntimeHost, FGT-only Mission Control APIs and Headquarters scenario form/inventory are connected. No token proposal or scenario was created in the runtime database. No allocation is adopted or vested.
+- Added `tests/test_tokenomics_scenarios.py` and Mission Control HTTP regression coverage for Decimal-only input, exact 100% allocation, explicit unallocated bucket, vesting shape, immutability and no-entitlement outputs. Tests authored but **NOT EXECUTED**.
+- W9.4 remains IN_PROGRESS pending static code review, Decimal/property/adversarial test execution, independent tokenomics review and verified policy/rights inputs.
