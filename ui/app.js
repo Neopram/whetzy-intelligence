@@ -375,6 +375,8 @@ async function refreshCommercialWorkspace(){
  $("commercial-orders").textContent=counts.orders??"—";
  $("commercial-payouts").textContent=counts.payout_records??"—";
  $("commercial-pilots").textContent=counts.pilots??"—";
+ $("commercial-experiments").textContent=(counts.experiments??"—")+" · "+(counts.active_experiments??"—");
+ $("commercial-buyer-evidence").textContent=(counts.buyer_evidence_reviewed??"—")+" / "+(counts.buyer_evidence_records??"—");
  const render=(id,items,mapper,empty)=>{
   const root=$(id);
   root.innerHTML=items?.length?items.map(mapper).join(""):'<div class="knowledge-empty">'+esc(empty)+'</div>';
@@ -382,6 +384,18 @@ async function refreshCommercialWorkspace(){
  render("commercial-opportunity-list",result.opportunities,x=>
   '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.category)+' · '+esc(x.state)+'</span><small>'+esc(x.opportunity_id)+' · '+esc(x.jurisdiction)+' · expires '+esc(x.expires_at)+'</small></article>',
   "No opportunity records.");
+ render("commercial-experiment-list",result.experiments,x=>{
+  const economics=x.unit_economics||{};
+  const pipeline=Object.entries(economics.pipeline_counts||{}).map(([k,v])=>k+" "+v).join(" · ");
+  const revenue= economics.revenue_collected_minor==null?"revenue unavailable":("collected "+x.currency+" "+economics.revenue_collected_minor+" minor");
+  const cost=economics.documented_total_costs_minor==null?"costs unavailable":("costs "+x.currency+" "+economics.documented_total_costs_minor+" minor");
+  return '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.state)+' · evaluation '+esc(x.latest_evaluation||"UNKNOWN")+' · outcome '+esc(x.final_outcome||"NONE")+'</span><small>'+esc(x.experiment_id)+' · '+esc(x.measurement_count)+' measurements · '+esc(revenue)+' · '+esc(cost)+'</small><small>Economics: '+esc(x.unit_economics_status)+' · zero-budget ceiling '+esc(x.max_cost_minor)+' minor units</small><small>Buyer pipeline: '+esc(pipeline||"no buyer states")+'</small></article>';
+ }, "No governed experiments.");
+ render("commercial-buyer-evidence-list",result.buyer_evidence,x=>
+  '<article class="knowledge-row"><strong>'+esc(x.evidence_type)+' · '+esc(x.evidence_id)+'</strong><span>'+esc(x.latest_review_state||"UNREVIEWED")+' · confidence '+esc(x.latest_review_confidence??"—")+'</span><small>'+esc(x.experiment_id)+' · '+esc(x.currency||"amount n/a")+' '+esc(x.amount_minor??"")+' minor units · '+esc(x.review_count)+' reviews</small><small>Reference '+esc(x.source_ref)+' · consent reference '+esc(x.consent_ref||"not recorded")+'</small></article>',
+  "No buyer evidence recorded.");
+ const pipeline=result.buyer_pipeline||{};
+ $("commercial-buyer-pipeline").innerHTML=Object.keys(pipeline).length?'<div class="knowledge-row"><strong>Buyer pipeline counts</strong><small>'+Object.entries(pipeline).map(([k,v])=>esc(k)+" "+esc(v)).join(" · ")+'</small></div>':'';
  render("commercial-order-list",[...(result.quotes||[]),...(result.orders||[])],x=>
   '<article class="knowledge-row"><strong>'+esc(x.quote_id||x.order_id)+'</strong><span>'+esc(x.status||x.latest_event)+'</span><small>'+esc(x.currency)+' '+esc(x.amount_minor)+' minor units · '+esc(x.offer_id)+'</small></article>',
   "No quotes or orders.");
