@@ -3613,6 +3613,176 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "W9-01",
+      "phase": "W9",
+      "title": "Token charter and non-token alternatives",
+      "requirement": "Versioned FGT-authenticated token proposal charter with a falsifiable token-necessity case and documented no-token alternatives.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline audit and implementation plan are recorded; FGT-authenticated charter service and non-token alternative workflow are not yet implemented. Tests/CI deferred.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-02",
+      "phase": "W9",
+      "title": "Legal classification and jurisdiction dossier",
+      "requirement": "Evidence-bound qualified legal classification for each proposed right, function, distribution model and jurisdiction; unknowns remain blocked.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-03",
+      "phase": "W9",
+      "title": "Issuer, ownership and governance boundary",
+      "requirement": "Verified accountable legal issuer, beneficial ownership, governance and separation from Founder personal, WI institutional and Whetzy domains.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-04",
+      "phase": "W9",
+      "title": "Decimal tokenomics scenario engine",
+      "requirement": "Decimal-only immutable supply, allocation, vesting, dilution, concentration and downside scenarios; no financial entitlement or valuation claim.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-05",
+      "phase": "W9",
+      "title": "Contract specification and threat model",
+      "requirement": "Chain-neutral contract requirements, privileged-role model, threat model, source/spec digests and reproducible invariant/property-test plan; no deployment.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-06",
+      "phase": "W9",
+      "title": "Independent security, legal and tokenomics review",
+      "requirement": "Qualified independent, conflict-declared, version-bound reviews with critical findings blocking readiness.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-07",
+      "phase": "W9",
+      "title": "Agent participation and contribution boundaries",
+      "requirement": "Voluntary revocable declarations only; no agent ownership, compensation, token allocation, vote, wallet or entitlement.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-08",
+      "phase": "W9",
+      "title": "Paper market and scenario simulation",
+      "requirement": "Reproducible Decimal-only virtual orders/positions with provenance and no wallet, exchange, RPC, custody or live execution.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-09",
+      "phase": "W9",
+      "title": "Disclosure and marketing review queue",
+      "requirement": "Factual human-reviewed disclosures with source and conflict provenance; publication and investor solicitation disabled.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W9-10",
+      "phase": "W9",
+      "title": "FGT Token Readiness Mission Control",
+      "requirement": "Bounded Owner dashboard, readiness blockers, NO_GO/DEFER/DESIGN_ONLY decisions and explicit kill-switch state; no launch authorization.",
+      "status": "NOT_STARTED",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "evidence": [
+        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
+        "docs/W9_TOKEN_READINESS_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
