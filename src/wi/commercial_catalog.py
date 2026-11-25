@@ -14,7 +14,8 @@ class CommercialCatalogError(ValueError):
 
 
 PRODUCT_TYPES = {"SOFTWARE", "SAAS", "COURSE", "LICENSE", "API", "PLUGIN", "DATASET", "REPORT"}
-BILLING_INTERVALS = {"ONE_TIME", "MONTHLY", "ANNUAL"}
+BILLING_INTERVALS = {"ONE_TIME", "MONTHLY", "ANNUAL", "USAGE", "SEAT", "ENTERPRISE", "BUNDLE"}
+PRICING_MODELS = {"FIXED", "SUBSCRIPTION", "USAGE_BASED", "SEAT_BASED", "ENTERPRISE_LICENSE", "BUNDLE", "API_METERED"}
 FULFILLMENT_TYPES = {"DOWNLOAD", "LICENSE_KEY", "API_ENTITLEMENT", "COURSE_ACCESS", "REPORT_ACCESS"}
 
 
@@ -54,6 +55,20 @@ class CommercialCatalogService:
                     event_type TEXT NOT NULL, actor_id TEXT NOT NULL, evidence_ref TEXT NOT NULL,
                     payload_json TEXT NOT NULL, occurred_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS commercial_offer_pricing(
+                    offer_id TEXT PRIMARY KEY REFERENCES commercial_offers(offer_id),
+                    pricing_model TEXT NOT NULL,
+                    pricing_details_json TEXT NOT NULL,
+                    territory_codes_json TEXT NOT NULL,
+                    entitlement_ref TEXT NOT NULL,
+                    tax_treatment TEXT NOT NULL DEFAULT 'UNASSESSED',
+                    fee_treatment TEXT NOT NULL DEFAULT 'UNASSESSED',
+                    created_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS commercial_offer_pricing_no_update
+                BEFORE UPDATE ON commercial_offer_pricing BEGIN SELECT RAISE(ABORT,'offer pricing is immutable; create a new offer revision'); END;
+                CREATE TRIGGER IF NOT EXISTS commercial_offer_pricing_no_delete
+                BEFORE DELETE ON commercial_offer_pricing BEGIN SELECT RAISE(ABORT,'offer pricing is immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS commercial_offers_no_update
                 BEFORE UPDATE ON commercial_offers BEGIN SELECT RAISE(ABORT,'commercial offers are immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS commercial_offers_no_delete
@@ -74,10 +89,65 @@ class CommercialCatalogService:
                      title: str, description: str, currency: str, amount_minor: int,
                      billing_interval: str, fulfillment_type: str, fulfillment_ref: str,
                      terms_ref: str, support_policy_ref: str,
-                     previous_offer_id: str | None = None) -> dict[str, Any]:
+                     previous_offer_id: str | None = None,
+                     pricing_model: str = "FIXED",
+                     pricing_details: dict[str, Any] | None = None,
+                     territory_codes: list[str] | None = None,
+                     entitlement_ref: str | None = None) -> dict[str, Any]:
         self._owner(owner_session)
         if product_type not in PRODUCT_TYPES or billing_interval not in BILLING_INTERVALS or fulfillment_type not in FULFILLMENT_TYPES:
             raise CommercialCatalogError("Unsupported product, billing or fulfillment type")
+        if pricing_model not in PRICING_MODELS:
+            raise CommercialCatalogError("Unsupported pricing model")
+        required_interval = {"FIXED":"ONE_TIME","SUBSCRIPTION":None,"USAGE_BASED":"USAGE",
+            "SEAT_BASED":"SEAT","ENTERPRISE_LICENSE":"ENTERPRISE","BUNDLE":"BUNDLE",
+            "API_METERED":"USAGE"}[pricing_model]
+        if (pricing_model == "SUBSCRIPTION" and billing_interval not in {"MONTHLY","ANNUAL"}) or (required_interval is not None and billing_interval != required_interval):
+            raise CommercialCatalogError("Billing interval does not match pricing model")
+        details = {} if pricing_details is None else pricing_details
+        if not isinstance(details,dict):
+            raise CommercialCatalogError("pricing_details must be an object")
+        allowed = {
+            "FIXED":set(), "SUBSCRIPTION":{"included_units","trial_days"},
+            "USAGE_BASED":{"unit","unit_amount_minor","included_units","cap_minor"},
+            "SEAT_BASED":{"unit_amount_minor","minimum_seats","maximum_seats"},
+            "ENTERPRISE_LICENSE":{"contract_term_months","minimum_commitment_minor","quote_required"},
+            "BUNDLE":{"components"},
+            "API_METERED":{"unit","unit_amount_minor","included_units","cap_minor"}
+        }[pricing_model]
+        required = {
+            "FIXED":set(), "SUBSCRIPTION":set(),
+            "USAGE_BASED":{"unit","unit_amount_minor"},
+            "SEAT_BASED":{"unit_amount_minor","minimum_seats"},
+            "ENTERPRISE_LICENSE":{"contract_term_months","minimum_commitment_minor","quote_required"},
+            "BUNDLE":{"components"}, "API_METERED":{"unit","unit_amount_minor"}
+        }[pricing_model]
+        if set(details)-allowed or not required.issubset(details):
+            raise CommercialCatalogError("Pricing details are unsupported or incomplete")
+        for key,value in details.items():
+            if key in {"unit"} and (not isinstance(value,str) or not value.strip() or len(value)>80):
+                raise CommercialCatalogError("Pricing unit must be a bounded non-empty string")
+            if key in {"unit_amount_minor","included_units","cap_minor","minimum_seats","maximum_seats","trial_days","contract_term_months","minimum_commitment_minor"} and (isinstance(value,bool) or not isinstance(value,int) or value<0):
+                raise CommercialCatalogError(key+" must be a non-negative integer")
+        if "unit_amount_minor" in details and details["unit_amount_minor"] == 0:
+            raise CommercialCatalogError("unit_amount_minor must be positive")
+        if "minimum_seats" in details and details["minimum_seats"] < 1:
+            raise CommercialCatalogError("minimum_seats must be positive")
+        if "maximum_seats" in details and details["maximum_seats"] < details.get("minimum_seats",1):
+            raise CommercialCatalogError("maximum_seats cannot be below minimum_seats")
+        if "quote_required" in details and not isinstance(details["quote_required"],bool):
+            raise CommercialCatalogError("quote_required must be boolean")
+        if "components" in details:
+            components=details["components"]
+            if not isinstance(components,list) or not 1<=len(components)<=20 or any(not isinstance(x,str) or not x.strip() or len(x)>200 for x in components) or len(set(components))!=len(components):
+                raise CommercialCatalogError("Bundle components must be 1-20 unique bounded references")
+        territories=[] if territory_codes is None else territory_codes
+        if not isinstance(territories,list) or len(territories)>100 or any(not isinstance(x,str) or len(x)!=2 or not x.isalpha() or x.upper()!=x for x in territories) or len(set(territories))!=len(territories):
+            raise CommercialCatalogError("Territories must be unique uppercase two-letter codes")
+        if entitlement_ref is None:
+            entitlement_ref=fulfillment_ref
+        if not isinstance(entitlement_ref,str) or not entitlement_ref.strip() or len(entitlement_ref)>4000:
+            raise CommercialCatalogError("entitlement_ref must be a bounded non-empty reference")
         if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha() or currency.upper() != currency:
             raise CommercialCatalogError("Currency must be an uppercase ISO-style three-letter code")
         if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or amount_minor <= 0:
@@ -108,10 +178,18 @@ class CommercialCatalogService:
                  title.strip(),description.strip(),currency,amount_minor,billing_interval,
                  fulfillment_type,fulfillment_ref.strip(),terms_ref.strip(),support_policy_ref.strip(),
                  self.owner_id,created))
+            db.execute("""INSERT INTO commercial_offer_pricing
+                (offer_id,pricing_model,pricing_details_json,territory_codes_json,
+                 entitlement_ref,tax_treatment,fee_treatment,created_at)
+                VALUES(?,?,?,?,?,'UNASSESSED','UNASSESSED',?)""",
+                (offer_id,pricing_model,_json(details),_json(territories),entitlement_ref.strip(),created))
             payload = {"offer_id":offer_id,"offer_revision":revision,"version_id":version_id,
                        "release_approval_id":approval[2],"product_type":product_type,
                        "currency":currency,"amount_minor":amount_minor,
-                       "billing_interval":billing_interval,"status":"DRAFT"}
+                       "billing_interval":billing_interval,"pricing_model":pricing_model,
+                       "pricing_details":details,"territory_codes":territories,
+                       "entitlement_ref":entitlement_ref.strip(),
+                       "tax_treatment":"UNASSESSED","fee_treatment":"UNASSESSED","status":"DRAFT"}
             db.execute("INSERT INTO commercial_offer_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),offer_id,"OFFER_CREATED",self.owner_id,
                  approval[2],_json(payload),created))
@@ -149,7 +227,16 @@ class CommercialCatalogService:
                 raise CommercialCatalogError("Unknown commercial offer")
             events = db.execute("SELECT event_type,evidence_ref,payload_json,occurred_at FROM commercial_offer_events WHERE offer_id=? ORDER BY occurred_at",
                                 (offer_id,)).fetchall()
+            pricing = db.execute("SELECT pricing_model,pricing_details_json,territory_codes_json,entitlement_ref,tax_treatment,fee_treatment FROM commercial_offer_pricing WHERE offer_id=?",
+                                 (offer_id,)).fetchone()
         result = dict(offer)
+        if pricing:
+            result.update({"pricing_model":pricing[0],"pricing_details":json.loads(pricing[1]),
+                "territory_codes":json.loads(pricing[2]),"entitlement_ref":pricing[3],
+                "tax_treatment":pricing[4],"fee_treatment":pricing[5]})
+        else:
+            result.update({"pricing_model":"LEGACY_UNCLASSIFIED","pricing_details":{},
+                "territory_codes":[],"tax_treatment":"UNASSESSED","fee_treatment":"UNASSESSED"})
         result["events"] = [{"event_type":row["event_type"],"evidence_ref":row["evidence_ref"],
                              "payload":json.loads(row["payload_json"]),"occurred_at":row["occurred_at"]}
                             for row in events]
