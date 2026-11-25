@@ -3578,11 +3578,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "DoubleEntryBook has trial balance and verify(); no full period-close or independent audit process.",
+      "blocker": "AccountingPeriodCloseService now prepares immutable versioned period snapshots with SHA-256 fingerprints, journal effective-date totals, document/payment/settlement/bank review/tax obligation states and critical/warning exception queues. Qualified Agent review and separate FGT approval are required; the period is locked before a fresh snapshot revalidation, with rollback if source data changed. DoubleEntryBook schema v2 enforces closed effective-period create/post locks. Subledger completeness, reversal review/approval, export/retention, migration rollback, backup/restore and qualified external audit remain open; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
         "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
-        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers."
+        "docs/W8_BASELINE_AUDIT.md: baseline and remaining blockers.",
+        "src/wi/accounting_period_close.py: immutable period close packages, critical exception gates, review and FGT approval with snapshot revalidation.",
+        "src/wi/accounting.py: schema-v2 effective dates and closed-period journal create/post enforcement.",
+        "src/wi/mission_control.py and ui/index.html/ui/app.js: FGT period-close dashboard and Agent review API.",
+        "tests/test_accounting_period_close.py, tests/test_accounting_controls.py and tests/test_mission_control.py: service and HTTP regression coverage authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.8 implementation record and remaining acceptance gaps."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
