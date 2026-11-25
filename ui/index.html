@@ -725,6 +725,21 @@
         <div id="accounting-controls-status" class="inspector-note"><span>i</span><p>No opening balance is pre-populated. Zero placeholders are invalid; enter only values supported by actual reviewed source documents. Posting is not proof of bank authenticity or statutory accounting.</p></div>
         <div id="accounting-opening-list" class="knowledge-list"><div class="knowledge-empty">Opening-balance inventory not loaded.</div></div>
         <div id="accounting-period-list" class="knowledge-list"><div class="knowledge-empty">Period-lock inventory not loaded.</div></div>
+        <div class="owner-executive-workspace">
+          <div class="card-heading"><div><div class="eyebrow">W8.8 · PERIOD CLOSE & AUDIT PACKAGE</div><h4>Prepare a period-close snapshot</h4><p>Independent accounting review and separate FGT approval are required before locking a period.</p></div><button id="accounting-period-close-refresh" type="button" disabled>Refresh close packages</button></div>
+          <div class="owner-form-grid">
+            <label>Period · YYYY-MM<input id="accounting-close-period" placeholder="2026-11"></label>
+            <label>Close source evidence<input id="accounting-close-source" placeholder="period-close:source:evidence"></label>
+            <button id="accounting-close-prepare" type="button" disabled>Prepare immutable audit snapshot</button>
+          </div>
+          <div class="owner-form-grid">
+            <label>Reviewed package ID<input id="accounting-close-package-id" placeholder="close-..."></label>
+            <label>FGT close approval evidence<input id="accounting-close-approval" placeholder="FGT:period-close:approval"></label>
+            <button id="accounting-close-approve" type="button" disabled>Approve and lock period</button>
+          </div>
+          <div id="accounting-close-status" class="inspector-note"><span>i</span><p>Critical exceptions block positive review. Warnings remain visible. Audit snapshots preserve evidence references but do not certify bank authenticity, tax or statutory accounts.</p></div>
+          <div id="accounting-close-list" class="knowledge-list"><div class="knowledge-empty">No period-close packages loaded.</div></div>
+        </div>
       </div>
       <div class="card-heading"><div><div class="eyebrow">W8.3 · INVOICE & EXPENSE EVIDENCE</div><h4>Record source document evidence</h4></div></div>
       <div class="owner-form-grid">
