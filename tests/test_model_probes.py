@@ -153,12 +153,12 @@ if __name__ == "__main__":
                 def decrypt(self, value): return bytes(byte ^ 0x4A for byte in value)
             archive=ModelEvidenceArchive(database,ledger,owner_id="FGT",encryption_provider=Cipher())
             raw=b"provider terms snapshot"
-            archive.record_policy_evidence(owner_id="FGT", evidence_id="terms-1",
+            recorded=archive.record_policy_evidence(owner_id="FGT",
                 evidence_type="terms", source_ref="https://provider.example/terms",
                 observed_at="2026-11-25T00:00:00+00:00",
                 snapshot_content_b64=base64.b64encode(raw).decode("ascii"))
             rows=archive.list_policy_evidence(owner_id="FGT", evidence_type="terms")
-            self.assertEqual(rows[0]["evidence_id"], "terms-1")
+            self.assertEqual(rows[0]["evidence_id"], recorded["evidence_id"])
             self.assertEqual(rows[0]["snapshot_sha256"], hashlib.sha256(raw).hexdigest())
             self.assertNotIn("snapshot_content_b64", rows[0])
             with self.assertRaises(PermissionError):
