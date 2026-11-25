@@ -858,3 +858,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - PR #16 (Founder Wealth/Agent Economy), PR #17 (Token Launch & Market Intelligence) and PR #18 (Decimal hardening) remain Draft/Open/Unmerged stacked candidates. They are reference material only; their code has not been merged, rebased, cherry-picked or copied into this branch.
 - The W9 boundary is research, design, deterministic Decimal scenarios, independent evidence review, voluntary interest and paper-only simulation. No issuer status, legal classification, token right, wallet, signing, custody, contract deployment, mint/burn, sale, fundraising, listing, transfer, liquidity, live order, public marketing or external publication is enabled.
 - Token/no-token alternatives must be compared. NO_GO, DEFER and DESIGN_ONLY are valid outcomes. The proposed token allocations and profit split in separate candidate documents remain illustrative and unadopted.
+
+
+## W9.1 — Token charter and no-token alternatives (2026-11-25)
+
+- Added a file-backed, FGT-authenticated TokenReadinessRegistry with immutable proposal revisions, decision records and append-only audit events. Every charter must include a falsifiable token-necessity hypothesis and an explicit NO_TOKEN alternative alongside non-token alternatives.
+- Added FGT-only Mission Control APIs and Headquarters workspace. Proposal status starts RESEARCH_ONLY. The only Founder decisions are NO_GO, DEFER and DESIGN_ONLY; no launch-ready or financial-rights state exists.
+- No proposal has been created in the runtime database. No issuer or legal classification is asserted. No wallet, signing, mint/burn, sale, transfer, deployment, fundraising, listing, payment, exchange, liquidity or public publication adapter exists.
+- Regression tests authored; **NOT EXECUTED**. W9-01 remains IN_PROGRESS. W9.2 legal classification and W9.3 issuer/ownership boundary are next.
