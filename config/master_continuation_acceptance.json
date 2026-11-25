@@ -977,6 +977,8 @@
       "blocker": "Pseudonymous buyer pipeline evidence and Owner-gated order/payout records are implemented. Reviewed statement-reference matching and an accounting payout-transfer bridge are implemented, but quote/contract/invoice workflow, actual bank-source authentication, provider integration and independent operational review remain absent. A recorded match is explicitly NOT bank-verified.",
       "evidence": [
         "src/wi/commercial_orders.py: order creation, payout-evidence recording and fulfillment-intent preparation require a verified FGT Owner session; payment-event intake fails closed without an injected provider verifier.",
+        "src/wi/commercial_orders.py: immutable quote records bind an Owner-approved offer revision, pseudonymous buyer hash, currency/amount, expiry and source evidence digest; FGT approval is explicitly OWNER_APPROVED_NOT_SENT and orders can bind only to a matching unexpired approved quote.",
+        "tests/test_commercial_orders.py: authored quote immutability, expiry, Owner approval, not-sent status and order-binding coverage; NOT EXECUTED.",
         "src/wi/commercial_reconciliation.py: immutable pseudonymous bank-statement line evidence, source SHA-256, currency, amount, payout reference and timezone-aware booking timestamp; separate qualified runtime reviewer; FGT-only exact-match approval; bank verification always false.",
         "src/wi/commercial_reconciliation.py: FGT-only accounting draft and posting bridge debits configured Bank ASSET and credits configured Provider Clearing ASSET; no revenue recognition, tax classification, provider connection or cash movement.",
         "src/wi/runtime_host.py: reconciliation and accounting services share the canonical database and are exposed only with trusted FGT Owner/runtime session authorities.",
@@ -995,7 +997,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RevenueAssurance now exposes payout evidence, reviewed statement-reference match and accounting-transfer states separately. Bank verification remains false by design; quote/invoice states, VAT/tax treatment, provider/bank source authentication, full accounting policy and professional review remain open.",
+      "blocker": "RevenueAssurance separates quote/order, payout evidence, reviewed statement-reference match and accounting-transfer states; bank verification remains false by design. Full contract/invoice document lifecycle, provider/bank source authentication, VAT/tax/FX treatment, complete accounting policy and qualified professional review remain open.",
       "evidence": [
         "src/wi/revenue_assurance.py: gross, provider fee, net, refunds/costs and provisional pre-tax contribution remain separate; recorded settlement is never promoted to verified settlement.",
         "src/wi/revenue_assurance.py: bank_match_recorded, bank_match_state, bank_statement_review_state and accounting_transfer_state are separate read-model fields; verified_settlement and bank_verified remain false.",
