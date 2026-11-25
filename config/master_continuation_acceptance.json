@@ -3465,12 +3465,17 @@
       "phase": "W8",
       "title": "Invoice and expense evidence",
       "requirement": "Supplier/customer invoices, expenses, due dates, supporting hashes, payment evidence and approval trails are recorded without issuing or paying invoices.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "No complete invoice/expense lifecycle exists.",
+      "blocker": "AccountingDocumentRegistry records immutable WI_OPERATING supplier/customer invoice evidence and expense receipts with pseudonymous counterparties, source references/digests, due dates and UNASSESSED tax/accounting states; qualified Agent review and FGT approval are required. Immutable payment/receipt evidence now binds to approved documents, direction, currency, source gross ceiling and full-payload idempotency, but remains RECORDED_NOT_BANK_VERIFIED and creates no journal or cash movement. Net/gross/tax completeness, authentic source attachment verification, storage lifecycle, qualified classification and W5 settlement linkage remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline.",
+        "src/wi/accounting_document_registry.py: evidence-only invoice/expense register and immutable payment/receipt evidence.",
+        "src/wi/mission_control.py: FGT-authenticated document and payment evidence endpoints.",
+        "ui/index.html and ui/app.js: invoice/expense and payment evidence workflows.",
+        "tests/test_accounting_document_registry.py and tests/test_mission_control.py: payment evidence regression coverage authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.3 implementation record and remaining blockers."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
