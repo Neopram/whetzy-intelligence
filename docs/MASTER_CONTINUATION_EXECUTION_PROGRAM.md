@@ -626,3 +626,8 @@ W4 Agent Academy implementation scope is closed for sequencing only. ACA-01..ACA
 ## W5 implementation update — 2026-11-25
 
 W5.1 authenticated commercial evidence boundary and W5.2/W5.3 opportunity/eligibility foundations are implemented on the continuation branch. RevenueAssurance syntax and evidence-truth defects are corrected. G3-01..03, G3-04 and G3-09 are now IN_PROGRESS with explicit residual blockers; no G3 control is accepted. Tests are authored but NOT EXECUTED. No scheduled external discovery, outreach, payments, provider activation, bank connection, bounty testing, production deployment or Whetzy change has occurred.
+
+
+## W5 progress update — 2026-11-25
+
+W5 now includes a session-bound commercial evidence façade (W5.1), source-hashed opportunity records and Owner-only default-deny eligibility/bounty gates (W5.2/W5.3), corrected revenue assurance and bounded unit economics (W5.4), and immutable independent buyer-evidence source-reference reviews (W5.5). G3-01..G3-05 and G3-09 have implementation evidence with residual blockers; no G3 control is accepted. Tests are authored but NOT EXECUTED. Scheduled discovery, actual buyer confirmation, structured stop-rule evaluation, isolated prototype manifests, payout/bank reconciliation, decision-to-task linkage and Mission Control opportunity workspace remain open.
