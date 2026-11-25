@@ -52,6 +52,7 @@ from .customer_success import CustomerSuccessService
 from .revenue_assurance import RevenueAssurance
 from .accounting import DoubleEntryBook
 from .commercial_reconciliation import CommercialSettlementReconciliation
+from .commercial_workspace import CommercialOpportunityWorkspace
 from .institutional_governance import InstitutionalGovernanceEngine
 from .executive_authority import ExecutiveAuthority
 from .executive_telemetry import ExecutiveTelemetry
@@ -439,6 +440,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   curriculum_path=root/"config"/"academy_curriculum.json",
   mentorship_policy_path=root/"config"/"mentorship_policy.json")
   if owner_sessions is not None and owner_id=="FGT" else None)
+ commercial_workspace=CommercialOpportunityWorkspace(database,owner_sessions=owner_sessions,owner_id=owner_id)
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id,owner_sessions=owner_sessions,runtime_sessions=sessions,registered_agent_ids=[p.agent_id for p in principals])
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json",evidence_verifier=model_evidence_archive.verify_reference),sessions=sessions,
@@ -489,7 +491,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,"opportunity_registry":opportunity_registry,
   "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
-  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"accounting_book":accounting_book,"channel_governance":channel_governance,
+  "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"accounting_book":accounting_book,"channel_governance":channel_governance,
   "subscription_operations":subscription_operations,"customer_success":customer_success,
   "revenue_assurance":revenue_assurance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
