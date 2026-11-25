@@ -5,6 +5,7 @@ created. Merit remains non-financial recognition only.
 """
 from __future__ import annotations
 from typing import Any
+from datetime import datetime, timezone
 from .ledger import EventLedger
 
 class ContributionProjectionDenied(PermissionError): pass
@@ -51,7 +52,7 @@ class AgentContributionProjection:
     "contributions":contributions,
     "reputation_scalar":"NOT_COMPUTED",
     "authority_effect":"NONE","financial_entitlement":"NONE"})
-  return {"as_of":__import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+  return {"as_of":datetime.now(timezone.utc).isoformat(timespec="seconds"),
    "source":"CANONICAL_APPEND_ONLY_EVENT_LEDGER","agents":agents,
    "totals":{"agents_included":len(agents),
     "assessments":sum(x["contribution_count"] for x in agents),
