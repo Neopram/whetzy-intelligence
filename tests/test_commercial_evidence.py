@@ -180,6 +180,10 @@ class CommercialEvidenceLedgerTests(unittest.TestCase):
         self.assertEqual(metrics["contribution_before_acquisition_minor"], 9000)
         self.assertEqual(metrics["contribution_after_acquisition_minor"], 8000)
         self.assertEqual(metrics["contribution_after_fixed_costs_before_tax_minor"], 6500)
+        self.assertEqual(metrics["documented_total_costs_minor"], 3500)
+        self.assertEqual(metrics["budget_overrun_minor"], 3500)
+        self.assertEqual(metrics["budget_status"], "OVER_BUDGET_EVIDENCE_RECORDED")
+        self.assertEqual(metrics["revenue_integrity_status"], "RECORDED_EVIDENCE_CONSISTENT")
 
     def test_cost_evidence_is_owner_only_and_requires_amount(self):
         with self.assertRaises(PermissionError):
