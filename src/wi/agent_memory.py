@@ -445,4 +445,4 @@ class AgentMemoryIndex:
         result={state:count for state,count in counts}
         return {"indexed":sum(result.values()),"pending_review":result.get("PENDING_REVIEW",0),
             "approved":result.get("APPROVED",0),"rejected":result.get("REJECTED",0),
-            "superseded":result.get("SUPERSEDED",0)}
+            "superseded":result.get("SUPERSEDED",0),"revoked":result.get("REVOKED",0)}
