@@ -34,9 +34,12 @@ def _canonical(value: Any) -> str:
 class CommercialOrderService:
     """Records orders and verified provider events without initiating charges or refunds."""
 
-    def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None):
+    def __init__(self, database: str | Path, *, payment_verifier: PaymentEventVerifier | None = None,
+                 owner_sessions: Any = None, owner_id: str = "FGT"):
         self.database = str(database)
         self.payment_verifier = payment_verifier
+        self.owner_sessions = owner_sessions
+        self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""
@@ -88,8 +91,20 @@ class CommercialOrderService:
                 BEFORE DELETE ON commercial_fulfillment_intents BEGIN SELECT RAISE(ABORT,'fulfillment intents are immutable'); END;
             """)
 
-    def create_order(self, *, offer_id: str, provider: str, provider_order_ref: str,
-                     buyer_ref_hash: str) -> dict[str, Any]:
+    def _owner(self, owner_token: str) -> str:
+        if self.owner_sessions is None or not isinstance(owner_token, str) or not owner_token:
+            raise OrderServiceUnavailable("Authenticated FGT Owner authority is not configured")
+        try:
+            identity = self.owner_sessions.verify(owner_token)
+        except Exception as exc:
+            raise OrderServiceUnavailable("A valid FGT Owner session is required") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id or self.owner_id != "FGT":
+            raise OrderServiceUnavailable("Only constitutional Owner FGT may manage commercial orders")
+        return identity.owner_id
+
+    def create_order(self, *, owner_token: str, offer_id: str, provider: str,
+                     provider_order_ref: str, buyer_ref_hash: str) -> dict[str, Any]:
+        self._owner(owner_token)
         if not all(isinstance(x,str) and x.strip() for x in
                    (offer_id,provider,provider_order_ref,buyer_ref_hash)):
             raise OrderIntegrityError("Order references must be non-empty strings")
@@ -167,9 +182,10 @@ class CommercialOrderService:
                        (next_status,_now(),order[0]))
         return {"order_id":order[0],"status":next_status,"duplicate":False}
 
-    def reconcile_settlement(self, *, order_id: str, provider: str, payout_ref: str,
-                             currency: str, gross_minor: int, fee_minor: int,
-                             net_minor: int, evidence_ref: str) -> dict[str, Any]:
+    def reconcile_settlement(self, *, owner_token: str, order_id: str, provider: str,
+                             payout_ref: str, currency: str, gross_minor: int,
+                             fee_minor: int, net_minor: int, evidence_ref: str) -> dict[str, Any]:
+        self._owner(owner_token)
         if not all(isinstance(x,str) and x.strip() for x in
                    (order_id,provider,payout_ref,currency,evidence_ref)):
             raise OrderIntegrityError("Settlement evidence references are required")
@@ -191,9 +207,11 @@ class CommercialOrderService:
                        (_now(),order_id))
         return {"settlement_id":settlement_id,"order_id":order_id,
                 "gross_minor":gross_minor,"fee_minor":fee_minor,"net_minor":net_minor,
-                "status":"SETTLED_RECONCILED"}
+                "status":"PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",
+                "bank_verified":False}
 
-    def prepare_fulfillment_intent(self, *, order_id: str) -> dict[str, Any]:
+    def prepare_fulfillment_intent(self, *, owner_token: str, order_id: str) -> dict[str, Any]:
+        self._owner(owner_token)
         with sqlite3.connect(self.database) as db:
             order=db.execute("SELECT offer_id,status FROM commercial_orders WHERE order_id=?",
                              (order_id,)).fetchone()
