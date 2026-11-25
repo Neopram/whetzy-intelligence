@@ -645,3 +645,7 @@ W6 Business Studio & Marketplace baseline is recorded in `docs/W6_BASELINE_AUDIT
 ### W6 progress update — 2026-11-25
 
 W6.1 adds the Owner-only Business Studio read model and Mission Control projection over canonical W6 registries. W6.2 adds a verified-FGT facade for VentureFoundry stage progression and Owner-approved venture asset intake, with EUR 0 budget enforcement and external/network/publication/payment/deployment permissions disabled. W6.1 and W6.2 remain IN_PROGRESS; their regression tests are authored but NOT EXECUTED. W6.3 Product Studio and immutable development/version evidence is next. The external-agent marketplace remains NOT_IMPLEMENTED; no external provider, job, deliverable, dispute or settlement is activated.
+
+### W6 Product Studio progress — 2026-11-25
+
+W6.2 now exposes explicit FGT-only asset progression through PROPOSED → UNDER_REVIEW → APPROVED; it cannot skip the review state. W6.3 adds Owner-authenticated development-plan and immutable product-version endpoints plus Mission Control forms. Plans require an APPROVED asset and retain EUR 0, execution NOT_AUTHORIZED, no workers, network, publication or deployment. Product versions bind an intact current plan and SHA-256 artifact digest but remain NOT_RELEASE_APPROVED. W6.1–W6.3 remain IN_PROGRESS; regression coverage is authored but NOT EXECUTED. W6.4 independent QA and Founder release gate is next. No artifact was executed, published or deployed.
