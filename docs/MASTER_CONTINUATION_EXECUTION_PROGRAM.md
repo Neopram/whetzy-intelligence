@@ -611,3 +611,8 @@ W3 has started. W3-01 reuses the existing ProfileStore and KnowledgeRegistry rat
 ## W3 sequencing closure — 2026-11-25
 
 W3 Memory & Evolution implementation foundation is closed for sequencing only. MEM-01..MEM-10 remain IN_PROGRESS; none is PASS. See `docs/W3_IMPLEMENTATION_SCOPE_CLOSURE.md` for implemented foundation and carried-forward gates. Next wave: W4 Agent Academy; Academy standing never grants permissions.
+
+
+## W4 implementation started — 2026-11-25
+
+W4 Agent Academy has entered implementation. Existing KnowledgeRegistry, CareerService, MeritEngine, SuccessionRegistry and competency-audit foundations were audited and wrapped by a new authenticated Academy service. ACA-01..ACA-10 are IN_PROGRESS. See `docs/W4_BASELINE_AUDIT.md` and `docs/W4_AGENT_ACADEMY_PLAN.md`. No tests/CI executed and no runtime permissions changed.
