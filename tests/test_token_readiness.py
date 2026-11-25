@@ -55,6 +55,32 @@ class TokenReadinessRegistryTests(unittest.TestCase):
         self.assertEqual("DISABLED",result["issuance"])
         self.assertEqual("NONE",result["financial_rights"])
 
+    def test_legal_dossier_never_claims_a_legal_conclusion(self):
+        created=self.proposal()
+        dossier=self.service.record_legal_dossier(owner_session=self.token,
+            proposal_id=created["proposal_id"],jurisdiction_code="GR",
+            rights_and_functions="No rights granted; rights hypothesis only.",
+            distribution_assumption="No distribution; research scenario.",
+            classification_hypothesis="UNKNOWN",
+            legal_topics=["MICA","TAX","CONSUMER"],
+            review_scope="Qualified counsel to assess rights and offer model.",
+            source_evidence_sha256="d"*64,as_of_date="2026-11-25")
+        self.assertEqual("COUNSEL_EVIDENCE_NOT_PROVIDED",dossier["evidence_state"])
+        self.assertEqual("UNASSESSED",dossier["legal_conclusion"])
+        self.assertEqual("BLOCKED",dossier["launch_eligibility"])
+        rows=self.service.list_legal_dossiers(owner_session=self.token,proposal_id=created["proposal_id"])
+        self.assertEqual(dossier["dossier_id"],rows[0]["dossier_id"])
+
+    def test_counsel_reference_and_memo_digest_must_be_paired(self):
+        created=self.proposal()
+        with self.assertRaises(TokenReadinessError):
+            self.service.record_legal_dossier(owner_session=self.token,
+                proposal_id=created["proposal_id"],jurisdiction_code="EU",
+                rights_and_functions="Rights unknown",distribution_assumption="Unknown",
+                classification_hypothesis="UNKNOWN",legal_topics=["MICA"],
+                review_scope="Scope",source_evidence_sha256="e"*64,as_of_date="2026-11-25",
+                counsel_identity_ref="counsel:ref")
+
     def test_launch_or_financial_decisions_are_not_supported(self):
         created=self.proposal()
         with self.assertRaises(TokenReadinessError):
