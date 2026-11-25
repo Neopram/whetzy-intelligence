@@ -252,6 +252,25 @@ def validate_runtime_owner_identity(*,owner_sessions,configured_owner_id):
   raise RuntimeHostUnavailable("Owner session authority identity does not match canonical WI_OWNER_ID")
  return configured_owner_id
 
+def load_runtime_session_secret(secret_manager_adapter=None):
+ """Load signing material from an injected OS/secret manager or the explicit env fallback."""
+ if secret_manager_adapter is not None:
+  reader=getattr(secret_manager_adapter,"get_active_secret",None)
+  if not callable(reader):
+   raise RuntimeHostUnavailable("Injected secret manager must expose get_active_secret()")
+  value=reader()
+  if not isinstance(value,bytes) or len(value)<32:
+   raise RuntimeHostUnavailable("Secret manager returned an invalid active runtime key")
+  return value
+ secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
+ if len(secret)<64:
+  raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
+ try:secret_bytes=bytes.fromhex(secret)
+ except ValueError:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be hexadecimal") from None
+ if len(secret_bytes)<32:
+  raise RuntimeHostUnavailable("Runtime session secret must contain at least 32 random bytes")
+ return secret_bytes
+
 def validate_runtime_catalog_grants(*,departments,skills,known_departments,known_skills):
  """Reject manifest grants that are absent from the versioned institutional catalogs."""
  if not isinstance(departments,list) or not departments or len(departments)>10:
@@ -272,11 +291,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
 
 def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
  root=Path(root);database=Path(database)
- secret=os.environ.get("WI_RUNTIME_SESSION_SECRET","")
- if len(secret)<64:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be a random 64-character hex secret")
- try:secret_bytes=bytes.fromhex(secret)
- except ValueError:raise RuntimeHostUnavailable("WI_RUNTIME_SESSION_SECRET must be hexadecimal") from None
- if len(secret_bytes)<32:raise RuntimeHostUnavailable("Runtime session secret must contain at least 32 random bytes")
+ secret_bytes=load_runtime_session_secret(secret_manager_adapter)
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
