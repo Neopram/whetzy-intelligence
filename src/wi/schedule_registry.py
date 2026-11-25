@@ -234,7 +234,7 @@ class SchedulePoller:
                 "last_materialized_count": row[2],
                 "min_interval_seconds": self.min_interval_seconds,
                 "max_lookback_days": self.max_lookback_days,
-                "background_loop_started": self._thread is not None,
+                "background_loop_started": self._thread is not None and self._thread.is_alive(),
                 "supervisor": self._loop_state, "last_error_code": self._last_error_code}
 
     def start(self) -> dict:
