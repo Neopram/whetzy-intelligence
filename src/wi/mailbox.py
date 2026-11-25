@@ -40,11 +40,14 @@ def _digest(value: dict[str, Any]) -> str:
 class AgentMailbox:
     """SQLite-backed agent-to-agent inbox with idempotent sends and leased claims."""
 
-    def __init__(self, database: str | Path, sessions: SessionAuthority):
+    def __init__(self, database: str | Path, sessions: SessionAuthority, *, encryption_provider=None, per_minute_limit: int = 30, per_day_limit: int = 500):
         self.database = str(database)
         if self.database == ":memory:":
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
+        self.encryption_provider = encryption_provider
+        self.per_minute_limit = per_minute_limit
+        self.per_day_limit = per_day_limit
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
             db.executescript("""
@@ -64,12 +67,16 @@ class AgentMailbox:
                     lease_until TEXT,
                     claim_count INTEGER NOT NULL DEFAULT 0,
                     response_to TEXT UNIQUE REFERENCES agent_messages(message_id),
+                    payload_encrypted INTEGER NOT NULL DEFAULT 0,
+                    payload_erased_at TEXT,
                     UNIQUE(sender_id,idempotency_key)
                 );
                 CREATE INDEX IF NOT EXISTS idx_agent_messages_inbox
                   ON agent_messages(recipient_id,status,created_at);
                 CREATE INDEX IF NOT EXISTS idx_agent_messages_expiry
                   ON agent_messages(status,expires_at);
+                CREATE TABLE IF NOT EXISTS agent_mailbox_rate_events (event_id TEXT PRIMARY KEY,sender_id TEXT NOT NULL,occurred_at TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS idx_agent_mailbox_rate_sender_time ON agent_mailbox_rate_events(sender_id,occurred_at);
                 CREATE TABLE IF NOT EXISTS agent_message_events (
                     event_id TEXT PRIMARY KEY,
                     message_id TEXT NOT NULL REFERENCES agent_messages(message_id),
