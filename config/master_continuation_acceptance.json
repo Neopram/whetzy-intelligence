@@ -302,7 +302,9 @@
         "src/wi/model_probes.py: ModelEvidenceArchive persists raw probe bytes, verifies SHA-256, enforces append-only evidence, uses atomic ledger events and audits Owner retrieval.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: dormant probes and archive are host-provisioned; Owner-triggered probe, evidence index and integrity-checked retrieval routes are available.",
         "tests/test_model_probes.py: 6 tests authored for public/local discovery, redirect/timeout bounds, evidence archive idempotency, digest mismatch and audited retrieval; NOT EXECUTED.",
-        "src/wi/runtime_host.py: Owner control plane may be provisioned with zero runtime principals or model adapters; agent_execution_ready/provider_execution_ready remain false and model execution still fails closed."
+        "src/wi/runtime_host.py: Owner control plane may be provisioned with zero runtime principals or model adapters; agent_execution_ready/provider_execution_ready remain false and model execution still fails closed.",
+        "tests/test_model_gateway.py: 10 tests authored for zero-price eligibility, freshness, region/privacy, HTTPS/content-addressed refs and exact digest binding; NOT EXECUTED.",
+        "tests/test_mission_control.py: Owner-triggered probe archival, evidence index and integrity-checked snapshot retrieval HTTP regression authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -334,7 +336,8 @@
         "tests/test_mission_control.py: authored HTTP regression for agent send/inbox/outbox and Owner oversight; NOT EXECUTED.",
         "tests/test_mailbox.py: 15 test methods authored for encryption, disabled mode, idempotency, rate limits, outbox, retention and Owner oversight; NOT EXECUTED.",
         "src/wi/mailbox.py + src/wi/mailbox_worker.py: Owner-configured maximum delivery attempts, bounded exponential retry delay, append-only retry/dead-letter events and worker failure deferral.",
-        "tests/test_mailbox.py: retry backoff/dead-letter regression authored; tests/test_mailbox_worker.py: worker failures return durable retry state; NOT EXECUTED."
+        "tests/test_mailbox.py: retry backoff/dead-letter regression authored; tests/test_mailbox_worker.py: worker failures return durable retry state; NOT EXECUTED.",
+        "tests/test_mailbox.py: 16 tests authored; tests/test_mailbox_worker.py: 3 tests authored; tests/test_mission_control.py: agent mailbox HTTP routes and Owner outbox test authored. All NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
