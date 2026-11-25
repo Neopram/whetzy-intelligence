@@ -175,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                     "instruction_authority":False}); return
             except (ValueError,PermissionError) as exc:
                 self._send(403,str(exc),"text/plain; charset=utf-8"); return
-        if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue",
+        if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue","/api/owner/memory/records",
                     "/api/owner/profiles","/api/owner/skill-candidates",
                     "/api/owner/reflections","/api/owner/evolution/evaluator",
                     "/api/owner/evolution/evaluations"} or path.startswith((
@@ -195,6 +195,10 @@ class Handler(BaseHTTPRequestHandler):
                     service=host.get("agent_memory")
                     if service is None: raise RuntimeError("Agent memory service is not attached")
                     self._json(service.summary(owner_token=token)); return
+                if path=="/api/owner/memory/records":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.list_records(owner_token=token)); return
                 if path=="/api/owner/memory/review-queue":
                     service=host.get("agent_memory")
                     if service is None: raise RuntimeError("Agent memory service is not attached")
