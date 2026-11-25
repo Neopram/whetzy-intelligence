@@ -155,6 +155,56 @@ class AgentMemoryIndexTests(unittest.TestCase):
                 memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
                 compartment="PUBLIC", context_ref="ctx:no-claim-kind")
 
+    def test_runtime_result_memory_requires_mission_run_and_encrypted_artifact(self):
+        class VerifiedVault:
+            def __init__(self):self.calls=[]
+            def get_owner(self,artifact_ref,*,owner_id):
+                self.calls.append((artifact_ref,owner_id))
+                return {"agent_id":"agent-a","task_id":"task-a","content":"persisted output"}
+        self.memory.artifact_vault=VerifiedVault()
+        digest="a"*64
+        with sqlite3.connect(self.database) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY,department TEXT)")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
+                run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
+                status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
+            db.execute("INSERT INTO missions VALUES('mission-a','research')")
+            db.execute("INSERT INTO runtime_runs VALUES('run-a','task-a','agent-a','local','test-model','AWAITING_REVIEW','artifact:run-a',?,'2026-11-25T00:00:00Z')",(digest,))
+        event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
+            event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-a",
+            payload={"agent_id":"agent-a","run_id":"run-a","artifact_hash":digest})
+        context_ref="ctx:runtime-result-a"
+        self.contexts.publish(owner_id="FGT",context_ref=context_ref,department="research",
+            compartment="PUBLIC",data_class="INTERNAL",allowed_agents=["agent-a"],
+            source_ref=f"event:{event.event_id}",source_hash=event.event_hash,
+            provenance={"event_id":event.event_id,"run_id":"run-a"},
+            content='{"status":"AWAITING_REVIEW"}',retention_days=30)
+        result=self.memory.index_context(owner_token=self.owner_token,memory_id="runtime-result-a",
+            memory_type="EPISODIC",author_agent_id="agent-a",department="research",
+            compartment="PUBLIC",context_ref=context_ref)
+        self.assertEqual(result["state"],"PENDING_REVIEW")
+        self.assertEqual(self.memory.artifact_vault.calls,[("artifact:run-a","FGT")])
+    def test_runtime_result_rejects_missing_run_record(self):
+        self.memory.artifact_vault=type("Vault",(),{"get_owner":lambda *a,**k:{"agent_id":"agent-a","task_id":"task-a"}})()
+        digest="b"*64
+        with sqlite3.connect(self.database) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS missions(mission_id TEXT PRIMARY KEY,department TEXT)")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
+                run_id TEXT PRIMARY KEY,task_id TEXT,agent_id TEXT,provider TEXT,model_id TEXT,
+                status TEXT,artifact_ref TEXT,artifact_hash TEXT,created_at TEXT)""")
+            db.execute("INSERT INTO missions VALUES('mission-b','research')")
+        event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
+            event_type="runtime.result.persisted",aggregate_id="task-a",correlation_id="mission-b",
+            payload={"agent_id":"agent-a","run_id":"missing-run","artifact_hash":digest})
+        context_ref="ctx:runtime-result-missing"
+        self.contexts.publish(owner_id="FGT",context_ref=context_ref,department="research",
+            compartment="PUBLIC",data_class="INTERNAL",allowed_agents=["agent-a"],
+            source_ref=f"event:{event.event_id}",source_hash=event.event_hash,
+            provenance={"event_id":event.event_id},content='{"status":"AWAITING_REVIEW"}',retention_days=30)
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.index_context(owner_token=self.owner_token,memory_id="runtime-result-missing",
+                memory_type="EPISODIC",author_agent_id="agent-a",department="research",
+                compartment="PUBLIC",context_ref=context_ref)
     def test_episodic_memory_requires_existing_agent_attributed_hash_verified_event(self):
         event = self.ledger.append(actor_id="agent-a", actor_version="runtime-a",
             domain="research", event_type="mission.run.completed",
