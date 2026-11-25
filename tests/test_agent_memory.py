@@ -235,8 +235,8 @@ class AgentMemoryIndexTests(unittest.TestCase):
             db.execute("CREATE TABLE missions(mission_id TEXT PRIMARY KEY,department TEXT NOT NULL)")
             db.execute("INSERT INTO missions VALUES('mission-run','research')")
             db.execute("""CREATE TABLE task_queue(task_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
-                department TEXT NOT NULL,assigned_agent_id TEXT NOT NULL)""")
-            db.execute("INSERT INTO task_queue VALUES('task-run','mission-run','research','agent-a')")
+                department TEXT NOT NULL,assigned_agent_id TEXT NOT NULL,status TEXT NOT NULL)""")
+            db.execute("INSERT INTO task_queue VALUES('task-run','mission-run','research','agent-a','AWAITING_REVIEW')")
             db.execute("""CREATE TABLE runtime_runs(run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,
                 agent_id TEXT NOT NULL,status TEXT NOT NULL,artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL)""")
         artifact={"agent_id":"agent-a","task_id":"task-run","result":"persisted"}
