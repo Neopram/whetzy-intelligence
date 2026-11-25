@@ -823,3 +823,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - The model labels its baseline as ledger-only, leaves actual cash NOT_VERIFIED, does not deduct unverified payment evidence, and does not compute profit, revenue recognition, tax or solvency. Runway remains NOT_COMPUTED unless an approved treasury ledger baseline exists.
 - FGT-only Mission Control and Headquarters expose the forecast workflow. No financial action or external call is performed. Tests authored in tests/test_cash_flow_forecast.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.6 remains IN_PROGRESS pending verified cash evidence, historical validation, recurring/accrual schedules, scenario backtesting and independent financial review.
+
+
+## W8.7 — Tax/VAT and statutory obligations tracking (2026-11-25)
+
+- Added an evidence-only WI_OPERATING obligations register for VAT, corporate tax, payroll, social security, contractor, withholding and other statutory deadlines. Records bind to an FGT-approved accounting policy and matching jurisdiction, source evidence/hash, due date and qualified adviser reference.
+- Qualified Agent source review and FGT tracking approval are separate. Every state retains tax_treatment=UNASSESSED; filing, payment and tax determination remain disabled. Deadline inventory reports overdue/upcoming states without external notifications.
+- Mission Control and Headquarters expose Owner/Agent-gated drafting, review, approval and inventory. Tests authored in tests/test_tax_obligations.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.7 remains IN_PROGRESS pending actual adviser determinations, jurisdiction-specific completeness, recurring deadline logic, payroll/contractor validation and independent review.
