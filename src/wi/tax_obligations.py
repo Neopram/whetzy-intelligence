@@ -88,7 +88,7 @@ class TaxObligationRegistry:
         amount=source_stated_amount_minor
         if amount is not None and (isinstance(amount,bool) or not isinstance(amount,int) or amount<0 or amount>(1<<63)-1):
             raise TaxObligationError("Source-stated amount must be non-negative integer minor units")
-        if counterparty_ref_hash is not None and not re.fullmatch(r"[0-9a-f]{64}",counterparty_ref_hash):
+        if counterparty_ref_hash is not None and (not isinstance(counterparty_ref_hash,str) or not re.fullmatch(r"[0-9a-f]{64}",counterparty_ref_hash)):
             raise TaxObligationError("Counterparty reference must be a SHA-256 pseudonym")
         source=_ref(source_evidence_ref,"Source evidence");digest=_digest(source_document_sha256)
         adviser=_ref(adviser_review_ref,"Qualified adviser review reference")
@@ -145,7 +145,7 @@ class TaxObligationRegistry:
     def list_obligations(self,*,owner_session,limit=100):
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise TaxObligationError("limit must be 1..200")
-        today=date.today().isoformat()
+        today=datetime.now(timezone.utc).date().isoformat()
         with sqlite3.connect(self.database) as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT obligation_id,policy_id,obligation_type,jurisdiction_code,period_ref,due_date,currency,source_stated_amount_minor,source_evidence_ref,source_document_sha256,adviser_review_ref,status,tax_treatment,created_at,updated_at FROM tax_obligations ORDER BY due_date LIMIT ?",(limit,)).fetchall()
