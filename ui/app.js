@@ -288,8 +288,9 @@ function renderExecutiveBriefing(result){
 async function refreshMemoryEvolution(){
  if(!ownerToken)return;
  const paths=["/api/owner/memory/summary","/api/owner/memory/review-queue",
-  "/api/owner/profiles","/api/owner/skill-candidates","/api/owner/reflections"];
- const [summary,queue,profiles,candidates,reflections]=await Promise.all(paths.map(path=>safeOwnerRequest(path)));
+  "/api/owner/profiles","/api/owner/skill-candidates","/api/owner/reflections",
+  "/api/owner/evolution/evaluator","/api/owner/evolution/evaluations"];
+ const [summary,queue,profiles,candidates,reflections,evaluator,evaluations]=await Promise.all(paths.map(path=>safeOwnerRequest(path)));
  if(summary.data){
   $("owner-memory-total").textContent=summary.data.indexed??"—";
   $("owner-memory-pending").textContent=summary.data.pending_review??"—";
@@ -329,7 +330,16 @@ async function refreshMemoryEvolution(){
   const entries=Object.entries(profiles.data);
   profileRoot.innerHTML=entries.length?entries.map(([agent,versions])=>'<article class="knowledge-row"><strong>'+esc(agent)+'</strong><span>'+versions.length+' immutable profile versions</span><small>'+versions.map(v=>'v'+esc(v.profile_version)+' · '+esc(v.change_kind||"LEGACY")+' · '+esc(v.runtime_version)).join(" / ")+'</small></article>').join(""):'<div class="knowledge-empty">No profile history available.</div>';
  }else profileRoot.textContent=profiles.error?.message||"Profile history unavailable.";
- const errors=[summary,queue,profiles,candidates,reflections].filter(x=>x.error).length;
+ if(evaluator.data){
+  $("owner-evolution-sandbox-status").textContent=evaluator.data.execution_enabled?
+   "Sandbox adapter configured · limits "+JSON.stringify(evaluator.data.limits):
+   "UNAVAILABLE · no verified OS/WASM adapter · candidate execution refused";
+ }else $("owner-evolution-sandbox-status").textContent=evaluator.error?.message||"Sandbox status unavailable.";
+ const evaluationRoot=$("owner-evolution-evaluation-list");
+ if(evaluations.data){
+  evaluationRoot.innerHTML=evaluations.data.length?evaluations.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.candidate_id)+' · '+esc(item.suite_id)+'</strong><span>'+esc(item.state)+'</span><small>'+esc(item.tests_run)+' tests · '+esc(item.tests_failed)+' failures · '+esc(item.isolation_provider||"no isolation attestation")+'</small></article>').join(""):'<div class="knowledge-empty">No sandbox evaluations recorded.</div>';
+ }else evaluationRoot.textContent=evaluations.error?.message||"Evaluation history unavailable.";
+ const errors=[summary,queue,profiles,candidates,reflections,evaluator,evaluations].filter(x=>x.error).length;
  $("owner-memory-status").textContent=errors?errors+" memory/evolution projections unavailable; see individual panels.":"Owner-authenticated · source-backed records · no activation or promotion performed.";
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
