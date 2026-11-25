@@ -49,9 +49,9 @@ class FounderWealthBoundary:
                     "agent_access": "DENIED", "shared_memory": "DENIED",
                     "model_prompt_inclusion": "DENIED", "ordinary_logs": "DENIED",
                     "wi_operating_ledger": "DENIED", "whetzy": "DENIED",
-                    "connectors": "DISABLED", "data_intake": "NOT_IMPLEMENTED",
-                    "storage": "SEPARATE_STORE_REQUIRED_BEFORE_DATA_INTAKE",
-                    "retention_export_deletion": "NOT_IMPLEMENTED",
+                    "connectors": "DISABLED", "data_intake": "OWNER_ONLY_ENCRYPTED_INTAKE_IMPLEMENTED_PROVIDER_GATED",
+                    "storage": "SEPARATE_DATABASE_AND_ENCRYPTED_ARTIFACT_ROOT",
+                    "retention_export_deletion": "RETENTION_EXPIRY_RECORDED_EXPORT_AND_DELETION_CONTROLS_NOT_IMPLEMENTED",
                 },
                 self.INSTITUTIONAL: {
                     "classification": "WI_INSTITUTIONAL_RESEARCH",
