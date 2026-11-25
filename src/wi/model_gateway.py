@@ -40,8 +40,9 @@ class ModelChoice:
 class ModelGateway:
     """Select the best candidate whose policy evidence is complete and sufficiently fresh."""
 
-    def __init__(self, catalog_path: str | Path):
+    def __init__(self, catalog_path: str | Path, *, evidence_verifier=None):
         self.catalog_path = Path(catalog_path)
+        self.evidence_verifier = evidence_verifier
 
     def _catalog(self) -> dict[str, Any]:
         data = json.loads(self.catalog_path.read_text(encoding="utf-8"))
@@ -90,6 +91,16 @@ class ModelGateway:
         if reference.startswith("sha256:"):
             return reference[7:] == digest
         return True
+
+    def _evidence_valid(self, reference: Any, digest: Any) -> bool:
+        if not self._valid_evidence(reference, digest):
+            return False
+        if self.evidence_verifier is None:
+            return True
+        try:
+            return self.evidence_verifier(reference=reference, digest=digest) is True
+        except Exception:
+            return False
     def select(self, *, task_category: str, required_context: int,
                data_class: str, required_capabilities: set[str] | None = None,
                director_priority: bool = False, required_region: str | None = None) -> ModelChoice:
@@ -125,7 +136,7 @@ class ModelGateway:
                 continue
             if policy.get("require_terms_verified", True) and model.get("terms_verified") is not True:
                 continue
-            if not self._valid_evidence(model.get("terms_evidence_ref"), model.get("terms_evidence_sha256")):
+            if not self._evidence_valid(model.get("terms_evidence_ref"), model.get("terms_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("terms_verified_at"), max_age_hours=max_age, now=now):
                 continue
