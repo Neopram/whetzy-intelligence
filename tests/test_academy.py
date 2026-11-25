@@ -92,10 +92,11 @@ class AcademyTests(unittest.TestCase):
         refs=self.evidence(prefix="self")
         with self.assertRaises(AcademyDenied):
             self.academy.record_assessment(assessor_token=self.learner,assessment_id="self-assess",
-                enrollment_id="enroll-self",skill_id="evidence-synthesis",score=.99,sample_size=3,evidence_refs=refs)
+                enrollment_id="enroll-self",skill_id="evidence-synthesis",rubric_scores={d:.99 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+                evidence_refs=refs)
         with self.assertRaises(AcademyEvidenceDenied):
             self.academy.record_assessment(assessor_token=self.assessor,assessment_id="forged",
-                enrollment_id="enroll-self",skill_id="evidence-synthesis",score=.99,sample_size=3,
+                enrollment_id="enroll-self",skill_id="evidence-synthesis",rubric_scores={d:.99 for d in ("accuracy","provenance","reasoning","policy","handoff")},
                 evidence_refs=["event:999","artifact:sha256:fake"])
 
     def test_certificate_revocation_does_not_change_agent_principal(self):
