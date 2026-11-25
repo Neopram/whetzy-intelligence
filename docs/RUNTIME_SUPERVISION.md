@@ -228,3 +228,10 @@ Legacy context rows without an expiry are not silently assigned a policy. The Ow
 The Owner can configure a department/compartment policy with an explicit agent allowlist and allowed data classes, and can disable that compartment. The policy is enforced on both publication and retrieval in addition to each record's own agent allowlist, department/compartment match and caller clearance. Existing compartments without a policy retain their prior per-record ACL behavior until the Owner explicitly configures a policy; no default allowlist is inferred.
 
 Retrieval accepts either caller-specified order or deterministic newest-publication-first ranking using normalized UTC timestamps. It reports publication time and age in days, rejects future/naive timestamps, and can enforce an explicit maximum age (1–3650 days) by withholding stale records. The default remains caller order with no additional age window, preserving existing callers. Ranking/freshness parameters and computed age are included in retrieval audit events.
+
+
+### Owner-approved extended schedule recovery horizon
+
+The default scheduler lookback remains 366 days. It can be extended only through `ScheduleRegistry.set_recovery_policy`, which requires canonical Owner FGT, an explicit bounded reason code and an approval reference. The approved horizon is bounded to 1–3650 days and is persisted with a hash-chained `schedule.recovery_policy_set` event. SchedulePoller reads the policy on each poll, so a policy change is applied without rebuilding the poller. Without an Owner-approved record, the configured conservative constructor horizon remains in effect.
+
+An extended horizon does not create a replay burst: SKIP schedules still consider only the current local day; CATCH_UP_ONCE coalesces backlog to one most-recent due occurrence; occurrence IDs remain deterministic and unique. The policy records an approval reference but does not independently validate an external approval system. No extended horizon has been activated in this repository's runtime.
