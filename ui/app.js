@@ -958,11 +958,43 @@ async function refreshAccountingChartTemplates(){
  const result=await ownerRequest("/api/owner/finance/chart-templates");
  $("accounting-chart-list").innerHTML=(result.templates||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.template_name)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.template_id)+' · '+esc(x.accounts.length)+' account templates · accounts seeded '+esc(x.accounts_seeded)+'</small></article>').join("")||'<div class="knowledge-empty">No chart templates recorded.</div>';
 }
+async function refreshPeriodClosePackages(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/period-close");
+ $("accounting-close-list").innerHTML=(result.packages||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.period)+' · v'+esc(x.version)+' · '+esc(x.status)+'</strong><span>'+esc(x.package_id)+'</span><small>SHA-256 '+esc(x.snapshot_sha256)+' · reviewer '+esc(x.reviewed_by||"pending")+'</small></article>').join("")||'<div class="knowledge-empty">No period-close packages recorded.</div>';
+}
+$("accounting-period-close-refresh")?.addEventListener("click",async()=>{
+ const b=$("accounting-period-close-refresh");b.disabled=true;
+ try{await refreshPeriodClosePackages();}catch(e){$("accounting-close-status").textContent="Period close inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-close-prepare")?.addEventListener("click",async()=>{
+ const b=$("accounting-close-prepare");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/period-close",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({period:$("accounting-close-period").value.trim(),source_evidence_ref:$("accounting-close-source").value.trim()})});
+  $("accounting-close-package-id").value=r.package_id;
+  $("accounting-close-status").textContent="Snapshot "+r.package_id+" prepared · critical exceptions "+r.critical_exceptions.length+" · warnings "+r.warnings.length+" · close not authorized.";
+  await refreshPeriodClosePackages();
+ }catch(e){$("accounting-close-status").textContent="Period close preparation rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-close-approve")?.addEventListener("click",async()=>{
+ const b=$("accounting-close-approve");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/period-close/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({package_id:$("accounting-close-package-id").value.trim(),approval_evidence_ref:$("accounting-close-approval").value.trim()})});
+  $("accounting-close-status").textContent="Period "+r.period+" is "+r.status+"; lock "+r.period_lock+".";
+  await refreshPeriodClosePackages();await refreshAccountingControls();
+ }catch(e){$("accounting-close-status").textContent="Period close approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshAccountingControls(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/accounting-controls");
  $("accounting-opening-list").innerHTML=(result.opening_balances||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.effective_date)+' · '+esc(x.currency)+' · '+esc(x.status)+'</strong><span>'+esc(x.opening_id)+'</span><small>'+esc(x.lines.length)+' lines · journal '+esc(x.journal_id||"not posted")+' · reviewer '+esc(x.reviewed_by||"pending")+' · evidence '+esc(x.source_sha256)+'</small></article>').join("")||'<div class="knowledge-empty">No opening-balance records.</div>';
  $("accounting-period-list").innerHTML=(result.periods||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.period)+' · '+esc(x.status)+'</strong><small>'+esc(x.evidence_ref)+' · '+esc(x.updated_at)+'</small></article>').join("")||'<div class="knowledge-empty">No explicit period locks.</div>';
+ await refreshPeriodClosePackages();
 }
 $("accounting-controls-refresh")?.addEventListener("click",async()=>{
  const b=$("accounting-controls-refresh");b.disabled=true;
