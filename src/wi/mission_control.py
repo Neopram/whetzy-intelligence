@@ -886,6 +886,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except KeyError:
                 self._send(404,"Review case not found","text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
         if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
