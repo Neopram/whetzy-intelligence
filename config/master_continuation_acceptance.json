@@ -301,7 +301,8 @@
         "tests/test_model_gateway.py: 9 tests authored including evidence digest rejection; NOT EXECUTED.",
         "src/wi/model_probes.py: ModelEvidenceArchive persists raw probe bytes, verifies SHA-256, enforces append-only evidence, uses atomic ledger events and audits Owner retrieval.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: dormant probes and archive are host-provisioned; Owner-triggered probe, evidence index and integrity-checked retrieval routes are available.",
-        "tests/test_model_probes.py: 6 tests authored for public/local discovery, redirect/timeout bounds, evidence archive idempotency, digest mismatch and audited retrieval; NOT EXECUTED."
+        "tests/test_model_probes.py: 6 tests authored for public/local discovery, redirect/timeout bounds, evidence archive idempotency, digest mismatch and audited retrieval; NOT EXECUTED.",
+        "src/wi/runtime_host.py: Owner control plane may be provisioned with zero runtime principals or model adapters; agent_execution_ready/provider_execution_ready remain false and model execution still fails closed."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -330,7 +331,8 @@
         "tests/test_mailbox.py: 14 tests authored for encrypted storage, fail-closed mode, outbox, rate limits, retention and Owner oversight; NOT EXECUTED. Test cipher is reversible and test-only.",
         "Mission Control: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
         "src/wi/mission_control.py: agent bearer-authenticated mailbox HTTP routes and separate canonical Owner outbox/retention routes.",
-        "tests/test_mission_control.py: authored HTTP regression for agent send/inbox/outbox and Owner oversight; NOT EXECUTED."
+        "tests/test_mission_control.py: authored HTTP regression for agent send/inbox/outbox and Owner oversight; NOT EXECUTED.",
+        "tests/test_mailbox.py: 15 test methods authored for encryption, disabled mode, idempotency, rate limits, outbox, retention and Owner oversight; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
