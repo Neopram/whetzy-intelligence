@@ -318,7 +318,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender/Owner outbox queries, bounded Owner-triggered expired-payload erasure and append-only audit evidence. Agent-authenticated HTTP GET inbox/outbox and POST send/claim/acknowledge/respond routes are implemented. Worker delivery failures use Owner-configured exponential backoff and bounded dead-lettering. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence and independent security review.",
+      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, sender/Owner outbox queries, bounded expired-payload erasure, append-only audit evidence and bounded retry/dead-lettering. Agent-authenticated inbox/outbox/send/claim/ack/respond routes are implemented. An opt-in Windows current-user DPAPI provider is available but is not activated. Remaining implementation: explicit target-host injection and DPAPI recovery/backup drill (or an approved portable production key manager), automated retention cadence and independent security review.",
       "evidence": [
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
@@ -337,7 +337,9 @@
         "tests/test_mailbox.py: 15 test methods authored for encryption, disabled mode, idempotency, rate limits, outbox, retention and Owner oversight; NOT EXECUTED.",
         "src/wi/mailbox.py + src/wi/mailbox_worker.py: Owner-configured maximum delivery attempts, bounded exponential retry delay, append-only retry/dead-letter events and worker failure deferral.",
         "tests/test_mailbox.py: retry backoff/dead-letter regression authored; tests/test_mailbox_worker.py: worker failures return durable retry state; NOT EXECUTED.",
-        "tests/test_mailbox.py: 16 tests authored; tests/test_mailbox_worker.py: 3 tests authored; tests/test_mission_control.py: agent mailbox HTTP routes and Owner outbox test authored. All NOT EXECUTED."
+        "tests/test_mailbox.py: 16 tests authored; tests/test_mailbox_worker.py: 3 tests authored; tests/test_mission_control.py: agent mailbox HTTP routes and Owner outbox test authored. All NOT EXECUTED.",
+        "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -499,16 +501,18 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and now encrypts content at rest through the injected encryption provider shared with the artifact vault. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. With no approved provider, context publication/retrieval fails closed. Remaining work: approved production key management, retrieval ranking/freshness/retention policy, broader compartment model and independent access-control review.",
+      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and encrypts content at rest through the injected encryption provider. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. An opt-in Windows current-user DPAPI adapter is available but not activated. Remaining implementation: target-host provider activation and recovery validation (or approved portable key management), retrieval ranking/freshness/retention policy, broader compartment model and independent access-control review.",
       "evidence": [
         "src/wi/context_registry.py: Owner-published ACL/provenance context store with per-agent allowlists, exact department/compartment, data-class ceiling and audit-before-return.",
         "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
         "tests/test_context_registry.py: 5 tests authored for ACL, compartment, data class, provenance, Owner-only mutation and duplicate refs; NOT EXECUTED.",
         "src/wi/context_registry.py + src/wi/runtime_host.py: context content is encrypted/decrypted through the injected artifact_encryption_provider; absent provider fails closed with no plaintext fallback.",
         "tests/test_context_registry.py: added fail-closed encryption regression; all context tests authored and NOT EXECUTED.",
-        "src/wi/mission_control.py: Owner-authenticated context publish/disable endpoints; publication and retrieval fail closed without encryption provider."
+        "src/wi/mission_control.py: Owner-authenticated context publish/disable endpoints; publication and retrieval fail closed without encryption provider.",
+        "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -520,7 +524,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "EncryptedArtifactVault is now the AgentRuntime artifact store in build_runtime_host. Runtime checks protection_ready before claiming a task/provider call and writes generated artifacts through the encrypted vault with per-agent ACL; release-readiness reads use Owner-only access. With no approved encryption provider configured, host runtime execution fails closed before task claim. Remaining work: approved production-grade encryption/key-management adapter, backup/restore drills, retention/legal-hold policy and independent security review.",
+      "blocker": "EncryptedArtifactVault is the AgentRuntime artifact store, with per-agent ACL, Owner-only release-readiness access, storage byte budgets and fail-closed behavior without encryption provider. An opt-in Windows current-user DPAPI adapter is available but not activated. Remaining implementation: target-host provider activation, DPAPI backup/restore and recovery drills (or approved portable key management), retention/legal-hold policy and independent security review.",
       "evidence": [
         "src/wi/artifact_vault.py: encrypted artifact vault requires injected crypto provider, enforces ACL/data class/retention, verifies ciphertext backups and supports Owner-gated restore.",
         "src/wi/runtime_host.py: optional artifact_encryption_provider injection; no provider or key is created/configured by this change.",
@@ -529,9 +533,11 @@
         "src/wi/artifact_vault.py: put_runtime writes encrypted artifacts with per-agent ACL; get_owner supports Owner-only release-readiness reads.",
         "tests/test_runtime.py: authored regression proves an unconfigured encryption provider blocks execution before task claim; NOT EXECUTED.",
         "tests/test_artifact_vault.py: 5 test methods authored for encryption, ACL, backup/restore, tamper detection and retention; NOT EXECUTED.",
-        "Supersedes earlier G1-09 blocker text: ContextRegistry encryption at rest is now implemented through the same injected provider and fails closed without it."
+        "Supersedes earlier G1-09 blocker text: ContextRegistry encryption at rest is now implemented through the same injected provider and fails closed without it.",
+        "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
