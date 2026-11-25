@@ -199,4 +199,5 @@ class WindowsDPAPISecretManager:
 
     @property
     def configured(self):
-        return self.path.exists() and self.provider.available()
+        available = getattr(self.provider, "available", None)
+        return self.path.exists() and (not callable(available) or available())
