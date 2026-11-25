@@ -174,6 +174,8 @@ class ReflectionJournal:
             if row is None:raise KeyError(reflection_id)
             if row[0]==reviewer.agent_id:
                 raise ReflectionDenied("Reflection authors cannot review their own reflection")
+            if not ({"review","audit"} & set(reviewer.skills)):
+                raise ReflectionDenied("Reviewer principal lacks an independent review/audit skill")
             if self._latest_state(db,reflection_id)!="PENDING_REVIEW":
                 raise ReflectionDenied("Only pending reflections can receive independent review")
             state="REVIEWED" if decision=="ACCEPT" else "REJECTED"
