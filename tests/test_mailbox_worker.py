@@ -7,6 +7,15 @@ from wi.mailbox_worker import AgentMailboxWorker
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
+class TestCipher:
+    def encrypt(self, value: bytes) -> bytes:
+        return b'worker-test:' + value[::-1]
+    def decrypt(self, value: bytes) -> bytes:
+        if not value.startswith(b'worker-test:'):
+            raise ValueError('invalid test ciphertext')
+        return value[len(b'worker-test:'):][::-1]
+
+
 class AgentMailboxWorkerTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
@@ -17,7 +26,7 @@ class AgentMailboxWorkerTests(unittest.TestCase):
             AgentPrincipal("reviewer","v1",("research",),("review",)),
         ]
         self.sessions=SessionAuthority(b"w"*32,principals,database=self.database)
-        self.mailbox=AgentMailbox(self.database,self.sessions)
+        self.mailbox=AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher())
         self.tokens={p.agent_id:self.sessions.issue(p.agent_id) for p in principals}
         self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
             subject="Independent review",body="Check the cited primary sources.",
@@ -52,8 +61,8 @@ class AgentMailboxWorkerTests(unittest.TestCase):
             raise RuntimeError("provider unavailable")
         worker=AgentMailboxWorker(self.mailbox,agent_id="reviewer",
             session_issuer=self.sessions.issue,response_handler=fail)
-        with self.assertRaises(RuntimeError):
-            worker.process_one()
+        result=worker.process_one()
+        self.assertEqual(result["status"],"RETRY_SCHEDULED")
         inbox=self.mailbox.list_inbox(recipient_token=self.tokens["reviewer"])
         self.assertEqual(inbox[0]["status"],"CLAIMED")
         self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"]), [])
@@ -62,8 +71,8 @@ class AgentMailboxWorkerTests(unittest.TestCase):
         worker=AgentMailboxWorker(self.mailbox,agent_id="reviewer",
             session_issuer=self.sessions.issue,
             response_handler=lambda **_kwargs:{"subject":"","body":"invalid"})
-        with self.assertRaises(RuntimeError):
-            worker.process_one()
+        result=worker.process_one()
+        self.assertEqual(result["status"],"RETRY_SCHEDULED")
         inbox=self.mailbox.list_inbox(recipient_token=self.tokens["reviewer"])
         self.assertEqual(inbox[0]["status"],"CLAIMED")
 
