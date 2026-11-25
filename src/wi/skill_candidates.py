@@ -67,7 +67,6 @@ class SkillCandidateRegistry:
                 db.execute("ALTER TABLE skill_candidates ADD COLUMN candidate_kind TEXT NOT NULL DEFAULT 'SKILL'")
             if "target_id" not in columns:
                 db.execute("ALTER TABLE skill_candidates ADD COLUMN target_id TEXT NOT NULL DEFAULT ''")
-                db.execute("UPDATE skill_candidates SET target_id=skill_id WHERE target_id=''")
             db.execute("""CREATE TABLE IF NOT EXISTS skill_candidate_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT, candidate_id TEXT NOT NULL,
                 state TEXT NOT NULL, actor_id TEXT NOT NULL, actor_kind TEXT NOT NULL,
@@ -146,7 +145,7 @@ class SkillCandidateRegistry:
         with sqlite3.connect(self.database) as db:
             for related_id in (parent_candidate_id, rollback_candidate_id):
                 if related_id:
-                    row = db.execute("SELECT candidate_kind,target_id FROM skill_candidates WHERE candidate_id=?",
+                    row = db.execute("SELECT candidate_kind,COALESCE(NULLIF(target_id,''),skill_id) FROM skill_candidates WHERE candidate_id=?",
                         (related_id,)).fetchone()
                     if row is None or row != (candidate_kind,target):
                         raise SkillCandidateDenied("Parent and rollback candidates must target the same candidate family and entity")
@@ -231,7 +230,8 @@ class SkillCandidateRegistry:
         digest = hashlib.sha256(canonical_json(content).encode("utf-8")).hexdigest()
         if digest != row["artifact_hash"]:
             raise RuntimeError("Skill candidate artifact integrity verification failed")
-        return {**dict(row),"evidence_refs":json.loads(row["evidence_json"]),
+        return {**dict(row),"target_id":row["target_id"] or row["skill_id"],
+            "evidence_refs":json.loads(row["evidence_json"]),
             "evidence_json":None,"content":content,
             "state":events[-1]["state"] if events else "UNKNOWN",
             "events":[dict(event) for event in events],
@@ -244,7 +244,7 @@ class SkillCandidateRegistry:
         with sqlite3.connect(self.database) as db:
             rows = db.execute("""SELECT c.candidate_id,c.skill_id,c.author_agent_id,c.parent_candidate_id,
                 c.rollback_candidate_id,c.artifact_ref,c.artifact_hash,c.risk_class,c.created_at,e.state,
-                c.candidate_kind,c.target_id
+                c.candidate_kind,COALESCE(NULLIF(c.target_id,''),c.skill_id)
                 FROM skill_candidates c JOIN skill_candidate_events e
                 ON e.event_id=(SELECT MAX(e2.event_id) FROM skill_candidate_events e2
                     WHERE e2.candidate_id=c.candidate_id)
