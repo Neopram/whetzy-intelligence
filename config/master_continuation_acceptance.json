@@ -3766,7 +3766,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "TokenPaperMarketEngine exists and is attached to RuntimeHost; Owner-only Mission Control read inventory/portfolio endpoint is present. This pass adds regression tests and fixes idempotent replay ordering. Creation/order actions remain service-level only; no public API/UI workflow is claimed. Tests authored but NOT EXECUTED; timestamp freshness, reproducibility, adversarial/concurrency testing and independent virtual-ledger review remain open. All wallet/exchange/RPC/live-order capabilities remain disabled.",
+      "blocker": "TokenPaperMarketEngine is attached to RuntimeHost. FGT Owner-only market creation and inventory/portfolio APIs and verified internal-Agent paper-order submission are exposed through Mission Control; no UI workflow is claimed. Regression tests authored but NOT EXECUTED; timestamp freshness, reproducibility, adversarial/concurrency testing and independent virtual-ledger review remain open. Wallet/exchange/RPC/live-order capabilities remain disabled.",
       "evidence": [
         "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
         "docs/W9_TOKEN_READINESS_PLAN.md",
