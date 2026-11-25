@@ -239,6 +239,7 @@ class AgentMailbox:
         idempotency_key: str, correlation_id: str | None = None,
         ttl_seconds: int = 86400,
     ) -> dict[str, Any]:
+        self._require_protection()
         sender = self._principal(sender_token)
         recipient = self.sessions._principals.get(recipient_id)
         if recipient is None or not recipient.enabled:
@@ -277,12 +278,14 @@ class AgentMailbox:
                 if prior["payload_sha256"] != payload_hash:
                     raise MailboxError("Idempotency key was already used for a different message")
                 return self._get(db, prior["message_id"])
+            self._enforce_rate_limit(db, sender.agent_id, created)
+            encrypted_payload = self._encrypt_payload(payload["subject"], body)
             db.execute(
                 """INSERT INTO agent_messages
                 (message_id,sender_id,recipient_id,subject,body,correlation_id,
-                 idempotency_key,payload_sha256,status,created_at,expires_at)
-                VALUES (?,?,?,?,?,?,?,?, 'QUEUED',?,?)""",
-                (message_id, sender.agent_id, recipient_id, payload["subject"], body,
+                 idempotency_key,payload_sha256,status,created_at,expires_at,payload_encrypted)
+                VALUES (?,?,?,?,?,?,?,?, 'QUEUED',?,?,1)""",
+                (message_id, sender.agent_id, recipient_id, "[ENCRYPTED]", encrypted_payload,
                  correlation, idempotency_key, payload_hash, _iso(created), _iso(expires)),
             )
             self._record_event(db, message_id=message_id, actor_id=sender.agent_id,
