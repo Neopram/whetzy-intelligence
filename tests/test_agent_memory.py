@@ -6,6 +6,7 @@ from pathlib import Path
 
 from wi.agent_memory import AgentMemoryDenied, AgentMemoryIndex
 from wi.context_registry import ContextAccessDenied, ContextRegistry
+from wi.artifact_vault import EncryptedArtifactVault
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
@@ -35,6 +36,9 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.agent_b_token = self.runtime_sessions.issue("agent-b")
         self.contexts = ContextRegistry(self.database, self.ledger, owner_id="FGT",
             encryption_provider=TestCipher())
+        self.artifact_vault = EncryptedArtifactVault(self.database,
+            Path(self.tmp.name) / "protected-artifacts", self.ledger,
+            owner_id="FGT", encryption_provider=TestCipher())
         self.source_hash = hashlib.sha256(b"canonical-source").hexdigest()
         self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-a",
             department="research", compartment="PUBLIC", data_class="INTERNAL",
@@ -43,7 +47,8 @@ class AgentMemoryIndexTests(unittest.TestCase):
             content="A source-backed research lesson")
         self.memory = AgentMemoryIndex(self.database, context_registry=self.contexts,
             owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions,
-            ledger=self.ledger, agent_data_class_ceilings={"agent-a":"INTERNAL"})
+            ledger=self.ledger, agent_data_class_ceilings={"agent-a":"INTERNAL"},
+            artifact_vault=self.artifact_vault)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -224,6 +229,34 @@ class AgentMemoryIndexTests(unittest.TestCase):
             self.memory.index_context(owner_token=self.owner_token,
                 memory_id="episode-missing", memory_type="EPISODIC", author_agent_id="agent-a",
                 department="research", compartment="PUBLIC", context_ref="ctx:memory-a")
+
+    def test_runtime_result_episode_verifies_mission_run_and_encrypted_artifact(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("CREATE TABLE missions(mission_id TEXT PRIMARY KEY,department TEXT NOT NULL)")
+            db.execute("INSERT INTO missions VALUES('mission-run','research')")
+            db.execute("""CREATE TABLE task_queue(task_id TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
+                department TEXT NOT NULL,assigned_agent_id TEXT NOT NULL)""")
+            db.execute("INSERT INTO task_queue VALUES('task-run','mission-run','research','agent-a')")
+            db.execute("""CREATE TABLE runtime_runs(run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,
+                agent_id TEXT NOT NULL,status TEXT NOT NULL,artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL)""")
+        artifact={"agent_id":"agent-a","task_id":"task-run","result":"persisted"}
+        artifact_ref,artifact_hash=self.artifact_vault.put_runtime(artifact,
+            actor_id="agent-a",department="research",agent_id="agent-a",data_class="PUBLIC")
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO runtime_runs VALUES(?,?,?,?,?,?)",
+                ("run-verified","task-run","agent-a","AWAITING_REVIEW",artifact_ref,artifact_hash))
+        event=self.ledger.append(actor_id="agent-a",actor_version="runtime-a",domain="research",
+            event_type="runtime.result.persisted",aggregate_id="task-run",correlation_id="mission-run",
+            payload={"run_id":"run-verified","artifact_hash":artifact_hash})
+        self.contexts.publish(owner_id="FGT",context_ref="ctx:verified-run",
+            department="research",compartment="PUBLIC",data_class="INTERNAL",
+            allowed_agents=["agent-a"],source_ref=f"event:{event.event_id}",
+            source_hash=event.event_hash,provenance={"source_kind":"runtime_result",
+                "event_id":event.event_id},content="Verified persisted runtime result")
+        indexed=self.memory.index_context(owner_token=self.owner_token,memory_id="episode-runtime",
+            memory_type="EPISODIC",author_agent_id="agent-a",department="research",
+            compartment="PUBLIC",context_ref="ctx:verified-run")
+        self.assertEqual(indexed["state"],"PENDING_REVIEW")
 
     def test_episodic_memory_rejects_event_from_another_agent(self):
         event = self.ledger.append(actor_id="agent-b", actor_version="runtime-b",
