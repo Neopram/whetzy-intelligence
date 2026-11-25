@@ -467,7 +467,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Provider/task/agent/department model-call budgets are enforced in AgentRuntime; model inference also reserves token-equivalent compute units; tool calls reserve before adapter execution and settle actual configured units, conservatively charging on uncertain adapter failure. Storage has explicit auxiliary reserve/settle/release primitives but artifact byte metering is not yet wired. Owner-only aggregate reconciliation reports outstanding units, settled actual units and overruns by scope. Remaining implementation: wire storage reservations into artifact write/read/retention boundaries; define centrally governed unit calibration and period rollover policy.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Model inference is metered against provider/task/agent/department budgets plus token-equivalent compute units; tool adapters require a tool-specific reservation before invocation and settle configured operation units; EncryptedArtifactVault reserves and settles canonical plaintext bytes against storage scope before/after encrypted writes. Owner-only aggregate reconciliation reports outstanding units, settled actual units and overruns. Remaining implementation: define centrally governed unit calibration and period rollover policy, and extend compute metering beyond model inference if new compute workloads are introduced.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -483,7 +483,9 @@
         "tests/test_resource_budgets.py: 13 test methods authored for primary/auxiliary reservation, settlement, release, overrun and aggregate reconciliation; NOT EXECUTED.",
         "src/wi/runtime.py: AgentRuntime.execute_tool requires tool-specific auxiliary budget before adapter invocation; missing limits fail closed, and calls settle configured units including conservative charge on adapter exception.",
         "src/wi/runtime.py: model inference reserves/settles auxiliary compute units alongside provider/task/agent/department budgets, using valid provider usage metadata or conservative estimated token units.",
-        "tests/test_runtime.py: tool preflight/settlement and missing-tool-budget denial regressions authored; provider execution test now asserts compute reservation/settlement; NOT EXECUTED."
+        "tests/test_runtime.py: tool preflight/settlement and missing-tool-budget denial regressions authored; provider execution test now asserts compute reservation/settlement; NOT EXECUTED.",
+        "src/wi/artifact_vault.py + src/wi/runtime_host.py: EncryptedArtifactVault receives ResourceBudgetLedger, reserves canonical plaintext byte length against storage:artifact-vault before writing, settles after encrypted file durability and deduplicates identical content without double charging.",
+        "tests/test_artifact_vault.py: storage byte-budget settlement, idempotent deduplication and missing-limit fail-closed tests authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
