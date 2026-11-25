@@ -25,3 +25,8 @@ All feature branches and PRs remain open until the Owner explicitly authorizes f
 - Paper trading is independently validated before any live-risk proposal.
 - Backup/restore and incident drills succeed.
 - Every agent shown as active has a verifiable live session and heartbeat.
+
+
+## Sequencing update — W3 to W4 (2026-11-25)
+
+W3's initial implementation foundation is closed for sequencing, not accepted as production-ready. MEM-01..MEM-10 remain IN_PROGRESS with explicit carried-forward gates. W4 Agent Academy is next; credentials, rank, XP, mentor status and council votes are organizational evidence only and never confer runtime authority.
