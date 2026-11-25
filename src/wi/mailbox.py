@@ -314,6 +314,7 @@ class AgentMailbox:
         return result
 
     def claim_next(self, *, recipient_token: str, lease_seconds: int = 120) -> dict[str, Any] | None:
+        self._require_protection()
         recipient = self._principal(recipient_token)
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 15 <= lease_seconds <= 900:
             raise MailboxError("Claim lease must be between 15 and 900 seconds")
@@ -353,6 +354,7 @@ class AgentMailbox:
             return self._get(db, row["message_id"])
 
     def acknowledge_read(self, *, recipient_token: str, message_id: str) -> dict[str, Any]:
+        self._require_protection()
         recipient = self._principal(recipient_token)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -376,6 +378,7 @@ class AgentMailbox:
         self, *, recipient_token: str, message_id: str, subject: str, body: str,
         idempotency_key: str, ttl_seconds: int = 86400,
     ) -> dict[str, Any]:
+        self._require_protection()
         recipient = self._principal(recipient_token)
         with self._connect() as db:
             original = db.execute(
@@ -442,6 +445,7 @@ class AgentMailbox:
             return self._get(db, response_id)
 
     def list_inbox(self, *, recipient_token: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._require_protection()
         recipient = self._principal(recipient_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Inbox limit must be between 1 and 100")
@@ -454,4 +458,4 @@ class AgentMailbox:
                    ORDER BY created_at DESC LIMIT ?""",
                 (recipient.agent_id, now, limit),
             ).fetchall()
-        return [dict(row) for row in rows]
+        return [self._get(db, row['message_id']) for row in rows]
