@@ -48,6 +48,12 @@ class ContextRegistry:
                 db.execute("ALTER TABLE institutional_context ADD COLUMN expires_at TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_scope ON institutional_context(department,compartment,enabled)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_expiry ON institutional_context(enabled,expires_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS context_compartment_policies (
+                department TEXT NOT NULL, compartment TEXT NOT NULL,
+                allowed_agents_json TEXT NOT NULL, allowed_data_classes_json TEXT NOT NULL,
+                enabled INTEGER NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT NOT NULL,
+                PRIMARY KEY(department,compartment))""")
+
     def legacy_expiry_inventory(self, *, owner_id: str, limit: int = 500) -> dict[str, Any]:
         """Owner-only bounded inventory; never silently assigns retention to legacy rows."""
         if owner_id != self.owner_id:
@@ -108,6 +114,47 @@ class ContextRegistry:
                 if item["expires_at"]<=utc_now()]}
 
 
+
+    def set_compartment_policy(self, *, owner_id: str, department: str, compartment: str,
+            allowed_agents: list[str], allowed_data_classes: list[str], enabled: bool = True) -> dict[str, Any]:
+        """Owner-managed compartment boundary, applied in addition to per-record ACLs."""
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may configure compartment policies")
+        if any(not isinstance(value,str) or not value.strip() or len(value)>128
+               for value in (department,compartment)):
+            raise ValueError("Department and compartment identifiers are required and bounded")
+        if not isinstance(allowed_agents,list) or not allowed_agents or len(allowed_agents)>128:
+            raise ValueError("A bounded compartment agent allowlist is required")
+        if any(not isinstance(agent,str) or not agent.strip() for agent in allowed_agents) or len(set(allowed_agents))!=len(allowed_agents):
+            raise ValueError("Compartment agent identities must be unique and non-empty")
+        if not isinstance(allowed_data_classes,list) or not allowed_data_classes:
+            raise ValueError("At least one allowed data class is required")
+        if any(value not in _DATA_CLASSES for value in allowed_data_classes) or len(set(allowed_data_classes))!=len(allowed_data_classes):
+            raise ValueError("Compartment data classes must be unique supported values")
+        if not isinstance(enabled,bool):
+            raise ValueError("Compartment policy enabled must be boolean")
+        now=utc_now()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO context_compartment_policies
+                (department,compartment,allowed_agents_json,allowed_data_classes_json,
+                 enabled,updated_at,updated_by) VALUES(?,?,?,?,?,?,?)
+                ON CONFLICT(department,compartment) DO UPDATE SET
+                allowed_agents_json=excluded.allowed_agents_json,
+                allowed_data_classes_json=excluded.allowed_data_classes_json,
+                enabled=excluded.enabled,updated_at=excluded.updated_at,updated_by=excluded.updated_by""",
+                (department,compartment,canonical_json(sorted(allowed_agents)),
+                 canonical_json(sorted(allowed_data_classes)),int(enabled),now,owner_id))
+            self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                domain=department,event_type="context.compartment_policy_set",
+                aggregate_id=f"{department}:{compartment}",
+                correlation_id=f"{department}:{compartment}",
+                payload={"compartment":compartment,"allowed_agents":sorted(allowed_agents),
+                    "allowed_data_classes":sorted(allowed_data_classes),"enabled":enabled})
+        return {"department":department,"compartment":compartment,
+            "allowed_agents":sorted(allowed_agents),"allowed_data_classes":sorted(allowed_data_classes),
+            "enabled":enabled,"updated_at":now}
+
     @property
     def protection_ready(self) -> bool:
         return (self.encryption_provider is not None
@@ -120,6 +167,13 @@ class ContextRegistry:
                 content: str, retention_days: int = 365) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
+        with sqlite3.connect(self.database) as db:
+            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
+                FROM context_compartment_policies WHERE department=? AND compartment=?""",
+                (department,compartment)).fetchone()
+        if policy is not None:
+            if not policy[2] or data_class not in json.loads(policy[1]) or not set(allowed_agents).issubset(set(json.loads(policy[0]))):
+                raise ContextAccessDenied("Compartment policy denied publication scope or data class")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext publication")
         if not all(isinstance(x, str) and x.strip() for x in
@@ -213,6 +267,12 @@ class ContextRegistry:
                     "sort_timestamp":published.astimezone(timezone.utc).timestamp()}
         if ranking=="published_desc":
             context_refs=sorted(context_refs,key=lambda ref:(metadata[ref]["sort_timestamp"],ref),reverse=True)
+        with sqlite3.connect(self.database) as db:
+            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
+                FROM context_compartment_policies WHERE department=? AND compartment=?""",
+                (department,compartment)).fetchone()
+        if policy is not None and (not policy[2] or agent_id not in json.loads(policy[0])):
+            raise ContextAccessDenied("Compartment policy denied this principal")
         results = []
         for ref in context_refs:
             with sqlite3.connect(self.database, timeout=10) as db:
@@ -224,8 +284,9 @@ class ContextRegistry:
             if row["expires_at"] and row["expires_at"] <= utc_now():
                 raise ContextAccessDenied("Context reference has expired and awaits retention processing")
             allowed = json.loads(row["allowed_agents_json"])
+            compartment_classes=(json.loads(policy[1]) if policy is not None else list(_DATA_CLASSES))
             if (row["department"] != department or row["compartment"] != compartment
-                    or agent_id not in allowed
+                    or agent_id not in allowed or row["data_class"] not in compartment_classes
                     or _DATA_CLASSES[row["data_class"]] > _DATA_CLASSES[max_data_class]):
                 raise ContextAccessDenied("Context ACL, compartment or data-class policy denied retrieval")
             try:
