@@ -746,6 +746,21 @@
       </div>
       <div id="accounting-document-status" class="inspector-note"><span>i</span><p>Recording a source document does not issue or send invoices, classify tax, post journals, recognize revenue or pay suppliers. Tax and accounting treatment remain UNASSESSED.</p></div>
       <div id="accounting-document-list" class="knowledge-list"><div class="knowledge-empty">No accounting documents loaded.</div></div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.3 · PAYMENT EVIDENCE</div><h4>Attach source evidence of a payment or receipt</h4><p>Evidence only. It does not initiate a payment, authenticate a bank statement or create a journal.</p></div></div>
+        <div class="owner-form-grid">
+          <label>Approved source document ID<input id="accounting-payment-document-id" placeholder="fin-doc-..."></label>
+          <label>Evidence direction<select id="accounting-payment-direction"><option value="SUPPLIER_PAYMENT">Supplier payment evidence</option><option value="CUSTOMER_RECEIPT">Customer receipt evidence</option></select></label>
+          <label>Evidence date<input id="accounting-payment-date" type="date"></label>
+          <label>Currency<input id="accounting-payment-currency" value="EUR" maxlength="3"></label>
+          <label>Amount · minor units<input id="accounting-payment-amount" type="number" min="1" step="1"></label>
+          <label>Source evidence reference<input id="accounting-payment-source" placeholder="bank-statement-line:evidence-ref"></label>
+          <label>Source document SHA-256<input id="accounting-payment-digest" placeholder="64 lowercase hex characters"></label>
+          <label>Idempotency key<input id="accounting-payment-idempotency" placeholder="payment-evidence:unique-key"></label>
+          <button id="accounting-payment-record" type="button" disabled>Record payment evidence only</button>
+        </div>
+        <div id="accounting-payment-status" class="inspector-note"><span>i</span><p>Payment evidence remains RECORDED_NOT_BANK_VERIFIED. A source reference and digest do not establish bank authenticity or cash movement.</p></div>
+      </div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
