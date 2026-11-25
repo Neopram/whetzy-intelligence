@@ -2794,11 +2794,19 @@
       "phase": "W3",
       "title": "Memory and evolution workspace",
       "requirement": "Owner-authenticated UI exposes profiles, lineage, memory review, reflections, candidates and evaluation states without simulated data.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Owner-authenticated Mission Control read projections and review actions now expose memory summary/queue/detail, profile lineage, skill candidates and reflections; agent routes expose scoped memory retrieval, skill proposals/evaluation reports and reflection creation/review. UI panel renders these persisted records. Endpoint/UI regression tests, full API abuse review and final integration remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/mission_control.py: Owner-only GET memory summary/review queue/detail, profiles, skill candidates and reflections.",
+        "src/wi/mission_control.py: Owner-only memory index/review actions; agent-session-only memory retrieval, skill proposal/evaluation and reflection create/review routes.",
+        "ui/index.html: Memory & Evolution workspace and navigation entry with Owner review, skill candidates, reflections and profile history panels.",
+        "ui/app.js: Owner-authenticated projections, explicit reason reference before memory approval/rejection, no simulated records or promotion action.",
+        "ui/style.css: responsive memory/evolution panel styling.",
+        "Underlying services: src/wi/agent_memory.py, src/wi/skill_candidates.py, src/wi/reflections.py, src/wi/profiles.py.",
+        "Endpoint and browser regression tests remain to be authored/expanded; no tests or CI have been executed."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
