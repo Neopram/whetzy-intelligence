@@ -125,6 +125,30 @@ class MissionControlHttpTests(unittest.TestCase):
         request = Request(self.base + path, method=method, headers=headers or {})
         return urlopen(request, timeout=3)
 
+    def request_json(self, path: str, payload: dict, *, token: str, method: str = 'POST'):
+        data=json.dumps(payload).encode('utf-8')
+        request=Request(self.base+path,data=data,method=method,
+            headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+        return urlopen(request,timeout=3)
+    def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
+        with self.request_json('/api/agent/mailbox/send',{
+            'recipient_id':'mail-recipient','subject':'HTTP review',
+            'body':'Please inspect this evidence.','idempotency_key':'http-message-1'
+        },token=self.agent_tokens['mail-sender']) as response:
+            sent=json.loads(response.read())
+        self.assertEqual(sent['status'],'QUEUED')
+        with self.request('/api/agent/mailbox/outbox',headers={
+            'Authorization':'Bearer '+self.agent_tokens['mail-sender']}) as response:
+            outbox=json.loads(response.read())
+        self.assertEqual(outbox[0]['message_id'],sent['message_id'])
+        with self.request('/api/agent/mailbox/inbox',headers={
+            'Authorization':'Bearer '+self.agent_tokens['mail-recipient']}) as response:
+            inbox=json.loads(response.read())
+        self.assertEqual(inbox[0]['body'],'Please inspect this evidence.')
+        with self.request('/api/owner/mailbox/outbox',headers={
+            'Authorization':'Bearer '+self.owner_session}) as response:
+            owner_outbox=json.loads(response.read())
+        self.assertEqual(owner_outbox[0]['message_id'],sent['message_id'])
     def test_health_reports_controlled_local_runtime_state(self) -> None:
         with self.request("/api/health") as response:
             data = json.loads(response.read())
