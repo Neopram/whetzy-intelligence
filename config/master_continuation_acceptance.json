@@ -2659,11 +2659,15 @@
       "phase": "W3",
       "title": "Verified episodic ingestion",
       "requirement": "Episodes derive only from canonical ledger, mission, runtime-run and artifact evidence; source ownership and existence are verified.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Episodic index registration now requires an existing canonical ledger event of an eligible mission/runtime/artifact type, agent attribution and exact event-hash match. MissionStore/runtime-run/artifact ownership reconciliation and full ingestion/reflection pipeline remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py: EPISODIC indexing resolves event:<id> against ledger_events, restricts eligible event types, verifies agent attribution and exact canonical event_hash.",
+        "tests/test_agent_memory.py: authored valid event/hash ingestion, missing event and cross-agent attribution regressions; NOT EXECUTED.",
+        "ContextRegistry remains the encrypted content store; episodic index metadata stores only references and hashes."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
