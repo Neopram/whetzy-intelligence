@@ -144,6 +144,24 @@ class AccountingControlTests(unittest.TestCase):
         with self.assertRaises(AccountingControlError):
             self.opening(effective_date="2026-01-15", idempotency_key="opening:late")
 
+    def test_closed_period_blocks_general_journal_posting_and_creation(self):
+        self.apply()
+        draft=self.book.create_journal(currency="EUR",description="Pre-close draft",
+            source_reference="journal:source",idempotency_key="journal:pre-close",
+            effective_date="2026-01-15",
+            lines=[{"account_code":"1000","side":"DEBIT","amount_minor":100,"memo":""},
+                   {"account_code":"3000","side":"CREDIT","amount_minor":100,"memo":""}])
+        self.controls.set_period_lock(owner_session="owner",period="2026-01",closed=True,
+            evidence_ref="FGT:period-lock")
+        with self.assertRaises(AccountingError):
+            self.book.post_journal(draft)
+        with self.assertRaises(AccountingError):
+            self.book.create_journal(currency="EUR",description="Late draft",
+                source_reference="journal:late",idempotency_key="journal:late",
+                effective_date="2026-01-20",
+                lines=[{"account_code":"1000","side":"DEBIT","amount_minor":100,"memo":""},
+                       {"account_code":"3000","side":"CREDIT","amount_minor":100,"memo":""}])
+
     def test_forged_owner_and_reviewer_are_rejected(self):
         with self.assertRaises(PermissionError):
             self.controls.list_openings(owner_session="forged")
