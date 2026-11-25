@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** W6.1 implementation foundation recorded; W6.2 next  
+**Status:** W6.1–W6.2 implementation foundations recorded; W6.3 next  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -94,3 +94,12 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - The projection performs no writes, provider calls, listing publication, payment, subscription mutation, customer contact, agent execution or deployment. Marketplace identity/job/dispute/settlement counts remain zero because those capabilities do not yet exist.
 - Added `tests/test_business_studio.py` and an authenticated Mission Control route regression. Tests are authored but **NOT EXECUTED**.
 - W6.1 remains IN_PROGRESS pending integrated route tests, full authorization review and the remaining W6 lifecycle APIs. W6.2 is next.
+
+### W6.2 implementation record — 2026-11-25
+
+- Added `src/wi/venture_studio.py` as an authenticated FGT facade over the existing VentureFoundry and VentureAssetIntake. It verifies the short-lived Owner session and derives `actor_id/created_by=FGT`; caller-supplied actor identity is rejected by exact payload schemas.
+- The facade exposes bounded actions for zero-budget venture proposal, evidence-backed validation plan, zero-cost prototype reference, stage transition and intake of an Owner-approved venture into AssetRegistry as a PROPOSED asset.
+- Venture asset intake reuses the existing VentureAssetIntake and AssetRegistry. It requires the venture to be at APPROVED_PILOT with prototype and independent audit references and retains network/publication/payment/deployment permissions disabled and external-operation quota at zero.
+- RuntimeHost attaches the facade only with the canonical FGT Owner authority. Mission Control exposes `POST /api/owner/business-studio/ventures`; the UI provides an Owner-gated EUR 0 venture-hypothesis form.
+- Added `tests/test_venture_studio.py` and a Mission Control route regression covering FGT identity derivation, unknown fields and nonzero budget rejection. Tests are authored but **NOT EXECUTED**.
+- No venture has been created through the new UI/API in this implementation pass; no prototype was executed, no external agent/provider/customer was contacted and no asset was approved for publication. Rights/title, jurisdiction, tax and legal evidence still require independent review. W6.2 remains IN_PROGRESS.
