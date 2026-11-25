@@ -616,3 +616,8 @@ W3 Memory & Evolution implementation foundation is closed for sequencing only. M
 ## W4 implementation started — 2026-11-25
 
 W4 Agent Academy has entered implementation. Existing KnowledgeRegistry, CareerService, MeritEngine, SuccessionRegistry and competency-audit foundations were audited and wrapped by a new authenticated Academy service. ACA-01..ACA-10 are IN_PROGRESS. See `docs/W4_BASELINE_AUDIT.md` and `docs/W4_AGENT_ACADEMY_PLAN.md`. No tests/CI executed and no runtime permissions changed.
+
+
+## Sequencing update — W4 to W5 (2026-11-25)
+
+W4 Agent Academy implementation scope is closed for sequencing only. ACA-01..ACA-10 remain IN_PROGRESS; evidence sharing, broader assessment, non-PUBLIC mentorship, council integration, succession event sourcing, browser/E2E and independent review remain open. W5 Opportunity & Revenue Intelligence is next; see docs/W5_BASELINE_AUDIT.md and docs/W5_OPPORTUNITY_REVENUE_INTELLIGENCE_PLAN.md. The RevenueAssurance syntax/evidence-truth defect found during W5 audit has been corrected, with regression tests authored but NOT EXECUTED. No payment, buyer contact, external provider, bank connection, Whetzy modification, CI, merge or deployment is authorized.
