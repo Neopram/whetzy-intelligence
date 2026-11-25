@@ -1,7 +1,7 @@
 # W6 — Business Studio & Marketplace
 ## Implementation plan — 2026-11-25
 
-**Status:** W6.1–W6.8 implementation foundations recorded; W6 remains IN_PROGRESS and unaccepted  
+**Status:** W6.1–W6.12 implementation foundations recorded; W6 remains IN_PROGRESS and unaccepted  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 → W9 → W10 → W11  
 **Planning source:** WI 2.0 transformation candidate PR #20, CAP-06, CAP-07 and CAP-17 (Draft/unmerged)  
 **Budget:** EUR 0 new spend  
@@ -187,3 +187,12 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - Mission Control exposes Owner inventory, gated submission intake, Agent review and FGT dispute routes. Business Studio shows the read-only assurance state and dispute controls.
 - Regression tests authored in tests/test_marketplace_deliverable_assurance.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - Anti-collusion is not fully accepted: the current controls enforce reviewer qualification, one review per reviewer/submission, conflict declarations and separation from capability review. Reciprocal-review graph analysis, duplicate-provider identity detection, reviewer concentration monitoring and independent red-team review remain open. No work, deliverable, acceptance or payment occurred. W6.11 remains **IN_PROGRESS**.
+
+### W6.12 implementation record — 2026-11-25
+
+- Extended the canonical BusinessStudioWorkspace read-only snapshot to include external provider dossiers, capability dossiers, zero-budget marketplace job contracts, submission metadata and disputes, with bounded rows and global counts.
+- Mission Control's existing FGT-only Business Studio workspace endpoint now exposes the integrated marketplace projection. Business Studio UI reports dossier/job/submission/dispute counts and shared W5 settlement-evidence references.
+- Settlement reporting deliberately reuses existing W5 commercial bank-statement and reconciliation records as references only. No duplicate marketplace ledger, payable, escrow, payment, settlement, revenue or profit record was created.
+- Readiness is explicitly FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL. Provider authentication, legal verification, capability activation, job activation, work dispatch, publication, customer contact and financial actions remain disabled.
+- Updated Business Studio tests to cover the new projection and disabled boundaries. Tests authored but **NOT EXECUTED**.
+- W6.12 remains **IN_PROGRESS** pending complete HTTP integration verification, independent security/legal/accounting review, reconciliation evidence validation and all upstream W6 controls. This is not an operational Marketplace launch.
