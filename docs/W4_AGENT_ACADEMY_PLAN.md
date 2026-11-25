@@ -42,3 +42,37 @@ Build an evidence-backed Academy that recruits, trains, assesses, certifies, men
 - Default-deny for missing, stale or unverified evidence.
 - No paid APIs, external notifications, production execution, financial actions, token operations or Whetzy control changes.
 - Tests may be authored, but NOT EXECUTED. No CI, merges or deployments until all waves are complete.
+
+
+## Implementation progress — 2026-11-25
+
+### Existing-system audit
+
+The repository already contained `KnowledgeRegistry` (`training.py`), `CareerService`, `MeritEngine`, `SuccessionRegistry`, `competency_audit.py` and a mentorship policy. These were foundations, not a complete secure Academy:
+
+- KnowledgeRegistry source/mentor/assessment methods accepted reviewer IDs and policy booleans as arguments; they needed an authenticated service boundary.
+- CareerService already recorded career evidence but did not provide curriculum, enrollment or certification lifecycle.
+- MeritEngine scored evidence dimensions but did not itself authenticate assessors.
+- SuccessionRegistry used a configured Owner ID string and mutable candidate state; the new Academy wrapper authenticates FGT and adds append-only Academy succession events.
+- The existing competency audit was a plan/projection, not a completed assessment or certificate.
+- Mission Control had no authenticated Academy curriculum, enrollment, certification or mentorship APIs.
+
+### Implemented W4 foundation
+
+- Added `src/wi/academy.py` and `config/academy_curriculum.json`.
+- Seeded four versioned curriculum tracks: WI Foundations, Research Analyst, Agent Safety and Software Engineering.
+- Added immutable curriculum versions and Owner-only next-version publication.
+- Added agent enrollment with department and prerequisite checks.
+- Added independent assessment with authenticated assessor scope, no self-assessment, completed runtime/task evidence, artifact ACL and hash verification, and deterministic mean scoring across versioned rubric dimensions. Sample size is derived from verified evidence, not caller input.
+- Added Owner-only certificate issuance after revalidating evidence, expiry, revocation and CareerService skill evidence.
+- Added evidence-gated mentorship, merit, promotion and succession operations. Organizational standing does not mutate runtime permissions.
+- Added authenticated Owner/agent Mission Control endpoints and an Academy workspace.
+
+### W4 carried-forward gates
+
+- Evidence artifacts must already include both learner and assessor in their ACL; no automatic ACL expansion. An Owner-reviewed assessment-evidence sharing workflow remains open.
+- Current curriculum assessments use independent evidence review, not a large automated question bank or live benchmark runner.
+- Mentorship is restricted to PUBLIC compartment until a separately reviewed clearance/sanitization workflow exists.
+- Council voting integration for Academy promotions remains advisory-only and is not yet connected; FGT retains the final decision.
+- SuccessionRegistry's internal current-state table is still mutable; Academy append-only succession events provide an audit layer but not full event-sourced reconstruction.
+- No browser automation, tests, CI, local validation or production activation has been performed. Tests are authored but NOT EXECUTED.
