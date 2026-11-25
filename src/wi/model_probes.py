@@ -5,6 +5,7 @@ refuse redirects and never send prompts, credentials or user data.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -56,7 +57,8 @@ class _FixedReadOnlyProbe:
     def _snapshot(raw: bytes, source: str) -> dict[str, Any]:
         digest = hashlib.sha256(raw).hexdigest()
         return {"source": source, "evidence_ref": "sha256:" + digest,
-                "snapshot_sha256": digest, "observed_at": datetime.now(timezone.utc).isoformat(),
+                "snapshot_sha256": digest, "snapshot_content_b64": base64.b64encode(raw).decode("ascii"),
+                "observed_at": datetime.now(timezone.utc).isoformat(),
                 "read_only": True, "prompt_sent": False, "credentials_sent": False}
 
 
