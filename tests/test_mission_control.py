@@ -26,6 +26,7 @@ from wi.mailbox import AgentMailbox
 from wi.model_probes import ModelEvidenceArchive
 from wi.resource_budgets import ResourceBudgetLedger
 from wi.read_only_pilot import ReadOnlyPilot
+from wi.commercial_workspace import CommercialOpportunityWorkspace
 from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
 from wi.context_registry import ContextRegistry
 from wi.artifact_vault import EncryptedArtifactVault
@@ -165,11 +166,13 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('mail-recipient','v1',('core',),('research',)),
             AgentPrincipal('memory-agent','runtime-memory',('research','core'),('analysis',)),
             AgentPrincipal('academy-assessor','runtime-academy-assessor',('research','core'),('academy-assessor','review')),
+            AgentPrincipal('pilot-reviewer','runtime-pilot-reviewer',('global-audit',),('quality-assurance',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
                              'memory-agent':self.agent_sessions.issue('memory-agent'),
-                             'academy-assessor':self.agent_sessions.issue('academy-assessor')}
+                             'academy-assessor':self.agent_sessions.issue('academy-assessor'),
+                             'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer')}
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
@@ -205,7 +208,9 @@ class MissionControlHttpTests(unittest.TestCase):
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
             'resource_budgets':self.resource_budgets,
-            'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner'),
+            'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner',
+                owner_sessions=self.server.owner_sessions,runtime_sessions=self.agent_sessions,
+                registered_agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer']),
             'process_manager':HttpProcessManager(),
             'operations':HttpRuntimeOperations(),
             'agent_memory':self.agent_memory,'skill_candidates':self.skill_candidates,
@@ -214,7 +219,9 @@ class MissionControlHttpTests(unittest.TestCase):
             'merit_engine':self.merit_engine,'succession_registry':self.succession_registry,
             'reflections':self.reflections,'profile_store':self.profiles,
             'agent_ids':['test-agent'],'context_registry':self.contexts,
-            'artifact_vault':self.artifact_vault}
+            'artifact_vault':self.artifact_vault,
+            'commercial_workspace':CommercialOpportunityWorkspace(self.database,
+                owner_sessions=self.memory_owner_sessions,owner_id='FGT')}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -680,8 +687,8 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_read_only_pilot_inventory_and_detail_are_owner_only(self):
         pilot=self.server.runtime_host["read_only_pilot"]
-        pilot.prepare(owner_id="owner",pilot_id="pilot-http",
-            principal_ids=["agent-a","agent-b"],approval_ref="approval:http",
+        pilot.prepare(owner_token=self.owner_session,pilot_id="pilot-http",
+            principal_ids=["mail-sender","mail-recipient"],approval_ref="approval:http",
             scope={"capabilities":["runtime.status.read"],"external_effects":False,"financial_actions":False})
         with self.assertRaises(HTTPError) as unauthenticated:
             self.request("/api/owner/pilots")
@@ -693,10 +700,33 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.request("/api/owner/pilots/pilot-http",headers=headers) as response:
             detail=json.loads(response.read())
         self.assertEqual(detail["status"],"PREPARED")
-        self.assertEqual(detail["principal_ids"],["agent-a","agent-b"])
+        self.assertEqual(detail["principal_ids"],["mail-recipient","mail-sender"])
+        with self.request_json("/api/agent/pilot/review",{
+            "pilot_id":"pilot-http","evidence_refs":["pilot-review:evidence"]
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            review=json.loads(response.read())
+        self.assertEqual(review["status"],"INDEPENDENT_PASS")
+        with self.request_json("/api/owner/pilot/accept",{
+            "pilot_id":"pilot-http","acceptance_ref":"owner:pilot-acceptance"
+        },token=self.owner_session) as response:
+            accepted=json.loads(response.read())
+        self.assertEqual(accepted["status"],"OWNER_ACCEPTED")
         with self.assertRaises(HTTPError) as missing:
             self.request("/api/owner/pilots/not-found",headers=headers)
         self.assertEqual(missing.exception.code,404)
+
+    def test_commercial_workspace_endpoint_is_owner_only_and_read_only(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/commercial/workspace")
+        self.assertEqual(unauthenticated.exception.code,401)
+        headers={"Authorization":"Bearer "+self.memory_owner_token}
+        with self.request("/api/owner/commercial/workspace",headers=headers) as response:
+            result=json.loads(response.read())
+        self.assertTrue(result["read_only"])
+        self.assertFalse(result["controls"]["external_effects_enabled"])
+        self.assertFalse(result["controls"]["financial_actions_enabled"])
+        self.assertFalse(result["controls"]["bank_verified"])
+        self.assertEqual(result["counts"]["orders"],0)
 
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
