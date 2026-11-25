@@ -77,6 +77,12 @@ class AgentMemoryIndexTests(unittest.TestCase):
             self.memory.retrieve(agent_token=self.agent_a_token,
                 department="finance", compartment="PUBLIC")
 
+    def test_index_rejects_context_scope_mismatch(self):
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.index_context(owner_token=self.owner_token, memory_id="scope-mismatch",
+                memory_type="SEMANTIC", author_agent_id="agent-a", department="finance",
+                compartment="PUBLIC", context_ref="ctx:memory-a")
+
     def test_owner_session_is_required_for_index_and_review(self):
         with self.assertRaises(AgentMemoryDenied):
             self.memory.index_context(owner_token="forged", memory_id="bad",
