@@ -146,3 +146,12 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 - Added FGT-only Mission Control create/list APIs and a Headquarters form for jurisdiction and legal evidence capture. No automated classification, counsel verification, legal advice or readiness promotion is provided.
 - Added regression coverage for unassessed state, counsel-reference pairing and Owner authorization. Tests authored but **NOT EXECUTED**.
 - No counsel was engaged or contacted, no legal memo was uploaded or verified, no classification was made for Greece/EU or another jurisdiction, and no launch gate was passed. W9.2 remains IN_PROGRESS pending qualified external legal review and independent verification.
+
+
+## W9.3 implementation record — 2026-11-25
+
+- Added immutable, proposal-revision-bound issuer/ownership dossiers. Allowed issuer types are WI_ENTITY_CANDIDATE, EXTERNAL_ENTITY_CANDIDATE and NO_ISSUER; AI_AGENT is rejected as an issuer type.
+- Dossiers capture accountable-party reference, jurisdiction, legal-entity/beneficial-ownership/governance evidence digests, governance hypothesis and liability scope. Founder-personal separation, Whetzy exclusion and disabled agent ownership are database-enforced invariants.
+- Every dossier remains verification_state=UNVERIFIED and launch_eligibility=BLOCKED. Evidence digests are metadata only; no entity, beneficial owner, governance instrument or liability allocation is authenticated by this registry.
+- Added FGT-only Mission Control inventory/record routes and Headquarters issuer-boundary form. Regression coverage authored for domain separation and rejection of AI-agent issuer types; tests **NOT EXECUTED**.
+- No legal issuer or entity was created, selected or verified. No Founder personal asset, Whetzy asset, agent recognition or hypothetical token allocation was pooled or granted. W9.3 remains IN_PROGRESS pending actual legal-entity/beneficial-ownership evidence and qualified review.
