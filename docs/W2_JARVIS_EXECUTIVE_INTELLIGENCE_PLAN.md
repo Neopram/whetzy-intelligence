@@ -1,6 +1,6 @@
 # W2 — JARVIS / Executive Intelligence implementation plan
 
-**Status:** next implementation wave; planned, not yet accepted or implemented.
+**Status:** W2 active. W2.1 bounded JARVIS authority slice implemented in code; tests authored but NOT EXECUTED; independent review and integrated acceptance remain open.
 **Repository:** `Neopram/whetzy-intelligence`
 **Branch:** `feature/master-continuation-execution-program`
 **Budget target:** €0 initial; local-first; no paid APIs or providers activated.
@@ -102,3 +102,22 @@ Build one trustworthy Founder-facing executive interface that converts canonical
 ## Out of scope for W2
 
 Opportunity/revenue generation, commercial product launches, financial operations, exchange connections, trading, token issuance, custody, Whetzy control changes and production deployment. Those remain in their designated later waves and require separate acceptance gates.
+
+
+## W2.1 implementation record — bounded JARVIS authority
+
+Implemented:
+- `src/wi/executive_authority.py` establishes JARVIS as a fixed executive principal bound to authenticated constitutional Owner FGT.
+- Permitted mandate scopes: OBSERVE, ANALYZE, COORDINATE, PREPARE and RECOMMEND. Unknown scopes default-deny.
+- FGT-reserved actions are denied even under an otherwise permitted scope: spending, contracts, hiring, production deployment, legal/IP/ownership changes, out-of-scope sensitive-data access, payments, withdrawals, custody, live trading, token issuance/allocation and authority changes.
+- XP, rank, Academy credentials, council votes and seniority never confer authority.
+- Checks are recorded in an append-only audit table and the existing EventLedger.
+- Runtime host attachment requires a trusted OwnerSessionAuthority and canonical owner_id FGT.
+- Owner-authenticated read-only projection: `GET /api/owner/jarvis/authority`.
+
+Deliberate limits:
+- No execution API, capability-grant API, delegation-administration API, external notification, financial action or production action is exposed.
+- This slice does not complete G2-01: tests remain NOT EXECUTED; independent security review and final integrated verification are pending.
+- Exact-action approval semantics remain W2.4 and cannot override the FGT-reserved action set.
+
+Evidence: `src/wi/executive_authority.py`, `config/jarvis_authority.json`, `src/wi/runtime_host.py`, `src/wi/mission_control.py`, `tests/test_executive_authority.py`.
