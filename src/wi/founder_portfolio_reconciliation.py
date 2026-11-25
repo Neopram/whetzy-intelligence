@@ -115,7 +115,7 @@ class FounderPortfolioReconciliationRegistry:
     if not isinstance(record.get("formula"),str) or not record["formula"].strip():
      raise FounderPortfolioReconciliationError("Derived records require a formula")
     inputs=record.get("input_record_ids")
-    if not isinstance(inputs,list) or not inputs or len(set(inputs))!=len(inputs):
+    if not isinstance(inputs,list) or not inputs or any(not isinstance(x,str) for x in inputs) or len(set(inputs))!=len(inputs):
      raise FounderPortfolioReconciliationError("Derived records require unique input_record_ids")
     _hash(record.get("evidence_sha256"),"evidence_sha256")
    elif state=="DISPUTED":
