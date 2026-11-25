@@ -99,3 +99,17 @@
 .owner-exec-record-list pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:9px}
 @media(max-width:900px){.owner-exec-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.owner-exec-workspace-grid{grid-template-columns:1fr}.owner-journal-controls{flex-direction:column}}
+
+
+/* W3 memory/evolution governance workspace */
+.memory-evolution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.memory-evolution-column{min-width:0;padding:16px;border:1px solid rgba(132,157,204,.13);border-radius:14px;background:rgba(8,14,29,.42)}
+.memory-evolution-column .card-heading{margin-bottom:12px}
+.memory-evolution-column h4{margin:4px 0 0;font-size:15px}
+.memory-review-row{display:grid;gap:8px}
+.memory-review-row input{width:100%;min-width:0;padding:9px 10px;border:1px solid rgba(132,157,204,.22);border-radius:8px;background:#0b1427;color:var(--text,#e8eefb);font:inherit}
+.memory-review-actions{display:flex;gap:8px;flex-wrap:wrap}
+.memory-review-actions button{padding:7px 11px;border:1px solid rgba(132,157,204,.24);border-radius:8px;background:rgba(45,76,130,.22);color:inherit;cursor:pointer}
+.memory-review-actions button[data-memory-decision="REJECT"]{background:rgba(132,48,65,.18)}
+.memory-review-actions button:disabled{opacity:.5;cursor:wait}
+@media(max-width:900px){.memory-evolution-grid{grid-template-columns:1fr}}
