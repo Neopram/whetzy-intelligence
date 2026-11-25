@@ -24,8 +24,8 @@ class ReadOnlyPilot:
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Pilot registry and ledger must share one database")
-        if not callable(getattr(owner_sessions, "verify", None)):
-            raise ValueError("Trusted OwnerSessionAuthority is required")
+        if owner_sessions is not None and not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is invalid")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
         if not isinstance(registered_agent_ids, list) or not registered_agent_ids:
@@ -52,6 +52,8 @@ class ReadOnlyPilot:
                     db.execute("ALTER TABLE read_only_pilots ADD COLUMN " + name + " TEXT")
 
     def _owner(self, owner_token: str) -> str:
+        if self.owner_sessions is None:
+            raise PermissionError("Trusted OwnerSessionAuthority is not configured")
         try:
             identity = self.owner_sessions.verify(owner_token)
         except Exception as exc:
