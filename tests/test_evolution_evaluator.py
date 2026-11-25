@@ -40,6 +40,19 @@ class EvolutionEvaluatorTests(unittest.TestCase):
         with self.assertRaises(EvaluationSandboxUnavailable):
             evaluator.evaluate(owner_token=self.token,evaluation_id="eval-1",candidate_id="candidate-1")
 
+    def test_boolean_resource_limit_values_are_not_accepted_as_integer_attestations(self):
+        class BooleanLimitSandbox(UnattestedSandbox):
+            def run_candidate(self,**kwargs):
+                return {"passed":True,"tests_run":1,"tests_failed":0,
+                    "attestation":{"network_access":False,"filesystem_scope":"temporary_scratch",
+                        "process_limit":True,"memory_limit_mb":True,"cpu_seconds":True,
+                        "wall_seconds":True,"isolation_provider":"wasmtime","deterministic":True}}
+            def verify_attestation(self,attestation):return True
+        evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
+            owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=BooleanLimitSandbox())
+        result=evaluator.evaluate(owner_token=self.token,evaluation_id="eval-bool",candidate_id="candidate-1")
+        self.assertEqual(result["state"],"UNVERIFIED")
+
     def test_unattested_adapter_cannot_produce_verified_evaluation(self):
         evaluator=EvolutionEvaluator(self.database,candidate_registry=CandidateStub(),
             owner_sessions=self.owner,ledger=self.ledger,sandbox_adapter=UnattestedSandbox())
