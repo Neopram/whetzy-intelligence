@@ -774,11 +774,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_venture_studio_endpoint_derives_fgt_identity_and_enforces_zero_budget(self):
         with self.assertRaises(HTTPError) as unauthenticated:
-            self.request_json("/api/owner/business-studio/ventures",{
-                "action":"PROPOSE","venture_id":"venture-http","title":"Local tool",
-                "problem_statement":"A bounded problem","evidence_refs":["source:http"],
-                "cost_ceiling_eur":0
-            })
+            self.request("/api/owner/business-studio/ventures",method="POST")
         self.assertEqual(unauthenticated.exception.code,401)
         with self.request_json("/api/owner/business-studio/ventures",{
             "action":"PROPOSE","venture_id":"venture-http","title":"Local tool",
