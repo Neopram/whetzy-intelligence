@@ -216,7 +216,6 @@ class AgentRuntime:
             if isinstance(daily_limit,bool) or not isinstance(daily_limit,int) or daily_limit<1:
                 raise NoEligibleModel("Provider adapter has no positive Owner-configured daily request limit")
             self._raise_if_cancelled(cancellation_event)
-            self._raise_if_cancelled(cancellation_event)
             estimated_units=(len(prompt.encode("utf-8"))+3)//4+max_output_tokens
             budget_request_id=f"runtime:{task['task_id']}:{task['attempt_count']}:{choice.provider}"
             budget_period=time.strftime("%Y-%m-%d",time.gmtime())
