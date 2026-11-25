@@ -67,7 +67,7 @@ class WorkerSupervisor:
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
   self._finished_event=threading.Event();self._started_event=threading.Event()
   self._thread=None;self._background_started=False;self._runner_error=None
-  self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
+  self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers};self._cancellations={k:0 for k in workers}
   self._heartbeat_errors=0
  def start(self,*,max_tasks_per_agent:int|None=None)->dict:
   """Explicitly start this pool on a managed background thread; construction stays dormant."""
@@ -113,7 +113,7 @@ class WorkerSupervisor:
   with self._lock:return {"supervisor":"STOPPED" if self._finished else "STOPPING" if self._stop.is_set() and self._started else "RUNNING" if self._started else "STOP_REQUESTED" if self._stop.is_set() else "READY_NOT_STARTED",
    "background_thread_alive":self._thread is not None and self._thread.is_alive(),
    "runner_error_code":self._runner_error,
-   "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k]} for k in self.workers],
+   "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k],"cancelled_runs":self._cancellations[k]} for k in self.workers],
    "active_workers":sum(1 for x in self._status.values() if x=="WORKING"),
    "heartbeat_errors":self._heartbeat_errors}
  def _run_once(self,agent_id:str,token:str)->tuple[str,bool,bool]:
@@ -145,6 +145,7 @@ class WorkerSupervisor:
   except RuntimeCancelled:
    # Cooperative shutdown is an expected lifecycle outcome, not a worker failure.
    with self._lock:self._status[agent_id]="STOPPED"
+   with self._lock:self._cancellations[agent_id]+=1
    self._notify(agent_id,"STOPPED")
    return agent_id,False,False
   except Exception:
@@ -163,7 +164,7 @@ class WorkerSupervisor:
     self._finished=True
     for agent in self.workers:self._status[agent]="STOPPED"
     self._finished_event.set()
-    return [{"agent_id":agent,"completed_runs":0,"errors":0} for agent in self.workers]
+    return [{"agent_id":agent,"completed_runs":0,"errors":0,"cancelled_runs":0} for agent in self.workers]
    for agent in self.workers:self._status[agent]="IDLE"
   completed={agent:0 for agent in self.workers};next_allowed={agent:0.0 for agent in self.workers}
   with ThreadPoolExecutor(max_workers=self.max_workers,thread_name_prefix="wi-agent") as pool:
@@ -186,4 +187,4 @@ class WorkerSupervisor:
     if self._status[agent]!="WORKING":self._status[agent]="STOPPED"
    self._finished=True
    self._finished_event.set()
-  return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent]} for agent in self.workers]
+  return [{"agent_id":agent,"completed_runs":completed[agent],"errors":self._errors[agent],\n           "cancelled_runs":self._cancellations[agent]} for agent in self.workers]
