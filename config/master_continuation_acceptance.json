@@ -284,7 +284,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "ModelGateway now requires HTTPS/content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing, in addition to fresh timestamps, zero price, quota/rate limits and privacy policy. Dormant read-only probes now discover OpenRouter public zero-price catalog entries and installed models from the fixed local Ollama loopback endpoint; Owner can trigger them explicitly. Public discovery does not prove account-specific quota, terms acceptance, residency or quality. Remaining work: execute authorized probes, archive and review source snapshots, obtain current provider/account quota and terms evidence, verify EU/local data-routing attestations, run held-out independent WI benchmarks and obtain Owner approval. No provider is enabled.",
+      "blocker": "ModelGateway requires HTTPS/content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing. Dormant read-only OpenRouter and loopback Ollama probes are Owner-triggered; raw probe snapshots are archived immutably in SQLite with digest verification and hash-chained audit events, and Owner-only retrieval re-verifies integrity. Remaining work: execute authorized probes, obtain account-specific quota and current terms evidence, verify EU/local data-routing attestations, run held-out independent WI benchmarks and obtain Owner approval. Public discovery evidence alone cannot satisfy these gates. No provider is enabled.",
       "evidence": [
         "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
         "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
@@ -298,7 +298,10 @@
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/models/probe explicitly invokes only the allowlisted read-only probes; results do not enable catalog candidates.",
         "src/wi/model_gateway.py: HTTPS/content-addressed evidence references and SHA-256 snapshot digest gates for terms, quota, benchmark and EU/local-host evidence.",
         "tests/test_model_probes.py: 4 tests authored for read-only discovery, loopback confinement, redirect refusal and timeout bounds; NOT EXECUTED.",
-        "tests/test_model_gateway.py: 9 tests authored including evidence digest rejection; NOT EXECUTED."
+        "tests/test_model_gateway.py: 9 tests authored including evidence digest rejection; NOT EXECUTED.",
+        "src/wi/model_probes.py: ModelEvidenceArchive persists raw probe bytes, verifies SHA-256, enforces append-only evidence, uses atomic ledger events and audits Owner retrieval.",
+        "src/wi/runtime_host.py + src/wi/mission_control.py: dormant probes and archive are host-provisioned; Owner-triggered probe, evidence index and integrity-checked retrieval routes are available.",
+        "tests/test_model_probes.py: 6 tests authored for public/local discovery, redirect/timeout bounds, evidence archive idempotency, digest mismatch and audited retrieval; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -312,7 +315,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "AgentMailbox now encrypts subject/body with the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender outbox queries and canonical Owner oversight, and provides bounded Owner-triggered expired-payload erasure with append-only audit evidence. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence, authenticated agent-facing HTTP API/operational integration, delivery/outbox retry semantics, independent security review and deferred test execution.",
+      "blocker": "AgentMailbox encrypts subject/body through the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender/Owner outbox queries, bounded Owner-triggered expired-payload erasure and append-only audit evidence. Agent-authenticated HTTP GET inbox/outbox and POST send/claim/acknowledge/respond routes are implemented. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence, delivery/outbox retry semantics and independent security review.",
       "evidence": [
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
@@ -325,7 +328,9 @@
         "src/wi/runtime_host.py: same optional artifact_encryption_provider is injected into AgentMailbox; no provider configured by default.",
         "src/wi/mission_control.py: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
         "tests/test_mailbox.py: 14 tests authored for encrypted storage, fail-closed mode, outbox, rate limits, retention and Owner oversight; NOT EXECUTED. Test cipher is reversible and test-only.",
-        "Mission Control: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep."
+        "Mission Control: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
+        "src/wi/mission_control.py: agent bearer-authenticated mailbox HTTP routes and separate canonical Owner outbox/retention routes.",
+        "tests/test_mission_control.py: authored HTTP regression for agent send/inbox/outbox and Owner oversight; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
