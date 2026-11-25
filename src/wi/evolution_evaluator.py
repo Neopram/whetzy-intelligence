@@ -59,11 +59,46 @@ class EvolutionEvaluator:
         if identity.owner_id!="FGT":raise EvaluationDenied("Only FGT may request candidate evaluation")
         return identity
 
+    def _attestation_valid(self,attestation:Any)->bool:
+        if not isinstance(attestation,dict):return False
+        return (attestation.get("network_access") is False
+            and attestation.get("filesystem_scope")=="temporary_scratch"
+            and isinstance(attestation.get("process_limit"),int)
+            and not isinstance(attestation.get("process_limit"),bool)
+            and attestation.get("process_limit")==1
+            and isinstance(attestation.get("memory_limit_mb"),int)
+            and not isinstance(attestation.get("memory_limit_mb"),bool)
+            and 1<=attestation["memory_limit_mb"]<=self.DEFAULT_LIMITS["memory_limit_mb"]
+            and isinstance(attestation.get("cpu_seconds"),int)
+            and not isinstance(attestation.get("cpu_seconds"),bool)
+            and 1<=attestation["cpu_seconds"]<=self.DEFAULT_LIMITS["cpu_seconds"]
+            and isinstance(attestation.get("wall_seconds"),int)
+            and not isinstance(attestation.get("wall_seconds"),bool)
+            and 1<=attestation["wall_seconds"]<=self.DEFAULT_LIMITS["wall_seconds"]
+            and attestation.get("isolation_provider") in self.ALLOWED_ISOLATION_PROVIDERS
+            and attestation.get("deterministic") is True)
+
+    def _preflight(self)->tuple[bool,Any]:
+        adapter=self.sandbox_adapter
+        if adapter is None:return False,None
+        preflight=getattr(adapter,"preflight",None)
+        verifier=getattr(adapter,"verify_attestation",None)
+        runner=getattr(adapter,"run_candidate",None)
+        if not callable(preflight) or not callable(verifier) or not callable(runner):
+            return False,None
+        try:
+            attestation=preflight(limits=dict(self.DEFAULT_LIMITS))
+            return self._attestation_valid(attestation) and bool(verifier(attestation)),attestation
+        except Exception:
+            return False,None
+
     def status(self)->dict[str,Any]:
-        configured=self.sandbox_adapter is not None
-        return {"adapter_configured":configured,"execution_enabled":configured,
-            "default_state":"READY" if configured else "UNAVAILABLE",
-            "limits":dict(self.DEFAULT_LIMITS),"allowed_isolation_providers":sorted(self.ALLOWED_ISOLATION_PROVIDERS),
+        ready,attestation=self._preflight()
+        return {"adapter_configured":self.sandbox_adapter is not None,
+            "execution_enabled":ready,"default_state":"READY" if ready else "UNAVAILABLE",
+            "preflight_attestation":attestation if ready else None,
+            "limits":dict(self.DEFAULT_LIMITS),
+            "allowed_isolation_providers":sorted(self.ALLOWED_ISOLATION_PROVIDERS),
             "promotion_enabled":False,"runtime_activation_enabled":False}
 
     def evaluate(self,*,owner_token:str,evaluation_id:str,candidate_id:str,
@@ -73,37 +108,21 @@ class EvolutionEvaluator:
             raise ValueError("evaluation_id is required and bounded")
         suite=self.SUITES.get(suite_id)
         if suite is None:raise ValueError("Unknown deterministic evaluation suite")
-        if self.sandbox_adapter is None:
-            raise EvaluationSandboxUnavailable("No verified OS/WASM sandbox adapter is configured; candidate execution refused")
+        preflight_ok,preflight_attestation=self._preflight()
+        if not preflight_ok:
+            raise EvaluationSandboxUnavailable("Sandbox preflight attestation is missing or invalid; candidate execution refused")
         candidate=self.candidate_registry.get(owner_token=owner_token,candidate_id=candidate_id)
         raw=self.sandbox_adapter.run_candidate(candidate_id=candidate_id,
             content=candidate["content"],suite_id=suite_id,
-            suite_manifest=dict(suite),limits=dict(self.DEFAULT_LIMITS))
+            suite_manifest=dict(suite),limits=dict(self.DEFAULT_LIMITS),
+            preflight_attestation=preflight_attestation)
         if not isinstance(raw,dict):raise EvaluationDenied("Sandbox adapter returned an invalid result")
         attestation=raw.get("attestation")
-        verified=False
         verifier=getattr(self.sandbox_adapter,"verify_attestation",None)
-        if callable(verifier):
-            try:verified=bool(verifier(attestation))
-            except Exception:verified=False
-        valid_shape=isinstance(attestation,dict)
-        if valid_shape:
-            valid_shape=(attestation.get("network_access") is False
-                and attestation.get("filesystem_scope")=="temporary_scratch"
-                and isinstance(attestation.get("process_limit"),int)
-                and not isinstance(attestation.get("process_limit"),bool)
-                and attestation.get("process_limit")==1
-                and isinstance(attestation.get("memory_limit_mb"),int)
-                and not isinstance(attestation.get("memory_limit_mb"),bool)
-                and 1<=attestation["memory_limit_mb"]<=self.DEFAULT_LIMITS["memory_limit_mb"]
-                and isinstance(attestation.get("cpu_seconds"),int)
-                and not isinstance(attestation.get("cpu_seconds"),bool)
-                and 1<=attestation["cpu_seconds"]<=self.DEFAULT_LIMITS["cpu_seconds"]
-                and isinstance(attestation.get("wall_seconds"),int)
-                and not isinstance(attestation.get("wall_seconds"),bool)
-                and 1<=attestation["wall_seconds"]<=self.DEFAULT_LIMITS["wall_seconds"]
-                and attestation.get("isolation_provider") in self.ALLOWED_ISOLATION_PROVIDERS
-                and attestation.get("deterministic") is True)
+        try:verified=bool(verifier(attestation))
+        except Exception:verified=False
+        valid_shape=self._attestation_valid(attestation)
+        verified=verified and valid_shape and preflight_ok
         tests_run=raw.get("tests_run",0);tests_failed=raw.get("tests_failed",0)
         if any(isinstance(v,bool) or not isinstance(v,int) or v<0 for v in (tests_run,tests_failed)):
             raise EvaluationDenied("Sandbox test counts are invalid")
