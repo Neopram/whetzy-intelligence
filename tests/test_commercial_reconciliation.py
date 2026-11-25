@@ -51,9 +51,19 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             self.database, payment_verifier=FakeVerifier(),
             owner_sessions=self.owner_sessions, owner_id="FGT",
         )
+        buyer_hash=hashlib.sha256(b"pseudonymous-buyer").hexdigest()
+        quote=self.orders.create_quote(
+            owner_token=self.owner_token,offer_id="offer-1",buyer_ref_hash=buyer_hash,
+            source_evidence_ref="quote-request:reconciliation-fixture",source_sha256="9"*64,
+            expires_at=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat(),
+        )
+        self.orders.approve_quote_not_sent(
+            owner_token=self.owner_token,quote_id=quote["quote_id"],
+            approval_evidence_ref="owner:quote-approval-fixture",
+        )
         self.order = self.orders.create_order(
             owner_token=self.owner_token, offer_id="offer-1", provider="test-provider", provider_order_ref="checkout-1",
-            buyer_ref_hash=hashlib.sha256(b"pseudonymous-buyer").hexdigest(),
+            buyer_ref_hash=buyer_hash, quote_id=quote["quote_id"],
         )
         body = json.dumps({
             "provider_event_ref": "event-captured-1", "provider_order_ref": "checkout-1",
