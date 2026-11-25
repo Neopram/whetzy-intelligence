@@ -158,7 +158,7 @@ class AccountingDocumentRegistry:
    if prior:
     expected=(document_id,payment_direction,paid_on,curr,amount,evidence,digest,"RECORDED_NOT_BANK_VERIFIED")
     if tuple(prior[1:])!=expected: raise AccountingDocumentError("Idempotency key belongs to different payment evidence")
-    return {"payment_evidence_id":prior[0],"status":prior[7],"idempotent":True,"bank_verified":False}
+    return {"payment_evidence_id":prior[0],"status":prior[8],"idempotent":True,"bank_verified":False}
    total=db.execute("SELECT COALESCE(SUM(amount_minor),0) FROM accounting_document_payment_evidence WHERE document_id=?",(document_id,)).fetchone()[0]
    if total+amount>doc[2]: raise AccountingDocumentError("Cumulative payment evidence cannot exceed source-stated gross")
    pid="fin-pay-"+uuid.uuid4().hex
