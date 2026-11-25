@@ -27,6 +27,7 @@ from wi.accounting_controls import AccountingControlService
 from wi.commercial_orders import CommercialOrderService
 from wi.revenue_assurance import RevenueAssurance
 from wi.financial_operations_workspace import FinancialOperationsWorkspace
+from wi.treasury_compartments import TreasuryCompartmentRegistry
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -265,6 +266,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.accounting_documents = AccountingDocumentRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.commercial_orders = CommercialOrderService(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.financial_operations_workspace = FinancialOperationsWorkspace(self.database,owner_sessions=self.memory_owner_sessions,accounting=self.accounting_book,revenue_assurance=RevenueAssurance(self.database),order_service=self.commercial_orders,owner_id='FGT')
+        self.treasury_compartments = TreasuryCompartmentRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.accounting_controls = AccountingControlService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,accounting=self.accounting_book,chart_templates=self.accounting_chart_templates,policy_registry=self.accounting_policy_registry,owner_id='FGT')
         self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection,policy_registry=self.agent_economy_policy_registry)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
@@ -288,7 +290,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -992,6 +994,17 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual("POSTED",snapshot["opening_balances"][0]["status"])
         with self.assertRaises(HTTPError) as denied:
             self.request("/api/owner/finance/accounting-controls")
+        self.assertEqual(denied.exception.code,401)
+
+    def test_treasury_compartment_inventory_is_fgt_only_and_non_executable(self):
+        with self.request("/api/owner/finance/treasury-compartments",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            result=json.loads(response.read())
+        self.assertEqual([],result["compartments"])
+        self.assertEqual("DISABLED",result["cash_movement"])
+        self.assertEqual("DISABLED",result["custody"])
+        with self.assertRaises(HTTPError) as denied:
+            self.request("/api/owner/finance/treasury-compartments")
         self.assertEqual(denied.exception.code,401)
 
     def test_financial_operations_overview_is_fgt_only_read_only_and_truthful(self):
