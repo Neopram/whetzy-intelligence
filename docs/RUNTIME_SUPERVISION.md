@@ -201,3 +201,10 @@ RuntimeHost may provision a dormant bounded `WorkerSupervisor` only when enabled
 The process entrypoint keeps worker execution disabled by default. Starting workers requires an explicit `RuntimeServiceRunner(..., start_workers=True)` opt-in; the runner attaches the started pool to the host lifecycle so shutdown stops and waits for it under the shared deadline. Runner status distinguishes workers that are running from providers that may be called. This opt-in is not enabled by host construction or Mission Control.
 
 The worker pool cannot forcibly terminate an in-flight provider socket. Provider transport cancellation and process-kill recovery drills remain open acceptance requirements.
+
+
+### Cooperative cancellation of provider transport
+
+The fixed-host OpenAI-compatible adapter advertises cancellation support. When AgentRuntime supplies its shared cancellation Event, the adapter runs the bounded HTTP(S) request with a watcher that closes the active connection when shutdown is requested. Redirects remain prohibited, TLS uses the platform default verification context, responses remain size-bounded, and the existing fixed provider endpoint registry is unchanged. Adapters that do not advertise cancellation support retain the legacy call signature.
+
+If the connection closes because cancellation was requested, AgentRuntime maps the transport failure to its cooperative cancellation path and settles the already-reserved budget conservatively. This is best-effort socket interruption, not a hard process kill: DNS/TLS setup and operating-system behavior still require target-host fault-injection and recovery drills.
