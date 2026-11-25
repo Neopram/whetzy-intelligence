@@ -26,7 +26,13 @@ from wi.mailbox import AgentMailbox
 from wi.model_probes import ModelEvidenceArchive
 from wi.resource_budgets import ResourceBudgetLedger
 from wi.read_only_pilot import ReadOnlyPilot
-from wi.runtime import AgentPrincipal, SessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
+from wi.context_registry import ContextRegistry
+from wi.artifact_vault import EncryptedArtifactVault
+from wi.agent_memory import AgentMemoryIndex
+from wi.skill_candidates import SkillCandidateRegistry
+from wi.reflections import ReflectionJournal
+from wi.missions import MissionStore
 
 
 class HttpModelProbe:
@@ -87,7 +93,7 @@ class MissionControlHttpTests(unittest.TestCase):
             display_name="Test Agent",
             department="whetzy",
             role="quality assurance",
-            runtime_version="unassigned",
+            runtime_version="runtime-v1",
             metadata={"avatar":{"asset_id":"avatar-test","asset_status":"BRIEF_ONLY_NOT_RENDERED"},
                       "mentorship":{"role_mentor":"WI","status":"PROPOSED"},
                       "interests":{"declared":["testing"],"observed":[]}},
@@ -124,30 +130,67 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.owner_sessions = OwnerSessionAuthority(
             b"mission-control-owner-session-secret-32bytes", self.database,
             owner_id="owner", ttl_seconds=300)
+        self.memory_owner_sessions = OwnerSessionAuthority(
+            b"mission-control-fgt-owner-session-secret-32bytes", self.database,
+            owner_id="FGT", ttl_seconds=300)
+        self.memory_owner_token = self.memory_owner_sessions.issue()
         def verify_principal(token):
             try:
                 identity = self.server.owner_sessions.verify(token)
                 return {"actor_id": identity.owner_id, "role": "OWNER", "compartments": ["GLOBAL"]}
             except OwnerAuthenticationError:
-                raise PermissionError("Invalid owner session")
+                pass
+            try:
+                identity = self.memory_owner_sessions.verify(token)
+                return {"actor_id": identity.owner_id, "role": "OWNER", "compartments": ["GLOBAL"]}
+            except OwnerAuthenticationError:
+                pass
+            try:
+                _, principal = self.agent_sessions.verify(token)
+                return {"actor_id": principal.agent_id, "role": "AGENT",
+                    "departments": list(principal.departments),
+                    "compartments": list(principal.departments)}
+            except Exception:
+                raise PermissionError("Invalid Owner or agent session") from None
         self.server.verify_principal = verify_principal
         self.agent_sessions = SessionAuthority(b'mission-control-agent-session-secret-32bytes', [
             AgentPrincipal('mail-sender','v1',('core',),('research',)),
             AgentPrincipal('mail-recipient','v1',('core',),('research',)),
+            AgentPrincipal('memory-agent','runtime-memory',('research',),('analysis',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
-                             'mail-recipient':self.agent_sessions.issue('mail-recipient')}
+                             'mail-recipient':self.agent_sessions.issue('mail-recipient'),
+                             'memory-agent':self.agent_sessions.issue('memory-agent')}
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
         self.resource_budgets = ResourceBudgetLedger(self.database,self.ledger,owner_id='owner')
+        self.contexts = ContextRegistry(self.database,self.ledger,owner_id='FGT',
+            encryption_provider=HttpMailboxCipher())
+        self.artifact_vault = EncryptedArtifactVault(self.database,self.root/'protected-artifacts',
+            self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher())
+        self.agent_memory = AgentMemoryIndex(self.database,context_registry=self.contexts,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            ledger=self.ledger,artifact_vault=self.artifact_vault)
+        self.skill_candidates = SkillCandidateRegistry(self.database,
+            artifact_store=ArtifactStore(self.root/'skill-candidates'),
+            runtime_sessions=self.agent_sessions,owner_sessions=self.memory_owner_sessions,
+            ledger=self.ledger)
+        self.missions = MissionStore(self.database,self.ledger,owner_id='FGT')
+        self.reflections = ReflectionJournal(self.database,missions=self.missions,
+            artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
+            owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
             'resource_budgets':self.resource_budgets,
             'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner'),
             'process_manager':HttpProcessManager(),
-            'operations':HttpRuntimeOperations()}
+            'operations':HttpRuntimeOperations(),
+            'agent_memory':self.agent_memory,'skill_candidates':self.skill_candidates,
+            'reflections':self.reflections,'profile_store':self.profiles,
+            'agent_ids':['test-agent'],'context_registry':self.contexts,
+            'artifact_vault':self.artifact_vault}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
