@@ -57,6 +57,6 @@ class MarketplaceJobTests(unittest.TestCase):
    with self.assertRaises(sqlite3.IntegrityError):
     db.execute("UPDATE marketplace_job_contracts SET title='changed' WHERE job_id=?",(draft["job_id"],))
   cancelled=self.jobs.cancel_draft(owner_session="owner",job_id=draft["job_id"],
-   evidence_ref="FGT:cancel","reason":"scope withdrawn")
+   evidence_ref="FGT:cancel",reason="scope withdrawn")
   self.assertEqual("CANCELLED",cancelled["status"])
 if __name__=="__main__": unittest.main()
