@@ -98,6 +98,23 @@ class PolicyTests(unittest.TestCase):
             self.engine.approve_action_authenticated(approval_ref="blocked",action=reserved,
                 expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         self.assertFalse(self.engine.authorize(reserved).allowed)
+    def test_approval_is_invalidated_when_approver_session_is_revoked(self):
+        self.engine.grant_authenticated(grant_id="g-revoke-session",agent_id="road-runner",
+            mission_id="m3",compartment="WHETZY",resource="social:post",operation="create",
+            risk="R3",max_calls=1,expires_at="2099-01-01T00:00:00+00:00",
+            owner_token=self.owner_token)
+        _,approved,_=self._approved_action()
+        self.sessions.revoke(self.owner_token)
+        decision=self.engine.authorize(approved)
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.reason,"approver_session_invalid_or_revoked")
+    def test_authenticated_grant_rejects_revoked_owner_session(self):
+        self.sessions.revoke(self.owner_token)
+        with self.assertRaises(PermissionError):
+            self.engine.grant_authenticated(grant_id="revoked-grant",agent_id="a",
+                mission_id="m",compartment="GLOBAL",resource="local:test",operation="read",
+                risk="R0",max_calls=1,expires_at="2099-01-01T00:00:00+00:00",
+                owner_token=self.owner_token)
     def test_legacy_owner_id_string_approval_is_disabled(self):
         with self.assertRaises(PermissionError):
             self.engine.approve_action(approval_ref="legacy",mission_id="m3",agent_id="road-runner",
