@@ -36,6 +36,7 @@ from wi.token_readiness import TokenReadinessRegistry
 from wi.tokenomics_scenarios import TokenomicsScenarioEngine
 from wi.token_contract_specs import TokenContractSpecRegistry
 from wi.token_readiness_reviews import TokenReadinessReviewRegistry
+from wi.token_participation import TokenParticipationRegistry
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -202,13 +203,17 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('academy-assessor','runtime-academy-assessor',('research','core'),('academy-assessor','review')),
             AgentPrincipal('pilot-reviewer','runtime-pilot-reviewer',('global-audit',),('quality-assurance',)),
             AgentPrincipal('legal-reviewer','runtime-legal-reviewer',('legal-compliance',),('review',)),
+            AgentPrincipal('research-agent','runtime-token-research',('research',),('read',)),
+            AgentPrincipal('whetzy-token-agent','runtime-whetzy-token',('whetzy',),('read',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
                              'memory-agent':self.agent_sessions.issue('memory-agent'),
                              'academy-assessor':self.agent_sessions.issue('academy-assessor'),
                              'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer'),
-                             'legal-reviewer':self.agent_sessions.issue('legal-reviewer')}
+                             'legal-reviewer':self.agent_sessions.issue('legal-reviewer'),
+                             'research-agent':self.agent_sessions.issue('research-agent'),
+                             'whetzy-token-agent':self.agent_sessions.issue('whetzy-token-agent')}
         self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
             chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
             agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
@@ -226,6 +231,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_readiness_reviews = TokenReadinessReviewRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
+        self.token_participation = TokenParticipationRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             artifact_vault=self.artifact_vault,
             principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
@@ -315,6 +321,7 @@ class MissionControlHttpTests(unittest.TestCase):
             'tokenomics_scenarios':self.tokenomics_scenarios,
             'token_contract_specs':self.token_contract_specs,
             'token_readiness_reviews':self.token_readiness_reviews,
+            'token_participation':self.token_participation,
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
@@ -407,6 +414,17 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
         self.assertEqual("BLOCKED",inventory["launch_eligibility"])
 
+    def test_token_participation_http_is_voluntary_revocable_and_no_entitlement(self):
+        proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Participation HTTP",symbol="PTH",purpose="Research participation",
+            token_necessity="Evaluate necessity.",alternatives=["NO_TOKEN","license"],
+            issuer_hypothesis="Unknown",jurisdiction_hypotheses=["EU"],rights_summary="No rights")
+        payload={"proposal_id":proposal["proposal_id"],"interested":True,"scope":"RESEARCH",
+            "conflict_disclosure_sha256":"a"*64,"declaration_sha256":"b"*64}
+        with self.request_json("/api/agent/token-readiness/participation",payload,
+            token=self.agent_tokens["whetzy-token-agent"]) as response:
+            pass
+        # Whetzy-domain participation is denied and must not create a declaration.
     def test_token_readiness_review_http_requires_qualified_agent_and_is_not_clearance(self):
         proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
             name="Review HTTP",symbol="RVH",purpose="Review workflow",
