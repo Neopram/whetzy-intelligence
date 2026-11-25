@@ -835,6 +835,25 @@ class Handler(BaseHTTPRequestHandler):
                     "launch_eligibility":"BLOCKED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/risk-governance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/paper-portfolios":
             try: token=self._owner_token()
             except PermissionError:
@@ -1586,6 +1605,55 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/agent/aqil/risk-reviews":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"subject_type","subject_id","subject_sha256","review_scope","decision",
+                    "rationale","evidence_sha256","conflict_of_interest","conflict_declaration_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Risk review payload contains missing or unknown fields")
+                result=service.review(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/aqil/risk-decisions":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"subject_type","subject_id","decision","rationale","evidence_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Owner risk decision contains missing or unknown fields")
+                result=service.owner_decide(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path in {"/api/owner/aqil/paper-portfolios/create",
                 "/api/owner/aqil/paper-portfolios/market-snapshots",
                 "/api/owner/aqil/paper-portfolios/simulate-order"}:
