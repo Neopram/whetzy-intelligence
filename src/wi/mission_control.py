@@ -499,6 +499,26 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/policies":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            registry=host.get("agent_economy_policy_registry") if host else None
+            if registry is None:
+                self._send(503,"Agent economy policy registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"policies":registry.list_policies(owner_session=token,limit=int(raw_limit)),
+                    "policy_effect":"SIMULATION_ONLY","award_execution":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/governance":
             try: token=self._owner_token()
             except PermissionError:
@@ -1316,6 +1336,36 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/economy/policies",
+                "/api/owner/economy/policies","/api/owner/economy/policies/approve",
+                "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("agent_economy_policy_registry") if host else None
+                if registry is None:
+                    self._send(503,"Agent economy policy registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"policy_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Policy approval payload contains missing or unknown fields")
+                    result=registry.approve_for_simulation(owner_session=token,**payload)
+                elif request_path.endswith("/suspend"):
+                    expected={"policy_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Policy suspension payload contains missing or unknown fields")
+                    result=registry.suspend_policy(owner_session=token,**payload)
+                elif request_path.endswith("/policy"):
+                    expected={"policy_id","recognition_slots"}
+                    if set(payload)!=expected: raise ValueError("Policy simulation payload contains missing or unknown fields")
+                    simulator=host.get("agent_reward_simulator")
+                    if simulator is None: raise ValueError("Reward simulator is not attached")
+                    result=simulator.simulate_with_policy(owner_session=token,**payload)
+                else:
+                    expected={"policy_name","version","max_agent_share_percent","min_assessments",
+                        "minimum_sample_size","policy_evidence_ref","supersedes_policy_id"}
+                    if set(payload)!=expected: raise ValueError("Policy payload contains missing or unknown fields")
+                    result=registry.create_policy(owner_session=token,**payload)
+                self._json(result); return
             if request_path=="/api/owner/economy/reward-simulation":
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
@@ -1414,7 +1464,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
             "/api/owner/business-studio/jobs/cancel","/api/owner/business-studio/assurance/submissions",
             "/api/owner/business-studio/assurance/disputes","/api/owner/business-studio/assurance/disputes/resolve",
-            "/api/owner/economy/reward-simulation"}:
+            "/api/owner/economy/reward-simulation","/api/owner/economy/policies",
+            "/api/owner/economy/policies/approve","/api/owner/economy/policies/suspend",
+            "/api/owner/economy/reward-simulation/policy"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
