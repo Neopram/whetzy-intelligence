@@ -291,7 +291,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "ModelGateway requires HTTPS/content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing. Dormant read-only OpenRouter and loopback Ollama probes are Owner-triggered; raw probe snapshots are archived immutably in SQLite with digest verification and hash-chained audit events, and Owner-only retrieval re-verifies integrity. Remaining work: execute authorized probes, obtain account-specific quota and current terms evidence, verify EU/local data-routing attestations, run held-out independent WI benchmarks and obtain Owner approval. Public discovery evidence alone cannot satisfy these gates. No provider is enabled.",
+      "blocker": "ModelGateway is now bound in RuntimeHost to ModelEvidenceArchive and requires exact immutable archive membership for terms, quota, benchmark and EU/local routing references; URL plus claimed digest alone cannot enable a model. Owner-supplied policy evidence has an encrypted, append-only archive and local Owner-authenticated Mission Control upload/read API. Read-only OpenRouter/Ollama probes are Owner-triggered and archived separately. Remaining implementation is evidence-dependent: run authorized probes, archive current account-specific quotas and provider terms, obtain verifiable EU/local routing attestations, run held-out independent WI benchmarks and obtain explicit Owner approval. No provider is enabled.",
       "evidence": [
         "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
         "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
@@ -311,7 +311,12 @@
         "tests/test_model_probes.py: 6 tests authored for public/local discovery, redirect/timeout bounds, evidence archive idempotency, digest mismatch and audited retrieval; NOT EXECUTED.",
         "src/wi/runtime_host.py: Owner control plane may be provisioned with zero runtime principals or model adapters; agent_execution_ready/provider_execution_ready remain false and model execution still fails closed.",
         "tests/test_model_gateway.py: 10 tests authored for zero-price eligibility, freshness, region/privacy, HTTPS/content-addressed refs and exact digest binding; NOT EXECUTED.",
-        "tests/test_mission_control.py: Owner-triggered probe archival, evidence index and integrity-checked snapshot retrieval HTTP regression authored; NOT EXECUTED."
+        "tests/test_mission_control.py: Owner-triggered probe archival, evidence index and integrity-checked snapshot retrieval HTTP regression authored; NOT EXECUTED.",
+        "src/wi/model_probes.py: append-only model_policy_evidence archive encrypts Owner-supplied terms/quota/benchmark/region/local-host snapshots, validates source/type/timestamp/size, verifies plaintext SHA-256 after decryption and audits Owner reads.",
+        "src/wi/model_gateway.py + src/wi/runtime_host.py: runtime model eligibility requires evidence_verifier membership in the immutable archive for every terms/quota/benchmark/region/local-host reference.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/models/policy-evidence and GET /api/owner/models/policy-evidence/{id} provide encrypted evidence ingestion/retrieval.",
+        "tests/test_model_probes.py: encrypted policy evidence, source/owner rejection and archive digest verification regressions authored; NOT EXECUTED.",
+        "tests/test_model_gateway.py: runtime evidence verifier denial and exact archived-membership eligibility regressions authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
