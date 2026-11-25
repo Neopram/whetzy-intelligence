@@ -28,8 +28,10 @@ class ReadOnlyPilot:
             raise ValueError("Trusted OwnerSessionAuthority is invalid")
         if not callable(getattr(runtime_sessions, "verify", None)):
             raise ValueError("Trusted runtime SessionAuthority is required")
-        if not isinstance(registered_agent_ids, list) or not registered_agent_ids:
-            raise ValueError("Canonical registered agent identities are required")
+        if not isinstance(registered_agent_ids, list) or any(
+            not isinstance(agent_id, str) or not agent_id.strip() for agent_id in registered_agent_ids
+        ):
+            raise ValueError("Canonical registered agent identities must be a list of non-empty strings")
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
