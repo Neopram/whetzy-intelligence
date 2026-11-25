@@ -24,6 +24,7 @@ from .mailbox import AgentMailbox
 from .mailbox_worker import AgentMailboxWorker
 from .asset_registry import AssetRegistry
 from .commercial_evidence import CommercialEvidenceLedger
+from .commercial_service import CommercialEvidenceService
 from .runtime_supervisor import RuntimeSupervisor
 from .worker_supervisor import DurableWorkerHeartbeat, WorkerSupervisor
 from .schedule_registry import ScheduleRegistry, SchedulePoller
@@ -387,7 +388,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  model_probes={"openrouter_public_catalog":OpenRouterPublicCatalogProbe(),"ollama_local":LocalOllamaProbe()}
  model_evidence_archive=ModelEvidenceArchive(database,ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider)
  asset_registry=AssetRegistry(database,owner_id=owner_id)
- commercial_evidence=CommercialEvidenceLedger(database,owner_id=owner_id)
+ commercial_evidence_store=CommercialEvidenceLedger(database,owner_id=owner_id)
+ commercial_evidence=(CommercialEvidenceService(commercial_evidence_store,
+  owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" else None)
  venture_foundry=VentureFoundry(database,ledger,owner_id=owner_id)
  venture_asset_intake=(VentureAssetIntake(foundry=venture_foundry,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
