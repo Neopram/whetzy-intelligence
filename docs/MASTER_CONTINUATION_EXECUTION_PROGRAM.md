@@ -687,3 +687,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Capability dossiers are versioned, expiring and constrained by exact allowlists for tools, data classes and deliverable types. An internal Agent session must independently review a capability with a conflict-of-interest declaration and evidence. A conflicted reviewer cannot approve.
 - FGT approval yields OWNER_APPROVED_NOT_AUTHORIZED only. External authentication, provider activation, runtime access, jobs and payment rights remain denied. FGT revocation cascades to capability records.
 - Mission Control APIs and Business Studio forms added. Tests authored but **NOT EXECUTED**. No external provider contact, onboarding, identity verification, capability activation, job, payment or deployment occurred. W6.9 remains IN_PROGRESS pending external due diligence and independent review.
+
+
+## W6.10 — Scoped Job Contracts & Work Authorization (2026-11-25)
+
+- Added zero-budget marketplace job contracts bound to a provider dossier and exact capability version, with bounded task scope, deliverable allowlist, acceptance criteria, deadline, confidentiality/IP/license references and cancellation/stop rights.
+- Contract terms are immutable; status transitions are append-only. Serialized database transactions re-check provider/capability status and expiry before draft creation and Founder approval. Deliverables cannot exceed the capability allowlist.
+- FGT approval is only OWNER_APPROVED_NOT_ACTIVATED. There is no job activation, provider authentication, work dispatch, data transfer, escrow, payment or execution route. All external provider capability data scope remains PUBLIC-only.
+- Mission Control and Business Studio now expose zero-budget draft, approval, cancellation and inventory controls. Tests authored but **NOT EXECUTED**. W6.10 remains IN_PROGRESS pending legal/IP/privacy review, provider verification, anti-collusion and integration verification.
