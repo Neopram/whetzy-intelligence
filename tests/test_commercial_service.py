@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.commercial_evidence import CommercialEvidenceLedger
+from wi.commercial_evidence import CommercialEvidenceError, CommercialEvidenceLedger
 from wi.commercial_service import CommercialEvidenceService, CommercialServiceDenied
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
@@ -21,10 +21,12 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
         principals = [
             AgentPrincipal("researcher", "research-v1", ("research-ventures",), ("source-evaluation",)),
             AgentPrincipal("unqualified", "unqualified-v1", ("research-ventures",), ("python",)),
+            AgentPrincipal("reviewer", "review-v1", ("research-ventures",), ("source-evaluation", "review")),
         ]
         self.runtime_sessions = SessionAuthority(b"r" * 32, principals, database=self.database)
         self.researcher_token = self.runtime_sessions.issue("researcher")
         self.unqualified_token = self.runtime_sessions.issue("unqualified")
+        self.reviewer_token = self.runtime_sessions.issue("reviewer")
         self.ledger = CommercialEvidenceLedger(self.database, owner_id="FGT")
         self.service = CommercialEvidenceService(
             self.ledger, owner_sessions=self.owner_sessions,
@@ -78,6 +80,44 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
             self.service.register_buyer(
                 agent_token=self.unqualified_token, experiment_id="exp-001",
                 buyer_ref="buyer:anon-002", consent_ref="consent:003",
+            )
+
+    def test_buyer_evidence_review_is_independent_and_not_external_verification(self):
+        self.service.register_buyer(
+            agent_token=self.researcher_token, experiment_id="exp-001",
+            buyer_ref="buyer:anon-review", consent_ref="consent:review",
+        )
+        evidence = self.service.record_evidence(
+            agent_token=self.researcher_token, experiment_id="exp-001",
+            evidence_type="WILLINGNESS_TO_PAY", source_ref="interview:review",
+            source_sha256="c" * 64, buyer_ref="buyer:anon-review",
+            consent_ref="consent:review",
+        )
+        review = self.service.review_evidence(
+            agent_token=self.reviewer_token, evidence_id=evidence["evidence_id"],
+            review_state="SOURCE_REFERENCE_REVIEWED", confidence=0.8,
+            rationale_ref="review:source-reference",
+        )
+        self.assertEqual(review["review_state"], "SOURCE_REFERENCE_REVIEWED")
+        self.assertFalse(review["external_source_independently_verified"])
+        with self.assertRaises(CommercialEvidenceError):
+            self.service.review_evidence(
+                agent_token=self.reviewer_token, evidence_id=evidence["evidence_id"],
+                review_state="NEEDS_MORE_EVIDENCE", confidence=0.5,
+                rationale_ref="review:duplicate",
+            )
+
+    def test_evidence_author_cannot_review_own_evidence(self):
+        evidence = self.service.record_evidence(
+            agent_token=self.reviewer_token, experiment_id="exp-001",
+            evidence_type="PUBLIC_DEMAND_SIGNAL", source_ref="demand:own",
+            source_sha256="d" * 64,
+        )
+        with self.assertRaises(PermissionError):
+            self.service.review_evidence(
+                agent_token=self.reviewer_token, evidence_id=evidence["evidence_id"],
+                review_state="SOURCE_REFERENCE_REVIEWED", confidence=0.9,
+                rationale_ref="review:self",
             )
 
     def test_exactly_one_authenticated_identity_is_required(self):
