@@ -246,7 +246,8 @@
         "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction.",
         "src/wi/process_manager.py: SystemdProcessManager.status() and WindowsServiceProcessManager.status() perform bounded fixed-argument read-only service-state queries and return UNKNOWN/unavailable on timeout, missing service or unrecognized state; no mutation occurs.",
         "tests/test_process_manager.py: authored systemd and Windows read-only liveness parser/argument-vector regressions; NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: distinguishes liveness primitives from service registration, runner invocation, restart policy and target-host recovery, none of which are activated."
+        "docs/RUNTIME_SUPERVISION.md: distinguishes liveness primitives from service registration, runner invocation, restart policy and target-host recovery, none of which are activated.",
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: service entrypoint and read-only OS status are implemented; deployment-specific registration/bootstrap, restart policy and target-host recovery evidence remain open."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -283,7 +284,8 @@
         "tests/test_windows_dpapi.py: fake-cipher secret-store staging/activation/rollback and ciphertext-only persistence regression authored; NOT EXECUTED.",
         "tests/test_runtime_host.py: injected secret-manager material validation and fail-closed regressions authored; NOT EXECUTED.",
         "src/wi/windows_dpapi.py: explicit provision_initial_key() bootstraps the first 256-bit current-user DPAPI key once, refuses to overwrite an active key and returns only the version reference.",
-        "tests/test_windows_dpapi.py: one-time initial provisioning and refusal to overwrite an active key regression authored; NOT EXECUTED."
+        "tests/test_windows_dpapi.py: one-time initial provisioning and refusal to overwrite an active key regression authored; NOT EXECUTED.",
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: DPAPI key lifecycle is implemented as an opt-in adapter; no target-host provisioning, backup/recovery drill or activation is claimed."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -322,7 +324,8 @@
         "src/wi/model_gateway.py + src/wi/runtime_host.py: runtime model eligibility requires evidence_verifier membership in the immutable archive for every terms/quota/benchmark/region/local-host reference.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/models/policy-evidence and GET /api/owner/models/policy-evidence/{id} provide encrypted evidence ingestion/retrieval.",
         "tests/test_model_probes.py: encrypted policy evidence, source/owner rejection and archive digest verification regressions authored; NOT EXECUTED.",
-        "tests/test_model_gateway.py: runtime evidence verifier denial and exact archived-membership eligibility regressions authored; NOT EXECUTED."
+        "tests/test_model_gateway.py: runtime evidence verifier denial and exact archived-membership eligibility regressions authored; NOT EXECUTED.",
+        "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: evidence archive membership, encrypted Owner policy evidence and read-only probe boundaries are documented; real account terms/quota, residency attestations and held-out benchmarks remain open."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -464,7 +467,8 @@
         "src/wi/runtime.py: passes cancellation_event only to adapters that explicitly advertise support; cancellation-triggered provider exceptions enter RuntimeCancelled after conservative budget settlement.",
         "tests/test_providers.py: authored fake-transport regressions cover cancellation closing an in-flight connection and pre-cancelled requests making no connection; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents best-effort socket interruption and retains target-host DNS/TLS/process fault-injection limitations.",
-        "src/wi/providers.py: cancellation watcher attempts socket-level interruption with shutdown(SHUT_RDWR) before closing the active connection, then joins the watcher; cancellation is still best-effort across connect/DNS/TLS and OS behavior."
+        "src/wi/providers.py: cancellation watcher attempts socket-level interruption with shutdown(SHUT_RDWR) before closing the active connection, then joins the watcher; cancellation is still best-effort across connect/DNS/TLS and OS behavior.",
+        "tests/test_providers.py: authored regressions cover pre-cancelled provider requests and closure of an in-flight HTTP(S) transport; NOT EXECUTED. AgentRuntime propagates cooperative cancellation only to adapters declaring support; hard process-kill/host recovery remains unverified."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -498,7 +502,9 @@
         "src/wi/schedule_registry.py: schedule_recovery_policy stores a canonical Owner-approved horizon (1–3650 days), reason code, approval reference and timestamp; schedule.recovery_policy_set is appended atomically.",
         "src/wi/schedule_registry.py: SchedulePoller resolves the persisted policy on every poll; without an Owner-approved record it retains its configured conservative horizon, default 366 days.",
         "tests/test_schedule_registry.py: authored non-Owner denial, missing approval reference, 3650-day bound, ledger event and dynamic poller policy regressions; NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: documents that extended lookback is not activated and that SKIP/CATCH_UP_ONCE semantics prevent replay bursts."
+        "docs/RUNTIME_SUPERVISION.md: documents that extended lookback is not activated and that SKIP/CATCH_UP_ONCE semantics prevent replay bursts.",
+        "src/wi/schedule_registry.py: ScheduleRegistry.metrics() provides bounded read-only per-schedule occurrence inventory and oldest materialized age; SchedulePoller.status() includes it without dispatch/replay.",
+        "tests/test_schedule_registry.py: authored regressions cover per-schedule health and poller status inventory; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -537,7 +543,9 @@
         "src/wi/resource_budgets.py: Owner-only provider_usage_calibration projection calculates absolute token error and ratio; explicit policy_effect confirms calibration never changes runtime estimates or limits.",
         "src/wi/resource_budgets.py: Owner-only set_alert_policy requires an existing explicit limit and ordered 1..100 warning/critical percentages; evaluate_alerts computes reserved plus settled utilization and emits NORMAL/WARNING/CRITICAL with explicit units. Unconfigured scopes remain silent.",
         "tests/test_resource_budgets.py: four provider evidence archive/authorization/integrity/immutability/no-policy-mutation tests and three Owner alert policy/evaluation tests authored; NOT EXECUTED.",
-        "docs/RUNTIME_SUPERVISION.md: records evidence provenance requirements and explicitly states no automatic budget or provider policy adjustment."
+        "docs/RUNTIME_SUPERVISION.md: records evidence provenance requirements and explicitly states no automatic budget or provider policy adjustment.",
+        "src/wi/resource_budgets.py: compute usage is explicitly labeled inference_token_equivalents, reflecting current model-token measurement rather than CPU/GPU time; tool operation units and plaintext storage bytes remain distinct.",
+        "tests/test_resource_budgets.py: authored regression asserts compute/tool/storage unit semantics; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -617,9 +625,11 @@
         "src/wi/runtime_host.py: provisions and returns read_only_pilot harness.",
         "tests/test_read_only_pilot.py: 5 tests authored for participant bounds, read-only capabilities, disabled side effects, independent review and Owner authorization; NOT EXECUTED.",
         "src/wi/read_only_pilot.py: independent reviewer must not be Owner or one of the pilot principals; read-only capability allowlist is fixed and external/financial effects must be false.",
-        "src/wi/mission_control.py: Owner-authenticated pilot prepare/accept endpoints; preparation does not execute agents or assert that a pilot ran."
+        "src/wi/mission_control.py: Owner-authenticated pilot prepare/accept endpoints; preparation does not execute agents or assert that a pilot ran.",
+        "src/wi/read_only_pilot.py: Owner-only get_pilot() and bounded list_pilots() expose persisted scope, principals, approval, reviewer and evidence without executing a pilot.",
+        "tests/test_read_only_pilot.py: authored regression covers Owner-only inspection and inventory; NOT EXECUTED. Actual pilot remains NOT RUN."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
