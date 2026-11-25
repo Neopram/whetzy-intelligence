@@ -933,16 +933,16 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Experiment records require hypothesis, metric, cohort and stop rule with zero budget and Owner approval; experiment execution/measurement and independent result review remain absent.",
+      "blocker": "Structured zero-budget sample plans and immutable stop rules are implemented; authenticated evidence-backed cumulative measurements and deterministic UNKNOWN/CONTINUE/STOP_RECOMMENDED/COMPLETE_RECOMMENDED evaluations are recorded append-only. FGT alone records the final outcome and lifecycle transition. Independent result review and all execution tests remain open.",
       "evidence": [
-        "src/wi/commercial_evidence.py",
-        "src/wi/runtime_host.py",
-        "tests/test_commercial_evidence.py",
-        "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
-        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "src/wi/commercial_evidence.py: canonical experiment, evidence and financial ledger remains the source of truth.",
+        "src/wi/experiment_governance.py: immutable FGT-authored sample plan and structured stop rule; EUR 0 ceiling; authenticated research-agent/Owner measurement intake bound to existing immutable evidence refs; monotonic cumulative samples; deterministic evaluation snapshots and immutable Owner outcomes.",
+        "src/wi/commercial_service.py: plan is required before Owner approval and activation; actor identity is derived from trusted Owner/runtime sessions; FGT-only evaluation and outcome methods.",
+        "tests/test_experiment_governance.py: authored coverage for zero-budget plan, missing-data UNKNOWN, evidence-bound measurements, deterministic stop recommendation, Owner outcome, immutability and monotonic sample enforcement; NOT EXECUTED.",
+        "tests/test_commercial_service.py: setup now defines a structured zero-budget plan before Owner approval; NOT EXECUTED.",
+        "No experiment is automatically started, stopped or completed by evaluation; no buyer contact, external action, spend or provider execution is performed."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
