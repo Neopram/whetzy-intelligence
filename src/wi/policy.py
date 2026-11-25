@@ -13,7 +13,7 @@ from typing import Any
 RISK_ORDER={"R0":0,"R1":1,"R2":2,"R3":3,"R4":4,"R5":5}
 RESERVED_ACTION_MARKERS=("payment","withdraw","custody","wallet","exchange","trading",
     "token","mint","deploy","production","contract","legal","ownership","hiring",
-    "payroll","transfer","sign_transaction")
+    "payroll","transfer","sign_transaction","authority","sensitive_data")
 
 @dataclass(frozen=True)
 class Action:
@@ -67,7 +67,7 @@ def digest_action(action:Action)->str:
     return digest_payload(_action_document(action))
 
 def _is_reserved(action:Action)->bool:
-    combined=(action.resource+":"+action.operation).lower().replace("-","_")
+    combined=(action.resource+":"+action.operation+":"+str(action.scope or "")).lower().replace("-","_")
     return any(marker in combined for marker in RESERVED_ACTION_MARKERS)
 
 class PolicyEngine:
@@ -120,6 +120,8 @@ class PolicyEngine:
               owner_token:str)->None:
         identity=self._owner_identity(owner_token)
         if risk not in RISK_ORDER or risk=="R5":raise ValueError("Unknown or prohibited risk class")
+        if any(marker in (resource+":"+operation).lower().replace("-","_") for marker in RESERVED_ACTION_MARKERS):
+            raise PermissionError("FGT-reserved capabilities cannot be granted")
         if isinstance(max_calls,bool) or not isinstance(max_calls,int) or max_calls<1:raise ValueError("max_calls must be positive")
         expiry=_utc(expires_at)
         if expiry<=_utc():raise ValueError("Grant expiry must be in the future")
@@ -153,6 +155,10 @@ class PolicyEngine:
         if identity.owner_id!=self.owner_id:raise PermissionError("Only constitutional Owner may approve actions")
         if not isinstance(approval_ref,str) or not approval_ref.strip():raise ValueError("approval_ref is required")
         if action.risk not in {"R3","R4"}:raise ValueError("Exact-action approval is reserved for R3/R4 actions")
+        if not isinstance(action.payload,dict):raise ValueError("Action arguments must be a JSON object")
+        if any(not isinstance(value,str) or not value.strip() for value in
+               (action.agent_id,action.mission_id,action.compartment,action.resource,action.operation)):
+            raise ValueError("Canonical action identity fields are required")
         if _is_reserved(action):raise PermissionError("FGT-reserved financial, production, custody or authority actions cannot be approved")
         if not isinstance(action.target_id,str) or not action.target_id.strip():
             raise ValueError("Exact-action approval requires a canonical target_id")
