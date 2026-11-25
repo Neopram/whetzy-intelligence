@@ -832,7 +832,7 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
 async function refreshAccountingDocuments(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/documents");
- $("accounting-document-list").innerHTML=(result.documents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.document_type)+' · '+esc(x.status)+'</strong><span>'+esc(x.currency)+' '+esc(x.source_stated_gross_minor)+' minor units</span><small>'+esc(x.document_id)+' · '+esc(x.document_reference)+' · tax '+esc(x.tax_treatment)+' · journal '+esc(x.journal_posted)+'</small></article>').join("")||'<div class="knowledge-empty">No invoice or expense evidence recorded.</div>';
+ $("accounting-document-list").innerHTML=(result.documents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.document_type)+' · '+esc(x.status)+'</strong><span>'+esc(x.currency)+' '+esc(x.source_stated_gross_minor)+' minor units</span><small>'+esc(x.document_id)+' · '+esc(x.document_reference)+' · tax '+esc(x.tax_treatment)+' · journal '+esc(x.journal_posted)+' · '+esc((x.payment_evidence||[]).length)+' payment evidence records · bank verified NO</small></article>').join("")||'<div class="knowledge-empty">No invoice or expense evidence recorded.</div>';
 }
 async function refreshAccountingChartTemplates(){
  if(!ownerToken)return;
@@ -966,6 +966,21 @@ $("accounting-document-create")?.addEventListener("click",async()=>{
   $("accounting-document-id").value=r.document_id;$("accounting-document-status").textContent="Document "+r.document_id+" recorded. Tax/accounting UNASSESSED; journal and payment disabled.";
   await refreshAccountingDocuments();
  }catch(e){$("accounting-document-status").textContent="Document evidence rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-payment-record")?.addEventListener("click",async()=>{
+ const b=$("accounting-payment-record");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/documents/payment-evidence",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({document_id:$("accounting-payment-document-id").value.trim(),
+    payment_direction:$("accounting-payment-direction").value,payment_date:$("accounting-payment-date").value,
+    currency:$("accounting-payment-currency").value.trim(),amount_minor:Number($("accounting-payment-amount").value),
+    source_evidence_ref:$("accounting-payment-source").value.trim(),
+    source_document_sha256:$("accounting-payment-digest").value.trim(),
+    idempotency_key:$("accounting-payment-idempotency").value.trim()})});
+  $("accounting-payment-status").textContent="Evidence "+r.payment_evidence_id+" recorded as "+r.status+"; bank verified NO; no cash movement or journal.";
+  await refreshAccountingDocuments();
+ }catch(e){$("accounting-payment-status").textContent="Payment evidence rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("accounting-document-approve")?.addEventListener("click",async()=>{
