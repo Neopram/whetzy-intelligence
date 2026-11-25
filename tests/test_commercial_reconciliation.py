@@ -43,9 +43,16 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
                     'offer-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION'
                 );
             """)
-        self.orders = CommercialOrderService(self.database, payment_verifier=FakeVerifier())
+        self.owner_sessions = OwnerSessionAuthority(
+            b"o" * 32, self.database, owner_id="FGT",
+        )
+        self.owner_token = self.owner_sessions.issue()
+        self.orders = CommercialOrderService(
+            self.database, payment_verifier=FakeVerifier(),
+            owner_sessions=self.owner_sessions, owner_id="FGT",
+        )
         self.order = self.orders.create_order(
-            offer_id="offer-1", provider="test-provider", provider_order_ref="checkout-1",
+            owner_token=self.owner_token, offer_id="offer-1", provider="test-provider", provider_order_ref="checkout-1",
             buyer_ref_hash=hashlib.sha256(b"pseudonymous-buyer").hexdigest(),
         )
         body = json.dumps({
@@ -56,14 +63,10 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             provider="test-provider", raw_body=body, signature="valid", headers={},
         )
         self.settlement = self.orders.reconcile_settlement(
-            order_id=self.order["order_id"], provider="test-provider", payout_ref="payout-1",
+            owner_token=self.owner_token, order_id=self.order["order_id"], provider="test-provider", payout_ref="payout-1",
             currency="EUR", gross_minor=1999, fee_minor=100, net_minor=1899,
             evidence_ref="provider-payout:sha256:" + "a" * 64,
         )
-        self.owner_sessions = OwnerSessionAuthority(
-            b"o" * 32, self.database, owner_id="FGT",
-        )
-        self.owner_token = self.owner_sessions.issue()
         reviewer = AgentPrincipal(
             "finance-reviewer", "finance-review-v1", ("finance-operations",),
             ("accounting", "review"),
