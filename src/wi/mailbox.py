@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -369,7 +370,7 @@ class AgentMailbox:
         recipient = self._principal(recipient_token)
         if not isinstance(message_id, str) or not message_id.strip():
             raise MailboxError("message_id is required")
-        if not isinstance(reason_code, str) or not __import__("re").fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
+        if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise MailboxError("A bounded retry reason code is required")
         if isinstance(max_claims, bool) or not isinstance(max_claims, int) or not 1 <= max_claims <= 10:
             raise MailboxError("max_claims must be between 1 and 10")
