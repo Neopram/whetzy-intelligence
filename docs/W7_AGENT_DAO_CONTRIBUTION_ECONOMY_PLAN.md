@@ -100,3 +100,12 @@ W7 remains IN_PROGRESS until each package is implemented, connected, tested, ind
 - Results are SIMULATION_ONLY_NOT_AWARD. The service creates no balance, token, wallet, cash, payable, career event, actual recognition or permission change. FGT approval is still required for any real recognition; monetary or enforceable rewards remain outside W7.
 - Added FGT-only Mission Control route and Headquarters simulation controls. Tests authored in tests/test_agent_reward_simulator.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - Remaining: department fairness, newcomer opportunity, mentor/learning-slot policies, appeal-adjusted scoring, budget governance, policy versioning and adversarial scenario validation. W7.5–W7.6 remain IN_PROGRESS.
+
+## W7.7–W7.8 implementation record — 2026-11-25
+
+- The Headquarters Agent Economy panel now combines the EventLedger contribution projection, integrity triage, existing institutional governance body/seat inventory and non-financial reward simulations.
+- Added AgentEconomyPolicyRegistry with immutable versioned policy terms, FGT-only draft/approval/suspension, monotonic versions and supersession references. Approval is explicitly APPROVED_FOR_SIMULATION_ONLY; financial value, transferability, tokenization and permission grants are constrained to zero/false at the database layer.
+- Reward simulations can now be bound to a specific FGT-approved policy version with minimum assessment/sample-size thresholds and maximum agent-share cap. Suspending a policy prevents its use; a previously approved version can be selected for simulation as a rollback path. No policy creates an award or balance.
+- Existing InstitutionalGovernanceEngine, AcademyService, CareerService and SuccessionRegistry remain the canonical governance/career/succession systems; no duplicate DAO, career or succession ledger was created.
+- Added FGT-only Mission Control policy APIs and Headquarters policy controls. Tests authored in tests/test_agent_economy_policies.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W7.7–W7.8 foundations are implemented, but W7 remains **IN_PROGRESS** pending full department/newcomer fairness, appeal lifecycle, reviewer-ring analysis, independent governance/security review, integration verification and final acceptance.
