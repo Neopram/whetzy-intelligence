@@ -465,7 +465,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. RuntimeServiceRunner explicitly starts the durable SchedulePoller only after host readiness and attaches its cooperative stop/wait to lifecycle shutdown. Remaining gaps: deployment-specific service registration, policy for outages beyond 366-day lookback and aggregate poller operational metrics.",
+      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization, Owner-authenticated dispatch and explicit RuntimeServiceRunner lifecycle are implemented. SchedulePoller now persists poll, throttle, failure and materialization counters, last/max duration and last error code; failures append a hash-chained schedule.poll.failed event. Remaining gaps: an explicit Owner-approved recovery policy for outages beyond the 366-day lookback, deployment-specific service registration, and target-host operational evidence.",
       "evidence": [
         "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
         "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
@@ -478,7 +478,10 @@
         "src/wi/runtime_host.py + src/wi/mission_control.py: poller provisioned dormant and Owner materialization route uses cadence-guarded poll_once; no automatic startup.",
         "tests/test_schedule_registry.py: 11 test methods authored, including cadence throttling, crash-idempotency and explicit poller lifecycle; NOT EXECUTED.",
         "src/wi/runtime_operations.py + src/wi/runtime_host.py: explicit operations service starts SchedulePoller after host readiness and drains it cooperatively during lifecycle shutdown; host construction remains dormant.",
-        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction.",
+        "src/wi/schedule_registry.py: SchedulePoller persists aggregate poll_count, throttled_count, failure_count, total_materialized_count, last/max duration and last error code; schema migrations preserve existing poller state.",
+        "src/wi/schedule_registry.py: failed materialization increments durable failure metrics and appends schedule.poll.failed to the hash-chained ledger; throttled calls are counted without advancing last_poll_at.",
+        "tests/test_schedule_registry.py: authored regressions cover persisted success/throttle metrics and failure metrics plus ledger event; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
