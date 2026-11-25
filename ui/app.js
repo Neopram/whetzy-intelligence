@@ -382,7 +382,7 @@ async function refreshCommercialWorkspace(){
   root.innerHTML=items?.length?items.map(mapper).join(""):'<div class="knowledge-empty">'+esc(empty)+'</div>';
  };
  render("commercial-opportunity-list",result.opportunities,x=>
-  '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.category)+' · '+esc(x.state)+'</span><small>'+esc(x.opportunity_id)+' · '+esc(x.jurisdiction)+' · expires '+esc(x.expires_at)+'</small></article>',
+  '<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.category)+' · '+esc(x.state||"NOT_REVIEWED")+'</span><small>'+esc(x.opportunity_id)+' · '+esc(x.jurisdiction)+' · expires '+esc(x.expires_at)+'</small><small>Eligibility review: '+esc(JSON.stringify(x.eligibility_matrix||{}).slice(0,500))+'</small></article>',
   "No opportunity records.");
  render("commercial-experiment-list",result.experiments,x=>{
   const economics=x.unit_economics||{};
@@ -592,7 +592,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshJarvisExecutive();
   await refreshMemoryEvolution();
   await refreshAcademy();
-  await refreshCommercialWorkspace();
+  try{await refreshCommercialWorkspace();}
+  catch(workspaceError){$("commercial-workspace-status").textContent="Workspace unavailable · "+workspaceError.message;}
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
