@@ -199,7 +199,7 @@ class ScheduleRegistry:
 
 
 class SchedulePoller:
-    """Durable, bounded, explicitly-invoked polling coordinator; never starts a thread."""
+    """Durable bounded poller; construction is dormant and background start is explicit."""
     def __init__(self, registry: ScheduleRegistry, *, min_interval_seconds: int = 15,
                  max_lookback_days: int = 366):
         if isinstance(min_interval_seconds, bool) or not isinstance(min_interval_seconds, int) or not 5 <= min_interval_seconds <= 3600:
@@ -286,19 +286,20 @@ class SchedulePoller:
         if moment.tzinfo is None:
             raise ValueError("Schedule poll time must be timezone-aware")
         stamp = moment.astimezone(timezone.utc).isoformat(timespec="microseconds")
+        retry_after = None
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT last_poll_at FROM schedule_poller_state
-                WHERE poller_id='daily-schedules'""").fetchone()
+            row = db.execute("SELECT last_poll_at FROM schedule_poller_state WHERE poller_id='daily-schedules'").fetchone()
             if row is None:
                 raise RuntimeError("Schedule poller state is missing")
             if row[0]:
                 previous = datetime.fromisoformat(row[0])
                 elapsed = (moment.astimezone(timezone.utc) - previous.astimezone(timezone.utc)).total_seconds()
                 if elapsed < self.min_interval_seconds:
-                    return {"status": "THROTTLED", "retry_after_seconds":
-                        max(0, int(self.min_interval_seconds - elapsed)),
-                        "materialized": [], "poller": self.status()}
+                    retry_after = max(0, int(self.min_interval_seconds - elapsed))
+        if retry_after is not None:
+            return {"status": "THROTTLED", "retry_after_seconds": retry_after,
+                    "materialized": [], "poller": self.status()}
         # Occurrence IDs are deterministic and unique. If this process stops after
         # materialization but before poll-state commit, a retry cannot duplicate work.
         created = self.registry.materialize_due(now=moment,
