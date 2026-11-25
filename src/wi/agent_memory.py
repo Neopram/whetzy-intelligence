@@ -30,12 +30,14 @@ class AgentMemoryIndex:
 
     def __init__(self, database: str | Path, *, context_registry: ContextRegistry,
                  owner_sessions: Any, runtime_sessions: Any, ledger: EventLedger,
-                 agent_data_class_ceilings: dict[str, str] | None = None):
+                 agent_data_class_ceilings: dict[str, str] | None = None,
+                 artifact_vault: Any = None):
         self.database = str(database)
         self.context_registry = context_registry
         self.owner_sessions = owner_sessions
         self.runtime_sessions = runtime_sessions
         self.ledger = ledger
+        self.artifact_vault = artifact_vault
         if Path(self.database).resolve() != Path(ledger.database).resolve():
             raise ValueError("Agent memory index and EventLedger must share one database")
         if Path(self.database).resolve() != Path(context_registry.database).resolve():
@@ -112,13 +114,14 @@ class AgentMemoryIndex:
             raise AgentMemoryDenied("Episodic memory must reference a canonical ledger event")
         event_id = int(source_ref.split(":", 1)[1])
         with sqlite3.connect(self.database) as db:
-            row = db.execute("""SELECT actor_id,event_type,aggregate_id,payload_json,event_hash
-                FROM ledger_events WHERE event_id=?""", (event_id,)).fetchone()
+            row = db.execute("""SELECT actor_id,event_type,aggregate_id,payload_json,event_hash,
+                domain,correlation_id FROM ledger_events WHERE event_id=?""", (event_id,)).fetchone()
         if row is None:
             raise AgentMemoryDenied("Episodic source event does not exist")
-        actor_id, event_type, aggregate_id, payload_json, event_hash = row
+        actor_id, event_type, aggregate_id, payload_json, event_hash, domain, correlation_id = row
         payload = json.loads(payload_json)
-        if not event_type.startswith(("mission.", "runtime.run.", "agent.run.", "artifact.")):
+        if not event_type.startswith(("mission.", "runtime.run.", "runtime.result.",
+                                      "agent.run.", "artifact.")):
             raise AgentMemoryDenied("Ledger event type is not an eligible episodic source")
         if (actor_id != author_agent_id and aggregate_id != author_agent_id
                 and payload.get("agent_id") != author_agent_id
@@ -126,7 +129,40 @@ class AgentMemoryIndex:
             raise AgentMemoryDenied("Episodic source event is not attributable to the author agent")
         if source_hash != event_hash:
             raise AgentMemoryDenied("Episodic source hash does not match the canonical ledger event")
+        if event_type == "runtime.result.persisted":
+            self._verify_runtime_result_source(author_agent_id=author_agent_id,
+                department=domain,task_id=aggregate_id,mission_id=correlation_id,payload=payload)
         return event_id
+
+    def _verify_runtime_result_source(self, *, author_agent_id: str, department: str,
+                                      task_id: str, mission_id: str, payload: dict) -> None:
+        if self.artifact_vault is None or not callable(getattr(self.artifact_vault,"get_owner",None)):
+            raise AgentMemoryDenied("Encrypted ArtifactVault verification is unavailable")
+        run_id=payload.get("run_id")
+        event_artifact_hash=payload.get("artifact_hash")
+        if not isinstance(run_id,str) or not run_id or not isinstance(event_artifact_hash,str):
+            raise AgentMemoryDenied("Runtime result event lacks run/artifact identity")
+        with sqlite3.connect(self.database) as db:
+            mission=db.execute("SELECT department FROM missions WHERE mission_id=?",(mission_id,)).fetchone()
+            run=db.execute("""SELECT task_id,agent_id,status,artifact_ref,artifact_hash
+                FROM runtime_runs WHERE run_id=?""",(run_id,)).fetchone()
+        if mission is None or mission[0]!=department:
+            raise AgentMemoryDenied("Runtime result mission does not exist in the event department")
+        if run is None:
+            raise AgentMemoryDenied("Runtime result has no canonical runtime_runs record")
+        run_task,run_agent,run_status,artifact_ref,artifact_hash=run
+        if run_agent!=author_agent_id or run_task!=task_id:
+            raise AgentMemoryDenied("Runtime run identity does not match the source event")
+        if run_status not in {"AWAITING_REVIEW","COMPLETED","REJECTED","FAILED"}:
+            raise AgentMemoryDenied("Runtime run status is not an eligible persisted result")
+        if artifact_hash!=event_artifact_hash or not artifact_ref:
+            raise AgentMemoryDenied("Runtime event and run record artifact digests do not match")
+        try:
+            artifact=self.artifact_vault.get_owner(artifact_ref,owner_id="FGT")
+        except Exception as exc:
+            raise AgentMemoryDenied("Runtime result artifact failed encrypted-vault verification") from exc
+        if not isinstance(artifact,dict) or artifact.get("agent_id")!=author_agent_id or artifact.get("task_id")!=task_id:
+            raise AgentMemoryDenied("Decrypted runtime artifact identity does not match the source event")
 
     def index_context(self, *, owner_token: str, memory_id: str, memory_type: str,
                       author_agent_id: str, department: str, compartment: str,
