@@ -62,6 +62,11 @@ class SkillCandidateRegistry:
                 parent_candidate_id TEXT, rollback_candidate_id TEXT, artifact_ref TEXT NOT NULL,
                 artifact_hash TEXT NOT NULL, rationale TEXT NOT NULL, risk_class TEXT NOT NULL,
                 evidence_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            columns={row[1] for row in db.execute("PRAGMA table_info(skill_candidates)")}
+            if "candidate_kind" not in columns:
+                db.execute("ALTER TABLE skill_candidates ADD COLUMN candidate_kind TEXT NOT NULL DEFAULT 'SKILL'")
+            if "target_id" not in columns:
+                db.execute("ALTER TABLE skill_candidates ADD COLUMN target_id TEXT NOT NULL DEFAULT ''")
             db.execute("""CREATE TABLE IF NOT EXISTS skill_candidate_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT, candidate_id TEXT NOT NULL,
                 state TEXT NOT NULL, actor_id TEXT NOT NULL, actor_kind TEXT NOT NULL,
@@ -93,9 +98,10 @@ class SkillCandidateRegistry:
             WHERE candidate_id=? ORDER BY event_id DESC LIMIT 1""", (candidate_id,)).fetchone()
         return row[0] if row else None
 
-    def propose(self, *, agent_token: str, candidate_id: str, skill_id: str,
-                content: dict[str, Any], rationale: str, risk_class: str,
-                evidence_refs: list[str], parent_candidate_id: str | None = None,
+    def propose(self, *, agent_token: str, candidate_id: str, content: dict[str, Any],
+                rationale: str, risk_class: str, evidence_refs: list[str],
+                skill_id: str | None = None, candidate_kind: str = "SKILL",
+                target_id: str | None = None, parent_candidate_id: str | None = None,
                 rollback_candidate_id: str | None = None) -> dict[str, Any]:
         _, author = self._agent(agent_token)
         if not all(isinstance(value, str) and value.strip() and len(value) <= 256
@@ -103,8 +109,23 @@ class SkillCandidateRegistry:
             raise ValueError("Candidate identity, rationale and risk class are required and bounded")
         if risk_class not in {"R0", "R1", "R2", "R3", "R4", "R5"}:
             raise ValueError("risk_class must be one of R0..R5")
-        if skill_id not in author.skills:
-            raise SkillCandidateDenied("Agent may propose revisions only for an evidenced assigned skill")
+        if candidate_kind not in {"SKILL","PROFILE","PROMPT","WORKFLOW"}:
+            raise ValueError("candidate_kind must be SKILL, PROFILE, PROMPT or WORKFLOW")
+        target=target_id or skill_id
+        if not isinstance(target,str) or not target.strip() or len(target)>256:
+            raise ValueError("A bounded target_id is required")
+        if candidate_kind=="SKILL":
+            if not skill_id or skill_id not in author.skills or target!=skill_id:
+                raise SkillCandidateDenied("Agent may revise only a skill assigned to their principal")
+        elif candidate_kind=="PROFILE":
+            if target!=author.agent_id or "profile-author" not in author.skills:
+                raise SkillCandidateDenied("Profile proposals require profile-author scope and may target only the author's profile")
+        elif candidate_kind=="PROMPT":
+            if "prompt-engineering" not in author.skills:
+                raise SkillCandidateDenied("Prompt proposals require prompt-engineering scope")
+        elif candidate_kind=="WORKFLOW":
+            if "workflow-design" not in author.skills:
+                raise SkillCandidateDenied("Workflow proposals require workflow-design scope")
         if not isinstance(content, dict) or not content:
             raise ValueError("Candidate content must be a non-empty object")
         _check_non_sensitive(content)
@@ -120,10 +141,10 @@ class SkillCandidateRegistry:
         with sqlite3.connect(self.database) as db:
             for related_id in (parent_candidate_id, rollback_candidate_id):
                 if related_id:
-                    row = db.execute("SELECT skill_id FROM skill_candidates WHERE candidate_id=?",
+                    row = db.execute("SELECT candidate_kind,target_id FROM skill_candidates WHERE candidate_id=?",
                         (related_id,)).fetchone()
-                    if row is None or row[0] != skill_id:
-                        raise SkillCandidateDenied("Parent and rollback candidates must exist for the same skill")
+                    if row is None or row != (candidate_kind,target):
+                        raise SkillCandidateDenied("Parent and rollback candidates must target the same candidate family and entity")
         artifact_ref, artifact_hash = self.artifact_store.put(content)
         if not _HASH.fullmatch(artifact_hash):
             raise RuntimeError("ArtifactStore returned an invalid candidate digest")
@@ -132,10 +153,11 @@ class SkillCandidateRegistry:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO skill_candidates
                 (candidate_id,skill_id,author_agent_id,parent_candidate_id,rollback_candidate_id,
-                 artifact_ref,artifact_hash,rationale,risk_class,evidence_json,created_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
-                (candidate_id,skill_id,author.agent_id,parent_candidate_id,rollback_candidate_id,
-                 artifact_ref,artifact_hash,rationale,risk_class,canonical_json(evidence_refs),now))
+                 artifact_ref,artifact_hash,rationale,risk_class,evidence_json,created_at,candidate_kind,target_id)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (candidate_id,skill_id or target,author.agent_id,parent_candidate_id,rollback_candidate_id,
+                 artifact_ref,artifact_hash,rationale,risk_class,canonical_json(evidence_refs),now,
+                 candidate_kind,target))
             db.execute("""INSERT INTO skill_candidate_events
                 (candidate_id,state,actor_id,actor_kind,evidence_ref,test_suite_id,result_digest,created_at)
                 VALUES(?,?,?,?,?,?,?,?)""",
@@ -147,7 +169,8 @@ class SkillCandidateRegistry:
                     "artifact_ref":artifact_ref,"artifact_hash":artifact_hash,
                     "parent_candidate_id":parent_candidate_id,"risk_class":risk_class,
                     "evidence_count":len(evidence_refs),"promotion_performed":False})
-        return {"candidate_id":candidate_id,"skill_id":skill_id,"author_agent_id":author.agent_id,
+        return {"candidate_id":candidate_id,"skill_id":skill_id or target,"candidate_kind":candidate_kind,
+            "target_id":target,"author_agent_id":author.agent_id,
             "artifact_ref":artifact_ref,"artifact_hash":artifact_hash,"state":"PROPOSED",
             "promotion_performed":False,"capabilities_changed":False}
 
@@ -220,7 +243,7 @@ class SkillCandidateRegistry:
                     WHERE e2.candidate_id=c.candidate_id)
                 ORDER BY c.created_at DESC LIMIT ?""",(limit,)).fetchall()
         keys=("candidate_id","skill_id","author_agent_id","parent_candidate_id","rollback_candidate_id",
-              "artifact_ref","artifact_hash","risk_class","created_at","state")
+              "artifact_ref","artifact_hash","risk_class","created_at","state","candidate_kind","target_id")
         return [dict(zip(keys,row)) for row in rows]
 
     def summary(self, *, owner_token: str) -> dict[str, int]:
