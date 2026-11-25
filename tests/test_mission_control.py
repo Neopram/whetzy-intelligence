@@ -30,6 +30,7 @@ from wi.financial_operations_workspace import FinancialOperationsWorkspace
 from wi.treasury_compartments import TreasuryCompartmentRegistry
 from wi.cash_flow_forecast import CashFlowForecastService
 from wi.tax_obligations import TaxObligationRegistry
+from wi.accounting_period_close import AccountingPeriodCloseService
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -272,6 +273,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.cash_flow_forecast = CashFlowForecastService(self.database,owner_sessions=self.memory_owner_sessions,accounting=self.accounting_book,treasury_registry=self.treasury_compartments,owner_id='FGT')
         self.tax_obligations = TaxObligationRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,policy_registry=self.accounting_policy_registry,owner_id='FGT')
         self.accounting_controls = AccountingControlService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,accounting=self.accounting_book,chart_templates=self.accounting_chart_templates,policy_registry=self.accounting_policy_registry,owner_id='FGT')
+        self.accounting_period_close = AccountingPeriodCloseService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,accounting=self.accounting_book,accounting_controls=self.accounting_controls,owner_id='FGT')
         self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection,policy_registry=self.agent_economy_policy_registry)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
@@ -294,7 +296,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -999,6 +1001,16 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as denied:
             self.request("/api/owner/finance/accounting-controls")
         self.assertEqual(denied.exception.code,401)
+
+    def test_period_close_packages_are_fgt_only_and_not_auto_approved(self):
+        with self.request("/api/owner/finance/period-close",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            result=json.loads(response.read())
+        self.assertEqual([],result["packages"])
+        self.assertEqual("FGT_APPROVAL_REQUIRED",result["period_close"])
+        with self.assertRaises(HTTPError) as denied:
+            self.request("/api/owner/finance/period-close")
+        self.assertEqual(401,denied.exception.code)
 
     def test_tax_obligations_inventory_is_fgt_only_and_unassessed(self):
         with self.request("/api/owner/finance/tax-obligations",headers={
