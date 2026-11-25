@@ -62,11 +62,13 @@ class AQILRiskGovernance:
   except Exception as exc:raise PermissionError("Verified internal Agent session required") from exc
   reviewer=getattr(principal,"agent_id",None);departments=set(getattr(principal,"departments",()) or ())
   if not isinstance(reviewer,str) or not reviewer:raise PermissionError("Verified reviewer identity unavailable")
+  if not isinstance(review_scope,str):raise AQILRiskGovernanceError("review_scope must be text")
   if review_scope=="LEGAL_RIGHTS":raise PermissionError("Legal/license clearance requires qualified external counsel, not an internal Agent")
   required=_REVIEW_RULES.get(review_scope)
   if required is None:raise AQILRiskGovernanceError("Unsupported risk review scope")
   if not departments.intersection(required):raise PermissionError("Agent department is not qualified for this risk review scope")
   if not isinstance(conflict_of_interest,bool):raise AQILRiskGovernanceError("conflict_of_interest must be boolean")
+  if not isinstance(decision,str):raise AQILRiskGovernanceError("decision must be text")
   if conflict_of_interest and decision!="RECUSAL":raise PermissionError("Conflicted reviewers must recuse; no approval or veto recorded")
   if not conflict_of_interest and decision not in {"APPROVE","VETO","REQUEST_CHANGES"}:
    raise AQILRiskGovernanceError("Unsupported review decision")
@@ -106,12 +108,13 @@ class AQILRiskGovernance:
    "external_security_audit":"NOT_PROVIDED","promotion":"NOT_AUTHORIZED"}
  def owner_decide(self,*,owner_session,subject_type,subject_id,decision,rationale,evidence_sha256):
   self._owner(owner_session)
-  if decision not in {"STOP","DEFER","REMEDIATE","RECOMMEND_FOR_EXTERNAL_REVIEW"}:
+  if not isinstance(decision,str) or decision not in {"STOP","DEFER","REMEDIATE","RECOMMEND_FOR_EXTERNAL_REVIEW"}:
    raise AQILRiskGovernanceError("Owner decision must be STOP, DEFER, REMEDIATE or RECOMMEND_FOR_EXTERNAL_REVIEW")
   if not isinstance(rationale,str) or not rationale.strip() or len(rationale)>1600:
    raise AQILRiskGovernanceError("Owner rationale is required and bounded")
   if not isinstance(evidence_sha256,str) or not _SHA.fullmatch(evidence_sha256):
    raise AQILRiskGovernanceError("evidence_sha256 must be lowercase SHA-256")
+  self._subject_digest(subject_type,subject_id)
   summary=self.review_summary(owner_session=owner_session,subject_type=subject_type,subject_id=subject_id)
   if summary["risk_veto"] and decision=="RECOMMEND_FOR_EXTERNAL_REVIEW":
    raise PermissionError("A risk veto blocks promotion; FGT may only stop, defer or remediate")
