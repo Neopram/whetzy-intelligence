@@ -368,6 +368,7 @@ $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 async function refreshBusinessStudioWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
+ await refreshCommercialCatalogAndChannels();
  const counts=result.counts||{};
  $("studio-assets").textContent=counts.assets??"—";
  $("studio-ventures").textContent=counts.ventures??"—";
@@ -398,6 +399,13 @@ async function refreshBusinessStudioWorkspace(){
   "No subscription or support records.");
  $("studio-marketplace-status").innerHTML='<div class="knowledge-row"><strong>'+esc(result.marketplace?.status||"UNKNOWN")+'</strong><span>External providers '+esc(result.marketplace?.external_provider_identities??0)+' · scoped jobs '+esc(result.marketplace?.scoped_jobs??0)+'</span><small>External onboarding, capability verification, jobs, deliverables, disputes and settlement are not enabled.</small></div>';
  $("studio-workspace-status").textContent="Owner-authenticated · read-only projection · "+result.as_of;
+}
+async function refreshCommercialCatalogAndChannels(){
+ if(!ownerToken)return;
+ const offers=await ownerRequest("/api/owner/business-studio/offers?limit=50");
+ const channels=await ownerRequest("/api/owner/business-studio/channels?limit=50");
+ $("studio-offer-list").innerHTML=(offers.offers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.title)+' · '+esc(x.pricing_model||"LEGACY")+'</strong><span>'+esc(x.status)+' · '+esc(x.currency)+' '+esc(x.amount_minor)+'</span><small>'+esc(x.offer_id)+' · '+esc(x.billing_interval)+' · tax '+esc(x.tax_treatment||"UNASSESSED")+' · fees '+esc(x.fee_treatment||"UNASSESSED")+'</small></article>').join("")||'<div class="knowledge-empty">No commercial offers.</div>';
+ $("studio-channel-list").innerHTML=(channels.channels||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.provider_name)+' · '+esc(x.channel_type)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.channel_id)+' · '+esc(x.jurisdiction)+' · '+esc(x.currency)+' · '+esc(x.listings.length)+' listing drafts · '+esc(x.external_connection)+'</small></article>').join("")||'<div class="knowledge-empty">No channel dossiers.</div>';
 }
 $("owner-studio-refresh")?.addEventListener("click",async()=>{
  try{await refreshBusinessStudioWorkspace();}
