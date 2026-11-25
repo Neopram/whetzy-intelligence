@@ -743,3 +743,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Reused InstitutionalGovernanceEngine and its configured Contribution & Merit Committee and Nominations & Succession Committee; no parallel DAO or vote ledger was created.
 - Added FGT-only Mission Control and Headquarters read-only body/seat inventory. Existing authenticated docket, quorum, recusal, vote and FGT ratification controls remain the source of governance authority.
 - Governance votes and merit never grant permissions or execute financial/external actions. Tests authored but **NOT EXECUTED**. W7.4 remains IN_PROGRESS pending policy review and actual governance/seat evidence.
+
+
+## W7.5–W7.6 — Non-Financial Reward Policy & Fairness Simulation (2026-11-25)
+
+- Added deterministic equal, evidence-weighted and capped evidence-weighted recognition-slot simulations based on valid non-void EventLedger merit assessments.
+- The output is SIMULATION_ONLY_NOT_AWARD. No balance, token, wallet, cash, payable, career event, actual recognition or permission change is created. FGT approval remains necessary for any real non-financial recognition; financial rewards are excluded.
+- Added FGT-only Mission Control route and Headquarters controls. Tests authored but **NOT EXECUTED**. Department fairness, newcomer opportunity, appeal-adjusted scoring, policy versioning and adversarial validation remain open. W7.5–W7.6 remain IN_PROGRESS.
