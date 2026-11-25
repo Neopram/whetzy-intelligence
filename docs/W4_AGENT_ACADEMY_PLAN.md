@@ -1,6 +1,6 @@
 # W4 — Agent Academy & Competency Institution Plan
 
-**Status: NEXT IMPLEMENTATION WAVE**  
+**Status: IMPLEMENTATION SCOPE CLOSED FOR SEQUENCING — NOT ACCEPTED / NOT PRODUCTION READY**  
 **Dependency:** W3 foundation closed for sequencing; MEM-01..MEM-10 remain IN_PROGRESS.  
 **Authority:** FGT remains the sole constitutional Owner. Academy status never grants execution permissions.
 
@@ -84,3 +84,6 @@ The repository already contained `KnowledgeRegistry` (`training.py`), `CareerSer
 - Malformed assessment definitions are rejected with a bounded validation error before rubric fields are accessed.
 - Regression cases were authored for same-version curriculum tampering and malformed assessment schema. They remain **NOT EXECUTED** under the Owner's all-waves-first verification rule.
 - This hardening does not close ACA-01/ACA-02 or change any acceptance status; independent review and integrated verification remain open.
+
+
+See docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md. W4 is closed for sequencing only; ACA-01..ACA-10 remain IN_PROGRESS and all listed residual gates remain open.
