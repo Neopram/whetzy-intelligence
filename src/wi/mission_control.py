@@ -380,6 +380,18 @@ class Handler(BaseHTTPRequestHandler):
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
             self._json(supervisor.recent_runs(limit=50)); return
+        if path=="/api/owner/executive/telemetry":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            telemetry=host.get("executive_telemetry") if host else None
+            if telemetry is None:
+                self._send(503,"Executive telemetry is not attached","text/plain; charset=utf-8"); return
+            try: self._json(telemetry.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
         if path=="/api/owner/jarvis/authority":
             try: token=self._owner_token()
             except PermissionError:
