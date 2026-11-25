@@ -407,6 +407,69 @@ async function refreshCommercialCatalogAndChannels(){
  $("studio-offer-list").innerHTML=(offers.offers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.title)+' · '+esc(x.pricing_model||"LEGACY")+'</strong><span>'+esc(x.status)+' · '+esc(x.currency)+' '+esc(x.amount_minor)+'</span><small>'+esc(x.offer_id)+' · '+esc(x.billing_interval)+' · tax '+esc(x.tax_treatment||"UNASSESSED")+' · fees '+esc(x.fee_treatment||"UNASSESSED")+'</small></article>').join("")||'<div class="knowledge-empty">No commercial offers.</div>';
  $("studio-channel-list").innerHTML=(channels.channels||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.provider_name)+' · '+esc(x.channel_type)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.channel_id)+' · '+esc(x.jurisdiction)+' · '+esc(x.currency)+' · '+esc(x.listings.length)+' listing drafts · '+esc(x.external_connection)+'</small></article>').join("")||'<div class="knowledge-empty">No channel dossiers.</div>';
 }
+$("studio-offer-create")?.addEventListener("click",async()=>{
+ const button=$("studio-offer-create");button.disabled=true;
+ try{
+  const payload={version_id:$("studio-offer-version").value.trim(),product_type:$("studio-offer-product").value,
+   title:$("studio-offer-title").value.trim(),description:$("studio-offer-description").value.trim(),
+   currency:$("studio-offer-currency").value.trim(),amount_minor:Number($("studio-offer-amount").value),
+   billing_interval:$("studio-offer-interval").value,fulfillment_type:$("studio-offer-fulfillment").value,
+   fulfillment_ref:$("studio-offer-fulfillment-ref").value.trim(),terms_ref:$("studio-offer-terms").value.trim(),
+   support_policy_ref:$("studio-offer-support").value.trim(),pricing_model:$("studio-offer-model").value,
+   pricing_details:JSON.parse($("studio-offer-details").value||"{}"),
+   territory_codes:JSON.parse($("studio-offer-territories").value||"[]"),
+   entitlement_ref:$("studio-offer-entitlement").value.trim()||null,
+   previous_offer_id:$("studio-offer-previous").value.trim()||null};
+  const result=await ownerRequest("/api/owner/business-studio/offers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("studio-offer-action-status").textContent="Offer "+result.offer_id+" recorded as "+result.status+". Tax and fees remain UNASSESSED; no publication or payment.";
+  $("studio-offer-approve-id").value=result.offer_id;
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-offer-action-status").textContent="Offer draft rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-offer-approve")?.addEventListener("click",async()=>{
+ const button=$("studio-offer-approve");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/offers/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({offer_id:$("studio-offer-approve-id").value.trim(),approval_evidence_ref:$("studio-offer-approve-evidence").value.trim()})});
+  $("studio-offer-action-status").textContent="Offer "+result.offer_id+" approved for channel configuration only; NOT PUBLISHED.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-offer-action-status").textContent="Offer approval rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-channel-create")?.addEventListener("click",async()=>{
+ const button=$("studio-channel-create");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/channels",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({channel_type:$("studio-channel-type").value,provider_name:$("studio-channel-provider").value.trim(),
+    legal_entity_ref:$("studio-channel-entity").value.trim(),jurisdiction:$("studio-channel-jurisdiction").value.trim(),
+    currency:$("studio-channel-currency").value.trim(),evidence_refs:JSON.parse($("studio-channel-evidence").value||"{}")})});
+  $("studio-channel-action-status").textContent="Channel "+result.channel_id+" recorded. Not connected.";
+  $("studio-channel-approve-id").value=result.channel_id;$("studio-listing-channel").value=result.channel_id;
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-channel-action-status").textContent="Channel dossier rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-channel-approve")?.addEventListener("click",async()=>{
+ const button=$("studio-channel-approve");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/channels/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({channel_id:$("studio-channel-approve-id").value.trim(),owner_decision_ref:$("studio-channel-approve-evidence").value.trim()})});
+  $("studio-channel-action-status").textContent="Channel "+result.channel_id+" approved; connection disabled.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-channel-action-status").textContent="Channel approval rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-listing-prepare")?.addEventListener("click",async()=>{
+ const button=$("studio-listing-prepare");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/listings/prepare",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({channel_id:$("studio-listing-channel").value.trim(),offer_id:$("studio-listing-offer").value.trim()})});
+  $("studio-channel-action-status").textContent="Listing "+result.listing_id+" is "+result.status+"; publication disabled.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-channel-action-status").textContent="Listing preparation rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
 $("owner-studio-refresh")?.addEventListener("click",async()=>{
  try{await refreshBusinessStudioWorkspace();}
  catch(error){$("studio-workspace-status").textContent="Business Studio unavailable · "+error.message;}
