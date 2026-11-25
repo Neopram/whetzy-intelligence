@@ -4016,13 +4016,18 @@
       "phase": "W10",
       "title": "Separate Founder and AQIL Mission Control",
       "requirement": "Owner-only personal workspace and separately permissioned institutional AQIL workspace with explicit freshness and disabled-state reporting.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "No integrated W10 personal portfolio and AQIL dual-workspace Mission Control exists.",
+      "blocker": "W10 dual-compartment Mission Control section, FGT Owner activation, encrypted personal snapshot/reconciliation/risk workflows, AQIL catalog/experiment/run-plan/paper portfolio/governance inventory and action forms are implemented. UI/API smoke tests, accessibility/security review, full route verification, privacy review and final integration tests remain outstanding.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "ui/index.html",
+        "ui/app.js",
+        "ui/style.css",
+        "ui/wealth-capital.js",
+        "src/wi/mission_control.py",
+        "src/wi/runtime_host.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
