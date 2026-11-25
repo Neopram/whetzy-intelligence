@@ -278,7 +278,9 @@
         "src/wi/windows_dpapi.py: WindowsDPAPISecretManager stages random 256-bit keys as DPAPI ciphertext, supports activation/rollback and returns active key bytes; no plaintext key is persisted.",
         "src/wi/runtime_host.py: load_runtime_session_secret uses an injected secret manager when present and fails closed on invalid output; environment fallback is used only when no manager is injected.",
         "tests/test_windows_dpapi.py: fake-cipher secret-store staging/activation/rollback and ciphertext-only persistence regression authored; NOT EXECUTED.",
-        "tests/test_runtime_host.py: injected secret-manager material validation and fail-closed regressions authored; NOT EXECUTED."
+        "tests/test_runtime_host.py: injected secret-manager material validation and fail-closed regressions authored; NOT EXECUTED.",
+        "src/wi/windows_dpapi.py: explicit provision_initial_key() bootstraps the first 256-bit current-user DPAPI key once, refuses to overwrite an active key and returns only the version reference.",
+        "tests/test_windows_dpapi.py: one-time initial provisioning and refusal to overwrite an active key regression authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
