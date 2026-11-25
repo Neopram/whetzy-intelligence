@@ -137,3 +137,12 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 - RuntimeHost provisions the registry only when the constitutional FGT Owner session authority is configured. Mission Control exposes bounded Owner-only GET/POST routes with exact payload schemas. Headquarters includes a Token Readiness panel for proposal creation, inventory and evidence-bound Founder decision.
 - Added `tests/test_token_readiness.py` and Mission Control HTTP regression coverage for FGT-only access, mandatory NO_TOKEN alternatives, unsupported LAUNCH decisions, immutable records and disabled issuance. Tests are authored but **NOT EXECUTED**.
 - No token proposal has been created in the runtime database. No issuer, legal classification, jurisdiction, token right, supply, allocation, price or launch decision is asserted. W9.1 remains IN_PROGRESS pending static review, test execution and independent authorization/security review.
+
+
+## W9.2 implementation record — 2026-11-25
+
+- Extended TokenReadinessRegistry with immutable, proposal-revision-bound legal classification dossiers. Each dossier records jurisdiction, actual/proposed rights and functions, distribution assumptions, a classification hypothesis, legal topic checklist, review scope, source digest and evidence date.
+- Optional counsel identity and memo-digest references must be supplied together. A counsel reference is explicitly EVIDENCE_RECORDED_NOT_VERIFIED; without it the dossier remains COUNSEL_EVIDENCE_NOT_PROVIDED. Every dossier reports legal_conclusion=UNASSESSED and launch_eligibility=BLOCKED.
+- Added FGT-only Mission Control create/list APIs and a Headquarters form for jurisdiction and legal evidence capture. No automated classification, counsel verification, legal advice or readiness promotion is provided.
+- Added regression coverage for unassessed state, counsel-reference pairing and Owner authorization. Tests authored but **NOT EXECUTED**.
+- No counsel was engaged or contacted, no legal memo was uploaded or verified, no classification was made for Greece/EU or another jurisdiction, and no launch gate was passed. W9.2 remains IN_PROGRESS pending qualified external legal review and independent verification.
