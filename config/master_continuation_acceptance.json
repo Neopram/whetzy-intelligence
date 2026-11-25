@@ -3551,12 +3551,17 @@
       "phase": "W8",
       "title": "Tax, VAT and obligations register",
       "requirement": "Tax/VAT/payroll/contractor obligations and deadlines are evidence-linked and remain UNASSESSED until qualified jurisdiction-specific review.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "No tax/VAT determination, filing or professional sign-off.",
+      "blocker": "TaxObligationRegistry now records immutable evidence-only WI_OPERATING VAT, corporate tax, payroll, social security, contractor, withholding and other obligation drafts bound to an FGT-approved accounting policy and matching jurisdiction. Qualified internal Agent source review and FGT tracking approval are separate; tax_treatment remains UNASSESSED, and filing/payment are disabled. Actual jurisdiction-specific adviser determinations, legal completeness, recurring deadline logic, payroll/contractor validation and independent review remain open; tests NOT EXECUTED.",
       "evidence": [
-        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline."
+        "docs/W8_BASELINE_AUDIT.md: W8 scope and missing capability baseline.",
+        "src/wi/tax_obligations.py: immutable evidence-only obligation registry with jurisdiction binding and deadline states.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT/Agent authenticated tax obligation workflow.",
+        "ui/index.html and ui/app.js: Headquarters obligation drafting and tracking inventory.",
+        "tests/test_tax_obligations.py and tests/test_mission_control.py: service and HTTP regression coverage authored; NOT EXECUTED.",
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.7 implementation record and remaining blockers."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
