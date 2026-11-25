@@ -64,9 +64,31 @@ class WorkerSupervisor:
   self.idle_sleep=idle_sleep_seconds;self.heartbeat=heartbeat or (lambda agent,status:None)
   self.session_issuer=session_issuer
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
-  self._finished_event=threading.Event()
+  self._finished_event=threading.Event();self._started_event=threading.Event()
+  self._thread=None;self._background_started=False;self._runner_error=None
   self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers}
   self._heartbeat_errors=0
+ def start(self,*,max_tasks_per_agent:int|None=None)->dict:
+  """Explicitly start this pool on a managed background thread; construction stays dormant."""
+  if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or not isinstance(max_tasks_per_agent,int) or max_tasks_per_agent<1):
+   raise ValueError("max_tasks_per_agent must be a positive integer")
+  with self._lock:
+   if self._background_started or self._started or self._finished:
+    raise RuntimeError("WorkerSupervisor instances are single-use")
+   self._background_started=True
+   self._thread=threading.Thread(target=self._background_entry,
+    kwargs={"max_tasks_per_agent":max_tasks_per_agent},name="wi-worker-supervisor",daemon=True)
+   self._thread.start()
+  if not self._started_event.wait(5):
+   if self._finished_event.is_set():return self.status()
+   raise RuntimeError("Worker supervisor did not enter its running state")
+  return self.status()
+ def _background_entry(self,*,max_tasks_per_agent:int|None)->None:
+  try:self.run_until_stopped(max_tasks_per_agent=max_tasks_per_agent)
+  except Exception as exc:
+   with self._lock:
+    self._runner_error=type(exc).__name__[:64];self._finished=True
+   self._finished_event.set();self._started_event.set()
  def stop(self)->None:
   # Serialize stop with task-claiming: claimed calls are in-flight; queued calls skip.
   with self._lock:self._stop.set()
@@ -83,6 +105,8 @@ class WorkerSupervisor:
    return False
  def status(self)->dict:
   with self._lock:return {"supervisor":"STOPPED" if self._finished else "STOPPING" if self._stop.is_set() and self._started else "RUNNING" if self._started else "STOP_REQUESTED" if self._stop.is_set() else "READY_NOT_STARTED",
+   "background_thread_alive":self._thread is not None and self._thread.is_alive(),
+   "runner_error_code":self._runner_error,
    "workers":[{"agent_id":k,"status":self._status[k],"completed_runs":self._counts[k],"errors":self._errors[k]} for k in self.workers],
    "active_workers":sum(1 for x in self._status.values() if x=="WORKING"),
    "heartbeat_errors":self._heartbeat_errors}
@@ -123,6 +147,7 @@ class WorkerSupervisor:
    if self._started or self._finished:
     raise RuntimeError("WorkerSupervisor instances are single-use; construct a new instance to restart")
    self._started=True
+   self._started_event.set()
    if self._stop.is_set():
     self._finished=True
     for agent in self.workers:self._status[agent]="STOPPED"
