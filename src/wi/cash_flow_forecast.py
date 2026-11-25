@@ -42,8 +42,8 @@ class CashFlowForecastService:
         if not evidence or len(evidence)>256: raise CashFlowForecastError("Baseline evidence reference is required")
         ib=self._bps(inflow_best_bps,"Best inflow factor");im=self._bps(inflow_base_bps,"Base inflow factor");iw=self._bps(inflow_worst_bps,"Worst inflow factor")
         ob=self._bps(outflow_best_bps,"Best outflow factor");om=self._bps(outflow_base_bps,"Base outflow factor");ow=self._bps(outflow_worst_bps,"Worst outflow factor")
-        if not ib>=im>=iw: raise CashFlowForecastError("Inflow factors must satisfy best >= base >= worst")
-        if not ob<=om<=ow: raise CashFlowForecastError("Outflow factors must satisfy best <= base <= worst")
+        if not ib>=im>=iw or ib>10000: raise CashFlowForecastError("Inflow factors must satisfy 10000 >= best >= base >= worst >= 0")
+        if not 10000<=ob<=om<=ow<=20000: raise CashFlowForecastError("Outflow factors must satisfy 10000 <= best <= base <= worst <= 20000")
         compartments=self.treasury.list_compartments(owner_session=owner_session,limit=200)
         cash_codes=[]
         for item in compartments:
@@ -71,14 +71,17 @@ class CashFlowForecastService:
                 payments={row[0]:row[1] for row in db.execute("""SELECT d.document_id,COALESCE(SUM(p.amount_minor),0)
                     FROM accounting_documents d LEFT JOIN accounting_document_payment_evidence p ON p.document_id=d.document_id
                     WHERE d.currency=? GROUP BY d.document_id""",(curr,)).fetchall()}
-        from datetime import date,timedelta
-        today=date.today();end=today+timedelta(days=horizon_days)
+        from datetime import date,timedelta,datetime,timezone
+        today=datetime.now(timezone.utc).date();end=today+timedelta(days=horizon_days)
         inflows=[];outflows=[];payment_evidence_total=0;counterparty_totals={}
+        overdue_count=0;overdue_minor=0
         for doc in docs:
             due=date.fromisoformat(doc["due_date"])
-            if not today<=due<=end: continue
+            if due>end: continue
             amount=int(doc["source_stated_gross_minor"])
             if amount<=0: continue
+            if due<today:
+                overdue_count+=1;overdue_minor+=amount
             direction="INFLOW" if doc["document_type"]=="CUSTOMER_INVOICE_EVIDENCE" else "OUTFLOW"
             target=inflows if direction=="INFLOW" else outflows
             target.append({"due_date":doc["due_date"],"amount_minor":amount,"document_id":doc["document_id"]})
@@ -101,7 +104,8 @@ class CashFlowForecastService:
             "baseline_evidence_ref":evidence,"opening_ledger_balance_minor":ledger_opening if cash_codes else None,
             "opening_balance_state":"BOOK_LEDGER_CLASSIFICATION_ONLY" if cash_codes else "NO_APPROVED_CASH_CLASSIFICATION",
             "scheduled_customer_invoice_evidence_minor":total_in,"scheduled_supplier_invoice_evidence_minor":total_out,
-            "source_document_count":len(inflows)+len(outflows),"unverified_payment_evidence_minor":payment_evidence_total,
+            "source_document_count":len(inflows)+len(outflows),"overdue_document_count":overdue_count,
+            "overdue_source_stated_minor":overdue_minor,"unverified_payment_evidence_minor":payment_evidence_total,
             "scenarios":scenarios,"counterparty_concentration_top_share_bps":concentration_bps,
             "projected_runway_days":runway,
             "runway_state":"LEDGER_BASIS_ESTIMATE_NOT_ACTUAL" if runway is not None else "NOT_COMPUTED",
