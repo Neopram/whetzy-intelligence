@@ -5,7 +5,7 @@ run a backtest, inspect holdouts or promote a strategy.
 """
 from __future__ import annotations
 import hashlib,json,sqlite3,uuid
-from datetime import datetime,timezone
+from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from typing import Any
 from pathlib import Path
@@ -74,11 +74,11 @@ class AQILResearchPipeline:
     raise AQILResearchPipelineError("Each fold must contain exactly four chronological boundaries")
    ts=_time(fold["train_start"],"train_start");te=_time(fold["train_end"],"train_end")
    vs=_time(fold["validation_start"],"validation_start");ve=_time(fold["validation_end"],"validation_end")
-   if not ts<te or te.timestamp()+purge_seconds>vs.timestamp() or not vs<ve:
+   if not ts<te or te+timedelta(seconds=purge_seconds)>vs or not vs<ve:
     raise AQILResearchPipelineError("Fold windows overlap or violate purge gap")
    if previous_validation_end is not None and ts<previous_validation_end:
     raise AQILResearchPipelineError("Walk-forward folds must advance chronologically")
-   if ve.timestamp()+embargo_seconds>hstart.timestamp():
+   if ve+timedelta(seconds=embargo_seconds)>hstart:
     raise AQILResearchPipelineError("Validation window violates the holdout embargo")
    folds.append({"fold":index+1,"train_start":ts.isoformat(),"train_end":te.isoformat(),
     "validation_start":vs.isoformat(),"validation_end":ve.isoformat()})
