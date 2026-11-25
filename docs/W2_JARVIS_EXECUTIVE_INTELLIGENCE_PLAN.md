@@ -174,3 +174,14 @@ Inputs are classified as verified, stale, missing, unavailable, blocked or estim
 Mission Control exposes Owner-authenticated GET retrieval and POST generation. No scheduled job, external provider, external notification or execution is enabled.
 
 Regression tests are authored in `tests/test_executive_briefing.py`, NOT EXECUTED. G2-06 remains IN_PROGRESS pending independent review and integrated UI verification.
+
+
+## W2.7 implementation record — append-only decision journal
+
+Extended the existing `InstitutionalGovernanceEngine`; no competing docket, resolution or decision registry was introduced. The new `governance_decision_journal` stores append-only supplemental context and post-decision outcome events, each linked to the canonical docket ID and existing resolution digest.
+
+A context entry is permitted only after an authenticated FGT decision is recorded in the canonical resolution. It preserves the docket question and evidence, alternatives and evidence refs, assumptions, dissent refs, risks, recommendation ref, implementation refs, FGT decision and rationale ref. A separate outcome entry records post-decision outcome and evidence refs. Both are immutable and linked to EventLedger records in the same transaction.
+
+Mission Control exposes Owner-authenticated journal retrieval and context/outcome append routes. Corrections require a new linked docket; existing journal entries are never silently rewritten.
+
+Regression tests are authored in `tests/test_institutional_governance.py`, NOT EXECUTED. G2-07 remains IN_PROGRESS pending independent review and integrated UI verification.
