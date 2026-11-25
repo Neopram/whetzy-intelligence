@@ -63,7 +63,7 @@ class ReadOnlyPilotTests(unittest.TestCase):
 
     def test_independent_pass_requires_qualified_nonparticipant_reviewer_and_owner_acceptance(self):
         self.pilot.prepare(owner_token=self.owner_token, pilot_id="pilot-04",
-            principal_ids=["agent-a","agent-b"], approval_ref="approval:1", scope=self.scope)
+            principal_ids=["agent-a","participant-reviewer"], approval_ref="approval:1", scope=self.scope)
         with self.assertRaises(PermissionError):
             self.pilot.record_independent_pass(agent_token=self.tokens["participant-reviewer"],
                 pilot_id="pilot-04",evidence_refs=["evidence:1"])
