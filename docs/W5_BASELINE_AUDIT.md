@@ -85,3 +85,11 @@ Regression cases were updated/authored. They are **NOT EXECUTED**.
 - No Whetzy repository access or changes; Whetzy IP, customer data and revenue remain separate.
 - Forecasts are never reported as collected income; recorded provider evidence is never called bank-verified without independent reconciliation.
 - Tests/CI/merge/deployment remain deferred until all waves are complete.
+
+
+## Implementation update — 2026-11-25
+
+- W5.1 session-bound CommercialEvidenceService is implemented and attached to RuntimeHost; low-level caller-supplied actor strings are not exposed through the host service map.
+- W5.2/W5.3 source-hashed opportunity records, expiry, creator-scoped access and Owner-only default-deny eligibility reviews are implemented. Bounty authorization/scope/target allowlist fields are mandatory for eligibility, while active testing remains disabled.
+- RevenueAssurance defect and its evidence-truth mismatch are corrected with authored regression cases.
+- Tests remain NOT EXECUTED. No source polling, buyer contact, bounty testing, provider activation, payment, bank connection or external action has occurred.
