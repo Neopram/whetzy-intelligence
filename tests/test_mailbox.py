@@ -140,6 +140,35 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertNotIn("body", columns)
         self.assertTrue(all(len(row[1]) == 64 for row in events))
 
+
+    def test_message_payload_is_encrypted_at_rest_and_outbox_is_queryable(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            subject, body, encrypted = db.execute(
+                'SELECT subject,body,payload_encrypted FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()
+        self.assertEqual(subject, '[ENCRYPTED]')
+        self.assertEqual(encrypted, 1)
+        self.assertNotIn('Please independently check', body)
+        outbox = self.mailbox.list_outbox(sender_token=self.tokens['researcher'])
+        self.assertEqual(outbox[0]['message_id'], message['message_id'])
+        self.assertEqual(outbox[0]['body'], 'Please independently check these claims.')
+
+    def test_mailbox_fails_closed_without_encryption_provider(self):
+        unprotected = AgentMailbox(self.database, self.sessions)
+        with self.assertRaises(MailboxError):
+            unprotected.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+                subject='No plaintext', body='must not be stored', idempotency_key='no-provider')
+
+    def test_persistent_sender_rate_limit_applies_to_sends(self):
+        limited = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(),
+                               per_minute_limit=1, per_day_limit=10)
+        limited.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+            subject='First', body='one', idempotency_key='rate-1')
+        with self.assertRaises(MailboxError):
+            limited.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+                subject='Second', body='two', idempotency_key='rate-2')
+
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
