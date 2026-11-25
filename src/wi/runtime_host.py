@@ -289,9 +289,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
     if not assessment or assessment[0]<0.8 or assessment[1]<3 or assessment[2]==agent:
      raise RuntimeHostUnavailable("Every runtime skill needs independent assessment >=0.8 with sample size >=3")
    principals.append(AgentPrincipal(agent,version,tuple(departments),tuple(skills),True))
- if not principals:raise RuntimeHostUnavailable("No principal passed runtime activation policy")
+ agent_execution_ready=bool(principals)
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
  provider_execution_ready=bool(adapters)
+ agent_execution_ready=agent_execution_ready and provider_execution_ready
  owner_id=os.environ.get("WI_OWNER_ID","FGT")
  validate_runtime_owner_identity(owner_sessions=owner_sessions,configured_owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
@@ -372,7 +373,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
- return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
