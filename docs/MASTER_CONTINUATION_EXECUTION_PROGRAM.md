@@ -791,3 +791,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Opening-balance idempotency binds the entire payload. Repeated posting is retry-safe. FGT period close/reopen records are audited; the opening-balance workflow blocks closed periods and pending drafts.
 - Mission Control and Headquarters now expose chart application, opening-balance creation, Agent review, FGT posting and period-lock controls. Tests authored in tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8-02 remains IN_PROGRESS. General journal review/post/reversal gates, universal period-lock enforcement across every posting path, migration rollback rehearsal, real entity/balance evidence and independent qualified review remain open. No real chart or opening balance was applied to a production database; no bank balance or document authenticity is claimed.
+
+
+## W8.3 — Invoice and expense evidence continuation (2026-11-25)
+
+- AccountingDocumentRegistry now records immutable payment/receipt evidence attached to FGT-approved WI_OPERATING source documents. Direction and currency must match the document; cumulative evidence cannot exceed source-stated gross; full-payload idempotency and append-only event records are enforced.
+- Mission Control and Headquarters expose payment-evidence intake and inventory. State remains RECORDED_NOT_BANK_VERIFIED; no cash movement, bank authenticity, journal posting, revenue recognition, invoice issuance or tax treatment is inferred.
+- Tests authored in tests/test_accounting_document_registry.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.3 remains IN_PROGRESS pending complete net/gross/tax source fields, authentic attachment handling, qualified classification, W5 settlement linkage and independent review. W8.2 also remains IN_PROGRESS; the opening-balance period gate is not yet universal across every journal-writing path.
