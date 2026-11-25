@@ -80,3 +80,21 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_dpapi_status_reports_readiness_without_secret_material(self):
+        import tempfile
+        from pathlib import Path
+        class TestCipher:
+            def encrypt(self, value): return bytes(byte ^ 0x35 for byte in value)
+            def decrypt(self, value): return bytes(byte ^ 0x35 for byte in value)
+        with tempfile.TemporaryDirectory() as td:
+            manager=WindowsDPAPISecretManager(Path(td)/"secrets.json", encryption_provider=TestCipher())
+            before=manager.status()
+            self.assertFalse(before["active_key_present"])
+            self.assertFalse(before["secret_material_exposed"])
+            manager.provision_initial_key()
+            after=manager.status()
+            self.assertTrue(after["active_key_present"])
+            self.assertTrue(after["profile_bound"])
+            self.assertFalse(after["portable_backup_supported"])
+            self.assertFalse(after["secret_material_exposed"])
