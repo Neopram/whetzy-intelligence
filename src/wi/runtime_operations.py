@@ -81,6 +81,30 @@ class RuntimeOperationsSupervisor:
             "external_effects_enabled": False,
         }
 
+    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict:
+        """Read-only Owner preview of all retention queues; never mutates the stores."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect retention queues")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise ValueError("Retention preview limit must be between 1 and 5000")
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("Retention preview timestamp must be timezone-aware")
+        if (not getattr(self.mailbox, "protection_ready", False)
+                or not getattr(self.artifact_vault, "protection_ready", False)
+                or (self.context_registry is not None and not getattr(self.context_registry, "protection_ready", False))):
+            return {"status": "BLOCKED_PROTECTION_NOT_READY", "read_only": True,
+                    "mutations_performed": False}
+        mailbox = self.mailbox.retention_preview(owner_id=owner_id, now=moment, limit=limit)
+        artifacts = self.artifact_vault.retention_preview(owner_id=owner_id, now=moment, limit=limit)
+        contexts = (self.context_registry.retention_preview(owner_id=owner_id, now=moment, limit=limit)
+                    if self.context_registry is not None else
+                    {"contexts_eligible": 0, "contexts_in_next_batch": 0,
+                     "read_only": True, "disablement_performed": False})
+        return {"status": "READY", "observed_at": moment.astimezone(timezone.utc).isoformat(),
+                "mailbox": mailbox, "artifacts": artifacts, "contexts": contexts,
+                "read_only": True, "mutations_performed": False}
+
     def run_once(self, *, now: datetime | None = None) -> dict:
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
