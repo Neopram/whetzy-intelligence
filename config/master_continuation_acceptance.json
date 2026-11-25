@@ -797,12 +797,18 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Decision journal records alternatives, dissent, evidence and outcomes",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Append-only decision-context and outcome journal added as an extension of the canonical InstitutionalGovernanceEngine, linked to docket/resolution digests and Owner decisions. Tests authored but NOT EXECUTED; independent review and integrated UI remain open.",
+      "evidence": [
+        "src/wi/institutional_governance.py: governance_decision_journal is an append-only extension of the existing docket/resolution engine, not a competing decision registry.",
+        "src/wi/institutional_governance.py: FGT-authenticated context entry records canonical docket question/evidence, alternatives, assumptions, dissent refs, risks, recommendation, implementation refs and the existing resolution digest/Owner decision; outcome entry records outcome and evidence refs.",
+        "src/wi/institutional_governance.py: context/outcome entries are immutable, linked to canonical docket IDs, and recorded in the EventLedger in the same SQLite transaction.",
+        "src/wi/mission_control.py: Owner-authenticated GET journal and POST context/outcome routes use the existing InstitutionalGovernanceEngine.",
+        "tests/test_institutional_governance.py: authored tests for context/dissent/outcome preservation, final Owner-decision prerequisite, append-only history and Owner authentication; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
