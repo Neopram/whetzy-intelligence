@@ -20,6 +20,28 @@ class CoordinationTests(unittest.TestCase):
   self.assertEqual(self.fabric.inbox(token="b")[0]["body"],"Please audit this artifact")
   self.fabric.acknowledge(token="b",message_id="m-1")
   self.assertEqual(self.fabric.inbox(token="b")[0]["status"],"ACKNOWLEDGED")
+ def test_send_retry_is_idempotent_for_identical_payload(self):
+  args=dict(token="a",message_id="m-retry",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Retry",body="Same payload",correlation_id="thread-retry")
+  first=self.fabric.send(**args);second=self.fabric.send(**args)
+  self.assertFalse(first["replayed"]);self.assertTrue(second["replayed"])
+  self.assertEqual(first["message_id"],second["message_id"])
+  self.assertEqual(self.ledger.list_events(limit=100).__len__(),1)
+ def test_message_id_replay_with_changed_payload_is_denied(self):
+  self.fabric.send(token="a",message_id="m-replay",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Original",body="Original body")
+  with self.assertRaises(CoordinationDenied):
+   self.fabric.send(token="a",message_id="m-replay",recipient_id="a",message_type="MESSAGE",
+    priority="NORMAL",subject="Changed",body="Changed body")
+ def test_inbox_fetch_records_delivery_and_acknowledgement(self):
+  self.fabric.send(token="a",message_id="m-delivery",recipient_id="b",message_type="MESSAGE",
+   priority="HIGH",subject="Delivery",body="Deliver this")
+  delivered=self.fabric.inbox(token="b")[0]
+  self.assertEqual(delivered["delivery_status"],"DELIVERED")
+  self.assertTrue(delivered["delivered_at"])
+  ack=self.fabric.acknowledge(token="b",message_id="m-delivery")
+  self.assertEqual(ack["delivery_status"],"ACKNOWLEDGED")
+  self.assertEqual(self.fabric.acknowledge(token="b",message_id="m-delivery")["status"],"ACKNOWLEDGED")
  def test_compartment_boundaries_and_owner_override(self):
   with self.assertRaises(CoordinationDenied):
    self.fabric.send(token="a",message_id="m-2",recipient_id="b",message_type="MESSAGE",priority="NORMAL",subject="x",body="y")
