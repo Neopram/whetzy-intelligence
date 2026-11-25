@@ -132,3 +132,11 @@ See `docs/W6_BASELINE_AUDIT.md`. The first implementation slice is W6.1. The kno
 - Added FGT-authenticated Mission Control routes: GET /api/owner/business-studio/offers, POST /api/owner/business-studio/offers and POST /api/owner/business-studio/offers/approve. Payloads use exact field sets; caller-supplied actor identity is not accepted. Approval means APPROVED_FOR_CHANNEL_CONFIGURATION_NOT_PUBLISHED only.
 - Added service regression cases for usage pricing, interval mismatch, duplicate bundle components and immutable pricing metadata. Tests are authored but **NOT EXECUTED**.
 - No offer was created or approved in the live WI database. No price was published, no channel configured, no payment provider connected, no VAT/tax conclusion made and no customer contacted. W6.5 remains IN_PROGRESS pending integrated HTTP tests, UI workflow, pricing/legal review and independent verification.
+
+### W6.6 implementation record — 2026-11-25
+
+- Extended ChannelGovernanceService with a bounded FGT-authenticated channel inventory. Its read model omits legal-entity references while exposing the evidence references, approval state, prepared listing drafts and explicit DISABLED external-connection/publication states.
+- Added Mission Control routes: GET /api/owner/business-studio/channels, POST /api/owner/business-studio/channels, POST /api/owner/business-studio/channels/approve and POST /api/owner/business-studio/listings/prepare. Mutations require the constitutional FGT Owner session and exact payload schemas.
+- Channel registration still requires provider terms, fee schedule, privacy and data-processing terms, refund policy, consumer-rights review, jurisdiction review and security review. Listing preparation requires both approved channel configuration and an approved commercial offer.
+- Added regression coverage for bounded inventory, privacy minimization and disabled connectivity. Tests are authored but **NOT EXECUTED**.
+- No channel was registered, approved or connected in the runtime database; no listing was created or published; no provider terms, fee, payout, concentration or fallback was independently verified. No paid channel or provider integration is enabled. W6.6 remains IN_PROGRESS pending integrated HTTP tests, Mission Control UI, provider due diligence and legal/security review.
