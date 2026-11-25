@@ -2843,11 +2843,16 @@
       "phase": "W3",
       "title": "Verified episodic memory ingestion",
       "requirement": "Episodic records verified against canonical EventLedger, mission, run and artifact sources.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Existing episodic source verifier now also validates runtime.result.persisted against mission, runtime_runs and decrypted EncryptedArtifactVault content. Broader mission/artifact event adapters and independent review remain open; tests authored but NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py: episodic memory requires canonical ledger event ID and exact event_hash; source must be attributable to author agent.",
+        "src/wi/agent_memory.py: runtime.result.persisted additionally requires same-department mission, matching runtime_runs agent/task/run/artifact digest and successful encrypted ArtifactVault retrieval with matching artifact agent/task identity.",
+        "src/wi/runtime_host.py: existing EncryptedArtifactVault injected into AgentMemoryIndex for source verification.",
+        "tests/test_agent_memory.py: authored positive and negative tests for mission/run/artifact provenance; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
