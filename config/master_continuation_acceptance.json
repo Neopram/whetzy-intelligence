@@ -3622,10 +3622,15 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline audit and implementation plan are recorded; FGT-authenticated charter service and non-token alternative workflow are not yet implemented. Tests/CI deferred.",
+      "blocker": "FGT-authenticated TokenReadinessRegistry, immutable proposal/event records, mandatory NO_TOKEN alternative, exact Mission Control schemas and only NO_GO/DEFER/DESIGN_ONLY decisions are implemented. Tests authored but NOT EXECUTED; static review and independent security/authorization review remain open.",
       "evidence": [
         "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.1 implementation record",
+        "src/wi/token_readiness.py: FGT-only immutable charter registry",
+        "src/wi/runtime_host.py: conditional FGT registry provisioning",
+        "src/wi/mission_control.py: bounded Owner-only proposal/decision APIs",
+        "ui/index.html and ui/app.js: Token Readiness charter workspace",
+        "tests/test_token_readiness.py and tests/test_mission_control.py: regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
