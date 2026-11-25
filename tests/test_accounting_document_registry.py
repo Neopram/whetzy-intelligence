@@ -45,7 +45,7 @@ class AccountingDocumentTests(unittest.TestCase):
  def test_payment_evidence_is_immutable_idempotent_and_never_bank_verified(self):
   d=self.record()
   self.s.review_document(agent_token="reviewer",document_id=d["document_id"],decision="REVIEW_SOURCE",
-   rationale="Source reviewed","evidence_ref":"review:payment",
+   rationale="Source reviewed",evidence_ref="review:payment",
    conflict_of_interest=False,conflict_declaration_ref="conflict:none")
   self.s.approve_for_bookkeeping(owner_session="owner",document_id=d["document_id"],approval_evidence_ref="FGT:payment-doc")
   payload={"owner_session":"owner","document_id":d["document_id"],"payment_direction":"SUPPLIER_PAYMENT",
