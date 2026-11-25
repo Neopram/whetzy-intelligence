@@ -294,6 +294,8 @@ class SchedulePoller:
                 VALUES('daily-schedules',NULL,'NEVER_POLLED',0)""")
 
     def status(self) -> dict:
+        recovery_policy=self.registry.get_recovery_policy()
+        effective_lookback=(recovery_policy["max_lookback_days"] if recovery_policy["owner_approved"] else self.max_lookback_days)
         with sqlite3.connect(self.database) as db:
             row = db.execute("""SELECT last_poll_at,last_status,last_materialized_count,
                 poll_count,throttled_count,failure_count,total_materialized_count,
@@ -306,7 +308,8 @@ class SchedulePoller:
                     "last_duration_ms": row[7], "max_duration_ms": row[8]},
                 "persisted_last_error_code": row[9],
                 "min_interval_seconds": self.min_interval_seconds,
-                "max_lookback_days": self.max_lookback_days,
+                "max_lookback_days": effective_lookback,
+                "recovery_policy": recovery_policy,
                 "background_loop_started": self._thread is not None and self._thread.is_alive(),
                 "supervisor": self._loop_state, "last_error_code": self._last_error_code}
 
@@ -376,11 +379,13 @@ class SchedulePoller:
                 db.execute("UPDATE schedule_poller_state SET throttled_count=throttled_count+1,last_status='THROTTLED' WHERE poller_id='daily-schedules'")
             return {"status": "THROTTLED", "retry_after_seconds": retry_after,
                     "materialized": [], "poller": self.status()}
+        recovery_policy=self.registry.get_recovery_policy()
+        effective_lookback=(recovery_policy["max_lookback_days"] if recovery_policy["owner_approved"] else self.max_lookback_days)
         # Occurrence IDs are deterministic and unique. If this process stops after
         # materialization but before poll-state commit, a retry cannot duplicate work.
         try:
             created = self.registry.materialize_due(now=moment,
-                max_lookback_days=self.max_lookback_days)
+                max_lookback_days=effective_lookback)
         except Exception as exc:
             duration_ms = max(0, int((time.monotonic() - started) * 1000))
             error_code = type(exc).__name__[:64]
@@ -395,7 +400,7 @@ class SchedulePoller:
                     event_type="schedule.poll.failed", aggregate_id="daily-schedules",
                     correlation_id="daily-schedules",
                     payload={"error_code": error_code, "duration_ms": duration_ms,
-                             "max_lookback_days": self.max_lookback_days})
+                             "max_lookback_days": effective_lookback})
             self._last_error_code = error_code
             raise
         with sqlite3.connect(self.database, timeout=10) as db:
@@ -413,7 +418,8 @@ class SchedulePoller:
                 correlation_id="daily-schedules",
                 payload={"materialized_count": len(created),
                          "min_interval_seconds": self.min_interval_seconds,
-                         "max_lookback_days": self.max_lookback_days,
+                         "max_lookback_days": effective_lookback,
+                         "recovery_policy_owner_approved": recovery_policy["owner_approved"],
                          "duration_ms": duration_ms})
         return {"status": "POLLED", "materialized": created, "poller": self.status()}
 
