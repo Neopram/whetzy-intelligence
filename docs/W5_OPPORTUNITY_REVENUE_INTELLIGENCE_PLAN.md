@@ -120,3 +120,11 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - It reports documented_total_costs_minor, budget_overrun_minor and budget_status against the experiment's recorded cost ceiling. A zero-budget experiment with positive cost evidence is explicitly labelled OVER_BUDGET_EVIDENCE_RECORDED; the record is not hidden or treated as authorized spend.
 - Refunds exceeding recorded collections are separately labelled REFUNDS_EXCEED_COLLECTIONS.
 - Regression assertions cover zero-budget overrun and revenue integrity status. Tests remain NOT EXECUTED.
+
+
+### W5.5 — Independent buyer-evidence review foundation
+
+- Added immutable evidence-review records to the existing CommercialEvidenceLedger; no second buyer/evidence registry was created.
+- Review submission requires an authenticated runtime agent with research scope and an explicit review/audit competency. The author cannot review their own evidence, and each reviewer can submit only one immutable review per evidence record.
+- Review states are SOURCE_REFERENCE_REVIEWED, NEEDS_MORE_EVIDENCE and REJECTED. The response explicitly states external_source_independently_verified=false; this workflow reviews the recorded source reference and does not claim external truth or verified willingness-to-pay.
+- Regression tests cover independent reviewer identity, duplicate review and self-review denial. Tests remain NOT EXECUTED.
