@@ -46,6 +46,10 @@ class AgentMailbox:
             raise ValueError("Mailbox requires a file-backed database")
         self.sessions = sessions
         self.encryption_provider = encryption_provider
+        if isinstance(per_minute_limit, bool) or not isinstance(per_minute_limit, int) or not 1 <= per_minute_limit <= 1000:
+            raise ValueError("per_minute_limit must be between 1 and 1000")
+        if isinstance(per_day_limit, bool) or not isinstance(per_day_limit, int) or not 1 <= per_day_limit <= 10000:
+            raise ValueError("per_day_limit must be between 1 and 10000")
         self.per_minute_limit = per_minute_limit
         self.per_day_limit = per_day_limit
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -137,9 +141,9 @@ class AgentMailbox:
                 WHEN OLD.sender_id IS NOT NEW.sender_id
                   OR OLD.recipient_id IS NOT NEW.recipient_id
                   OR (OLD.subject IS NOT NEW.subject AND NOT
-                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND NEW.subject='[ERASED]'))
+                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND OLD.status='EXPIRED' AND OLD.expires_at<=NEW.payload_erased_at AND NEW.subject='[ERASED]'))
                   OR (OLD.body IS NOT NEW.body AND NOT
-                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND NEW.body=''))
+                    (OLD.payload_erased_at IS NULL AND NEW.payload_erased_at IS NOT NULL AND OLD.status='EXPIRED' AND OLD.expires_at<=NEW.payload_erased_at AND NEW.body=''))
                   OR OLD.correlation_id IS NOT NEW.correlation_id
                   OR OLD.idempotency_key IS NOT NEW.idempotency_key
                   OR OLD.payload_sha256 IS NOT NEW.payload_sha256
