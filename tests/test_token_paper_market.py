@@ -27,11 +27,13 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
             [
                 AgentPrincipal("paper-agent", "v1", ("research",), ("read",)),
                 AgentPrincipal("whetzy-agent", "v1", ("whetzy",), ("read",)),
+                AgentPrincipal("unopted-agent", "v1", ("research",), ("read",)),
             ],
             database=self.database,
         )
         self.agent = self.agents.issue("paper-agent")
         self.whetzy_agent = self.agents.issue("whetzy-agent")
+        self.unopted_agent = self.agents.issue("unopted-agent")
         self.proposals = TokenReadinessRegistry(
             self.database, owner_sessions=self.owners, owner_id="FGT"
         )
@@ -125,14 +127,8 @@ class TokenPaperMarketEngineTests(unittest.TestCase):
             self.order(agent_token=self.whetzy_agent)
 
     def test_order_requires_explicit_paper_participation(self):
-        other = self.agents.issue("paper-agent")
-        with sqlite3.connect(self.database) as db:
-            db.execute(
-                "DELETE FROM token_agent_interest_declarations WHERE proposal_id=?",
-                (self.proposal_id,),
-            )
         with self.assertRaises(PermissionError):
-            self.order(agent_token=other)
+            self.order(agent_token=self.unopted_agent)
 
     def test_invalid_numeric_values_and_precision_are_rejected(self):
         for value in ("NaN", "Infinity", "-1", "1e100", "0"):
