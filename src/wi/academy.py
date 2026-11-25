@@ -595,6 +595,23 @@ class AcademyService:
                 "curriculum_version","level","expires_at","state"),(*r[:7],state))))
         return result
 
+    def my_progress(self,*,agent_token:str)->dict[str,Any]:
+        _,principal=self._agent(agent_token)
+        with sqlite3.connect(self.database) as db:
+            enrollments=db.execute("""SELECT e.enrollment_id,e.curriculum_id,e.curriculum_version,
+                e.created_at,v.state FROM academy_enrollments e JOIN academy_enrollment_events v
+                ON v.event_id=(SELECT MAX(v2.event_id) FROM academy_enrollment_events v2
+                    WHERE v2.enrollment_id=e.enrollment_id)
+                WHERE e.agent_id=? ORDER BY e.created_at DESC""",(principal.agent_id,)).fetchall()
+            assessments=db.execute("""SELECT assessment_id,enrollment_id,skill_id,score,state,created_at
+                FROM academy_assessment_attempts WHERE agent_id=? ORDER BY created_at DESC""",
+                (principal.agent_id,)).fetchall()
+        return {"agent_id":principal.agent_id,
+            "enrollments":[dict(zip(("enrollment_id","curriculum_id","curriculum_version","created_at","state"),r)) for r in enrollments],
+            "assessments":[dict(zip(("assessment_id","enrollment_id","skill_id","score","state","created_at"),r)) for r in assessments],
+            "certifications":self.list_certifications(agent_token=agent_token),
+            "permissions_changed":False}
+
     def list_enrollments(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
         self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
