@@ -226,7 +226,7 @@ class ScheduleRegistryTests(unittest.TestCase):
             self.assertEqual(status["schedule_metrics"]["schedule_count"], 1)
             self.assertFalse(status["schedule_metrics"]["automatic_dispatch"])
 
-def test_schedule_metrics_are_per_schedule_and_read_only(self):
+    def test_schedule_metrics_are_per_schedule_and_read_only(self):
         self.registry.register_daily(schedule_id="metrics", owner_id="FGT",
             department="operations", local_time="09:00", timezone_name="UTC",
             misfire_policy="CATCH_UP_ONCE")
