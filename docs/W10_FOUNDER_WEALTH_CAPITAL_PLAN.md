@@ -86,3 +86,24 @@ W10 may close for sequencing only after all ten implementation foundations and r
 ## Final authority
 
 FGT alone decides whether any future personal or institutional connector is enabled. Any broker, bank, exchange, wallet, chain RPC, paid data provider, capital mandate, transaction or live-risk proposal requires a separate scoped decision, independent security/legal review and explicit approval. W10 itself grants no execution authority.
+
+
+## Implementation log — W10.1 (2026-11-25)
+
+**Status:** IN PROGRESS — policy boundary and owner read endpoint implemented; acceptance not granted.
+
+Implemented:
+- `src/wi/founder_wealth_boundary.py`: two explicit compartments, FGT Owner session check, default-deny Agent access, forbidden cross-compartment joins/netting/transfers, no personal data storage, no connector or financial-action authority.
+- `src/wi/runtime_host.py`: W10 boundary attached to the provisioned runtime host.
+- `src/wi/mission_control.py`: read-only FGT endpoint `GET /api/owner/wealth/boundary`.
+- `tests/test_founder_wealth_boundary.py`: authorization, separation, default-deny and unsupported-action regression tests authored.
+
+Additional corrective finding:
+- Runtime inspection found W9.9/W9.10 service classes were imported and referenced in the host result but not instantiated in `build_runtime_host`. Added their FGT-only instantiation so existing disclosure and token-readiness overview routes can resolve their services. This wiring is code-reviewed only; no tests or runtime startup were executed.
+
+Still outstanding for W10.1:
+- Separate personal-data storage is intentionally not created until W10.2 defines encrypted intake and retention.
+- Retention, export and deletion semantics are not implemented.
+- HTTP integration, cross-process access and privacy/security tests remain outstanding.
+- Independent privacy/security review remains open.
+- No tests executed; no CI claim; no PR merge.
