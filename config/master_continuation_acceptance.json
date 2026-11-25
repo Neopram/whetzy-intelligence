@@ -3441,7 +3441,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "AccountingControlService now applies FGT-approved WI_OPERATING chart templates idempotently, records evidence-bound opening-balance drafts, requires independent qualified Agent review and FGT approval before posting through canonical DoubleEntryBook, and records period locks that gate the opening-balance workflow. Remaining: general journal review/post/reversal authorization, universal period-lock enforcement across all posting paths, migration/rollback rehearsal, qualified entity/balance evidence, independent accounting review and tests NOT EXECUTED.",
+      "blocker": "AccountingControlService applies approved WI_OPERATING chart templates idempotently, records evidence-bound opening-balance drafts, requires qualified independent Agent review and FGT approval before posting through canonical DoubleEntryBook, and records period locks. DoubleEntryBook schema v2 now stores effective dates and blocks journal creation/posting into closed periods; AccountingPeriodCloseService revalidates its immutable snapshot after locking. Remaining: independent review/FGT authorization for general journals and reversals, migration rollback rehearsal, qualified entity/balance evidence and final tests NOT EXECUTED.",
       "evidence": [
         "src/wi/accounting.py: DoubleEntryBook local immutable double-entry primitive; authored tests not executed.",
         "src/wi/commercial_reconciliation.py: Owner/reviewer payout-to-bank evidence workflow; no bank authentication or money movement.",
@@ -3454,7 +3454,10 @@
         "src/wi/runtime_host.py and src/wi/mission_control.py: service integration and authenticated Owner/Agent endpoints.",
         "ui/index.html and ui/app.js: Founder chart application, opening-balance and period-control workflow.",
         "tests/test_accounting_controls.py and tests/test_mission_control.py: service and HTTP regression coverage authored; NOT EXECUTED.",
-        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.2 continuation and remaining acceptance gaps."
+        "docs/W8_FINANCIAL_OPERATIONS_PLAN.md: W8.2 continuation and remaining acceptance gaps.",
+        "src/wi/accounting.py: schema-v2 effective-date migration and closed-period create/post enforcement.",
+        "src/wi/accounting_period_close.py: period-close snapshot revalidation and lock workflow.",
+        "tests/test_accounting_controls.py and tests/test_accounting_period_close.py: period-lock and journal lifecycle regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
