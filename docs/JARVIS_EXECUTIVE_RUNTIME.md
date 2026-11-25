@@ -72,3 +72,10 @@ The W2.1 regression suite is authored but NOT EXECUTED. Exact-action approvals r
 The existing coordination database is the single durable message store. A message ID is bound to a canonical SHA-256 payload digest; an identical retry is idempotent and a changed payload/destination under the same ID is rejected. Delivery states are QUEUED, DELIVERED (authenticated recipient inbox retrieval) and ACKNOWLEDGED (explicit recipient action). State transitions and metadata-only EventLedger events are committed together.
 
 Mission Control's Owner inbox, thread, send, acknowledge and explicit process routes remain in-app only. No email, push, SMS, chat provider or external notification is enabled. Delivery is not approval to execute an action.
+
+
+## Exact-action approvals (W2.4)
+
+The existing PolicyEngine approval table is extended in place. An approval requires a verified FGT Owner session and binds canonical action identity, full argument digest, target, scope, optional decimal amount/quantity ceilings, expiry, one-time nonce, approver identity and approver session nonce. Authorization requires the exact approval reference and nonce, matching action digest/target/scope, a current non-revoked approver session, a valid active capability grant and unconsumed approval. Consumption and audit are transactionally serialized.
+
+The legacy owner_id-string approval entry point is disabled. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions cannot be approved. W2.4 does not enable financial or production operations. Tests are authored but NOT EXECUTED.
