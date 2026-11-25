@@ -34,6 +34,7 @@ from wi.accounting_period_close import AccountingPeriodCloseService
 from wi.financial_recovery import FinancialRecoveryControlPlane
 from wi.token_readiness import TokenReadinessRegistry
 from wi.tokenomics_scenarios import TokenomicsScenarioEngine
+from wi.token_contract_specs import TokenContractSpecRegistry
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -220,6 +221,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             artifact_vault=self.artifact_vault,
             principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
@@ -307,6 +309,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'token_readiness':self.token_readiness,
             'tokenomics_scenarios':self.tokenomics_scenarios,
+            'token_contract_specs':self.token_contract_specs,
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
@@ -398,6 +401,30 @@ class MissionControlHttpTests(unittest.TestCase):
             inventory=json.loads(response.read())
         self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
         self.assertEqual("BLOCKED",inventory["launch_eligibility"])
+
+    def test_token_contract_spec_http_is_fgt_only_and_not_deployed(self):
+        proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Contract spec HTTP",symbol="CSH",purpose="Contract specification research",
+            token_necessity="Assess token necessity.",alternatives=["NO_TOKEN","license"],
+            issuer_hypothesis="Unknown",jurisdiction_hypotheses=["EU"],rights_summary="No rights")
+        payload={"proposal_id":proposal["proposal_id"],"spec_version":1,
+            "chain_family":"CHAIN_AGNOSTIC","token_standard":"UNDECIDED",
+            "upgradeability_model":"No upgrade path selected.",
+            "privileged_roles":["DEFAULT_ADMIN_CANDIDATE","PAUSE_GUARDIAN_CANDIDATE"],
+            "supply_cap_rule":"Hard cap requirement only.","vesting_rule":"Separate review required.",
+            "emergency_controls":"Pause requirements only.","recovery_model":"No signer selected.",
+            "threats":["ADMIN_KEY_COMPROMISE","UPGRADE_ABUSE","REENTRANCY","ARITHMETIC_PRECISION","GOVERNANCE_CAPTURE"],
+            "invariants":["MAX_SUPPLY_ENFORCED","NO_UNAUTHORIZED_MINT","VESTING_CANNOT_BE_BYPASSED","DECIMAL_PRECISION_BOUNDED","EVENTS_AUDITABLE"],
+            "source_spec_sha256":"a"*64,"invariant_test_plan_sha256":"b"*64}
+        with self.request_json("/api/owner/token-readiness/contract-specs",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("NOT_COMPILED",result["compilation"])
+        self.assertEqual("DISABLED",result["deployment"])
+        with self.request("/api/owner/token-readiness/contract-specs?proposal_id="+proposal["proposal_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(result["spec_id"],inventory["specifications"][0]["spec_id"])
+        self.assertEqual("DISABLED",inventory["signing"])
 
     def test_tokenomics_scenario_http_is_fgt_only_and_decimal(self):
         proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
