@@ -6,8 +6,8 @@ Status: implementation remains in progress. This document records the code-level
 
 - `AgentRuntime.execute_one` accepts a cooperative cancellation event, checks it at safe boundaries and forwards it only to adapters that explicitly advertise cancellation support.
 - The fixed-host OpenAI-compatible adapter supports cancellation-aware HTTP(S) transport closure and raises `ProviderCancelled` rather than returning partial output. `AgentRuntime` maps a cancellation-triggered transport failure to `RuntimeCancelled` and settles reserved inference/compute-equivalent usage conservatively.
-- `WorkerSupervisor` passes its shared stop event to cancellation-aware runtimes, stops claiming new work after shutdown, and exposes bounded drain status.
-- Regression tests in `tests/test_providers.py` cover pre-cancelled requests and closure of an in-flight transport. These tests are authored, NOT EXECUTED.
+- `WorkerSupervisor` passes its shared stop event to cancellation-aware runtimes, stops claiming new work after shutdown, exposes bounded drain status, and now records cooperative cancellations separately from worker errors in per-agent status and run summaries. A cancellation during shutdown ends in STOPPED rather than ERROR_BACKOFF.
+- Regression tests in `tests/test_providers.py` cover pre-cancelled requests and closure of an in-flight transport; `tests/test_worker_supervisor.py` covers normal cancellation accounting and STOPPED heartbeat semantics. These tests are authored, NOT EXECUTED.
 - Still open: target-host socket/process-kill fault injection, interrupted-process recovery evidence and independent operational review. Socket close is cooperative/best-effort, not an OS hard-kill guarantee.
 
 ## 2. OS service and signing-key readiness (G1-01/G1-02)
