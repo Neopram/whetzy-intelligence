@@ -101,10 +101,16 @@ class AccountingPeriodCloseService:
     @staticmethod
     def _exists(db,table):
         return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone() is not None
+    @staticmethod
+    def _fingerprint(snapshot):
+        payload=dict(snapshot)
+        payload.pop("generated_at",None)
+        raw=json.dumps(payload,sort_keys=True,separators=(",",":"))
+        return hashlib.sha256(raw.encode()).hexdigest()
     def prepare_close(self,*,owner_session,period,source_evidence_ref):
         self._owner(owner_session);p=_period(period);evidence=_ref(source_evidence_ref,"Period close source evidence")
         snapshot=self._snapshot(p);raw=json.dumps(snapshot,sort_keys=True,separators=(",",":"))
-        digest=hashlib.sha256(raw.encode()).hexdigest();now=_now();pid="close-"+uuid.uuid4().hex
+        digest=self._fingerprint(snapshot);now=_now();pid="close-"+uuid.uuid4().hex
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
             lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(p,)).fetchone()
@@ -155,7 +161,13 @@ class AccountingPeriodCloseService:
             raise PeriodCloseError("Independent positive close review required")
         snapshot=json.loads(row[1])
         if snapshot["exceptions"]["critical"]: raise PeriodCloseError("Critical close exceptions block period close")
+        # Lock first to prevent journal creation/posting during the final snapshot recheck.
         self.controls.set_period_lock(owner_session=owner_session,period=row[0],closed=True,evidence_ref=evidence)
+        fresh=self._snapshot(row[0])
+        if fresh["exceptions"]["critical"] or self._fingerprint(fresh)!=self._fingerprint(snapshot):
+            self.controls.set_period_lock(owner_session=owner_session,period=row[0],closed=False,
+                evidence_ref="system:period-close-revalidation-rollback")
+            raise PeriodCloseError("Ledger changed after the immutable close snapshot; prepare a new close package")
         now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -163,7 +175,7 @@ class AccountingPeriodCloseService:
                 (evidence,now,package_id))
             db.execute("INSERT INTO accounting_period_close_events VALUES(?,?,?,?,?,?,?)",
                 (str(uuid.uuid4()),package_id,self.owner_id,"ACCOUNTING_PERIOD_CLOSED",evidence,
-                 json.dumps({"status":"CLOSED","snapshot_sha256":hashlib.sha256(row[1].encode()).hexdigest(),
+                 json.dumps({"status":"CLOSED","snapshot_sha256":self._fingerprint(snapshot),
                   "bank_authenticity":"NOT_VERIFIED","tax_vat":"UNASSESSED"},sort_keys=True),now))
         return {"package_id":package_id,"period":row[0],"status":"CLOSED","period_lock":"CLOSED",
             "bank_authenticity":"NOT_VERIFIED","statutory_accounting":"NOT_CERTIFIED"}
