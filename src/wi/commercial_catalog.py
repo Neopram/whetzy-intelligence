@@ -217,6 +217,16 @@ class CommercialCatalogService:
                  self.owner_id,approval_evidence_ref.strip(),_json(payload),_now()))
         return payload
 
+    def list_offers(self, *, owner_session: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_session)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise CommercialCatalogError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("SELECT offer_id FROM commercial_offers WHERE owner_id=? ORDER BY created_at DESC LIMIT ?",
+                (self.owner_id,limit)).fetchall()
+        return [self.get_offer(owner_session=owner_session,offer_id=row["offer_id"]) for row in rows]
+
     def get_offer(self, *, owner_session: str, offer_id: str) -> dict[str, Any]:
         self._owner(owner_session)
         with sqlite3.connect(self.database) as db:
