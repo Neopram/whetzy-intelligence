@@ -215,5 +215,6 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertEqual(supervisor.status()["supervisor"],"STOPPED")
   self.assertEqual(supervisor.status()["workers"][0]["errors"],0)
   self.assertEqual(supervisor.status()["workers"][0]["status"],"STOPPED")
+  self.assertEqual(supervisor.status()["workers"][0]["cancelled_runs"],1)
   self.assertIn("STOPPED",heartbeats)
   self.assertNotIn("ERROR_BACKOFF",heartbeats)
