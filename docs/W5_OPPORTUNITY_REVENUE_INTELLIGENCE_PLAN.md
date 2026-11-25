@@ -1,6 +1,6 @@
 # W5 — Opportunity & Revenue Intelligence Plan
 
-**Status:** active implementation; W5.1–W5.8 implementation foundations recorded; W5.9 is next  
+**Status:** active implementation; W5.1–W5.9 implementation foundations recorded; W5.10 is next  
 **Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
 **Authority:** FGT is the sole final authority.  
 **Budget:** EUR 0 initial; local-first and existing infrastructure only.  
@@ -162,3 +162,13 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - Additional W5.8 quote linkage: `CommercialOrderService` now records immutable, expiring quotes bound to an Owner-approved offer revision, pseudonymous buyer hash, currency/amount and evidence digest. FGT approval is `OWNER_APPROVED_NOT_SENT`; a subsequent order must match the quote exactly. No buyer contact or quote delivery occurs.
 - Existing CommercialEvidenceLedger proposal, signed-contract and invoice-issued pipeline transitions remain evidence-gated; full legal document generation/delivery and statutory invoicing remain open.
 - Hardening: quote linkage is mandatory for every commercial order; unapproved, expired, buyer-mismatched or offer/currency/amount-mismatched quotes fail closed.
+
+### W5.9 implementation record — 2026-11-25
+
+- Extended the existing `InstitutionalGovernanceEngine` and append-only `governance_decision_journal`; no second decision/task registry was created.
+- FGT can link only a RATIFIED decision with journaled context to a canonical FGT-approved MissionStore task, an immutable ProductLifecycle version and an AssetReviewService case with all four categories approved by distinct reviewers.
+- The link records mission snapshot/action-approval digest, version ID, artifact reference/SHA-256, product metadata digest, review case and reviewer/decision digests.
+- A registered audit/research agent with a quality/review competency can append a post-implementation review only after the mission is terminal; the reviewer must differ from decision/task/artifact authors and prior artifact reviewers.
+- FGT's final outcome journal is gated on a post-implementation review for every linked task and must reference every linked mission ID.
+- Added W5.9 regression coverage in `tests/test_institutional_governance.py`; tests are **NOT EXECUTED**. G3-12/GOV-08 remain IN_PROGRESS pending integrated verification and independent acceptance.
+- W5.10 — Mission Control Opportunity Workspace & Pilot Gate — is next in sequence.
