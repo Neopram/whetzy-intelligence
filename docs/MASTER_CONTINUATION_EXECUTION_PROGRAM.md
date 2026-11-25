@@ -887,3 +887,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added a deterministic Decimal-only scenario engine with immutable assumption/output records and canonical SHA-256. It rejects float inputs, non-finite/extreme values, unsupported precision, invalid allocation totals and missing UNALLOCATED bucket.
 - Models hypothetical allocations, bounded vesting, unlock snapshots, largest/top-two concentration and explicit no-demand/zero-price/no-liquidity/maximum-unlock stress cases. Market price, valuation, returns, cash, awards and financial entitlements remain NOT_COMPUTED/NONE.
 - RuntimeHost, FGT-only Mission Control and Headquarters UI are integrated. Tests authored but **NOT EXECUTED**. No scenario or token proposal has been created in the runtime database; W9-04 remains IN_PROGRESS.
+
+
+## W9.5 — Chain-neutral contract specification and threat model (2026-11-25)
+
+- Added immutable monotonic contract-spec records with chain/standard hypotheses, privileged roles, supply cap, vesting, emergency/recovery controls, allowlisted threat categories and invariant requirements. A NO_GO proposal cannot receive a contract spec.
+- FGT-only Mission Control and Headquarters UI are connected. The record is NOT_COMPILED/NOT_REVIEWED; signing and deployment are DISABLED. No compiler, RPC, wallet, key generation or chain adapter exists.
+- Tests authored but **NOT EXECUTED**. No contract was compiled/deployed and no independent audit was performed. W9-05 remains IN_PROGRESS.
