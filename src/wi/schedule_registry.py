@@ -40,6 +40,52 @@ class ScheduleRegistry:
                 UNIQUE(schedule_id, scheduled_local),
                 FOREIGN KEY(schedule_id) REFERENCES scheduled_jobs(schedule_id))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_schedule_occurrences_status ON schedule_occurrences(status, scheduled_utc)")
+            db.execute("""CREATE TABLE IF NOT EXISTS schedule_recovery_policy (
+                policy_id TEXT PRIMARY KEY CHECK(policy_id='default'),
+                owner_id TEXT NOT NULL, max_lookback_days INTEGER NOT NULL,
+                reason_code TEXT NOT NULL, approval_ref TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+
+
+
+    def set_recovery_policy(self, *, owner_id: str, max_lookback_days: int,
+                            reason_code: str, approval_ref: str) -> dict:
+        """Owner-approved bounded outage lookback; no implicit expansion beyond 366 days."""
+        import re
+        if owner_id != "FGT":
+            raise PermissionError("Only canonical Owner FGT may extend schedule recovery lookback")
+        if isinstance(max_lookback_days,bool) or not isinstance(max_lookback_days,int) or not 1<=max_lookback_days<=3650:
+            raise ValueError("max_lookback_days must be between 1 and 3650")
+        if not isinstance(reason_code,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}",reason_code):
+            raise ValueError("A sanitized recovery reason code is required")
+        if not isinstance(approval_ref,str) or not approval_ref.strip() or len(approval_ref)>200:
+            raise ValueError("An explicit Owner approval reference is required")
+        now=utc_now()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO schedule_recovery_policy
+                (policy_id,owner_id,max_lookback_days,reason_code,approval_ref,updated_at)
+                VALUES('default',?,?,?,?,?) ON CONFLICT(policy_id) DO UPDATE SET
+                owner_id=excluded.owner_id,max_lookback_days=excluded.max_lookback_days,
+                reason_code=excluded.reason_code,approval_ref=excluded.approval_ref,
+                updated_at=excluded.updated_at""",
+                (owner_id,max_lookback_days,reason_code,approval_ref,now))
+            self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                domain="operations",event_type="schedule.recovery_policy_set",
+                aggregate_id="default",correlation_id="default",
+                payload={"max_lookback_days":max_lookback_days,"reason_code":reason_code,
+                    "approval_ref":approval_ref,"default_lookback_days":366})
+        return self.get_recovery_policy()
+
+    def get_recovery_policy(self) -> dict:
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            row=db.execute("SELECT * FROM schedule_recovery_policy WHERE policy_id='default'").fetchone()
+        if row is None:
+            return {"max_lookback_days":366,"source":"SAFE_DEFAULT",
+                "owner_approved":False,"approval_ref":None}
+        return {"max_lookback_days":row["max_lookback_days"],"source":"OWNER_APPROVED",
+            "owner_approved":True,"owner_id":row["owner_id"],"reason_code":row["reason_code"],
+            "approval_ref":row["approval_ref"],"updated_at":row["updated_at"]}
 
     def register_daily(self, *, schedule_id: str, owner_id: str, department: str,
                        local_time: str, timezone_name: str,
@@ -141,8 +187,8 @@ class ScheduleRegistry:
 
     def materialize_due(self, *, now: datetime | None = None,
                         max_lookback_days: int = 366) -> list[dict]:
-        if isinstance(max_lookback_days, bool) or not isinstance(max_lookback_days, int) or not 1 <= max_lookback_days <= 366:
-            raise ValueError("max_lookback_days must be between 1 and 366")
+        if isinstance(max_lookback_days, bool) or not isinstance(max_lookback_days, int) or not 1 <= max_lookback_days <= 3650:
+            raise ValueError("max_lookback_days must be between 1 and 3650")
         now = now or datetime.now(timezone.utc)
         if now.tzinfo is None:
             raise ValueError("now must be timezone-aware")
@@ -205,8 +251,8 @@ class SchedulePoller:
                  max_lookback_days: int = 366):
         if isinstance(min_interval_seconds, bool) or not isinstance(min_interval_seconds, int) or not 5 <= min_interval_seconds <= 3600:
             raise ValueError("min_interval_seconds must be between 5 and 3600")
-        if isinstance(max_lookback_days, bool) or not isinstance(max_lookback_days, int) or not 1 <= max_lookback_days <= 366:
-            raise ValueError("max_lookback_days must be between 1 and 366")
+        if isinstance(max_lookback_days, bool) or not isinstance(max_lookback_days, int) or not 1 <= max_lookback_days <= 3650:
+            raise ValueError("max_lookback_days must be between 1 and 3650")
         self.registry = registry
         self.database = registry.database
         self.ledger = registry.ledger
