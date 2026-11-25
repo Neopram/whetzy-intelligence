@@ -283,22 +283,23 @@ class ModelEvidenceArchive:
             return False
         with sqlite3.connect(self.database) as db:
             if reference == "sha256:" + digest:
-                row = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_probe_evidence
-                    WHERE snapshot_sha256=? UNION ALL SELECT snapshot_bytes,snapshot_sha256
-                    FROM model_policy_evidence WHERE snapshot_sha256=? LIMIT 1""",
-                    (digest, digest)).fetchone()
+                probe = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_probe_evidence
+                    WHERE snapshot_sha256=?""", (digest,)).fetchone()
+                policy = None if probe else db.execute("""SELECT snapshot_bytes,snapshot_sha256
+                    FROM model_policy_evidence WHERE snapshot_sha256=?""", (digest,)).fetchone()
             else:
-                row = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_policy_evidence
+                probe = None
+                policy = db.execute("""SELECT snapshot_bytes,snapshot_sha256 FROM model_policy_evidence
                     WHERE source_ref=? AND snapshot_sha256=?""", (reference, digest)).fetchone()
-                if row:
-                    if self.encryption_provider is None:
-                        return False
-                    try:
-                        plaintext = self.encryption_provider.decrypt(bytes(row[0]))
-                    except Exception:
-                        return False
-                    return hashlib.sha256(plaintext).hexdigest() == row[1] == digest
-            return bool(row and hashlib.sha256(bytes(row[0])).hexdigest() == row[1] == digest)
+            if probe:
+                return hashlib.sha256(bytes(probe[0])).hexdigest() == probe[1] == digest
+            if policy and self.encryption_provider is not None:
+                try:
+                    plaintext = self.encryption_provider.decrypt(bytes(policy[0]))
+                except Exception:
+                    return False
+                return hashlib.sha256(plaintext).hexdigest() == policy[1] == digest
+            return False
 
     def get_policy_evidence(self, *, owner_id: str, evidence_id: str) -> dict[str, Any]:
         if owner_id != self.owner_id:
