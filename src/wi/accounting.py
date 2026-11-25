@@ -48,7 +48,7 @@ def _sha256(value: str) -> str:
 class DoubleEntryBook:
     """SQLite-backed journal with per-currency balance and posted-entry immutability."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
     MAX_MINOR_UNITS = (1 << 63) - 1
     ACCOUNT_TYPES = {"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}
     SIDES = {"DEBIT", "CREDIT"}
@@ -82,7 +82,7 @@ class DoubleEntryBook:
     def _initialize(self) -> None:
         with self._connection() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, self.SCHEMA_VERSION):
+            if version not in (0, 1, self.SCHEMA_VERSION):
                 raise AccountingError(f"Unsupported accounting schema version: {version}")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS accounts (
@@ -104,6 +104,7 @@ class DoubleEntryBook:
                     payload_sha256 TEXT NOT NULL,
                     status TEXT NOT NULL CHECK(status IN ('DRAFT','POSTED')),
                     created_at TEXT NOT NULL,
+                    effective_date TEXT,
                     posted_at TEXT,
                     reversal_of TEXT UNIQUE REFERENCES journal_entries(entry_id)
                 );
@@ -142,6 +143,10 @@ class DoubleEntryBook:
                 WHEN (SELECT status FROM journal_entries WHERE entry_id=OLD.entry_id) = 'POSTED'
                 BEGIN SELECT RAISE(ABORT, 'posted journal lines cannot be deleted'); END;
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(journal_entries)")}
+            if "effective_date" not in columns:
+                db.execute("ALTER TABLE journal_entries ADD COLUMN effective_date TEXT")
+            db.execute("UPDATE journal_entries SET effective_date=substr(created_at,1,10) WHERE effective_date IS NULL")
             db.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
 
     def create_account(
@@ -185,6 +190,7 @@ class DoubleEntryBook:
         self, *, currency: str, description: str, source_reference: str,
         idempotency_key: str, lines: Iterable[dict[str, Any]],
         source_sha256: str | None = None, reversal_of: str | None = None,
+        effective_date: str | None = None,
     ) -> str:
         curr = _currency(currency)
         desc = str(description).strip()
@@ -195,6 +201,13 @@ class DoubleEntryBook:
         if not key or len(key) > 160:
             raise AccountingError("A bounded idempotency key is required")
         digest = _sha256(source_sha256) if source_sha256 is not None else None
+        effective = effective_date or _now()[:10]
+        if not isinstance(effective, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", effective):
+            raise AccountingError("effective_date must use YYYY-MM-DD")
+        try:
+            datetime.strptime(effective, "%Y-%m-%d")
+        except ValueError as exc:
+            raise AccountingError("effective_date is invalid") from exc
         normalized = []
         for number, line in enumerate(lines, start=1):
             if not isinstance(line, dict):
@@ -222,7 +235,8 @@ class DoubleEntryBook:
                 raise AccountingError("Journal side total exceeds SQLite signed 64-bit integer range")
         payload = {
             "currency": curr, "description": desc, "source_reference": source,
-            "source_sha256": digest, "lines": normalized, "reversal_of": reversal_of,
+            "source_sha256": digest, "effective_date": effective,
+            "lines": normalized, "reversal_of": reversal_of,
         }
         payload_hash = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
         entry_id = str(uuid.uuid4())
@@ -237,6 +251,11 @@ class DoubleEntryBook:
                     if existing["payload_sha256"] != payload_hash:
                         raise IdempotencyConflict("Idempotency key already belongs to a different journal payload")
                     return str(existing["entry_id"])
+                lock_table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounting_period_locks'").fetchone()
+                if lock_table:
+                    lock = db.execute("SELECT status FROM accounting_period_locks WHERE period=?", (effective[:7],)).fetchone()
+                    if lock and lock["status"] == "CLOSED":
+                        raise AccountingError("Cannot create a journal in a closed accounting period")
                 for line in normalized:
                     account_row = db.execute(
                         "SELECT active FROM accounts WHERE account_code=?",
@@ -254,9 +273,9 @@ class DoubleEntryBook:
                 db.execute(
                     """INSERT INTO journal_entries
                     (entry_id,currency,description,source_reference,source_sha256,
-                     idempotency_key,payload_sha256,status,created_at,reversal_of)
-                    VALUES (?,?,?,?,?,?,?,'DRAFT',?,?)""",
-                    (entry_id, curr, desc, source, digest, key, payload_hash, _now(), reversal_of),
+                     idempotency_key,payload_sha256,status,created_at,effective_date,reversal_of)
+                    VALUES (?,?,?,?,?,?,?,'DRAFT',?,?,?)""",
+                    (entry_id, curr, desc, source, digest, key, payload_hash, _now(), effective, reversal_of),
                 )
                 db.executemany(
                     """INSERT INTO journal_lines
@@ -273,12 +292,18 @@ class DoubleEntryBook:
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             entry = db.execute(
-                "SELECT status FROM journal_entries WHERE entry_id=?", (entry_id,)
+                "SELECT status,effective_date,created_at FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
             if entry is None:
                 raise AccountingError("Unknown journal entry")
             if entry["status"] == "POSTED":
                 return
+            effective = entry["effective_date"] or str(entry["created_at"])[:10]
+            lock_table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounting_period_locks'").fetchone()
+            if lock_table:
+                lock = db.execute("SELECT status FROM accounting_period_locks WHERE period=?", (effective[:7],)).fetchone()
+                if lock and lock["status"] == "CLOSED":
+                    raise AccountingError("Cannot post a journal into a closed accounting period")
             lines = db.execute(
                 """SELECT l.side,l.amount_minor,a.active,a.account_code
                    FROM journal_lines l JOIN accounts a ON a.account_code=l.account_code
@@ -301,7 +326,7 @@ class DoubleEntryBook:
                        idempotency_key: str, source_sha256: str | None = None) -> str:
         with self._connection() as db:
             entry = db.execute(
-                "SELECT currency,status FROM journal_entries WHERE entry_id=?", (entry_id,)
+                "SELECT currency,status,effective_date,created_at FROM journal_entries WHERE entry_id=?", (entry_id,)
             ).fetchone()
             if entry is None or entry["status"] != "POSTED":
                 raise AccountingError("Only a posted journal can be reversed")
@@ -319,6 +344,7 @@ class DoubleEntryBook:
             currency=entry["currency"], description=f"Reversal of {entry_id}",
             source_reference=source_reference, idempotency_key=idempotency_key,
             lines=lines, source_sha256=source_sha256, reversal_of=entry_id,
+            effective_date=entry["effective_date"] or str(entry["created_at"])[:10],
         )
 
     def get_journal(self, entry_id: str) -> dict[str, Any]:
