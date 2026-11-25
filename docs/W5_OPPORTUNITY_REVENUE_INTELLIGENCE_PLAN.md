@@ -1,6 +1,6 @@
 # W5 — Opportunity & Revenue Intelligence Plan
 
-**Status:** active implementation; W5.1–W5.6 implementation recorded; W5.7 is next  
+**Status:** active implementation; W5.1–W5.7 implementation foundations recorded; W5.8 is next  
 **Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
 **Authority:** FGT is the sole final authority.  
 **Budget:** EUR 0 initial; local-first and existing infrastructure only.  
@@ -137,3 +137,13 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - Owner-only evaluation persists content-digested snapshots. Missing measurements remain UNKNOWN; threshold, minimum-sample, maximum-sample and zero-budget-overrun outcomes are deterministic.
 - Only FGT can record a final outcome, and the decision must match the latest evaluation. The resulting STOPPED/COMPLETED lifecycle transition and immutable outcome are persisted atomically.
 - No experiment was activated or executed by this code; all tests are authored and NOT EXECUTED. Independent result review remains a residual acceptance gate.
+
+
+### W5.7 implementation record — 2026-11-25
+
+- Added an authenticated, immutable, versioned prototype dossier linked to the existing VentureFoundry record. It requires the canonical SANDBOX_PROTOTYPE stage, EUR 0 ceiling and exact artifact SHA-256 match.
+- The manifest binds source commit, artifact, dependency/license inventory, test/evaluation/isolation evidence references and PUBLIC/INTERNAL data class.
+- Isolation is fail-closed: isolated sandbox attested; production/customer data, secrets, outbound network, paid services, production credentials, deployment and WI code execution prohibited.
+- Evidence is explicitly recorded as not independently verified. The dossier service does not execute code, contact external systems or deploy.
+- RuntimeHost exposes the dossier service only with trusted FGT Owner and runtime session authorities. Regression tests are authored but NOT EXECUTED.
+- G3-07 remains IN_PROGRESS pending independent supply-chain/security review and actual sandbox-isolation verification.
