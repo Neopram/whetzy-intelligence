@@ -2000,8 +2000,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
+      "blocker": "Authenticated internal-agent intake, purpose binding, PII-like summary rejection, FGT-only case decisions, legal holds, manual/retention redaction and immutable event history are implemented. Tests authored but NOT EXECUTED; independent privacy/legal/security review, jurisdiction-specific retention validation and integration verification remain open.",
+      "evidence": [
+        "src/wi/customer_success.py: intake derives actor from verified runtime session; purpose_ref and SHA-256 customer pseudonym required; order linkage is checked against the same pseudonym; direct contact data is rejected from summaries.",
+        "src/wi/customer_success.py: bounded retention metadata, Owner-only legal holds, evidence-backed redaction, no automatic deletion and immutable support event history.",
+        "src/wi/mission_control.py: internal-agent support intake and FGT-only case inventory, status, retention, legal-hold and redaction routes.",
+        "ui/index.html and ui/app.js: Business Studio support case and retention oversight panel.",
+        "tests/test_customer_success.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
