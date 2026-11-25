@@ -1,0 +1,50 @@
+# W1 continuation packages 1–6 — implementation evidence
+
+Status: implementation remains in progress. This document records the code-level work and the exact operational evidence still required. Authored tests are not executed; no host service, worker, provider, key store, pilot, deployment or financial integration is activated.
+
+## 1. Worker cancellation and crash recovery (G1-05)
+
+- `AgentRuntime.execute_one` accepts a cooperative cancellation event, checks it at safe boundaries and forwards it only to adapters that explicitly advertise cancellation support.
+- The fixed-host OpenAI-compatible adapter supports cancellation-aware HTTP(S) transport closure and raises `ProviderCancelled` rather than returning partial output. `AgentRuntime` maps a cancellation-triggered transport failure to `RuntimeCancelled` and settles reserved inference/compute-equivalent usage conservatively.
+- `WorkerSupervisor` passes its shared stop event to cancellation-aware runtimes, stops claiming new work after shutdown, and exposes bounded drain status.
+- Regression tests in `tests/test_providers.py` cover pre-cancelled requests and closure of an in-flight transport. These tests are authored, NOT EXECUTED.
+- Still open: target-host socket/process-kill fault injection, interrupted-process recovery evidence and independent operational review. Socket close is cooperative/best-effort, not an OS hard-kill guarantee.
+
+## 2. OS service and signing-key readiness (G1-01/G1-02)
+
+- `RuntimeServiceRunner` is an explicit process entrypoint; host construction remains dormant. It starts the READY lifecycle, managed operations and only starts workers when explicitly constructed with `start_workers=True`. Shutdown is bounded and preserves a non-stopped state if drain is unconfirmed.
+- Systemd and Windows service adapters expose bounded read-only status and fixed-argument restart requests. They do not install, start or stop services automatically.
+- `WindowsDPAPISecretManager` supports one-time initial provisioning, encrypted key versions, activation, rollback and active-key retrieval under the current Windows user profile. RuntimeHost only consumes an injected secret manager and fails closed on invalid key material.
+- Still open: deployment-specific bootstrap/service registration, approved restart policy, actual target-host key provisioning, same-profile backup/recovery drills, partial-rotation/audit-failure drills and independent security review. No service or key store was provisioned or activated here.
+
+## 3. Schedule recovery and operational telemetry (G1-06)
+
+- `ScheduleRegistry.metrics()` now returns a bounded read-only per-schedule inventory: enabled state, total/materialized/dispatched occurrences, oldest materialized due time/age and last materialization timestamp.
+- `SchedulePoller.status()` includes that inventory and explicitly labels it read-only. Existing poll counters, failure/throttle counters and duration metrics remain persisted.
+- No metric triggers dispatch or replay. `SKIP` and `CATCH_UP_ONCE` behavior remains unchanged; extended lookback still requires explicit Owner approval.
+- New regression coverage is authored, NOT EXECUTED.
+
+## 4. Resource-budget unit integrity (G1-07)
+
+- Budget dimensions remain explicit: provider/task/agent/department inference tokens, tool Owner-defined operation units, storage plaintext bytes, and compute inference-token-equivalent units as currently measured from model token usage.
+- The compute label is explicit about the current measurement basis; it must not be represented as CPU-seconds, GPU-seconds, energy or host compute telemetry.
+- Provider calibration evidence and alert thresholds remain Owner-recorded/configured. No default limits or thresholds are invented and no budget policy is auto-adjusted.
+- New unit-label regression coverage is authored, NOT EXECUTED. Actual provider export calibration and future non-inference compute metering remain open.
+
+## 5. Read-only pilot evidence workflow (G1-10)
+
+- `ReadOnlyPilot` now exposes Owner-only `get_pilot` and bounded `list_pilots` inspection. The projections include exact principal/capability/scope/approval, timestamps, reviewer and evidence references; inspection does not execute the pilot.
+- The pilot remains limited to 2–4 unique principals, explicitly read-only capabilities, no external effects and no financial actions. Independent acceptance still requires a reviewer distinct from Owner and participants, plus evidence references.
+- The actual pilot remains NOT RUN. Principal selection, Owner approval, independent reviewer and observed operational evidence are outstanding; the new inventory methods do not promote acceptance status.
+
+## 6. Model terms, quota, benchmark and residency evidence (G1-03)
+
+- RuntimeHost binds ModelGateway to the immutable ModelEvidenceArchive. Evidence must match exact archive membership and SHA-256; terms, quota, benchmark and EU/local routing evidence are separately typed and encrypted at rest for Owner-submitted policy evidence.
+- Owner-authenticated Mission Control routes support evidence submission and retrieval. Read-only OpenRouter/Ollama probes are explicit Owner actions and do not run at startup.
+- Still open: current account-specific terms/quota, EU/local routing attestations, independent held-out benchmarks and explicit Owner eligibility approval. No provider or model is enabled by these changes.
+
+## Verification and release boundary
+
+- Tests added/expanded for schedule telemetry, budget unit labels and pilot inspection; provider cancellation tests already cover in-flight closure. All tests remain NOT EXECUTED by instruction.
+- No local test, CI, deployment, service registration, provider call, pilot execution, credential provisioning, key activation, live trading, custody or money movement occurred.
+- W1 remains IN_PROGRESS until operational evidence and independent reviews close each remaining criterion. Final test execution and PR merges remain deferred until all waves are implemented.
