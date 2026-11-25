@@ -984,7 +984,41 @@ async function refreshTokenReadiness(){
  $("token-spec-list").innerHTML=(specs.specifications||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.chain_family)+' · '+esc(x.token_standard)+' · v'+esc(x.spec_version)+'</strong><span>'+esc(x.spec_id)+' · '+esc(x.security_review)+'</span><small>'+esc(x.threats.length)+' threat categories · '+esc(x.invariants.length)+' invariants · '+esc(x.payload_sha256)+' · '+esc(x.compilation)+' · deployment '+esc(x.deployment)+'</small></article>').join("")||'<div class="knowledge-empty">No contract specifications.</div>';
  const scenarios=await ownerRequest("/api/owner/token-readiness/tokenomics-scenarios?limit=50");
  $("tokenomics-list").innerHTML=(scenarios.scenarios||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.scenario_name)+' · '+esc(x.status)+'</strong><span>'+esc(x.scenario_id)+' · '+esc(x.assumptions_sha256)+'</span><small>Supply '+esc(x.outputs.max_supply)+' · decimals '+esc(x.outputs.decimals)+' · largest allocation '+esc(x.outputs.concentration.largest_allocation_percent)+'% · valuation '+esc(x.outputs.valuation)+' · issuance '+esc(x.issuance)+'</small></article>').join("")||'<div class="knowledge-empty">No tokenomics scenarios.</div>';
+ const disclosures=await ownerRequest("/api/owner/token-readiness/disclosures?limit=100");
+ $("token-disclosure-list").innerHTML=(disclosures.disclosures||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.title)+' · '+esc(x.status)+'</strong><span>'+esc(x.disclosure_id)+' · '+esc(x.proposal_id)+' · v'+esc(x.version)+'</span><small>Audience '+esc(x.audience)+' · risk '+esc((x.risk_flags||[]).join(", ")||"none detected")+' · reviewer '+esc(x.reviewer_id||"pending")+' · publication '+esc(x.publication)+' · launch '+esc(x.launch_eligibility)+'</small></article>').join("")||'<div class="knowledge-empty">No disclosure drafts.</div>';
 }
+
+$("token-disclosures-refresh")?.addEventListener("click",async()=>{
+ const b=$("token-disclosures-refresh");b.disabled=true;
+ try{await refreshTokenReadiness();}catch(e){$("token-disclosure-status").textContent="Disclosure queue unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-disclosure-create")?.addEventListener("click",async()=>{
+ const b=$("token-disclosure-create");b.disabled=true;
+ try{
+  const payload={proposal_id:$("token-disclosure-proposal").value.trim(),revision:Number($("token-disclosure-revision").value),
+   title:$("token-disclosure-title").value.trim(),audience:$("token-disclosure-audience").value.trim(),
+   channel_hypothesis:$("token-disclosure-channel").value.trim(),body:$("token-disclosure-body").value.trim(),
+   source_digests:JSON.parse($("token-disclosure-sources").value),conflict_statement:$("token-disclosure-conflicts").value.trim(),
+   claims:JSON.parse($("token-disclosure-claims").value)};
+  const result=await ownerRequest("/api/owner/token-readiness/disclosures",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("token-disclosure-review-id").value=result.disclosure_id;
+  $("token-disclosure-status").textContent="Draft "+result.disclosure_id+" queued · risk flags "+(result.risk_flags.join(", ")||"none detected")+" · publication DISABLED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-disclosure-status").textContent="Disclosure draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-disclosure-review")?.addEventListener("click",async()=>{
+ const b=$("token-disclosure-review");b.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/token-readiness/disclosures/reviews",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({disclosure_id:$("token-disclosure-review-id").value.trim(),decision:$("token-disclosure-decision").value,
+    rationale:$("token-disclosure-rationale").value.trim()})});
+  $("token-disclosure-status").textContent="Human review recorded · "+result.decision+" · scope "+result.approval_scope+" · publication DISABLED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-disclosure-status").textContent="Disclosure review rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 $("token-participation-refresh")?.addEventListener("click",async()=>{
  const b=$("token-participation-refresh");b.disabled=true;
  try{await refreshTokenReadiness();}catch(e){$("token-readiness-status").textContent="Participation inventory unavailable · "+e.message;}
