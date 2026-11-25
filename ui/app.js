@@ -365,6 +365,12 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshMarketplaceAssurance(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/business-studio/assurance?limit=50");
+ const rows=(result.submissions||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.submission_id)+' · '+esc(x.status)+'</strong><span>'+esc(x.job_id)+'</span><small>'+esc(x.artifact_sha256)+' · '+esc(x.reviews.length)+' reviews · '+esc(x.disputes.length)+' disputes</small></article>');
+ $("studio-assurance-list").innerHTML=rows.join("")||'<div class="knowledge-empty">No submissions. Only ACTIVE jobs may submit; no activation path is enabled.</div>';
+}
 async function refreshMarketplaceJobs(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/business-studio/jobs?limit=50");
@@ -395,6 +401,7 @@ async function refreshBusinessStudioWorkspace(){
  await refreshBusinessSupport();
  await refreshExternalProviders();
  await refreshMarketplaceJobs();
+ await refreshMarketplaceAssurance();
  await refreshCommercialCatalogAndChannels();
  const counts=result.counts||{};
  $("studio-assets").textContent=counts.assets??"—";
@@ -496,6 +503,27 @@ $("studio-listing-prepare")?.addEventListener("click",async()=>{
   await refreshBusinessStudioWorkspace();
  }catch(error){$("studio-channel-action-status").textContent="Listing preparation rejected · "+error.message;}
  finally{button.disabled=!ownerToken;}
+});
+$("studio-assurance-dispute")?.addEventListener("click",async()=>{
+ const b=$("studio-assurance-dispute");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/assurance/disputes",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({submission_id:$("studio-assurance-submission").value.trim(),category:$("studio-assurance-category").value,
+   evidence_ref:$("studio-assurance-evidence").value.trim(),reason:$("studio-assurance-reason").value.trim()})});
+  $("studio-assurance-dispute-id").value=r.dispute_id;$("studio-assurance-status").textContent="Dispute "+r.dispute_id+" opened.";await refreshMarketplaceAssurance();
+ }catch(e){$("studio-assurance-status").textContent="Dispute rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-assurance-resolve")?.addEventListener("click",async()=>{
+ const b=$("studio-assurance-resolve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/assurance/disputes/resolve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({dispute_id:$("studio-assurance-dispute-id").value.trim(),resolution:$("studio-assurance-resolution").value,
+   evidence_ref:$("studio-assurance-resolution-evidence").value.trim(),rationale:$("studio-assurance-resolution-rationale").value.trim()})});
+  $("studio-assurance-status").textContent="Dispute "+r.dispute_id+" resolved by FGT: "+r.resolution;await refreshMarketplaceAssurance();
+ }catch(e){$("studio-assurance-status").textContent="Resolution rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-assurance-refresh")?.addEventListener("click",async()=>{
+ try{await refreshMarketplaceAssurance();}catch(e){$("studio-assurance-status").textContent=e.message;}
 });
 $("studio-job-create")?.addEventListener("click",async()=>{
  const b=$("studio-job-create");b.disabled=true;
