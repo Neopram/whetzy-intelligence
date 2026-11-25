@@ -121,3 +121,11 @@
 .academy-workspace-grid{margin-top:12px}
 @media(max-width:900px){.academy-workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.academy-workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.academy-action-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.academy-action-form input{min-width:0;width:100%;font-size:12px}
+.academy-action-form button{font-size:11px;padding:8px 10px}
+.academy-action-form small{grid-column:1/-1;color:var(--muted)}
+.academy-form-divider{height:1px;background:var(--line-soft);grid-column:1/-1;margin:5px 0}
+.academy-action-row{display:flex;flex-direction:column;align-items:stretch}
+@media(max-width:640px){.academy-action-form{grid-template-columns:1fr}}
