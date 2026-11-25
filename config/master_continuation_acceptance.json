@@ -2764,11 +2764,18 @@
       "phase": "W3",
       "title": "Agent identity and versioned profile registry",
       "requirement": "Harden canonical ProfileStore with authenticated profile administration, immutable version lineage and descriptive/permission separation.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not started.",
-      "evidence": [],
+      "blocker": "Existing canonical ProfileStore hardened with immutable profile/metadata versions, lineage, FGT Owner-session runtime-version assignment, independent evaluator runtime-session observations and forbidden permission/clearance metadata. Tests authored but NOT EXECUTED; profile proposal lifecycle and independent review remain open.",
+      "evidence": [
+        "src/wi/profiles.py: existing canonical ProfileStore retained; agent_profiles and agent_profile_metadata versions are immutable, append-only and carry parent profile version/change kind/approval reference.",
+        "src/wi/profiles.py: runtime-version assignments require a live authenticated FGT OwnerSessionAuthority session; old actor_id/owner_id string API disabled and no runtime worker is activated.",
+        "src/wi/profiles.py: profile observations require an authenticated independent Agent SessionAuthority principal; self-assessment and unauthenticated evaluator strings denied.",
+        "src/wi/profiles.py: profile metadata rejects permission, clearance, tool, capability, authority, budget, autonomy and runtime-state keys.",
+        "src/wi/runtime_host.py: canonical ProfileStore is attached with trusted OwnerSessionAuthority and runtime SessionAuthority.",
+        "tests/test_profiles.py: authored tests for immutable lineage, Owner/runtime session authentication, self-assessment denial, metadata restrictions and revoked sessions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
