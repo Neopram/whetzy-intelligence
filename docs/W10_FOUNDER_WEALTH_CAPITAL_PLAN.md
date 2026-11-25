@@ -164,3 +164,15 @@ Implemented:
 - Runtime and FGT-only Mission Control catalog/provider/instrument/dataset endpoints added. Regression tests authored.
 
 Outstanding: independently verify license/territory/usage rights, instrument identity and point-in-time quality; actual data ingestion and retention workflows are not implemented. Tests not executed.
+
+
+## Implementation log — W10.6 (2026-11-25)
+
+**Status:** IN PROGRESS — preregistration registry implemented; experiments are not executable.
+
+Implemented:
+- `src/wi/aqil_experiment_registry.py`: immutable FGT-authored manifests with monotonic versioning, hypothesis, universe, benchmark, horizon, signal, feature set, data cutoff, target, Decimal-string cost assumptions, capacity, failure modes, kill criteria, dataset references, source hashes, code commit and holdout commitment digest.
+- Dataset references must exist in the AQIL catalog. Since catalog rights are unverified and manifests remain quarantined, every experiment remains `PREREGISTERED_NOT_EXECUTED`; holdout access is `NOT_ACCESSED` and research execution is `DISABLED`.
+- FGT-only Mission Control list and preregistration endpoints plus tests authored.
+
+Outstanding: independent review of hypothesis leakage, holdout custody, dataset rights and experiment protocol. No backtest or holdout data has been read; tests not executed.
