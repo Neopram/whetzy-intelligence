@@ -6,9 +6,9 @@ from .agent_contribution_projection import AgentContributionProjection
 class AgentRewardSimulationError(ValueError): pass
 
 class AgentRewardSimulator:
- def __init__(self,*,projection:AgentContributionProjection):
+ def __init__(self,*,projection:AgentContributionProjection,policy_registry:Any=None):
   if projection is None: raise ValueError("Canonical contribution projection required")
-  self.projection=projection
+  self.projection=projection;self.policy_registry=policy_registry
  @staticmethod
  def _allocate(slots:int,weights:dict[str,int],cap:int|None=None)->dict[str,int]:
   eligible={k:v for k,v in weights.items() if v>0}
@@ -34,18 +34,34 @@ class AgentRewardSimulator:
      eligible.pop(k,None)
    if progressed==0 and not ranked: break
   return allocations
+ def simulate_with_policy(self,*,owner_session:str,policy_id:str,recognition_slots:int=100)->dict[str,Any]:
+  if self.policy_registry is None: raise AgentRewardSimulationError("Versioned policy registry is not attached")
+  policy=self.policy_registry.get_policy(owner_session=owner_session,policy_id=policy_id)
+  if policy["status"]!="APPROVED_FOR_SIMULATION_ONLY":
+   raise AgentRewardSimulationError("Only FGT-approved simulation policies may be used")
+  result=self.simulate(owner_session=owner_session,recognition_slots=recognition_slots,
+   max_agent_share_percent=policy["max_agent_share_percent"],
+   min_assessments=policy["min_assessments"],minimum_sample_size=policy["minimum_sample_size"])
+  result["policy_id"]=policy_id;result["policy_version"]=policy["version"]
+  result["policy_status"]="APPROVED_FOR_SIMULATION_ONLY"
+  return result
  @staticmethod
  def _gini(values:list[int])->float:
   if not values or sum(values)==0:return 0.0
   ordered=sorted(values);n=len(ordered);total=sum(ordered)
   return round((2*sum((i+1)*v for i,v in enumerate(ordered)))/(n*total)-(n+1)/n,6)
- def simulate(self,*,owner_session:str,recognition_slots:int=100,max_agent_share_percent:int=25)->dict[str,Any]:
+ def simulate(self,*,owner_session:str,recognition_slots:int=100,max_agent_share_percent:int=25,min_assessments:int=1,minimum_sample_size:int=1)->dict[str,Any]:
   if isinstance(recognition_slots,bool) or not isinstance(recognition_slots,int) or not 1<=recognition_slots<=10000:
    raise AgentRewardSimulationError("recognition_slots must be 1..10000 non-financial recognition units")
   if isinstance(max_agent_share_percent,bool) or not isinstance(max_agent_share_percent,int) or not 10<=max_agent_share_percent<=100:
    raise AgentRewardSimulationError("max_agent_share_percent must be 10..100")
+  if isinstance(min_assessments,bool) or not isinstance(min_assessments,int) or not 1<=min_assessments<=1000:
+   raise AgentRewardSimulationError("min_assessments must be 1..1000")
+  if isinstance(minimum_sample_size,bool) or not isinstance(minimum_sample_size,int) or not 1<=minimum_sample_size<=10000:
+   raise AgentRewardSimulationError("minimum_sample_size must be 1..10000")
   source=self.projection.snapshot(owner_session=owner_session,limit_agents=200,events_per_agent=5000)
-  eligible=[x for x in source["agents"] if x["independently_assessed_count"]>0 and x["non_financial_points"]>0]
+  eligible=[x for x in source["agents"] if x["independently_assessed_count"]>=min_assessments
+   and x["sample_size_total"]>=minimum_sample_size and x["non_financial_points"]>0]
   weights={x["agent_id"]:max(1,int(x["non_financial_points"])*max(1,int(x["sample_size_total"]))) for x in eligible}
   equal={x["agent_id"]:1 for x in eligible}
   if not eligible:
