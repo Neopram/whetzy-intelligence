@@ -134,7 +134,7 @@ class AQILPaperPortfolio:
     order_id="aqil-paper-order-"+uuid.uuid4().hex
     notional=filled*fill_price;fee=notional*fee_rate
     cash_delta=-(notional+fee) if side=="BUY" else notional-fee
-    db.execute("INSERT INTO aqil_paper_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    db.execute("INSERT INTO aqil_paper_orders VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
      (order_id,portfolio_id,instrument_id,side,_fmt(qty),_fmt(filled),_fmt(fill_price) if filled>0 else None,
       _fmt(fee),market_snapshot_id,idempotency_key,request_sha,json.dumps(assumptions,sort_keys=True),status,now))
     if filled>0:
