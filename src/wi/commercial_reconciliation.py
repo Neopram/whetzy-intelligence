@@ -212,7 +212,7 @@ class CommercialSettlementReconciliation:
     def review_statement_line(self, *, agent_token: str, statement_line_id: str,
                               review_state: str, rationale_ref: str) -> dict[str, Any]:
         reviewer = self._reviewer(agent_token)
-        if review_state not in {"APPROVED", "NEEDS_MORE_EVIDENCE", "REJECTED"}:
+        if not isinstance(review_state, str) or review_state not in {"APPROVED", "NEEDS_MORE_EVIDENCE", "REJECTED"}:
             raise CommercialReconciliationError("Unsupported independent review state")
         rationale = self._text(rationale_ref, "rationale_ref")
         with self._connection() as db:
@@ -235,9 +235,10 @@ class CommercialSettlementReconciliation:
         actor = self._owner(owner_token)
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            settlement = db.execute("""SELECT settlement_id,order_id,provider,payout_ref,currency,
-                gross_minor,fee_minor,net_minor,evidence_ref,reconciled_at
-                FROM commercial_settlements WHERE settlement_id=?""", (settlement_id,)).fetchone()
+            settlement = db.execute("""SELECT s.settlement_id,s.order_id,s.provider,s.payout_ref,s.currency,
+                s.gross_minor,s.fee_minor,s.net_minor,s.evidence_ref,s.reconciled_at,o.status AS order_status
+                FROM commercial_settlements s JOIN commercial_orders o ON o.order_id=s.order_id
+                WHERE s.settlement_id=?""", (settlement_id,)).fetchone()
             line = db.execute("""SELECT statement_line_id,external_reference,currency,
                 amount_minor,booked_at FROM commercial_bank_statement_lines
                 WHERE statement_line_id=?""", (statement_line_id,)).fetchone()
@@ -245,6 +246,8 @@ class CommercialSettlementReconciliation:
                 WHERE statement_line_id=? ORDER BY reviewed_at DESC LIMIT 1""", (statement_line_id,)).fetchone()
             if settlement is None or line is None:
                 raise CommercialReconciliationError("Unknown settlement or statement line")
+            if settlement["order_status"] != "SETTLED":
+                raise CommercialReconciliationError("The canonical order must remain in SETTLED state before bank matching")
             if review is None or review["review_state"] != "APPROVED":
                 raise CommercialReconciliationError("An independent APPROVED statement-reference review is required")
             if (settlement["currency"] != line["currency"]
@@ -252,9 +255,8 @@ class CommercialSettlementReconciliation:
                     or settlement["payout_ref"] != line["external_reference"]):
                 raise CommercialReconciliationError("Payout reference, currency and net amount must exactly match the reviewed bank statement line")
             booked = datetime.fromisoformat(line["booked_at"])
-            settled = datetime.fromisoformat(settlement["reconciled_at"].replace("Z", "+00:00"))
-            if booked < settled:
-                raise CommercialReconciliationError("Bank statement booking cannot predate the recorded payout settlement")
+            if booked.tzinfo is None or booked.utcoffset() is None:
+                raise CommercialReconciliationError("Bank statement booking timestamp must include a timezone")
             reconciliation_id = "commercial-recon-" + uuid.uuid4().hex
             db.execute("INSERT INTO commercial_settlement_reconciliations VALUES(?,?,?,?,?,?)",
                 (reconciliation_id, settlement_id, statement_line_id, actor,
@@ -326,11 +328,15 @@ class CommercialSettlementReconciliation:
         journal = self.accounting.get_journal(link["journal_entry_id"])
         if (journal["currency"] != link["currency"]
                 or journal["source_sha256"] != link["source_sha256"]
-                or journal["status"] not in {"DRAFT", "POSTED"}):
+                or journal["source_reference"] != f"commercial-reconciliation:{reconciliation_id}"
+                or journal["status"] not in {"DRAFT", "POSTED"}
+                or journal["reversal_of"] is not None):
             raise CommercialReconciliationError("Accounting draft no longer matches the reviewed settlement evidence")
-        expected = sum(line["amount_minor"] for line in journal["lines"] if line["side"] == "DEBIT")
-        credits = sum(line["amount_minor"] for line in journal["lines"] if line["side"] == "CREDIT")
-        if expected != link["net_minor"] or credits != link["net_minor"] or len(journal["lines"]) != 2:
+        debits = [line for line in journal["lines"] if line["side"] == "DEBIT"]
+        credits = [line for line in journal["lines"] if line["side"] == "CREDIT"]
+        if (len(journal["lines"]) != 2 or len(debits) != 1 or len(credits) != 1
+                or debits[0]["amount_minor"] != link["net_minor"]
+                or credits[0]["amount_minor"] != link["net_minor"]):
             raise CommercialReconciliationError("Accounting journal does not match the reconciled payout net")
         if journal["status"] == "DRAFT":
             self.accounting.post_journal(link["journal_entry_id"])
@@ -351,8 +357,12 @@ class CommercialSettlementReconciliation:
                 l.source_sha256,
                 (SELECT review_state FROM commercial_bank_statement_reviews
                  WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state,
-                (SELECT event_type FROM commercial_settlement_accounting_events
-                 WHERE reconciliation_id=r.reconciliation_id ORDER BY created_at DESC LIMIT 1) AS accounting_state,
+                CASE WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events
+                    WHERE reconciliation_id=r.reconciliation_id AND event_type='JOURNAL_POSTED')
+                    THEN 'JOURNAL_POSTED'
+                    WHEN EXISTS(SELECT 1 FROM commercial_settlement_accounting_events
+                    WHERE reconciliation_id=r.reconciliation_id AND event_type='DRAFT_CREATED')
+                    THEN 'DRAFT_CREATED' ELSE 'NOT_LINKED' END AS accounting_state,
                 (SELECT journal_entry_id FROM commercial_settlement_accounting_events
                  WHERE reconciliation_id=r.reconciliation_id AND event_type='DRAFT_CREATED') AS journal_entry_id
                 FROM commercial_settlement_reconciliations r
