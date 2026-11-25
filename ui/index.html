@@ -742,6 +742,27 @@
       <div id="token-reviews-list" class="knowledge-list"><div class="knowledge-empty">No token review decisions loaded.</div></div>
       <div class="card-heading"><div><div class="eyebrow">W9.7 · VOLUNTARY AGENT PARTICIPATION</div><h4>Internal research interest declarations</h4><p>Opt-in is voluntary and revocable. It creates no ownership, allocation, compensation, wallet, vote or financial entitlement. Whetzy-domain agents are excluded.</p></div><button id="token-participation-refresh" type="button" disabled>Refresh declarations</button></div>
       <div id="token-participation-list" class="knowledge-list"><div class="knowledge-empty">No agent interest declarations loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.9 · DISCLOSURE & CLAIMS REVIEW</div><h4>Evidence-bound communication drafts</h4><p>Internal research drafts only. Risk flags require remediation; human approval can authorize internal reference only. Publication, promotion and investor solicitation are disabled.</p></div><button id="token-disclosures-refresh" type="button" disabled>Refresh disclosure queue</button></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-disclosure-proposal" placeholder="tr-..."></label>
+        <label>Proposal revision<input id="token-disclosure-revision" type="number" min="1" value="1"></label>
+        <label>Draft title<input id="token-disclosure-title" placeholder="Research note"></label>
+        <label>Intended audience<input id="token-disclosure-audience" placeholder="Internal reviewers"></label>
+        <label>Channel hypothesis<input id="token-disclosure-channel" placeholder="Internal workspace only"></label>
+        <label>Source SHA-256 references · JSON array<input id="token-disclosure-sources" value='["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]'></label>
+        <label>Conflict / compensation statement<input id="token-disclosure-conflicts" placeholder="Disclose interests, compensation and relationships"></label>
+        <label>Verifiable claims · JSON array<input id="token-disclosure-claims" value='["Research remains preliminary."]'></label>
+        <label>Draft body<textarea id="token-disclosure-body" rows="4" placeholder="Factual, sourced research draft. No offer, price promise or solicitation."></textarea></label>
+        <button id="token-disclosure-create" type="button" disabled>Submit draft for human review</button>
+      </div>
+      <div class="owner-form-grid">
+        <label>Disclosure ID to review<input id="token-disclosure-review-id" placeholder="td-..."></label>
+        <label>Human decision<select id="token-disclosure-decision"><option>REJECT</option><option>APPROVE_INTERNAL_REFERENCE_ONLY</option></select></label>
+        <label>Review rationale<input id="token-disclosure-rationale" placeholder="Evidence-based review rationale"></label>
+        <button id="token-disclosure-review" type="button" disabled>Record human review</button>
+      </div>
+      <div id="token-disclosure-status" class="inspector-note"><span>i</span><p>Risk scanning is a heuristic, not legal review. All disclosures remain non-publishable; no marketing, solicitation or launch clearance is possible.</p></div>
+      <div id="token-disclosure-list" class="knowledge-list"><div class="knowledge-empty">No disclosure drafts loaded.</div></div>
       <div class="owner-form-grid">
         <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
         <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
