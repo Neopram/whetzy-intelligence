@@ -695,3 +695,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Contract terms are immutable; status transitions are append-only. Serialized database transactions re-check provider/capability status and expiry before draft creation and Founder approval. Deliverables cannot exceed the capability allowlist.
 - FGT approval is only OWNER_APPROVED_NOT_ACTIVATED. There is no job activation, provider authentication, work dispatch, data transfer, escrow, payment or execution route. All external provider capability data scope remains PUBLIC-only.
 - Mission Control and Business Studio now expose zero-budget draft, approval, cancellation and inventory controls. Tests authored but **NOT EXECUTED**. W6.10 remains IN_PROGRESS pending legal/IP/privacy review, provider verification, anti-collusion and integration verification.
+
+
+## W6.11 — Independent Deliverable Verification & Disputes (2026-11-25)
+
+- Added immutable submission metadata (evidence reference and SHA-256 digest), qualified Agent review, conflict declarations, duplicate-reviewer prevention, capability-reviewer separation, append-only review events, FGT dispute resolution and immutable dispute evidence.
+- Reviewer decisions never grant acceptance or payment. Submission intake is gated on job status ACTIVE; no activation endpoint exists, so live submissions remain impossible in this phase.
+- Business Studio exposes read-only assurance inventory and FGT dispute controls. Tests authored but **NOT EXECUTED**.
+- Anti-collusion remains partial: reciprocal-review graph analysis, duplicate-provider identity detection, reviewer concentration analytics and red-team review are not complete. No provider work, submission, acceptance or payment occurred. W6.11 remains IN_PROGRESS.
