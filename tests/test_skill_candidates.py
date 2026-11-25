@@ -15,7 +15,8 @@ class SkillCandidateRegistryTests(unittest.TestCase):
         self.ledger = EventLedger(self.database)
         self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="FGT")
         principals = [
-            AgentPrincipal("agent-a", "runtime-a", ("engineering",), ("python",)),
+            AgentPrincipal("agent-a", "runtime-a", ("engineering",),
+                ("python","profile-author","prompt-engineering","workflow-design")),
             AgentPrincipal("reviewer", "runtime-review", ("engineering",), ("review",)),
         ]
         self.sessions = SessionAuthority(b"r" * 32, principals, database=self.database)
@@ -60,6 +61,30 @@ class SkillCandidateRegistryTests(unittest.TestCase):
         self.assertEqual(result["verification_state"], "UNVERIFIED")
         self.assertFalse(result["owner_approval_allowed"])
         self.assertEqual(self.registry.summary(owner_token=self.owner_token)["promoted"], 0)
+
+    def test_profile_prompt_and_workflow_proposals_are_separate_non_authority_candidate_families(self):
+        proposals=[("PROFILE","agent-a"),("PROMPT","jarvis.prompt.system"),("WORKFLOW","mission-review")]
+        for kind,target in proposals:
+            result=self.registry.propose(agent_token=self.author_token,
+                candidate_id="candidate-"+kind.lower(),candidate_kind=kind,target_id=target,
+                content={"proposal":["bounded descriptive change"]},
+                rationale="Evidence-backed evolution proposal",risk_class="R2",
+                evidence_refs=["evidence:"+kind.lower()])
+            self.assertEqual(result["candidate_kind"],kind)
+            self.assertFalse(result["capabilities_changed"])
+            detail=self.registry.get(owner_token=self.owner_token,candidate_id="candidate-"+kind.lower())
+            self.assertEqual(detail["candidate_kind"],kind)
+            self.assertEqual(detail["target_id"],target)
+
+    def test_profile_proposal_cannot_target_another_agent_or_change_authority(self):
+        with self.assertRaises(SkillCandidateDenied):
+            self.registry.propose(agent_token=self.author_token,candidate_id="foreign-profile",
+                candidate_kind="PROFILE",target_id="agent-b",content={"proposal":["change"]},
+                rationale="x",risk_class="R1",evidence_refs=["evidence:1"])
+        with self.assertRaises(ValueError):
+            self.registry.propose(agent_token=self.author_token,candidate_id="authority-profile",
+                candidate_kind="PROFILE",target_id="agent-a",content={"permissions":["admin"]},
+                rationale="x",risk_class="R1",evidence_refs=["evidence:2"])
 
     def test_author_cannot_review_own_candidate(self):
         self.registry.propose(agent_token=self.author_token, candidate_id="python-v2",
