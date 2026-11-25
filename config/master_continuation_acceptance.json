@@ -232,7 +232,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle now supports bounded attachment/drain of explicitly started managed services. RuntimeOperationsSupervisor is provisioned dormant and, after READY + explicit attachment/start by a trusted service runner, polls watchdog and starts the durable schedule poller; it never auto-starts or terminates the host. Fixed-argument Systemd/Windows service-manager adapters exist but are not configured/activated. Remaining implementation: deployment-specific service unit/registration and runner, service-manager adapter lifecycle wiring, approved restart policy, dependency-specific liveness, real host/service recovery drills and independent review.",
+      "blocker": "RuntimeHostLifecycle, RuntimeOperationsSupervisor and RuntimeServiceRunner now provide explicit host startup, managed-service attachment, watchdog/schedule/retention operation and bounded shutdown. Fixed-argument Systemd/Windows process-manager adapters exist. Remaining implementation: deployment-specific service unit/registration and runner invocation, process-manager registration and approved restart policy, dependency-specific operational liveness, real host/service recovery drills and independent review.",
       "evidence": [
         "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
         "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED).",
@@ -242,7 +242,8 @@
         "tests/test_process_manager.py: 4 tests authored for fixed argument vectors, allowlist, timeout and platform gating; NOT EXECUTED.",
         "src/wi/runtime_operations.py + src/wi/runtime_host.py: dormant operations supervisor periodically evaluates watchdog and coordinates schedule poller; RuntimeHostLifecycle.attach_managed_service provides explicit attachment and bounded stop/wait drain. No service is auto-started and no automatic restart is performed.",
         "tests/test_runtime_operations.py: watchdog/retention cadence, fail-closed encryption gate, READY requirement, explicit attachment and cooperative stop regressions authored; NOT EXECUTED.",
-        "tests/test_runtime_host.py: managed-service attachment readiness gate and bounded shutdown drain regressions authored; NOT EXECUTED."
+        "tests/test_runtime_host.py: managed-service attachment readiness gate and bounded shutdown drain regressions authored; NOT EXECUTED.",
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -368,7 +369,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. RuntimeOperationsSupervisor can now be explicitly attached to host lifecycle and is stopped/waited within the same bounded shutdown deadline. Remaining implementation gaps: deployment-specific OS service runner/registration and watchdog restart integration, automatic worker construction/start orchestration, forced provider transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review remain deferred until after W11.",
+      "blocker": "Durable host sessions, bounded worker drain, cooperative cancellation, heartbeat audit, supervisor-tick reconciliation and task-level expired-lease reconciliation are implemented. RuntimeServiceRunner starts the control-plane operations supervisor and lifecycle drains managed services and workers within a shared deadline. Remaining gaps: deployment-specific OS service registration, automatic worker construction/start orchestration, forced provider transport abort, process-kill recovery drills and broader fault-injection/recovery behavior. Verification/review remain deferred until after W11.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -447,7 +448,8 @@
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/tasks/reconcile-expired exposes the bounded reconciliation transition.",
         "tests/test_scheduler.py: added expired-lease no-auto-replay, explicit hold, idempotency and immutable-evidence regressions; authored, NOT EXECUTED.",
         "src/wi/runtime_host.py: RuntimeHostLifecycle now stops and waits for explicitly attached managed services before closing the durable process session; an unconfirmed drain leaves host STOPPING and session RUNNING.",
-        "src/wi/runtime_operations.py: schedule poller and watchdog loop cooperatively stop on host shutdown; service construction is dormant and start requires READY plus lifecycle attachment."
+        "src/wi/runtime_operations.py: schedule poller and watchdog loop cooperatively stop on host shutdown; service construction is dormant and start requires READY plus lifecycle attachment.",
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -461,7 +463,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. SchedulePoller persists cadence, materializes idempotently, has bounded lookback/backoff and cooperative stop/wait. RuntimeOperationsSupervisor now starts it only after explicit READY-host attachment/start and integrates its shutdown with host drain. Remaining implementation: deployment-specific service runner/registration, policy for outages beyond 366-day lookback and aggregate poller operational metrics.",
+      "blocker": "Timezone-aware schedules, deterministic DST behavior, SKIP/CATCH_UP_ONCE misfire handling, unique occurrence materialization and Owner-authenticated dispatch are implemented. RuntimeServiceRunner explicitly starts the durable SchedulePoller only after host readiness and attaches its cooperative stop/wait to lifecycle shutdown. Remaining gaps: deployment-specific service registration, policy for outages beyond 366-day lookback and aggregate poller operational metrics.",
       "evidence": [
         "src/wi/schedule_registry.py: durable timezone-aware daily schedule registry; unique occurrence key, DST gap rejection/fold=0 policy, SKIP/CATCH_UP_ONCE and atomic event-ledger materialization.",
         "src/wi/runtime_host.py: provisions and returns schedule_registry without starting a scheduling loop or workers.",
@@ -473,7 +475,8 @@
         "src/wi/schedule_registry.py: SchedulePoller persists poll cadence, throttles calls, records completion atomically with ledger, supports bounded lookback, explicit single-use background loop, error backoff and cooperative stop/wait.",
         "src/wi/runtime_host.py + src/wi/mission_control.py: poller provisioned dormant and Owner materialization route uses cadence-guarded poll_once; no automatic startup.",
         "tests/test_schedule_registry.py: 11 test methods authored, including cadence throttling, crash-idempotency and explicit poller lifecycle; NOT EXECUTED.",
-        "src/wi/runtime_operations.py + src/wi/runtime_host.py: explicit operations service starts SchedulePoller after host readiness and drains it cooperatively during lifecycle shutdown; host construction remains dormant."
+        "src/wi/runtime_operations.py + src/wi/runtime_host.py: explicit operations service starts SchedulePoller after host readiness and drains it cooperatively during lifecycle shutdown; host construction remains dormant.",
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
