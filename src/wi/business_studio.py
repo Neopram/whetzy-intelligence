@@ -47,6 +47,8 @@ class BusinessStudioWorkspace:
             "assets": [], "ventures": [], "development_plans": [], "product_versions": [],
             "review_cases": [], "release_approvals": [], "offers": [], "channels": [],
             "channel_listings": [], "subscriptions": [], "support_cases": [],
+            "external_providers": [], "provider_capabilities": [], "marketplace_jobs": [],
+            "marketplace_submissions": [], "marketplace_disputes": [],
         }
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
@@ -59,6 +61,11 @@ class BusinessStudioWorkspace:
                 "offers": "commercial_offers", "channels": "commercial_channels",
                 "channel_listings": "commercial_channel_listings",
                 "subscriptions": "commercial_subscriptions", "support_cases": "support_cases",
+                "external_providers": "external_provider_dossiers",
+                "provider_capabilities": "external_provider_capabilities",
+                "marketplace_jobs": "marketplace_job_contracts",
+                "marketplace_submissions": "marketplace_submissions",
+                "marketplace_disputes": "marketplace_disputes",
             }
             for key, table in table_counts.items():
                 if table in tables:
@@ -156,6 +163,31 @@ class BusinessStudioWorkspace:
                 rows = db.execute("""SELECT case_id,order_id,category,severity,status,created_at,updated_at
                     FROM support_cases ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
                 result["support_cases"] = [dict(row) for row in rows]
+
+            if "external_provider_dossiers" in tables:
+                rows = db.execute("""SELECT provider_id,display_label,jurisdiction_code,
+                    data_processing_role,status,created_at,updated_at FROM external_provider_dossiers
+                    ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["external_providers"] = [dict(row) for row in rows]
+            if "external_provider_capabilities" in tables:
+                rows = db.execute("""SELECT capability_id,provider_id,capability_name,version,
+                    expires_at,status,created_at,updated_at FROM external_provider_capabilities
+                    ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["provider_capabilities"] = [dict(row) for row in rows]
+            if "marketplace_job_contracts" in tables:
+                rows = db.execute("""SELECT job_id,provider_id,capability_id,capability_version,title,
+                    deadline,budget_minor,currency,status,created_at,updated_at
+                    FROM marketplace_job_contracts ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["marketplace_jobs"] = [dict(row) for row in rows]
+            if "marketplace_submissions" in tables:
+                rows = db.execute("""SELECT submission_id,job_id,provider_id,capability_id,
+                    artifact_sha256,status,recorded_at FROM marketplace_submissions
+                    ORDER BY recorded_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["marketplace_submissions"] = [dict(row) for row in rows]
+            if "marketplace_disputes" in tables:
+                rows = db.execute("""SELECT dispute_id,submission_id,category,status,resolution,created_at,resolved_at
+                    FROM marketplace_disputes ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+                result["marketplace_disputes"] = [dict(row) for row in rows]
 
         result["counts"] = total_counts
         result["marketplace"] = {
