@@ -693,6 +693,39 @@
         <button id="accounting-chart-approve" type="button" disabled>Approve template, not apply</button>
       </div>
       <div id="accounting-chart-list" class="knowledge-list"><div class="knowledge-empty">No chart templates loaded.</div></div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.2 · OPENING BALANCES & JOURNAL CONTROL</div><h4>Apply an approved chart and prepare opening evidence</h4><p>FGT-controlled. Applying a chart creates account definitions only; opening balances require source evidence, independent accounting review and separate Founder approval.</p></div><button id="accounting-controls-refresh" type="button" disabled>Refresh controls</button></div>
+        <div class="owner-form-grid">
+          <label>Approved chart template ID<input id="accounting-chart-apply-id" placeholder="coa-..."></label>
+          <label>Chart application evidence<input id="accounting-chart-apply-evidence" placeholder="FGT:chart:application"></label>
+          <button id="accounting-chart-apply" type="button" disabled>Apply approved chart</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Approved accounting policy ID<input id="accounting-opening-policy" placeholder="acp-..."></label>
+          <label>Applied chart template ID<input id="accounting-opening-template" placeholder="coa-..."></label>
+          <label>Effective date<input id="accounting-opening-date" type="date"></label>
+          <label>Currency<input id="accounting-opening-currency" value="EUR" maxlength="3"></label>
+          <label>Opening journal lines · JSON<input id="accounting-opening-lines" value='[{"account_code":"1000","side":"DEBIT","amount_minor":0,"memo":"Replace with evidenced amount"},{"account_code":"3000","side":"CREDIT","amount_minor":0,"memo":"Replace with evidenced amount"}]'></label>
+          <label>Source evidence reference<input id="accounting-opening-source" placeholder="opening-balance:document-ref"></label>
+          <label>Source document SHA-256<input id="accounting-opening-sha" placeholder="64 lowercase hex characters"></label>
+          <label>Idempotency key<input id="accounting-opening-idempotency" placeholder="opening:YYYY-MM:EUR"></label>
+          <button id="accounting-opening-create" type="button" disabled>Record opening draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed opening ID<input id="accounting-opening-approve-id" placeholder="ob-..."></label>
+          <label>FGT approval evidence<input id="accounting-opening-approve-evidence" placeholder="FGT:opening-balance-approval"></label>
+          <button id="accounting-opening-approve" type="button" disabled>Approve and post opening journal</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Accounting period · YYYY-MM<input id="accounting-period" placeholder="2026-01"></label>
+          <label>Period action<select id="accounting-period-action"><option value="true">Close period</option><option value="false">Reopen period</option></select></label>
+          <label>Period decision evidence<input id="accounting-period-evidence" placeholder="FGT:period-close-or-reopen"></label>
+          <button id="accounting-period-save" type="button" disabled>Record period control</button>
+        </div>
+        <div id="accounting-controls-status" class="inspector-note"><span>i</span><p>No opening balance is pre-populated. Zero placeholders are invalid; enter only values supported by actual reviewed source documents. Posting is not proof of bank authenticity or statutory accounting.</p></div>
+        <div id="accounting-opening-list" class="knowledge-list"><div class="knowledge-empty">Opening-balance inventory not loaded.</div></div>
+        <div id="accounting-period-list" class="knowledge-list"><div class="knowledge-empty">Period-lock inventory not loaded.</div></div>
+      </div>
       <div class="card-heading"><div><div class="eyebrow">W8.3 · INVOICE & EXPENSE EVIDENCE</div><h4>Record source document evidence</h4></div></div>
       <div class="owner-form-grid">
         <label>Document type<select id="accounting-document-type"><option>SUPPLIER_INVOICE</option><option>CUSTOMER_INVOICE_EVIDENCE</option><option>EXPENSE_RECEIPT</option></select></label>
