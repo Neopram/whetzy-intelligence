@@ -1,6 +1,6 @@
 # W5 — Opportunity & Revenue Intelligence Plan
 
-**Status:** active implementation; W5.1–W5.7 implementation foundations recorded; W5.8 is next  
+**Status:** active implementation; W5.1–W5.8 implementation foundations recorded; W5.9 is next  
 **Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
 **Authority:** FGT is the sole final authority.  
 **Budget:** EUR 0 initial; local-first and existing infrastructure only.  
@@ -147,3 +147,14 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - Evidence is explicitly recorded as not independently verified. The dossier service does not execute code, contact external systems or deploy.
 - RuntimeHost exposes the dossier service only with trusted FGT Owner and runtime session authorities. Regression tests are authored but NOT EXECUTED.
 - G3-07 remains IN_PROGRESS pending independent supply-chain/security review and actual sandbox-isolation verification.
+
+### W5.8 implementation record — 2026-11-25
+
+- Hardened `CommercialOrderService`: FGT session required for order creation, payout-evidence recording and fulfillment-intent preparation. Provider event intake remains fail-closed because no provider verifier is configured.
+- Added `src/wi/commercial_reconciliation.py` as a separate evidence bridge, not a duplicate order or accounting ledger. It stores immutable statement-line metadata and SHA-256 source identity, requires an independent qualified reviewer, and permits only an FGT-approved exact match on payout reference, currency and net amount.
+- Match state is explicitly `OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED`. A reference hash and reviewer decision do not authenticate the bank source.
+- Added an FGT-only accounting bridge over the canonical `DoubleEntryBook`. It creates a draft and requires a separate Owner action to post a net payout transfer between configured active Bank and Provider Clearing ASSET accounts. No revenue/tax recognition is inferred.
+- RuntimeHost exposes the reconciliation service only with trusted Owner/runtime authorities and shares the canonical SQLite database with orders, RevenueAssurance and DoubleEntryBook.
+- RevenueAssurance now exposes bank-match, reviewer and accounting-transfer states independently; `verified_settlement` and `bank_verified` remain false.
+- Added `tests/test_commercial_reconciliation.py` and extended order/revenue tests. Tests are **NOT EXECUTED**.
+- G3-08/G3-09 remain IN_PROGRESS. Quote/contract/invoice workflow, provider webhook verifier, bank-source authentication, VAT/tax/FX policy and professional/independent acceptance remain open.
