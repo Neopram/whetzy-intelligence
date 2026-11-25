@@ -3723,13 +3723,16 @@
       "phase": "W9",
       "title": "Independent security, legal and tokenomics review",
       "requirement": "Qualified independent, conflict-declared, version-bound reviews with critical findings blocking readiness.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "Verified Agent-session, department-scoped internal completeness review with conflict declarations, recomputed artifact digest, duplicate-review prevention and immutable decisions is implemented. These reviews are not external counsel/audits; no qualified external legal or smart-contract audit evidence exists. Tests authored but NOT EXECUTED.",
       "evidence": [
-        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.6 implementation record",
+        "src/wi/token_readiness_reviews.py: authenticated completeness review registry",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: Agent review submission and FGT inventory APIs",
+        "ui/index.html and ui/app.js: Owner review inventory panel",
+        "tests/test_token_readiness_reviews.py and tests/test_mission_control.py: regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
