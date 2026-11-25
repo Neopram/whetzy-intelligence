@@ -127,6 +127,13 @@ class ModelGatewayTests(unittest.TestCase):
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
             self.gateway.select(task_category="planning", required_context=1000, data_class="PUBLIC")
+    def test_content_addressed_reference_must_match_its_digest(self):
+        for model in (self.catalog['models'][0], self.catalog['models'][2]):
+            model['terms_evidence_ref'] = 'sha256:' + ('a' * 64)
+            model['terms_evidence_sha256'] = 'b' * 64
+        self.path.write_text(json.dumps(self.catalog), encoding='utf-8')
+        with self.assertRaises(NoEligibleModel):
+            self.gateway.select(task_category='planning', required_context=1000, data_class='PUBLIC')
     def test_region_requirement_is_a_hard_constraint(self):
         choice = self.gateway.select(task_category="planning", required_context=1000, data_class="CORE", required_region="EU")
         self.assertEqual(choice.region, "EU")
