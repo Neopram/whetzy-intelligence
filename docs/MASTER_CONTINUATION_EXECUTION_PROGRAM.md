@@ -720,3 +720,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - W7 baseline audit confirms reuse candidates: MeritEngine (independent non-financial points with integrity flags), CareerService (append-only career evidence), AcademyService (mentorship/assessment/merit/succession), SuccessionRegistry (evidence-backed continuity), and EventLedger (historical source of truth). No dedicated Agent Economy module exists on this branch.
 - W7 must not create token balances, cash, payables, transferable points or financial obligations. It will derive reputation and contributions from verified evidence, enforce anti-gaming and reviewer independence, use existing governance for deliberation, and simulate only non-financial recognition. Financial Operations is W8; Token Readiness is W9 per canonical WI 2.0 sequence.
 - W7 plan: docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md. No W7 implementation or acceptance is claimed yet.
+
+
+## W7.1–W7.2 — Contribution Evidence & Non-Financial Merit Projection (2026-11-25)
+
+- Added a read-only AgentContributionProjection over the canonical EventLedger, with evaluator, evidence, rubric, sample size, dimensions and integrity metadata. Void assessments are separated from valid non-financial recognition.
+- No second contribution ledger, scalar reputation score, transferable point balance, token, wallet, payable or financial obligation is created. Merit cannot grant authority or permissions.
+- Added FGT-only Mission Control projection and Headquarters contribution evidence panel. Regression tests authored but **NOT EXECUTED**.
+- W7.3 anti-collusion, duplicate-evidence detection, reviewer concentration, appeals, fairness simulation and DAO governance integration remain open. W7 remains IN_PROGRESS.
