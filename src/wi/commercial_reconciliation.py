@@ -178,7 +178,7 @@ class CommercialSettlementReconciliation:
             raise CommercialReconciliationError(f"{field} must be an ISO-8601 timestamp") from exc
         if parsed.tzinfo is None or parsed.utcoffset() is None:
             raise CommercialReconciliationError(f"{field} must include a timezone offset")
-        return parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
+        return parsed.astimezone(timezone.utc).isoformat(timespec="microseconds")
 
     def record_statement_line(self, *, owner_token: str, statement_ref: str,
                               source_sha256: str, bank_account_ref_hash: str,
