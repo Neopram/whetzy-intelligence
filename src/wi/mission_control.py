@@ -835,6 +835,21 @@ class Handler(BaseHTTPRequestHandler):
                     "launch_eligibility":"BLOCKED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/overview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness_overview") if host else None
+            if service is None:
+                self._send(503,"Token readiness overview is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/disclosures":
             try: token=self._owner_token()
             except PermissionError:
