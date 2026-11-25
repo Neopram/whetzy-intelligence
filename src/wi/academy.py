@@ -531,7 +531,7 @@ class AcademyService:
         return result|{"permissions_changed":False}
 
     def assess_succession(self,*,assessor_token:str,role_id:str,candidate_agent_id:str,
-                          evidence_refs:list[str],sample_size:int,result:str)->dict[str,Any]:
+                          evidence_refs:list[str],result:str)->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)):raise AcademyDenied("Qualified independent assessor required")
         role=self.succession_registry.get_role(role_id)
@@ -564,7 +564,7 @@ class AcademyService:
                 VALUES(?,?,?,?,?,?)""",(role_id,event_type,actor_id,subject_agent_id,canonical_json(payload),utc_now()))
 
     def assess_merit(self,*,assessor_token:str,agent_id:str,department:str,
-                     evidence_refs:list[str],sample_size:int,dimensions:dict[str,float],
+                     evidence_refs:list[str],dimensions:dict[str,float],
                      integrity_flags:list[str]|None=None)->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or assessor.agent_id==agent_id:
