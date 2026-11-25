@@ -758,3 +758,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added an immutable, versioned FGT-controlled recognition policy registry. Database constraints prohibit transferable points, tokenization, financial value and permission grants. Policy approval means APPROVED_FOR_SIMULATION_ONLY, never an award.
 - Reward simulations bind to an approved policy version, apply minimum evidence/sample thresholds and share caps, and can use a previous approved version after a newer policy is suspended. No actual reward is issued.
 - Existing InstitutionalGovernanceEngine, AcademyService, CareerService and SuccessionRegistry remain canonical. Tests authored but **NOT EXECUTED**. W7.7–W7.8 remain IN_PROGRESS pending fairness/appeal completeness, independent review and final verification.
+
+
+## W7 sequencing closure and W8 baseline — 2026-11-25
+
+- W7.1–W7.8 implementation foundations are recorded. W7 is **CLOSED FOR SEQUENCING ONLY**, not accepted. Anti-collusion graph analysis, appeals, fairness, governance-seat verification and independent reviews remain open; tests/CI were not executed.
+- Canonical W7 closure: docs/W7_IMPLEMENTATION_SCOPE_CLOSURE.md.
+- W8 baseline audit confirms existing foundations: src/wi/accounting.py DoubleEntryBook; src/wi/commercial_reconciliation.py Owner/reviewer payout-to-bank evidence workflow; src/wi/revenue_assurance.py read-only order revenue/cost summary. Existing W5 reconciliation must be reused, not duplicated.
+- W8 gaps include entity-specific chart of accounts/opening balances, invoices/expenses, treasury separation, cash-flow forecasts, tax/VAT/obligation registers, period close, backup/restore and complete financial Mission Control. No bank, exchange, wallet, custody, payment or withdrawal integration is enabled.
+- Canonical W8 plan: docs/W8_FINANCIAL_OPERATIONS_PLAN.md; audit: docs/W8_BASELINE_AUDIT.md. W8 Financial Operations precedes W9 Token Readiness in the canonical 12-wave sequence. W8 is not accepted and no accounting/tax certification is claimed.
