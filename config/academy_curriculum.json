@@ -48,7 +48,7 @@
       "curriculum_id": "WI-RESEARCH-ANALYST",
       "version": 1,
       "title": "Research Analyst",
-      "department": "research",
+      "department": "research-ventures",
       "skill_ids": [
         "source-evaluation"
       ],
@@ -136,7 +136,7 @@
       "curriculum_id": "WI-SOFTWARE-ENGINEERING",
       "version": 1,
       "title": "Software Engineering Practitioner",
-      "department": "engineering",
+      "department": "technology-intelligence",
       "skill_ids": [
         "python"
       ],
