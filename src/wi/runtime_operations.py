@@ -20,7 +20,7 @@ class RuntimeOperationsError(RuntimeError):
 
 class RuntimeOperationsSupervisor:
     def __init__(self, *, database, ledger, lifecycle, watchdog, schedule_poller,
-                 mailbox, artifact_vault, owner_id: str = "FGT",
+                 mailbox, artifact_vault, context_registry=None, owner_id: str = "FGT",
                  watchdog_interval_seconds: int = 30,
                  retention_interval_seconds: int = 86400):
         if not 5 <= watchdog_interval_seconds <= 3600:
@@ -36,6 +36,7 @@ class RuntimeOperationsSupervisor:
         self.schedule_poller = schedule_poller
         self.mailbox = mailbox
         self.artifact_vault = artifact_vault
+        self.context_registry = context_registry
         self.owner_id = owner_id
         self.watchdog_interval_seconds = watchdog_interval_seconds
         self.retention_interval_seconds = retention_interval_seconds
@@ -89,8 +90,9 @@ class RuntimeOperationsSupervisor:
                 "retention": retention_result}
 
     def _retention_if_due(self, now: datetime) -> dict:
-        if not getattr(self.mailbox, "protection_ready", False) or not getattr(
-                self.artifact_vault, "protection_ready", False):
+        if (not getattr(self.mailbox, "protection_ready", False)
+                or not getattr(self.artifact_vault, "protection_ready", False)
+                or (self.context_registry is not None and not getattr(self.context_registry, "protection_ready", False))):
             return {"status": "BLOCKED_PROTECTION_NOT_READY",
                     "mailbox": "NOT_RUN", "artifacts": "NOT_RUN"}
         with sqlite3.connect(self.database) as db:
@@ -102,6 +104,8 @@ class RuntimeOperationsSupervisor:
                 return {"status": "NOT_DUE", "mailbox": 0, "artifacts": 0}
         mailbox_erased = self.mailbox.retention_sweep(now=now)
         artifacts_expired = self.artifact_vault.retention_sweep(owner_id=self.owner_id, now=now)
+        contexts_expired = (self.context_registry.retention_sweep(owner_id=self.owner_id, now=now)
+                            if self.context_registry is not None else 0)
         stamp = now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -115,10 +119,11 @@ class RuntimeOperationsSupervisor:
                 aggregate_id="daily-retention", correlation_id="daily-retention",
                 payload={"mailbox_payloads_erased": mailbox_erased,
                          "artifacts_expired": artifacts_expired,
+                         "contexts_expired": contexts_expired,
                          "interval_seconds": self.retention_interval_seconds})
         self._last_retention = stamp
         return {"status": "SUCCEEDED", "mailbox": mailbox_erased,
-                "artifacts": artifacts_expired}
+                "artifacts": artifacts_expired, "contexts": contexts_expired}
 
     def start(self) -> dict:
         with self._lock:
