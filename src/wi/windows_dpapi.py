@@ -42,8 +42,8 @@ class WindowsDPAPIEncryptionProvider:
             wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
         ]
         crypt32.CryptUnprotectData.restype = wintypes.BOOL
-        kernel32.LocalFree.argtypes = [wintypes.HLOCAL]
-        kernel32.LocalFree.restype = wintypes.HLOCAL
+        kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel32.LocalFree.restype = ctypes.c_void_p
         return ctypes, wintypes, DATA_BLOB, crypt32, kernel32
 
     @staticmethod
@@ -67,7 +67,7 @@ class WindowsDPAPIEncryptionProvider:
         try:
             return self.PREFIX + ctypes.string_at(output.pbData, output.cbData)
         finally:
-            kernel32.LocalFree(ctypes.cast(output.pbData, wintypes.HLOCAL))
+            kernel32.LocalFree(ctypes.cast(output.pbData, ctypes.c_void_p))
             del source_buffer, entropy_buffer
 
     def decrypt(self, ciphertext: bytes) -> bytes:
