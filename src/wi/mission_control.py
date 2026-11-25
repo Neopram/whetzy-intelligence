@@ -1398,7 +1398,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Token review payload contains missing or unknown fields")
                 result=service.review(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/session":
             authority=getattr(self.server,"owner_sessions",None)
