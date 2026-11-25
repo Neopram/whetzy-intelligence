@@ -888,9 +888,10 @@
         "src/wi/commercial_evidence.py: cost evidence types and contribution calculations",
         "tests/test_commercial_evidence.py:test_unit_economics_separates_direct_acquisition_and_fixed_costs",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
-        "Cost model implementation a2b701cf3f15d2958126cb869dcba826819b853e; tests ffe742fd04c5db8aeb8fa67948b8e325e563b205; documentation 6739331d426c98c2ebf94432d25288892479f1a3"
+        "Cost model implementation a2b701cf3f15d2958126cb869dcba826819b853e; tests ffe742fd04c5db8aeb8fa67948b8e325e563b205; documentation 6739331d426c98c2ebf94432d25288892479f1a3",
+        "W5 baseline hardening: src/wi/revenue_assurance.py now validates settlement arithmetic, integer minor-unit bounds and cost aggregation; recorded settlement is explicitly not bank-verified. tests/test_revenue_assurance.py updated; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -986,9 +987,10 @@
         "tests/test_commercial_evidence.py",
         "docs/COMMERCIAL_EVIDENCE_LEDGER.md",
         "Owner-gated zero-cost experiment; pseudonymous buyer references; evidence-gated stage progression; distinct collected/refunded metrics; no automated outreach or payments.",
-        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8"
+        "Implementation b3e2ea47b02e4c18315d055ed6c80e04a4162ccb; evidence gating cf9e7153328dfa8ae9ae28a72f1c84b99383b51d; database immutability cdc9e2404c7f55ff49f1c44db98cb77299da1478; tests 715d28c26641087b65ee49d13cbf61d5ce2f17f5; host integration 5aca5acded4e14ea9fb70980fa80d0c263c6cab8",
+        "W5 baseline hardening: src/wi/revenue_assurance.py now validates settlement arithmetic, integer minor-unit bounds and cost aggregation; recorded settlement is explicitly not bank-verified. tests/test_revenue_assurance.py updated; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -3007,10 +3009,11 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Canonical taxonomy and curriculum validation are implemented; malformed assessment definitions now fail closed. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
         "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
-        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED."
+        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3024,10 +3027,11 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Immutable curriculum versions are seeded from the canonical manifest; same-version content-digest conflicts now fail closed. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
         "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
-        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED."
+        "W4 hardening tranche: src/wi/academy.py rejects malformed assessment schema and same-version curriculum digest conflicts; tests/test_academy.py adds both regression cases. Tests NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3041,9 +3045,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3057,9 +3062,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3073,9 +3079,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3089,9 +3096,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3105,9 +3113,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3121,9 +3130,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3137,9 +3147,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3153,9 +3164,10 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Initial implementation present. Final integrated verification, independent review and operational evidence remain open; tests NOT EXECUTED.",
+      "blocker": "W4 implementation scope is closed for sequencing only. Acceptance remains IN_PROGRESS; independent review, integrated verification and the residual gates in docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md remain open. Tests NOT EXECUTED.",
       "evidence": [
-        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED."
+        "src/wi/academy.py, config/academy_curriculum.json, src/wi/runtime_host.py, src/wi/mission_control.py, ui/index.html and ui/app.js; tests/test_academy.py and Mission Control HTTP regressions authored but NOT EXECUTED.",
+        "docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md records sequencing closure and carried-forward gates; no ACA control is accepted or waived."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
