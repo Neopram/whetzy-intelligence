@@ -120,7 +120,7 @@ The inspected runtime exposes static agent principals and execution history, but
 
 ## 5. W3 acceptance gates
 
-- G3-01..G3-10 are tracked individually in the acceptance registry.
+- MEM-01..MEM-10 are tracked individually in the acceptance registry. The existing G3 namespace belongs to the separate Opportunity and Revenue Engine and must not be reused for W3 memory/evolution controls.
 - No cross-agent memory read without explicit allowlist.
 - No memory record without canonical source/provenance and expiry/retention.
 - No semantic/procedural memory auto-promotion.
@@ -138,3 +138,19 @@ The inspected runtime exposes static agent principals and execution history, but
 - External memory providers, paid vector databases, paid LLM reflection loops.
 - Financial operations, trading, custody, token issuance or money movement.
 - Whetzy repository writes or authority changes.
+
+
+## 7. Baseline audit — implementation boundary and control identifiers
+
+The repository already contains partial foundations; W3 must extend them rather than create parallel stores:
+
+- `src/wi/profiles.py` / `ProfileStore`: versioned descriptive profiles, declared interaction style, UNKNOWN-by-default observed dimensions, evidence-linked observations and runtime-version snapshots already exist. The current API is not yet a governed profile activation workflow; caller-supplied actor/owner strings are not authenticated proof.
+- `src/wi/runtime.py`: `AgentPrincipal` and `SessionAuthority` are canonical runtime identity/session sources. Profile metadata must never silently mutate these principals or their grants.
+- `src/wi/context_registry.py`: encrypted context content, source hashes, compartment/data-class ACLs, explicit agent allowlists, expiry and retrieval audit already exist. W3 memory content must reuse this facility; its Owner-only publish contract means agent-generated content first enters a proposal/review workflow.
+- `src/wi/runtime.py` `ArtifactStore`: immutable content-addressed artifacts are suitable for non-sensitive candidate profile/skill snapshots and evaluation bundles. Sensitive memory content must not be placed there as a substitute for ContextRegistry encryption.
+- `src/wi/learning_memory.py`: an earlier generic proposal/promotion prototype exists, but it is not the W3 typed memory system. It currently accepts caller-supplied author/reviewer/Owner identity strings, does not authenticate a SessionAuthority token, does not verify evidence references against canonical sources, and its retrieval path is not tied to ContextRegistry ACL/freshness. Treat it as legacy/prototype until hardened or replaced through an explicit migration.
+- `src/wi/institutional_governance.py` and the W2 decision journal remain the canonical decision/dissent/ratification sources.
+
+**Control namespace correction:** the current acceptance registry already uses `G3-01..G3-12` for the Opportunity and Revenue Engine. The original W3 draft's reference to `G3-01..G3-10` collided with those existing controls. W3 therefore uses the distinct stable identifiers `MEM-01..MEM-10`; the G7-05 Academy/memory umbrella remains a cross-reference, not a substitute for these ten package-level controls.
+
+**Baseline rule:** no legacy prototype is considered accepted merely because its module or tests exist. All newly authored tests remain NOT EXECUTED until the final integrated verification wave.
