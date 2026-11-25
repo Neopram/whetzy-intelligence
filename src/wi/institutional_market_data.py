@@ -91,7 +91,7 @@ class InstitutionalMarketDataCatalog:
             raise InstitutionalMarketDataError("domain must be a hostname, not a URL")
         license_name = self._text(license_type, "license_type")
         territory_name = self._text(territory, "territory", 120)
-        if not isinstance(permitted_uses, list) or not permitted_uses or any(x not in self.USES for x in permitted_uses):
+        if not isinstance(permitted_uses, list) or not permitted_uses or any(not isinstance(x, str) or x not in self.USES for x in permitted_uses):
             raise InstitutionalMarketDataError("permitted_uses must be a non-empty allowlisted list")
         if len(set(permitted_uses)) != len(permitted_uses):
             raise InstitutionalMarketDataError("permitted_uses must be unique")
@@ -146,8 +146,10 @@ class InstitutionalMarketDataCatalog:
                 raise InstitutionalMarketDataError("Provider must already exist in the catalog")
             if db.execute("SELECT 1 FROM aqil_instruments WHERE instrument_id=?", (instrument_id,)).fetchone() is None:
                 raise InstitutionalMarketDataError("Instrument must already exist in the catalog")
-            if revision_of is not None and db.execute("SELECT 1 FROM aqil_dataset_manifests WHERE dataset_id=?", (revision_of,)).fetchone() is None:
-                raise InstitutionalMarketDataError("revision_of must reference an existing dataset manifest")
+            if revision_of is not None:
+                prior = db.execute("SELECT instrument_id,provider_id FROM aqil_dataset_manifests WHERE dataset_id=?", (revision_of,)).fetchone()
+                if prior is None or prior != (instrument_id, provider_id):
+                    raise InstitutionalMarketDataError("revision_of must reference a prior manifest for the same instrument and provider")
             db.execute("INSERT INTO aqil_dataset_manifests VALUES(?,?,?,?,?,?,?,?,?,?,?,?, 'OWNER_RECORDED_UNVERIFIED','QUARANTINED_NOT_RESEARCH_READY',?)",
                 (did, instrument_id, provider_id, as_of, now, delay_seconds, calendar, corporate_actions_status,
                  json.dumps(sorted(set(quality_flags))), revision_of, digest, retention_days, now))
