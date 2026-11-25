@@ -5,7 +5,6 @@ bank statement, connect to a bank, move funds, or certify statutory accounting.
 """
 from __future__ import annotations
 
-import hashlib
 import re
 import sqlite3
 import uuid
@@ -85,6 +84,17 @@ class CommercialSettlementReconciliation:
                     matched_at TEXT NOT NULL,
                     match_state TEXT NOT NULL CHECK(match_state='OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED')
                 );
+                CREATE TABLE IF NOT EXISTS commercial_settlement_accounting_drafts(
+                    reconciliation_id TEXT PRIMARY KEY REFERENCES commercial_settlement_reconciliations(reconciliation_id),
+                    journal_entry_id TEXT NOT NULL UNIQUE REFERENCES journal_entries(entry_id),
+                    bank_account_code TEXT NOT NULL,
+                    provider_clearing_account_code TEXT NOT NULL,
+                    currency TEXT NOT NULL,
+                    net_minor INTEGER NOT NULL CHECK(net_minor>0),
+                    source_sha256 TEXT NOT NULL,
+                    created_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS commercial_settlement_accounting_events(
                     event_id TEXT PRIMARY KEY,
                     reconciliation_id TEXT NOT NULL REFERENCES commercial_settlement_reconciliations(reconciliation_id),
@@ -113,6 +123,12 @@ class CommercialSettlementReconciliation:
                 CREATE TRIGGER IF NOT EXISTS settlement_reconciliations_no_delete
                     BEFORE DELETE ON commercial_settlement_reconciliations
                     BEGIN SELECT RAISE(ABORT,'commercial reconciliations are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS settlement_accounting_drafts_no_update
+                    BEFORE UPDATE ON commercial_settlement_accounting_drafts
+                    BEGIN SELECT RAISE(ABORT,'accounting draft links are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS settlement_accounting_drafts_no_delete
+                    BEFORE DELETE ON commercial_settlement_accounting_drafts
+                    BEGIN SELECT RAISE(ABORT,'accounting draft links are immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS settlement_accounting_events_no_update
                     BEFORE UPDATE ON commercial_settlement_accounting_events
                     BEGIN SELECT RAISE(ABORT,'accounting linkage events are immutable'); END;
@@ -295,13 +311,16 @@ class CommercialSettlementReconciliation:
             raise CommercialReconciliationError("Bank and provider-clearing accounts must be distinct")
         with self._connection() as db:
             match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.currency,s.net_minor,
-                l.source_sha256,l.statement_ref,l.line_ref
+                l.source_sha256,l.statement_ref,l.line_ref,o.status AS order_status,
+                (SELECT review_state FROM commercial_bank_statement_reviews
+                 WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state
                 FROM commercial_settlement_reconciliations r
                 JOIN commercial_settlements s ON s.settlement_id=r.settlement_id
+                JOIN commercial_orders o ON o.order_id=s.order_id
                 JOIN commercial_bank_statement_lines l ON l.statement_line_id=r.statement_line_id
                 WHERE r.reconciliation_id=?""", (reconciliation_id,)).fetchone()
-            if match is None:
-                raise CommercialReconciliationError("Unknown Owner-approved reconciliation")
+            if match is None or match["order_status"] != "SETTLED" or match["review_state"] != "APPROVED":
+                raise CommercialReconciliationError("A current Owner match and independent APPROVED review are required")
             accounts = db.execute("""SELECT account_code,account_type,active FROM accounts
                 WHERE account_code IN (?,?)""", (bank_code, clearing_code)).fetchall()
             account_map = {row["account_code"]: row for row in accounts}
@@ -324,9 +343,13 @@ class CommercialSettlementReconciliation:
             ],
         )
         with self._connection() as db:
+            db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_drafts VALUES(?,?,?,?,?,?,?,?,?)",
+                (reconciliation_id, journal_id, bank_code, clearing_code, match["currency"],
+                 match["net_minor"], match["source_sha256"], actor,
+                 datetime.now(timezone.utc).isoformat(timespec="microseconds")))
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "DRAFT_CREATED",
-                 journal_id, actor, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                 journal_id, actor, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": journal_id,
                 "journal_status": self.accounting.get_journal(journal_id)["status"],
                 "accounting_effect": "BANK_ASSET_DEBIT_PROVIDER_CLEARING_ASSET_CREDIT",
@@ -335,15 +358,19 @@ class CommercialSettlementReconciliation:
     def post_accounting_draft(self, *, owner_token: str, reconciliation_id: str) -> dict[str, Any]:
         actor = self._owner(owner_token)
         with self._connection() as db:
-            link = db.execute("""SELECT e.journal_entry_id,s.net_minor,s.currency,
-                l.source_sha256 FROM commercial_settlement_accounting_events e
-                JOIN commercial_settlement_reconciliations r ON r.reconciliation_id=e.reconciliation_id
+            link = db.execute("""SELECT d.journal_entry_id,d.net_minor,d.currency,
+                d.source_sha256,d.bank_account_code,d.provider_clearing_account_code,
+                (SELECT review_state FROM commercial_bank_statement_reviews
+                 WHERE statement_line_id=r.statement_line_id ORDER BY reviewed_at DESC LIMIT 1) AS review_state,
+                o.status AS order_status
+                FROM commercial_settlement_accounting_drafts d
+                JOIN commercial_settlement_reconciliations r ON r.reconciliation_id=d.reconciliation_id
                 JOIN commercial_settlements s ON s.settlement_id=r.settlement_id
+                JOIN commercial_orders o ON o.order_id=s.order_id
                 JOIN commercial_bank_statement_lines l ON l.statement_line_id=r.statement_line_id
-                WHERE e.reconciliation_id=? AND e.event_type='DRAFT_CREATED'""",
-                (reconciliation_id,)).fetchone()
-            if link is None:
-                raise CommercialReconciliationError("Prepare an accounting draft after reconciliation first")
+                WHERE d.reconciliation_id=?""", (reconciliation_id,)).fetchone()
+            if link is None or link["review_state"] != "APPROVED" or link["order_status"] != "SETTLED":
+                raise CommercialReconciliationError("A current Owner match, reviewed evidence and prepared accounting draft are required")
         journal = self.accounting.get_journal(link["journal_entry_id"])
         if (journal["currency"] != link["currency"]
                 or journal["source_sha256"] != link["source_sha256"]
@@ -355,7 +382,9 @@ class CommercialSettlementReconciliation:
         credits = [line for line in journal["lines"] if line["side"] == "CREDIT"]
         if (len(journal["lines"]) != 2 or len(debits) != 1 or len(credits) != 1
                 or debits[0]["amount_minor"] != link["net_minor"]
-                or credits[0]["amount_minor"] != link["net_minor"]):
+                or credits[0]["amount_minor"] != link["net_minor"]
+                or debits[0]["account_code"] != link["bank_account_code"]
+                or credits[0]["account_code"] != link["provider_clearing_account_code"]):
             raise CommercialReconciliationError("Accounting journal does not match the reconciled payout net")
         if journal["status"] == "DRAFT":
             self.accounting.post_journal(link["journal_entry_id"])
