@@ -728,3 +728,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - No second contribution ledger, scalar reputation score, transferable point balance, token, wallet, payable or financial obligation is created. Merit cannot grant authority or permissions.
 - Added FGT-only Mission Control projection and Headquarters contribution evidence panel. Regression tests authored but **NOT EXECUTED**.
 - W7.3 anti-collusion, duplicate-evidence detection, reviewer concentration, appeals, fairness simulation and DAO governance integration remain open. W7 remains IN_PROGRESS.
+
+
+## W7.3 — Anti-Gaming & Contribution Integrity Signals (2026-11-25)
+
+- Added a read-only EventLedger analyzer for self-review, duplicate evidence references, reciprocal reviewer pairs and reviewer concentration.
+- Signals are human-review prompts, not findings. No automatic sanctions, score/rank changes, career changes, permission changes or financial consequences occur.
+- Added FGT-only Mission Control endpoint and Headquarters UI. Regression tests authored but **NOT EXECUTED**.
+- Duplicate artifact-digest correlation, identity-cluster analysis, temporal ring detection, appeals and red-team review remain open. W7.3 remains IN_PROGRESS.
