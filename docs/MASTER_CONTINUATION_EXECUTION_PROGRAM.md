@@ -807,3 +807,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - FGT-only Mission Control and Headquarters now show journal integrity/trial balances, invoice/expense and payment evidence, order/settlement totals, reviewed statement-match states and accounting-transfer states. All bank_verified/verified_settlement indicators remain false.
 - The overview explicitly distinguishes ledger arithmetic from actual cash, bank authenticity, revenue recognition, tax/VAT, statutory accounting and distributable profit. It performs no mutations or external calls.
 - Tests authored in tests/test_financial_operations_workspace.py and tests/test_mission_control.py; **NOT EXECUTED**. W8.4 remains IN_PROGRESS pending verified payment-event intake, authentic bank evidence, complete fee/refund/chargeback linkage, qualified accounting review and end-to-end verification.
+
+
+## W8.5 — Treasury compartment governance (2026-11-25)
+
+- Added six FGT-controlled WI_OPERATING treasury classifications bound to active ASSET accounts from an applied approved chart. Drafts require qualified independent review, conflict declaration and separate Founder approval; account overlap across active compartments is rejected and approved versions are superseded monotonically.
+- Trading, DeFi exposure and Rewards risk limits are constrained to zero. Every approved compartment remains read-only; actual balances/exposure are not computed. Founder-personal and Whetzy compartments remain excluded.
+- Mission Control and Headquarters expose bounded inventory, draft, review, approval and evidence-backed suspension. No custody, wallet, bank, transfer, withdrawal, trade or reward action is enabled.
+- Tests authored in tests/test_treasury_compartments.py and tests/test_mission_control.py; **NOT EXECUTED**. W8.5 remains IN_PROGRESS pending risk calibration, stress/concentration review, dual-control design and independent verification.
