@@ -1002,6 +1002,30 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/finance/accounting-controls")
         self.assertEqual(denied.exception.code,401)
 
+    def test_period_close_requires_agent_review_and_fgt_final_lock(self):
+        with self.request_json("/api/owner/finance/period-close",{
+            "period":"2026-02","source_evidence_ref":"close:http:source"
+        },token=self.memory_owner_token) as response:
+            package=json.loads(response.read())
+        self.assertEqual("DRAFT",package["status"])
+        with self.request_json("/api/agent/finance/period-close/review",{
+            "package_id":package["package_id"],"decision":"APPROVE_CLOSE_PACKAGE",
+            "rationale":"Ledger snapshot reviewed","evidence_ref":"audit:http:review",
+            "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            reviewed=json.loads(response.read())
+        self.assertEqual("REVIEWED_NOT_FGT_APPROVED",reviewed["status"])
+        with self.request_json("/api/owner/finance/period-close/approve",{
+            "package_id":package["package_id"],"approval_evidence_ref":"FGT:http:close"
+        },token=self.memory_owner_token) as response:
+            closed=json.loads(response.read())
+        self.assertEqual("CLOSED",closed["status"])
+        with self.request("/api/owner/finance/period-close/"+package["package_id"],headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            detail=json.loads(response.read())
+        self.assertEqual("CLOSED",detail["status"])
+        self.assertEqual("NOT_VERIFIED",detail["snapshot"]["bank_authenticity"])
+
     def test_period_close_packages_are_fgt_only_and_not_auto_approved(self):
         with self.request("/api/owner/finance/period-close",headers={
             "Authorization":"Bearer "+self.memory_owner_token}) as response:
