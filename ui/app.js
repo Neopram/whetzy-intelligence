@@ -976,6 +976,8 @@ async function refreshTokenReadiness(){
  $("token-legal-list").innerHTML=(legal.legal_dossiers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.jurisdiction_code)+' · '+esc(x.classification_hypothesis)+'</strong><span>'+esc(x.dossier_id)+' · '+esc(x.evidence_state)+'</span><small>'+esc((x.legal_topics||[]).join(", "))+' · conclusion '+esc(x.legal_conclusion)+' · launch '+esc(x.launch_eligibility)+' · counsel '+esc(x.counsel_identity_ref||"not provided")+'</small></article>').join("")||'<div class="knowledge-empty">No legal dossiers.</div>';
  const issuers=await ownerRequest("/api/owner/token-readiness/issuer-dossiers?limit=50");
  $("token-issuer-list").innerHTML=(issuers.issuer_dossiers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.issuer_type)+' · '+esc(x.jurisdiction_code)+'</strong><span>'+esc(x.issuer_dossier_id)+' · '+esc(x.verification_state)+'</span><small>'+esc(x.accountable_party_ref)+' · Founder separate '+esc(x.founder_personal_separate)+' · Whetzy excluded '+esc(x.whetzy_excluded)+' · agent ownership disabled '+esc(x.agent_ownership_disabled)+'</small></article>').join("")||'<div class="knowledge-empty">No issuer dossiers.</div>';
+ const specs=await ownerRequest("/api/owner/token-readiness/contract-specs?limit=50");
+ $("token-spec-list").innerHTML=(specs.specifications||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.chain_family)+' · '+esc(x.token_standard)+' · v'+esc(x.spec_version)+'</strong><span>'+esc(x.spec_id)+' · '+esc(x.security_review)+'</span><small>'+esc(x.threats.length)+' threat categories · '+esc(x.invariants.length)+' invariants · '+esc(x.payload_sha256)+' · '+esc(x.compilation)+' · deployment '+esc(x.deployment)+'</small></article>').join("")||'<div class="knowledge-empty">No contract specifications.</div>';
  const scenarios=await ownerRequest("/api/owner/token-readiness/tokenomics-scenarios?limit=50");
  $("tokenomics-list").innerHTML=(scenarios.scenarios||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.scenario_name)+' · '+esc(x.status)+'</strong><span>'+esc(x.scenario_id)+' · '+esc(x.assumptions_sha256)+'</span><small>Supply '+esc(x.outputs.max_supply)+' · decimals '+esc(x.outputs.decimals)+' · largest allocation '+esc(x.outputs.concentration.largest_allocation_percent)+'% · valuation '+esc(x.outputs.valuation)+' · issuance '+esc(x.issuance)+'</small></article>').join("")||'<div class="knowledge-empty">No tokenomics scenarios.</div>';
 }
@@ -993,6 +995,22 @@ $("token-charter-create")?.addEventListener("click",async()=>{
   $("token-readiness-status").textContent="Research charter "+result.proposal_id+" recorded · RESEARCH_ONLY. Issuance, wallets and publication remain DISABLED.";
   await refreshTokenReadiness();
  }catch(e){$("token-readiness-status").textContent="Token charter rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-spec-record")?.addEventListener("click",async()=>{
+ const b=$("token-spec-record");b.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/token-readiness/contract-specs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   proposal_id:$("token-spec-proposal-id").value.trim(),spec_version:Number($("token-spec-version").value),
+   chain_family:$("token-spec-chain").value,token_standard:$("token-spec-standard").value,
+   upgradeability_model:$("token-spec-upgrade").value.trim(),privileged_roles:JSON.parse($("token-spec-roles").value),
+   supply_cap_rule:$("token-spec-cap").value.trim(),vesting_rule:$("token-spec-vesting").value.trim(),
+   emergency_controls:$("token-spec-emergency").value.trim(),recovery_model:$("token-spec-recovery").value.trim(),
+   threats:JSON.parse($("token-spec-threats").value),invariants:JSON.parse($("token-spec-invariants").value),
+   source_spec_sha256:$("token-spec-source").value.trim(),invariant_test_plan_sha256:$("token-spec-test-plan").value.trim()})});
+  $("token-spec-status").textContent="Specification "+result.spec_id+" recorded · NOT_COMPILED · deployment and signing DISABLED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-spec-status").textContent="Contract specification rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("tokenomics-create")?.addEventListener("click",async()=>{
