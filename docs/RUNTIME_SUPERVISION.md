@@ -29,7 +29,7 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 
 - `RuntimeSupervisor.run_once()` accepts an optional cancellation Event. It passes the signal into cancellation-aware `AgentRuntime`, stops dispatching remaining agents, and closes the tick as `CANCELLED` with an atomic audit event.
 - `AgentRuntime` checks cancellation at safe boundaries around quota reservation, provider invocation, artifact persistence and submission. It cannot forcibly interrupt a synchronous provider request already in progress. Fixed-host urllib model adapters have a bounded socket timeout of 5–90 seconds (default 45); Tavily uses 5–30 seconds. A stop waits for the in-flight request to return or time out.
-- `DurableWorkerHeartbeat` persists each agent's latest status, UTC timestamp and sequence with `runtime.worker.heartbeat` in one transaction. `WorkerSupervisor` emits `WORKING` before execution and `WORKED`, `IDLE` or `ERROR_BACKOFF` afterwards. The RuntimeHost exposes this adapter but does not instantiate or start a WorkerSupervisor loop.
+- `DurableWorkerHeartbeat` persists each agent's latest status, UTC timestamp and sequence with `runtime.worker.heartbeat` in one transaction. `WorkerSupervisor` emits `WORKING` before execution and `WORKED`, `IDLE` or `ERROR_BACKOFF` afterwards. RuntimeHost provisions a dormant bounded WorkerSupervisor only when principals, provider eligibility and both encryption stores are ready; RuntimeServiceRunner starts it only with explicit start_workers=True and attaches it for bounded lifecycle drain.
 - When the durable heartbeat callback is explicitly marked required, failure to persist the initial `WORKING` event prevents the worker from invoking the runtime and stops the worker pool. Optional telemetry callbacks remain non-blocking.
 
 ## Durable host process recovery
@@ -43,7 +43,7 @@ The endpoint returns counts and per-agent outcomes with task/run identifiers and
 
 ## Explicit non-capabilities
 
-- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is wired to Owner-invoked RuntimeSupervisor ticks, but remains cooperative. The opt-in signal bridge and durable process-session detector do not install an OS service manager, watchdog or restart policy; forced provider abort and automatic worker-pool construction/start remain unimplemented; bounded drain is available only for an explicitly attached, already-running WorkerSupervisor.
+- No background loop, scheduler thread, polling, auto-start or continuous autonomy. The lifecycle shutdown Event is wired to Owner-invoked RuntimeSupervisor ticks, but remains cooperative. The opt-in signal bridge and durable process-session detector do not install an OS service manager, watchdog or restart policy; forced provider abort and worker-pool construction is dormant and explicit start is gated by start_workers=True; bounded drain is available only for an explicitly attached, already-running WorkerSupervisor.
 - No more than 8 agents per Owner-invoked batch; sequential execution avoids unbounded concurrency.
 - No automatic approval of results; no mission approval, policy change, provider enablement, payment, trading, wallet signing, deployment, external publication or Whetzy mutation.
 - A model call may be made only through the configured runtime gateway and consumes the adapter's Owner-configured daily request allowance. The €0 policy remains authoritative.
@@ -221,3 +221,10 @@ Budget alert thresholds are configured explicitly by the Owner per dimension, sc
 ### Explicit legacy context-retention migration
 
 Legacy context rows without an expiry are not silently assigned a policy. The Owner can inspect a bounded inventory, then explicitly select unique context references and a retention duration (1–3650 days). Migration derives expiry from the original timezone-aware publication timestamp, writes a per-record hash-chained audit event in the same transaction, and reports records already due for the next retention sweep. Invalid/naive legacy timestamps require manual remediation; already-expiring records cannot be overwritten. Inventory is read-only and migration does not itself erase content.
+
+
+### Compartment governance, retrieval ranking and freshness
+
+The Owner can configure a department/compartment policy with an explicit agent allowlist and allowed data classes, and can disable that compartment. The policy is enforced on both publication and retrieval in addition to each record's own agent allowlist, department/compartment match and caller clearance. Existing compartments without a policy retain their prior per-record ACL behavior until the Owner explicitly configures a policy; no default allowlist is inferred.
+
+Retrieval accepts either caller-specified order or deterministic newest-publication-first ranking using normalized UTC timestamps. It reports publication time and age in days, rejects future/naive timestamps, and can enforce an explicit maximum age (1–3650 days) by withholding stale records. The default remains caller order with no additional age window, preserving existing callers. Ranking/freshness parameters and computed age are included in retrieval audit events.
