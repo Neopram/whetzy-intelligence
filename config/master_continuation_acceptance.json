@@ -640,7 +640,9 @@
         "src/wi/read_only_pilot.py: independent reviewer must not be Owner or one of the pilot principals; read-only capability allowlist is fixed and external/financial effects must be false.",
         "src/wi/mission_control.py: Owner-authenticated pilot prepare/accept endpoints; preparation does not execute agents or assert that a pilot ran.",
         "src/wi/read_only_pilot.py: Owner-only get_pilot() and bounded list_pilots() expose persisted scope, principals, approval, reviewer and evidence without executing a pilot.",
-        "tests/test_read_only_pilot.py: authored regression covers Owner-only inspection and inventory; NOT EXECUTED. Actual pilot remains NOT RUN."
+        "tests/test_read_only_pilot.py: authored regression covers Owner-only inspection and inventory; NOT EXECUTED. Actual pilot remains NOT RUN.",
+        "src/wi/mission_control.py: added GET /api/owner/pilots and GET /api/owner/pilots/{pilot_id}; both require Owner authentication and Owner role, listing is bounded, and detail is read-only.",
+        "tests/test_mission_control.py: authored HTTP regression verifies unauthenticated rejection, Owner inventory/detail retrieval and missing-pilot 404; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
