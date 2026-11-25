@@ -3783,13 +3783,18 @@
       "phase": "W9",
       "title": "Disclosure and marketing review queue",
       "requirement": "Factual human-reviewed disclosures with source and conflict provenance; publication and investor solicitation disabled.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "FGT-only evidence-bound disclosure registry, immutable proposal-revision-bound drafts, heuristic risk flags, one-time human review (REJECT or internal-reference-only), Owner APIs and Headquarters queue are implemented. Publication, promotion and solicitation remain disabled. Tests authored but NOT EXECUTED; scanner adversarial review, privacy and independent communications/legal review remain open.",
       "evidence": [
         "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md",
+        "src/wi/token_disclosures.py: evidence-bound immutable drafts, risk flags and internal-only human review.",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: FGT-only runtime/API integration.",
+        "ui/index.html and ui/app.js: W9.9 draft and review queue.",
+        "tests/test_token_disclosures.py: regression coverage authored; NOT EXECUTED.",
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.9 implementation record."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
