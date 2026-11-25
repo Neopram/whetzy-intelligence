@@ -378,7 +378,10 @@
         "src/wi/mailbox.py: Owner-only retention_preview() reports expired payload and rate-event cleanup counts without erasing payloads or deleting events.",
         "src/wi/runtime_operations.py: retention_preview() aggregates mailbox/artifact/context previews, is Owner-only, bounded and fails closed when required protection providers are not ready.",
         "src/wi/mission_control.py: GET /api/owner/runtime/retention-preview exposes the dry-run only; no sweep is invoked.",
-        "tests/test_mailbox.py, tests/test_runtime_operations.py and tests/test_mission_control.py: authored dry-run, aggregation and HTTP authorization regressions; NOT EXECUTED."
+        "tests/test_mailbox.py, tests/test_runtime_operations.py and tests/test_mission_control.py: authored dry-run, aggregation and HTTP authorization regressions; NOT EXECUTED.",
+        "src/wi/runtime_operations.py: aggregate retention preview checks encryption/protection readiness and reports no mutation; no sweep is triggered by preview.",
+        "tests/test_runtime_operations.py: authored regression covers Owner-only aggregation and verifies retention sweep counters remain unchanged; NOT EXECUTED.",
+        "tests/test_mission_control.py: authored regression verifies unauthenticated retention preview does not call the runtime operation and Owner access returns a read-only result; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -600,7 +603,8 @@
         "tests/test_context_registry.py: authored compartment Owner authorization, publication/retrieval scope, disabled compartment, newest-first ranking, max-age denial, future/naive timestamp, and legacy expiry migration regressions; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents explicit compartment policy, backward-compatible unconfigured compartment behavior, deterministic freshness ranking and optional max-age enforcement.",
         "src/wi/context_registry.py: Owner-only retention_preview() counts expired enabled context rows without disabling or mutating them.",
-        "tests/test_context_registry.py: authored regression verifies preview leaves expired context enabled and denies non-Owner access; NOT EXECUTED."
+        "tests/test_context_registry.py: authored regression verifies preview leaves expired context enabled and denies non-Owner access; NOT EXECUTED.",
+        "tests/test_context_registry.py: authored retention-preview regression verifies eligible expired context remains enabled and non-Owner access is denied; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -629,7 +633,8 @@
         "src/wi/artifact_vault.py: canonical Owner can place/release audited legal holds; retention excludes held artifacts and backup/restore preserves hold state.",
         "tests/test_artifact_vault.py: Owner-only legal hold, expiry suppression and release-to-expire regression authored; NOT EXECUTED.",
         "src/wi/artifact_vault.py: Owner-only retention_preview() counts eligible expired artifacts and separately reports legal-hold exclusions without changing metadata or deleting files.",
-        "tests/test_artifact_vault.py: authored regression verifies legal-hold exclusions and no metadata mutation during preview; NOT EXECUTED."
+        "tests/test_artifact_vault.py: authored regression verifies legal-hold exclusions and no metadata mutation during preview; NOT EXECUTED.",
+        "tests/test_artifact_vault.py: authored regression verifies expired legal-hold artifacts are excluded and no artifact metadata is disabled by preview; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
