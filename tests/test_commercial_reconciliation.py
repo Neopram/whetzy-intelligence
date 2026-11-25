@@ -210,6 +210,20 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         )
         self.assertEqual(again["journal_entry_id"], draft["journal_entry_id"])
 
+    def test_posting_rejects_mutated_draft_account_mapping(self):
+        match = self.reviewed_match()
+        draft = self.service.prepare_accounting_draft(
+            owner_token=self.owner_token, reconciliation_id=match["reconciliation_id"],
+            bank_account_code="1000", provider_clearing_account_code="1100",
+        )
+        with sqlite3.connect(self.database) as db:
+            db.execute("""UPDATE journal_lines SET account_code='1100'
+                WHERE entry_id=? AND side='DEBIT'""", (draft["journal_entry_id"],))
+        with self.assertRaises(CommercialReconciliationError):
+            self.service.post_accounting_draft(
+                owner_token=self.owner_token, reconciliation_id=match["reconciliation_id"],
+            )
+
     def test_accounting_draft_requires_distinct_active_asset_accounts(self):
         match = self.reviewed_match()
         with self.assertRaises(CommercialReconciliationError):
