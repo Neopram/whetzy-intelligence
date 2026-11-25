@@ -385,6 +385,25 @@
         <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
       </div>
       <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">DELIVERABLE ASSURANCE & DISPUTES · W6.11</small><strong>Independent review evidence</strong></div><span class="subtle-tag">NO ACCEPTANCE YET</span></div>
+        <div class="inspector-note"><span>i</span><p>Submissions are rejected unless a job is ACTIVE. No job activation exists in this phase. Independent review cannot itself grant acceptance or payment. FGT retains final dispute authority.</p></div>
+        <div class="owner-form-grid">
+          <label>Submission ID<input id="studio-assurance-submission" placeholder="sub-..."></label>
+          <label>Dispute category<select id="studio-assurance-category"><option>QUALITY</option><option>SCOPE</option><option>IP_RIGHTS</option><option>PRIVACY</option><option>INTEGRITY</option><option>DEADLINE</option><option>OTHER</option></select></label>
+          <label>Dispute evidence<input id="studio-assurance-evidence" placeholder="dispute:evidence:..."></label>
+          <label>Dispute reason<input id="studio-assurance-reason" placeholder="Evidence-backed reason"></label>
+          <button id="studio-assurance-dispute" type="button" disabled>Open dispute</button>
+          <label>Dispute ID<input id="studio-assurance-dispute-id" placeholder="dis-..."></label>
+          <label>Resolution<select id="studio-assurance-resolution"><option>UPHOLD</option><option>REJECT</option><option>REQUIRE_REWORK</option><option>CLOSE_NO_FINDING</option></select></label>
+          <label>Resolution evidence<input id="studio-assurance-resolution-evidence" placeholder="FGT:resolution:..."></label>
+          <label>Resolution rationale<input id="studio-assurance-resolution-rationale" placeholder="Founder decision rationale"></label>
+          <button id="studio-assurance-resolve" type="button" disabled>Resolve dispute</button>
+          <button id="studio-assurance-refresh" type="button" disabled>Refresh assurance inventory</button>
+        </div>
+        <div id="studio-assurance-status" class="inspector-note"><span>i</span><p>No provider work is authorized. Submissions, reviews, disputes and payments remain dormant until the separate activation gate is designed and approved.</p></div>
+        <div id="studio-assurance-list" class="timeline-list empty-state">No deliverable submissions or disputes.</div>
+      </div>
+      <div class="owner-executive-workspace">
         <div class="owner-thread-head"><div><small class="eyebrow">SCOPED MARKETPLACE JOBS · W6.10</small><strong>Draft a zero-budget work contract</strong></div><span class="subtle-tag">NOT ACTIVATED</span></div>
         <div class="owner-form-grid">
           <label>Provider ID<input id="studio-job-provider" placeholder="extp-..."></label>
