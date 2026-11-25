@@ -3996,13 +3996,16 @@
       "phase": "W10",
       "title": "Independent capital and model-risk veto",
       "requirement": "Distinct qualified reviewers, conflicts, immutable findings/dissent and independent risk veto blocking research promotion.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "AQIL charter describes independent review; end-to-end W10 reviewer/risk authority integration is not evidenced.",
+      "blocker": "Internal Agent risk-review registry, department-scoped reviewer eligibility, conflict recusal, immutable findings, VETO/REQUEST_CHANGES outcomes and FGT decision journal are implemented. Internal Agent review is not external counsel/security clearance; independent reviewer qualification, full coverage, privacy/security review and tests remain outstanding.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/aqil_risk_governance.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_aqil_risk_governance.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
