@@ -151,7 +151,7 @@ The repository already contains partial foundations; W3 must extend them rather 
 - `src/wi/learning_memory.py`: an earlier generic proposal/promotion prototype exists, but it is not the W3 typed memory system. It currently accepts caller-supplied author/reviewer/Owner identity strings, does not authenticate a SessionAuthority token, does not verify evidence references against canonical sources, and its retrieval path is not tied to ContextRegistry ACL/freshness. Treat it as legacy/prototype until hardened or replaced through an explicit migration.
 - `src/wi/institutional_governance.py` and the W2 decision journal remain the canonical decision/dissent/ratification sources.
 
-**Control namespace correction:** the current acceptance registry already uses `G3-01..G3-12` for the Opportunity and Revenue Engine. The original W3 draft's reference to `G3-01..G3-10` collided with those existing controls. W3 therefore uses the distinct stable identifiers `MEM-01..MEM-10`; the G7-05 Academy/memory umbrella remains a cross-reference, not a substitute for these ten package-level controls.
+**Control namespace correction:** the current acceptance registry already uses `G3-01..G3-12` for the Opportunity and Revenue Engine. The original W3 draft's reference to `W3-01..W3-10` collided with those existing controls. W3 therefore uses the distinct stable identifiers `MEM-01..MEM-10`; the G7-05 Academy/memory umbrella remains a cross-reference, not a substitute for these ten package-level controls.
 
 **Baseline rule:** no legacy prototype is considered accepted merely because its module or tests exist. All newly authored tests remain NOT EXECUTED until the final integrated verification wave.
 
@@ -164,4 +164,4 @@ Profile and metadata versions now have append-only update/delete protections and
 
 RuntimeHost now exposes the same canonical ProfileStore with trusted OwnerSessionAuthority and runtime SessionAuthority references. This does not mutate the live SessionAuthority principal set.
 
-Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. G3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
+Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. W3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
