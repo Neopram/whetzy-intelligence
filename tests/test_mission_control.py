@@ -868,6 +868,15 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertFalse(approved["journal_posted"])
         self.assertEqual("UNASSESSED",approved["tax_treatment"])
+        with self.request_json("/api/owner/finance/documents/payment-evidence",{
+            "document_id":document["document_id"],"payment_direction":"SUPPLIER_PAYMENT",
+            "payment_date":"2026-11-25","currency":"EUR","amount_minor":2500,
+            "source_evidence_ref":"bank:statement:line","source_document_sha256":"c"*64,
+            "idempotency_key":"http:payment-evidence:001"
+        },token=self.memory_owner_token) as response:
+            payment=json.loads(response.read())
+        self.assertEqual("RECORDED_NOT_BANK_VERIFIED",payment["status"])
+        self.assertFalse(payment["bank_verified"])
         with self.request("/api/owner/finance/documents",headers={
             "Authorization":"Bearer "+self.memory_owner_token
         }) as response:
