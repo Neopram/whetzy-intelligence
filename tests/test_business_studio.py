@@ -127,7 +127,7 @@ class BusinessStudioWorkspaceTests(unittest.TestCase):
         self.assertEqual(result["release_approvals"][0]["status"], "OWNER_RELEASE_APPROVED_NOT_PUBLISHED")
         self.assertNotIn("summary", result["support_cases"][0])
         self.assertNotIn("customer_ref_hash", result["support_cases"][0])
-        self.assertEqual(result["marketplace"]["status"], "NOT_IMPLEMENTED")
+        self.assertEqual(result["marketplace"]["status"], "FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL")
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
         self.assertFalse(result["controls"]["public_listing_enabled"])
         self.assertFalse(result["controls"]["financial_actions_enabled"])
@@ -145,7 +145,7 @@ class BusinessStudioWorkspaceTests(unittest.TestCase):
             owner_token=sessions.issue()
         )
         self.assertEqual(result["counts"]["assets"], 0)
-        self.assertEqual(result["marketplace"]["status"], "NOT_IMPLEMENTED")
+        self.assertEqual(result["marketplace"]["status"], "FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL")
 
 
 if __name__ == "__main__":
