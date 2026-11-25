@@ -92,3 +92,23 @@ W5 maps to G3-01..G3-12. It does not create a new master wave or duplicate the l
 - All experiments and pilots are zero-budget and Owner-approved.
 - No external contact, publication, payment/refund, provider activation, bank connection, production deployment or Whetzy modification.
 - Tests authored but **NOT EXECUTED** until final integrated verification.
+
+
+## Implementation progress — 2026-11-25
+
+### W5.1 — Authenticated commercial evidence boundary
+
+- Added src/wi/commercial_service.py as the authenticated façade over the existing CommercialEvidenceLedger. Public operations derive actor IDs from trusted FGT Owner or runtime sessions; caller-supplied actor_id is not accepted.
+- Agent evidence intake requires both an approved research department and a research competency. Experiment creation/approval/activation/stop remain FGT-only; contractual and financial evidence remains Owner-only in the underlying ledger.
+- RuntimeHost now exposes the façade only when the canonical FGT Owner authority is available; the low-level persistence ledger is not returned in the host service map.
+- Regression tests cover actor spoofing, unqualified agents, Owner-only actions and exact-one-session requirements. Tests remain NOT EXECUTED.
+
+### W5.2/W5.3 — Opportunity discovery and eligibility foundation
+
+- Added src/wi/opportunity_registry.py, attached to RuntimeHost only with trusted FGT Owner and runtime session authorities.
+- Discovery records are immutable, source-hash bound, time-bounded and visible to their creating agent or FGT only.
+- Owner eligibility reviews are append-only. Missing/unknown country, entity, terms, IP/license, tax, deadline or activity-scope data defaults to BLOCKED. Expired opportunities are EXPIRED.
+- Bounty records additionally require program authorization, scope evidence and a bounded target allowlist. Active testing remains disabled; this registry does not scan or contact targets.
+- Regression tests cover creator isolation, unknown eligibility, complete eligibility, bounty gates, expiry precedence, malformed values and immutability. Tests remain NOT EXECUTED.
+
+W5 remains active. Scheduled source discovery, independent legal/tax review, buyer evidence quality review, prototype isolation, bank reconciliation, decision-to-task linkage and Mission Control workspace remain open.
