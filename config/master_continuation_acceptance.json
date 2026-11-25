@@ -2754,11 +2754,17 @@
       "phase": "W3",
       "title": "Evidence-grounded reflection",
       "requirement": "Mission/run reflections compare intended outcomes with canonical statuses and artifacts; no self-approval or self-completion.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Authenticated reflection journal now binds each reflection to an existing runtime run, assigned task, mission, exact persisted runtime.result.persisted ledger event and verified encrypted run artifact. Reflections are encrypted, pending independent review and cannot mutate mission/task status. Full failure injection, canonical status reconciliation and review UI remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/reflections.py: SessionAuthority-bound reflection creation verifies runtime_runs, task_queue assignment, mission linkage, canonical runtime.result.persisted event, exact artifact hash and artifact ACL.",
+        "src/wi/reflections.py: reflection content is stored through EncryptedArtifactVault; metadata/events are append-only; independent self-review is denied.",
+        "src/wi/reflections.py: canonical mission/task/run states are recorded separately from agent self-reported outcome; reflection/review never changes mission or task state.",
+        "src/wi/runtime_host.py: ReflectionJournal is attached only to the prepared host with canonical FGT Owner authority.",
+        "tests/test_reflections.py: authored exact-run, mission/agent binding, evidence, encrypted retrieval and no-self-review regressions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
