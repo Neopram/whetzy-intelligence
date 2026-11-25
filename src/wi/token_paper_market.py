@@ -155,10 +155,8 @@ class TokenPaperMarketEngine:
             decimals=json.loads(scenario["outputs_json"])["decimals"]
             unit=Decimal(1).scaleb(-decimals)
             if qty.quantize(unit)!=qty: raise TokenPaperMarketError("quantity exceeds proposal token precision")
-            used_rows=db.execute("SELECT quantity FROM token_paper_orders WHERE market_id=?",(market_id,)).fetchall()
-            used=sum((Decimal(row[0]) for row in used_rows),Decimal(0))
-            if used+qty>Decimal(market["liquidity_capacity"]):
-                raise TokenPaperMarketError("order exceeds remaining assumed paper liquidity capacity")
+            # Resolve idempotency before capacity/budget checks: a replay must return
+            # the original result and must never be treated as a second order.
             existing=db.execute("""SELECT order_id,payload_sha256 FROM token_paper_orders
                 WHERE market_id=? AND agent_id=? AND idempotency_key=?""",
                 (market_id,agent_id,key)).fetchone()
@@ -168,6 +166,10 @@ class TokenPaperMarketEngine:
             if existing:
                 if existing["payload_sha256"]!=digest: raise TokenPaperMarketError("Idempotency key reused with different paper order")
                 return {"order_id":existing["order_id"],"status":"PAPER_FILLED_IDEMPOTENT_REPLAY","exchange":"DISABLED"}
+            used_rows=db.execute("SELECT quantity FROM token_paper_orders WHERE market_id=?",(market_id,)).fetchall()
+            used=sum((Decimal(row[0]) for row in used_rows),Decimal(0))
+            if used+qty>Decimal(market["liquidity_capacity"]):
+                raise TokenPaperMarketError("order exceeds remaining assumed paper liquidity capacity")
             state=self._portfolio(db,market,agent_id)
             price=Decimal(market["reference_price"]);slip=Decimal(market["slippage_bps"])/Decimal(10000)
             fee_rate=Decimal(market["fee_bps"])/Decimal(10000)
