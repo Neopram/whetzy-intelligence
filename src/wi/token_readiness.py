@@ -10,7 +10,7 @@ import json
 import re
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +96,29 @@ class TokenReadinessRegistry:
                     created_at TEXT NOT NULL,
                     FOREIGN KEY(proposal_id,revision) REFERENCES token_readiness_revisions(proposal_id,revision)
                 );
+                CREATE TABLE IF NOT EXISTS token_readiness_legal_dossiers(
+                    dossier_id TEXT PRIMARY KEY,
+                    proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
+                    revision INTEGER NOT NULL,
+                    jurisdiction_code TEXT NOT NULL,
+                    rights_and_functions TEXT NOT NULL,
+                    distribution_assumption TEXT NOT NULL,
+                    classification_hypothesis TEXT NOT NULL,
+                    legal_topics_json TEXT NOT NULL,
+                    review_scope TEXT NOT NULL,
+                    source_evidence_sha256 TEXT NOT NULL,
+                    counsel_identity_ref TEXT,
+                    counsel_memo_sha256 TEXT,
+                    as_of_date TEXT NOT NULL,
+                    evidence_state TEXT NOT NULL CHECK(evidence_state IN ('COUNSEL_EVIDENCE_NOT_PROVIDED','EVIDENCE_RECORDED_NOT_VERIFIED')),
+                    recorded_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(proposal_id,revision) REFERENCES token_readiness_revisions(proposal_id,revision)
+                );
+                CREATE TRIGGER IF NOT EXISTS token_readiness_legal_dossiers_no_update
+                BEFORE UPDATE ON token_readiness_legal_dossiers BEGIN SELECT RAISE(ABORT,'legal dossiers are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_legal_dossiers_no_delete
+                BEFORE DELETE ON token_readiness_legal_dossiers BEGIN SELECT RAISE(ABORT,'legal dossiers are immutable'); END;
                 CREATE TABLE IF NOT EXISTS token_readiness_events(
                     event_id TEXT PRIMARY KEY,
                     proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
