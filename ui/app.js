@@ -829,6 +829,11 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshAccountingDocuments(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/documents");
+ $("accounting-document-list").innerHTML=(result.documents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.document_type)+' · '+esc(x.status)+'</strong><span>'+esc(x.currency)+' '+esc(x.source_stated_gross_minor)+' minor units</span><small>'+esc(x.document_id)+' · '+esc(x.document_reference)+' · tax '+esc(x.tax_treatment)+' · journal '+esc(x.journal_posted)+'</small></article>').join("")||'<div class="knowledge-empty">No invoice or expense evidence recorded.</div>';
+}
 async function refreshAccountingChartTemplates(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/chart-templates");
@@ -838,6 +843,7 @@ async function refreshAccountingPolicies(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/accounting-policies");
  await refreshAccountingChartTemplates();
+ await refreshAccountingDocuments();
  $("accounting-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.entity_key)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.jurisdiction_code)+' · '+esc(x.functional_currency)+' · '+esc(x.accounting_basis)+' · tax UNASSESSED · statutory NOT CERTIFIED</small></article>').join("")||'<div class="knowledge-empty">No accounting policies recorded.</div>';
 }
 $("owner-accounting-policy-refresh")?.addEventListener("click",async()=>{
@@ -882,6 +888,35 @@ async function refreshContributionIntegrity(){
 $("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-integrity-refresh");b.disabled=true;
  try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-document-create")?.addEventListener("click",async()=>{
+ const b=$("accounting-document-create");b.disabled=true;
+ try{const type=$("accounting-document-type").value;
+  const r=await ownerRequest("/api/owner/finance/documents",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({entity_key:"WI_OPERATING",document_type:type,
+    counterparty_ref_hash:$("accounting-document-counterparty").value.trim(),
+    document_reference:$("accounting-document-reference").value.trim(),
+    document_date:$("accounting-document-date").value,
+    due_date:$("accounting-document-due-date").value||null,
+    currency:$("accounting-document-currency").value.trim(),
+    source_stated_gross_minor:Number($("accounting-document-gross").value),
+    source_stated_tax_minor:$("accounting-document-tax").value===""?null:Number($("accounting-document-tax").value),
+    expense_category:type==="EXPENSE_RECEIPT"?$("accounting-document-category").value:null,
+    source_evidence_ref:$("accounting-document-evidence").value.trim(),
+    source_document_sha256:$("accounting-document-digest").value.trim()})});
+  $("accounting-document-id").value=r.document_id;$("accounting-document-status").textContent="Document "+r.document_id+" recorded. Tax/accounting UNASSESSED; journal and payment disabled.";
+  await refreshAccountingDocuments();
+ }catch(e){$("accounting-document-status").textContent="Document evidence rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-document-approve")?.addEventListener("click",async()=>{
+ const b=$("accounting-document-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/finance/documents/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({document_id:$("accounting-document-id").value.trim(),approval_evidence_ref:$("accounting-document-approval").value.trim()})});
+  $("accounting-document-status").textContent="Document "+r.document_id+" approved for bookkeeping evidence only; no journal or payment.";
+  await refreshAccountingDocuments();
+ }catch(e){$("accounting-document-status").textContent="Document approval rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("accounting-chart-create")?.addEventListener("click",async()=>{
