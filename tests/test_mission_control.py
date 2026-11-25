@@ -23,6 +23,7 @@ from wi.agent_economy_policies import AgentEconomyPolicyRegistry
 from wi.accounting_policy_registry import AccountingPolicyRegistry
 from wi.accounting import DoubleEntryBook
 from wi.accounting_chart_templates import AccountingChartTemplateRegistry
+from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
@@ -257,6 +258,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.accounting_policy_registry = AccountingPolicyRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.accounting_book = DoubleEntryBook(self.database)
         self.accounting_chart_templates = AccountingChartTemplateRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,accounting=self.accounting_book,policy_registry=self.accounting_policy_registry,owner_id='FGT')
+        self.accounting_documents = AccountingDocumentRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection,policy_registry=self.agent_economy_policy_registry)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
@@ -279,7 +281,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -840,6 +842,35 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_accounting_document_evidence_requires_agent_review_and_fgt_approval(self):
+        with self.request_json("/api/owner/finance/documents",{
+            "entity_key":"WI_OPERATING","document_type":"EXPENSE_RECEIPT",
+            "counterparty_ref_hash":"a"*64,"document_reference":"receipt:001",
+            "document_date":"2026-11-25","due_date":None,"currency":"EUR",
+            "source_stated_gross_minor":10000,"source_stated_tax_minor":None,
+            "expense_category":"SOFTWARE","source_evidence_ref":"document:evidence",
+            "source_document_sha256":"b"*64
+        },token=self.memory_owner_token) as response:
+            document=json.loads(response.read())
+        self.assertEqual("RECORDED_UNCLASSIFIED",document["status"])
+        with self.request_json("/api/agent/finance/documents/review",{
+            "document_id":document["document_id"],"decision":"REVIEW_SOURCE",
+            "rationale":"Evidence reviewed","evidence_ref":"review:evidence",
+            "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            json.loads(response.read())
+        with self.request_json("/api/owner/finance/documents/approve",{
+            "document_id":document["document_id"],"approval_evidence_ref":"FGT:document:approval"
+        },token=self.memory_owner_token) as response:
+            approved=json.loads(response.read())
+        self.assertFalse(approved["journal_posted"])
+        self.assertEqual("UNASSESSED",approved["tax_treatment"])
+        with self.request("/api/owner/finance/documents",headers={
+            "Authorization":"Bearer "+self.memory_owner_token
+        }) as response:
+            rows=json.loads(response.read())["documents"]
+        self.assertNotIn("counterparty_ref_hash",rows[0])
 
     def test_chart_template_requires_policy_and_review_and_does_not_seed_accounts(self):
         with self.request_json("/api/owner/finance/accounting-policies",{
