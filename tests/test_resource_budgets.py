@@ -218,5 +218,46 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(row[0],100)
 
 
+    def test_owner_configured_budget_alert_thresholds_evaluate_utilization(self):
+        self.configure(limit=100)
+        self.budgets.set_alert_policy(owner_id="FGT",dimension="provider",
+            scope_id="local-model",period="2026-11-24",
+            warning_percent=70,critical_percent=90)
+        self.reserve(units=75)
+        report=self.budgets.evaluate_alerts(owner_id="FGT",period="2026-11-24")
+        alert=next(item for item in report["alerts"] if item["dimension"]=="provider")
+        self.assertEqual(alert["level"],"WARNING")
+        self.assertEqual(alert["used_units"],75)
+        self.assertEqual(alert["unit"],"inference_tokens")
+        self.assertTrue(report["unconfigured_scopes_are_silent"])
+
+    def test_alert_policy_requires_owner_existing_limit_and_ordered_thresholds(self):
+        with self.assertRaises(PermissionError):
+            self.budgets.set_alert_policy(owner_id="agent-1",dimension="provider",
+                scope_id="local-model",period="2026-11-24",
+                warning_percent=70,critical_percent=90)
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.set_alert_policy(owner_id="FGT",dimension="provider",
+                scope_id="missing",period="2026-11-24",
+                warning_percent=70,critical_percent=90)
+        self.configure(limit=100)
+        with self.assertRaises(ValueError):
+            self.budgets.set_alert_policy(owner_id="FGT",dimension="provider",
+                scope_id="local-model",period="2026-11-24",
+                warning_percent=90,critical_percent=70)
+
+    def test_critical_alert_uses_settled_usage_and_releases_do_not_count(self):
+        self.configure(limit=100)
+        self.budgets.set_alert_policy(owner_id="FGT",dimension="agent",
+            scope_id="agent-1",period="2026-11-24",
+            warning_percent=50,critical_percent=80)
+        self.reserve(units=90)
+        self.budgets.settle(request_id="request-1",actor_id="agent-1",actual_units=85)
+        report=self.budgets.evaluate_alerts(owner_id="FGT",period="2026-11-24")
+        alert=next(item for item in report["alerts"] if item["dimension"]=="agent")
+        self.assertEqual(alert["level"],"CRITICAL")
+        self.assertEqual(alert["used_units"],85)
+
+
 if __name__ == "__main__":
     unittest.main()
