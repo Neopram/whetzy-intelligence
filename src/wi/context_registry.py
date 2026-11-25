@@ -48,6 +48,65 @@ class ContextRegistry:
                 db.execute("ALTER TABLE institutional_context ADD COLUMN expires_at TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_scope ON institutional_context(department,compartment,enabled)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_expiry ON institutional_context(enabled,expires_at)")
+    def legacy_expiry_inventory(self, *, owner_id: str, limit: int = 500) -> dict[str, Any]:
+        """Owner-only bounded inventory; never silently assigns retention to legacy rows."""
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may inspect legacy context retention")
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=5000:
+            raise ValueError("Legacy inventory limit must be between 1 and 5000")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            total=db.execute("SELECT COUNT(*) FROM institutional_context WHERE expires_at IS NULL").fetchone()[0]
+            rows=db.execute("""SELECT context_ref,department,compartment,data_class,published_at
+                FROM institutional_context WHERE expires_at IS NULL
+                ORDER BY published_at,context_ref LIMIT ?""",(limit,)).fetchall()
+        return {"legacy_count":total,"returned_count":len(rows),"truncated":total>len(rows),
+            "records":[dict(row) for row in rows],
+            "policy_effect":"NONE; inventory does not assign expiry or disable records"}
+
+    def migrate_legacy_expiry(self, *, owner_id: str, retention_days: int,
+                              context_refs: list[str]) -> dict[str, Any]:
+        """Apply an explicit Owner-selected retention period to selected legacy rows."""
+        from datetime import datetime, timedelta, timezone
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may migrate legacy context retention")
+        if isinstance(retention_days,bool) or not isinstance(retention_days,int) or not 1<=retention_days<=3650:
+            raise ValueError("Legacy retention_days must be between 1 and 3650")
+        if not isinstance(context_refs,list) or not context_refs or len(context_refs)>500:
+            raise ValueError("An explicit bounded list of legacy context references is required")
+        if any(not isinstance(ref,str) or not ref.strip() for ref in context_refs) or len(set(context_refs))!=len(context_refs):
+            raise ValueError("Legacy context references must be unique and non-empty")
+        migrated=[]
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            for ref in context_refs:
+                row=db.execute("""SELECT context_ref,department,published_at,expires_at
+                    FROM institutional_context WHERE context_ref=?""",(ref,)).fetchone()
+                if row is None:
+                    raise KeyError(ref)
+                if row["expires_at"] is not None:
+                    raise ValueError("Selected context already has an expiry; migration is immutable")
+                try:
+                    published=datetime.fromisoformat(row["published_at"].replace("Z","+00:00"))
+                except (AttributeError,ValueError):
+                    raise ValueError("Legacy publication timestamp is invalid; manual review required") from None
+                if published.tzinfo is None:
+                    raise ValueError("Legacy publication timestamp lacks timezone; manual review required")
+                expiry=(published.astimezone(timezone.utc)+timedelta(days=retention_days))
+                expiry_text=expiry.isoformat(timespec="seconds").replace("+00:00","Z")
+                db.execute("UPDATE institutional_context SET expires_at=? WHERE context_ref=? AND expires_at IS NULL",
+                    (expiry_text,ref))
+                self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                    domain=row["department"],event_type="context.retention.legacy_migrated",
+                    aggregate_id=ref,correlation_id=ref,
+                    payload={"published_at":row["published_at"],"expires_at":expiry_text,
+                        "retention_days":retention_days,"migration":"EXPLICIT_OWNER_DECISION"})
+                migrated.append({"context_ref":ref,"expires_at":expiry_text})
+        return {"migrated_count":len(migrated),"records":migrated,
+            "expired_on_next_sweep":[item["context_ref"] for item in migrated
+                if item["expires_at"]<=utc_now()]}
+
 
     @property
     def protection_ready(self) -> bool:
