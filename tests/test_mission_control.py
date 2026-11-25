@@ -815,6 +815,14 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(version["metadata"]["publication"])
         self.assertFalse(version["metadata"]["deployment"])
 
+    def test_business_studio_qa_and_release_routes_require_separate_owner_and_agent_sessions(self):
+        with self.assertRaises(HTTPError) as owner_required:
+            self.request("/api/owner/business-studio/reviews/open",method="POST")
+        self.assertEqual(owner_required.exception.code,401)
+        with self.assertRaises(HTTPError) as agent_required:
+            self.request("/api/agent/business-studio/reviews/decision",method="POST")
+        self.assertEqual(agent_required.exception.code,401)
+
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
         with self.assertRaises(HTTPError) as unauthenticated:
