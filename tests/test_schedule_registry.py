@@ -216,17 +216,29 @@ class ScheduleRegistryTests(unittest.TestCase):
         self.assertEqual(result["poller"]["max_lookback_days"],900)
         self.assertTrue(result["poller"]["recovery_policy"]["owner_approved"])
 
+    def test_poller_status_includes_read_only_schedule_health_inventory(self):
+            self.registry.register_daily(schedule_id="poller-health", owner_id="FGT",
+                department="operations", local_time="09:00", timezone_name="UTC",
+                misfire_policy="SKIP")
+            poller=SchedulePoller(self.registry, min_interval_seconds=5)
+            status=poller.status()
+            self.assertTrue(status["metrics_are_read_only"])
+            self.assertEqual(status["schedule_metrics"]["schedule_count"], 1)
+            self.assertFalse(status["schedule_metrics"]["automatic_dispatch"])
 
-def test_poller_status_includes_read_only_schedule_health_inventory(self):
-        self.registry.register_daily(schedule_id="poller-health", owner_id="FGT",
+def test_schedule_metrics_are_per_schedule_and_read_only(self):
+        self.registry.register_daily(schedule_id="metrics", owner_id="FGT",
             department="operations", local_time="09:00", timezone_name="UTC",
-            misfire_policy="SKIP")
-        poller=SchedulePoller(self.registry, min_interval_seconds=5)
-        status=poller.status()
-        self.assertTrue(status["metrics_are_read_only"])
-        self.assertEqual(status["schedule_metrics"]["schedule_count"], 1)
-        self.assertFalse(status["schedule_metrics"]["automatic_dispatch"])
-
+            misfire_policy="CATCH_UP_ONCE")
+        now=datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
+        self.registry.materialize_due(now=now, max_lookback_days=1)
+        metrics=self.registry.metrics(now=now)
+        row=next(x for x in metrics["schedules"] if x["schedule_id"]=="metrics")
+        self.assertEqual(row["total_occurrences"], 1)
+        self.assertEqual(row["materialized"], 1)
+        self.assertEqual(row["dispatched"], 0)
+        self.assertTrue(metrics["read_only"])
+        self.assertFalse(metrics["automatic_dispatch"])
 
 if __name__ == "__main__":
     unittest.main()
