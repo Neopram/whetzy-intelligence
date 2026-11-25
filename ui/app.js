@@ -365,9 +365,19 @@ async function refreshMemoryEvolution(){
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
 
+async function refreshBusinessSupport(){
+ if(!ownerToken)return;
+ const [cases,retention]=await Promise.all([
+  ownerRequest("/api/owner/business-studio/support/cases?limit=50"),
+  ownerRequest("/api/owner/business-studio/support/retention")
+ ]);
+ $("studio-support-list").innerHTML=(cases.cases||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.case_id)+' · '+esc(x.category)+' · '+esc(x.severity)+'</strong><span>'+esc(x.status)+(x.legal_hold?' · LEGAL HOLD':'')+'</span><small>'+esc(x.summary)+' · '+esc(x.intake_actor_id)+' · retention '+esc(x.retention_until||"legacy review")+'</small></article>').join("")||'<div class="knowledge-empty">No support cases.</div>';
+ $("studio-support-retention").textContent="Expired eligible: "+retention.expired_eligible_for_redaction+" · Legal holds: "+retention.legal_hold_cases+" · Open/unresolved: "+retention.open_or_unresolved_cases+" · Automatic deletion: DISABLED";
+}
 async function refreshBusinessStudioWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
+ await refreshBusinessSupport();
  await refreshCommercialCatalogAndChannels();
  const counts=result.counts||{};
  $("studio-assets").textContent=counts.assets??"—";
@@ -469,6 +479,44 @@ $("studio-listing-prepare")?.addEventListener("click",async()=>{
   await refreshBusinessStudioWorkspace();
  }catch(error){$("studio-channel-action-status").textContent="Listing preparation rejected · "+error.message;}
  finally{button.disabled=!ownerToken;}
+});
+$("studio-support-update")?.addEventListener("click",async()=>{
+ const b=$("studio-support-update");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/support/cases/status",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({case_id:$("studio-support-case-id").value.trim(),status:$("studio-support-status").value,
+   evidence_ref:$("studio-support-status-evidence").value.trim(),decision_note:$("studio-support-status-note").value.trim()})});
+  $("studio-support-retention").textContent="Case "+r.case_id+" updated to "+r.status;await refreshBusinessSupport();
+ }catch(e){$("studio-support-retention").textContent="Support update rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-support-hold-submit")?.addEventListener("click",async()=>{
+ const b=$("studio-support-hold-submit");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/support/cases/legal-hold",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({case_id:$("studio-support-case-id").value.trim(),enabled:$("studio-support-hold").value==="true",
+   evidence_ref:$("studio-support-hold-evidence").value.trim()})});
+  $("studio-support-retention").textContent="Legal hold "+(r.legal_hold?"enabled":"released")+" for "+r.case_id;await refreshBusinessSupport();
+ }catch(e){$("studio-support-retention").textContent="Legal hold rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-support-redact")?.addEventListener("click",async()=>{
+ const b=$("studio-support-redact");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/support/cases/redact",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({case_id:$("studio-support-case-id").value.trim(),evidence_ref:$("studio-support-redact-evidence").value.trim(),
+   reason:$("studio-support-redact-reason").value.trim()})});
+  $("studio-support-retention").textContent="Case "+r.case_id+" redacted. Immutable event history retained.";await refreshBusinessSupport();
+ }catch(e){$("studio-support-retention").textContent="Redaction rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("studio-support-retention-refresh")?.addEventListener("click",async()=>{
+ try{await refreshBusinessSupport();}catch(e){$("studio-support-retention").textContent=e.message;}
+});
+$("studio-support-retention-run")?.addEventListener("click",async()=>{
+ const b=$("studio-support-retention-run");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/business-studio/support/retention/redact",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({evidence_ref:$("studio-support-retention-evidence").value.trim(),limit:50})});
+  $("studio-support-retention").textContent="Owner-approved redactions: "+r.count+"; automatic deletion remains DISABLED.";await refreshBusinessSupport();
+ }catch(e){$("studio-support-retention").textContent="Retention action rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
 });
 $("owner-studio-refresh")?.addEventListener("click",async()=>{
  try{await refreshBusinessStudioWorkspace();}
