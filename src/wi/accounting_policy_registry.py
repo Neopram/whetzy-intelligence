@@ -12,7 +12,7 @@ def _ref(v,label,limit=256):
  return v.strip()
 
 class AccountingPolicyRegistry:
- REVIEW_DEPARTMENTS={"accounting","finance-operations","financial-intelligence","audit"}
+ REVIEW_DEPARTMENTS={"accounting","finance-operations","financial-intelligence","audit","global-audit"}
  ACCOUNTING_BASES={"ACCRUAL","CASH","UNASSESSED"}
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("FGT Owner and runtime authorities required")
