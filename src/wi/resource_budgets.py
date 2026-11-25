@@ -390,7 +390,7 @@ class ResourceBudgetLedger:
                     "critical_percent":policy["critical_percent"],"level":level,
                     "unit":self.DIMENSION_UNITS[dimension]})
         return {"period":period,"configured_policy_count":len(alerts),"alerts":alerts,
-            "unconfigured_scopes_are_silent":True}
+            "unconfigured_scopes_are_silent":True,"read_only":True,"budget_limits_mutated":False}
 
     def record_provider_usage_evidence(self, *, owner_id: str, evidence_id: str,
             provider: str, model_id: str, evidence_ref: str, evidence_sha256: str,
