@@ -67,3 +67,10 @@ The Owner preview is a distinct read-only operation, not a retention run:
 - Context preview counts expired enabled records; it does not disable them.
 - The aggregate supervisor preview checks protection readiness before querying stores, bounds each queue, and reports that no mutations were performed.
 - The HTTP endpoint requires an authenticated Owner principal. No automatic invocation was added to host startup or scheduled maintenance.
+
+
+### Resource-budget alert control plane — G1-07
+
+- Mission Control exposes Owner-authenticated `POST /api/owner/resource-budgets/alert-policy` to persist warning/critical thresholds against an existing explicitly configured budget limit. No default thresholds or limits are created.
+- Mission Control exposes Owner-authenticated `GET /api/owner/resource-budgets/alerts?period=YYYY-MM-DD` (or canonical monthly period) to evaluate reserved plus settled usage. The projection explicitly identifies itself as read-only and reports that budget limits were not mutated.
+- Regression coverage exercises Owner configuration and read-only alert evaluation; NOT EXECUTED.
