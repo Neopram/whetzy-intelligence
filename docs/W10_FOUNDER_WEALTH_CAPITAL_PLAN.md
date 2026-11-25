@@ -235,3 +235,15 @@ Outstanding: browser/API smoke tests, accessibility and privacy/security review,
 
 - Added `tests/test_w10_mission_control_contracts.py` to assert the two workspaces remain distinct, scripts load in the correct order, personal payload fields are cleared after successful submission and the UI exposes paper-only rather than live-order actions.
 - These are authored contract tests only; they have not been executed.
+
+
+### W10.1–W10.4 HTTP integration verification artifact (2026-11-25)
+
+Added `tests/test_w10_founder_wealth_http.py` as an end-to-end HTTP contract suite using an isolated temporary database and an explicitly test-only cipher. It covers:
+- FGT-only boundary policy retrieval and 401/403 denial for missing credentials, a non-FGT Owner and an Agent.
+- Encrypted personal snapshot creation/listing through Mission Control, with raw source excluded from the metadata inventory.
+- Source-bound reconciliation preserving UNKNOWN rather than inventing values.
+- Descriptive risk analytics retaining explicit NOT_PERFORMED / NOT_VERIFIED / DISABLED boundaries.
+- Dedicated personal database separation from the WI operational database.
+
+The fixture's reversible cipher is test-only and is not a production encryption implementation. Production intake remains fail-closed unless an approved encryption provider is injected. The test suite is authored but has not been executed. W10.1–W10.4 remain IN_PROGRESS pending final test execution, security/privacy review and operational verification.
