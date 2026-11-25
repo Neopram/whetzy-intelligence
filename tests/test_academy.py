@@ -26,6 +26,7 @@ class AcademyTests(unittest.TestCase):
         ]
         self.sessions=SessionAuthority(b"r"*32,principals,database=self.db)
         self.learner=self.sessions.issue("learner");self.assessor=self.sessions.issue("assessor")
+        self.mentor=self.sessions.issue("mentor")
         self.vault=EncryptedArtifactVault(self.db,Path(self.tmp.name)/"vault",self.ledger,
             owner_id="FGT",encryption_provider=Cipher())
         self.knowledge=KnowledgeRegistry(self.db,self.ledger);self.career=CareerService(self.ledger)
@@ -99,6 +100,62 @@ class AcademyTests(unittest.TestCase):
             self.academy.record_assessment(assessor_token=self.assessor,assessment_id="forged",
                 enrollment_id="enroll-self",skill_id="evidence-synthesis",rubric_scores={d:.99 for d in ("accuracy","provenance","reasoning","policy","handoff")},
                 evidence_refs=["event:999","artifact:sha256:fake"])
+
+    def test_rubric_requires_exact_dimensions_and_rejects_boolean_scores(self):
+        self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-rubric",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="rubric")
+        with self.assertRaises(ValueError):
+            self.academy.record_assessment(assessor_token=self.assessor,assessment_id="rubric-missing",
+                enrollment_id="enroll-rubric",skill_id="evidence-synthesis",
+                rubric_scores={"accuracy":.9},evidence_refs=refs)
+        with self.assertRaises(ValueError):
+            self.academy.record_assessment(assessor_token=self.assessor,assessment_id="rubric-bool",
+                enrollment_id="enroll-rubric",skill_id="evidence-synthesis",
+                rubric_scores={d:(True if d=="accuracy" else .9) for d in ("accuracy","provenance","reasoning","policy","handoff")},
+                evidence_refs=refs)
+
+    def test_certified_mentor_assignment_is_owner_gated_and_public_only(self):
+        self.academy.enroll(agent_token=self.mentor,enrollment_id="mentor-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="mentor",learner="mentor",assessor="assessor")
+        self.academy.record_assessment(assessor_token=self.assessor,assessment_id="mentor-assessment",
+            enrollment_id="mentor-enroll",skill_id="evidence-synthesis",
+            rubric_scores={d:.95 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
+        self.academy.issue_certificate(owner_token=self.owner_token,certificate_record_id="mentor-cert",
+            assessment_id="mentor-assessment",approval_ref="fgt-approval:mentor-cert")
+        assignment=self.academy.assign_mentor(owner_token=self.owner_token,assignment_id="mentor-assignment",
+            learner_id="learner",mentor_id="mentor",skill_id="evidence-synthesis",
+            department="core",compartment="PUBLIC",goal="Improve evidence synthesis")
+        self.assertEqual(assignment["status"],"ACTIVE")
+        with self.assertRaises(AcademyDenied):
+            self.academy.assign_mentor(owner_token=self.owner_token,assignment_id="restricted-mentor",
+                learner_id="learner",mentor_id="mentor",skill_id="evidence-synthesis",
+                department="core",compartment="RESTRICTED",goal="Restricted work")
+        self.assertEqual(self.sessions.get_principal("learner").skills,("evidence-synthesis",))
+
+    def test_promotion_and_succession_are_descriptive_not_permission_changes(self):
+        proposal_refs=self.evidence(prefix="promotion",learner="learner",assessor="learner")
+        proposal=self.academy.propose_promotion(agent_token=self.learner,proposal_id="promotion-1",
+            department="core",proposed_state="SPECIALIST",rationale="Evidence-backed progression",
+            evidence_refs=proposal_refs)
+        self.assertEqual(proposal["state"],"PENDING_OWNER_REVIEW")
+        reviewed=self.academy.review_promotion(owner_token=self.owner_token,proposal_id="promotion-1",
+            decision="APPROVE",reason_ref="fgt-review:promotion-1")
+        self.assertEqual(reviewed["state"],"APPROVED_DESCRIPTIVE_STATE")
+        self.academy.create_succession_role(owner_token=self.owner_token,role_id="core-lead",
+            title="Core Lead",department="core",incumbent_agent_id="learner",criticality="HIGH")
+        self.academy.add_succession_candidate(owner_token=self.owner_token,role_id="core-lead",
+            candidate_agent_id="mentor")
+        readiness_refs=self.evidence(prefix="succession",learner="mentor",assessor="assessor")
+        assessment=self.academy.assess_succession(assessor_token=self.assessor,role_id="core-lead",
+            candidate_agent_id="mentor",evidence_refs=readiness_refs,result="READY")
+        self.assertEqual(assessment["readiness"],"READY")
+        appointed=self.academy.appoint_successor(owner_token=self.owner_token,role_id="core-lead",
+            candidate_agent_id="mentor",approval_ref="fgt-approval:succession-1")
+        self.assertTrue(appointed["appointed"])
+        self.assertEqual(self.sessions.get_principal("mentor").skills,("mentoring","evidence-synthesis"))
 
     def test_certificate_revocation_does_not_change_agent_principal(self):
         self.enroll_and_assess()
