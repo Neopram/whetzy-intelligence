@@ -797,6 +797,23 @@
         <div id="treasury-compartment-status" class="inspector-note"><span>i</span><p>TRADING, DEFI_EXPOSURE and REWARDS limits are hard-capped at zero. All classifications remain non-executable even after approval.</p></div>
         <div id="treasury-compartment-list" class="knowledge-list"><div class="knowledge-empty">Treasury compartment inventory not loaded.</div></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.6 · CASH FLOW & LIQUIDITY SCENARIOS</div><h4>Deterministic forecast from approved due-date evidence</h4><p>All assumptions are explicit inputs. Ledger balances are not bank-confirmed cash.</p></div></div>
+        <div class="owner-form-grid">
+          <label>Currency<input id="cashflow-currency" value="EUR" maxlength="3"></label>
+          <label>Horizon · days<input id="cashflow-horizon" type="number" min="1" max="365" value="30"></label>
+          <label>Baseline evidence reference<input id="cashflow-baseline-evidence" placeholder="FGT:cashflow:assumptions"></label>
+          <label>Best inflow · basis points<input id="cashflow-inflow-best" type="number" min="0" max="10000" value="10000"></label>
+          <label>Base inflow · basis points<input id="cashflow-inflow-base" type="number" min="0" max="10000" value="8000"></label>
+          <label>Worst inflow · basis points<input id="cashflow-inflow-worst" type="number" min="0" max="10000" value="5000"></label>
+          <label>Best outflow · basis points<input id="cashflow-outflow-best" type="number" min="10000" max="20000" value="10000"></label>
+          <label>Base outflow · basis points<input id="cashflow-outflow-base" type="number" min="10000" max="20000" value="10000"></label>
+          <label>Worst outflow · basis points<input id="cashflow-outflow-worst" type="number" min="10000" max="20000" value="12000"></label>
+          <button id="cashflow-forecast-run" type="button" disabled>Generate forecast scenarios</button>
+        </div>
+        <div id="cashflow-forecast-status" class="inspector-note"><span>i</span><p>Forecasts exclude unapproved documents, do not deduct unverified payment evidence, and do not compute actual cash, statutory revenue, profit or investment capacity.</p></div>
+        <div id="cashflow-forecast-results" class="knowledge-list"><div class="knowledge-empty">No forecast generated.</div></div>
+      </div>
     </section>
 
     <section class="surface-card runtime-card" id="public-research-console">
