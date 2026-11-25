@@ -263,3 +263,10 @@ Added `src/wi/reflections.py`, backed by the existing MissionStore, TaskSchedule
 - Reflection and review events explicitly do not change mission/task status or accept the underlying work.
 
 Tests are authored in `tests/test_reflections.py`, NOT EXECUTED. MEM-08 remains IN_PROGRESS pending full run/mission acceptance reconciliation, fault injection, Owner review UX and independent verification.
+
+
+## W3.3 implementation record — canonical runtime-result provenance
+
+Extended the existing AgentMemoryIndex episodic verifier to recognize runtime.result.persisted events from AgentRuntime. The verifier now requires the canonical ledger event to match the author agent and event hash, checks that its mission exists in the same department, checks the runtime_runs record against the event's agent/task/run/artifact digest, and decrypts/verifies the referenced artifact through the existing EncryptedArtifactVault before the memory can be indexed. A persisted result remains AWAITING_REVIEW unless a canonical reviewer later accepts it; memory does not convert persistence into task success.
+
+RuntimeHost injects the existing EncryptedArtifactVault into AgentMemoryIndex. Regression tests are authored for the positive path and missing runtime record rejection, NOT EXECUTED. W3-03 remains IN_PROGRESS pending broader event-type coverage, independent review and final integration.
