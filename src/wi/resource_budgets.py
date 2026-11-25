@@ -72,6 +72,15 @@ class ResourceBudgetLedger:
                 status TEXT NOT NULL CHECK(status IN ('RESERVED','SETTLED','RELEASED')),
                 overrun INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, settled_at TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_aux_budget_period ON resource_dimension_reservations(dimension,scope_id,period,status)")
+            db.execute("""CREATE TABLE IF NOT EXISTS provider_usage_calibration (
+                evidence_id TEXT PRIMARY KEY, provider TEXT NOT NULL, model_id TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
+                estimated_input_tokens INTEGER NOT NULL, estimated_output_tokens INTEGER NOT NULL,
+                reported_input_tokens INTEGER NOT NULL, reported_output_tokens INTEGER NOT NULL,
+                observed_at TEXT NOT NULL, recorded_at TEXT NOT NULL, recorded_by TEXT NOT NULL,
+                UNIQUE(provider,model_id,evidence_ref))""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_provider_calibration ON provider_usage_calibration(provider,model_id,observed_at)")
+
 
     def set_limit(self, *, owner_id: str, dimension: str, scope_id: str,
                   period: str, max_units: int) -> dict[str, Any]:
@@ -305,6 +314,87 @@ class ResourceBudgetLedger:
                 "reserved_units": row["reserved_units"], "actual_units": actual_units,
                 "overrun": bool(overrun), "event_id": event.event_id}
 
+
+
+    def record_provider_usage_evidence(self, *, owner_id: str, evidence_id: str,
+            provider: str, model_id: str, evidence_ref: str, evidence_sha256: str,
+            estimated_input_tokens: int, estimated_output_tokens: int,
+            reported_input_tokens: int, reported_output_tokens: int,
+            observed_at: str) -> dict[str, Any]:
+        """Append Owner-verified usage metadata; never changes limits or runtime estimates."""
+        import re
+        from datetime import datetime, timezone
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may record provider calibration evidence")
+        identifiers=(evidence_id,provider,model_id,evidence_ref)
+        if any(not isinstance(value,str) or not value.strip() or len(value)>200 for value in identifiers):
+            raise ValueError("Bounded evidence, provider, model and source identifiers are required")
+        if not re.fullmatch(r"[a-f0-9]{64}",evidence_sha256 or ""):
+            raise ValueError("Evidence SHA-256 digest is required")
+        counts=(estimated_input_tokens,estimated_output_tokens,reported_input_tokens,reported_output_tokens)
+        if any(isinstance(value,bool) or not isinstance(value,int) or value<0 for value in counts):
+            raise ValueError("Token counts must be non-negative integers")
+        if estimated_input_tokens+estimated_output_tokens<1 or reported_input_tokens+reported_output_tokens<1:
+            raise ValueError("Both estimated and provider-reported usage must be non-zero")
+        try:
+            moment=datetime.fromisoformat(observed_at.replace("Z","+00:00"))
+        except (AttributeError,ValueError):
+            raise ValueError("observed_at must be an offset-aware ISO-8601 timestamp") from None
+        if moment.tzinfo is None:
+            raise ValueError("observed_at must be timezone-aware")
+        observed=moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
+        recorded=utc_now()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""INSERT INTO provider_usage_calibration
+                (evidence_id,provider,model_id,evidence_ref,evidence_sha256,
+                 estimated_input_tokens,estimated_output_tokens,reported_input_tokens,
+                 reported_output_tokens,observed_at,recorded_at,recorded_by)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (evidence_id,provider,model_id,evidence_ref,evidence_sha256,
+                 estimated_input_tokens,estimated_output_tokens,reported_input_tokens,
+                 reported_output_tokens,observed,recorded,owner_id))
+            event=self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner",
+                domain="operations",event_type="resource_budget.provider_usage_evidence_recorded",
+                aggregate_id=evidence_id,correlation_id=f"{provider}:{model_id}",
+                payload={"provider":provider,"model_id":model_id,"evidence_ref":evidence_ref,
+                    "evidence_sha256":evidence_sha256,
+                    "estimated_total_tokens":estimated_input_tokens+estimated_output_tokens,
+                    "reported_total_tokens":reported_input_tokens+reported_output_tokens,
+                    "observed_at":observed})
+        return {"evidence_id":evidence_id,"provider":provider,"model_id":model_id,
+            "estimated_total_tokens":estimated_input_tokens+estimated_output_tokens,
+            "reported_total_tokens":reported_input_tokens+reported_output_tokens,
+            "event_id":event.event_id}
+
+    def provider_usage_calibration(self, *, owner_id: str, provider: str | None = None,
+                                   model_id: str | None = None) -> dict[str, Any]:
+        """Read-only Owner projection; samples are evidence, not automatic policy."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect provider calibration")
+        if (provider is not None and (not isinstance(provider,str) or not provider.strip())
+                or model_id is not None and (not isinstance(model_id,str) or not model_id.strip())):
+            raise ValueError("Provider/model filters must be non-empty identifiers")
+        clauses=[]; params=[]
+        if provider is not None: clauses.append("provider=?"); params.append(provider)
+        if model_id is not None: clauses.append("model_id=?"); params.append(model_id)
+        where=(" WHERE "+" AND ".join(clauses)) if clauses else ""
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("SELECT * FROM provider_usage_calibration"+where+
+                " ORDER BY observed_at,evidence_id LIMIT 1000",params).fetchall()
+        samples=[]
+        for row in rows:
+            estimated=row["estimated_input_tokens"]+row["estimated_output_tokens"]
+            reported=row["reported_input_tokens"]+row["reported_output_tokens"]
+            samples.append({"evidence_id":row["evidence_id"],"provider":row["provider"],
+                "model_id":row["model_id"],"evidence_ref":row["evidence_ref"],
+                "evidence_sha256":row["evidence_sha256"],"observed_at":row["observed_at"],
+                "estimated_total_tokens":estimated,"reported_total_tokens":reported,
+                "absolute_error_tokens":abs(estimated-reported),
+                "absolute_error_ratio":abs(estimated-reported)/reported})
+        return {"sample_count":len(samples),"samples":samples,
+            "policy_effect":"NONE; calibration evidence never changes limits or runtime estimates"}
 
     def summary(self, *, owner_id: str, period: str | None = None) -> dict[str, Any]:
         """Owner-only aggregate reconciliation projection across all budget dimensions."""
