@@ -98,7 +98,7 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         result = self.operations.run_once(now=now)
         self.assertEqual(result["watchdog"]["status"], "HEALTHY")
         self.assertEqual(result["retention"], {
-            "status": "SUCCEEDED", "mailbox": 2, "artifacts": 3})
+            "status": "SUCCEEDED", "mailbox": 2, "artifacts": 3, "contexts": 0})
         self.assertEqual(self.mailbox.calls, 1)
         self.assertEqual(self.vault.calls, 1)
         with sqlite3.connect(self.db) as db:
