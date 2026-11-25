@@ -58,4 +58,15 @@ class ReadOnlyPilotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-\n    def test_owner_can_inspect_and_list_pilots_without_executing_them(self):\n        self.pilot.prepare(owner_id="FGT", pilot_id="pilot-inspect",\n            principal_ids=["a","b"], approval_ref="approval:inspect", scope=self.scope)\n        record=self.pilot.get_pilot(owner_id="FGT", pilot_id="pilot-inspect")\n        self.assertEqual(record["status"], "PREPARED")\n        self.assertEqual(record["scope"], self.scope)\n        self.assertEqual([x["pilot_id"] for x in self.pilot.list_pilots(owner_id="FGT")],\n                         ["pilot-inspect"])\n        with self.assertRaises(PermissionError):\n            self.pilot.get_pilot(owner_id="not-owner", pilot_id="pilot-inspect")\n        with self.assertRaises(ValueError):\n            self.pilot.list_pilots(owner_id="FGT", limit=0)\n
+\n    def test_owner_can_inspect_and_list_pilots_without_executing_them(self):
+        self.pilot.prepare(owner_id="FGT", pilot_id="pilot-inspect",
+            principal_ids=["a","b"], approval_ref="approval:inspect", scope=self.scope)
+        record=self.pilot.get_pilot(owner_id="FGT", pilot_id="pilot-inspect")
+        self.assertEqual(record["status"], "PREPARED")
+        self.assertEqual(record["scope"], self.scope)
+        self.assertEqual([x["pilot_id"] for x in self.pilot.list_pilots(owner_id="FGT")],
+                         ["pilot-inspect"])
+        with self.assertRaises(PermissionError):
+            self.pilot.get_pilot(owner_id="not-owner", pilot_id="pilot-inspect")
+        with self.assertRaises(ValueError):
+            self.pilot.list_pilots(owner_id="FGT", limit=0)
