@@ -81,7 +81,7 @@ class RuntimeOperationsSupervisor:
         if self.lifecycle.status().get("state") != "READY":
             raise RuntimeOperationsError("Runtime host must be READY before operations can run")
         watchdog_result = self.watchdog.evaluate(now=moment)
-        schedule_result = self.schedule_poller.poll_once(now=moment)
+        schedule_result = self.schedule_poller.status()
         retention_result = self._retention_if_due(moment)
         self._last_watchdog = moment.astimezone(timezone.utc).isoformat()
         return {"watchdog": watchdog_result, "schedule": schedule_result,
@@ -125,6 +125,8 @@ class RuntimeOperationsSupervisor:
                 raise RuntimeOperationsError("Operations supervisor instances are single-use")
             if self.lifecycle.status().get("state") != "READY":
                 raise RuntimeOperationsError("Start requires a READY runtime host")
+            if self not in getattr(self.lifecycle, "managed_services", []):
+                raise RuntimeOperationsError("Operations supervisor must be attached to host shutdown before start")
             self._started_once = True
             self._state = "STARTING"
             self.schedule_poller.start()
