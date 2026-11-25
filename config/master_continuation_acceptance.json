@@ -256,7 +256,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-gated session/principal revocation and canonical FGT host identity are implemented. A two-phase RuntimeKeyRotationCoordinator now defines injected secret-manager and process-manager contracts, durable staged/rotated/restart states, revokes previous runtime sessions, sanitizes results and leaves restart failures pending. Mission Control exposes an Owner-authenticated rotation route. No approved secret manager or process manager adapter is configured, so rotation remains disabled. Remaining work: production adapters, recovery from partial activation/audit failure, host rollover drills and independent review.",
+      "blocker": "Owner-gated session/principal revocation and canonical FGT host identity are implemented. RuntimeHost now loads active signing material from an injected secret manager and fails closed if the manager returns invalid material. WindowsDPAPISecretManager implements versioned encrypted staging, activation, rollback and active-key retrieval using current-user DPAPI; RuntimeKeyRotationCoordinator supports two-phase rotation and service restart requests. Neither adapter is auto-instantiated or activated. Remaining implementation: target-host provisioning and backup/recovery drill under the same Windows profile (or approved portable production secret manager), process-manager registration, partial-activation/audit-failure recovery drills and independent review.",
       "evidence": [
         "src/wi/runtime.py:SessionAuthority",
         "src/wi/runtime_host.py",
@@ -273,9 +273,13 @@
         "src/wi/runtime_host.py + src/wi/mission_control.py: optional adapter injection and Owner-authenticated POST /api/owner/runtime/rotate-key; disabled without both adapters.",
         "tests/test_runtime_key_rotation.py: 3 tests authored for disabled mode, successful adapter-driven rollover/session revocation and wrong Owner; NOT EXECUTED.",
         "src/wi/process_manager.py: optional Systemd/Windows restart adapters can be injected into the Owner-gated key-rotation coordinator; no service is registered or restarted.",
-        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/runtime/rotate-key exposes the injected rollover coordinator; disabled unless secret and process manager adapters are configured."
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/runtime/rotate-key exposes the injected rollover coordinator; disabled unless secret and process manager adapters are configured.",
+        "src/wi/windows_dpapi.py: WindowsDPAPISecretManager stages random 256-bit keys as DPAPI ciphertext, supports activation/rollback and returns active key bytes; no plaintext key is persisted.",
+        "src/wi/runtime_host.py: load_runtime_session_secret uses an injected secret manager when present and fails closed on invalid output; environment fallback is used only when no manager is injected.",
+        "tests/test_windows_dpapi.py: fake-cipher secret-store staging/activation/rollback and ciphertext-only persistence regression authored; NOT EXECUTED.",
+        "tests/test_runtime_host.py: injected secret-manager material validation and fail-closed regressions authored; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
