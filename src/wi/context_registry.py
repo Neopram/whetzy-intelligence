@@ -53,6 +53,16 @@ class ContextRegistry:
                 allowed_agents_json TEXT NOT NULL, allowed_data_classes_json TEXT NOT NULL,
                 enabled INTEGER NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT NOT NULL,
                 PRIMARY KEY(department,compartment))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS context_legal_hold_events(
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT, context_ref TEXT NOT NULL,
+                hold_ref TEXT NOT NULL, action TEXT NOT NULL, actor_id TEXT NOT NULL,
+                reason_ref TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS context_legal_hold_events_no_update
+                BEFORE UPDATE ON context_legal_hold_events
+                BEGIN SELECT RAISE(ABORT,'context legal hold history is append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS context_legal_hold_events_no_delete
+                BEFORE DELETE ON context_legal_hold_events
+                BEGIN SELECT RAISE(ABORT,'context legal hold history is append-only'); END""")
 
     def legacy_expiry_inventory(self, *, owner_id: str, limit: int = 500) -> dict[str, Any]:
         """Owner-only bounded inventory; never silently assigns retention to legacy rows."""
@@ -316,6 +326,88 @@ class ContextRegistry:
         return results
 
 
+    def export_owner(self, *, owner_id: str, context_ref: str) -> dict[str, Any]:
+        """Export encrypted context to FGT with integrity verification and an audit event."""
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may export institutional context")
+        if not self.protection_ready:
+            raise RuntimeError("Context encryption is unavailable; refusing plaintext export")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            row=db.execute("SELECT * FROM institutional_context WHERE context_ref=?",
+                (context_ref,)).fetchone()
+        if row is None:raise KeyError(context_ref)
+        try:
+            ciphertext=base64.b64decode(row["content"],validate=True)
+            plaintext=self.encryption_provider.decrypt(ciphertext)
+        except Exception as exc:
+            raise RuntimeError("Context decryption failed; export withheld") from exc
+        if not isinstance(plaintext,bytes) or hashlib.sha256(plaintext).hexdigest()!=row["content_hash"]:
+            raise RuntimeError("Context integrity verification failed; export withheld")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            self.ledger.append(actor_id=owner_id,actor_version="owner-session",
+                domain=row["department"],event_type="context.owner_exported",
+                aggregate_id=context_ref,correlation_id=context_ref,
+                payload={"content_hash":row["content_hash"],"data_class":row["data_class"],
+                    "enabled":bool(row["enabled"])})
+        return {"context_ref":context_ref,"department":row["department"],
+            "compartment":row["compartment"],"data_class":row["data_class"],
+            "source_ref":row["source_ref"],"source_hash":row["source_hash"],
+            "content_hash":row["content_hash"],"provenance":json.loads(row["provenance_json"]),
+            "published_at":row["published_at"],"expires_at":row["expires_at"],
+            "enabled":bool(row["enabled"]),"content":plaintext.decode("utf-8"),
+            "trust":"UNTRUSTED_EVIDENCE"}
+
+    def place_legal_hold(self, *, owner_id: str, context_ref: str,
+                         hold_ref: str, reason_ref: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may place a context legal hold")
+        if not all(isinstance(value,str) and value.strip() and len(value)<=512
+                   for value in (context_ref,hold_ref,reason_ref)):
+            raise ValueError("Context, hold and reason references are required")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM institutional_context WHERE context_ref=?",
+                (context_ref,)).fetchone() is None:raise KeyError(context_ref)
+            latest=db.execute("""SELECT action FROM context_legal_hold_events
+                WHERE context_ref=? AND hold_ref=? ORDER BY event_id DESC LIMIT 1""",
+                (context_ref,hold_ref)).fetchone()
+            if latest and latest[0]=="PLACED":
+                raise ValueError("Legal hold is already active")
+            now=utc_now()
+            db.execute("""INSERT INTO context_legal_hold_events
+                (context_ref,hold_ref,action,actor_id,reason_ref,created_at)
+                VALUES(?,?,?,?,?,?)""",(context_ref,hold_ref,"PLACED",owner_id,reason_ref,now))
+            self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner-session",
+                domain="context",event_type="context.legal_hold.placed",
+                aggregate_id=context_ref,correlation_id=hold_ref,
+                payload={"hold_ref":hold_ref,"reason_ref":reason_ref})
+        return {"context_ref":context_ref,"hold_ref":hold_ref,"state":"ACTIVE"}
+
+    def release_legal_hold(self, *, owner_id: str, context_ref: str,
+                           hold_ref: str, release_ref: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may release a context legal hold")
+        if not all(isinstance(value,str) and value.strip() and len(value)<=512
+                   for value in (context_ref,hold_ref,release_ref)):
+            raise ValueError("Context, hold and release references are required")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            latest=db.execute("""SELECT action FROM context_legal_hold_events
+                WHERE context_ref=? AND hold_ref=? ORDER BY event_id DESC LIMIT 1""",
+                (context_ref,hold_ref)).fetchone()
+            if latest is None or latest[0]!="PLACED":
+                raise ValueError("No active legal hold exists for this reference")
+            now=utc_now()
+            db.execute("""INSERT INTO context_legal_hold_events
+                (context_ref,hold_ref,action,actor_id,reason_ref,created_at)
+                VALUES(?,?,?,?,?,?)""",(context_ref,hold_ref,"RELEASED",owner_id,release_ref,now))
+            self.ledger.append_in_transaction(db,actor_id=owner_id,actor_version="owner-session",
+                domain="context",event_type="context.legal_hold.released",
+                aggregate_id=context_ref,correlation_id=hold_ref,
+                payload={"hold_ref":hold_ref,"release_ref":release_ref})
+        return {"context_ref":context_ref,"hold_ref":hold_ref,"state":"RELEASED"}
+
     def retention_preview(self, *, owner_id: str, now=None, limit: int = 500) -> dict:
         """Owner-only dry run of expired context rows; performs no disablement."""
         from datetime import datetime, timezone
@@ -328,9 +420,22 @@ class ContextRegistry:
             raise ValueError("Context retention preview timestamp must be timezone-aware")
         cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database, timeout=10) as db:
-            eligible = db.execute("""SELECT COUNT(*) FROM institutional_context
-                WHERE enabled=1 AND expires_at IS NOT NULL AND expires_at<=?""", (cutoff,)).fetchone()[0]
-        return {"contexts_eligible": eligible, "contexts_in_next_batch": min(eligible, limit),
+            eligible = db.execute("""SELECT COUNT(*) FROM institutional_context c
+                WHERE c.enabled=1 AND c.expires_at IS NOT NULL AND c.expires_at<=?
+                AND NOT EXISTS (SELECT 1 FROM context_legal_hold_events h
+                    WHERE h.context_ref=c.context_ref AND h.event_id=(
+                        SELECT MAX(h2.event_id) FROM context_legal_hold_events h2
+                        WHERE h2.context_ref=h.context_ref AND h2.hold_ref=h.hold_ref)
+                    AND h.action='PLACED')""", (cutoff,)).fetchone()[0]
+            held = db.execute("""SELECT COUNT(*) FROM institutional_context c
+                WHERE c.enabled=1 AND c.expires_at IS NOT NULL AND c.expires_at<=?
+                AND EXISTS (SELECT 1 FROM context_legal_hold_events h
+                    WHERE h.context_ref=c.context_ref AND h.event_id=(
+                        SELECT MAX(h2.event_id) FROM context_legal_hold_events h2
+                        WHERE h2.context_ref=h.context_ref AND h2.hold_ref=h.hold_ref)
+                    AND h.action='PLACED')""", (cutoff,)).fetchone()[0]
+        return {"contexts_eligible": eligible, "contexts_on_legal_hold": held,
+                "contexts_in_next_batch": min(eligible, limit),
                 "batch_limit": limit, "read_only": True, "disablement_performed": False}
 
     def retention_sweep(self, *, owner_id: str, now=None, limit: int = 500) -> int:
@@ -346,9 +451,14 @@ class ContextRegistry:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("""SELECT context_ref,department,expires_at FROM institutional_context
-                WHERE enabled=1 AND expires_at IS NOT NULL AND expires_at<=?
-                ORDER BY expires_at,context_ref LIMIT ?""", (cutoff, limit)).fetchall()
+            rows = db.execute("""SELECT c.context_ref,c.department,c.expires_at FROM institutional_context c
+                WHERE c.enabled=1 AND c.expires_at IS NOT NULL AND c.expires_at<=?
+                AND NOT EXISTS (SELECT 1 FROM context_legal_hold_events h
+                    WHERE h.context_ref=c.context_ref AND h.event_id=(
+                        SELECT MAX(h2.event_id) FROM context_legal_hold_events h2
+                        WHERE h2.context_ref=h.context_ref AND h2.hold_ref=h.hold_ref)
+                    AND h.action='PLACED')
+                ORDER BY c.expires_at,c.context_ref LIMIT ?""", (cutoff, limit)).fetchall()
             for row in rows:
                 db.execute("UPDATE institutional_context SET enabled=0 WHERE context_ref=? AND enabled=1",
                            (row["context_ref"],))
