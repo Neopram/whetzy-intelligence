@@ -2695,11 +2695,18 @@
       "phase": "W3",
       "title": "Procedural memory and skill versions",
       "requirement": "Procedures are immutable content-addressed candidates with lineage, deterministic evaluation and no permission side effects.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Immutable skill candidate registry now stores non-sensitive candidates in content-addressed ArtifactStore with parent/rollback lineage, authenticated author sessions, independent evaluation reports and explicit UNVERIFIED status. No promotion or activation API exists. Deterministic sandbox evaluation, verified security review and final release workflow remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/skill_candidates.py: agent-authenticated proposals limited to skills assigned to the principal; sensitive-key content is rejected.",
+        "src/wi/skill_candidates.py: immutable candidate metadata/event history, ArtifactStore SHA-256 integrity check, parent and rollback candidate references.",
+        "src/wi/skill_candidates.py: independent reviewer identity derived from SessionAuthority; self-review denied; evaluation reports remain EVALUATION_REPORTED_UNVERIFIED.",
+        "src/wi/skill_candidates.py: no promotion or activation method; summary reports promoted=0 and activated=0.",
+        "src/wi/runtime_host.py: skill candidate registry attached to prepared host using a local ArtifactStore; no code execution or activation.",
+        "tests/test_skill_candidates.py: authored proposal, assigned-skill, sensitive-key, independent-review and no-promotion regressions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
