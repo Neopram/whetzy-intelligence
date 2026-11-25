@@ -196,6 +196,42 @@
     </section>
 
 
+    <section class="surface-card runtime-card owner-console" id="opportunity-revenue-workspace">
+      <div class="card-heading"><div><div class="eyebrow">W5 · OPPORTUNITY & REVENUE INTELLIGENCE</div><h3>Commercial Opportunity Workspace</h3><p>Evidence-led opportunity pipeline, quotes, payout records, venture decisions and read-only pilot governance.</p></div><span class="subtle-tag">FGT · OWNER ONLY</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>OPPORTUNITIES</small><strong id="commercial-opportunities">—</strong></div>
+        <div><small>ELIGIBLE · REVIEWED</small><strong id="commercial-eligible">—</strong></div>
+        <div><small>APPROVED QUOTES · NOT SENT</small><strong id="commercial-quotes">—</strong></div>
+        <div><small>ORDERS</small><strong id="commercial-orders">—</strong></div>
+        <div><small>PAYOUT RECORDS</small><strong id="commercial-payouts">—</strong></div>
+        <div><small>READ-ONLY PILOTS</small><strong id="commercial-pilots">—</strong></div>
+      </div>
+      <div class="owner-thread-head"><div><small class="eyebrow">CANONICAL REGISTRY PROJECTION</small><strong id="commercial-workspace-status">Connect the Owner session to load commercial evidence.</strong></div><button id="owner-commercial-refresh" type="button" disabled>Refresh workspace</button></div>
+      <div class="ops-template-grid">
+        <article><strong>Opportunity pipeline</strong><div id="commercial-opportunity-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Quotes & orders</strong><div id="commercial-order-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Payout & accounting evidence</strong><div id="commercial-payout-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Venture & decision journal</strong><div id="commercial-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">READ-ONLY PILOT GATE</small><strong>Prepare only after explicit FGT approval</strong></div><span class="subtle-tag">NO EXECUTION</span></div>
+        <div class="owner-form-grid">
+          <label>Pilot ID<input id="commercial-pilot-id" placeholder="pilot-opportunity-01"></label>
+          <label>Participant agent IDs · 2–4<input id="commercial-pilot-agents" placeholder="agent-a, agent-b"></label>
+          <label>FGT approval reference<input id="commercial-pilot-approval" placeholder="approval reference"></label>
+          <button id="commercial-pilot-prepare" type="button" disabled>Prepare read-only pilot</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Pilot ID to accept<input id="commercial-pilot-accept-id" placeholder="prepared pilot ID"></label>
+          <label>Owner acceptance evidence reference<input id="commercial-pilot-accept-ref" placeholder="acceptance evidence"></label>
+          <button id="commercial-pilot-accept" type="button" disabled>Record FGT acceptance</button>
+        </div>
+        <div id="commercial-pilot-action-status" class="inspector-note"><span>i</span><p>Independent review must be submitted by a registered audit agent using its own bearer session at <code>/api/agent/pilot/review</code>. Pilot scope is restricted to runtime.status.read, context.read and artifact.read; external and financial effects are disabled. Preparation and acceptance do not start agents or execute a pilot.</p></div>
+        <div id="commercial-pilot-list" class="knowledge-list"><div class="knowledge-empty">No pilot records loaded.</div></div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Recorded payout totals are not verified bank receipts or recognized revenue. Quotes are not sent. No buyer contact, payment provider, bank connection, spending, deployment or external action is enabled by this workspace.</p></div>
+    </section>
+
     <section class="surface-card runtime-card" id="coordination-fabric">
       <div class="card-heading"><div><div class="eyebrow">CONTINUOUS INTELLIGENCE</div><h3>Agent Coordination Fabric</h3><p>Durable, priority-aware communication, handoffs and decision threads.</p></div><span class="subtle-tag">AUTHENTICATED SERVICE</span></div>
       <div class="knowledge-metrics runtime-metrics">
