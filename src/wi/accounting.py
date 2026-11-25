@@ -323,7 +323,8 @@ class DoubleEntryBook:
             )
 
     def reverse_journal(self, entry_id: str, *, source_reference: str,
-                       idempotency_key: str, source_sha256: str | None = None) -> str:
+                       idempotency_key: str, source_sha256: str | None = None,
+                       effective_date: str | None = None) -> str:
         with self._connection() as db:
             entry = db.execute(
                 "SELECT currency,status,effective_date,created_at FROM journal_entries WHERE entry_id=?", (entry_id,)
@@ -344,7 +345,7 @@ class DoubleEntryBook:
             currency=entry["currency"], description=f"Reversal of {entry_id}",
             source_reference=source_reference, idempotency_key=idempotency_key,
             lines=lines, source_sha256=source_sha256, reversal_of=entry_id,
-            effective_date=entry["effective_date"] or str(entry["created_at"])[:10],
+            effective_date=effective_date or _now()[:10],
         )
 
     def get_journal(self, entry_id: str) -> dict[str, Any]:
