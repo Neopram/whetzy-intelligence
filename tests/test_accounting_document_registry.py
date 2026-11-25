@@ -58,6 +58,8 @@ class AccountingDocumentTests(unittest.TestCase):
   self.assertFalse(result["bank_verified"])
   again=self.s.record_payment_evidence(**payload)
   self.assertTrue(again["idempotent"])
+  with self.assertRaises(AccountingDocumentError):
+   self.s.record_payment_evidence(**(payload|{"source_evidence_ref":"different:source"}))
   row=self.s.list_documents(owner_session="owner")[0]
   self.assertEqual(1,len(row["payment_evidence"]))
   self.assertFalse(row["bank_verified"])
