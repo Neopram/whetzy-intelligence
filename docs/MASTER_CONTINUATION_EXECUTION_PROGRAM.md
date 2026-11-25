@@ -965,3 +965,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Implemented `src/wi/founder_portfolio_risk.py` over source-bound encrypted reconciliations: gross/net exposure by currency, instrument/issuer/asset-class concentration, data-quality counters and Owner-defined stress scenarios.
 - Decimal strings only; floats and unbounded shocks rejected. No FX conversion or cross-currency totals. Unknown/disputed records are excluded and counted; stale records remain flagged.
 - FGT-only endpoint `POST /api/owner/wealth/risk` and tests added. W10-04 is IN_PROGRESS; no test execution or independent model-risk review claimed. This is not valuation, investment advice or trading.
+
+
+### W10.5 — AQIL market-data provenance catalog
+
+- Implemented `src/wi/institutional_market_data.py` in a separate AQIL database: immutable instrument, provider-rights and dataset-manifest records with venue/currency identifiers, provider/license/territory, permitted-use declarations, evidence digests, source/ingestion timestamps, delay, calendar, corporate-action coverage, quality flags, revision lineage and retention metadata.
+- Provider records remain disabled and `OWNER_RECORDED_UNVERIFIED`; dataset manifests remain `QUARANTINED_NOT_RESEARCH_READY`. No market data payload, external feed, paid provider or network access is enabled.
+- FGT-only Mission Control endpoints and tests added. W10-05 is IN_PROGRESS; license/data rights and point-in-time integrity remain independently unverified; tests not executed.
