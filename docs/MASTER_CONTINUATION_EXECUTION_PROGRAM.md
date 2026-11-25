@@ -866,3 +866,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added FGT-only Mission Control APIs and Headquarters workspace. Proposal status starts RESEARCH_ONLY. The only Founder decisions are NO_GO, DEFER and DESIGN_ONLY; no launch-ready or financial-rights state exists.
 - No proposal has been created in the runtime database. No issuer or legal classification is asserted. No wallet, signing, mint/burn, sale, transfer, deployment, fundraising, listing, payment, exchange, liquidity or public publication adapter exists.
 - Regression tests authored; **NOT EXECUTED**. W9-01 remains IN_PROGRESS. W9.2 legal classification and W9.3 issuer/ownership boundary are next.
+
+
+## W9.2 — Jurisdiction and legal evidence dossier (2026-11-25)
+
+- Added immutable, proposal-revision-bound legal dossiers with jurisdiction, rights/functions, distribution assumptions, classification hypothesis, legal-topic checklist, review scope, source digest and evidence date.
+- Counsel identity and memo digest must be paired. A supplied reference remains EVIDENCE_RECORDED_NOT_VERIFIED; no reference remains COUNSEL_EVIDENCE_NOT_PROVIDED. Legal conclusions are always UNASSESSED and launch eligibility remains BLOCKED.
+- FGT-only Mission Control APIs and Headquarters capture workflow are connected. No legal classification, legal advice, counsel engagement or jurisdictional clearance is claimed. Tests authored but **NOT EXECUTED**. W9-02 remains IN_PROGRESS.
