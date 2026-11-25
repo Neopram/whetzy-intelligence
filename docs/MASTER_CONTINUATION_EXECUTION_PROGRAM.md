@@ -901,3 +901,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added qualified internal Agent-session review for immutable legal, issuer, tokenomics and contract-spec artifacts. Reviewer identity is derived from verified runtime sessions; department scope, no-conflict declaration, artifact digest recomputation and duplicate-review prevention are enforced.
 - Decisions are limited to COMPLETENESS_CONFIRMED or REMEDIATION_REQUIRED and remain INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE. Legal opinion and external security audit remain NOT_PROVIDED; launch stays BLOCKED.
 - FGT review inventory and Agent review submission are connected to Mission Control. Tests authored but **NOT EXECUTED**. No counsel or auditor was engaged. W9-06 remains IN_PROGRESS.
+
+
+## W9.7 — Voluntary agent research participation (2026-11-25)
+
+- Added versioned append-only opt-in/opt-out declarations using verified internal Agent sessions. Participation is limited to research, documentation and paper simulation; Whetzy-domain agents are denied.
+- Declarations require conflict evidence and create no ownership, beneficial interest, allocation, compensation, wallet, voting right or financial entitlement. The FGT dashboard exposes only the latest declaration per agent/proposal.
+- Tests authored but **NOT EXECUTED**. No agent has opted in or received rights. W9-07 remains IN_PROGRESS.
