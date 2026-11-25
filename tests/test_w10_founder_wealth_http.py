@@ -118,6 +118,9 @@ class W10FounderWealthHttpTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as denied:
                 self.request("/api/owner/wealth/boundary", token=token)
             self.assertEqual(denied.exception.code, 403)
+            with self.assertRaises(HTTPError) as denied_inventory:
+                self.request("/api/owner/wealth/snapshots", token=token)
+            self.assertEqual(denied_inventory.exception.code, 403)
 
     def test_snapshot_and_reconciliation_http_round_trip_stays_in_personal_store(self):
         source = {"accounts": [{"label": "private-alias", "value": "125.00"}]}
