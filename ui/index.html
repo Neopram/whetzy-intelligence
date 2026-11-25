@@ -660,6 +660,31 @@
       <div class="inspector-note"><span>i</span><p>Merit points are non-transferable recognition, not money, token balances, equity, payables, authority, clearance or permissions. No Whetzy or external-provider contribution is included. Reputation is not reduced to a single scalar.</p></div>
     </section>
 
+    <section class="surface-card runtime-card" id="token-readiness">
+      <div class="card-heading"><div><div class="eyebrow">W9.1 · TOKEN READINESS</div><h3>Token charter & no-token alternatives</h3><p>Research-only proposal registry. This workspace cannot issue, sell, deploy, transfer or publish a token.</p></div><button id="token-readiness-refresh" type="button" disabled>Refresh proposals</button></div>
+      <div class="owner-form-grid">
+        <label>Proposal name<input id="token-charter-name" placeholder="Research hypothesis"></label>
+        <label>Symbol hypothesis<input id="token-charter-symbol" placeholder="HYPOTHESIS" maxlength="20"></label>
+        <label>Purpose<input id="token-charter-purpose" placeholder="Problem this proposal investigates"></label>
+        <label>Why a token may be necessary<input id="token-charter-necessity" placeholder="Falsifiable necessity hypothesis"></label>
+        <label>Non-token alternatives · JSON array<input id="token-charter-alternatives" value='["NO_TOKEN","subscription","ordinary software license"]'></label>
+        <label>Issuer hypothesis<input id="token-charter-issuer" placeholder="No issuer established"></label>
+        <label>Jurisdiction hypotheses · JSON array<input id="token-charter-jurisdictions" value='["EU","Greece"]'></label>
+        <label>Rights summary<input id="token-charter-rights" placeholder="No rights granted by this research record"></label>
+        <label>Distribution model<select id="token-charter-distribution"><option>NONE</option><option>COMMUNITY</option><option>PRIVATE</option><option>PUBLIC_OFFER_HYPOTHESIS</option><option>OTHER</option></select></label>
+        <button id="token-charter-create" type="button" disabled>Record research charter</button>
+      </div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
+        <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
+        <label>Decision rationale<input id="token-charter-rationale" placeholder="Evidence-based rationale"></label>
+        <label>Decision evidence · SHA-256<input id="token-charter-evidence" placeholder="64 lowercase hex characters"></label>
+        <button id="token-charter-decide" type="button" disabled>Record Founder decision</button>
+      </div>
+      <div id="token-readiness-status" class="inspector-note"><span>i</span><p>NO_GO, DEFER and DESIGN_ONLY are the only decisions. Legal issuer and classification remain unknown until qualified evidence exists. Wallets, signing, issuance, sale, fundraising, listing, deployment and publication are disabled.</p></div>
+      <div id="token-readiness-list" class="knowledge-list"><div class="knowledge-empty">No token research proposals loaded.</div></div>
+    </section>
+
     <section class="surface-card runtime-card" id="financial-operations-policy">
       <div class="card-heading"><div><div class="eyebrow">W8 · FINANCIAL OPERATIONS</div><h3>Accounting policy & entity boundary</h3><p>Evidence registry only. No statutory accounting, tax filing or posting activation.</p></div><button id="owner-accounting-policy-refresh" type="button" disabled>Refresh accounting policies</button></div>
       <div class="owner-form-grid">
