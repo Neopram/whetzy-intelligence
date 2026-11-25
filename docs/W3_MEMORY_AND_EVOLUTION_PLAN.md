@@ -223,3 +223,16 @@ This is a source-integrity gate, not yet the complete episodic ingestion pipelin
 SEMANTIC records now require an explicit claim kind: FACT, HYPOTHESIS, ASSUMPTION or PREFERENCE. Confidence remains a separate bounded numeric field; source evidence and freshness remain independently represented. An optional contradiction-group identifier links competing claims without overwriting or deleting either one. Retrieval exposes claim kind and contradiction group so disagreements remain visible.
 
 This does not yet infer contradictions, determine truth, or automatically resolve claims. Semantic review remains Owner-controlled; tests are authored but NOT EXECUTED.
+
+
+## 12. W3.5 implementation record — immutable procedural skill candidates
+
+Added `src/wi/skill_candidates.py` and attached it to the prepared RuntimeHost.
+
+- Authenticated agents may propose revisions only for skills already assigned to their principal.
+- Candidate content is stored as an immutable SHA-256 ArtifactStore object; metadata preserves parent candidate, rollback candidate, rationale, risk class and evidence refs.
+- Sensitive metadata keys are rejected. Candidate content is bounded and remains a proposal, not executable runtime code.
+- Independent evaluation reports require a different authenticated runtime principal and are explicitly recorded as `EVALUATION_REPORTED_UNVERIFIED`.
+- There is no promotion, installation, capability-grant or activation API. Academy credentials and skill proposals cannot change runtime permissions.
+
+Tests are authored in `tests/test_skill_candidates.py`, NOT EXECUTED. MEM-05 remains IN_PROGRESS pending reproducible sandbox execution, deterministic acceptance evidence, independent security review and Owner-approved future release mechanics.
