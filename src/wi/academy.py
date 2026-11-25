@@ -32,6 +32,8 @@ class AcademyService:
         self.mentorship_policy=json.loads(self.mentorship_policy_path.read_text(encoding="utf-8"))
         self.taxonomy=json.loads((root/"config"/"skill_taxonomy.json").read_text(encoding="utf-8"))
         self.known_skills={s for domain in self.taxonomy.get("domains",[]) for s in domain.get("skills",[])}
+        departments=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
+        self.known_departments={d["id"] for d in departments.get("departments",[])}
         self._init_schema();self._seed_curricula()
 
     def _init_schema(self):
@@ -100,6 +102,8 @@ class AcademyService:
             raise ValueError("Invalid curriculum identifier")
         if isinstance(course["version"],bool) or not isinstance(course["version"],int) or course["version"]<1:
             raise ValueError("Curriculum version must be positive")
+        if course["department"] not in self.known_departments:
+            raise ValueError("Curriculum department is not in the canonical department registry")
         if not isinstance(course["skill_ids"],list) or len(course["skill_ids"])!=1 or course["skill_ids"][0] not in self.known_skills:
             raise ValueError("Each curriculum version must certify exactly one skill present in the canonical taxonomy")
         if not isinstance(course["prerequisites"],list) or any(not isinstance(x,str) for x in course["prerequisites"]):
@@ -112,6 +116,11 @@ class AcademyService:
             raise ValueError("validity_days must be between 1 and 1095")
         if not isinstance(course["modules"],list) or not course["modules"]:
             raise ValueError("Curriculum requires versioned modules")
+        module_ids=[m.get("id") for m in course["modules"] if isinstance(m,dict)]
+        if len(module_ids)!=len(course["modules"]) or any(not isinstance(x,str) or not x.strip() for x in module_ids) or len(set(module_ids))!=len(module_ids):
+            raise ValueError("Curriculum module identifiers must be unique and non-empty")
+        if not isinstance(course["assessment"].get("rubric_dimensions"),list) or not course["assessment"]["rubric_dimensions"]:
+            raise ValueError("Assessment rubric dimensions are required")
         if course["assessment"].get("mode")!="independent_evidence_review":
             raise ValueError("Only independent evidence review is supported")
 
@@ -314,6 +323,10 @@ class AcademyService:
             db.execute("""INSERT INTO academy_certification_events
                 (certificate_record_id,state,actor_id,reason_ref,created_at) VALUES(?,?,?,?,?)""",
                 (certificate_record_id,"ISSUED",owner.owner_id,approval_ref,now.isoformat()))
+            enrollment_id=db.execute("SELECT enrollment_id FROM academy_assessment_attempts WHERE assessment_id=?",
+                (assessment_id,)).fetchone()[0]
+            db.execute("""INSERT INTO academy_enrollment_events(enrollment_id,state,actor_id,reason_ref,created_at)
+                VALUES(?,?,?,?,?)""",(enrollment_id,"CERTIFIED",owner.owner_id,certificate_record_id,now.isoformat()))
             self.ledger.append_in_transaction(db,actor_id=owner.owner_id,actor_version="owner-session",
                 domain=course["department"],event_type="academy.certification.issued",
                 aggregate_id=certificate_record_id,correlation_id=assessment_id,
@@ -408,9 +421,13 @@ class AcademyService:
         certificate=next((c for c in self._active_certifications(mentor_id) if skill_id in c["skill_ids"]),None)
         if certificate is None:raise AcademyDenied("Mentor lacks an active certificate for the requested skill")
         with sqlite3.connect(self.database) as db:
-            active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
+            learner_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE learner_id=? AND status='ACTIVE'",
+                (learner_id,)).fetchone()[0]
+            mentor_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
                 (mentor_id,)).fetchone()[0]
-        if active>=int(self.mentorship_policy.get("max_primary_mentors",1)):
+        if learner_active>=int(self.mentorship_policy.get("max_primary_mentors",1)):
+            raise AcademyDenied("Learner already has the maximum number of primary mentors")
+        if mentor_active>=int(self.mentorship_policy.get("max_active_mentees_per_mentor",3)):
             raise AcademyDenied("Mentor workload budget is exhausted")
         result=self.knowledge_registry.assign_mentor(assignment_id=assignment_id,
             learner_id=learner_id,mentor_id=mentor_id,department=department,goal=goal,
@@ -426,6 +443,14 @@ class AcademyService:
                 correlation_id=learner_id,payload={"mentor_id":mentor_id,"skill_id":skill_id,
                     "compartment":compartment,"certificate_record_id":certificate["certificate_record_id"],
                     "permissions_changed":False})
+        self.career_service.record(agent_id=learner_id,event_type="career.mentorship.recorded",
+            actor_id=owner.owner_id,actor_version="owner-session",department=department,
+            payload={"assignment_id":assignment_id,"mentor_id":mentor_id,"skill_id":skill_id,
+                "relationship":"LEARNER","permissions_changed":False})
+        self.career_service.record(agent_id=mentor_id,event_type="career.mentorship.recorded",
+            actor_id=owner.owner_id,actor_version="owner-session",department=department,
+            payload={"assignment_id":assignment_id,"learner_id":learner_id,"skill_id":skill_id,
+                "relationship":"MENTOR","permissions_changed":False})
         return result|{"skill_id":skill_id,"compartment":compartment,"permissions_changed":False}
 
     def propose_promotion(self,*,agent_token:str,proposal_id:str,department:str,
