@@ -18,6 +18,7 @@ from .ledger import EventLedger, canonical_json, utc_now
 _MEMORY_TYPES = {"EPISODIC", "SEMANTIC", "PROCEDURAL", "WORKING"}
 _DATA_CLASSES = {"PUBLIC": 0, "INTERNAL": 1, "CONFIDENTIAL": 2, "RESTRICTED": 3}
 _HASH = re.compile(r"^[a-f0-9]{64}$")
+_SEMANTIC_CLAIMS = {"FACT", "HYPOTHESIS", "ASSUMPTION", "PREFERENCE"}
 
 
 class AgentMemoryDenied(PermissionError):
@@ -124,7 +125,9 @@ class AgentMemoryIndex:
     def index_context(self, *, owner_token: str, memory_id: str, memory_type: str,
                       author_agent_id: str, department: str, compartment: str,
                       context_ref: str, confidence: float | None = None,
-                      supersedes_memory_id: str | None = None) -> dict[str, Any]:
+                      supersedes_memory_id: str | None = None,
+                      claim_kind: str | None = None,
+                      contradiction_group: str | None = None) -> dict[str, Any]:
         owner = self._owner(owner_token)
         fields = (memory_id, author_agent_id, department, compartment, context_ref)
         if any(not isinstance(value, str) or not value.strip() or len(value) > 256 for value in fields):
@@ -136,6 +139,16 @@ class AgentMemoryIndex:
             or not 0 <= confidence <= 1
         ):
             raise ValueError("confidence must be between 0 and 1")
+        if memory_type == "SEMANTIC":
+            if claim_kind not in _SEMANTIC_CLAIMS:
+                raise ValueError("Semantic memory requires FACT, HYPOTHESIS, ASSUMPTION or PREFERENCE claim_kind")
+            if contradiction_group is not None and (
+                not isinstance(contradiction_group, str) or not contradiction_group.strip()
+                or len(contradiction_group) > 256
+            ):
+                raise ValueError("contradiction_group must be null or a bounded non-empty identifier")
+        elif claim_kind is not None or contradiction_group is not None:
+            raise ValueError("claim_kind and contradiction_group are only valid for SEMANTIC memory")
         with sqlite3.connect(self.database, timeout=10) as db:
             row = db.execute("""SELECT department,compartment,data_class,allowed_agents_json,
                 source_ref,source_hash,expires_at,enabled,published_at
@@ -174,11 +187,12 @@ class AgentMemoryIndex:
             db.execute("""INSERT INTO agent_memory_index
                 (memory_id,memory_type,author_agent_id,department,compartment,data_class,
                  allowed_agents_json,context_ref,source_ref,source_hash,confidence,created_at,
-                 expires_at,supersedes_memory_id,metadata_digest)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 expires_at,supersedes_memory_id,metadata_digest,claim_kind,contradiction_group)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (memory_id,memory_type,author_agent_id,department,compartment,data_class,
                  canonical_json(sorted(json.loads(allowed_json))),context_ref,source_ref,
-                 source_hash,confidence,now,expires_at,supersedes_memory_id,digest))
+                 source_hash,confidence,now,expires_at,supersedes_memory_id,digest,
+                 claim_kind,contradiction_group))
             db.execute("""INSERT INTO agent_memory_events
                 (memory_id,state,actor_id,actor_kind,reason_ref,related_memory_id,created_at)
                 VALUES(?,?,?,?,?,?,?)""",
@@ -302,7 +316,8 @@ class AgentMemoryIndex:
         with sqlite3.connect(self.database) as db:
             rows = db.execute("""SELECT m.memory_id,m.memory_type,m.context_ref,m.source_ref,
                 m.source_hash,m.confidence,m.created_at,m.expires_at,m.metadata_digest,
-                m.allowed_agents_json FROM agent_memory_index m JOIN agent_memory_events e
+                m.allowed_agents_json,m.claim_kind,m.contradiction_group
+                FROM agent_memory_index m JOIN agent_memory_events e
                 ON e.event_id=(SELECT MAX(e2.event_id) FROM agent_memory_events e2
                     WHERE e2.memory_id=m.memory_id)
                 WHERE e.state='APPROVED' AND m.department=? AND m.compartment=?
@@ -325,7 +340,8 @@ class AgentMemoryIndex:
             "content":by_ref[row[2]]["content"],"provenance":by_ref[row[2]]["provenance"],
             "observed_at":by_ref[row[2]]["published_at"],"age_days":by_ref[row[2]]["age_days"],
             "review_state":"APPROVED","trust":"UNTRUSTED_EVIDENCE",
-            "instruction_authority":False} for row in eligible if row[2] in by_ref]
+            "instruction_authority":False,"claim_kind":row[10],
+            "contradiction_group":row[11]} for row in eligible if row[2] in by_ref]
 
     def summary(self, *, owner_token: str) -> dict[str, int]:
         self._owner(owner_token)
