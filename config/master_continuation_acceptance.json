@@ -3830,14 +3830,15 @@
       "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "W10.1 policy boundary, FGT Owner authorization and read-only Mission Control endpoint are implemented; separate personal storage, retention/export/deletion controls, HTTP integration tests, independent privacy/security review and final verification remain outstanding.",
+      "blocker": "W10.1 policy boundary, FGT Owner authorization and read-only Mission Control endpoint are implemented; separate personal storage, retention/export/deletion controls, HTTP integration tests, independent privacy/security review and final verification remain outstanding. Owner-only HTTP integration contract tests now cover FGT boundary access, denial for non-FGT Owners/Agents, encrypted snapshot round-trip, source-bound UNKNOWN reconciliation and descriptive risk output; tests are authored but not executed.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
         "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
         "src/wi/founder_wealth_boundary.py",
         "src/wi/runtime_host.py",
         "src/wi/mission_control.py",
-        "tests/test_founder_wealth_boundary.py"
+        "tests/test_founder_wealth_boundary.py",
+        "tests/test_w10_founder_wealth_http.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3851,7 +3852,7 @@
       "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Owner-only encrypted snapshot intake, dedicated personal database/artifact root, source digest and minimal metadata registry are implemented. Runtime encryption-provider availability, HTTP integration tests, backup/restore and independent privacy review remain unverified; tests are not executed.",
+      "blocker": "Owner-only encrypted snapshot intake, dedicated personal database/artifact root, source digest and minimal metadata registry are implemented. Runtime encryption-provider availability, HTTP integration tests, backup/restore and independent privacy review remain unverified; tests are not executed. Owner-only HTTP integration contract tests now cover FGT boundary access, denial for non-FGT Owners/Agents, encrypted snapshot round-trip, source-bound UNKNOWN reconciliation and descriptive risk output; tests are authored but not executed.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
         "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
@@ -3859,7 +3860,8 @@
         "src/wi/founder_wealth_boundary.py",
         "src/wi/runtime_host.py",
         "src/wi/mission_control.py",
-        "tests/test_founder_portfolio_snapshots.py"
+        "tests/test_founder_portfolio_snapshots.py",
+        "tests/test_w10_founder_wealth_http.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3873,14 +3875,15 @@
       "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Source-bound reconciliation records with Decimal-string validation, explicit provenance states and UNKNOWN preservation are implemented in the encrypted personal compartment. Completeness against real source formats, reconciliation rules, independent review and tests remain outstanding; tests are not executed.",
+      "blocker": "Source-bound reconciliation records with Decimal-string validation, explicit provenance states and UNKNOWN preservation are implemented in the encrypted personal compartment. Completeness against real source formats, reconciliation rules, independent review and tests remain outstanding; tests are not executed. Owner-only HTTP integration contract tests now cover FGT boundary access, denial for non-FGT Owners/Agents, encrypted snapshot round-trip, source-bound UNKNOWN reconciliation and descriptive risk output; tests are authored but not executed.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
         "src/wi/founder_portfolio_reconciliation.py",
         "src/wi/founder_portfolio_snapshots.py",
         "src/wi/runtime_host.py",
         "src/wi/mission_control.py",
-        "tests/test_founder_portfolio_reconciliation.py"
+        "tests/test_founder_portfolio_reconciliation.py",
+        "tests/test_w10_founder_wealth_http.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -3894,14 +3897,15 @@
       "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Decimal-only exposure, concentration and Owner-defined stress diagnostics are implemented over source-bound reconciliations. No FX conversion, independent valuation, ownership verification, liquidity verification or investment advice is provided; tests, adversarial review and independent model-risk review remain outstanding.",
+      "blocker": "Decimal-only exposure, concentration and Owner-defined stress diagnostics are implemented over source-bound reconciliations. No FX conversion, independent valuation, ownership verification, liquidity verification or investment advice is provided; tests, adversarial review and independent model-risk review remain outstanding. Owner-only HTTP integration contract tests now cover FGT boundary access, denial for non-FGT Owners/Agents, encrypted snapshot round-trip, source-bound UNKNOWN reconciliation and descriptive risk output; tests are authored but not executed.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
         "src/wi/founder_portfolio_risk.py",
         "src/wi/founder_portfolio_reconciliation.py",
         "src/wi/runtime_host.py",
         "src/wi/mission_control.py",
-        "tests/test_founder_portfolio_risk.py"
+        "tests/test_founder_portfolio_risk.py",
+        "tests/test_w10_founder_wealth_http.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
