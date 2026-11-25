@@ -31,6 +31,7 @@ from wi.treasury_compartments import TreasuryCompartmentRegistry
 from wi.cash_flow_forecast import CashFlowForecastService
 from wi.tax_obligations import TaxObligationRegistry
 from wi.accounting_period_close import AccountingPeriodCloseService
+from wi.financial_recovery import FinancialRecoveryControlPlane
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -214,6 +215,10 @@ class MissionControlHttpTests(unittest.TestCase):
             encryption_provider=HttpMailboxCipher())
         self.artifact_vault = EncryptedArtifactVault(self.database,self.root/'protected-artifacts',
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher())
+        self.financial_recovery = FinancialRecoveryControlPlane(self.database,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            artifact_vault=self.artifact_vault,
+            principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
         self.agent_memory = AgentMemoryIndex(self.database,context_registry=self.contexts,
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             ledger=self.ledger,artifact_vault=self.artifact_vault)
@@ -296,7 +301,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -1025,6 +1030,18 @@ class MissionControlHttpTests(unittest.TestCase):
             detail=json.loads(response.read())
         self.assertEqual("CLOSED",detail["status"])
         self.assertEqual("NOT_VERIFIED",detail["snapshot"]["bank_authenticity"])
+
+    def test_financial_recovery_status_exposes_encryption_and_restore_boundaries(self):
+        with self.request("/api/owner/finance/recovery",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            result=json.loads(response.read())
+        self.assertTrue(result["encrypted_backup"]["provider_ready"])
+        self.assertEqual("DISABLED",result["restore"]["live_restore"])
+        self.assertEqual("NOT_REHEARSED",result["restore"]["rollback_rehearsal"])
+        self.assertEqual("NOT_CONFIGURED",result["external_backup_destination"])
+        with self.assertRaises(HTTPError) as denied:
+            self.request("/api/owner/finance/recovery")
+        self.assertEqual(401,denied.exception.code)
 
     def test_period_close_packages_are_fgt_only_and_not_auto_approved(self):
         with self.request("/api/owner/finance/period-close",headers={
