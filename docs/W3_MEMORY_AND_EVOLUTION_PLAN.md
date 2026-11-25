@@ -277,3 +277,16 @@ RuntimeHost injects the existing EncryptedArtifactVault into AgentMemoryIndex. R
 The current evolution foundation consists of authenticated profile versioning (MEM-01) and immutable skill candidate proposals (MEM-05). Skill candidates preserve parent/rollback references, artifact digest, rationale, risk class and evidence. Independent evaluation reports are recorded as UNVERIFIED and cannot be treated as passing tests or security approval. No promotion or activation method exists.
 
 W3.9 remains IN_PROGRESS: isolated deterministic sandbox execution, profile/prompt/workflow candidate families, verified security attestations, Owner exact-action release approval and rollback activation semantics have not been implemented. Tests are authored but NOT EXECUTED.
+
+
+## 17. W3.10 implementation record — Mission Control memory/evolution workspace
+
+Mission Control now exposes authenticated projections and bounded actions for the W3 services:
+
+- Owner GET: memory summary, pending review queue and record detail; profile version history; skill candidate list/detail; reflection list/detail.
+- Owner POST: index an already encrypted ContextRegistry record and approve/reject a pending memory record with a reason/evidence reference.
+- Agent-session GET: retrieve approved memory within the authenticated principal's department, exact compartment, ACL, freshness and data-class ceiling.
+- Agent-session POST: submit an assigned-skill candidate, report an explicitly unverified independent evaluation, create a reflection tied to a canonical run, or independently review a reflection.
+- The Headquarters UI now includes a Memory & Evolution panel for Owner review, candidate/reflection inspection and profile lineage. Approval/rejection requires an explicit reason/evidence reference. No promotion, worker activation or mission completion action is exposed.
+
+MEM-10 remains IN_PROGRESS pending endpoint and browser regression tests, API abuse/security review, complete error-state coverage and final integrated verification. Tests and CI remain NOT EXECUTED.
