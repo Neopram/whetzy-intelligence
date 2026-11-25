@@ -1,6 +1,6 @@
 # W3 — Agent Memory, Reflection and Controlled Evolution Plan
 
-**Status:** next implementation wave after W2 sequencing closure
+**Status:** W3 active; MEM-01 profile registry foundations implemented; regression suite authored but NOT EXECUTED
 **Repository:** Neopram/whetzy-intelligence
 **Execution branch:** feature/master-continuation-execution-program
 **Authority:** FGT remains the sole final authority
@@ -165,3 +165,17 @@ Profile and metadata versions now have append-only update/delete protections and
 RuntimeHost now exposes the same canonical ProfileStore with trusted OwnerSessionAuthority and runtime SessionAuthority references. This does not mutate the live SessionAuthority principal set.
 
 Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. W3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
+
+
+## 8. W3.1 implementation record — authenticated versioned profile foundation
+
+The existing `ProfileStore` has been hardened and reused; no second profile registry was created.
+
+- Profile versions and metadata versions are immutable at the SQLite layer; parent profile version, change kind and approval reference are recorded for new versions.
+- The runtime host injects the canonical `OwnerSessionAuthority` and later binds the canonical `SessionAuthority` to the same store.
+- Runtime-version assignment requires a valid authenticated FGT Owner session and creates a linked descriptive profile version. It explicitly does not activate a worker or mutate the runtime principal.
+- Behavioral observations require an authenticated runtime evaluator session; self-evaluation is denied. Evaluator identity/runtime version are taken from the verified session, not caller-supplied strings.
+- Legacy unauthenticated mutation entrypoints are disabled. Profile metadata rejects authority-bearing keys such as permissions, tools, capabilities, clearance, autonomy level and runtime state.
+- Existing runtime principals remain the canonical execution identity. A profile is descriptive and cannot grant a skill, tool, clearance or permission.
+
+Regression coverage is authored in `tests/test_profiles_leadership.py` for authenticated Owner assignment, evaluator sessions, self-review denial, metadata authority-key rejection, immutable versions and legacy API denial. Tests are **NOT EXECUTED**. MEM-01 remains IN_PROGRESS pending full profile/AgentPrincipal linkage review, migration review, independent security review and final integrated verification.
