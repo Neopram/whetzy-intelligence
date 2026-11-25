@@ -127,6 +127,24 @@ class ProfileStore:
             row["runtime_version"],row["profile_version"],json.loads(row["declared_style"]),
             json.loads(row["observed_dimensions"]),metadata,metadata_version)
 
+    def profile_version_history(self,agent_id:str,*,owner_token:str)->list[dict[str,Any]]:
+        """Return immutable descriptive profile lineage to an authenticated FGT Owner."""
+        self._owner(owner_token)
+        with sqlite3.connect(self.database) as db:
+            rows=db.execute("""SELECT agent_id,profile_version,display_name,department,role,
+                runtime_version,created_at,parent_profile_version,change_kind,approval_ref
+                FROM agent_profiles WHERE agent_id=? ORDER BY profile_version""",(agent_id,)).fetchall()
+            metadata=db.execute("""SELECT metadata_version,metadata_json,created_at
+                FROM agent_profile_metadata WHERE agent_id=? ORDER BY metadata_version""",(agent_id,)).fetchall()
+        if not rows:raise KeyError(agent_id)
+        metadata_history=[{"metadata_version":row[0],"metadata":json.loads(row[1]),
+            "created_at":row[2]} for row in metadata]
+        return [{"agent_id":row[0],"profile_version":row[1],"display_name":row[2],
+            "department":row[3],"role":row[4],"runtime_version":row[5],"created_at":row[6],
+            "parent_profile_version":row[7],"change_kind":row[8],"approval_ref":row[9],
+            "metadata_history":metadata_history,"runtime_activation_performed":False,
+            "permissions_changed":False} for row in rows]
+
     def set_metadata(self,**_legacy:Any)->AgentProfile:
         raise PermissionError("Unauthenticated metadata mutation is disabled; use set_metadata_authenticated")
 
