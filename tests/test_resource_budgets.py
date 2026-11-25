@@ -1,4 +1,5 @@
 import tempfile
+import sqlite3
 import unittest
 from pathlib import Path
 from wi.ledger import EventLedger
@@ -154,6 +155,67 @@ class ResourceBudgetTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.budgets.set_limit(owner_id="agent-1", dimension="agent",
                 scope_id="agent-1", period="2026-11-24", max_units=100)
+
+
+    def test_owner_can_archive_provider_usage_evidence_and_read_calibration(self):
+        digest="a"*64
+        result=self.budgets.record_provider_usage_evidence(owner_id="FGT",
+            evidence_id="usage-001",provider="local-model",model_id="model-v1",
+            evidence_ref="provider-export:001",evidence_sha256=digest,
+            estimated_input_tokens=100,estimated_output_tokens=40,
+            reported_input_tokens=110,reported_output_tokens=30,
+            observed_at="2026-11-25T10:00:00Z")
+        self.assertEqual(result["estimated_total_tokens"],140)
+        self.assertEqual(result["reported_total_tokens"],140)
+        report=self.budgets.provider_usage_calibration(owner_id="FGT",
+            provider="local-model",model_id="model-v1")
+        self.assertEqual(report["sample_count"],1)
+        self.assertEqual(report["samples"][0]["absolute_error_tokens"],0)
+        self.assertEqual(report["policy_effect"],"NONE; calibration evidence never changes limits or runtime estimates")
+        events=self.ledger.list_events(limit=20)
+        self.assertTrue(any(e.event_type=="resource_budget.provider_usage_evidence_recorded"
+            and e.aggregate_id=="usage-001" for e in events))
+
+    def test_provider_calibration_rejects_non_owner_and_unverifiable_evidence(self):
+        args=dict(evidence_id="usage-002",provider="local-model",model_id="model-v1",
+            evidence_ref="provider-export:002",evidence_sha256="b"*64,
+            estimated_input_tokens=10,estimated_output_tokens=5,
+            reported_input_tokens=11,reported_output_tokens=4,
+            observed_at="2026-11-25T10:00:00+00:00")
+        with self.assertRaises(PermissionError):
+            self.budgets.record_provider_usage_evidence(owner_id="agent-1",**args)
+        bad=dict(args);bad["evidence_sha256"]="not-a-digest"
+        with self.assertRaises(ValueError):
+            self.budgets.record_provider_usage_evidence(owner_id="FGT",**bad)
+        bad=dict(args);bad["observed_at"]="2026-11-25T10:00:00"
+        with self.assertRaises(ValueError):
+            self.budgets.record_provider_usage_evidence(owner_id="FGT",**bad)
+
+    def test_provider_calibration_is_append_only_and_evidence_ids_are_unique(self):
+        args=dict(owner_id="FGT",evidence_id="usage-003",provider="local-model",
+            model_id="model-v1",evidence_ref="provider-export:003",evidence_sha256="c"*64,
+            estimated_input_tokens=10,estimated_output_tokens=5,
+            reported_input_tokens=12,reported_output_tokens=5,
+            observed_at="2026-11-25T10:00:00Z")
+        self.budgets.record_provider_usage_evidence(**args)
+        with self.assertRaises(Exception):
+            self.budgets.record_provider_usage_evidence(**args)
+        report=self.budgets.provider_usage_calibration(owner_id="FGT")
+        self.assertEqual(report["sample_count"],1)
+        self.assertEqual(report["samples"][0]["absolute_error_tokens"],2)
+
+    def test_provider_calibration_is_not_used_to_adjust_budget_limits(self):
+        self.budgets.set_limit(owner_id="FGT",dimension="provider",scope_id="local-model",
+            period="2026-11-25",max_units=100)
+        self.budgets.record_provider_usage_evidence(owner_id="FGT",
+            evidence_id="usage-004",provider="local-model",model_id="model-v1",
+            evidence_ref="provider-export:004",evidence_sha256="d"*64,
+            estimated_input_tokens=10,estimated_output_tokens=5,
+            reported_input_tokens=90,reported_output_tokens=10,
+            observed_at="2026-11-25T10:00:00Z")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT max_units FROM resource_budget_limits WHERE dimension='provider' AND scope_id='local-model' AND period='2026-11-25'").fetchone()
+        self.assertEqual(row[0],100)
 
 
 if __name__ == "__main__":
