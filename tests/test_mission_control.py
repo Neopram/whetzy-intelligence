@@ -23,8 +23,19 @@ from wi.coordination import CoordinationFabric
 from wi.public_web_research import PublicWebResearch
 from wi.learning_memory import LearningMemory
 from wi.mailbox import AgentMailbox
+from wi.model_probes import ModelEvidenceArchive
 from wi.runtime import AgentPrincipal, SessionAuthority
 
+
+class HttpModelProbe:
+    def probe(self):
+        import base64, hashlib
+        raw=b'{"data":[]}'
+        digest=hashlib.sha256(raw).hexdigest()
+        return {'provider':'OpenRouter','source':'https://openrouter.ai/api/v1/models',
+            'observed_at':'2026-11-25T00:00:00+00:00','snapshot_sha256':digest,
+            'snapshot_content_b64':base64.b64encode(raw).decode('ascii'),
+            'public_zero_price_candidates':[],'candidate_enablement_allowed':False}
 
 class HttpMailboxCipher:
     def encrypt(self, value: bytes) -> bytes:
@@ -108,7 +119,10 @@ class MissionControlHttpTests(unittest.TestCase):
                              'mail-recipient':self.agent_sessions.issue('mail-recipient')}
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
-        self.server.runtime_host = {'mailbox':self.mailbox}
+        self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
+        self.server.runtime_host = {'mailbox':self.mailbox,
+            'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
+            'model_evidence_archive':self.model_evidence_archive}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -149,6 +163,20 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             owner_outbox=json.loads(response.read())
         self.assertEqual(owner_outbox[0]['message_id'],sent['message_id'])
+    def test_owner_model_probe_archives_snapshot_and_exposes_integrity_checked_evidence(self):
+        with self.request_json('/api/owner/models/probe',{'probe':'openrouter_public_catalog'},
+                               token=self.owner_session) as response:
+            result=json.loads(response.read())
+        self.assertIn('evidence_id',result['archive'])
+        self.assertNotIn('snapshot_content_b64',result)
+        with self.request('/api/owner/models/evidence',headers={
+            'Authorization':'Bearer '+self.owner_session}) as response:
+            evidence=json.loads(response.read())
+        self.assertEqual(evidence[0]['snapshot_sha256'],result['snapshot_sha256'])
+        with self.request('/api/owner/models/evidence/'+result['archive']['evidence_id'],headers={
+            'Authorization':'Bearer '+self.owner_session}) as response:
+            snapshot=json.loads(response.read())
+        self.assertEqual(snapshot['snapshot_sha256'],result['snapshot_sha256'])
     def test_health_reports_controlled_local_runtime_state(self) -> None:
         with self.request("/api/health") as response:
             data = json.loads(response.read())
