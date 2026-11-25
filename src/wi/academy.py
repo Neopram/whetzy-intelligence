@@ -324,6 +324,11 @@ class AcademyService:
         if state!="PASSED" or agent_id==assessor_id:raise AcademyDenied("Only independently passed assessments may be certified")
         course=self._course(curriculum_id,version)
         if skill_id not in course["skill_ids"]:raise AcademyDenied("Assessment skill does not match curriculum certification")
+        evidence_refs=json.loads(evidence_json)
+        verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor_id,
+            department=course["department"],evidence_refs=evidence_refs,
+            minimum_samples=course["minimum_sample_size"])
+        if len(verified)<sample_size:raise AcademyEvidenceDenied("Assessment evidence is no longer fully verifiable")
         now=datetime.now(timezone.utc);expires=(now+timedelta(days=course["validity_days"])).isoformat()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -344,7 +349,6 @@ class AcademyService:
                 payload={"agent_id":agent_id,"certification_id":course["certification_id"],
                     "curriculum_id":curriculum_id,"curriculum_version":version,"level":course["certification_level"],
                     "expires_at":expires,"approval_ref":approval_ref,"permissions_changed":False})
-        evidence_refs=json.loads(evidence_json)
         self.career_service.record(agent_id=agent_id,event_type="career.skill.verified",
             actor_id=owner.owner_id,actor_version="owner-session",department=course["department"],
             payload={"skill_id":skill_id,"rubric_version":rubric,"benchmark_version":benchmark,
