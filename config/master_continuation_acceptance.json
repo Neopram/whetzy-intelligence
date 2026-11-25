@@ -232,7 +232,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "RuntimeHostLifecycle, RuntimeOperationsSupervisor and RuntimeServiceRunner now provide explicit host startup, managed-service attachment, watchdog/schedule/retention operation and bounded shutdown. Fixed-argument Systemd/Windows process-manager adapters exist. Remaining implementation: deployment-specific service unit/registration and runner invocation, process-manager registration and approved restart policy, dependency-specific operational liveness, real host/service recovery drills and independent review.",
+      "blocker": "RuntimeHostLifecycle, RuntimeOperationsSupervisor and RuntimeServiceRunner provide explicit host startup, managed-service attachment, watchdog/schedule/retention operation and bounded shutdown. Fixed-argument systemd/Windows process-manager adapters provide bounded restart requests and new read-only service liveness queries (ActiveState/SubState/MainPID or SCM state). Remaining: deployment-specific service unit/registration and runner invocation, process-manager registration and approved restart policy, dependency-specific operational liveness wiring, real host/service recovery drills and independent review.",
       "evidence": [
         "src/wi/runtime_host.py: RuntimeHostLifecycle provides explicit start/readiness/liveness/shutdown projections; start requires SQLite connectivity and successful EventLedger.verify_chain; ledger failure leaves host DEGRADED and not ready; worker/provider activation is explicitly false.",
         "tests/test_runtime_host.py: added lifecycle tests for explicit start, ready state, graceful/idempotent shutdown, no worker/provider activation, and degraded readiness on ledger-integrity failure (authored, NOT EXECUTED).",
@@ -243,7 +243,10 @@
         "src/wi/runtime_operations.py + src/wi/runtime_host.py: dormant operations supervisor periodically evaluates watchdog and coordinates schedule poller; RuntimeHostLifecycle.attach_managed_service provides explicit attachment and bounded stop/wait drain. No service is auto-started and no automatic restart is performed.",
         "tests/test_runtime_operations.py: watchdog/retention cadence, fail-closed encryption gate, READY requirement, explicit attachment and cooperative stop regressions authored; NOT EXECUTED.",
         "tests/test_runtime_host.py: managed-service attachment readiness gate and bounded shutdown drain regressions authored; NOT EXECUTED.",
-        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction."
+        "src/wi/runtime_service_runner.py: explicit process entrypoint starts a READY host, attaches/starts RuntimeOperationsSupervisor, optionally installs signal bridge, waits for shutdown and retains state when bounded drain is not confirmed; not invoked by host construction.",
+        "src/wi/process_manager.py: SystemdProcessManager.status() and WindowsServiceProcessManager.status() perform bounded fixed-argument read-only service-state queries and return UNKNOWN/unavailable on timeout, missing service or unrecognized state; no mutation occurs.",
+        "tests/test_process_manager.py: authored systemd and Windows read-only liveness parser/argument-vector regressions; NOT EXECUTED.",
+        "docs/RUNTIME_SUPERVISION.md: distinguishes liveness primitives from service registration, runner invocation, restart policy and target-host recovery, none of which are activated."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
