@@ -4019,7 +4019,7 @@
       "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "W10 dual-compartment Mission Control section, FGT Owner activation, encrypted personal snapshot/reconciliation/risk workflows, AQIL catalog/experiment/run-plan/paper portfolio/governance inventory and action forms are implemented. UI/API smoke tests, accessibility/security review, full route verification, privacy review and final integration tests remain outstanding.",
+      "blocker": "W10 dual-compartment Mission Control section, FGT Owner activation, encrypted personal snapshot/reconciliation/risk workflows, AQIL catalog/experiment/run-plan/paper portfolio/governance inventory and action forms are implemented. UI/API contract tests are authored but not executed; browser/API smoke tests, accessibility/security review, full route verification and privacy review remain outstanding.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
         "ui/index.html",
@@ -4027,7 +4027,8 @@
         "ui/style.css",
         "ui/wealth-capital.js",
         "src/wi/mission_control.py",
-        "src/wi/runtime_host.py"
+        "src/wi/runtime_host.py",
+        "tests/test_w10_mission_control_contracts.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
