@@ -97,6 +97,7 @@ class AgentMailboxTests(unittest.TestCase):
     def test_expired_messages_are_not_claimed(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
+            db.execute("DROP TRIGGER prevent_agent_message_payload_update")
             db.execute("UPDATE agent_messages SET expires_at='2000-01-01T00:00:00+00:00' WHERE message_id=?",
                        (message["message_id"],))
         self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["reviewer"]))
@@ -186,6 +187,13 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertEqual((subject, body), ('[ERASED]', ''))
         self.assertIsNotNone(erased)
 
+    def test_owner_outbox_requires_canonical_owner_and_returns_auditable_messages(self):
+        message = self.send('owner-outbox')
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.list_owner_outbox(owner_id='not-owner')
+        owner_mail = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id='FGT')
+        result = owner_mail.list_owner_outbox(owner_id='FGT')
+        self.assertEqual(result[0]['message_id'], message['message_id'])
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
