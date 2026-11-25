@@ -185,3 +185,14 @@ A context entry is permitted only after an authenticated FGT decision is recorde
 Mission Control exposes Owner-authenticated journal retrieval and context/outcome append routes. Corrections require a new linked docket; existing journal entries are never silently rewritten.
 
 Regression tests are authored in `tests/test_institutional_governance.py`, NOT EXECUTED. G2-07 remains IN_PROGRESS pending independent review and integrated UI verification.
+
+
+## W2.8 implementation record — external notification safety boundary
+
+Audited the existing provider, channel-governance, mailbox and Owner-coordination modules for external notification adapters. The inspected paths expose no email/SMS/push/webhook send implementation. Added `config/external_notifications.json` to explicitly enumerate EMAIL, SMS, PUSH, THIRD_PARTY_CHAT and WEBHOOK as disabled with empty destination allowlists.
+
+Added `src/wi/external_notifications.py`, which validates the default-deny configuration, exposes an Owner-authenticated policy snapshot and records denied delivery attempts using destination/content SHA-256 digests only. The module intentionally has no send method. Future activation prerequisites include explicit FGT approval, independent security/legal/privacy review, destination allowlists, content classification/redaction, approved templates, exact-action approval, rate limits, revocation/kill switch and delivery audit.
+
+Mission Control exposes only the Owner-authenticated read-only policy route. Internal WI coordination remains in-app; no external message is sent.
+
+Tests are authored in `tests/test_external_notifications.py`, NOT EXECUTED. G2-08 remains IN_PROGRESS pending a repository-wide independent adapter audit and security review.
