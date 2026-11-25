@@ -2716,11 +2716,16 @@
       "phase": "W3",
       "title": "Authenticated scoped retrieval",
       "requirement": "SessionAuthority-authenticated retrieval enforces compartment, data-class, freshness and bounded-result limits.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "SessionAuthority-bound retrieval, exact department/compartment scope, approved-only filtering, explicit ContextRegistry allowlists, freshness checks and per-agent data-class ceilings (default PUBLIC) are implemented. Authenticated Mission Control retrieval endpoint, complete principal compartment ceilings and independent ACL review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py: retrieve verifies SessionAuthority token and derives agent identity/departments from the principal.",
+        "src/wi/agent_memory.py: exact department/compartment, approved lifecycle state, ContextRegistry ACL, freshness and per-agent data-class ceiling enforced; callers cannot raise the ceiling.",
+        "src/wi/agent_memory.py: result includes provenance, confidence, freshness, review state and UNTRUSTED_EVIDENCE boundary.",
+        "tests/test_agent_memory.py: authored cross-agent, department scope, default data-class ceiling and pending/rejected memory denial regressions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
@@ -2730,11 +2735,16 @@
       "phase": "W3",
       "title": "Memory consolidation and retention",
       "requirement": "Deduplication, supersession, retention, legal holds and Owner-controlled lifecycle preserve immutable audit history.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Append-only supersession links and ContextRegistry expiry enforcement are implemented. Canonical digest deduplication, Owner export/deletion workflow, legal-hold integration and lifecycle recovery evidence remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py: memory metadata and lifecycle are append-only; supersession requires an approved replacement with matching agent/type/department/compartment lineage.",
+        "src/wi/agent_memory.py: expired records are excluded and content retrieval delegates to ContextRegistry expiry/retention enforcement.",
+        "src/wi/context_registry.py: existing Owner retention preview/sweep and compartment ACL are reused; no second content store or deletion process introduced.",
+        "tests/test_agent_memory.py: authored supersession and immutable lifecycle regressions; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
