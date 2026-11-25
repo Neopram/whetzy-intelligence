@@ -270,3 +270,10 @@ Tests are authored in `tests/test_reflections.py`, NOT EXECUTED. MEM-08 remains 
 Extended the existing AgentMemoryIndex episodic verifier to recognize runtime.result.persisted events from AgentRuntime. The verifier now requires the canonical ledger event to match the author agent and event hash, checks that its mission exists in the same department, checks the runtime_runs record against the event's agent/task/run/artifact digest, and decrypts/verifies the referenced artifact through the existing EncryptedArtifactVault before the memory can be indexed. A persisted result remains AWAITING_REVIEW unless a canonical reviewer later accepts it; memory does not convert persistence into task success.
 
 RuntimeHost injects the existing EncryptedArtifactVault into AgentMemoryIndex. Regression tests are authored for the positive path and missing runtime record rejection, NOT EXECUTED. W3-03 remains IN_PROGRESS pending broader event-type coverage, independent review and final integration.
+
+
+## 16. W3.9 implementation record — controlled evolution proposal boundary
+
+The current evolution foundation consists of authenticated profile versioning (MEM-01) and immutable skill candidate proposals (MEM-05). Skill candidates preserve parent/rollback references, artifact digest, rationale, risk class and evidence. Independent evaluation reports are recorded as UNVERIFIED and cannot be treated as passing tests or security approval. No promotion or activation method exists.
+
+W3.9 remains IN_PROGRESS: isolated deterministic sandbox execution, profile/prompt/workflow candidate families, verified security attestations, Owner exact-action release approval and rollback activation semantics have not been implemented. Tests are authored but NOT EXECUTED.
