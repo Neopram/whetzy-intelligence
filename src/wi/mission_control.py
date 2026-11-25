@@ -380,6 +380,24 @@ class Handler(BaseHTTPRequestHandler):
             if supervisor is None:
                 self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
             self._json(supervisor.recent_runs(limit=50)); return
+        if path=="/api/owner/executive/alerts":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            queue=host.get("executive_alerts") if host else None
+            if queue is None:
+                self._send(503,"Executive alert queue is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query)
+            try:
+                limit=int(query.get("limit",["100"])[0])
+                rows=queue.list(owner_token=token,status=query.get("status",[None])[0],
+                    severity=query.get("severity",[None])[0],limit=limit)
+                self._json({"alerts":rows,"summary":queue.summary(owner_token=token),
+                    "external_delivery":"DISABLED"})
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
         if path=="/api/owner/executive/telemetry":
             try: token=self._owner_token()
             except PermissionError:
@@ -644,6 +662,22 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path.startswith("/api/owner/executive/alerts/"):
+                host=getattr(self.server,"runtime_host",None)
+                queue=host.get("executive_alerts") if host else None
+                if queue is None:
+                    self._send(503,"Executive alert queue is not attached","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/executive/alerts/acknowledge":
+                    result=queue.acknowledge(owner_token=token,alert_id=payload.get("alert_id"))
+                elif request_path=="/api/owner/executive/alerts/assign":
+                    result=queue.assign(owner_token=token,alert_id=payload.get("alert_id"),assigned_to=payload.get("assigned_to"))
+                elif request_path=="/api/owner/executive/alerts/resolve":
+                    result=queue.resolve(owner_token=token,alert_id=payload.get("alert_id"),resolution_ref=payload.get("resolution_ref"))
+                elif request_path=="/api/owner/executive/alerts/lifecycle":
+                    result=queue.evaluate_lifecycle(owner_token=token)
+                else:
+                    self._send(404,"Unknown executive alert operation","text/plain; charset=utf-8"); return
+                self._json(result); return
             if request_path=="/api/owner/coordination/acknowledge":
                 message_id=payload.get("message_id")
                 if not isinstance(message_id,str) or not message_id.strip():
