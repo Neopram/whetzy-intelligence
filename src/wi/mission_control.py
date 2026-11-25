@@ -416,6 +416,28 @@ class Handler(BaseHTTPRequestHandler):
                     "publication":"DISABLED","payments":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("external_provider_registry") if host else None
+            if service is None:
+                self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                rows=(service.list_providers(owner_session=token,limit=int(raw_limit))
+                    if path.endswith("/providers") else service.list_capabilities(owner_session=token,limit=int(raw_limit)))
+                self._json({"records":rows,"external_authentication":"NOT_CONFIGURED",
+                    "provider_activation":"DISABLED","job_authority":"DENIED","payments":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path in {"/api/owner/business-studio/support/cases","/api/owner/business-studio/support/retention"}:
             try: token=self._owner_token()
             except PermissionError:
@@ -926,6 +948,29 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
+        if request_path=="/api/agent/business-studio/providers/capabilities/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("external_provider_registry") if host else None
+            if service is None:
+                self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"capability_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Capability review payload contains missing or unknown fields")
+                result=service.review_capability(agent_token=token,**payload)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/support/cases":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1151,10 +1196,41 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/providers",
+                "/api/owner/business-studio/providers/capabilities",
+                "/api/owner/business-studio/providers/capabilities/approve",
+                "/api/owner/business-studio/providers/revoke"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("external_provider_registry") if host else None
+                if service is None:
+                    self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/capabilities/approve"):
+                    expected={"capability_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Capability approval payload contains missing or unknown fields")
+                    result=service.approve_capability(owner_session=token,**payload)
+                elif request_path.endswith("/revoke"):
+                    expected={"provider_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Provider revocation payload contains missing or unknown fields")
+                    result=service.revoke_provider(owner_session=token,**payload)
+                elif request_path.endswith("/capabilities"):
+                    expected={"provider_id","capability_name","version","scope","evidence_refs","expires_at"}
+                    if set(payload)!=expected: raise ValueError("Capability payload contains missing or unknown fields")
+                    result=service.record_capability(owner_session=token,**payload)
+                else:
+                    expected={"display_label","legal_entity_ref","accountable_person_ref","jurisdiction_code",
+                        "legal_status_ref","tax_status_ref","terms_acceptance_ref","privacy_review_ref","data_processing_role"}
+                    if set(payload)!=expected: raise ValueError("Provider dossier payload contains missing or unknown fields")
+                    result=service.register_provider(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/support/cases/status",
                 "/api/owner/business-studio/support/cases/legal-hold",
                 "/api/owner/business-studio/support/cases/redact",
-                "/api/owner/business-studio/support/retention/redact"}:
+                "/api/owner/business-studio/support/retention/redact",
+            "/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
                     self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
