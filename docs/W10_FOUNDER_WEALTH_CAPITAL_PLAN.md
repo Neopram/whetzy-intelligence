@@ -124,3 +124,17 @@ Limits and remaining work:
 - Encryption writes return disabled when no approved provider is configured; plaintext fallback is forbidden.
 - Retention expiry is recorded by the encrypted artifact vault. Export, explicit deletion, backup/restore and privacy review remain outstanding.
 - No tests executed, no CI claim, no merge, and no personal portfolio records were added by this implementation.
+
+
+## Implementation log — W10.3 (2026-11-25)
+
+**Status:** IN PROGRESS — source-bound reconciliation foundation implemented; not independently reconciled or accepted.
+
+Implemented:
+- `src/wi/founder_portfolio_reconciliation.py`: immutable encrypted reconciliation reports tied to a specific Founder snapshot and its source digest.
+- Record families include positions, cash, liabilities, fees, cost basis, FX, tax lots and ownership. Provenance states distinguish source-reported, manually entered, derived, stale, disputed and unknown.
+- Source-reported/stale values require a JSON Pointer into the immutable source payload and a matching SHA-256 digest. Manual/derived/disputed values require evidence digests; derived records identify their inputs.
+- Amounts and quantities accept bounded Decimal strings only; floats are rejected. UNKNOWN records cannot carry invented amounts or quantities. Ownership, valuation, tax, FX and independent reconciliation remain explicitly unverified/unassessed.
+- Added FGT-only Mission Control reconciliation create/list endpoints and tests for source binding, unknown preservation, float rejection and metadata privacy.
+
+Outstanding: real-source format adapters, stronger derived-dependency validation, independent reconciliation/reviewer controls, backup/restore and final verification. Tests are authored but not executed.
