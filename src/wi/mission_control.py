@@ -499,6 +499,27 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/contributions":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("agent_contribution_projection") if host else None
+            if service is None:
+                self._send(503,"Agent contribution projection is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_agents=query.get("limit_agents",["100"])[0]
+            raw_events=query.get("events_per_agent",["1000"])[0]
+            if not raw_agents.isdigit() or not raw_events.isdigit():
+                self._send(400,"Projection limits must be integers","text/plain; charset=utf-8"); return
+            try:
+                result=service.snapshot(owner_session=token,limit_agents=int(raw_agents),events_per_agent=int(raw_events))
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/workspace":
             try: token=self._owner_token()
             except PermissionError:
