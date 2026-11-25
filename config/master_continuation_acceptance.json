@@ -817,12 +817,19 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "External notification adapters remain disabled pending explicit review",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Explicit default-deny policy/configuration and Owner-authenticated read-only projection implemented; no send adapter exists. Tests authored but NOT EXECUTED; repository-wide independent adapter audit and security review remain open.",
+      "evidence": [
+        "config/external_notifications.json: EMAIL/SMS/PUSH/THIRD_PARTY_CHAT/WEBHOOK all disabled with empty destination allowlists; explicit future prerequisites for FGT approval, independent security/legal/privacy review, redaction, classification, templates, exact-action approval, rate limits, revocation and audit.",
+        "src/wi/external_notifications.py: validates all channels disabled and allowlists empty; deliberately exposes no send method; Owner-authenticated policy snapshot and denied-attempt audit store only SHA-256 digests, never content/destination.",
+        "src/wi/runtime_host.py: external notification policy attached only under trusted FGT OwnerSessionAuthority.",
+        "src/wi/mission_control.py: Owner-authenticated GET /api/owner/executive/notifications/policy; no send route.",
+        "tests/test_external_notifications.py: authored tests for disabled channels, empty allowlists, denied attempts, no content/destination retention, absent send method and append-only audit; NOT EXECUTED.",
+        "Existing internal CoordinationFabric/Owner Coordination Bridge remain local in-app transport; no external message was sent."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
