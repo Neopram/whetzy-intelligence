@@ -787,6 +787,20 @@ class Handler(BaseHTTPRequestHandler):
                 erased=mailbox.retention_sweep(limit=payload.get("limit",500))
                 self._json({"payloads_erased":erased,"retention_policy":"EXPIRED_PAYLOAD_ERASURE"})
                 return
+            if request_path=="/api/owner/resource-budgets/alert-policy":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=budgets.set_alert_policy(owner_id=principal.get("actor_id"),
+                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
+                    period=payload.get("period"),warning_percent=payload.get("warning_percent"),
+                    critical_percent=payload.get("critical_percent"))
+                self._json(result)
+                return
             if request_path=="/api/owner/resource-budgets/set":
                 host=getattr(self.server,"runtime_host",None)
                 budgets=host.get("resource_budgets") if host else None
