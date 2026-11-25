@@ -653,3 +653,12 @@ W6.2 now exposes explicit FGT-only asset progression through PROPOSED → UNDER_
 ### W6 independent QA and release progress — 2026-11-25
 
 W6.4 exposes version-bound independent QA opening, agent-session reviewer decisions and FGT release-readiness approval through Mission Control. The existing AssetReviewService enforces verified authorship, reviewer scope/conflict checks, author self-review denial and distinct immutable FUNCTIONAL/TECHNICAL/SECURITY/LICENSE decisions. ReleaseReadinessService requires all four approvals, exact artifact/version hash, rights evidence and a complete release manifest. The resulting state remains OWNER_RELEASE_APPROVED_NOT_PUBLISHED. Tests exist for the underlying services but remain NOT EXECUTED; integrated route/security review remains open. W6.1–W6.4 remain IN_PROGRESS; W6.5 commercial catalogue/pricing is next. No artifact was published or deployed.
+
+
+## Business Studio continuation — W6.5 implementation record (2026-11-25)
+
+- W6.5 now extends the existing CommercialCatalogService with explicit fixed, subscription, usage, seat, enterprise-license, bundle and API-metered pricing metadata. Existing immutable offer rows remain untouched; a new append-only pricing table stores model-specific terms, territories, entitlement references and explicit UNASSESSED tax/fee states.
+- FGT-authenticated Mission Control routes expose bounded offer listing, draft creation and approval for channel configuration. Approval does not publish or activate a channel.
+- Regression tests were authored for metered pricing, interval/model mismatch, bundle reference integrity and pricing immutability; **NOT EXECUTED**.
+- No offer has been created in the runtime database; no price, VAT, fees, legal terms or entitlement has been validated for a real jurisdiction. No provider, channel, payment, customer or external action is enabled.
+- W6.5 is **IN_PROGRESS**, not accepted. UI workflow, HTTP-level regression coverage, independent pricing/legal review and full integrated verification remain open. Continue with W6.6 Channel Governance & Distribution Readiness.
