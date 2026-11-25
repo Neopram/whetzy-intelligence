@@ -169,7 +169,9 @@ class ContextRegistry:
                 "content_hash": content_hash, "published_at": now, "expires_at": expires_at}
 
     def retrieve(self, *, agent_id: str, department: str, compartment: str,
-                 max_data_class: str, context_refs: list[str]) -> list[dict[str, Any]]:
+                 max_data_class: str, context_refs: list[str],
+                 ranking: str = "caller_order",
+                 freshness_max_age_days: int | None = None) -> list[dict[str, Any]]:
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext retrieval")
         if not all(isinstance(x, str) and x.strip() for x in (agent_id, department, compartment)):
@@ -182,6 +184,34 @@ class ContextRegistry:
             raise ValueError("Context references must be non-empty strings")
         if len(set(context_refs)) != len(context_refs):
             raise ValueError("Duplicate context references are not allowed")
+        if ranking not in {"caller_order","published_desc"}:
+            raise ValueError("Context ranking must be caller_order or published_desc")
+        if freshness_max_age_days is not None and (
+                isinstance(freshness_max_age_days,bool) or not isinstance(freshness_max_age_days,int)
+                or not 1<=freshness_max_age_days<=3650):
+            raise ValueError("freshness_max_age_days must be between 1 and 3650")
+        from datetime import datetime, timedelta, timezone
+        now=datetime.now(timezone.utc)
+        metadata={}
+        with sqlite3.connect(self.database) as db:
+            for ref in context_refs:
+                row=db.execute("SELECT published_at FROM institutional_context WHERE context_ref=? AND enabled=1",(ref,)).fetchone()
+                if row is None:
+                    raise ContextAccessDenied("Context reference is unavailable")
+                try:
+                    published=datetime.fromisoformat(row[0].replace("Z","+00:00"))
+                except (AttributeError,ValueError):
+                    raise ContextAccessDenied("Context publication timestamp is invalid") from None
+                if published.tzinfo is None:
+                    raise ContextAccessDenied("Context publication timestamp lacks timezone")
+                age=(now-published.astimezone(timezone.utc))
+                if age.total_seconds()<0:
+                    raise ContextAccessDenied("Context publication timestamp is in the future")
+                if freshness_max_age_days is not None and age>timedelta(days=freshness_max_age_days):
+                    raise ContextAccessDenied("Context reference is older than the requested freshness window")
+                metadata[ref]={"published_at":row[0],"age_days":age.total_seconds()/86400}
+        if ranking=="published_desc":
+            context_refs=sorted(context_refs,key=lambda ref:(metadata[ref]["published_at"],ref),reverse=True)
         results = []
         for ref in context_refs:
             with sqlite3.connect(self.database, timeout=10) as db:
@@ -209,13 +239,17 @@ class ContextRegistry:
                       "source_hash": row["source_hash"],
                       "content_hash": row["content_hash"],
                       "provenance": json.loads(row["provenance_json"]),
+                      "published_at": row["published_at"],
+                      "age_days": metadata[ref]["age_days"],
                       "trust": "UNTRUSTED_EVIDENCE"}
             with sqlite3.connect(self.database, timeout=10) as db:
                 self.ledger.append(actor_id=agent_id, actor_version="context-reader",
                     domain=department, event_type="context.retrieved",
                     aggregate_id=ref, correlation_id=ref,
                     payload={"compartment": compartment, "data_class": row["data_class"],
-                             "source_ref": row["source_ref"], "content_hash": row["content_hash"]})
+                             "source_ref": row["source_ref"], "content_hash": row["content_hash"],
+                             "ranking": ranking,"freshness_max_age_days":freshness_max_age_days,
+                             "age_days":metadata[ref]["age_days"]})
             results.append(result)
         return results
 
