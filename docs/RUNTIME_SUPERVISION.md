@@ -192,3 +192,12 @@ The SchedulePoller maintains persistent operational counters alongside its caden
 Successful poll metrics and the completion ledger event commit in the same SQLite transaction. Materialization failures persist a failure count and append a `schedule.poll.failed` hash-chained event before the exception is propagated to the supervisor. The metrics are exposed through the poller status projection and survive process restarts. They are operational telemetry, not proof that scheduled tasks were executed.
 
 The 366-day lookback remains a hard bound. An explicit Owner-approved recovery policy for outages exceeding that bound is still an acceptance blocker; the poller must not silently claim complete catch-up beyond its configured horizon.
+
+
+### Explicit managed worker-pool lifecycle
+
+RuntimeHost may provision a dormant bounded `WorkerSupervisor` only when enabled principals, eligible model adapters, artifact encryption and context encryption are all ready. Provisioning does not start a thread or call a provider. The pool renews short-lived agent sessions for each cycle, enforces bounded concurrency, emits required durable heartbeats, and cooperatively observes the shared shutdown event.
+
+The process entrypoint keeps worker execution disabled by default. Starting workers requires an explicit `RuntimeServiceRunner(..., start_workers=True)` opt-in; the runner attaches the started pool to the host lifecycle so shutdown stops and waits for it under the shared deadline. Runner status distinguishes workers that are running from providers that may be called. This opt-in is not enabled by host construction or Mission Control.
+
+The worker pool cannot forcibly terminate an in-flight provider socket. Provider transport cancellation and process-kill recovery drills remain open acceptance requirements.
