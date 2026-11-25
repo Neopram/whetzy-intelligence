@@ -32,3 +32,10 @@ No provider webhook endpoint, provider credentials, checkout, charge, automatic 
 - The accounting bridge is FGT-only and creates/posts a balanced transfer between configured Bank and Provider Clearing asset accounts. It does not recognize revenue, fees, VAT, tax or profit.
 - RuntimeHost currently injects no payment verifier, so provider event intake remains disabled. No bank/provider connection or external payment action is enabled.
 - See `docs/W5_8_COMMERCIAL_SETTLEMENT_RECONCILIATION.md`. Regression tests are authored but NOT EXECUTED.
+
+## Immutable quote records
+
+- FGT can create an internal quote bound to an Owner-approved offer revision, pseudonymous buyer hash, currency/amount, expiry and source-evidence SHA-256.
+- A separate FGT approval event records `OWNER_APPROVED_NOT_SENT`. No email, message, publication or buyer contact is performed.
+- Orders optionally bind to a quote only if it is approved, unexpired and exactly matches offer revision, buyer hash, currency and amount.
+- Quote records and quote events are immutable. Full contract/invoice document generation and statutory invoicing are not implemented.
