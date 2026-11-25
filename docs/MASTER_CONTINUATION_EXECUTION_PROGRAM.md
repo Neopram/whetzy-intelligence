@@ -736,3 +736,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Signals are human-review prompts, not findings. No automatic sanctions, score/rank changes, career changes, permission changes or financial consequences occur.
 - Added FGT-only Mission Control endpoint and Headquarters UI. Regression tests authored but **NOT EXECUTED**.
 - Duplicate artifact-digest correlation, identity-cluster analysis, temporal ring detection, appeals and red-team review remain open. W7.3 remains IN_PROGRESS.
+
+
+## W7.4 — Governance Participation Integration (2026-11-25)
+
+- Reused InstitutionalGovernanceEngine and its configured Contribution & Merit Committee and Nominations & Succession Committee; no parallel DAO or vote ledger was created.
+- Added FGT-only Mission Control and Headquarters read-only body/seat inventory. Existing authenticated docket, quorum, recusal, vote and FGT ratification controls remain the source of governance authority.
+- Governance votes and merit never grant permissions or execute financial/external actions. Tests authored but **NOT EXECUTED**. W7.4 remains IN_PROGRESS pending policy review and actual governance/seat evidence.
