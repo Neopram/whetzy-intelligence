@@ -32,6 +32,8 @@ from wi.venture import VentureFoundry
 from wi.asset_registry import AssetRegistry
 from wi.venture_asset_intake import VentureAssetIntake
 from wi.venture_studio import VentureStudioService
+from wi.asset_development import AssetDevelopmentEngine
+from wi.asset_lifecycle import ProductLifecycle
 from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
 from wi.context_registry import ContextRegistry
 from wi.artifact_vault import EncryptedArtifactVault
@@ -211,6 +213,20 @@ class MissionControlHttpTests(unittest.TestCase):
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
         self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
         self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
+        self.asset_registry.register(actor_id='FGT',asset_id='asset-studio-test',asset_type='PRODUCT',
+            name='Studio test asset',owner_id='FGT',purpose='Internal test only',license='UNVERIFIED',
+            cost_model='EUR 0',quota={'external_operations':0},data_class='INTERNAL',
+            permissions={'network':False,'publication':False,'deployment':False,'payments':False},
+            dependencies=[],sla={'status':'PROPOSED_ONLY'},risk_level='R1',
+            evidence_refs=['source:asset:1'],rollback_plan='Keep unpublished and retire if needed')
+        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+            to_state='UNDER_REVIEW',evidence_refs=['review:asset:1'])
+        self.asset_registry.transition(actor_id='FGT',asset_id='asset-studio-test',
+            to_state='APPROVED',approval_ref='approval:asset:1',evidence_refs=['review:asset:2'])
+        self.asset_development = AssetDevelopmentEngine(self.database,registry=self.asset_registry,
+            owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.product_lifecycle = ProductLifecycle(self.database,registry=self.asset_registry,
+            development=self.asset_development,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
@@ -235,7 +251,8 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio}
+            'venture_studio':self.venture_studio,
+            'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -778,6 +795,29 @@ class MissionControlHttpTests(unittest.TestCase):
                 "cost_ceiling_eur":1
             },token=self.memory_owner_token)
         self.assertEqual(paid.exception.code,400)
+
+    def test_product_studio_endpoints_create_non_executing_plan_and_immutable_version(self):
+        with self.request_json("/api/owner/business-studio/development-plans",{
+            "asset_id":"asset-studio-test","objective":"Build isolated internal prototype",
+            "scope":["local module"],"acceptance_criteria":["deterministic output"],
+            "evidence_refs":["source:plan:1"]
+        },token=self.memory_owner_token) as response:
+            plan=json.loads(response.read())
+        self.assertEqual(plan["budget_eur"],0)
+        self.assertEqual(plan["execution"],"NOT_AUTHORIZED")
+        self.assertFalse(plan["network"])
+        with self.request_json("/api/owner/business-studio/product-versions",{
+            "asset_id":"asset-studio-test","product_version":"1.0.0",
+            "development_plan_id":plan["plan_id"],"artifact_ref":"artifact:sha256:abc",
+            "artifact_sha256":"a"*64,"changelog":"Initial isolated prototype record",
+            "dependency_refs":["stdlib"],"license_status":"UNVERIFIED",
+            "license_evidence_refs":["license:review:pending"],
+            "provenance_refs":["source:commit:abc"],"rollback_ref":"rollback:version:1"
+        },token=self.memory_owner_token) as response:
+            version=json.loads(response.read())
+        self.assertEqual(version["metadata"]["release_status"],"RECORDED_NOT_RELEASE_APPROVED")
+        self.assertFalse(version["metadata"]["publication"])
+        self.assertFalse(version["metadata"]["deployment"])
 
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
