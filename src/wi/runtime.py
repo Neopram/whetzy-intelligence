@@ -29,6 +29,11 @@ class ToolDefinition:
     risk:str
     compartment:str
     adapter:Any
+    budget_units:int=1
+
+    def __post_init__(self):
+        if isinstance(self.budget_units,bool) or not isinstance(self.budget_units,int) or self.budget_units<1:
+            raise ValueError("Tool budget_units must be a positive integer")
 
 class SessionAuthority:
     """Short-lived HMAC sessions. Signing secret is injected by the trusted host."""
@@ -413,7 +418,30 @@ class AgentRuntime:
                     db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                         (principal.agent_id,idempotency_key))
                 raise RuntimeDenied("Tool denied: "+decision.reason)
-            result=definition.adapter.execute(input=input)
+            budget_request_id=None
+            if self.resource_budgets is not None:
+                budget_request_id="tool:"+hashlib.sha256(
+                    (principal.agent_id+":"+idempotency_key).encode("utf-8")).hexdigest()
+                try:
+                    self.resource_budgets.reserve_auxiliary(request_id=budget_request_id,
+                        actor_id=principal.agent_id,dimension="tool",scope_id=tool_name,
+                        correlation_id=mission_id,period=time.strftime("%Y-%m-%d",time.gmtime()),
+                        estimated_units=definition.budget_units)
+                except Exception:
+                    with sqlite3.connect(self.database) as db:
+                        db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                            (principal.agent_id,idempotency_key))
+                    raise
+            try:
+                result=definition.adapter.execute(input=input)
+            except Exception:
+                if budget_request_id is not None:
+                    self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
+                        actor_id=principal.agent_id,actual_units=definition.budget_units)
+                raise
+            if budget_request_id is not None:
+                self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
+                    actor_id=principal.agent_id,actual_units=definition.budget_units)
             result_json=canonical_json(result)
             with sqlite3.connect(self.database) as db:
                 changed=db.execute("UPDATE runtime_action_requests SET status='COMPLETED',result_json=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
