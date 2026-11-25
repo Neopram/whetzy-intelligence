@@ -130,7 +130,7 @@ class BusinessStudioWorkspaceTests(unittest.TestCase):
         self.assertEqual(result["marketplace"]["status"], "FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL")
         self.assertEqual(result["marketplace"]["external_provider_identities"], 0)
         self.assertEqual(result["marketplace"]["scoped_jobs"], 0)
-        self.assertEqual(result["marketplace"]["settlement_records"], 0)
+        self.assertEqual(result["marketplace"]["w5_settlement_evidence_records"], 0)
         self.assertFalse(result["controls"]["external_provider_authentication_enabled"])
         self.assertFalse(result["controls"]["job_activation_enabled"])
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
