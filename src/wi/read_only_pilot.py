@@ -1,8 +1,7 @@
-"""Bounded read-only institutional pilot plan and evidence registry.
+"""Bounded, authenticated read-only institutional pilot registry.
 
-The harness prepares and records a pilot; it does not start agents or execute callbacks.
-A pilot pass requires 2-4 named principals, exact read-only scope, Owner approval,
-independent reviewer evidence and explicit evidence references.
+This service prepares and records pilot governance only. It never starts agents,
+executes callbacks, contacts providers, or performs financial/external actions.
 """
 from __future__ import annotations
 
@@ -10,22 +9,33 @@ import json
 import re
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
-
 
 READ_ONLY_CAPABILITIES = {"runtime.status.read", "context.read", "artifact.read"}
 
 
 class ReadOnlyPilot:
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
+                 owner_sessions: Any, runtime_sessions: Any,
+                 registered_agent_ids: list[str]):
         if not owner_id or not owner_id.strip():
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Pilot registry and ledger must share one database")
+        if not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
+        if not callable(getattr(runtime_sessions, "verify", None)):
+            raise ValueError("Trusted runtime SessionAuthority is required")
+        if not isinstance(registered_agent_ids, list) or not registered_agent_ids:
+            raise ValueError("Canonical registered agent identities are required")
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
+        self.registered_agent_ids = set(registered_agent_ids)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS read_only_pilots (
@@ -33,12 +43,39 @@ class ReadOnlyPilot:
                 principal_ids_json TEXT NOT NULL, capabilities_json TEXT NOT NULL,
                 approval_ref TEXT NOT NULL, scope_json TEXT NOT NULL,
                 created_at TEXT NOT NULL, completed_at TEXT,
-                reviewer_id TEXT, evidence_refs_json TEXT)""")
+                reviewer_id TEXT, evidence_refs_json TEXT,
+                reviewer_runtime_version TEXT, owner_accepted_at TEXT,
+                owner_acceptance_ref TEXT)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(read_only_pilots)")}
+            for name in ("reviewer_runtime_version", "owner_accepted_at", "owner_acceptance_ref"):
+                if name not in columns:
+                    db.execute("ALTER TABLE read_only_pilots ADD COLUMN " + name + " TEXT")
 
-    def prepare(self, *, owner_id: str, pilot_id: str, principal_ids: list[str],
+    def _owner(self, owner_token: str) -> str:
+        try:
+            identity = self.owner_sessions.verify(owner_token)
+        except Exception as exc:
+            raise PermissionError("A valid FGT Owner session is required") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Only the canonical Owner may control a pilot")
+        return identity.owner_id
+
+    def _reviewer(self, agent_token: str):
+        try:
+            _, principal = self.runtime_sessions.verify(agent_token)
+        except Exception as exc:
+            raise PermissionError("A valid independent runtime reviewer session is required") from exc
+        if principal.agent_id not in self.registered_agent_ids:
+            raise PermissionError("Reviewer is not a registered institutional agent")
+        if not (set(principal.departments) & {"whetzy-audit", "financial-audit", "global-audit"}):
+            raise PermissionError("Pilot reviewer must belong to an approved audit department")
+        if not (set(principal.skills) & {"quality-assurance", "systematic-review", "audit-trail-integrity"}):
+            raise PermissionError("Pilot reviewer lacks an approved quality/audit competency")
+        return principal
+
+    def prepare(self, *, owner_token: str, pilot_id: str, principal_ids: list[str],
                 approval_ref: str, scope: dict) -> dict:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may prepare a pilot")
+        owner_id = self._owner(owner_token)
         if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
             raise ValueError("Invalid pilot identifier")
         if not isinstance(principal_ids, list) or not 2 <= len(principal_ids) <= 4:
@@ -47,6 +84,8 @@ class ReadOnlyPilot:
             raise ValueError("Pilot principals must be unique non-empty identities")
         if len(set(principal_ids)) != len(principal_ids):
             raise ValueError("Pilot principals must be unique non-empty identities")
+        if not set(principal_ids) <= self.registered_agent_ids:
+            raise ValueError("Every pilot principal must be a registered runtime agent")
         if not isinstance(approval_ref, str) or not approval_ref.strip() or len(approval_ref) > 256:
             raise ValueError("Explicit Owner approval reference is required")
         if not isinstance(scope, dict) or not scope:
@@ -64,25 +103,24 @@ class ReadOnlyPilot:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO read_only_pilots
                 (pilot_id,status,principal_ids_json,capabilities_json,approval_ref,scope_json,
-                 created_at,completed_at,reviewer_id,evidence_refs_json)
-                VALUES(?,?,?,?,?,?,?,NULL,NULL,NULL)""",
+                 created_at,completed_at,reviewer_id,evidence_refs_json,
+                 reviewer_runtime_version,owner_accepted_at,owner_acceptance_ref)
+                VALUES(?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL,NULL)""",
                 (pilot_id, "PREPARED", canonical_json(sorted(principal_ids)),
                  canonical_json(sorted(requested)), approval_ref, canonical_json(scope), now))
-            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner-session",
                 domain="operations", event_type="read_only_pilot.prepared",
                 aggregate_id=pilot_id, correlation_id=pilot_id,
                 payload={"principal_count": len(principal_ids), "capabilities": sorted(requested),
                          "external_effects": False, "financial_actions": False,
                          "approval_ref": approval_ref})
         return {"pilot_id": pilot_id, "status": "PREPARED",
-                "principal_ids": sorted(principal_ids), "capabilities": sorted(requested)}
+                "principal_ids": sorted(principal_ids), "capabilities": sorted(requested),
+                "execution_started": False}
 
-    def record_independent_pass(self, *, owner_id: str, pilot_id: str,
-                                reviewer_id: str, evidence_refs: list[str]) -> dict:
-        if owner_id != self.owner_id:
-            raise PermissionError("Only the canonical Owner may record pilot acceptance")
-        if not isinstance(reviewer_id, str) or not reviewer_id.strip() or reviewer_id == owner_id:
-            raise ValueError("An independent reviewer identity is required")
+    def record_independent_pass(self, *, agent_token: str, pilot_id: str,
+                                evidence_refs: list[str]) -> dict:
+        reviewer = self._reviewer(agent_token)
         if not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32:
             raise ValueError("Bounded independent evidence references are required")
         if any(not isinstance(x, str) or not x.strip() or len(x) > 1024 for x in evidence_refs):
@@ -97,20 +135,47 @@ class ReadOnlyPilot:
             if row is None:
                 raise KeyError(pilot_id)
             if row["status"] != "PREPARED":
-                raise ValueError("Only a prepared pilot can be independently accepted")
-            if reviewer_id in json.loads(row["principal_ids_json"]):
+                raise ValueError("Only a prepared pilot can receive independent review")
+            if reviewer.agent_id in json.loads(row["principal_ids_json"]):
                 raise PermissionError("A pilot participant cannot independently review the same pilot")
             db.execute("""UPDATE read_only_pilots SET status='INDEPENDENT_PASS',
-                completed_at=?,reviewer_id=?,evidence_refs_json=? WHERE pilot_id=? AND status='PREPARED'""",
-                (now, reviewer_id, canonical_json(evidence_refs), pilot_id))
-            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
-                domain="operations", event_type="read_only_pilot.independent_pass",
+                completed_at=?,reviewer_id=?,evidence_refs_json=?,reviewer_runtime_version=?
+                WHERE pilot_id=? AND status='PREPARED'""",
+                (now, reviewer.agent_id, canonical_json(evidence_refs),
+                 reviewer.runtime_version, pilot_id))
+            self.ledger.append_in_transaction(db, actor_id=reviewer.agent_id,
+                actor_version=reviewer.runtime_version, domain="operations",
+                event_type="read_only_pilot.independent_pass",
                 aggregate_id=pilot_id, correlation_id=pilot_id,
-                payload={"reviewer_id": reviewer_id, "evidence_refs": evidence_refs,
+                payload={"reviewer_id": reviewer.agent_id, "evidence_refs": evidence_refs,
                          "principal_count": len(json.loads(row["principal_ids_json"]))})
         return {"pilot_id": pilot_id, "status": "INDEPENDENT_PASS",
-                "reviewer_id": reviewer_id, "evidence_refs": evidence_refs}
+                "reviewer_id": reviewer.agent_id, "evidence_refs": evidence_refs}
 
+    def record_owner_acceptance(self, *, owner_token: str, pilot_id: str,
+                                acceptance_ref: str) -> dict:
+        owner_id = self._owner(owner_token)
+        if not isinstance(acceptance_ref, str) or not acceptance_ref.strip() or len(acceptance_ref) > 512:
+            raise ValueError("A bounded Owner acceptance evidence reference is required")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status,reviewer_id,evidence_refs_json FROM read_only_pilots WHERE pilot_id=?",
+                             (pilot_id,)).fetchone()
+            if row is None:
+                raise KeyError(pilot_id)
+            if row["status"] != "INDEPENDENT_PASS" or not row["reviewer_id"] or not row["evidence_refs_json"]:
+                raise ValueError("Owner acceptance requires a recorded independent pass")
+            db.execute("""UPDATE read_only_pilots SET status='OWNER_ACCEPTED',
+                owner_accepted_at=?,owner_acceptance_ref=? WHERE pilot_id=? AND status='INDEPENDENT_PASS'""",
+                (now, acceptance_ref.strip(), pilot_id))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner-session",
+                domain="operations", event_type="read_only_pilot.owner_accepted",
+                aggregate_id=pilot_id, correlation_id=pilot_id,
+                payload={"reviewer_id": row["reviewer_id"], "acceptance_ref": acceptance_ref.strip()})
+        return {"pilot_id": pilot_id, "status": "OWNER_ACCEPTED",
+                "reviewer_id": row["reviewer_id"], "acceptance_ref": acceptance_ref.strip()}
 
     def get_pilot(self, *, owner_id: str, pilot_id: str) -> dict:
         """Return the exact persisted pilot record; inspection never executes the pilot."""
@@ -129,7 +194,11 @@ class ReadOnlyPilot:
             "approval_ref": row["approval_ref"], "scope": json.loads(row["scope_json"]),
             "created_at": row["created_at"], "completed_at": row["completed_at"],
             "reviewer_id": row["reviewer_id"],
-            "evidence_refs": json.loads(row["evidence_refs_json"]) if row["evidence_refs_json"] else []}
+            "reviewer_runtime_version": row["reviewer_runtime_version"],
+            "owner_accepted_at": row["owner_accepted_at"],
+            "owner_acceptance_ref": row["owner_acceptance_ref"],
+            "evidence_refs": json.loads(row["evidence_refs_json"]) if row["evidence_refs_json"] else [],
+            "execution_started": False}
 
     def list_pilots(self, *, owner_id: str, limit: int = 50) -> list[dict]:
         """Bounded Owner-only inventory of prepared and accepted pilots."""
