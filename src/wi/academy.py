@@ -53,6 +53,9 @@ class AcademyService:
                 assessor_id TEXT NOT NULL,skill_id TEXT NOT NULL,score REAL NOT NULL,sample_size INTEGER NOT NULL,
                 rubric_version TEXT NOT NULL,benchmark_version TEXT NOT NULL,evidence_refs_json TEXT NOT NULL,
                 state TEXT NOT NULL,assessor_runtime_version TEXT NOT NULL,created_at TEXT NOT NULL)""")
+            assessment_columns={row[1] for row in db.execute("PRAGMA table_info(academy_assessment_attempts)")}
+            if "rubric_scores_json" not in assessment_columns:
+                db.execute("ALTER TABLE academy_assessment_attempts ADD COLUMN rubric_scores_json TEXT NOT NULL DEFAULT '{}'")
             db.execute("""CREATE TABLE IF NOT EXISTS academy_certifications(
                 certificate_record_id TEXT PRIMARY KEY,agent_id TEXT NOT NULL,certification_id TEXT NOT NULL,
                 curriculum_id TEXT NOT NULL,curriculum_version INTEGER NOT NULL,skill_ids_json TEXT NOT NULL,
@@ -257,7 +260,7 @@ class AcademyService:
         return verified
 
     def record_assessment(self,*,assessor_token:str,assessment_id:str,enrollment_id:str,
-                          skill_id:str,score:float,sample_size:int,evidence_refs:list[str])->dict[str,Any]:
+                          skill_id:str,rubric_scores:dict[str,float],evidence_refs:list[str])->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)):raise AcademyDenied("Qualified Academy assessor scope required")
         with sqlite3.connect(self.database) as db:
@@ -268,26 +271,34 @@ class AcademyService:
         if learner_id==assessor.agent_id:raise AcademyDenied("Self-assessment is prohibited")
         if course["department"] not in assessor.departments or skill_id not in course["skill_ids"]:
             raise AcademyDenied("Assessor department or skill is outside curriculum scope")
-        if isinstance(score,bool) or not isinstance(score,(int,float)) or not 0<=score<=1:
-            raise ValueError("score must be between 0 and 1")
-        if isinstance(sample_size,bool) or not isinstance(sample_size,int) or sample_size<course["minimum_sample_size"]:
-            raise ValueError("Assessment sample size is below curriculum minimum")
+        required_dimensions=course["assessment"]["rubric_dimensions"]
+        if not isinstance(rubric_scores,dict) or set(rubric_scores)!=set(required_dimensions):
+            raise ValueError("Rubric scores must contain every required dimension and no extras")
+        normalized={}
+        for dimension,value in rubric_scores.items():
+            if isinstance(value,bool) or not isinstance(value,(int,float)) or not 0<=value<=1:
+                raise ValueError("Each rubric score must be between 0 and 1")
+            normalized[dimension]=float(value)
+        score=round(sum(normalized.values())/len(required_dimensions),4)
         verified=self._verify_evidence(learner_id=learner_id,assessor_id=assessor.agent_id,
             department=course["department"],evidence_refs=evidence_refs,minimum_samples=course["minimum_sample_size"])
-        if sample_size>len(verified):raise AcademyEvidenceDenied("Declared sample size exceeds verified evidence")
-        state="PASSED" if float(score)>=course["minimum_score"] else "FAILED";now=utc_now()
+        sample_size=len(verified)
+        state="PASSED" if score>=course["minimum_score"] else "FAILED";now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("INSERT INTO academy_assessment_attempts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (assessment_id,enrollment_id,learner_id,assessor.agent_id,skill_id,float(score),sample_size,
+            db.execute("""INSERT INTO academy_assessment_attempts
+                (assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,sample_size,
+                 rubric_version,benchmark_version,evidence_refs_json,state,assessor_runtime_version,
+                 created_at,rubric_scores_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (assessment_id,enrollment_id,learner_id,assessor.agent_id,skill_id,score,sample_size,
                  course["rubric_version"],course["benchmark_version"],canonical_json(evidence_refs),
-                 state,assessor.runtime_version,now))
+                 state,assessor.runtime_version,now,canonical_json(normalized)))
             db.execute("""INSERT INTO academy_enrollment_events(enrollment_id,state,actor_id,reason_ref,created_at)
                 VALUES(?,?,?,?,?)""",(enrollment_id,"ASSESSMENT_"+state,assessor.agent_id,assessment_id,now))
             self.ledger.append_in_transaction(db,actor_id=assessor.agent_id,actor_version=assessor.runtime_version,
                 domain=course["department"],event_type="academy.assessment.recorded",aggregate_id=assessment_id,
                 correlation_id=enrollment_id,payload={"learner_id":learner_id,"skill_id":skill_id,
-                    "score":float(score),"sample_size":sample_size,"state":state,"evidence_count":len(verified),
+                    "score":score,"sample_size":sample_size,"rubric_scores":normalized,"state":state,"evidence_count":len(verified),
                     "rubric_version":course["rubric_version"],"benchmark_version":course["benchmark_version"],
                     "permissions_changed":False})
         self.knowledge_registry.record_assessment(assessment_id=assessment_id,learner_id=learner_id,
@@ -295,7 +306,7 @@ class AcademyService:
             score=float(score),sample_size=sample_size,evidence_ref=evidence_refs[0],
             runtime_version=assessor.runtime_version,actor_id=assessor.agent_id)
         return {"assessment_id":assessment_id,"learner_id":learner_id,"skill_id":skill_id,
-            "state":state,"score":float(score),"sample_size":sample_size,
+            "state":state,"score":score,"sample_size":sample_size,"rubric_scores":normalized,
             "verified_evidence_count":len(verified),"permissions_changed":False}
 
     def issue_certificate(self,*,owner_token:str,certificate_record_id:str,
@@ -304,12 +315,12 @@ class AcademyService:
         if not isinstance(approval_ref,str) or not approval_ref.strip():raise ValueError("Owner approval reference required")
         with sqlite3.connect(self.database) as db:
             row=db.execute("""SELECT a.agent_id,a.assessor_id,a.skill_id,a.state,a.rubric_version,
-                a.benchmark_version,a.evidence_refs_json,a.assessor_runtime_version,a.sample_size,
+                a.benchmark_version,a.evidence_refs_json,a.assessor_runtime_version,a.sample_size,a.rubric_scores_json,
                 e.curriculum_id,e.curriculum_version FROM academy_assessment_attempts a
                 JOIN academy_enrollments e ON e.enrollment_id=a.enrollment_id WHERE a.assessment_id=?""",
                 (assessment_id,)).fetchone()
         if row is None:raise KeyError(assessment_id)
-        agent_id,assessor_id,skill_id,state,rubric,benchmark,evidence_json,assessor_version,sample_size,curriculum_id,version=row
+        agent_id,assessor_id,skill_id,state,rubric,benchmark,evidence_json,assessor_version,sample_size,rubric_scores_json,curriculum_id,version=row
         if state!="PASSED" or agent_id==assessor_id:raise AcademyDenied("Only independently passed assessments may be certified")
         course=self._course(curriculum_id,version)
         if skill_id not in course["skill_ids"]:raise AcademyDenied("Assessment skill does not match curriculum certification")
@@ -526,8 +537,9 @@ class AcademyService:
         role=self.succession_registry.get_role(role_id)
         if role["department"] not in assessor.departments:raise AcademyDenied("Assessor is outside role department")
         self.runtime_sessions.get_principal(candidate_agent_id)
-        self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
-            department=role["department"],evidence_refs=evidence_refs,minimum_samples=sample_size)
+        verified=self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
+            department=role["department"],evidence_refs=evidence_refs,minimum_samples=1)
+        sample_size=len(verified)
         assessment=self.succession_registry.assess_readiness(role_id=role_id,
             candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,sample_size=sample_size,
             assessor_id=assessor.agent_id,runtime_version=assessor.runtime_version,result=result,
@@ -558,8 +570,9 @@ class AcademyService:
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or assessor.agent_id==agent_id:
             raise AcademyDenied("Independent qualified merit assessor required")
         if department not in assessor.departments:raise AcademyDenied("Assessor is outside merit department")
-        self._verify_evidence(learner_id=agent_id,assessor_id=assessor.agent_id,
-            department=department,evidence_refs=evidence_refs,minimum_samples=sample_size)
+        verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor.agent_id,
+            department=department,evidence_refs=evidence_refs,minimum_samples=1)
+        sample_size=len(verified)
         return self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
             actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
             sample_size=sample_size,dimensions=dimensions,integrity_flags=integrity_flags)|{
@@ -628,11 +641,11 @@ class AcademyService:
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:raise ValueError("limit must be 1..500")
         with sqlite3.connect(self.database) as db:
             rows=db.execute("""SELECT assessment_id,enrollment_id,agent_id,assessor_id,skill_id,score,
-                sample_size,rubric_version,benchmark_version,state,created_at
+                sample_size,rubric_version,benchmark_version,state,created_at,rubric_scores_json
                 FROM academy_assessment_attempts ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
         keys=("assessment_id","enrollment_id","agent_id","assessor_id","skill_id","score",
-            "sample_size","rubric_version","benchmark_version","state","created_at")
-        return [dict(zip(keys,r)) for r in rows]
+            "sample_size","rubric_version","benchmark_version","state","created_at","rubric_scores_json")
+        return [dict(zip(keys,r))|{"rubric_scores":json.loads(r[11]),"rubric_scores_json":None} for r in rows]
 
     def list_promotions(self,*,owner_token:str,limit:int=200)->list[dict[str,Any]]:
         self._owner(owner_token)
