@@ -167,13 +167,6 @@ class ContextRegistry:
                 content: str, retention_days: int = 365) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
-        with sqlite3.connect(self.database) as db:
-            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
-                FROM context_compartment_policies WHERE department=? AND compartment=?""",
-                (department,compartment)).fetchone()
-        if policy is not None:
-            if not policy[2] or data_class not in json.loads(policy[1]) or not set(allowed_agents).issubset(set(json.loads(policy[0]))):
-                raise ContextAccessDenied("Compartment policy denied publication scope or data class")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext publication")
         if not all(isinstance(x, str) and x.strip() for x in
@@ -188,6 +181,13 @@ class ContextRegistry:
         if len(set(allowed_agents)) != len(allowed_agents) or any(
                 not isinstance(x, str) or not x.strip() for x in allowed_agents):
             raise ValueError("Agent allowlist must contain unique non-empty identities")
+        with sqlite3.connect(self.database) as db:
+            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
+                FROM context_compartment_policies WHERE department=? AND compartment=?""",
+                (department,compartment)).fetchone()
+        if policy is not None:
+            if not policy[2] or data_class not in json.loads(policy[1]) or not set(allowed_agents).issubset(set(json.loads(policy[0]))):
+                raise ContextAccessDenied("Compartment policy denied publication scope or data class")
         if not isinstance(provenance, dict) or not provenance:
             raise ValueError("Non-empty provenance metadata is required")
         if not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 16384:
