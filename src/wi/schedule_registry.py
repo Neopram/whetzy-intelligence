@@ -7,6 +7,7 @@ state transition is committed atomically with the event ledger.
 from __future__ import annotations
 
 import sqlite3
+import threading
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -210,6 +211,13 @@ class SchedulePoller:
         self.ledger = registry.ledger
         self.min_interval_seconds = min_interval_seconds
         self.max_lookback_days = max_lookback_days
+        self._stop_event = threading.Event()
+        self._finished_event = threading.Event()
+        self._thread = None
+        self._started_once = False
+        self._loop_state = "PREPARED"
+        self._last_error_code = None
+        self._lock = threading.Lock()
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS schedule_poller_state (
                 poller_id TEXT PRIMARY KEY, last_poll_at TEXT, last_status TEXT NOT NULL,
@@ -226,7 +234,52 @@ class SchedulePoller:
                 "last_materialized_count": row[2],
                 "min_interval_seconds": self.min_interval_seconds,
                 "max_lookback_days": self.max_lookback_days,
-                "background_loop_started": False}
+                "background_loop_started": self._thread is not None,
+                "supervisor": self._loop_state, "last_error_code": self._last_error_code}
+
+    def start(self) -> dict:
+        with self._lock:
+            if self._started_once:
+                raise RuntimeError("Schedule poller instances are single-use")
+            self._started_once = True
+            self._loop_state = "RUNNING"
+            self._thread = threading.Thread(target=self._run, name="wi-schedule-poller", daemon=True)
+            self._thread.start()
+        return self.status()
+
+    def _run(self) -> None:
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    self.poll_once()
+                    self._last_error_code = None
+                except Exception as exc:
+                    self._last_error_code = type(exc).__name__[:64]
+                    self._loop_state = "ERROR_BACKOFF"
+                    if self._stop_event.wait(min(60, self.min_interval_seconds * 4)):
+                        break
+                if self._stop_event.wait(self.min_interval_seconds):
+                    break
+        finally:
+            self._loop_state = "STOPPED"
+            self._finished_event.set()
+
+    def stop(self) -> dict:
+        self._stop_event.set()
+        if self._thread is None:
+            self._loop_state = "STOPPED"
+            self._finished_event.set()
+        elif self._thread.is_alive():
+            self._loop_state = "STOPPING"
+        return self.status()
+
+    def wait_stopped(self, *, timeout_seconds: float = 30.0) -> bool:
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not 0 <= timeout_seconds <= 300:
+            raise ValueError("timeout_seconds must be between 0 and 300")
+        if self._thread is None:
+            return self._finished_event.is_set()
+        self._thread.join(timeout_seconds)
+        return self._finished_event.is_set()
 
     def poll_once(self, *, now: datetime | None = None) -> dict:
         moment = now or datetime.now(timezone.utc)
