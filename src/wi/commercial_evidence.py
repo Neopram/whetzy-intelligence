@@ -469,7 +469,12 @@ class CommercialEvidenceLedger:
             bucket = evidence.setdefault(row["evidence_type"], {"count": 0, "amount_minor": 0})
             bucket["count"] += 1
             if row["amount_minor"] is not None:
-                bucket["amount_minor"] += int(row["amount_minor"])
+                amount = int(row["amount_minor"])
+                if amount < 0 or amount > self.MAX_MINOR_UNITS:
+                    raise CommercialEvidenceError("Stored evidence amount is outside the supported minor-unit range")
+                if bucket["amount_minor"] > self.MAX_MINOR_UNITS - amount:
+                    raise CommercialEvidenceError("Aggregated evidence amount exceeds signed 64-bit minor units")
+                bucket["amount_minor"] += amount
         collected = evidence.get("PAYMENT_COLLECTED", {}).get("amount_minor", 0)
         refunds = evidence.get("REFUND_ISSUED", {}).get("amount_minor", 0)
         processing = evidence.get("PAYMENT_PROCESSING_FEE", {}).get("amount_minor", 0)
@@ -480,11 +485,20 @@ class CommercialEvidenceLedger:
         fixed = evidence.get("FIXED_COST", {}).get("amount_minor", 0)
         net_collected = collected - refunds
         direct_costs = processing + infrastructure + support + other_variable
+        total_documented_costs = direct_costs + acquisition + fixed
+        if total_documented_costs > self.MAX_MINOR_UNITS:
+            raise CommercialEvidenceError("Total documented costs exceed signed 64-bit minor units")
+        budget_ceiling = int(experiment["max_cost_minor"])
+        budget_overrun = max(0, total_documented_costs - budget_ceiling)
         contribution_before_acquisition = net_collected - direct_costs
         contribution_after_acquisition = contribution_before_acquisition - acquisition
         return {
             "experiment_id": experiment_id, "state": experiment["state"],
-            "currency": experiment["currency"], "max_cost_minor": experiment["max_cost_minor"],
+            "currency": experiment["currency"], "max_cost_minor": budget_ceiling,
+            "documented_total_costs_minor": total_documented_costs,
+            "budget_overrun_minor": budget_overrun,
+            "budget_status": "OVER_BUDGET_EVIDENCE_RECORDED" if budget_overrun else "WITHIN_APPROVED_CEILING",
+            "revenue_integrity_status": "REFUNDS_EXCEED_COLLECTIONS" if refunds > collected else "RECORDED_EVIDENCE_CONSISTENT",
             "pipeline_counts": {state: buyers.get(state, 0) for state in sorted(self.PIPELINE_STATES)},
             "evidence": evidence,
             "revenue_collected_minor": collected,
