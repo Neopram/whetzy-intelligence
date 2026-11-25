@@ -481,7 +481,7 @@ class CommercialEvidenceLedger:
             raise CommercialEvidenceError("Reviewer identity is required")
         if not isinstance(reviewer_runtime_version, str) or not reviewer_runtime_version.strip():
             raise CommercialEvidenceError("Reviewer runtime version is required")
-        if review_state not in allowed:
+        if not isinstance(review_state, str) or review_state not in allowed:
             raise CommercialEvidenceError("Unsupported evidence review state")
         if (isinstance(confidence, bool) or not isinstance(confidence, (int, float))
                 or not 0 <= confidence <= 1):
