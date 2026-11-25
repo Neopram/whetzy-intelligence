@@ -540,6 +540,27 @@ class AgentMailbox:
                 ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
             return [self._get(db, row["message_id"]) for row in rows]
 
+    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict[str, Any]:
+        """Owner-only dry run; reports counts without erasing payloads or deleting rate events."""
+        self._require_protection()
+        if not self.owner_id or owner_id != self.owner_id:
+            raise RuntimeDenied("Canonical Owner identity required for retention preview")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise MailboxError("Retention preview limit must be between 1 and 5000")
+        moment = now or _utc_now()
+        if moment.tzinfo is None:
+            raise MailboxError("Retention preview requires a timezone-aware timestamp")
+        cutoff = _iso(moment)
+        with self._connect() as db:
+            payload_count = db.execute("""SELECT COUNT(*) FROM agent_messages
+                WHERE status='EXPIRED' AND expires_at<=? AND payload_erased_at IS NULL""",
+                (cutoff,)).fetchone()[0]
+            rate_event_count = db.execute("SELECT COUNT(*) FROM agent_mailbox_rate_events WHERE occurred_at<=?",
+                (_iso(moment - timedelta(days=1)),)).fetchone()[0]
+        return {"payloads_eligible": payload_count, "payloads_in_next_batch": min(payload_count, limit),
+                "rate_events_eligible_for_cleanup": rate_event_count, "batch_limit": limit,
+                "read_only": True, "erasure_performed": False}
+
     def retention_sweep(self, *, now: datetime | None = None, limit: int = 500) -> int:
         self._require_protection()
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
