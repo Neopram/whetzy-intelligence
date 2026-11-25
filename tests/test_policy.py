@@ -29,7 +29,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(row,("DENY","no_matching_active_capability"))
     def test_concurrent_authorization_never_exceeds_grant_quota(self):
         from concurrent.futures import ThreadPoolExecutor
-        self.engine.grant(grant_id="g-concurrent",agent_id="concurrent-agent",mission_id="m-concurrent",
+        self.engine.grant_authenticated(grant_id="g-concurrent",agent_id="concurrent-agent",mission_id="m-concurrent",
             compartment="PUBLIC",resource="local:bounded",operation="execute",risk="R0",max_calls=1,
             expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         action=Action("concurrent-agent","m-concurrent","PUBLIC","local:bounded","execute","R0",{"n":1})
@@ -62,9 +62,9 @@ class PolicyTests(unittest.TestCase):
             "approval_nonce":result["nonce"]})
         return action,approved,result
     def test_r3_requires_authenticated_exact_action_approval(self):
-        self.engine.grant(grant_id="g3",agent_id="road-runner",mission_id="m3",compartment="WHETZY",
+        self.engine.grant_authenticated(grant_id="g3",agent_id="road-runner",mission_id="m3",compartment="WHETZY",
             resource="social:post",operation="create",risk="R3",max_calls=2,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         action,approved,result=self._approved_action()
         self.assertFalse(self.engine.authorize(action).allowed)
         self.assertTrue(self.engine.authorize(approved).allowed)
@@ -73,17 +73,17 @@ class PolicyTests(unittest.TestCase):
         changed=Action(**{**approved.__dict__,"payload":{"text":"different"}})
         self.assertFalse(self.engine.authorize(changed).allowed)
     def test_exact_approval_binds_target_scope_and_nonce(self):
-        self.engine.grant(grant_id="g3",agent_id="road-runner",mission_id="m3",compartment="WHETZY",
+        self.engine.grant_authenticated(grant_id="g3",agent_id="road-runner",mission_id="m3",compartment="WHETZY",
             resource="social:post",operation="create",risk="R3",max_calls=3,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         _,approved,_=self._approved_action()
         self.assertFalse(self.engine.authorize(Action(**{**approved.__dict__,"target_id":"other"})).allowed)
         self.assertFalse(self.engine.authorize(Action(**{**approved.__dict__,"scope":"OTHER"})).allowed)
         self.assertFalse(self.engine.authorize(Action(**{**approved.__dict__,"approval_nonce":"wrong"})).allowed)
     def test_amount_and_quantity_limits_are_decimal_and_bound(self):
-        self.engine.grant(grant_id="g4",agent_id="road-runner",mission_id="m4",compartment="WHETZY",
+        self.engine.grant_authenticated(grant_id="g4",agent_id="road-runner",mission_id="m4",compartment="WHETZY",
             resource="content:campaign",operation="prepare",risk="R3",max_calls=2,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         action=Action("road-runner","m4","WHETZY","content:campaign","prepare","R3",
             {"draft":"x"},target_id="campaign-1",scope="CAMPAIGN_DRAFT",amount="10.25",quantity="2")
         result=self.engine.approve_action_authenticated(approval_ref="approval-limits",action=action,
