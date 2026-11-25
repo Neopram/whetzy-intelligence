@@ -123,7 +123,8 @@ class ModelGatewayTests(unittest.TestCase):
             self.gateway.select(task_category="planning", required_context=1000, data_class="CORE", required_region="EU")
 
     def test_evidence_must_have_https_reference_and_sha256_snapshot(self):
-        self.catalog["models"][0]["terms_evidence_sha256"] = "not-a-digest"
+        for model in (self.catalog["models"][0], self.catalog["models"][2]):
+            model["terms_evidence_sha256"] = "not-a-digest"
         self.path.write_text(json.dumps(self.catalog), encoding="utf-8")
         with self.assertRaises(NoEligibleModel):
             self.gateway.select(task_category="planning", required_context=1000, data_class="PUBLIC")
