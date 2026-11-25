@@ -83,6 +83,15 @@ class VentureStudioTests(unittest.TestCase):
             "approval_evidence_ref":"approval:asset-intake:1",
         })
         self.assertEqual(asset["lifecycle_state"], "PROPOSED")
+        under_review = self.service.execute(owner_token=self.token, action="SUBMIT_ASSET_FOR_REVIEW", payload={
+            "asset_id":"asset-venture-02","evidence_refs":["review:evidence:1"],
+        })
+        self.assertEqual(under_review["lifecycle_state"], "UNDER_REVIEW")
+        approved = self.service.execute(owner_token=self.token, action="APPROVE_ASSET", payload={
+            "asset_id":"asset-venture-02","approval_ref":"asset:approval:1",
+            "evidence_refs":["review:evidence:2"],
+        })
+        self.assertEqual(approved["lifecycle_state"], "APPROVED")
         self.assertFalse(asset["metadata"]["permissions"]["network"])
         self.assertFalse(asset["metadata"]["permissions"]["publication"])
         self.assertEqual(asset["metadata"]["quota"]["external_operations"], 0)
