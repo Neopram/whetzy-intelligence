@@ -12,6 +12,8 @@
 ### Reuse; do not duplicate
 
 - AgentPrincipal and SessionAuthority in src/wi/runtime.py already define runtime identity, runtime version, departments, skills, enabled state, short-lived sessions and revocation.
+- ProfileStore in src/wi/profiles.py already stores versioned descriptive profiles, declared style, observed dimensions and versioned metadata; W3 must harden/extend it, not create a second profile registry.
+- KnowledgeRegistry in src/wi/training.py already stores institutional knowledge/learning and skill assessment records; W3 must integrate it with typed memory and Academy evidence rather than duplicate it.
 - AgentRuntime already records runs and uses the existing model gateway, PolicyEngine, MissionStore, ArtifactStore and optional ContextRegistry.
 - ArtifactStore already provides immutable content-addressed artifacts with SHA-256 integrity checks; reuse it for candidate profile/skill versions.
 - MissionStore already tracks mission state and authenticated Owner approval.
@@ -179,3 +181,14 @@ The existing `ProfileStore` has been hardened and reused; no second profile regi
 - Existing runtime principals remain the canonical execution identity. A profile is descriptive and cannot grant a skill, tool, clearance or permission.
 
 Regression coverage is authored in `tests/test_profiles_leadership.py` for authenticated Owner assignment, evaluator sessions, self-review denial, metadata authority-key rejection, immutable versions and legacy API denial. Tests are **NOT EXECUTED**. MEM-01 remains IN_PROGRESS pending full profile/AgentPrincipal linkage review, migration review, independent security review and final integrated verification.
+
+
+## W3.1 implementation record — existing ProfileStore hardened
+
+The initial audit found an existing canonical ProfileStore in src/wi/profiles.py and KnowledgeRegistry in src/wi/training.py. ProfileStore is reused; no second profile registry was created. It already held profile versions, declared style, observed dimensions and versioned metadata. W3.1 hardened this existing store.
+
+Profile and metadata versions now have append-only update/delete protections and explicit parent-version/change-kind/approval-reference metadata. Profile creation and version changes are committed atomically with EventLedger entries. Runtime-version assignment requires a live authenticated FGT OwnerSessionAuthority session; the former caller-supplied actor_id/owner_id string API is disabled and no worker is activated. Profile observations require a live authenticated independent Agent SessionAuthority principal; self-assessment is denied. Profile metadata rejects permission, clearance, tool, capability, authority, budget, autonomy and runtime-state fields.
+
+RuntimeHost now exposes the same canonical ProfileStore with trusted OwnerSessionAuthority and runtime SessionAuthority references. This does not mutate the live SessionAuthority principal set.
+
+Regression tests are authored in tests/test_profiles.py, NOT EXECUTED. W3-01 remains IN_PROGRESS pending proposal/approval lifecycle integration, security review and final integrated verification.
