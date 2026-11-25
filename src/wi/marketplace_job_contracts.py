@@ -54,16 +54,22 @@ class MarketplaceJobContracts:
   confidentiality=_ref(confidentiality_ref,"Confidentiality terms reference")
   ip_terms=_ref(ip_license_ref,"IP/license terms reference")
   cancellation=_ref(cancellation_ref,"Cancellation/stop terms reference")
-  caps=self.providers.list_capabilities(owner_session=owner_session,limit=200)
-  cap=next((x for x in caps if x["capability_id"]==capability_id and x["provider_id"]==provider_id),None)
-  if not cap or cap["status"]!="OWNER_APPROVED_NOT_AUTHORIZED": raise MarketplaceJobError("Capability must have FGT-reviewed dossier status")
-  if cap["provider_activation"]!="DISABLED" or cap["execution_authority"]!="DENIED": raise MarketplaceJobError("Provider capability cannot be activated")
-  if not set(deliverable_types).issubset(set(cap["scope"]["deliverable_types"])): raise MarketplaceJobError("Deliverables exceed the capability dossier")
   job_id="job-"+uuid.uuid4().hex;now=_now()
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN IMMEDIATE")
+   cap=db.execute("""SELECT c.version,c.scope_json,c.status,c.expires_at,p.status
+    FROM external_provider_capabilities c JOIN external_provider_dossiers p ON p.provider_id=c.provider_id
+    WHERE c.capability_id=? AND c.provider_id=?""",(capability_id,provider_id)).fetchone()
+   if not cap or cap[2]!="OWNER_APPROVED_NOT_AUTHORIZED" or cap[4]!="DOSSIER_RECORDED_NOT_VERIFIED":
+    raise MarketplaceJobError("Capability/provider dossier is not in the required FGT-reviewed state")
+   if datetime.fromisoformat(cap[3]).astimezone(timezone.utc)<=datetime.now(timezone.utc):
+    raise MarketplaceJobError("Capability dossier has expired")
+   cap_scope=json.loads(cap[1])
+   if not set(deliverable_types).issubset(set(cap_scope["deliverable_types"])):
+    raise MarketplaceJobError("Deliverables exceed the capability dossier")
    db.execute("""INSERT INTO marketplace_job_contracts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-    (job_id,provider_id,capability_id,cap["version"],title,scope,json.dumps(deliverable_types),
-     json.dumps(criteria),json.dumps(cap["scope"]["allowed_tools"]),json.dumps(cap["scope"]["allowed_data_classes"]),
+    (job_id,provider_id,capability_id,cap[0],title,scope,json.dumps(deliverable_types),
+     json.dumps(criteria),json.dumps(cap_scope["allowed_tools"]),json.dumps(cap_scope["allowed_data_classes"]),
      due.astimezone(timezone.utc).isoformat(timespec="seconds"),0,"EUR",confidentiality,ip_terms,cancellation,1,
      "DRAFT_NOT_AUTHORIZED",now,now))
    db.execute("INSERT INTO marketplace_job_events VALUES(?,?,?,?,?,?,?)",
@@ -73,10 +79,13 @@ class MarketplaceJobContracts:
  def approve_draft(self,*,owner_session,job_id,approval_evidence_ref):
   self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
   with sqlite3.connect(self.database) as db:
+   db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT provider_id,capability_id,status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not row or row[2]!="DRAFT_NOT_AUTHORIZED": raise MarketplaceJobError("Only draft jobs may be approved")
-   cap=next((x for x in self.providers.list_capabilities(owner_session=owner_session,limit=200) if x["capability_id"]==row[1]),None)
-   if not cap or cap["status"]!="OWNER_APPROVED_NOT_AUTHORIZED": raise MarketplaceJobError("Capability review is expired, revoked or invalid")
+   cap=db.execute("""SELECT c.status,c.expires_at,p.status FROM external_provider_capabilities c
+    JOIN external_provider_dossiers p ON p.provider_id=c.provider_id WHERE c.capability_id=? AND c.provider_id=?""",(row[1],row[0])).fetchone()
+   if not cap or cap[0]!="OWNER_APPROVED_NOT_AUTHORIZED" or cap[2]!="DOSSIER_RECORDED_NOT_VERIFIED" or datetime.fromisoformat(cap[1]).astimezone(timezone.utc)<=datetime.now(timezone.utc):
+    raise MarketplaceJobError("Capability/provider dossier is expired, revoked or invalid")
    db.execute("UPDATE marketplace_job_contracts SET status='OWNER_APPROVED_NOT_ACTIVATED',updated_at=? WHERE job_id=?",(now,job_id))
    db.execute("INSERT INTO marketplace_job_events VALUES(?,?,?,?,?,?,?)",
     (str(uuid.uuid4()),job_id,self.owner_id,"JOB_DRAFT_OWNER_APPROVED_NOT_ACTIVATED",evidence,
