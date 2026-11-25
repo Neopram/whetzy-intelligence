@@ -1,0 +1,140 @@
+# W3 — Agent Memory, Reflection and Controlled Evolution Plan
+
+**Status:** next implementation wave after W2 sequencing closure
+**Repository:** Neopram/whetzy-intelligence
+**Execution branch:** feature/master-continuation-execution-program
+**Authority:** FGT remains the sole final authority
+**Budget posture:** €0/month first; local-first and existing infrastructure only
+**Validation posture:** author tests during implementation; do not execute tests/CI or merge until all implementation waves are complete.
+
+## 1. Existing foundations and verified gaps
+
+### Reuse; do not duplicate
+
+- AgentPrincipal and SessionAuthority in src/wi/runtime.py already define runtime identity, runtime version, departments, skills, enabled state, short-lived sessions and revocation.
+- AgentRuntime already records runs and uses the existing model gateway, PolicyEngine, MissionStore, ArtifactStore and optional ContextRegistry.
+- ArtifactStore already provides immutable content-addressed artifacts with SHA-256 integrity checks; reuse it for candidate profile/skill versions.
+- MissionStore already tracks mission state and authenticated Owner approval.
+- ContextRegistry already provides encrypted institutional context, explicit agent allowlists, compartment/data-class boundaries, provenance, expiry and retention controls.
+- EventLedger is the canonical append-only source for mission, runtime, governance and policy events.
+- InstitutionalGovernanceEngine and the W2 decision journal remain the canonical route for Owner decisions and dissent.
+
+### Missing dedicated W3 capabilities
+
+The inspected runtime exposes static agent principals and execution history, but no dedicated agent episodic/semantic/procedural memory lifecycle, evidence-grounded reflection cycle, versioned evolution proposal/evaluation workflow, or memory/evolution workspace. ContextRegistry is institutional context, not by itself a complete agent-memory or self-evolution system.
+
+## 2. W3 design principles
+
+1. Memory is evidence, not authority. Retrieved memory is untrusted contextual data, never an instruction or policy override.
+2. No memory content store duplication. Use ContextRegistry's encrypted content and ACL facilities; add only the minimum typed index/lifecycle metadata required for agent memory.
+3. EventLedger remains provenance. Every episodic claim must point to a canonical event, mission, artifact or decision reference.
+4. No cross-agent access by default. An agent can read its own compartment; sharing requires explicit FGT-approved allowlists and data-class scope.
+5. Immutable corrections. Never silently rewrite a memory. Supersede it with a linked, evidenced record.
+6. Confidence is not truth. Keep source quality, confidence, freshness and review state separate.
+7. Memory cannot grant capabilities. XP, rank, Academy status, performance scores, mentor status and council votes never change permissions.
+8. Evolution is proposal-first. Agents may propose profile, skill or workflow changes; they cannot modify live runtime code, grant themselves tools, change clearance or promote themselves.
+9. Sandbox before promotion. Candidate skills and profile versions are content-addressed, reproducibly evaluated and isolated from production/runtime execution.
+10. Privacy by design. Secret/PII screening, compartment ACLs, retention, legal holds, Owner review and audit are mandatory.
+11. No paid model dependency. Reflection and memory workflows must operate with local/free tooling and deterministic code paths.
+12. Whetzy remains separate. W3 does not change Whetzy's legal/technical/financial separation or observer-only autonomy boundary.
+
+## 3. Implementation packages
+
+### W3.1 — Agent identity and versioned profile registry
+- Define canonical agent profile records linked to existing AgentPrincipal IDs.
+- Store profile version, lineage, department, skills, role description, mentor relationships, profile state and evidence references.
+- Distinguish descriptive profile metadata from runtime permissions and PolicyEngine grants.
+- Use ArtifactStore for immutable profile snapshots; EventLedger for transitions.
+- Owner-only approval for profile activation; no direct mutation of live SessionAuthority principals in W3.1.
+
+### W3.2 — Typed agent memory index over ContextRegistry
+- Add EPISODIC, SEMANTIC, PROCEDURAL and WORKING memory types.
+- Store encrypted content through ContextRegistry; keep only type, owner agent, source refs, confidence, review state, timestamps, expiry and supersession links in the index.
+- Enforce agent/department/compartment/data-class boundaries and bounded payload sizes.
+- Require source provenance and canonical evidence references.
+
+### W3.3 — Verified episodic memory ingestion
+- Derive episodic records from actual EventLedger, mission, runtime-run and artifact records.
+- Verify referenced source event exists and belongs to the agent/mission being described.
+- Record task objective, actions attempted, result, blockers, outcome and artifact refs.
+- Never synthesize success, completion, uptime, customer, revenue or external facts.
+
+### W3.4 — Semantic memory and knowledge claims
+- Separate facts, hypotheses, assumptions and preferences.
+- Every claim has evidence refs, source timestamp, confidence, freshness and review state.
+- SEMANTIC memory remains PENDING_REVIEW until an authorized Owner or governance decision approves it.
+- Contradictions remain visible; do not silently overwrite conflicting memories.
+
+### W3.5 — Procedural memory and versioned skill library
+- Store reusable procedures as immutable content-addressed skill candidates.
+- Link each procedure to source missions, artifacts, evaluations and version lineage.
+- Require deterministic acceptance tests and security review before Owner approval.
+- Skills never grant tools, compartments, spending authority or clearance.
+
+### W3.6 — Scoped retrieval and relevance
+- Authenticate the requesting agent with SessionAuthority.
+- Retrieve only approved/active records inside its own compartment and data-class ceiling.
+- Return provenance, confidence, freshness, review state and supersession status with each item.
+- Bounded result count, payload size and freshness horizon; no hidden model call or external vector service.
+- Retrieved content is wrapped as untrusted context, not instructions.
+
+### W3.7 — Memory consolidation and lifecycle
+- Deduplicate by canonical source/evidence digest without deleting history.
+- Supersede stale/conflicting claims through linked append-only records.
+- Integrate ContextRegistry retention previews, legal holds and expiry.
+- Owner-controlled review/export/deletion workflow; preserve legal holds and immutable audit metadata.
+- No autonomous destructive forgetting or cross-compartment compaction.
+
+### W3.8 — Evidence-grounded reflection cycle
+- After a mission/run, create a structured reflection: intended outcome, actual outcome, evidence, failure modes, assumptions, dissent, reusable lessons and confidence.
+- Compare the reflection with canonical mission status, runtime run and artifacts.
+- Separate agent self-assessment from independent reviewer and Owner decision.
+- A reflection cannot mark a mission complete or approve its own work.
+
+### W3.9 — Controlled evolution proposals and evaluation
+- Agents submit immutable proposals for profile, prompt, skill or workflow revisions.
+- Store candidates in ArtifactStore with parent version, rationale, evidence, risk assessment and rollback ref.
+- Evaluate in a local isolated sandbox against deterministic regression, safety, policy and resource-budget suites.
+- No self-modifying production code, automatic promotion, capability expansion or paid API.
+- Promotion requires explicit FGT approval and an auditable release record; execution remains disabled until the final release wave.
+
+### W3.10 — Agent Academy and Mission Control memory/evolution workspace
+- Show agent profile/version/lineage, memory categories, evidence quality, freshness, review queue, reflections, candidate versions and evaluation results.
+- Academy certifications record demonstrated knowledge only; they do not change permissions.
+- Mentor/council feedback is advisory and retains dissent/conflict metadata.
+- Owner-only approval/rejection of semantic/procedural memory and evolution proposals.
+- Display unavailable, stale, pending and blocked states honestly.
+
+## 4. Required sequence
+
+1. Audit AgentPrincipal, SessionAuthority, AgentRuntime, ArtifactStore, ContextRegistry, MissionStore and governance event contracts.
+2. Define profile and memory schemas, migrations and ACL invariants.
+3. Implement profile versioning and typed memory index over ContextRegistry.
+4. Implement verified episodic ingestion and Owner-reviewed semantic/procedural memory.
+5. Implement authenticated scoped retrieval and freshness/confidence metadata.
+6. Implement supersession, consolidation and retention integration.
+7. Implement evidence-grounded reflection and independent review.
+8. Implement immutable evolution proposals, local sandbox evaluation and rollback metadata.
+9. Integrate Academy records without permission side effects.
+10. Add Owner-authenticated Mission Control workspace, acceptance records and authored tests.
+
+## 5. W3 acceptance gates
+
+- G3-01..G3-10 are tracked individually in the acceptance registry.
+- No cross-agent memory read without explicit allowlist.
+- No memory record without canonical source/provenance and expiry/retention.
+- No semantic/procedural memory auto-promotion.
+- No self-review or self-approval.
+- No skill/profile evolution without immutable parent/child lineage, reproducible evaluation and explicit FGT approval.
+- No Academy/rank/XP/council permission side effects.
+- No external model/vector API or recurring paid service.
+- All W1/W2 residual acceptance gates remain open.
+- Tests authored but NOT EXECUTED; no CI, merge, deployment or production activation.
+
+## 6. Explicitly out of scope
+
+- Live autonomous self-modification or self-promotion.
+- Automatic changes to runtime principals, security clearances, capability grants or Whetzy autonomy.
+- External memory providers, paid vector databases, paid LLM reflection loops.
+- Financial operations, trading, custody, token issuance or money movement.
+- Whetzy repository writes or authority changes.
