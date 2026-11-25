@@ -291,7 +291,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    principals.append(AgentPrincipal(agent,version,tuple(departments),tuple(skills),True))
  if not principals:raise RuntimeHostUnavailable("No principal passed runtime activation policy")
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
- if not adapters:raise NoEligibleModel("No enabled, free, terms-reviewed model adapter has a host credential")
+ provider_execution_ready=bool(adapters)
  owner_id=os.environ.get("WI_OWNER_ID","FGT")
  validate_runtime_owner_identity(owner_sessions=owner_sessions,configured_owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
@@ -372,7 +372,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
- return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
