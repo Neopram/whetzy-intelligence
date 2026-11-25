@@ -120,6 +120,30 @@ class ExperimentGovernanceTests(unittest.TestCase):
                 evidence_refs=["measurement:evidence-1"],
             )
 
+    def test_budget_overrun_without_measurements_recommends_stop(self):
+        self.service.record_evidence(
+            owner_token=self.owner_token, experiment_id="exp-governed",
+            evidence_type="INFRASTRUCTURE_COST", source_ref="cost:unexpected",
+            source_sha256="b" * 64, amount_minor=1, currency="EUR",
+        )
+        result = self.service.evaluate_experiment(owner_token=self.owner_token, experiment_id="exp-governed")
+        self.assertEqual(result["result"], "STOP_RECOMMENDED")
+        self.assertEqual(result["reason"], "ZERO_BUDGET_CEILING_EXCEEDED")
+
+    def test_ambiguous_evidence_reference_is_rejected(self):
+        self.record_source()
+        self.service.record_evidence(
+            agent_token=self.researcher_token, experiment_id="exp-governed",
+            evidence_type="OTHER", source_ref="measurement:evidence-1",
+            source_sha256="b" * 64,
+        )
+        with self.assertRaises(CommercialEvidenceError):
+            self.service.record_experiment_measurement(
+                agent_token=self.researcher_token, experiment_id="exp-governed",
+                sample_size=2, metric_key="qualified_problem_count", metric_value=1,
+                evidence_refs=["measurement:evidence-1"],
+            )
+
     def test_nonzero_budget_and_unapproved_measurement_are_rejected(self):
         with self.assertRaises(CommercialEvidenceError):
             self.service.experiment_governance.define_plan(
