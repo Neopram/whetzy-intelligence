@@ -183,6 +183,7 @@ class AccountingDocumentRegistry:
     ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
   result=[]
   with sqlite3.connect(self.database) as db:
+   db.row_factory=sqlite3.Row
    for row in rows:
     payments=db.execute("SELECT payment_evidence_id,payment_direction,payment_date,currency,amount_minor,source_evidence_ref,source_document_sha256,status FROM accounting_document_payment_evidence WHERE document_id=? ORDER BY created_at",(row["document_id"],)).fetchall()
     result.append(dict(row)|{"counterparty_identity":"PSEUDONYMOUS_REFERENCE_NOT_EXPOSED",
