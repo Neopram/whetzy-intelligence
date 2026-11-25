@@ -190,6 +190,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Agent session is not authorized","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+
+        if path=="/api/owner/resource-budgets/summary":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            budgets=host.get("resource_budgets") if host else None
+            if budgets is None:
+                self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
+            self._json(budgets.summary(owner_id=principal.get("actor_id")))
+            return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
