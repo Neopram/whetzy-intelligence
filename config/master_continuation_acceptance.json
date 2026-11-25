@@ -715,12 +715,19 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Founder Direct Line supports authenticated bidirectional transport",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Existing authenticated Owner coordination transport is being hardened for explicit QUEUED/DELIVERED/ACKNOWLEDGED states, digest-bound idempotency and atomic audit. Regression tests authored but NOT EXECUTED; UI delivery semantics and independent verification remain open.",
+      "evidence": [
+        "src/wi/coordination.py: existing authenticated durable coordination fabric reused; message payload digest binds message ID to sender, recipient, correlation, type, priority, subject, body and evidence refs.",
+        "src/wi/coordination.py: idempotent identical retries; conflicting message-ID replay rejected; QUEUED→DELIVERED on authenticated inbox retrieval→ACKNOWLEDGED on explicit acknowledgement; state and EventLedger events share SQLite transaction.",
+        "src/wi/owner_coordination_bridge.py: Owner-invoked JARVIS/agent bridge uses authenticated Owner principal, agent runtime session and deterministic correlated reply identity.",
+        "src/wi/mission_control.py and docs/JARVIS_EXECUTIVE_RUNTIME.md: existing Owner-authenticated in-app inbox/thread/send/ack/process routes; no external notification transport.",
+        "tests/test_coordination.py and tests/test_owner_coordination_bridge.py: regression coverage authored; new idempotency, replay and delivery-state cases NOT EXECUTED.",
+        "No background worker or external delivery is enabled by this package."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
