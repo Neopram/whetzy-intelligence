@@ -214,7 +214,7 @@ class CommercialSettlementReconciliation:
                 or amount_minor <= 0 or amount_minor > self.MAX_MINOR_UNITS):
             raise CommercialReconciliationError("Statement amount must be a positive signed-64-bit integer")
         booked = self._timestamp(booked_at, "booked_at")
-        recorded = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        recorded = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         statement_line_id = "bankline-" + uuid.uuid4().hex
         with self._connection() as db:
             db.execute("INSERT INTO commercial_bank_statement_lines VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -260,7 +260,7 @@ class CommercialSettlementReconciliation:
             review_id = "bankreview-" + uuid.uuid4().hex
             db.execute("INSERT INTO commercial_bank_statement_reviews VALUES(?,?,?,?,?,?,?)",
                 (review_id, statement_line_id, reviewer.agent_id, reviewer.runtime_version,
-                 review_state, rationale, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                 review_state, rationale, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"review_id": review_id, "statement_line_id": statement_line_id,
                 "review_state": review_state,
                 "external_bank_authenticity_verified": False}
@@ -295,7 +295,7 @@ class CommercialSettlementReconciliation:
             reconciliation_id = "commercial-recon-" + uuid.uuid4().hex
             db.execute("INSERT INTO commercial_settlement_reconciliations VALUES(?,?,?,?,?,?)",
                 (reconciliation_id, settlement_id, statement_line_id, actor,
-                 datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                 datetime.now(timezone.utc).isoformat(timespec="microseconds"),
                  "OWNER_MATCHED_TO_REVIEWED_REFERENCE_NOT_BANK_VERIFIED"))
         return {"reconciliation_id": reconciliation_id, "settlement_id": settlement_id,
                 "statement_line_id": statement_line_id,
@@ -391,7 +391,7 @@ class CommercialSettlementReconciliation:
         with self._connection() as db:
             db.execute("INSERT OR IGNORE INTO commercial_settlement_accounting_events VALUES(?,?,?,?,?,?)",
                 ("acctlink-" + uuid.uuid4().hex, reconciliation_id, "JOURNAL_POSTED",
-                 link["journal_entry_id"], actor, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                 link["journal_entry_id"], actor, datetime.now(timezone.utc).isoformat(timespec="microseconds")))
         return {"reconciliation_id": reconciliation_id, "journal_entry_id": link["journal_entry_id"],
                 "journal_status": "POSTED", "accounting_posted": True,
                 "bank_verified": False, "revenue_recognition_performed": False,
