@@ -173,6 +173,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
             evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
             self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path in {"/api/agent/mailbox/inbox","/api/agent/mailbox/outbox"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            mailbox=host.get("mailbox") if host else None
+            if mailbox is None or not mailbox.protection_ready:
+                self._send(503,"Encrypted runtime mailbox is not available","text/plain; charset=utf-8"); return
+            token=header[7:]
+            if path=="/api/agent/mailbox/inbox":
+                self._json(mailbox.list_inbox(recipient_token=token,limit=50)); return
+            self._json(mailbox.list_outbox(sender_token=token,limit=50)); return
         if path=="/api/owner/models/evidence":
             try: token=self._owner_token()
             except PermissionError:
@@ -413,6 +425,38 @@ class Handler(BaseHTTPRequestHandler):
             except PermissionError:
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
+            return
+        if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            mailbox=host.get("mailbox") if host else None
+            if mailbox is None or not mailbox.protection_ready:
+                self._send(503,"Encrypted runtime mailbox is not available","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                token=header[7:]
+                if request_path=="/api/agent/mailbox/send":
+                    result=mailbox.send(sender_token=token,recipient_id=payload.get("recipient_id"),
+                        subject=payload.get("subject"),body=payload.get("body"),
+                        idempotency_key=payload.get("idempotency_key"),
+                        correlation_id=payload.get("correlation_id"),ttl_seconds=payload.get("ttl_seconds",86400))
+                elif request_path=="/api/agent/mailbox/claim":
+                    result=mailbox.claim_next(recipient_token=token,lease_seconds=payload.get("lease_seconds",120))
+                elif request_path=="/api/agent/mailbox/acknowledge":
+                    result=mailbox.acknowledge_read(recipient_token=token,message_id=payload.get("message_id"))
+                else:
+                    result=mailbox.respond(recipient_token=token,message_id=payload.get("message_id"),
+                        subject=payload.get("subject"),body=payload.get("body"),
+                        idempotency_key=payload.get("idempotency_key"),
+                        ttl_seconds=payload.get("ttl_seconds",86400))
+                self._json(result)
+            except (ValueError, PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
             return
         if request_path not in {"/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
