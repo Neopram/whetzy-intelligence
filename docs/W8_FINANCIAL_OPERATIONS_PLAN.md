@@ -87,3 +87,13 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Added service and HTTP regression tests. They are authored but **NOT EXECUTED**. No test, CI, migration rehearsal or restore drill was run.
 - No chart was applied in a production database, no actual opening balances were supplied, no journal was posted in a live WI environment, and no legal-entity or bank balance was invented. Source digests are recorded as supplied metadata; document authenticity is not independently verified.
 - W8.2 remains **IN_PROGRESS** pending general journal review/post/reversal gates, universal period-lock enforcement across all posting paths, schema migration/rollback rehearsal, independent accounting review and final test execution.
+
+
+## W8.3 — Invoice, expense and payment evidence continuation (2026-11-25)
+
+- Existing AccountingDocumentRegistry provides FGT-only source-document intake for WI_OPERATING supplier invoices, customer invoice evidence and expense receipts. Source references/digests are immutable; counterparty identity is pseudonymous in read projections; tax and accounting treatment remain UNASSESSED; a qualified Agent review and separate FGT approval are required before bookkeeping evidence is approved.
+- Extended the canonical document register with immutable payment/receipt evidence rows. Evidence must match an FGT-approved source document, direction, currency and cumulative source-stated gross ceiling; idempotency keys bind the complete payment-evidence payload.
+- Payment evidence is explicitly RECORDED_NOT_BANK_VERIFIED. It does not execute or confirm a transfer, prove bank authenticity, create a journal, recognize revenue or change tax treatment. It reuses the existing document register and does not create a second accounting ledger.
+- Mission Control and Headquarters expose payment-evidence capture and display alongside invoice/expense source documents. No invoice is issued or sent; no payment, refund, tax filing or external contact is enabled.
+- Regression coverage added for immutable payment evidence, full-payload idempotency, cumulative amount ceiling, unapproved document rejection and HTTP route behavior. Tests are authored but **NOT EXECUTED**.
+- W8.3 remains **IN_PROGRESS** pending net/gross/tax source-field completeness, invoice/expense document authenticity verification, attachments/storage lifecycle, professional classification, settlement linkage to W5, and integrated migration/retention/security review.
