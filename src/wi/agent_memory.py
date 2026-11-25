@@ -199,9 +199,10 @@ class AgentMemoryIndex:
             raise ValueError("Memory IDs and supersession evidence are required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT department FROM agent_memory_index WHERE memory_id=?",
-                (memory_id,)).fetchone()
-            replacement = db.execute("SELECT 1 FROM agent_memory_index WHERE memory_id=?",
+            row = db.execute("""SELECT author_agent_id,memory_type,department,compartment
+                FROM agent_memory_index WHERE memory_id=?""", (memory_id,)).fetchone()
+            replacement = db.execute("""SELECT author_agent_id,memory_type,department,compartment,
+                supersedes_memory_id FROM agent_memory_index WHERE memory_id=?""",
                 (replacement_memory_id,)).fetchone()
             if row is None or replacement is None:
                 raise KeyError(memory_id if row is None else replacement_memory_id)
@@ -209,13 +210,15 @@ class AgentMemoryIndex:
                 raise AgentMemoryDenied("Only approved memory can be superseded")
             if self._latest_state(db, replacement_memory_id) != "APPROVED":
                 raise AgentMemoryDenied("Replacement memory must be approved first")
+            if tuple(row) != tuple(replacement[:4]) or replacement[4] != memory_id:
+                raise AgentMemoryDenied("Replacement must preserve lineage, agent, type, department and compartment")
             now = utc_now()
             db.execute("""INSERT INTO agent_memory_events
                 (memory_id,state,actor_id,actor_kind,reason_ref,related_memory_id,created_at)
                 VALUES(?,?,?,?,?,?,?)""",
                 (memory_id,"SUPERSEDED",owner.owner_id,"OWNER",reason_ref,replacement_memory_id,now))
             self.ledger.append_in_transaction(db, actor_id=owner.owner_id,
-                actor_version="owner-session", domain=row[0],
+                actor_version="owner-session", domain=row[2],
                 event_type="agent.memory.superseded", aggregate_id=memory_id,
                 correlation_id=replacement_memory_id,
                 payload={"replacement_memory_id":replacement_memory_id,"reason_ref":reason_ref})
