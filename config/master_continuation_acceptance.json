@@ -2739,7 +2739,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Append-only supersession, ContextRegistry expiry enforcement, Owner integrity-checked export, Owner revocation without destructive deletion, and append-only legal holds that exclude held contexts from retention sweep are implemented. Digest deduplication, broader legal-hold recovery and independent review remain open; tests NOT EXECUTED.",
+      "blocker": "Append-only supersession, ContextRegistry expiry enforcement, audited Owner export, non-destructive Owner revocation and legal holds that exclude held contexts from retention sweep are implemented. Digest deduplication, hold recovery/restore and independent review remain open; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: memory metadata and lifecycle are append-only; supersession requires an approved replacement with matching agent/type/department/compartment lineage.",
         "src/wi/agent_memory.py: expired records are excluded and content retrieval delegates to ContextRegistry expiry/retention enforcement.",
@@ -2781,7 +2781,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Profile/skill candidate evolution and an Owner-requested deterministic evaluation boundary are implemented. Current host deliberately has no sandbox adapter, so evaluation is unavailable and no candidate executes. Remaining: verified OS/WASM adapter, prompt/workflow candidate families, exact-action release approval and rollback; tests NOT EXECUTED.",
+      "blocker": "Typed SKILL/PROFILE/PROMPT/WORKFLOW proposals and an Owner-requested deterministic evaluator boundary are implemented. RuntimeHost has no sandbox adapter; preflight must prove isolation before candidate execution and run attestation must independently verify. No promotion or activation exists. Remaining: real OS/WASM adapter, exact-action release approval and rollback; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/skill_candidates.py: assigned-skill-only authenticated proposals, immutable ArtifactStore content and parent/rollback references.",
         "src/wi/skill_candidates.py: independent review requires a different authenticated principal; evaluation reports are explicitly UNVERIFIED and no promotion/activation API exists.",
@@ -2790,7 +2790,11 @@
         "tests/test_skill_candidates.py and tests/test_profiles_leadership.py: authored regression coverage; NOT EXECUTED.",
         "src/wi/evolution_evaluator.py: Owner-requested deterministic evaluation boundary, strict OS/WASM isolation attestation checks, append-only evaluation records and default-deny behavior when no sandbox adapter is configured.",
         "src/wi/runtime_host.py: EvolutionEvaluator is attached with sandbox_adapter=None; no candidate code can execute in the current prepared host.",
-        "tests/test_evolution_evaluator.py: authored no-adapter fail-closed and unverified-attestation regressions; NOT EXECUTED."
+        "tests/test_evolution_evaluator.py: authored no-adapter fail-closed and unverified-attestation regressions; NOT EXECUTED.",
+        "src/wi/skill_candidates.py: candidate families SKILL, PROFILE, PROMPT and WORKFLOW; profile proposals are restricted to the author's own descriptive profile and authority/permission fields are rejected.",
+        "src/wi/evolution_evaluator.py: preflight attestation is verified before execution; run result requires a second valid attestation; boolean-as-integer limits are rejected.",
+        "src/wi/runtime_host.py: evaluator remains attached with no sandbox adapter, so candidate execution is unavailable by default.",
+        "tests/test_skill_candidates.py and tests/test_evolution_evaluator.py: authored candidate-family, authority-boundary, no-adapter and preflight attestation regressions; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -2804,7 +2808,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner/agent APIs, review queue and Headquarters workspace are implemented; HTTP contract tests authored. Remaining: run tests in final integrated wave, browser coverage, API abuse/security review and full error-state coverage; tests NOT EXECUTED.",
+      "blocker": "Owner/agent APIs and Headquarters workspace now include memory export/revocation and evaluator status/history; HTTP tests cover Owner memory index/review/export/revoke, agent retrieval/proposals, Owner projections and sandbox unavailable behavior. Remaining: full browser coverage, API abuse review and final integrated tests; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/mission_control.py: Owner-only GET memory summary/review queue/detail, profiles, skill candidates and reflections.",
         "src/wi/mission_control.py: Owner-only memory index/review actions; agent-session-only memory retrieval, skill proposal/evaluation and reflection create/review routes.",
@@ -2813,7 +2817,10 @@
         "ui/style.css: responsive memory/evolution panel styling.",
         "Underlying services: src/wi/agent_memory.py, src/wi/skill_candidates.py, src/wi/reflections.py, src/wi/profiles.py.",
         "Endpoint and browser regression tests remain to be authored/expanded; no tests or CI have been executed.",
-        "tests/test_mission_control.py: authored authenticated HTTP coverage for Owner memory index/review, agent retrieval, Owner profile/skill/reflection projections and agent skill candidate proposal; NOT EXECUTED."
+        "tests/test_mission_control.py: authored authenticated HTTP coverage for Owner memory index/review, agent retrieval, Owner profile/skill/reflection projections and agent skill candidate proposal; NOT EXECUTED.",
+        "src/wi/mission_control.py: Owner-only evolution evaluator status/history and evaluation action; POST returns 503 while no verified sandbox adapter is configured.",
+        "ui/index.html and ui/app.js: sandbox readiness and evaluation history displayed in the Owner workspace; unavailable state is explicit.",
+        "tests/test_mission_control.py: authored HTTP coverage for Owner memory export/revoke and evaluator fail-closed behavior; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
