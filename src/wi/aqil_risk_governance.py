@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib,json,sqlite3,uuid,re
 from datetime import datetime,timezone
 from typing import Any
+from pathlib import Path
 
 class AQILRiskGovernanceError(ValueError):pass
 _SHA=re.compile(r"[0-9a-f]{64}")
@@ -20,7 +21,7 @@ class AQILRiskGovernance:
  def __init__(self,database:str,*,owner_sessions:Any,runtime_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!=self.OWNER_ID:
    raise ValueError("FGT Owner and Agent session authorities are required")
-  self.database=database;self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
   with sqlite3.connect(database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS aqil_risk_reviews(

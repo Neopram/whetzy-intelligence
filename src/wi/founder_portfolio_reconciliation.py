@@ -1,6 +1,7 @@
 """W10.3 source-bound personal portfolio and liability reconciliation records."""
 from __future__ import annotations
 import hashlib, json, re, sqlite3, uuid
+from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -49,9 +50,10 @@ class FounderPortfolioReconciliationRegistry:
  def __init__(self,database:str,*,owner_sessions:Any,snapshot_registry:Any,artifact_vault:Any,owner_id="FGT"):
   if owner_sessions is None or snapshot_registry is None or artifact_vault is None or owner_id!=self.OWNER_ID:
    raise ValueError("FGT Owner, source snapshot registry and encrypted vault are required")
-  if database!=snapshot_registry.database or database!=artifact_vault.database:
+  personal_path=str(Path(database).resolve())
+  if personal_path!=str(Path(snapshot_registry.database).resolve()) or personal_path!=str(Path(artifact_vault.database).resolve()):
    raise ValueError("Reconciliation must use the dedicated Founder personal database and vault")
-  self.database=database;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
+  self.database=personal_path;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
   self.vault=artifact_vault;self.owner_id=owner_id
   with sqlite3.connect(database) as db:
    db.executescript("""

@@ -4,6 +4,7 @@ import hashlib,json,re,sqlite3,uuid
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation
 from typing import Any
+from pathlib import Path
 class AQILExperimentError(ValueError):pass
 _SHA=re.compile(r"[0-9a-f]{64}")
 _GIT=re.compile(r"[0-9a-f]{40,64}")
@@ -31,7 +32,8 @@ class AQILExperimentRegistry:
  COST_FIELDS={"commission_bps","spread_bps","slippage_bps","market_impact_bps","financing_bps"}
  def __init__(self,database:str,*,owner_sessions:Any,market_data_catalog:Any,owner_id="FGT"):
   if owner_sessions is None or market_data_catalog is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner and AQIL catalog are required")
-  if database!=market_data_catalog.database:raise ValueError("Experiments must use the dedicated AQIL database")
+  database=str(Path(database).resolve())
+  if database!=str(Path(market_data_catalog.database).resolve()):raise ValueError("Experiments must use the dedicated AQIL database")
   self.database=database;self.owner_sessions=owner_sessions
   with sqlite3.connect(database) as db:
    db.executescript("""

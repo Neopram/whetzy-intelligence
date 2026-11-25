@@ -4,6 +4,7 @@ import hashlib,json,re,sqlite3,uuid
 from datetime import datetime,timezone
 from decimal import Decimal,InvalidOperation,localcontext
 from typing import Any
+from pathlib import Path
 
 class AQILPaperPortfolioError(ValueError):pass
 _DEC=re.compile(r"(?:0|[1-9][0-9]{0,37})(?:\.[0-9]{1,18})?")
@@ -27,7 +28,7 @@ class AQILPaperPortfolio:
  OWNER_ID="FGT"
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
-  self.database=database;self.owner_sessions=owner_sessions
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
   with sqlite3.connect(database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(

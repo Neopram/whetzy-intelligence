@@ -8,6 +8,7 @@ import hashlib,json,sqlite3,uuid
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
+from pathlib import Path
 
 class AQILResearchPipelineError(ValueError):pass
 
@@ -22,7 +23,7 @@ class AQILResearchPipeline:
  OWNER_ID="FGT"
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
-  self.database=database;self.owner_sessions=owner_sessions
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
   with sqlite3.connect(database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS aqil_research_run_plans(
