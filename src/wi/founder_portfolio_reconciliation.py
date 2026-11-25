@@ -15,7 +15,7 @@ _FIELDS={"record_id","record_type","subject_ref","quantity","quantity_unit","amo
  "provenance_state","source_path","source_value_sha256","evidence_sha256","formula",
  "input_record_ids","as_of","unknown_reason","issuer_ref","asset_class","liquidity_state"}
 _SHA=re.compile(r"[0-9a-f]{64}")
-_DECIMAL=re.compile(r"-?(?:0|[1-9][0-9]{0,37})(?:\\.[0-9]{1,18})?")
+_DECIMAL=re.compile(r"-?(?:0|[1-9][0-9]{0,37})(?:\.[0-9]{1,18})?")
 
 def _decimal(value,field):
  if value is None:return None
