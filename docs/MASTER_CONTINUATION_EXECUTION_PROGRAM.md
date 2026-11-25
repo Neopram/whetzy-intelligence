@@ -987,3 +987,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Validates chronology and data-cutoff leakage; declares BH, Holm-Bonferroni, moving-block bootstrap, PSR and net-of-cost controls for future authorized execution.
 - Runs remain `BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED`; execution disabled, holdout `NOT_ACCESSED`. This is a run-plan foundation, not a functioning backtest engine yet.
 - FGT-only Mission Control endpoints and tests added. W10-07 IN_PROGRESS; point-in-time data ingestion, backtest execution, clean-room reproduction and independent risk review remain outstanding; tests not executed.
+
+
+### W10.8 — General-purpose Decimal AQIL paper portfolio
+
+- Implemented `src/wi/aqil_paper_portfolio.py`: multi-asset paper portfolios, source-hashed but unverified market snapshots, Decimal-string cash/quantity/price arithmetic, idempotent simulated orders, spread/fee/slippage/latency assumptions, partial fills, rejection states and immutable fill/event records.
+- Cash and positions replay from fills; one currency per portfolio, no FX. FGT-only Mission Control portfolio/snapshot/simulated-order endpoints. All outputs paper-only; live execution disabled.
+- W10-08 is IN_PROGRESS. Tests authored but not executed; independent accounting/replay/concurrency review and freshness/recovery drills remain open. No external market or execution connector exists.
