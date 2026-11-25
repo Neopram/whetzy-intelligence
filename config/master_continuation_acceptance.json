@@ -547,7 +547,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "EncryptedArtifactVault is the AgentRuntime artifact store, with per-agent ACL, Owner-only release-readiness access, storage byte budgets and fail-closed behavior without encryption provider. An opt-in Windows current-user DPAPI adapter is available but not activated. Remaining implementation: target-host provider activation, DPAPI backup/restore and recovery drills (or approved portable key management), retention/legal-hold policy and independent security review.",
+      "blocker": "EncryptedArtifactVault is AgentRuntime's artifact store with per-agent ACL, Owner-only release-readiness access, storage byte budgets, fail-closed encryption and daily scheduled expiry. Owner-controlled legal holds prevent expiry and are preserved in backup/restore manifests. An opt-in Windows DPAPI provider and secret manager are available but not activated. Remaining implementation: target-host key injection, backup/restore and key-recovery drills under the same Windows profile (or approved portable key manager), independent security review and operational evidence.",
       "evidence": [
         "src/wi/artifact_vault.py: encrypted artifact vault requires injected crypto provider, enforces ACL/data class/retention, verifies ciphertext backups and supports Owner-gated restore.",
         "src/wi/runtime_host.py: optional artifact_encryption_provider injection; no provider or key is created/configured by this change.",
@@ -558,7 +558,9 @@
         "tests/test_artifact_vault.py: 5 test methods authored for encryption, ACL, backup/restore, tamper detection and retention; NOT EXECUTED.",
         "Supersedes earlier G1-09 blocker text: ContextRegistry encryption at rest is now implemented through the same injected provider and fails closed without it.",
         "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
-        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED.",
+        "src/wi/artifact_vault.py: canonical Owner can place/release audited legal holds; retention excludes held artifacts and backup/restore preserves hold state.",
+        "tests/test_artifact_vault.py: Owner-only legal hold, expiry suppression and release-to-expire regression authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
