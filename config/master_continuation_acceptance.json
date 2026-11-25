@@ -2589,6 +2589,27 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G2-10",
+      "phase": "G2",
+      "title": "Mission Control executive workspace",
+      "requirement": "Authenticated executive workspace exposes JARVIS authority, telemetry, alerts, approvals, decisions and notification safety",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Owner-authenticated Mission Control workspace now surfaces JARVIS authority, source-labelled telemetry, alert lifecycle, daily briefing, decision journal and external-notification policy; existing Direct Line remains integrated. Tests authored but NOT EXECUTED; full UI/browser and independent review remain open.",
+      "evidence": [
+        "ui/index.html, ui/app.js, ui/style.css: Owner-authenticated JARVIS executive workspace renders authority mandate, telemetry provenance/freshness, persistent alerts, daily briefing, pending approvals, decision journal and external notification state.",
+        "ui/app.js: executive projections load only after explicit Owner authentication and explicit refresh/briefing/journal action; no additional background polling or browser storage of Owner token.",
+        "src/wi/mission_control.py: authenticated read-only and explicit Owner mutation routes for executive services; missing/unavailable services are surfaced rather than simulated.",
+        "src/wi/runtime_host.py: services attach only when trusted FGT OwnerSessionAuthority and required canonical dependencies are present.",
+        "tests/test_executive_workspace_ui.py: authored static contract tests for endpoint coverage, authentication gating, escaped API rendering and absence of external send actions; NOT EXECUTED.",
+        "No production deployment, service activation, external notification or execution capability was enabled."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
