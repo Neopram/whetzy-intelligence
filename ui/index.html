@@ -983,6 +983,97 @@
       </div>
     </section>
 
+    <section class="surface-card runtime-card" id="wealth-capital-intelligence">
+      <div class="card-heading">
+        <div><div class="eyebrow">W10 · FOUNDER WEALTH & CAPITAL INTELLIGENCE</div><h3>Two isolated intelligence workspaces</h3>
+        <p>Personal portfolio records are FGT-only. AQIL is institutional research. Neither workspace connects to banks, brokers, wallets or live markets.</p></div>
+        <span class="subtle-tag">OWNER CONTROLLED · PAPER / READ ONLY</span>
+      </div>
+      <div class="metric-grid">
+        <article class="metric-card"><span>Personal compartment</span><strong id="w10-personal-state">OWNER ONLY</strong></article>
+        <article class="metric-card"><span>Institutional AQIL</span><strong id="w10-aqil-state">RESEARCH ONLY</strong></article>
+        <article class="metric-card"><span>Live financial actions</span><strong>DISABLED</strong></article>
+      </div>
+
+      <section class="owner-executive-workspace" id="founder-personal-workspace">
+        <div class="card-heading"><div><div class="eyebrow">FOUNDER PERSONAL · PRIVATE COMPARTMENT</div><h4>Personal portfolio snapshots</h4>
+        <p>Manual source intake only. Raw source JSON is encrypted in a separate database; metadata is minimized. Use an alias, never a real account number.</p></div>
+        <button id="w10-personal-refresh" type="button" disabled>Refresh personal inventory</button></div>
+        <div class="owner-form-grid">
+          <label>Source as-of timestamp<input id="w10-snapshot-asof" type="datetime-local"></label>
+          <label>Currency<input id="w10-snapshot-currency" value="EUR" maxlength="3"></label>
+          <label>Account pseudonym / alias<input id="w10-snapshot-alias" maxlength="128" placeholder="e.g. personal-broker-a"></label>
+          <label>Retention · days<input id="w10-snapshot-retention" type="number" min="30" max="3650" value="365"></label>
+          <label class="wide-field">Source payload · JSON<textarea id="w10-snapshot-payload" rows="5" placeholder='{"positions":[],"cash":[],"liabilities":[]}'></textarea></label>
+          <button id="w10-snapshot-create" type="button" disabled>Encrypt and record snapshot</button>
+        </div>
+        <div id="w10-personal-status" class="inspector-note"><span>i</span><p>Not connected. Encryption provider must be approved; plaintext fallback is forbidden. No personal data is loaded automatically.</p></div>
+        <div id="w10-snapshot-list" class="knowledge-list"><div class="knowledge-empty">No personal snapshots loaded.</div></div>
+
+        <div class="owner-form-grid">
+          <label>Source snapshot ID<input id="w10-reconcile-snapshot-id" placeholder="founder-snapshot-..."></label>
+          <label class="wide-field">Normalized records · JSON<textarea id="w10-reconcile-records" rows="5" placeholder='[{"record_id":"position-1","record_type":"POSITION","provenance_state":"UNKNOWN","unknown_reason":"No verified source"}]'></textarea></label>
+          <button id="w10-reconcile-create" type="button" disabled>Record reconciliation</button>
+          <label>Reconciliation ID<input id="w10-risk-reconciliation-id" placeholder="founder-recon-..."></label>
+          <label class="wide-field">Owner-defined stress scenarios · JSON<textarea id="w10-risk-scenarios" rows="3" placeholder='[{"scenario_id":"stress-1","dimension":"asset_class","group":"EQUITY","shock_pct":"-25"}]'></textarea></label>
+          <button id="w10-risk-analyze" type="button" disabled>Calculate descriptive risk</button>
+        </div>
+        <div id="w10-personal-analysis" class="knowledge-list"><div class="knowledge-empty">No reconciliation or risk analysis loaded.</div></div>
+      </section>
+
+      <section class="owner-executive-workspace" id="aqil-institutional-workspace">
+        <div class="card-heading"><div><div class="eyebrow">WI INSTITUTIONAL RESEARCH · AQIL</div><h4>Capital research, paper portfolios & governance</h4>
+        <p>Provider rights remain unverified, datasets quarantined and research execution blocked until independent gates are accepted.</p></div>
+        <button id="w10-aqil-refresh" type="button" disabled>Refresh AQIL workspace</button></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span>Providers enabled</span><strong id="w10-aqil-providers">0</strong></article>
+          <article class="metric-card"><span>Research-ready datasets</span><strong id="w10-aqil-datasets">0</strong></article>
+          <article class="metric-card"><span>Experiments</span><strong id="w10-aqil-experiments">0</strong></article>
+          <article class="metric-card"><span>Paper portfolios</span><strong id="w10-aqil-portfolios">0</strong></article>
+        </div>
+        <details class="w10-action-panel">
+          <summary>Catalog · providers, instruments and dataset manifests</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Provider record · JSON<textarea id="w10-provider-payload" rows="3" placeholder='{"provider_name":"...","domain":"...","license_type":"...","territory":"...","permitted_uses":["INTERNAL_RESEARCH"],"rights_evidence_sha256":"..."}'></textarea></label>
+            <button id="w10-provider-create" type="button" disabled>Record provider evidence</button>
+            <label class="wide-field">Instrument record · JSON<textarea id="w10-instrument-payload" rows="3" placeholder='{"asset_class":"EQUITY","symbol":"...","venue":"...","currency":"EUR","identifier_type":"SYMBOL","identifier_value":"..."}'></textarea></label>
+            <button id="w10-instrument-create" type="button" disabled>Record instrument</button>
+            <label class="wide-field">Dataset manifest · JSON<textarea id="w10-dataset-payload" rows="3" placeholder='{"instrument_id":"...","provider_id":"...","source_as_of":"2026-11-24T10:00:00Z","delay_seconds":900,"calendar_id":"...","corporate_actions_status":"UNKNOWN","quality_flags":["UNVERIFIED"],"data_sha256":"..."}'></textarea></label>
+            <button id="w10-dataset-create" type="button" disabled>Record dataset manifest</button>
+          </div>
+        </details>
+        <details class="w10-action-panel">
+          <summary>Research · preregister hypotheses and validation plans</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Experiment manifest · JSON<textarea id="w10-experiment-payload" rows="5" placeholder='{"experiment_key":"...","version":1,"hypothesis":"...","universe":"...","benchmark":"...","horizon":"...","signal":"...","feature_set":["..."],"data_cutoff":"2026-11-20T00:00:00Z","target":"...","costs":{"commission_bps":"1","spread_bps":"1","slippage_bps":"1","market_impact_bps":"1","financing_bps":"0"},"capacity":"100","failure_modes":["..."],"kill_criteria":["..."],"dataset_ids":["..."],"source_hashes":["..."],"code_commit":"...","holdout_commitment_sha256":"..."}'></textarea></label>
+            <button id="w10-experiment-create" type="button" disabled>Preregister experiment</button>
+            <label class="wide-field">Run plan · JSON<textarea id="w10-run-payload" rows="4" placeholder='{"experiment_id":"...","walk_forward_folds":[{"train_start":"...Z","train_end":"...Z","validation_start":"...Z","validation_end":"...Z"}],"holdout_start":"...Z","holdout_end":"...Z","purge_seconds":0,"embargo_seconds":86400,"baseline_id":"...","random_seed":1,"reproduction_commit":"..."}'></textarea></label>
+            <button id="w10-run-create" type="button" disabled>Record blocked run plan</button>
+          </div>
+        </details>
+        <details class="w10-action-panel">
+          <summary>Paper portfolio · simulated fills only</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Create paper portfolio · JSON<textarea id="w10-paper-create-payload" rows="2" placeholder='{"name":"Research paper portfolio","base_currency":"EUR","initial_cash":"10000"}'></textarea></label>
+            <button id="w10-paper-create" type="button" disabled>Create paper portfolio</button>
+            <label class="wide-field">Market snapshot · JSON<textarea id="w10-paper-market-payload" rows="2" placeholder='{"instrument_id":"...","price":"100.00","currency":"EUR","as_of":"2026-11-24T10:00:00Z","source_data_sha256":"..."}'></textarea></label>
+            <button id="w10-paper-market-create" type="button" disabled>Record unverified paper price</button>
+            <label class="wide-field">Simulated order · JSON<textarea id="w10-paper-order-payload" rows="3" placeholder='{"portfolio_id":"...","instrument_id":"...","side":"BUY","quantity":"1","market_snapshot_id":"...","idempotency_key":"...","fee_bps":10,"spread_bps":10,"slippage_bps":5,"latency_ms":250}'></textarea></label>
+            <button id="w10-paper-order-create" type="button" disabled>Simulate paper order</button>
+          </div>
+        </details>
+        <div class="owner-form-grid">
+          <label>Subject type<select id="w10-risk-subject-type"><option value="EXPERIMENT">EXPERIMENT</option><option value="RUN_PLAN">RUN_PLAN</option><option value="DATASET">DATASET</option></select></label>
+          <label>Subject ID<input id="w10-risk-subject-id" placeholder="aqil-experiment-..."></label>
+          <button id="w10-risk-governance-refresh" type="button" disabled>Refresh risk governance</button>
+          <label class="wide-field">FGT decision · JSON<textarea id="w10-owner-decision-payload" rows="2" placeholder='{"subject_type":"EXPERIMENT","subject_id":"...","decision":"DEFER","rationale":"...","evidence_sha256":"..."}'></textarea></label>
+          <button id="w10-owner-decision-create" type="button" disabled>Record FGT decision</button>
+        </div>
+        <div id="w10-aqil-status" class="inspector-note"><span>i</span><p>Awaiting Owner session. Provider rights unverified · dataset quarantine · research execution disabled · holdout not accessed · paper trading only.</p></div>
+        <div id="w10-aqil-inventory" class="knowledge-list"><div class="knowledge-empty">AQIL inventory not loaded.</div></div>
+      </section>
+    </section>
+
     <section class="surface-card runtime-card" id="public-research-console">
       <div class="card-heading"><div><div class="eyebrow">WORLD INTELLIGENCE NETWORK</div><h3>Public web research desk</h3><p>Search the public web, preserve provenance and quarantine unreviewed findings.</p></div><span class="subtle-tag">TAVILY · OWNER INVOKED</span></div>
       <div class="research-search-bar">
