@@ -95,7 +95,7 @@ class ContextRegistryTests(unittest.TestCase):
             self.registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="INTERNAL",
                 context_refs=["ctx:short"])
-        events = self.ledger.read_events(limit=100)
+        events = self.ledger.list_events(limit=100)
         self.assertTrue(any(event.event_type == "context.retention.expired"
                             and event.aggregate_id == "ctx:short" for event in events))
 
