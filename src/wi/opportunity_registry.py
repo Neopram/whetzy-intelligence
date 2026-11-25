@@ -202,7 +202,7 @@ class OpportunityRegistry:
         normalized = {}
         for field, allowed in self.MATRIX.items():
             value = matrix.get(field, "UNKNOWN")
-            if value not in allowed:
+            if not isinstance(value, str) or value not in allowed:
                 raise OpportunityValidationError(f"Invalid eligibility value for {field}")
             normalized[field] = value
         if any(normalized[k] != v for k, v in self.ELIGIBLE_VALUES.items()):
@@ -216,23 +216,32 @@ class OpportunityRegistry:
             if row is None:
                 raise KeyError(opportunity_id)
             expiry = self._timestamp(row[1], "expires_at")
-            if expiry <= datetime.now(timezone.utc):
-                state = "EXPIRED"
+            bounty_invalid = False
+            bounty_fields = {"program_authorization_ref", "scope_evidence_ref", "target_allowlist"}
             if row[0] == "BOUNTY":
                 auth_ref = matrix.get("program_authorization_ref")
                 scope_ref = matrix.get("scope_evidence_ref")
                 targets = matrix.get("target_allowlist")
-                if (not isinstance(auth_ref, str) or not auth_ref.strip()
-                        or not isinstance(scope_ref, str) or not scope_ref.strip()
-                        or not isinstance(targets, list) or not targets
-                        or any(not isinstance(x, str) or not x.strip() for x in targets)):
-                    state = "BLOCKED"
+                bounty_invalid = (
+                    not isinstance(auth_ref, str) or not auth_ref.strip() or len(auth_ref) > 512
+                    or not isinstance(scope_ref, str) or not scope_ref.strip() or len(scope_ref) > 512
+                    or not isinstance(targets, list) or not 1 <= len(targets) <= 100
+                    or any(not isinstance(x, str) or not x.strip() or len(x) > 512 for x in targets)
+                    or len(set(targets)) != len(targets) if isinstance(targets, list)
+                    else True
+                )
                 normalized.update({
                     "program_authorization_ref": auth_ref if isinstance(auth_ref, str) else None,
                     "scope_evidence_ref": scope_ref if isinstance(scope_ref, str) else None,
                     "target_allowlist": targets if isinstance(targets, list) else [],
                     "active_testing_enabled": False,
                 })
+            elif bounty_fields & set(matrix):
+                raise OpportunityValidationError("Bounty authorization fields are valid only for BOUNTY opportunities")
+            if expiry <= datetime.now(timezone.utc):
+                state = "EXPIRED"
+            elif bounty_invalid:
+                state = "BLOCKED"
             now = utc_now()
             db.execute("""INSERT INTO opportunity_review_events
                 (opportunity_id,state,actor_id,decision_ref,matrix_json,created_at)
