@@ -37,5 +37,5 @@ No provider webhook endpoint, provider credentials, checkout, charge, automatic 
 
 - FGT can create an internal quote bound to an Owner-approved offer revision, pseudonymous buyer hash, currency/amount, expiry and source-evidence SHA-256.
 - A separate FGT approval event records `OWNER_APPROVED_NOT_SENT`. No email, message, publication or buyer contact is performed.
-- Orders optionally bind to a quote only if it is approved, unexpired and exactly matches offer revision, buyer hash, currency and amount.
+- Every order must bind to an Owner-approved, unexpired quote matching offer revision, buyer hash, currency and amount.
 - Quote records and quote events are immutable. Full contract/invoice document generation and statutory invoicing are not implemented.
