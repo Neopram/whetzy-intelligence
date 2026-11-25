@@ -371,6 +371,31 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(inventory["proposals"][0]["proposal_id"],created["proposal_id"])
         self.assertEqual(inventory["launch"],"DISABLED")
 
+    def test_token_legal_dossier_http_is_owner_gated_and_unassessed(self):
+        created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Legal dossier HTTP",symbol="LDH",purpose="Research classification",
+            token_necessity="Assess necessity",alternatives=["NO_TOKEN","license"],
+            issuer_hypothesis="Unknown",jurisdiction_hypotheses=["EU"],
+            rights_summary="No rights",distribution_model="NONE")
+        payload={"proposal_id":created["proposal_id"],"jurisdiction_code":"GR",
+            "rights_and_functions":"No rights granted; research only.",
+            "distribution_assumption":"No distribution planned.",
+            "classification_hypothesis":"UNKNOWN","legal_topics":["MICA","TAX"],
+            "review_scope":"Qualified counsel review required.",
+            "source_evidence_sha256":"d"*64,"as_of_date":"2026-11-25",
+            "counsel_identity_ref":None,"counsel_memo_sha256":None}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/owner/token-readiness/legal-dossiers",payload,token=self.owner_session)
+        self.assertEqual(denied.exception.code,403)
+        with self.request_json("/api/owner/token-readiness/legal-dossiers",payload,token=self.memory_owner_token) as response:
+            dossier=json.loads(response.read())
+        self.assertEqual("UNASSESSED",dossier["legal_conclusion"])
+        with self.request("/api/owner/token-readiness/legal-dossiers?proposal_id="+created["proposal_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
+        self.assertEqual("BLOCKED",inventory["launch_eligibility"])
+
     def test_token_readiness_rejects_launch_decision_http(self):
         created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
             name="No launch",symbol="NOPE",purpose="Research only",
