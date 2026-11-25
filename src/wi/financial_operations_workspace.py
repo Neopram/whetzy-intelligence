@@ -38,7 +38,7 @@ class FinancialOperationsWorkspace:
         with sqlite3.connect(self.database) as db:
             db.row_factory=sqlite3.Row
             accounts=[dict(x) for x in db.execute("SELECT account_code,name,account_type,normal_balance,active FROM accounts ORDER BY account_code LIMIT ?",(limit,)).fetchall()]
-            journals=[dict(x) for x in db.execute("SELECT entry_id,currency,status,effective_date,created_at,posted_at,source_reference FROM journal_entries ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
+            journals=[dict(x) for x in db.execute("SELECT entry_id,currency,status,created_at,posted_at,source_reference FROM journal_entries ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
             journal_counts=[dict(x) for x in db.execute("SELECT currency,status,COUNT(*) AS count FROM journal_entries GROUP BY currency,status ORDER BY currency,status").fetchall()]
             documents=[dict(x) for x in db.execute("SELECT document_id,document_type,currency,source_stated_gross_minor,source_stated_tax_minor,tax_treatment,accounting_treatment,status,due_date,created_at FROM accounting_documents ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()] if self._exists(db,"accounting_documents") else []
             payment_evidence_count=db.execute("SELECT COUNT(*) FROM accounting_document_payment_evidence").fetchone()[0] if self._exists(db,"accounting_document_payment_evidence") else 0
