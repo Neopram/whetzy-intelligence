@@ -285,6 +285,24 @@
         </div>
         <div id="studio-plan-action-status" class="inspector-note"><span>i</span><p>Plans require an Owner-owned APPROVED asset and explicitly retain EUR 0 budget, no network, no publication, no deployment and no worker assignment.</p></div>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">IMMUTABLE PRODUCT VERSION</small><strong>Record an existing artifact and its provenance</strong></div><span class="subtle-tag">NOT RELEASE APPROVED</span></div>
+        <div class="owner-form-grid">
+          <label>Approved asset ID<input id="studio-version-asset" placeholder="asset-venture-01"></label>
+          <label>Development plan ID<input id="studio-version-plan" placeholder="dev-..."></label>
+          <label>Product version<input id="studio-version-number" placeholder="1.0.0"></label>
+          <label>Artifact reference<input id="studio-version-artifact" placeholder="artifact reference"></label>
+          <label>Artifact SHA-256<input id="studio-version-sha" placeholder="64 lowercase hex characters"></label>
+          <label>Changelog<input id="studio-version-changelog" placeholder="What changed"></label>
+          <label>Dependency references · comma separated<input id="studio-version-deps" placeholder="dependency:1"></label>
+          <label>License status<input id="studio-version-license" placeholder="UNVERIFIED"></label>
+          <label>License evidence · comma separated<input id="studio-version-license-evidence" placeholder="license:review:1"></label>
+          <label>Provenance references · comma separated<input id="studio-version-provenance" placeholder="source:commit:..."></label>
+          <label>Rollback reference<input id="studio-version-rollback" placeholder="rollback:version:..."></label>
+          <button id="studio-version-record" type="button" disabled>Record immutable version</button>
+        </div>
+        <div id="studio-version-action-status" class="inspector-note"><span>i</span><p>Records metadata for an artifact that already exists. It does not execute, publish, distribute or deploy the artifact. License and provenance references are evidence pointers, not independent verification.</p></div>
+      </div>
       <div class="ops-template-grid">
         <article><strong>Venture & asset portfolio</strong><div id="studio-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
         <article><strong>Development, versions & independent QA</strong><div id="studio-product-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
