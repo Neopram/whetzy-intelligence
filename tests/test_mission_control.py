@@ -17,6 +17,7 @@ from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance
 from wi.agent_contribution_projection import AgentContributionProjection
 from wi.contribution_integrity import ContributionIntegrityAnalyzer
+from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -186,6 +187,10 @@ class MissionControlHttpTests(unittest.TestCase):
                              'memory-agent':self.agent_sessions.issue('memory-agent'),
                              'academy-assessor':self.agent_sessions.issue('academy-assessor'),
                              'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer')}
+        self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
+            chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
+            agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
@@ -263,7 +268,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -824,6 +829,20 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_agent_dao_governance_inventory_is_owner_only_and_preserves_fgt_authority(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/economy/governance")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request("/api/owner/economy/governance",headers={
+            "Authorization":"Bearer "+self.memory_owner_token
+        }) as response:
+            result=json.loads(response.read())
+        body_ids={x["body"]["body_id"] for x in result["bodies"]}
+        self.assertIn("contribution-merit",body_ids)
+        self.assertEqual("FGT_RESERVED",result["decision_authority"])
+        self.assertFalse(result["merit_to_permission_grant"])
+        self.assertFalse(result["votes_execute_actions"])
 
     def test_contribution_integrity_signals_are_owner_only_and_non_automatic(self):
         self.ledger.append(actor_id="pilot-reviewer",actor_version="reviewer:v1",domain="quality-assurance",
