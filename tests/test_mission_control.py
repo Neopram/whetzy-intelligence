@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -20,6 +21,8 @@ from wi.contribution_integrity import ContributionIntegrityAnalyzer
 from wi.agent_reward_simulator import AgentRewardSimulator
 from wi.agent_economy_policies import AgentEconomyPolicyRegistry
 from wi.accounting_policy_registry import AccountingPolicyRegistry
+from wi.accounting import DoubleEntryBook
+from wi.accounting_chart_templates import AccountingChartTemplateRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
@@ -252,6 +255,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.agent_contribution_projection = AgentContributionProjection(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.agent_economy_policy_registry = AgentEconomyPolicyRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.accounting_policy_registry = AccountingPolicyRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
+        self.accounting_book = DoubleEntryBook(self.database)
+        self.accounting_chart_templates = AccountingChartTemplateRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,accounting=self.accounting_book,policy_registry=self.accounting_policy_registry,owner_id='FGT')
         self.agent_reward_simulator = AgentRewardSimulator(projection=self.agent_contribution_projection,policy_registry=self.agent_economy_policy_registry)
         self.contribution_integrity = ContributionIntegrityAnalyzer(ledger=self.ledger,owner_sessions=self.memory_owner_sessions,agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer'],owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
@@ -274,7 +279,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -835,6 +840,48 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_chart_template_requires_policy_and_review_and_does_not_seed_accounts(self):
+        with self.request_json("/api/owner/finance/accounting-policies",{
+            "entity_key":"WI_OPERATING","version":1,"legal_entity_evidence_ref":"entity:chart:legal",
+            "jurisdiction_code":"GR","fiscal_year_start":"01-01","accounting_basis":"ACCRUAL",
+            "functional_currency":"EUR","reporting_currency":"EUR",
+            "accountant_review_ref":"accountant:chart:review","tax_adviser_review_ref":"tax:chart:review"
+        },token=self.memory_owner_token) as response:
+            policy=json.loads(response.read())
+        with self.request_json("/api/agent/finance/accounting-policies/review",{
+            "policy_id":policy["policy_id"],"decision":"APPROVE_POLICY_DRAFT","rationale":"Review",
+            "evidence_ref":"accounting:policy:review","conflict_of_interest":False,
+            "conflict_declaration_ref":"conflict:none"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            json.loads(response.read())
+        with self.request_json("/api/owner/finance/accounting-policies/approve",{
+            "policy_id":policy["policy_id"],"approval_evidence_ref":"FGT:policy:approval"
+        },token=self.memory_owner_token) as response:
+            json.loads(response.read())
+        accounts=[
+            {"account_code":"1000","name":"Cash","account_type":"ASSET","normal_balance":"DEBIT"},
+            {"account_code":"3000","name":"Owner equity","account_type":"EQUITY","normal_balance":"CREDIT"}
+        ]
+        with self.request_json("/api/owner/finance/chart-templates",{
+            "policy_id":policy["policy_id"],"template_name":"WI base","version":1,
+            "accounts":accounts,"source_evidence_ref":"coa:source"
+        },token=self.memory_owner_token) as response:
+            template=json.loads(response.read())
+        with self.request_json("/api/agent/finance/chart-templates/review",{
+            "template_id":template["template_id"],"decision":"APPROVE_TEMPLATE",
+            "rationale":"Independent chart review","evidence_ref":"coa:review",
+            "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            json.loads(response.read())
+        with self.request_json("/api/owner/finance/chart-templates/approve",{
+            "template_id":template["template_id"],"approval_evidence_ref":"FGT:coa:approval"
+        },token=self.memory_owner_token) as response:
+            approved=json.loads(response.read())
+        self.assertEqual("APPROVED_TEMPLATE_NOT_APPLIED",approved["status"])
+        self.assertFalse(approved["accounts_seeded"])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0])
 
     def test_accounting_policy_requires_independent_review_and_fgt_approval(self):
         with self.request_json("/api/owner/finance/accounting-policies",{
