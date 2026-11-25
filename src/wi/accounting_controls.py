@@ -242,7 +242,7 @@ class AccountingControlService:
                        (evidence,_now(),opening_id))
         journal_id=self.accounting.create_journal(currency=row[3],
             description=f"Opening balance as at {row[2]}",source_reference=row[5],
-            source_sha256=row[6],idempotency_key="opening:"+row[7],lines=json.loads(row[4]))
+            source_sha256=row[6],idempotency_key="opening:"+row[7],lines=json.loads(row[4]),effective_date=row[2])
         self.accounting.post_journal(journal_id)
         now=_now()
         with sqlite3.connect(self.database) as db:
