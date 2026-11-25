@@ -320,6 +320,19 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(after["count"],1)
         self.assertFalse(after["instruction_authority"])
         self.assertEqual(after["items"][0]["trust"],"UNTRUSTED_EVIDENCE")
+        with self.request("/api/owner/memory/records/memory-http/export",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            exported=json.loads(response.read())
+        self.assertEqual(exported["content_record"]["content"],"HTTP memory evidence")
+        with self.request_json("/api/owner/memory/revoke",{
+            "memory_id":"memory-http","reason_code":"owner_revoke"
+        },token=self.memory_owner_token) as response:
+            revoked=json.loads(response.read())
+        self.assertTrue(revoked["retrieval_disabled"])
+        with self.request("/api/agent/memory?department=research&compartment=PUBLIC",headers={
+            "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
+            after_revoke=json.loads(response.read())
+        self.assertEqual(after_revoke["items"],[])
 
     def test_owner_memory_and_evolution_projections_are_owner_authenticated(self):
         for path in ("/api/owner/memory/summary","/api/owner/profiles",
