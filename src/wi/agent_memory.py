@@ -60,7 +60,13 @@ class AgentMemoryIndex:
                 allowed_agents_json TEXT NOT NULL, context_ref TEXT NOT NULL UNIQUE,
                 source_ref TEXT NOT NULL, source_hash TEXT NOT NULL,
                 confidence REAL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
-                supersedes_memory_id TEXT, metadata_digest TEXT NOT NULL)""")
+                supersedes_memory_id TEXT, metadata_digest TEXT NOT NULL,
+                claim_kind TEXT, contradiction_group TEXT)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(agent_memory_index)")}
+            if "claim_kind" not in columns:
+                db.execute("ALTER TABLE agent_memory_index ADD COLUMN claim_kind TEXT")
+            if "contradiction_group" not in columns:
+                db.execute("ALTER TABLE agent_memory_index ADD COLUMN contradiction_group TEXT")
             db.execute("""CREATE TABLE IF NOT EXISTS agent_memory_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT, memory_id TEXT NOT NULL,
                 state TEXT NOT NULL, actor_id TEXT NOT NULL, actor_kind TEXT NOT NULL,
@@ -180,7 +186,8 @@ class AgentMemoryIndex:
                 "allowed_agents": sorted(json.loads(allowed_json)), "context_ref": context_ref,
                 "source_ref": source_ref, "source_hash": source_hash,
                 "confidence": confidence, "published_at": published_at,
-                "expires_at": expires_at, "supersedes_memory_id": supersedes_memory_id}
+                "expires_at": expires_at, "supersedes_memory_id": supersedes_memory_id,
+                "claim_kind": claim_kind, "contradiction_group": contradiction_group}
             digest = hashlib.sha256(canonical_json(metadata).encode("utf-8")).hexdigest()
             now = utc_now()
             db.execute("BEGIN IMMEDIATE")
