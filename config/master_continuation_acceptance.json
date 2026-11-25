@@ -478,7 +478,8 @@
         "src/wi/providers.py: cancellation watcher attempts socket-level interruption with shutdown(SHUT_RDWR) before closing the active connection, then joins the watcher; cancellation is still best-effort across connect/DNS/TLS and OS behavior.",
         "tests/test_providers.py: authored regressions cover pre-cancelled provider requests and closure of an in-flight HTTP(S) transport; NOT EXECUTED. AgentRuntime propagates cooperative cancellation only to adapters declaring support; hard process-kill/host recovery remains unverified.",
         "src/wi/worker_supervisor.py: cooperative RuntimeCancelled is treated as normal shutdown, counted separately per agent and exposed in status/run summaries; it does not increment worker errors or enter ERROR_BACKOFF. Duplicate cancellation checkpoint removed from AgentRuntime.",
-        "tests/test_worker_supervisor.py: authored regression verifies cancellation ends STOPPED, increments cancelled_runs, records STOPPED heartbeat and leaves errors at zero; NOT EXECUTED."
+        "tests/test_worker_supervisor.py: authored regression verifies cancellation ends STOPPED, increments cancelled_runs, records STOPPED heartbeat and leaves errors at zero; NOT EXECUTED.",
+        "tests/test_worker_supervisor.py: authored regression verifies cooperative cancellation is counted separately and does not become a worker error; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -514,7 +515,9 @@
         "tests/test_schedule_registry.py: authored non-Owner denial, missing approval reference, 3650-day bound, ledger event and dynamic poller policy regressions; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents that extended lookback is not activated and that SKIP/CATCH_UP_ONCE semantics prevent replay bursts.",
         "src/wi/schedule_registry.py: ScheduleRegistry.metrics() provides bounded read-only per-schedule occurrence inventory and oldest materialized age; SchedulePoller.status() includes it without dispatch/replay.",
-        "tests/test_schedule_registry.py: authored regressions cover per-schedule health and poller status inventory; NOT EXECUTED."
+        "tests/test_schedule_registry.py: authored regressions cover per-schedule health and poller status inventory; NOT EXECUTED.",
+        "src/wi/schedule_registry.py: per-schedule metrics now include overdue_materialized_count computed against the explicit UTC observation timestamp; this is read-only and does not dispatch or replay.",
+        "tests/test_schedule_registry.py: authored regression asserts per-schedule overdue count and poller status visibility; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
