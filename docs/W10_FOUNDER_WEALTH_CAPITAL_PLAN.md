@@ -176,3 +176,16 @@ Implemented:
 - FGT-only Mission Control list and preregistration endpoints plus tests authored.
 
 Outstanding: independent review of hypothesis leakage, holdout custody, dataset rights and experiment protocol. No backtest or holdout data has been read; tests not executed.
+
+
+## Implementation log — W10.7 (2026-11-25)
+
+**Status:** IN PROGRESS — reproducible run-plan and execution-gate foundation implemented; no backtest executed.
+
+Implemented:
+- `src/wi/aqil_research_pipeline.py`: immutable research run plans bound to preregistered experiment hashes, dataset manifests, code/reproduction commits, random seed, baseline, chronological walk-forward folds, purge/embargo windows and locked holdout commitment.
+- Validates chronology and data-cutoff leakage. Declares multiple-testing and net-of-cost statistical controls (BH, Holm-Bonferroni, moving-block bootstrap, PSR) for a future authorized execution stage.
+- Every run is currently `BLOCKED_NOT_EXECUTED_DATA_RIGHTS_UNVERIFIED`; execution is hard-disabled and holdout remains `NOT_ACCESSED`. The current pipeline records reproducible plans, not returns or backtest results.
+- FGT-only Mission Control list/prepare endpoints and tests authored.
+
+Outstanding: actual point-in-time data ingestion, backtest/walk-forward execution, locked holdout custody, independent clean-room reproduction and model-risk review. Existing `quant_statistics.py` diagnostics are not yet integrated into an authorized end-to-end runner. Tests not executed.
