@@ -12,7 +12,7 @@ class Owner:
 class Runtime:
  def verify(self,t):
   if t!="reviewer":raise PermissionError()
-  return {},SimpleNamespace(agent_id="TAX_REVIEWER",departments=("legal-compliance",))
+  return {},SimpleNamespace(agent_id="TAX_REVIEWER",departments=("accounting","legal-compliance"))
 class TaxObligationTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=str(Path(self.tmp.name)/"wi.sqlite")
