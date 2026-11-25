@@ -138,3 +138,4 @@ The existing commercial evidence ledger now stores append-only, reviewer-bound p
 
 - W5.8 quote workflow: immutable, expiring quotes bind approved offer revision, pseudonymous buyer hash, currency/amount and source evidence digest. FGT approval is `OWNER_APPROVED_NOT_SENT`; orders must match an approved unexpired quote exactly. No buyer contact or quote delivery occurs.
 - Existing evidence ledger retains proposal, signed-contract and invoice-issued milestones. Document generation/delivery and statutory invoicing remain open.
+- Hardening: quote linkage is mandatory for every commercial order; unapproved, expired, buyer-mismatched or offer/currency/amount-mismatched quotes fail closed.
