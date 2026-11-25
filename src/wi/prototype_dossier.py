@@ -157,7 +157,7 @@ class PrototypeDossierService:
         artifact_ref = "sha256:" + artifact_sha256
         if venture.get("prototype_ref") != artifact_ref:
             raise PrototypeDossierError("Dossier artifact must match the prototype artifact already recorded by VentureFoundry")
-        if data_class not in {"PUBLIC", "INTERNAL"}:
+        if not isinstance(data_class, str) or data_class not in {"PUBLIC", "INTERNAL"}:
             raise PrototypeDossierError("Prototype dossiers may contain PUBLIC or INTERNAL data only")
         if not isinstance(dependency_inventory, list) or not 1 <= len(dependency_inventory) <= 100:
             raise PrototypeDossierError("Dependency inventory must contain 1 to 100 entries")
@@ -202,7 +202,9 @@ class PrototypeDossierService:
                 "artifact_sha256": artifact_sha256, "dependency_inventory": dependencies,
                 "test_evidence_refs": tests, "evaluation_evidence_refs": evaluations,
                 "isolation_evidence_refs": isolation_refs, "data_class": data_class,
-                "isolation": dict(isolation), "evidence_state": "RECORDED_NOT_INDEPENDENTLY_VERIFIED",
+                "isolation": dict(isolation), "dependency_license_inventory_state": "RECORDED_NOT_INDEPENDENTLY_VERIFIED",
+                "test_evaluation_evidence_state": "RECORDED_NOT_INDEPENDENTLY_VERIFIED",
+                "evidence_state": "RECORDED_NOT_INDEPENDENTLY_VERIFIED",
                 "execution_performed_by_wi": False, "deployment_performed": False,
                 "external_actions_enabled": False, "budget_ceiling_eur": 0,
             }
