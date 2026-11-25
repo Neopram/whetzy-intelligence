@@ -165,6 +165,32 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 motion_id="motion-1", choice="FOR", rationale_ref="self-vote",
             )
 
+    def test_concurrent_duplicate_votes_are_serialized_and_audited_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self._open_docket()
+        def cast(_):
+            try:
+                self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+                    motion_id="motion-1",choice="FOR",rationale_ref="concurrent:vote")
+                return True
+            except Exception:
+                return False
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results=list(pool.map(cast,range(8)))
+        self.assertEqual(sum(results),1)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM governance_votes WHERE docket_id='docket-1'").fetchone()[0],1)
+    def test_vote_and_motion_identity_are_immutable(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="ABSTAIN",rationale_ref="abstain:reason")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_votes SET choice='FOR' WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM governance_votes WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_motions SET text='rewritten' WHERE motion_id='motion-1'")
     def test_duplicate_vote_is_rejected(self):
         self._open_docket()
         kwargs = dict(agent_token=self.tokens["voter"], docket_id="docket-1",
