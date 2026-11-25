@@ -392,6 +392,21 @@ class AgentMemoryIndex:
             "instruction_authority":False,"claim_kind":row[10],
             "contradiction_group":row[11]} for row in eligible if row[2] in by_ref]
 
+    def list_records(self, *, owner_token: str, limit: int = 100) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise ValueError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            rows=db.execute("""SELECT m.memory_id,m.memory_type,m.author_agent_id,m.department,
+                m.compartment,m.data_class,m.source_ref,m.source_hash,m.confidence,m.created_at,
+                m.expires_at,e.state FROM agent_memory_index m JOIN agent_memory_events e
+                ON e.event_id=(SELECT MAX(e2.event_id) FROM agent_memory_events e2
+                    WHERE e2.memory_id=m.memory_id)
+                ORDER BY m.created_at DESC LIMIT ?""",(limit,)).fetchall()
+        keys=("memory_id","memory_type","author_agent_id","department","compartment","data_class",
+            "source_ref","source_hash","confidence","created_at","expires_at","state")
+        return [dict(zip(keys,row)) for row in rows]
+
     def export(self, *, owner_token: str, memory_id: str) -> dict[str, Any]:
         owner=self._owner(owner_token)
         with sqlite3.connect(self.database) as db:
