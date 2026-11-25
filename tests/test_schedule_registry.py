@@ -125,6 +125,18 @@ class ScheduleRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             poller.poll_once(now=datetime(2026,11,25,10,0))
 
+
+    def test_schedule_poller_has_explicit_single_use_cooperative_lifecycle(self):
+        poller=SchedulePoller(self.registry,min_interval_seconds=5)
+        self.assertEqual(poller.status()["supervisor"],"PREPARED")
+        started=poller.start()
+        self.assertIn(started["supervisor"],{"RUNNING","STOPPED"})
+        poller.stop()
+        self.assertTrue(poller.wait_stopped(timeout_seconds=2))
+        self.assertEqual(poller.status()["supervisor"],"STOPPED")
+        with self.assertRaises(RuntimeError):
+            poller.start()
+
     def test_rejects_naive_now_and_invalid_timezone(self):
         with self.assertRaises(ValueError):
             self.registry.register_daily(schedule_id="bad", owner_id="FGT",
