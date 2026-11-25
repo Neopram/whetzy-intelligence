@@ -467,7 +467,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if owner_sessions is not None else None)
  subscription_operations=(SubscriptionOperations(database,owner_sessions=owner_sessions,owner_id=owner_id)
   if owner_sessions is not None else None)
- customer_success=(CustomerSuccessService(database,owner_sessions=owner_sessions,owner_id=owner_id)
+ customer_success=(CustomerSuccessService(database,owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None else None)
  revenue_assurance=RevenueAssurance(database)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
