@@ -1,0 +1,87 @@
+# W5 baseline audit — Opportunity & Revenue Intelligence
+
+**Date:** 2026-11-25  
+**Branch:** feature/master-continuation-execution-program  
+**PR:** #14 — draft, open, unmerged  
+**Audit mode:** GitHub source inspection only; no tests, provider calls, buyer contact, payment, service activation or runtime execution.
+
+## Canonical acceptance scope
+
+W5 maps to the existing G3 controls in config/master_continuation_acceptance.json. G3-01..G3-12 are not W3 memory controls; W3 uses MEM-01..MEM-10. Current G3 baseline:
+
+- G3-01..03: opportunity discovery schedule, jurisdiction/eligibility matrix and explicit bug-bounty authorization — NOT_STARTED.
+- G3-04..06: unit economics, buyer/WTP evidence and experiment governance — IN_PROGRESS with material evidence/review gaps.
+- G3-07: isolated prototype delivery — NOT_STARTED.
+- G3-08..09: consented buyer pipeline, contract/invoice/collection/refund states and distinct revenue measures — IN_PROGRESS with quote and bank/accounting reconciliation gaps.
+- G3-10..11: Owner-approved low-cost pilot, lawful evidence/consent/provenance/data minimization/stop criteria — NOT_STARTED.
+- G3-12: append-only decision-to-implementation and post-implementation linkage — NOT_STARTED.
+
+## Existing foundations confirmed in source
+
+| Capability | Existing source | Verified boundary |
+|---|---|---|
+| Commercial experiment and buyer evidence | src/wi/commercial_evidence.py | Immutable evidence and buyer records, zero-budget experiment ceiling, Owner-gated experiment approval and financial/contractual evidence; caller identity is currently a low-level actor string, not a session-bound public service boundary |
+| Venture lifecycle | src/wi/venture.py | Evidence dossier → validation design → sandbox prototype → independent review → Owner decision → approved pilot; no customer contact, spend or deployment |
+| Venture-to-asset intake | src/wi/venture_asset_intake.py | Owner-session authenticated, registers PROPOSED assets only after approved-pilot/prototype/audit evidence |
+| Asset development/lifecycle | src/wi/asset_development.py, src/wi/asset_lifecycle.py | Owner-gated plans and version lifecycle; planning does not execute or publish |
+| Independent asset review | src/wi/asset_review.py | Reviewer and authorship authorities required; functional/technical/security/license decisions bound to immutable artifact version |
+| Founder release gate | src/wi/release_readiness.py | Owner approval record only; does not publish or deploy |
+| Commercial offer catalogue | src/wi/commercial_catalog.py | Versioned offer/entitlement definitions gated by release readiness |
+| Orders and provider events | src/wi/commercial_orders.py | Provider verifier is injectable and absent by default; records verified events and settlement evidence; no charge/refund execution |
+| Revenue assurance | src/wi/revenue_assurance.py | Read-only order/cost projection; recorded settlement evidence is explicitly not independently verified |
+| Double-entry accounting | src/wi/accounting.py | Immutable balanced journal and integer minor units; not connected to independently reconciled bank/provider statements or professional tax/accounting review |
+| Reconciliation | src/wi/reconciliation.py | Records Owner decisions about uncertain runtime actions; does not replay or execute |
+| Customer success/subscriptions | src/wi/customer_success.py, src/wi/subscription_operations.py | Pseudonymous support and injected provider-event foundations; no customer channel, provider verifier, entitlement grant or money movement activated |
+| Decision governance | src/wi/institutional_governance.py and W2 decision journal | Canonical Owner ratification/dissent exists; W5 still needs explicit linkage from venture decisions to execution tasks and post-implementation outcomes |
+
+## Defect found and corrected during this audit
+
+src/wi/revenue_assurance.py contained a literal backslash-n token in a dictionary expression, making the module syntactically invalid. Its existing tests also asserted verified_settlement=True, which contradicted the service's stated evidence boundary: a stored settlement reference is not independent bank verification.
+
+The source has now been rewritten to:
+- validate bounded integer minor-unit amounts and reject booleans/overflow;
+- validate currency and evidence references;
+- verify settlement gross minus provider fee equals net;
+- reject cost aggregation overflow;
+- distinguish settlement_recorded from verified_settlement (always false in this service);
+- label provisional contribution before tax and preserve explicit bank/tax/accounting limitations.
+
+Regression cases were updated/authored. They are **NOT EXECUTED**.
+
+## Material gaps and risks
+
+1. No durable scheduled discovery pipeline for grants, credits, affiliates, bounties and demand sources.
+2. No jurisdiction/eligibility decision record spanning country/entity, terms, IP/licensing, tax, deadlines and evidence expiry.
+3. No bug-bounty authorization registry binding each action to exact program, scope, target, safe-harbor terms and expiry.
+4. Unit economics still lacks VAT/tax, FX, customer-level allocation, fully burdened support and professional review.
+5. Buyer evidence can be stored, but independent verification, interview quality and real willingness-to-pay evidence remain absent.
+6. Experiment definitions and stop rules exist, but controlled execution, cohort measurement and independent result review are not complete.
+7. Prototype isolation and artifact provenance need a dedicated W5 contract that prohibits production/customer data and external side effects.
+8. Pipeline has signed/invoiced/collected/refunded distinctions, but quote workflow, provider event verification, bank payout reconciliation and accounting posting are not end-to-end connected.
+9. Forecast, signed, invoiced, collected, refunded, fees, tax, costs, settlement, accounting profit and distributable cash must remain separate states and metrics.
+10. No real commercial pilot is approved or run. Initial budget remains EUR 0.
+11. External outreach, publishing, contracts, invoices, charges, refunds, provider activation, bank/exchange connection and Whetzy changes remain disabled.
+12. Tests/CI/local validation are deferred until all implementation waves are complete.
+
+## Required W5 sequence
+
+1. Establish session-bound CommercialEvidenceService façade; low-level actor-string APIs must not be exposed as an authenticated Owner/agent interface.
+2. Add evidence-backed opportunity discovery records and explicit source freshness/expiry.
+3. Add eligibility/jurisdiction and program-scope decision matrices with default-deny unknowns.
+4. Harden unit economics and forecast-vs-actual projections using integer minor units and separate tax/FX/settlement states.
+5. Add buyer evidence verification/review and quality provenance; no direct identifiers.
+6. Add experiment lifecycle, cohort measurement, stop-rule evaluation and append-only outcomes.
+7. Add isolated prototype manifests and evidence linking; no execution or customer data.
+8. Connect quote/contract/invoice/payment/refund evidence to provider-verification and settlement reconciliation without enabling payments.
+9. Link Owner decisions, governance dockets, implementation tasks and post-implementation outcomes.
+10. Update G3 evidence, regression tests and W5 closure record. Tests remain NOT EXECUTED.
+
+## Non-negotiable limits
+
+- FGT remains sole final authority.
+- EUR 0 initial spend; no paid API/provider, paid distribution or paid runner.
+- No buyer outreach, external publication, contracting, invoicing, charging, refunding or payment execution.
+- No bank, exchange, custody, wallet, signing, transfer, trading or token operation.
+- No Whetzy repository access or changes; Whetzy IP, customer data and revenue remain separate.
+- Forecasts are never reported as collected income; recorded provider evidence is never called bank-verified without independent reconciliation.
+- Tests/CI/merge/deployment remain deferred until all waves are complete.
