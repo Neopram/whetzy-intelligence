@@ -163,6 +163,34 @@ class CommercialOrderService:
             raise OrderIntegrityError(f"{field} must include a timezone offset")
         return parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
 
+    def list_orders(self, *, owner_token: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise OrderIntegrityError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("""SELECT order_id,offer_id,offer_revision,asset_id,version_id,
+                provider,currency,amount_minor,status,created_at,updated_at,quote_id
+                FROM commercial_orders ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_quotes(self, *, owner_token: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise OrderIntegrityError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            rows=db.execute("""SELECT quote_id,offer_id,offer_revision,currency,amount_minor,
+                expires_at,source_evidence_ref,source_sha256,created_by,created_at
+                FROM commercial_quotes ORDER BY created_at DESC LIMIT ?""",(limit,)).fetchall()
+            result=[]
+            for row in rows:
+                events=db.execute("SELECT event_type,evidence_ref,occurred_at FROM commercial_quote_events WHERE quote_id=? ORDER BY occurred_at",
+                    (row["quote_id"],)).fetchall()
+                result.append(dict(row)|{"events":[dict(event) for event in events],
+                    "buyer_identity":"PSEUDONYMOUS_REFERENCE_NOT_EXPOSED"})
+        return result
+
     def create_quote(self, *, owner_token: str, offer_id: str, buyer_ref_hash: str,
                      source_evidence_ref: str, source_sha256: str,
                      expires_at: str) -> dict[str, Any]:
