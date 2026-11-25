@@ -477,6 +477,38 @@ $("studio-version-record")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+$("studio-review-open")?.addEventListener("click",async()=>{
+ const button=$("studio-review-open");button.disabled=true;
+ const refs=$("studio-review-evidence").value.split(",").map(x=>x.trim()).filter(Boolean);
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/reviews/open",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    version_id:$("studio-review-version").value.trim(),opening_evidence_refs:refs
+   })});
+  $("studio-review-open-status").textContent="Independent QA case "+result.case_id+" opened for exact version "+result.version_id+". Author "+result.author_id+" cannot review this artifact.";
+  $("studio-release-version").value=result.version_id;
+  $("studio-release-case").value=result.case_id;
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-review-open-status").textContent="QA case not opened · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("studio-release-approve")?.addEventListener("click",async()=>{
+ const button=$("studio-release-approve");button.disabled=true;
+ try{
+  const manifest=JSON.parse($("studio-release-manifest").value);
+  const rights=$("studio-release-rights").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const result=await ownerRequest("/api/owner/business-studio/releases/approve",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    version_id:$("studio-release-version").value.trim(),
+    review_case_id:$("studio-release-case").value.trim(),
+    rights_evidence_refs:rights,release_manifest:manifest
+   })});
+  $("studio-release-action-status").textContent="Owner release approval recorded as "+result.status+". It remains unpublished and undeployed.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-release-action-status").textContent="Release approval not recorded · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 async function refreshCommercialWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
@@ -724,6 +756,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("studio-asset-transition-button").disabled=false;
   $("studio-plan-create").disabled=false;
   $("studio-version-record").disabled=false;
+  $("studio-review-open").disabled=false;
+  $("studio-release-approve").disabled=false;
   $("commercial-pilot-prepare").disabled=false;
   $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
@@ -749,6 +783,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("studio-asset-transition-button").disabled=true;
   $("studio-plan-create").disabled=true;
   $("studio-version-record").disabled=true;
+  $("studio-review-open").disabled=true;
+  $("studio-release-approve").disabled=true;
   $("commercial-pilot-prepare").disabled=true;
   $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
