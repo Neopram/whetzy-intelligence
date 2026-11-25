@@ -3349,6 +3349,25 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "G7-12",
+      "phase": "G7",
+      "title": "Agent Contribution Governance Integration",
+      "requirement": "Contribution and merit deliberation reuses the canonical institutional governance engine, with authenticated membership, quorum, recusals, immutable votes, independent review and FGT ratification; governance outcomes never grant runtime permissions or financial rights.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Existing InstitutionalGovernanceEngine includes Contribution & Merit Committee and Nominations & Succession Committee. FGT-only read-only body/seat inventory is exposed in Mission Control and Headquarters. Policy review, seat evidence, recusal/quorum verification and integrated tests remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/institutional_governance.py: canonical authenticated governance engine with configured contribution-merit and nominations-succession bodies.",
+        "src/wi/mission_control.py: FGT-only /api/owner/economy/governance read-only body/seat inventory.",
+        "ui/index.html and ui/app.js: Headquarters contribution governance panel.",
+        "tests/test_mission_control.py: governance inventory route regression authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
