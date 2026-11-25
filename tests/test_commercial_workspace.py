@@ -77,6 +77,59 @@ class CommercialOpportunityWorkspaceTests(unittest.TestCase):
                     'line-001','APPROVED','2026-11-25T08:35:00+00:00'
                 );
                 INSERT INTO commercial_settlement_accounting_events VALUES('recon-001','JOURNAL_POSTED');
+                CREATE TABLE commercial_experiments(
+                    experiment_id TEXT,venture_id TEXT,title TEXT,hypothesis TEXT,target_buyer TEXT,
+                    metric TEXT,cohort TEXT,stop_rule TEXT,currency TEXT,max_cost_minor INTEGER,
+                    state TEXT,approval_ref TEXT,created_by TEXT,created_at TEXT,updated_at TEXT
+                );
+                INSERT INTO commercial_experiments VALUES(
+                    'exp-001','venture-1','Zero-cost demand test','Demand exists','SMB','qualified leads',
+                    'EU sample','stop if threshold missed','EUR',0,'ACTIVE','approval:exp','FGT',
+                    '2026-11-25T08:00:00+00:00','2026-11-25T08:00:00+00:00'
+                );
+                CREATE TABLE commercial_experiment_evaluations(
+                    evaluation_id TEXT,experiment_id TEXT,result TEXT,reason TEXT,measurement_id TEXT,
+                    sample_size INTEGER,metric_value INTEGER,plan_sha256 TEXT,snapshot_sha256 TEXT,
+                    evaluated_by TEXT,created_at TEXT
+                );
+                INSERT INTO commercial_experiment_evaluations VALUES(
+                    'eval-1','exp-001','UNKNOWN','No qualifying measurements',NULL,0,0,'plan:hash',
+                    'snapshot:hash','FGT','2026-11-25T08:10:00+00:00'
+                );
+                CREATE TABLE commercial_experiment_outcomes(
+                    outcome_id TEXT,experiment_id TEXT,evaluation_id TEXT,decision TEXT,decision_ref TEXT,
+                    decided_by TEXT,created_at TEXT,outcome_sha256 TEXT
+                );
+                CREATE TABLE commercial_experiment_measurements(
+                    measurement_id TEXT,experiment_id TEXT,sample_size INTEGER,metric_key TEXT,metric_value INTEGER,
+                    evidence_refs_json TEXT,evidence_sha256 TEXT,observed_at TEXT,recorded_by TEXT,created_at TEXT
+                );
+                CREATE TABLE commercial_buyers(
+                    buyer_ref TEXT,experiment_id TEXT,consent_ref TEXT,pipeline_state TEXT,currency TEXT,
+                    created_at TEXT,updated_at TEXT
+                );
+                INSERT INTO commercial_buyers VALUES(
+                    'buyer-hash-1','exp-001','consent:1','QUALIFIED','EUR',
+                    '2026-11-25T08:15:00+00:00','2026-11-25T08:15:00+00:00'
+                );
+                CREATE TABLE commercial_evidence(
+                    evidence_id TEXT,experiment_id TEXT,buyer_ref TEXT,evidence_type TEXT,source_ref TEXT,
+                    source_sha256 TEXT,consent_ref TEXT,amount_minor INTEGER,currency TEXT,recorded_by TEXT,
+                    created_at TEXT,payload_sha256 TEXT
+                );
+                INSERT INTO commercial_evidence VALUES(
+                    'buyer-evidence-1','exp-001','buyer-hash-1','BUYER_INTERVIEW','source:buyer:1',
+                    'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc','consent:1',NULL,'EUR',
+                    'research-agent','2026-11-25T08:20:00+00:00','dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'
+                );
+                CREATE TABLE commercial_evidence_reviews(
+                    review_id TEXT,evidence_id TEXT,reviewer_id TEXT,reviewer_runtime_version TEXT,
+                    review_state TEXT,confidence REAL,rationale_ref TEXT,created_at TEXT
+                );
+                INSERT INTO commercial_evidence_reviews VALUES(
+                    'review-1','buyer-evidence-1','independent-reviewer','v1',
+                    'SOURCE_REFERENCE_REVIEWED',0.8,'review:rationale','2026-11-25T08:30:00+00:00'
+                );
                 CREATE TABLE ventures(
                     venture_id TEXT,title TEXT,stage TEXT,cost_ceiling_eur REAL,
                     prototype_ref TEXT,audit_ref TEXT,updated_at TEXT
@@ -107,6 +160,14 @@ class CommercialOpportunityWorkspaceTests(unittest.TestCase):
         self.assertEqual(result["counts"]["eligible_opportunities"], 1)
         self.assertEqual(result["counts"]["approved_quotes_not_sent"], 1)
         self.assertEqual(result["counts"]["orders"], 1)
+        self.assertEqual(result["counts"]["experiments"], 1)
+        self.assertEqual(result["counts"]["active_experiments"], 1)
+        self.assertEqual(result["counts"]["buyer_evidence_records"], 1)
+        self.assertEqual(result["counts"]["buyer_evidence_reviewed"], 1)
+        self.assertEqual(result["experiments"][0]["latest_evaluation"], "UNKNOWN")
+        self.assertEqual(result["experiments"][0]["unit_economics_status"], "UNAVAILABLE")
+        self.assertEqual(result["buyer_pipeline"]["QUALIFIED"], 1)
+        self.assertEqual(result["buyer_evidence"][0]["latest_review_state"], "SOURCE_REFERENCE_REVIEWED")
         self.assertEqual(result["counts"]["payout_records"], 1)
         self.assertEqual(result["counts"]["reviewed_statement_matches"], 1)
         self.assertEqual(result["counts"]["posted_payout_transfers"], 1)
