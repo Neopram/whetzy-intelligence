@@ -68,8 +68,11 @@ class ExternalProviderRegistry:
   if not isinstance(scope,dict) or set(scope)!={"allowed_tools","allowed_data_classes","deliverable_types"}: raise ExternalProviderError("Exact capability scope allowlists required")
   for key in ("allowed_tools","allowed_data_classes","deliverable_types"):
    vals=scope[key]
-   if not isinstance(vals,list) or len(vals)>20 or any(not isinstance(v,str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}",v) for v in vals) or len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must be a bounded unique identifier list without wildcards")
-   if key=="allowed_data_classes" and any(v.upper()!="public" for v in vals): raise ExternalProviderError("External provider capability is restricted to PUBLIC data only")
+   if not isinstance(vals,list) or len(vals)>20 or len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must be a bounded unique list")
+   if key=="allowed_data_classes":
+    if any(v!="PUBLIC" for v in vals): raise ExternalProviderError("External provider capability is restricted to PUBLIC data only")
+   elif any(not isinstance(v,str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}",v) for v in vals):
+    raise ExternalProviderError(f"{key} must contain bounded identifiers without wildcards")
   if not isinstance(evidence_refs,list) or not 1<=len(evidence_refs)<=20: raise ExternalProviderError("1..20 evidence references required")
   refs=[_ref(x,"Capability evidence") for x in evidence_refs];expiry=_utc(expires_at,"Capability expiry")
   cid="cap-"+uuid.uuid4().hex;now=_now()
