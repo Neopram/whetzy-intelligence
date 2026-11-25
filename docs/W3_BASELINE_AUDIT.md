@@ -18,7 +18,7 @@
 
 ## Material gaps discovered
 
-1. `ProfileStore.set_metadata`, `assign_runtime_version` and observation methods rely on caller-supplied identity strings; they are not cryptographic proof of Owner or evaluator identity.
+1. This gap has been addressed in the current branch: legacy caller-supplied identity mutation entrypoints are disabled; authenticated Owner/runtime session methods derive the actor from verified sessions.
 2. Profile history is versioned, but there is no complete profile candidate → independent evaluation → FGT approval → activation-state workflow. Runtime principals remain a separate source and must remain unchanged in W3.1.
 3. `LearningMemory.propose`, `review` and `promote` trust supplied author/reviewer/Owner identifiers. They do not verify SessionAuthority sessions.
 4. Learning proposal evidence references are accepted as strings; the prototype does not resolve them against EventLedger, MissionStore or ArtifactStore.
@@ -44,3 +44,16 @@
 - No sensitive memory content in the unencrypted ArtifactStore.
 - No paid APIs, external vector service, production self-modification, Whetzy repo changes or Whetzy autonomy changes.
 - W1/W2 residual gates remain open; no test/CI/merge/deployment is performed in W3.
+
+
+## W3.1 current-source verification update
+
+The current branch implementation now provides authenticated profile administration and immutable descriptive versioning:
+
+- `ProfileStore.__init__` accepts both OwnerSessionAuthority and runtime SessionAuthority dependencies; RuntimeHost passes the Owner authority at construction and binds runtime sessions after creation.
+- `assign_runtime_version_authenticated` verifies FGT Owner session, records parent version/change kind/approval reference and explicitly records that runtime activation was not performed.
+- `add_observation_authenticated` derives evaluator identity and runtime version from a verified runtime session and rejects self-evaluation.
+- Legacy unauthenticated mutation methods deny access; immutable triggers protect profile and metadata version rows.
+- `_validate_metadata` rejects authority-bearing fields so profile descriptions cannot grant capabilities.
+
+The existing `tests/test_profiles_leadership.py` still used the disabled legacy methods at the time of audit. The test file is being aligned with the authenticated API; tests remain NOT EXECUTED.
