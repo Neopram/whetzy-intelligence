@@ -756,12 +756,19 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Persistent alert queue supports severity, acknowledgement and escalation",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Durable internal alert registry, evidence freshness, deduplication, append-only lifecycle, Owner acknowledgement/assignment/resolution and explicit escalation/expiry evaluator implemented. Tests authored but NOT EXECUTED; independent review and final integrated UI validation remain open.",
+      "evidence": [
+        "src/wi/executive_alerts.py: durable severity queue (INFO/NOTICE/WARNING/HIGH/CRITICAL), source/evidence provenance, evidence freshness, expiry, deduplication, FGT/JARVIS assignment, acknowledgement, resolution, explicit escalation lifecycle and append-only history.",
+        "src/wi/executive_alerts.py: alert state changes and metadata-only EventLedger events are appended in the same SQLite transaction; duplicate source evidence does not create duplicate alerts.",
+        "src/wi/runtime_host.py: queue is attached only with trusted FGT OwnerSessionAuthority.",
+        "src/wi/mission_control.py: Owner-authenticated GET/acknowledge/assign/resolve/lifecycle endpoints; lifecycle evaluation is explicit and Owner-invoked.",
+        "tests/test_executive_alerts.py: authored tests for dedupe, freshness, auth, lifecycle, escalation, expiry and append-only history; NOT EXECUTED.",
+        "No email, SMS, push, chat, external notification or background escalation worker is enabled."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
