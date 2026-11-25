@@ -396,6 +396,29 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
         self.assertEqual("BLOCKED",inventory["launch_eligibility"])
 
+    def test_token_issuer_dossier_http_keeps_whetzy_and_agents_excluded(self):
+        created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Issuer separation",symbol="SEP",purpose="Research separation",
+            token_necessity="Evaluate legal issuer necessity.",
+            alternatives=["NO_TOKEN","license"],issuer_hypothesis="Unknown",
+            jurisdiction_hypotheses=["EU"],rights_summary="No rights",distribution_model="NONE")
+        payload={"proposal_id":created["proposal_id"],"issuer_type":"NO_ISSUER",
+            "accountable_party_ref":"NONE","jurisdiction_code":"EU",
+            "governance_model":"No issuer or governance body established.",
+            "liability_scope":"No rights or liabilities created.",
+            "legal_entity_evidence_sha256":None,"beneficial_ownership_evidence_sha256":None,
+            "governance_evidence_sha256":None}
+        with self.request_json("/api/owner/token-readiness/issuer-dossiers",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("UNVERIFIED",result["verification_state"])
+        self.assertTrue(result["whetzy_excluded"])
+        self.assertTrue(result["agent_ownership_disabled"])
+        with self.request("/api/owner/token-readiness/issuer-dossiers?proposal_id="+created["proposal_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(result["issuer_dossier_id"],inventory["issuer_dossiers"][0]["issuer_dossier_id"])
+        self.assertEqual("BLOCKED",inventory["launch_eligibility"])
+
     def test_token_readiness_rejects_launch_decision_http(self):
         created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
             name="No launch",symbol="NOPE",purpose="Research only",
