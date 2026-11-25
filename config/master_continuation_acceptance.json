@@ -464,16 +464,18 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "A durable Owner-configured resource budget ledger now enforces provider, task, agent and department scopes. Missing limits fail closed; runtime provider execution reserves estimated prompt/output units and settles actual provider usage metadata when supplied, otherwise a conservative estimate. Exact-scope accounting, idempotency, immutable settlement and overrun recording are implemented. Remaining work: expand budgets beyond model calls to tool/compute/storage dimensions, define centrally governed unit calibration and reset/rollover policy, and add task/agent/department aggregate reconciliation projections. Tests are authored and deferred, not executed.",
+      "blocker": "Durable Owner-configured budgets now cover provider, task, agent, department, tool, compute and storage dimensions. Provider model-call reservations are wired into AgentRuntime; tool/compute/storage dimensions have idempotent reserve/settle/release primitives with atomic ledger events, explicit limits, overrun tracking and immutable settlement. Remaining implementation: wire auxiliary reservations into every tool invocation, compute execution and artifact write/read boundary; define centrally governed unit calibration and reset/rollover policy; add aggregate reconciliation projections.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
         "src/wi/resource_budgets.py: durable four-scope budget limits, idempotent reservations, immutable settlement/release and atomic event-ledger transitions.",
         "src/wi/runtime.py + src/wi/runtime_host.py: optional budget enforcement is wired before model provider invocation; host provisions the service and missing explicit limits fail closed.",
         "tests/test_resource_budgets.py: 7 tests authored for scope limits, idempotency, over-budget denial, settlement, overrun, release and Owner-only configuration; NOT EXECUTED.",
-        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/set configures exact scope and period limits."
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/set configures exact scope and period limits.",
+        "src/wi/resource_budgets.py: durable tool/compute/storage auxiliary reservation, settlement and release APIs; explicit limit checks, idempotency, actor ownership, overrun and atomic hash-chain ledger events.",
+        "tests/test_resource_budgets.py: 11 test methods authored, including auxiliary dimensions, budget exhaustion, idempotency, immutable settlement and actor restrictions; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
