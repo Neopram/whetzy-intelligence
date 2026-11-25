@@ -298,6 +298,34 @@
         <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">MENTORSHIP</div><h4>Mentor assignments</h4></div></div><div id="owner-academy-mentorships" class="knowledge-list"><div class="knowledge-empty">No mentorships loaded.</div></div></article>
         <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CAREER & MERIT</div><h4>Promotion proposals</h4></div></div><div id="owner-academy-promotions" class="knowledge-list"><div class="knowledge-empty">No promotion proposals loaded.</div></div></article>
         <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">SUCCESSION</div><h4>Leadership pipeline</h4></div></div><div id="owner-academy-succession" class="knowledge-list"><div class="knowledge-empty">No succession roles loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">MENTORSHIP</div><h4>Assign a mentor</h4></div></div>
+          <div class="academy-action-form">
+            <input id="academy-mentor-assignment-id" placeholder="Assignment ID" aria-label="Mentorship assignment ID">
+            <input id="academy-mentor-learner" placeholder="Learner agent ID" aria-label="Learner agent ID">
+            <input id="academy-mentor-agent" placeholder="Mentor agent ID" aria-label="Mentor agent ID">
+            <input id="academy-mentor-skill" placeholder="Certified skill ID" aria-label="Certified skill ID">
+            <input id="academy-mentor-department" placeholder="Shared department ID" aria-label="Department ID">
+            <input id="academy-mentor-goal" placeholder="Learning goal" aria-label="Mentorship goal">
+            <button id="academy-mentor-assign" type="button" disabled>Assign mentor</button>
+            <small id="academy-mentor-action-status">PUBLIC compartment only · active skill certificate required.</small>
+          </div>
+        </article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">SUCCESSION GOVERNANCE</div><h4>Manage role pipeline</h4></div></div>
+          <div class="academy-action-form">
+            <input id="academy-role-id" placeholder="Role ID" aria-label="Succession role ID">
+            <input id="academy-role-title" placeholder="Role title" aria-label="Succession role title">
+            <input id="academy-role-department" placeholder="Department ID" aria-label="Succession role department">
+            <input id="academy-role-incumbent" placeholder="Incumbent agent ID" aria-label="Incumbent agent ID">
+            <input id="academy-role-criticality" placeholder="Criticality" aria-label="Role criticality">
+            <button id="academy-role-create" type="button" disabled>Create succession role</button>
+            <divider></divider>
+            <input id="academy-role-candidate" placeholder="Candidate agent ID" aria-label="Succession candidate agent ID">
+            <button id="academy-role-add-candidate" type="button" disabled>Add candidate</button>
+            <input id="academy-role-approval" placeholder="FGT approval reference" aria-label="FGT succession approval reference">
+            <button id="academy-role-appoint" type="button" disabled>Ratify successor</button>
+            <small id="academy-succession-action-status">Readiness assessment by an independent assessor is required before ratification.</small>
+          </div>
+        </article>
       </div>
       <div class="inspector-note"><span>i</span><p>Certification, XP, merit, rank, mentor status, council votes and succession standing are organizational evidence only. They do not grant tools, clearance, delegation scopes or runtime permissions. FGT retains final authority.</p></div>
     </section>
