@@ -1,0 +1,60 @@
+# W8 — Financial Operations
+## Implementation plan — 2026-11-25
+
+**Status:** BASELINE AUDIT COMPLETE; W8.1–W8.2 next  
+**Sequence:** W8 Financial Operations → W9 Token Readiness → W10 Founder Wealth & Capital Intelligence → W11 Production Integration  
+**Budget:** EUR 0 new spend  
+**Authority:** FGT retains all financial, custody and legal decisions.
+
+## Objective
+
+Turn WI's existing accounting primitive into a controlled, evidence-led internal financial operations system without pretending that a local journal is statutory accounting or a bank. Every amount is integer minor units; every journal is balanced per currency; every external transaction requires evidence and qualified review; no agent can move money.
+
+## Package sequence
+
+1. **W8.1 — Accounting policy and entity separation**
+   - Record legal entity, jurisdiction, accounting basis, fiscal year, functional currencies, reporting currency and adviser evidence references.
+   - Create versioned chart-of-accounts templates, but do not seed real balances until FGT and a qualified accountant approve the mapping.
+   - Maintain separate ledgers/compartments for WI operations, Founder personal finances, Whetzy (excluded), agent non-financial recognition and any future token reserve.
+2. **W8.2 — Opening balances and journal lifecycle**
+   - Reuse DoubleEntryBook.
+   - Add FGT-controlled opening-balance evidence, journal review, draft/post/reversal controls, period locks, idempotency, migration versioning and immutable audit.
+   - Enforce no unbalanced, cross-currency or unsupported entries.
+3. **W8.3 — Invoice and expense evidence**
+   - Record supplier/customer invoice references, dates, currency, gross/net/tax as UNASSESSED unless qualified review evidence exists, due dates, payment evidence and supporting document hashes.
+   - No invoice transmission, customer billing, payment or tax filing.
+4. **W8.4 — Commercial settlement and revenue/fee evidence**
+   - Reuse CommercialSettlementReconciliation, CommercialOrderService and RevenueAssurance.
+   - Separate order gross, platform fee, refund, net payout, bank evidence, reconciliation decision and journal posting.
+   - No bank authenticity claim or revenue recognition conclusion without professional review.
+5. **W8.5 — Treasury compartments**
+   - Define Owner Reserve, Operational, Research, Trading, DeFi Exposure and Rewards compartments as read-only classifications first.
+   - Track account references and risk limits without wallet keys, custody, withdrawal or transfer capability.
+   - Enforce separate approval thresholds and dual review for any future outflow design.
+6. **W8.6 — Cash-flow and liquidity intelligence**
+   - Build deterministic forecasts from posted journals and due-date evidence, with best/base/worst cases, runway, concentration and liquidity stress.
+   - Keep forecasts separate from actual cash and accounting profit.
+7. **W8.7 — Tax, VAT and obligations register**
+   - Track deadlines, tax/VAT evidence, payroll/contractor obligations, refunds, liabilities and adviser sign-off.
+   - Every classification begins UNASSESSED. No automated legal/tax advice or filing.
+8. **W8.8 — Period close and audit**
+   - Reconcile trial balance, subledgers, invoices, expenses, bank evidence and settlements.
+   - Add exception queues, approval log, period-close checklist, exportable audit package and reversal workflow.
+9. **W8.9 — Financial Operations Mission Control**
+   - Integrate accounting, treasury, cash flow, obligations and reconciliation in a bounded FGT dashboard.
+   - Add encrypted backup/restore, migration rollback, retention, access review, observability and incident runbooks.
+
+## Acceptance invariants
+
+- Every journal balances per currency and posted entries are immutable.
+- Idempotency and reversals are tested; no silent edits or deletes.
+- Every journal/expense/invoice/settlement binds to source evidence and an actor.
+- Bank statements are evidence, not authenticated bank truth.
+- Tax/VAT/legal status remains UNASSESSED until qualified review.
+- Treasury categories never imply custody or withdrawal access.
+- Forecasts never masquerade as actual cash, revenue or profit.
+- Whetzy is excluded from WI's books and capital.
+- No external money movement, trading, wallet, exchange, custody or token action is enabled.
+- Tests must be executed only in the final verification phase, after implementation waves, as directed by FGT.
+
+W8 is not accepted until all in-scope controls have reproducible test results, independent accounting/security review, migration/backup/restore evidence and an Owner-facing operational runbook.
