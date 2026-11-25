@@ -1,6 +1,6 @@
 # W5 — Opportunity & Revenue Intelligence Plan
 
-**Status:** active implementation; W5.1–W5.9 implementation foundations recorded; W5.10 is next  
+**Status:** W5.1–W5.10 implementation foundations recorded; G3-01..G3-12 remain subject to integrated verification and independent acceptance  
 **Dependency:** W4 implementation scope closed for sequencing; ACA-01..ACA-10 remain IN_PROGRESS.  
 **Authority:** FGT is the sole final authority.  
 **Budget:** EUR 0 initial; local-first and existing infrastructure only.  
@@ -111,7 +111,7 @@ W5 maps to G3-01..G3-12. It does not create a new master wave or duplicate the l
 - Bounty records additionally require program authorization, scope evidence and a bounded target allowlist. Active testing remains disabled; this registry does not scan or contact targets.
 - Regression tests cover creator isolation, unknown eligibility, complete eligibility, bounty gates, expiry precedence, malformed values and immutability. Tests remain NOT EXECUTED.
 
-W5 remains active. Scheduled source discovery, independent legal/tax review, buyer evidence quality review, prototype isolation, bank reconciliation, decision-to-task linkage and Mission Control workspace remain open.
+W5 remains active. Scheduled source discovery, independent legal/tax review, actual buyer confirmation, prototype isolation verification, bank-source authentication, decision-to-task integrated review, lawful pilot controls and an actual Owner-approved pilot remain open.
 
 
 ### W5.4 — Evidence-grade unit economics hardening
@@ -171,7 +171,7 @@ W5 remains active. Scheduled source discovery, independent legal/tax review, buy
 - A registered audit/research agent with a quality/review competency can append a post-implementation review only after the mission is terminal; the reviewer must differ from decision/task/artifact authors and prior artifact reviewers.
 - FGT's final outcome journal is gated on a post-implementation review for every linked task and must reference every linked mission ID.
 - Added W5.9 regression coverage in `tests/test_institutional_governance.py`; tests are **NOT EXECUTED**. G3-12/GOV-08 remain IN_PROGRESS pending integrated verification and independent acceptance.
-- W5.10 — Mission Control Opportunity Workspace & Pilot Gate — is next in sequence.
+- W5.10 Mission Control Opportunity Workspace & Pilot Gate has implementation foundations recorded; actual pilot authorization, independent review and acceptance remain open.
 
 ### W5.10 implementation record — 2026-11-25
 
