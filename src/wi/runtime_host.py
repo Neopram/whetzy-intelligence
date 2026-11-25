@@ -24,6 +24,7 @@ from .context_registry import ContextRegistry
 from .artifact_vault import EncryptedArtifactVault
 from .read_only_pilot import ReadOnlyPilot
 from .runtime_watchdog import RuntimeWatchdog
+from .runtime_operations import RuntimeOperationsSupervisor
 from .runtime_key_rotation import RuntimeKeyRotationCoordinator
 from .venture import VentureFoundry
 from .venture_asset_intake import VentureAssetIntake
@@ -60,6 +61,7 @@ class RuntimeHostLifecycle:
   self.recovery_status="NOT_CHECKED"
   self.interrupted_sessions=[]
   self.worker_supervisors=[]
+  self.managed_services=[]
   self.workers_drained=True
  def attach_worker_supervisor(self,worker):
   """Register an already-started worker pool for explicit bounded host shutdown."""
@@ -72,6 +74,14 @@ class RuntimeHostLifecycle:
   if worker not in self.worker_supervisors:self.worker_supervisors.append(worker)
   self.workers_drained=False
   return {"attached":True,"worker_supervisors":len(self.worker_supervisors)}
+ def attach_managed_service(self,service):
+  """Attach an explicitly-started background service to bounded host shutdown."""
+  if self.state!="READY":raise RuntimeHostUnavailable("Managed services may be attached only to a ready host")
+  if not callable(getattr(service,"start",None)) or not callable(getattr(service,"stop",None)) or not callable(getattr(service,"wait_stopped",None)) or not callable(getattr(service,"status",None)):
+   raise RuntimeHostUnavailable("Managed service must expose start(), stop(), wait_stopped() and status()")
+  if service in self.managed_services:raise RuntimeHostUnavailable("Managed service is already attached")
+  self.managed_services.append(service)
+  return {"attached":True,"managed_services":len(self.managed_services)}
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
   with sqlite3.connect(self.database,timeout=10) as db:
@@ -171,7 +181,7 @@ class RuntimeHostLifecycle:
    "shutdown_requested":self.shutdown_event.is_set(),
    "process_session_id":self.process_session_id,"recovery_status":self.recovery_status,
    "interrupted_sessions":list(self.interrupted_sessions),"automatic_replay":False,
-   "worker_supervisors":len(self.worker_supervisors),"workers_drained":self.workers_drained}
+   "worker_supervisors":len(self.worker_supervisors),"managed_services":len(self.managed_services),"workers_drained":self.workers_drained}
  def shutdown(self,*,timeout_seconds=30.0):
   if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
    raise ValueError("timeout_seconds must be between 0 and 300")
@@ -184,8 +194,14 @@ class RuntimeHostLifecycle:
   self.state="STOPPING"
   deadline=time.monotonic()+timeout_seconds
   drained=True
+  for service in self.managed_services:
+   service.stop()
   for worker in self.worker_supervisors:
    worker.stop()
+  for service in self.managed_services:
+   remaining=max(0.0,deadline-time.monotonic())
+   if not service.wait_stopped(timeout_seconds=remaining):drained=False
+  for worker in self.worker_supervisors:
    remaining=max(0.0,deadline-time.monotonic())
    if not worker.wait_stopped(timeout_seconds=remaining):drained=False
   self.workers_drained=drained
@@ -374,7 +390,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
- return {"lifecycle":lifecycle,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
+  watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
+  artifact_vault=artifact_vault,owner_id=owner_id)
+ return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
