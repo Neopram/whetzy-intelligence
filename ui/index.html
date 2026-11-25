@@ -706,6 +706,18 @@
       </div>
       <div id="token-issuer-status" class="inspector-note"><span>i</span><p>Every issuer dossier remains UNVERIFIED and launch BLOCKED. Founder personal, WI institutional, agent recognition and Whetzy domains are not pooled.</p></div>
       <div id="token-issuer-list" class="knowledge-list"><div class="knowledge-empty">No issuer dossiers loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.4 · DECIMAL TOKENOMICS SCENARIOS</div><h4>Supply, allocation, vesting and concentration</h4><p>Scenario only. No price, valuation, returns, award, balance or entitlement is calculated or created.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="tokenomics-proposal-id" placeholder="tr-..."></label>
+        <label>Scenario name<input id="tokenomics-name" placeholder="Illustrative scenario"></label>
+        <label>Maximum supply · decimal string<input id="tokenomics-supply" value="1000000"></label>
+        <label>Token decimals<input id="tokenomics-decimals" type="number" min="0" max="18" value="2"></label>
+        <label>Allocation percentages · JSON<input id="tokenomics-allocations" value='{"FOUNDER_HYPOTHESIS":"40","AGENT_RESERVE_HYPOTHESIS":"20","WI_TREASURY_HYPOTHESIS":"20","UNALLOCATED":"20"}'></label>
+        <label>Vesting schedules · JSON<input id="tokenomics-vesting" value='{"FOUNDER_HYPOTHESIS":{"cliff_months":12,"vesting_months":48,"tge_unlock_percent":"0"},"AGENT_RESERVE_HYPOTHESIS":{"cliff_months":12,"vesting_months":48,"tge_unlock_percent":"0"},"WI_TREASURY_HYPOTHESIS":{"cliff_months":0,"vesting_months":48,"tge_unlock_percent":"0"},"UNALLOCATED":{"cliff_months":0,"vesting_months":0,"tge_unlock_percent":"0"}}'></label>
+        <button id="tokenomics-create" type="button" disabled>Calculate and record scenario</button>
+      </div>
+      <div id="tokenomics-status" class="inspector-note"><span>i</span><p>Percentages must total exactly 100 and include UNALLOCATED. Values are hypothetical labels, not ownership or token rights. Decimal-only; no price or return forecast.</p></div>
+      <div id="tokenomics-list" class="knowledge-list"><div class="knowledge-empty">No tokenomics scenarios loaded.</div></div>
       <div class="owner-form-grid">
         <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
         <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
