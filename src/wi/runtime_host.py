@@ -11,6 +11,7 @@ from .runtime import AgentPrincipal,SessionAuthority,ArtifactStore,AgentRuntime,
 from .providers import configured_model_adapters,TavilyResearchTool,ProviderUnavailable
 from .profiles import ProfileStore
 from .agent_memory import AgentMemoryIndex
+from .skill_candidates import SkillCandidateRegistry
 from .training import KnowledgeRegistry
 from .model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ModelEvidenceArchive
 from .mailbox import AgentMailbox
@@ -398,6 +399,10 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  agent_memory=(AgentMemoryIndex(database,context_registry=context_registry,
   owner_sessions=owner_sessions,runtime_sessions=sessions,ledger=ledger)
   if owner_sessions is not None and owner_id=="FGT" else None)
+ skill_candidate_artifacts=ArtifactStore(database.parent/"skill-candidate-artifacts")
+ skill_candidates=(SkillCandidateRegistry(database,artifact_store=skill_candidate_artifacts,
+  runtime_sessions=sessions,owner_sessions=owner_sessions,ledger=ledger)
+  if owner_sessions is not None and owner_id=="FGT" else None)
  artifact_vault=EncryptedArtifactVault(database=database,root=database.parent/"protected-artifacts",ledger=ledger,owner_id=owner_id,encryption_provider=artifact_encryption_provider,resource_budgets=resource_budgets)
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id)
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
@@ -438,7 +443,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
  host_result={"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
-  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
+  "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
   "asset_registry":asset_registry,"commercial_evidence":commercial_evidence,
   "venture_foundry":venture_foundry,"venture_asset_intake":venture_asset_intake,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
