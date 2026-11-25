@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 from wi.customer_success import CustomerSuccessService
 from wi.external_provider_registry import ExternalProviderRegistry
+from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -235,6 +236,7 @@ class MissionControlHttpTests(unittest.TestCase):
             asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
+        self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -255,7 +257,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -816,6 +818,45 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_marketplace_job_contract_is_zero_budget_and_not_activated(self):
+        with self.request_json("/api/owner/business-studio/providers",{
+            "display_label":"Job candidate","legal_entity_ref":"legal:job:1","accountable_person_ref":"person:job:1",
+            "jurisdiction_code":"GR","legal_status_ref":"legal:job:2","tax_status_ref":"tax:job:1",
+            "terms_acceptance_ref":"terms:job:1","privacy_review_ref":"privacy:job:1","data_processing_role":"NONE"
+        },token=self.memory_owner_token) as response:
+            provider=json.loads(response.read())
+        with self.request_json("/api/owner/business-studio/providers/capabilities",{
+            "provider_id":provider["provider_id"],"capability_name":"public-review","version":1,
+            "scope":{"allowed_tools":["read_document"],"allowed_data_classes":["PUBLIC"],"deliverable_types":["review_report"]},
+            "evidence_refs":["capability:job:evidence"],"expires_at":"2027-01-01T00:00:00+00:00"
+        },token=self.memory_owner_token) as response:
+            cap=json.loads(response.read())
+        with self.request_json("/api/agent/business-studio/providers/capabilities/review",{
+            "capability_id":cap["capability_id"],"decision":"APPROVE_DOSSIER","rationale":"Independent review",
+            "evidence_ref":"review:job:evidence","conflict_of_interest":False,
+            "conflict_declaration_ref":"conflict:none:job"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            json.loads(response.read())
+        with self.request_json("/api/owner/business-studio/providers/capabilities/approve",{
+            "capability_id":cap["capability_id"],"approval_evidence_ref":"FGT:cap:approve"
+        },token=self.memory_owner_token) as response:
+            json.loads(response.read())
+        with self.request_json("/api/owner/business-studio/jobs",{
+            "provider_id":provider["provider_id"],"capability_id":cap["capability_id"],
+            "title":"Review a public document","task_scope":"Return a factual, evidence-linked report.",
+            "deliverable_types":["review_report"],"acceptance_criteria":["Cite evidence","No personal data"],
+            "deadline":"2027-01-01T00:00:00+00:00","budget_minor":0,"currency":"EUR",
+            "confidentiality_ref":"confidentiality:job","ip_license_ref":"ip:job","cancellation_ref":"stop:job"
+        },token=self.memory_owner_token) as response:
+            job=json.loads(response.read())
+        self.assertEqual("DRAFT_NOT_AUTHORIZED",job["status"])
+        with self.request_json("/api/owner/business-studio/jobs/approve",{
+            "job_id":job["job_id"],"approval_evidence_ref":"FGT:job:approve"
+        },token=self.memory_owner_token) as response:
+            approved=json.loads(response.read())
+        self.assertEqual("OWNER_APPROVED_NOT_ACTIVATED",approved["status"])
+        self.assertEqual("DISABLED",approved["activation"])
 
     def test_support_case_intake_requires_agent_session_and_owner_review(self):
         with self.assertRaises(HTTPError) as unauthenticated:
