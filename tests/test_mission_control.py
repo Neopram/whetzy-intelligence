@@ -35,6 +35,7 @@ from wi.financial_recovery import FinancialRecoveryControlPlane
 from wi.token_readiness import TokenReadinessRegistry
 from wi.tokenomics_scenarios import TokenomicsScenarioEngine
 from wi.token_contract_specs import TokenContractSpecRegistry
+from wi.token_readiness_reviews import TokenReadinessReviewRegistry
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -200,12 +201,14 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('memory-agent','runtime-memory',('research','core'),('analysis',)),
             AgentPrincipal('academy-assessor','runtime-academy-assessor',('research','core'),('academy-assessor','review')),
             AgentPrincipal('pilot-reviewer','runtime-pilot-reviewer',('global-audit',),('quality-assurance',)),
+            AgentPrincipal('legal-reviewer','runtime-legal-reviewer',('legal-compliance',),('review',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
                              'memory-agent':self.agent_sessions.issue('memory-agent'),
                              'academy-assessor':self.agent_sessions.issue('academy-assessor'),
-                             'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer')}
+                             'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer'),
+                             'legal-reviewer':self.agent_sessions.issue('legal-reviewer')}
         self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
             chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
             agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
@@ -222,6 +225,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.token_contract_specs = TokenContractSpecRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.token_readiness_reviews = TokenReadinessReviewRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             artifact_vault=self.artifact_vault,
             principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
@@ -310,6 +314,7 @@ class MissionControlHttpTests(unittest.TestCase):
             'token_readiness':self.token_readiness,
             'tokenomics_scenarios':self.tokenomics_scenarios,
             'token_contract_specs':self.token_contract_specs,
+            'token_readiness_reviews':self.token_readiness_reviews,
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
@@ -401,6 +406,33 @@ class MissionControlHttpTests(unittest.TestCase):
             inventory=json.loads(response.read())
         self.assertEqual(dossier["dossier_id"],inventory["legal_dossiers"][0]["dossier_id"])
         self.assertEqual("BLOCKED",inventory["launch_eligibility"])
+
+    def test_token_readiness_review_http_requires_qualified_agent_and_is_not_clearance(self):
+        proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="Review HTTP",symbol="RVH",purpose="Review workflow",
+            token_necessity="Assess token necessity.",alternatives=["NO_TOKEN","license"],
+            issuer_hypothesis="Unknown",jurisdiction_hypotheses=["EU"],rights_summary="No rights")
+        dossier=self.token_readiness.record_legal_dossier(owner_session=self.memory_owner_token,
+            proposal_id=proposal["proposal_id"],jurisdiction_code="EU",
+            rights_and_functions="No rights; research only.",distribution_assumption="No distribution.",
+            classification_hypothesis="UNKNOWN",legal_topics=["MICA"],review_scope="Internal completeness only.",
+            source_evidence_sha256="e"*64,as_of_date="2026-11-25")
+        digest=self.token_readiness_reviews._artifact_digest("LEGAL_DOSSIER",dossier["dossier_id"])
+        payload={"artifact_type":"LEGAL_DOSSIER","artifact_id":dossier["dossier_id"],
+            "artifact_sha256":digest,"decision":"COMPLETENESS_CONFIRMED",
+            "rationale":"Required dossier fields are present.","review_scope":"Internal completeness only.",
+            "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/agent/token-readiness/reviews",payload,token=self.agent_tokens["memory-agent"])
+        self.assertEqual(400,denied.exception.code)
+        with self.request_json("/api/agent/token-readiness/reviews",payload,token=self.agent_tokens["legal-reviewer"]) as response:
+            result=json.loads(response.read())
+        self.assertEqual("INTERNAL_COMPLETENESS_ONLY_NOT_EXTERNAL_CLEARANCE",result["review_status"])
+        with self.request("/api/owner/token-readiness/reviews?artifact_id="+dossier["dossier_id"],
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(result["review_id"],inventory["reviews"][0]["review_id"])
+        self.assertEqual("NOT_PROVIDED",inventory["external_legal_clearance"])
 
     def test_token_contract_spec_http_is_fgt_only_and_not_deployed(self):
         proposal=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
