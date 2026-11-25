@@ -33,8 +33,14 @@ class CommercialOrderTests(unittest.TestCase):
         self.owner_token=self.owner_sessions.issue()
         self.service=CommercialOrderService(self.db,payment_verifier=FakeVerifier(),
             owner_sessions=self.owner_sessions,owner_id="FGT")
+        self.buyer_hash=hashlib.sha256(b"buyer pseudonym").hexdigest()
+        self.quote=self.service.create_quote(owner_token=self.owner_token,offer_id="of-1",
+            buyer_ref_hash=self.buyer_hash,source_evidence_ref="quote-request:1",source_sha256="b"*64,
+            expires_at=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat())
+        self.service.approve_quote_not_sent(owner_token=self.owner_token,quote_id=self.quote["quote_id"],
+            approval_evidence_ref="owner:quote-approval")
         self.order=self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
-            provider_order_ref="checkout-1",buyer_ref_hash=hashlib.sha256(b"buyer pseudonym").hexdigest())
+            provider_order_ref="checkout-1",buyer_ref_hash=self.buyer_hash,quote_id=self.quote["quote_id"])
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -95,7 +101,7 @@ class CommercialOrderTests(unittest.TestCase):
         unbound=CommercialOrderService(self.db,payment_verifier=FakeVerifier())
         with self.assertRaises(OrderServiceUnavailable):
             unbound.create_order(owner_token="missing",offer_id="of-1",provider="test-provider",
-                provider_order_ref="checkout-unbound",buyer_ref_hash="a"*64)
+                provider_order_ref="checkout-unbound",buyer_ref_hash="a"*64,quote_id="quote-invalid")
         with self.assertRaises(OrderServiceUnavailable):
             self.service.reconcile_settlement(owner_token="invalid",order_id=self.order["order_id"],
                 provider="test-provider",payout_ref="payout-invalid",currency="EUR",
@@ -104,7 +110,7 @@ class CommercialOrderTests(unittest.TestCase):
     def test_order_requires_approved_offer(self):
         with self.assertRaises(OrderIntegrityError):
             self.service.create_order(owner_token=self.owner_token,offer_id="unknown",provider="x",provider_order_ref="x",
-                buyer_ref_hash="a"*64)
+                buyer_ref_hash="a"*64,quote_id=self.quote["quote_id"])
 
     def test_payment_events_are_idempotent(self):
         body=json.dumps({"provider_event_ref":"evt-1","provider_order_ref":"checkout-1",
@@ -145,7 +151,7 @@ class CommercialOrderTests(unittest.TestCase):
     def test_buyer_reference_must_be_pseudonymized(self):
         with self.assertRaises(OrderIntegrityError):
             self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
-                provider_order_ref="checkout-2",buyer_ref_hash="raw-email@example.com")
+                provider_order_ref="checkout-2",buyer_ref_hash="raw-email@example.com",quote_id=self.quote["quote_id"])
 
 
 if __name__ == "__main__":
