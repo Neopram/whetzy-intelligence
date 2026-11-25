@@ -3848,13 +3848,18 @@
       "phase": "W10",
       "title": "Owner-controlled personal snapshot intake",
       "requirement": "Immutable, provenance-bound manual snapshot intake with restricted storage, source hash and timestamps; no broker/wallet connection.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "No personal portfolio intake or snapshot registry exists; implementation not started.",
+      "blocker": "Owner-only encrypted snapshot intake, dedicated personal database/artifact root, source digest and minimal metadata registry are implemented. Runtime encryption-provider availability, HTTP integration tests, backup/restore and independent privacy review remain unverified; tests are not executed.",
       "evidence": [
         "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/founder_portfolio_snapshots.py",
+        "src/wi/founder_wealth_boundary.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_founder_portfolio_snapshots.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
