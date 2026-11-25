@@ -80,13 +80,15 @@ class FounderPortfolioRiskAnalytics:
    if scenarios is None:scenarios=[]
    if not isinstance(scenarios,list) or len(scenarios)>50:
     raise FounderPortfolioRiskError("scenarios must be a list of at most 50 owner-defined shocks")
+   scenario_ids=set()
    for scenario in scenarios:
     if not isinstance(scenario,dict) or set(scenario)!={"scenario_id","dimension","group","shock_pct"}:
      raise FounderPortfolioRiskError("Scenario fields must be exactly scenario_id, dimension, group and shock_pct")
     sid=scenario["scenario_id"];dimension=scenario["dimension"];group_name=scenario["group"]
-    if not isinstance(sid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",sid):
-     raise FounderPortfolioRiskError("scenario_id is invalid")
-    if dimension not in _DIMENSIONS or not isinstance(group_name,str) or not 1<=len(group_name)<=160:
+    if not isinstance(sid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",sid) or sid in scenario_ids:
+     raise FounderPortfolioRiskError("scenario_id must be unique and valid")
+    scenario_ids.add(sid)
+    if not isinstance(dimension,str) or dimension not in _DIMENSIONS or not isinstance(group_name,str) or not 1<=len(group_name.strip())<=160:
      raise FounderPortfolioRiskError("Scenario dimension or group is invalid")
     shock=_d(scenario["shock_pct"],"shock_pct")
     if shock<Decimal("-100") or shock>Decimal("500"):

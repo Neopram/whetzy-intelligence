@@ -101,6 +101,9 @@ class FounderPortfolioReconciliationRegistry:
    if currency is not None and (not isinstance(currency,str) or not re.fullmatch(r"[A-Za-z]{3}",currency)):
     raise FounderPortfolioReconciliationError("currency must be a three-letter code or unknown")
    record["currency"]=currency.upper() if currency else None
+   liquidity=record.get("liquidity_state")
+   if liquidity is not None and liquidity not in {"LIQUID","ILLIQUID","UNKNOWN","UNASSESSED","RESTRICTED"}:
+    raise FounderPortfolioReconciliationError("liquidity_state is unsupported")
    if record.get("as_of") is not None:
     try:record["as_of"]=_timestamp(record["as_of"],"as_of")
     except FounderPortfolioIntakeError as exc:raise FounderPortfolioReconciliationError(str(exc)) from exc
