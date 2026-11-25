@@ -215,3 +215,17 @@ Implemented:
 - Runtime and Mission Control internal review / FGT decision endpoints plus tests authored.
 
 Outstanding: confirm reviewer independence/qualification, cover the full required review matrix, external counsel and security review, governance adversarial tests and final verification. Tests not executed.
+
+
+## Implementation log — W10.10 (2026-11-25)
+
+**Status:** IN PROGRESS — integrated dual-workspace Mission Control implemented; final integration acceptance remains open.
+
+Implemented:
+- `ui/index.html`: distinct Founder Personal and Institutional AQIL workspaces under W10, with visible privacy and disabled-action boundaries.
+- `ui/wealth-capital.js`: Owner-session activation, encrypted personal snapshot intake, reconciliation and descriptive risk workflows; AQIL catalog, preregistration, run-plan, paper portfolio and governance inventory/actions.
+- `ui/app.js`: invokes the W10 workspace refresh after successful FGT Owner authentication. `ui/style.css`: W10 workspace styling.
+- Personal source and normalized reconciliation textareas clear after successful submission; API responses are rendered with textContent/escaped strings. No personal data is loaded automatically or copied into AQIL.
+- Added W10-10 acceptance evidence. The UI exposes only the API capabilities implemented in prior packages; agent reviews remain Agent-authenticated endpoints.
+
+Outstanding: browser/API smoke tests, accessibility and privacy/security review, complete HTTP route coverage, cross-compartment penetration tests and final CI. Tests not executed; no merge.
