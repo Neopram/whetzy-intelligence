@@ -775,3 +775,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Policy binds legal-entity evidence, jurisdiction, fiscal-year start, accounting basis and functional/reporting currency. Independent qualified internal accounting/finance/audit review and FGT approval are separate gates; accountant and tax-adviser evidence references are required before internal bookkeeping approval.
 - Approval is only APPROVED_FOR_INTERNAL_BOOKKEEPING_ONLY. It does not certify statutory accounts, determine tax treatment, enable posting, file taxes, connect banks or move money. Tests authored but **NOT EXECUTED**.
 - W8.1 remains IN_PROGRESS pending actual entity/adviser evidence and independent review.
+
+
+## W8.2 — Chart of Accounts Template Governance (2026-11-25)
+
+- Added versioned immutable chart templates bound to a WI_OPERATING accounting policy. Account code, account type, normal balance and duplicate-code validation are enforced.
+- Qualified accounting/audit Agent review and separate FGT approval are required. Approval status is APPROVED_TEMPLATE_NOT_APPLIED. No accounts are seeded, no opening balances posted and no journals created.
+- RuntimeHost, Mission Control and Headquarters expose draft/review/approval/inventory. Tests authored but **NOT EXECUTED**. W8.2 remains IN_PROGRESS pending real entity policy, opening balance evidence, controlled account seeding/migration and independent review.
