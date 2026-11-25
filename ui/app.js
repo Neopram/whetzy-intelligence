@@ -862,6 +862,17 @@ $("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
  try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
+$("contribution-simulate")?.addEventListener("click",async()=>{
+ const b=$("contribution-simulate");b.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/economy/reward-simulation",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({recognition_slots:Number($("contribution-recognition-slots").value),
+    max_agent_share_percent:Number($("contribution-max-share").value)})});
+  $("contribution-simulation-results").innerHTML=Object.entries(result.scenarios||{}).map(([name,scenario])=>'<article class="knowledge-row"><strong>'+esc(name)+'</strong><span>'+esc(scenario.total_slots)+' recognition slots · top '+esc(scenario.top_share_percent)+'%</span><small>Gini '+esc(scenario.gini)+' · '+scenario.allocations.map(x=>esc(x.agent_id)+': '+esc(x.recognition_slots)).join(' · ')+'</small></article>').join("")||'<div class="knowledge-empty">No eligible merit assessments.</div>';
+  $("owner-contribution-status").textContent="SIMULATION_ONLY_NOT_AWARD · no balances, tokens, cash, career events or permissions were created.";
+ }catch(e){$("owner-contribution-status").textContent="Reward simulation rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 $("owner-contribution-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-refresh");b.disabled=true;
  try{await refreshContributionEconomy();}catch(e){$("owner-contribution-status").textContent="Contribution projection unavailable · "+e.message;}
