@@ -1,0 +1,116 @@
+import hashlib
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.agent_memory import AgentMemoryDenied, AgentMemoryIndex
+from wi.context_registry import ContextAccessDenied, ContextRegistry
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+
+
+class TestCipher:
+    def encrypt(self, value):
+        return bytes(x ^ 0x35 for x in value)
+
+    def decrypt(self, value):
+        return bytes(x ^ 0x35 for x in value)
+
+
+class AgentMemoryIndexTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.database = Path(self.tmp.name) / "wi.db"
+        self.ledger = EventLedger(self.database)
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.database, owner_id="FGT")
+        principals = [
+            AgentPrincipal("agent-a", "runtime-a", ("research",), ("analysis",)),
+            AgentPrincipal("agent-b", "runtime-b", ("research",), ("analysis",)),
+        ]
+        self.runtime_sessions = SessionAuthority(b"r" * 32, principals, database=self.database)
+        self.owner_token = self.owner_sessions.issue()
+        self.agent_a_token = self.runtime_sessions.issue("agent-a")
+        self.agent_b_token = self.runtime_sessions.issue("agent-b")
+        self.contexts = ContextRegistry(self.database, self.ledger, owner_id="FGT",
+            encryption_provider=TestCipher())
+        self.source_hash = hashlib.sha256(b"canonical-source").hexdigest()
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:memory-a",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="event:42", source_hash=self.source_hash,
+            provenance={"source_kind":"canonical_event","event_ref":"event:42"},
+            content="A source-backed research lesson")
+        self.memory = AgentMemoryIndex(self.database, context_registry=self.contexts,
+            owner_sessions=self.owner_sessions, runtime_sessions=self.runtime_sessions,
+            ledger=self.ledger, agent_data_class_ceilings={"agent-a":"INTERNAL"})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _index(self, memory_id="memory-a", context_ref="ctx:memory-a", author="agent-a"):
+        return self.memory.index_context(owner_token=self.owner_token, memory_id=memory_id,
+            memory_type="SEMANTIC", author_agent_id=author, department="research",
+            compartment="PUBLIC", context_ref=context_ref, confidence=.8)
+
+    def test_memory_is_pending_until_owner_review_then_retrievable_as_untrusted_evidence(self):
+        self._index()
+        self.assertEqual(self.memory.summary(owner_token=self.owner_token)["pending_review"], 1)
+        self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research", compartment="PUBLIC"), [])
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="APPROVE", reason_ref="owner-review:1")
+        rows=self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research", compartment="PUBLIC")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["content"], "A source-backed research lesson")
+        self.assertEqual(rows[0]["trust"], "UNTRUSTED_EVIDENCE")
+        self.assertFalse(rows[0]["instruction_authority"])
+
+    def test_agent_session_and_context_allowlist_prevent_cross_agent_reads(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="APPROVE", reason_ref="owner-review:2")
+        self.assertEqual(self.memory.retrieve(agent_token=self.agent_b_token,
+            department="research", compartment="PUBLIC"), [])
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.retrieve(agent_token=self.agent_a_token,
+                department="finance", compartment="PUBLIC")
+
+    def test_owner_session_is_required_for_index_and_review(self):
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.index_context(owner_token="forged", memory_id="bad",
+                memory_type="EPISODIC", author_agent_id="agent-a",
+                department="research", compartment="PUBLIC", context_ref="ctx:memory-a")
+        self._index()
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.review(owner_token="forged", memory_id="memory-a",
+                decision="APPROVE", reason_ref="fake")
+
+    def test_data_class_ceiling_defaults_to_public(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="APPROVE", reason_ref="owner-review:3")
+        with self.assertRaises(ContextAccessDenied):
+            self.memory.retrieve(agent_token=self.agent_b_token,
+                department="research", compartment="PUBLIC")
+
+    def test_memory_index_and_lifecycle_are_append_only(self):
+        self._index()
+        with self.assertRaises(sqlite3.IntegrityError):
+            with sqlite3.connect(self.database) as db:
+                db.execute("DELETE FROM agent_memory_index WHERE memory_id='memory-a'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            with sqlite3.connect(self.database) as db:
+                db.execute("UPDATE agent_memory_events SET state='APPROVED' WHERE memory_id='memory-a'")
+
+    def test_rejected_memory_never_enters_agent_retrieval(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="REJECT", reason_ref="owner-review:reject")
+        self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research", compartment="PUBLIC"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
