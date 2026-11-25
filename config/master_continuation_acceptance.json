@@ -739,7 +739,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "PolicyEngine upgraded to authenticated exact-action approvals with action/arguments digest, target, scope, decimal amount/quantity ceilings, expiry, nonce, Owner session binding and atomic one-time consumption. Legacy owner_id-string approval disabled. Tests authored but NOT EXECUTED; independent security review and full runtime integration remain open.",
+      "blocker": "PolicyEngine upgraded to authenticated exact-action approvals and authenticated capability grant/revocation with action/arguments digest, target, scope, decimal amount/quantity ceilings, expiry, nonce, Owner session binding and atomic one-time consumption. All legacy owner_id/actor_id-string administration APIs disabled. Tests authored but NOT EXECUTED; independent security review and full runtime integration remain open.",
       "evidence": [
         "src/wi/policy.py: action_approvals extended in place (no duplicate approval registry); authenticated OwnerSessionAuthority approval API binds canonical action name, full argument digest, target, scope, optional Decimal amount/quantity ceilings, expiry, random nonce, FGT identity and session nonce.",
         "src/wi/policy.py: authorization checks exact digest/target/scope/nonce, current non-revoked approver session, amount/quantity ceilings, authenticated capability grant, authenticated revocation and one-time consumption in serialized transactions; policy audit append-only.",
