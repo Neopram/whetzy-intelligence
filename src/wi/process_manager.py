@@ -26,6 +26,31 @@ class SystemdProcessManager:
         self.service_name = service_name
         self.executable = executable
 
+    def status(self, *, timeout_seconds: int = 10) -> dict[str, Any]:
+        if isinstance(timeout_seconds,bool) or not 1<=timeout_seconds<=30:
+            raise ValueError("timeout_seconds must be between 1 and 30")
+        if not sys.platform.startswith("linux"):
+            raise ServiceManagerUnavailable("systemd adapter is available only on Linux")
+        try:
+            result=subprocess.run([self.executable,"show",self.service_name,
+                "--property=ActiveState","--property=SubState","--property=MainPID"],
+                check=False,capture_output=True,text=True,timeout=timeout_seconds)
+        except (OSError,subprocess.TimeoutExpired):
+            return {"available":False,"manager":"systemd","state":"UNKNOWN",
+                "reason_code":"status_query_failed"}
+        if result.returncode!=0:
+            return {"available":False,"manager":"systemd","state":"UNKNOWN",
+                "reason_code":"service_not_found_or_query_denied"}
+        values={}
+        for line in result.stdout.splitlines():
+            if "=" in line:
+                key,value=line.split("=",1);values[key]=value
+        active=values.get("ActiveState","unknown")
+        return {"available":True,"manager":"systemd",
+            "state":"RUNNING" if active=="active" else "STOPPED" if active in {"inactive","failed"} else "TRANSITIONING",
+            "active_state":active,"sub_state":values.get("SubState","unknown"),
+            "main_pid":int(values["MainPID"]) if values.get("MainPID","").isdigit() else None}
+
     def request_restart(self, *, reason_code: str, timeout_seconds: int) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise ValueError("A sanitized restart reason code is required")
@@ -51,6 +76,30 @@ class WindowsServiceProcessManager:
             raise ValueError("sc.exe executable is required")
         self.service_name = service_name
         self.executable = executable
+
+    def status(self, *, timeout_seconds: int = 10) -> dict[str, Any]:
+        if isinstance(timeout_seconds,bool) or not 1<=timeout_seconds<=30:
+            raise ValueError("timeout_seconds must be between 1 and 30")
+        if sys.platform!="win32":
+            raise ServiceManagerUnavailable("Windows Service Control Manager adapter is available only on Windows")
+        try:
+            result=subprocess.run([self.executable,"query",self.service_name],
+                check=False,capture_output=True,text=True,timeout=timeout_seconds)
+        except (OSError,subprocess.TimeoutExpired):
+            return {"available":False,"manager":"windows-scm","state":"UNKNOWN",
+                "reason_code":"status_query_failed"}
+        if result.returncode!=0:
+            return {"available":False,"manager":"windows-scm","state":"UNKNOWN",
+                "reason_code":"service_not_found_or_query_denied"}
+        match=re.search(r"STATE\\s*:\\s*(\\d+)\\s+([A-Z_]+)",result.stdout,re.IGNORECASE)
+        if not match:
+            return {"available":False,"manager":"windows-scm","state":"UNKNOWN",
+                "reason_code":"unrecognized_service_state"}
+        code=int(match.group(1));label=match.group(2).upper()
+        return {"available":True,"manager":"windows-scm",
+            "state":"RUNNING" if code==4 and label=="RUNNING" else
+                    "STOPPED" if code==1 and label=="STOPPED" else "TRANSITIONING",
+            "service_state":label,"service_state_code":code}
 
     def request_restart(self, *, reason_code: str, timeout_seconds: int) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
