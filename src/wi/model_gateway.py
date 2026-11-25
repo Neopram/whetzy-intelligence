@@ -83,6 +83,13 @@ class ModelGateway:
     @staticmethod
     def _evidence_digest(value: Any) -> bool:
         return isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{64}", value))
+    @classmethod
+    def _valid_evidence(cls, reference: Any, digest: Any) -> bool:
+        if not cls._evidence_ref(reference) or not cls._evidence_digest(digest):
+            return False
+        if reference.startswith("sha256:"):
+            return reference[7:] == digest
+        return True
     def select(self, *, task_category: str, required_context: int,
                data_class: str, required_capabilities: set[str] | None = None,
                director_priority: bool = False, required_region: str | None = None) -> ModelChoice:
@@ -118,9 +125,7 @@ class ModelGateway:
                 continue
             if policy.get("require_terms_verified", True) and model.get("terms_verified") is not True:
                 continue
-            if not self._evidence_ref(model.get("terms_evidence_ref")):
-                continue
-            if not self._evidence_digest(model.get("terms_evidence_sha256")):
+            if not self._valid_evidence(model.get("terms_evidence_ref"), model.get("terms_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("terms_verified_at"), max_age_hours=max_age, now=now):
                 continue
@@ -130,9 +135,7 @@ class ModelGateway:
                 continue
             if not self._positive_int(model.get("free_requests_per_minute")):
                 continue
-            if not self._evidence_ref(model.get("quota_evidence_ref")):
-                continue
-            if not self._evidence_digest(model.get("quota_evidence_sha256")):
+            if not self._valid_evidence(model.get("quota_evidence_ref"), model.get("quota_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("quota_observed_at"), max_age_hours=max_age, now=now):
                 continue
@@ -150,14 +153,12 @@ class ModelGateway:
             # Non-public data is denied unless provider routing and review are explicitly approved.
             eu_region_verified = (
                 model.get("eu_in_region_routing") is True
-                and self._evidence_ref(model.get("region_evidence_ref"))
-                and self._evidence_digest(model.get("region_evidence_sha256"))
+                and self._valid_evidence(model.get("region_evidence_ref"), model.get("region_evidence_sha256"))
                 and self._fresh_timestamp(model.get("region_verified_at"), max_age_hours=max_age, now=now)
             )
             local_execution_verified = (
                 model.get("local_execution") is True
-                and self._evidence_ref(model.get("local_host_evidence_ref"))
-                and self._evidence_digest(model.get("local_host_evidence_sha256"))
+                and self._valid_evidence(model.get("local_host_evidence_ref"), model.get("local_host_evidence_sha256"))
                 and self._fresh_timestamp(model.get("local_host_verified_at"), max_age_hours=max_age, now=now)
             )
             region = "LOCAL" if required_region == "LOCAL" and local_execution_verified else (
@@ -181,9 +182,7 @@ class ModelGateway:
             benchmark_ref = model.get("benchmark_evidence_ref")
             if not isinstance(benchmark_version, str) or not benchmark_version.strip() or benchmark_version == "not_evaluated":
                 continue
-            if not self._evidence_ref(benchmark_ref):
-                continue
-            if not self._evidence_digest(model.get("benchmark_evidence_sha256")):
+            if not self._valid_evidence(benchmark_ref, model.get("benchmark_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("benchmark_observed_at"), max_age_hours=max_age, now=now):
                 continue
