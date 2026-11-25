@@ -150,3 +150,14 @@ W8 is not accepted until all in-scope controls have reproducible test results, i
 - Mission Control exposes FGT package inventory/detail/preparation/approval and Agent independent review. Headquarters exposes period-close preparation and approval. Audit package snapshots are evidence projections, not statutory accounts or external audit opinions.
 - Added service and HTTP regression tests in tests/test_accounting_period_close.py, tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - W8.8 remains **IN_PROGRESS** pending complete subledger reconciliation, reversal review/approval controls, export and retention format, qualified external accountant review, migration/rollback rehearsal, backup/restore validation and final audit acceptance. Bank authenticity, tax and statutory accounting remain unverified/unassessed.
+
+
+## W8.9 — Financial Operations Mission Control and recovery controls (2026-11-25)
+
+- The existing FinancialOperationsWorkspace now sits alongside the FGT finance panels for policy/chart, opening balances, invoices/payment evidence, settlement, treasury, cash-flow, tax obligations and period close. All projections reuse canonical ledgers.
+- Added FinancialRecoveryControlPlane for database integrity, foreign-key status, schema version, encrypted backup readiness/records, restore-preview capability, retention preview, Owner/Agent session inventory and configured principal access review.
+- Encrypted backup uses SQLite's online backup API into memory, serialization, compression and the existing EncryptedArtifactVault with RESTRICTED data class. No plaintext fallback exists. Backup creation returns DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER if the vault has no approved injected provider; size ceilings fail closed.
+- Restore preview decrypts through the vault, validates the compressed payload digest and SQLite integrity/foreign keys in an isolated in-memory database. Live database replacement is explicitly DISABLED. No backup destination, recurring schedule or production encryption provider was configured by this change.
+- Added a manual backup/restore, migration, retention, access-review and incident runbook at docs/W8_FINANCIAL_OPERATIONS_RUNBOOK.md. Retention remains dry-run only; access inventory is read-only and does not approve access.
+- Added regression tests in tests/test_financial_recovery.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8.9 remains **IN_PROGRESS** pending production encryption-provider/key review, encrypted backup creation and restore rehearsal, migration rollback rehearsal, backup destination/retention decision, access revocation tests, observability/runbook exercises and independent accounting/security sign-off. W8 is not accepted.
