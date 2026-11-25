@@ -9,6 +9,13 @@ from unittest.mock import patch
 from wi.model_probes import LocalOllamaProbe, OpenRouterPublicCatalogProbe, ProbeUnavailable, ModelEvidenceArchive
 from wi.ledger import EventLedger
 
+class TestCipher:
+    def encrypt(self, value):
+        return bytes(byte ^ 0x35 for byte in value)
+    def decrypt(self, value):
+        return bytes(byte ^ 0x35 for byte in value)
+
+
 class FakeResponse:
     def __init__(self, value, url):
         self.raw = json.dumps(value).encode()
@@ -92,6 +99,45 @@ class ModelProbeTests(unittest.TestCase):
                 archive.record_probe(owner_id='intruder',probe_name='openrouter_public_catalog',result=result)
             with self.assertRaises(ValueError):
                 archive.record_probe(owner_id='FGT',probe_name='openrouter_public_catalog',result=result)
+
+    def test_owner_policy_evidence_is_encrypted_immutable_and_verifiable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database),
+                owner_id="FGT", encryption_provider=TestCipher())
+            raw = b"redacted model provider terms snapshot"
+            result = archive.record_policy_evidence(owner_id="FGT",
+                evidence_type="terms", source_ref="https://provider.example/terms",
+                observed_at="2026-11-25T00:00:00+00:00",
+                snapshot_content_b64=base64.b64encode(raw).decode("ascii"),
+                metadata={"redacted": True})
+            self.assertTrue(archive.verify_reference(
+                reference=result["evidence_ref"], digest=result["snapshot_sha256"]))
+            self.assertTrue(archive.verify_reference(
+                reference="https://provider.example/terms", digest=result["snapshot_sha256"]))
+            retrieved = archive.get_policy_evidence(owner_id="FGT",
+                evidence_id=result["evidence_id"])
+            self.assertEqual(base64.b64decode(retrieved["snapshot_content_b64"]), raw)
+            with sqlite3.connect(database) as db:
+                stored = db.execute("SELECT snapshot_bytes FROM model_policy_evidence").fetchone()[0]
+            self.assertNotEqual(bytes(stored), raw)
+
+    def test_policy_evidence_requires_owner_encryption_and_valid_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            database = Path(temp) / "wi.sqlite3"
+            archive = ModelEvidenceArchive(database, EventLedger(database), owner_id="FGT")
+            encoded = base64.b64encode(b"evidence").decode("ascii")
+            args = {"evidence_type":"terms","source_ref":"https://provider.example/terms",
+                "observed_at":"2026-11-25T00:00:00+00:00","snapshot_content_b64":encoded}
+            with self.assertRaises(PermissionError):
+                archive.record_policy_evidence(owner_id="agent", **args)
+            with self.assertRaises(ProbeUnavailable):
+                archive.record_policy_evidence(owner_id="FGT", **args)
+            encrypted = ModelEvidenceArchive(database, EventLedger(database), owner_id="FGT",
+                encryption_provider=TestCipher())
+            with self.assertRaises(ValueError):
+                encrypted.record_policy_evidence(owner_id="FGT", **(args | {"source_ref":"http://insecure.example"}))
+
     def test_probe_timeout_is_bounded(self):
         with self.assertRaises(ValueError):
             OpenRouterPublicCatalogProbe(timeout_seconds=99)
