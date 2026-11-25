@@ -201,3 +201,17 @@ Implemented:
 - FGT-only Mission Control portfolio creation, market snapshot registration, simulated-order and read-only inventory endpoints. Regression tests authored.
 
 Outstanding: test execution, independent accounting/replay/concurrency review, timestamp freshness policy, stress/reconciliation drills and clean-room replay. No external market feed, broker, wallet, exchange, RPC, live order, transfer or custody integration exists.
+
+
+## Implementation log — W10.9 (2026-11-25)
+
+**Status:** IN PROGRESS — internal risk governance foundation implemented; no external clearance or promotion authority granted.
+
+Implemented:
+- `src/wi/aqil_risk_governance.py`: immutable reviews bound to experiment, run-plan or dataset SHA-256; reviewer departments are scoped to data lineage, model risk, portfolio risk, operational risk, privacy and paper execution.
+- Conflict declarations are mandatory; conflicted reviewers must record RECUSAL. APPROVE, REQUEST_CHANGES and VETO are distinct. A VETO blocks FGT external-review recommendation; FGT may STOP, DEFER or REMEDIATE but cannot override the veto for promotion.
+- FGT decision journal supports only STOP, DEFER, REMEDIATE or RECOMMEND_FOR_EXTERNAL_REVIEW. Recommendation is not clearance and does not authorize research promotion or live operations.
+- Internal Agents cannot clear legal/license rights; qualified external counsel is explicitly required. External security audit remains NOT_PROVIDED.
+- Runtime and Mission Control internal review / FGT decision endpoints plus tests authored.
+
+Outstanding: confirm reviewer independence/qualification, cover the full required review matrix, external counsel and security review, governance adversarial tests and final verification. Tests not executed.
