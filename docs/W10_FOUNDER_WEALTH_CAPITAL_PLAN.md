@@ -107,3 +107,20 @@ Still outstanding for W10.1:
 - HTTP integration, cross-process access and privacy/security tests remain outstanding.
 - Independent privacy/security review remains open.
 - No tests executed; no CI claim; no PR merge.
+
+
+## Implementation log — W10.2 (2026-11-25)
+
+**Status:** IN PROGRESS — encrypted intake and metadata inventory implemented; no acceptance claimed.
+
+Implemented:
+- `src/wi/founder_portfolio_snapshots.py`: FGT-authenticated manual JSON snapshot intake, source SHA-256, timezone-aware source/capture timestamps, bounded currency and retention fields, pseudonym hashing, immutable metadata/event records, Owner-only source retrieval and fail-closed encryption-provider requirement.
+- Runtime provisions a dedicated `founder_personal/founder_personal.sqlite3` database, independent EventLedger and encrypted artifact root. The personal database is checked against the WI_OPERATING database and cannot share its path.
+- `src/wi/mission_control.py`: FGT-only `POST /api/owner/wealth/snapshots` and read-only `GET /api/owner/wealth/snapshots`; strict request field allowlist and bounded request size.
+- `tests/test_founder_portfolio_snapshots.py`: encryption, owner authorization, source integrity, metadata minimization, timestamp/currency validation and database separation tests authored.
+
+Limits and remaining work:
+- Intake is manual JSON only; no bank, broker, wallet, exchange, public-chain or filesystem auto-discovery connector.
+- Encryption writes return disabled when no approved provider is configured; plaintext fallback is forbidden.
+- Retention expiry is recorded by the encrypted artifact vault. Export, explicit deletion, backup/restore and privacy review remain outstanding.
+- No tests executed, no CI claim, no merge, and no personal portfolio records were added by this implementation.
