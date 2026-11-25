@@ -143,6 +143,24 @@ class InstitutionalGovernanceEngine:
             CREATE TRIGGER IF NOT EXISTS governance_decision_journal_no_delete
                 BEFORE DELETE ON governance_decision_journal
                 BEGIN SELECT RAISE(ABORT,'governance decision journal is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_votes_no_update
+                BEFORE UPDATE ON governance_votes
+                BEGIN SELECT RAISE(ABORT,'governance votes are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_votes_no_delete
+                BEFORE DELETE ON governance_votes
+                BEGIN SELECT RAISE(ABORT,'governance votes are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_recusals_no_update
+                BEFORE UPDATE ON governance_recusals
+                BEGIN SELECT RAISE(ABORT,'governance recusals are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_recusals_no_delete
+                BEFORE DELETE ON governance_recusals
+                BEGIN SELECT RAISE(ABORT,'governance recusals are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_motions_no_update
+                BEFORE UPDATE ON governance_motions
+                BEGIN SELECT RAISE(ABORT,'governance motions are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_motions_no_delete
+                BEFORE DELETE ON governance_motions
+                BEGIN SELECT RAISE(ABORT,'governance motions are immutable'); END;
             """)
 
     def _register_configured_bodies(self) -> None:
@@ -356,21 +374,22 @@ class InstitutionalGovernanceEngine:
 
     def recuse(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
         actor = self._agent(agent_token)
-        if not reason_ref.strip():
+        if not isinstance(reason_ref,str) or not reason_ref.strip():
             raise ValueError("Conflict-of-interest evidence is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
-            if docket is None:
-                raise KeyError(docket_id)
+            if docket is None:raise KeyError(docket_id)
             if docket["status"] != "CONVENED":
                 raise InstitutionalGovernanceError("Recusal must be declared during a convened docket")
             seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
             db.execute("INSERT INTO governance_recusals VALUES(?,?,?,?,?)",
                        (docket_id, seat["seat_id"], reason_ref, actor, utc_now()))
-        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
-            event_type="governance.member_recused", aggregate_id=docket_id,
-            correlation_id=docket_id, payload={"seat_id": seat["seat_id"], "reason_ref": reason_ref})
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="runtime-session",
+                domain=docket["body_id"],event_type="governance.member_recused",
+                aggregate_id=docket_id,correlation_id=docket_id,
+                payload={"seat_id":seat["seat_id"],"reason_ref":reason_ref})
 
     def submit_motion(self, *, agent_token: str, docket_id: str, motion_id: str,
                       text: str, evidence_refs: list[str]) -> None:
@@ -381,41 +400,42 @@ class InstitutionalGovernanceEngine:
             not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Motion evidence references are required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
-            if docket is None:
-                raise KeyError(docket_id)
+            if docket is None:raise KeyError(docket_id)
             if docket["status"] != "CONVENED":
                 raise InstitutionalGovernanceError("Motions require a convened docket")
             seat = self._seat(db, body_id=docket["body_id"], agent_id=actor)
             if not db.execute("SELECT 1 FROM governance_attendance WHERE docket_id=? AND seat_id=?",
                               (docket_id, seat["seat_id"])).fetchone():
                 raise PermissionError("Motion author must be recorded as attending")
+            at=utc_now()
             db.execute("INSERT INTO governance_motions VALUES(?,?,?,?,?,?,?)",
                        (motion_id, docket_id, seat["seat_id"], actor, text.strip(),
-                        canonical_json(evidence_refs), utc_now()))
-        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
-            event_type="governance.motion_submitted", aggregate_id=docket_id,
-            correlation_id=motion_id, payload={"motion_id": motion_id, "evidence_refs": evidence_refs})
+                        canonical_json(evidence_refs), at))
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="runtime-session",
+                domain=docket["body_id"],event_type="governance.motion_submitted",
+                aggregate_id=docket_id,correlation_id=motion_id,
+                payload={"motion_id":motion_id,"evidence_refs":evidence_refs})
 
     def vote(self, *, agent_token: str, docket_id: str, motion_id: str,
              choice: str, rationale_ref: str) -> None:
         actor = self._agent(agent_token)
-        if choice not in {"FOR", "AGAINST", "ABSTAIN"} or not rationale_ref.strip():
+        if choice not in {"FOR", "AGAINST", "ABSTAIN"} or not isinstance(rationale_ref,str) or not rationale_ref.strip():
             raise ValueError("Vote choice and rationale are required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             docket = db.execute("SELECT body_id,status,author_id FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
-            if docket is None:
-                raise KeyError(docket_id)
+            if docket is None:raise KeyError(docket_id)
             if docket["status"] != "CONVENED":
                 raise InstitutionalGovernanceError("Votes require a convened docket")
             if actor == docket["author_id"]:
                 raise PermissionError("Docket authors cannot vote on their own proposal")
             motion = db.execute("SELECT agent_id FROM governance_motions WHERE docket_id=? AND motion_id=?",
                                 (docket_id, motion_id)).fetchone()
-            if motion is None:
-                raise KeyError(motion_id)
+            if motion is None:raise KeyError(motion_id)
             if motion["agent_id"] == actor:
                 raise PermissionError("Motion authors cannot vote on their own motion")
             seat = self._seat(db, body_id=docket["body_id"], agent_id=actor, voting=True)
@@ -425,16 +445,18 @@ class InstitutionalGovernanceEngine:
             if db.execute("SELECT 1 FROM governance_recusals WHERE docket_id=? AND seat_id=?",
                           (docket_id, seat["seat_id"])).fetchone():
                 raise PermissionError("Recused seats cannot vote")
+            at=utc_now()
             db.execute("INSERT INTO governance_votes VALUES(?,?,?,?,?,?,?)",
-                       (docket_id, motion_id, seat["seat_id"], actor, choice, rationale_ref, utc_now()))
-        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
-            event_type="governance.vote_cast", aggregate_id=docket_id,
-            correlation_id=motion_id, payload={"seat_id": seat["seat_id"], "choice": choice,
-            "rationale_ref": rationale_ref})
+                       (docket_id, motion_id, seat["seat_id"], actor, choice, rationale_ref, at))
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="runtime-session",
+                domain=docket["body_id"],event_type="governance.vote_cast",
+                aggregate_id=docket_id,correlation_id=motion_id,
+                payload={"seat_id":seat["seat_id"],"choice":choice,"rationale_ref":rationale_ref})
 
     def close_docket(self, *, agent_token: str, docket_id: str, motion_id: str) -> dict[str, Any]:
         actor = self._agent(agent_token)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             docket = db.execute("SELECT * FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:
@@ -493,18 +515,20 @@ class InstitutionalGovernanceEngine:
                 "quorum_met": quorum_met, "threshold": threshold, "outcome": outcome}
             import hashlib
             digest = hashlib.sha256(canonical_json(digest_material).encode("utf-8")).hexdigest()
+            resolved_at=utc_now()
             db.execute("UPDATE governance_dockets SET status='CLOSED',updated_at=? WHERE docket_id=?",
-                       (utc_now(), docket_id))
+                       (resolved_at, docket_id))
             db.execute("""INSERT INTO governance_resolutions
                 (docket_id,motion_id,outcome,tally_json,decision_digest,owner_decision,
                  owner_rationale_ref,resolved_at) VALUES(?,?,?,?,?,NULL,NULL,?)""",
                 (docket_id, motion_id, outcome, canonical_json({**tally, "eligible": eligible,
                  "attendance": attendance, "quorum_met": quorum_met, "threshold": threshold}),
-                 digest, utc_now()))
-        self.ledger.append(actor_id=actor, actor_version="runtime-session", domain=docket["body_id"],
-            event_type="governance.docket_resolved", aggregate_id=docket_id,
-            correlation_id=docket_id, payload={"motion_id": motion_id, "outcome": outcome,
-            "decision_digest": digest, "tally": tally, "quorum_met": quorum_met})
+                 digest, resolved_at))
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="runtime-session",
+                domain=docket["body_id"],event_type="governance.docket_resolved",
+                aggregate_id=docket_id,correlation_id=docket_id,
+                payload={"motion_id":motion_id,"outcome":outcome,"decision_digest":digest,
+                         "tally":tally,"quorum_met":quorum_met})
         return {"docket_id": docket_id, "outcome": outcome, "decision_digest": digest,
                 "tally": tally, "eligible": eligible, "attendance": attendance,
                 "quorum_met": quorum_met, "threshold": threshold}
@@ -517,6 +541,7 @@ class InstitutionalGovernanceEngine:
         if not rationale_ref.strip():
             raise ValueError("Owner rationale evidence is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT r.outcome,r.decision_digest,d.body_id,d.requires_owner
                 FROM governance_resolutions r JOIN governance_dockets d USING(docket_id)
                 WHERE r.docket_id=?""", (docket_id,)).fetchone()
@@ -531,11 +556,11 @@ class InstitutionalGovernanceEngine:
                 (final, decision, rationale_ref, docket_id))
             if db.execute("SELECT changes()").fetchone()[0] != 1:
                 raise InstitutionalGovernanceError("Resolution already received an Owner decision")
-        self.ledger.append(actor_id=actor, actor_version="owner-session", domain=row["body_id"],
-            event_type="governance.owner_ratification", aggregate_id=docket_id,
-            correlation_id=docket_id, payload={"decision": decision,
-            "rationale_ref": rationale_ref, "decision_digest": row["decision_digest"],
-            "final_status": final})
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",
+                domain=row["body_id"],event_type="governance.owner_ratification",
+                aggregate_id=docket_id,correlation_id=docket_id,
+                payload={"decision":decision,"rationale_ref":rationale_ref,
+                         "decision_digest":row["decision_digest"],"final_status":final})
 
     def get_resolution(self, docket_id: str) -> dict[str, Any]:
         with self._connect() as db:
