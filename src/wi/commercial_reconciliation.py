@@ -209,6 +209,25 @@ class CommercialSettlementReconciliation:
                 "amount_minor": amount_minor, "direction": "CREDIT",
                 "evidence_state": "OWNER_RECORDED_NOT_BANK_VERIFIED"}
 
+    def get_statement_line_for_review(self, *, agent_token: str,
+                                       statement_line_id: str) -> dict[str, Any]:
+        reviewer = self._reviewer(agent_token)
+        with self._connection() as db:
+            row = db.execute("""SELECT statement_line_id,statement_ref,source_sha256,
+                bank_account_ref_hash,line_ref,external_reference,currency,amount_minor,
+                direction,booked_at,recorded_by,recorded_at
+                FROM commercial_bank_statement_lines WHERE statement_line_id=?""",
+                (statement_line_id,)).fetchone()
+        if row is None:
+            raise CommercialReconciliationError("Unknown bank statement line")
+        if row["recorded_by"] == reviewer.agent_id:
+            raise CommercialReconciliationDenied("Evidence authors cannot independently review their own statement line")
+        return dict(row) | {
+            "review_scope": "RECORDED_REFERENCE_AND_METADATA_ONLY",
+            "source_bytes_available": False,
+            "external_bank_authenticity_verified": False,
+        }
+
     def review_statement_line(self, *, agent_token: str, statement_line_id: str,
                               review_state: str, rationale_ref: str) -> dict[str, Any]:
         reviewer = self._reviewer(agent_token)
