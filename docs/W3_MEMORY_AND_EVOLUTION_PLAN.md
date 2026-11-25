@@ -236,3 +236,16 @@ Added `src/wi/skill_candidates.py` and attached it to the prepared RuntimeHost.
 - There is no promotion, installation, capability-grant or activation API. Academy credentials and skill proposals cannot change runtime permissions.
 
 Tests are authored in `tests/test_skill_candidates.py`, NOT EXECUTED. MEM-05 remains IN_PROGRESS pending reproducible sandbox execution, deterministic acceptance evidence, independent security review and Owner-approved future release mechanics.
+
+
+## 13. W3.6 implementation record — authenticated scoped retrieval
+
+The typed memory service now verifies the runtime SessionAuthority token and derives the agent ID and department grants from the authenticated principal. The caller must request an exact compartment. Retrieval filters to approved, unexpired records and delegates final ACL, data-class, decryption, integrity and freshness enforcement to ContextRegistry. A per-agent data-class ceiling is injected by trusted configuration and defaults to PUBLIC; a caller cannot raise it.
+
+Returned items preserve source provenance, confidence, freshness, review state and an explicit UNTRUSTED_EVIDENCE / no-instruction-authority boundary. An Owner-authenticated Mission Control retrieval surface and independent ACL review remain outstanding. Tests are authored but NOT EXECUTED.
+
+## 14. W3.7 implementation record — immutable supersession and retention boundary
+
+Memory correction is represented by linked append-only lifecycle events rather than rewriting prior claims. A supersession requires an already approved replacement with matching author agent, memory type, department and compartment, and the replacement must explicitly reference the prior memory. The prior record remains in history and is excluded from current retrieval after supersession.
+
+Memory expiry is inherited from the encrypted ContextRegistry record; expired entries are excluded and ContextRegistry denies expired content retrieval. No autonomous forgetting or content deletion is added. Digest-based deduplication, Owner export/deletion workflow and legal-hold integration remain open. Tests are authored but NOT EXECUTED.
