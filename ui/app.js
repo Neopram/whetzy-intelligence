@@ -384,15 +384,71 @@ async function refreshAcademy(){
  };
  render("owner-academy-curricula",curricula,x=>'<article class="knowledge-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.curriculum_id)+' · v'+esc(x.version)+'</span><small>'+esc(x.department)+' · SHA-256 '+esc(String(x.definition_hash||"").slice(0,16))+'…</small></article>',"No curricula registered.");
  render("owner-academy-enrollments",enrollments,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.curriculum_id)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.enrollment_id)+' · v'+esc(x.curriculum_version)+'</small></article>',"No enrollments.");
- render("owner-academy-assessments",assessments,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.skill_id)+'</strong><span>'+esc(x.state)+' · '+Math.round(Number(x.score)*100)+'%</span><small>Assessor '+esc(x.assessor_id)+' · '+esc(x.sample_size)+' evidence samples</small></article>',"No assessments.");
- render("owner-academy-certifications",certifications,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.certification_id)+'</strong><span>'+esc(x.state)+' · '+esc(x.level)+'</span><small>'+esc(x.certificate_record_id)+' · expires '+esc(x.expires_at)+'</small></article>',"No certificates.");
+ render("owner-academy-assessments",assessments,x=>'<article class="knowledge-row academy-action-row"><strong>'+esc(x.agent_id)+' · '+esc(x.skill_id)+'</strong><span>'+esc(x.state)+' · '+Math.round(Number(x.score)*100)+'%</span><small>Assessor '+esc(x.assessor_id)+' · '+esc(x.sample_size)+' verified evidence samples</small>'+(x.state==="PASSED"?'<div class="academy-action-form"><input data-cert-id placeholder="Certificate record ID"><input data-cert-approval placeholder="FGT approval reference"><button type="button" data-issue-certificate="'+esc(x.assessment_id)+'">Issue certificate</button></div>':'')+'</article>',"No assessments.");
+
+ render("owner-academy-certifications",certifications,x=>'<article class="knowledge-row academy-action-row"><strong>'+esc(x.agent_id)+' · '+esc(x.certification_id)+'</strong><span>'+esc(x.state)+' · '+esc(x.level)+'</span><small>'+esc(x.certificate_record_id)+' · expires '+esc(x.expires_at)+'</small>'+(x.state==="ISSUED"?'<div class="academy-action-form"><input data-cert-revoke-reason placeholder="Revocation reason reference"><button type="button" data-revoke-certificate="'+esc(x.certificate_record_id)+'">Revoke certificate</button></div>':'')+'</article>',"No certificates.");
  render("owner-academy-mentorships",mentorships,x=>'<article class="knowledge-row"><strong>'+esc(x.learner_id)+' ← '+esc(x.mentor_id)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.department)+' · '+esc(x.mentor_evidence_ref)+'</small></article>',"No mentorships.");
- render("owner-academy-promotions",promotions,x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+' · '+esc(x.proposed_state)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.proposal_id)+' · '+esc(x.rationale)+'</small></article>',"No promotion proposals.");
+ render("owner-academy-promotions",promotions,x=>'<article class="knowledge-row academy-action-row"><strong>'+esc(x.agent_id)+' · '+esc(x.proposed_state)+'</strong><span>'+esc(x.state)+'</span><small>'+esc(x.proposal_id)+' · '+esc(x.rationale)+'</small>'+(x.state==="PENDING_OWNER_REVIEW"?'<div class="academy-action-form"><input data-promotion-reason placeholder="FGT decision reason reference"><button type="button" data-promotion-review="APPROVE" data-proposal="'+esc(x.proposal_id)+'">Approve descriptive rank</button><button type="button" data-promotion-review="REJECT" data-proposal="'+esc(x.proposal_id)+'">Reject</button></div>':'')+'</article>',"No promotion proposals.");
  render("owner-academy-succession",succession,x=>'<article class="knowledge-row"><strong>'+esc(x.title||x.role_id)+'</strong><span>'+esc(x.criticality||"UNRATED")+'</span><small>'+esc(x.department)+' · incumbent '+esc(x.incumbent_agent_id)+'</small></article>',"No succession roles.");
+ $("owner-academy-assessments").querySelectorAll("[data-issue-certificate]").forEach(button=>button.addEventListener("click",async()=>{
+  const row=button.closest(".academy-action-row"),certificate_record_id=row.querySelector("[data-cert-id]").value.trim(),
+   approval_ref=row.querySelector("[data-cert-approval]").value.trim();
+  if(!certificate_record_id||!approval_ref){$("owner-academy-status").textContent="Certificate ID and FGT approval reference are required.";return;}
+  button.disabled=true;
+  try{await ownerRequest("/api/owner/academy/certificates/issue",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({certificate_record_id,assessment_id:button.dataset.issueCertificate,approval_ref})});await refreshAcademy();}
+  catch(error){button.disabled=false;$("owner-academy-status").textContent="Certificate not issued · "+error.message;}
+ }));
+ $("owner-academy-certifications").querySelectorAll("[data-revoke-certificate]").forEach(button=>button.addEventListener("click",async()=>{
+  const row=button.closest(".academy-action-row"),reason_ref=row.querySelector("[data-cert-revoke-reason]").value.trim();
+  if(!reason_ref){$("owner-academy-status").textContent="Revocation reason reference required.";return;}
+  button.disabled=true;
+  try{await ownerRequest("/api/owner/academy/certificates/revoke",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({certificate_record_id:button.dataset.revokeCertificate,reason_ref})});await refreshAcademy();}
+  catch(error){button.disabled=false;$("owner-academy-status").textContent="Certificate not revoked · "+error.message;}
+ }));
+ $("owner-academy-promotions").querySelectorAll("[data-promotion-review]").forEach(button=>button.addEventListener("click",async()=>{
+  const row=button.closest(".academy-action-row"),reason_ref=row.querySelector("[data-promotion-reason]").value.trim();
+  if(!reason_ref){$("owner-academy-status").textContent="FGT decision reason reference required.";return;}
+  button.disabled=true;
+  try{await ownerRequest("/api/owner/academy/promotion/review",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({proposal_id:button.dataset.proposal,decision:button.dataset.promotionReview,reason_ref})});await refreshAcademy();}
+  catch(error){button.disabled=false;$("owner-academy-status").textContent="Promotion review not recorded · "+error.message;}
+ }));
  const errors=[summary,curricula,enrollments,assessments,certifications,mentorships,promotions,succession].filter(x=>x.error).length;
  $("owner-academy-status").textContent=errors?errors+" Academy projections unavailable; no missing values are inferred.":"Owner-authenticated · canonical records · no permission changes or automatic promotions.";
 }
 $("owner-academy-refresh")?.addEventListener("click",refreshAcademy);
+$("academy-mentor-assign")?.addEventListener("click",async()=>{
+ const payload={assignment_id:$("academy-mentor-assignment-id").value.trim(),
+  learner_id:$("academy-mentor-learner").value.trim(),mentor_id:$("academy-mentor-agent").value.trim(),
+  skill_id:$("academy-mentor-skill").value.trim(),department:$("academy-mentor-department").value.trim(),
+  compartment:"PUBLIC",goal:$("academy-mentor-goal").value.trim()};
+ try{await ownerRequest("/api/owner/academy/mentorship/assign",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("academy-mentor-action-status").textContent="Mentorship assignment recorded.";await refreshAcademy();}
+ catch(error){$("academy-mentor-action-status").textContent="Mentorship not assigned · "+error.message;}
+});
+$("academy-role-create")?.addEventListener("click",async()=>{
+ const payload={role_id:$("academy-role-id").value.trim(),title:$("academy-role-title").value.trim(),
+  department:$("academy-role-department").value.trim(),incumbent_agent_id:$("academy-role-incumbent").value.trim(),
+  criticality:$("academy-role-criticality").value.trim()};
+ try{await ownerRequest("/api/owner/academy/succession/roles/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("academy-succession-action-status").textContent="Succession role created.";await refreshAcademy();}
+ catch(error){$("academy-succession-action-status").textContent="Role not created · "+error.message;}
+});
+$("academy-role-add-candidate")?.addEventListener("click",async()=>{
+ try{await ownerRequest("/api/owner/academy/succession/candidates/add",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({role_id:$("academy-role-id").value.trim(),candidate_agent_id:$("academy-role-candidate").value.trim()})});
+  $("academy-succession-action-status").textContent="Candidate added; independent readiness assessment still required.";await refreshAcademy();}
+ catch(error){$("academy-succession-action-status").textContent="Candidate not added · "+error.message;}
+});
+$("academy-role-appoint")?.addEventListener("click",async()=>{
+ try{await ownerRequest("/api/owner/academy/succession/appoint",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({role_id:$("academy-role-id").value.trim(),candidate_agent_id:$("academy-role-candidate").value.trim(),
+   approval_ref:$("academy-role-approval").value.trim()})});
+  $("academy-succession-action-status").textContent="Successor ratified as an organizational role only.";await refreshAcademy();}
+ catch(error){$("academy-succession-action-status").textContent="Successor not ratified · "+error.message;}
+});
 
 async function refreshJarvisExecutive(){
  if(!ownerToken)return;
@@ -465,6 +521,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-generate-briefing").disabled=false;
   $("owner-memory-refresh").disabled=false;
   $("owner-academy-refresh").disabled=false;
+  $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
+  $("academy-role-add-candidate").disabled=false;$("academy-role-appoint").disabled=false;
   $("owner-journal-load").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
@@ -480,6 +538,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-exec-generate-briefing").disabled=true;
   $("owner-memory-refresh").disabled=true;
   $("owner-academy-refresh").disabled=true;
+  $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
+  $("academy-role-add-candidate").disabled=true;$("academy-role-appoint").disabled=true;
   $("owner-journal-load").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
