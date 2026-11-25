@@ -116,6 +116,26 @@ class CommercialEvidenceLedger:
                     payload_sha256 TEXT NOT NULL,
                     occurred_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS commercial_evidence_reviews (
+                    review_id TEXT PRIMARY KEY,
+                    evidence_id TEXT NOT NULL REFERENCES commercial_evidence(evidence_id),
+                    reviewer_id TEXT NOT NULL,
+                    reviewer_runtime_version TEXT NOT NULL,
+                    review_state TEXT NOT NULL CHECK(review_state IN (
+                        'SOURCE_REFERENCE_REVIEWED','NEEDS_MORE_EVIDENCE','REJECTED')),
+                    confidence REAL NOT NULL CHECK(confidence >= 0 AND confidence <= 1),
+                    rationale_ref TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(evidence_id,reviewer_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_commercial_evidence_review
+                    ON commercial_evidence_reviews(evidence_id,created_at);
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_review_update
+                BEFORE UPDATE ON commercial_evidence_reviews
+                BEGIN SELECT RAISE(ABORT, 'commercial evidence reviews are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS prevent_commercial_review_delete
+                BEFORE DELETE ON commercial_evidence_reviews
+                BEGIN SELECT RAISE(ABORT, 'commercial evidence reviews are immutable'); END;
                 CREATE INDEX IF NOT EXISTS idx_commercial_buyers_exp
                   ON commercial_buyers(experiment_id,pipeline_state);
                 CREATE INDEX IF NOT EXISTS idx_commercial_evidence_exp
@@ -449,6 +469,59 @@ class CommercialEvidenceLedger:
                 "source_sha256": source_sha256, "amount_minor": amount_minor,
                 "currency": curr, "created_at": now,
             }
+
+    def record_evidence_review(
+        self, *, evidence_id: str, reviewer_id: str, reviewer_runtime_version: str,
+        review_state: str, confidence: float, rationale_ref: str,
+    ) -> dict[str, Any]:
+        allowed = {"SOURCE_REFERENCE_REVIEWED", "NEEDS_MORE_EVIDENCE", "REJECTED"}
+        if not isinstance(evidence_id, str) or not evidence_id.strip():
+            raise CommercialEvidenceError("Evidence identifier is required")
+        if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+            raise CommercialEvidenceError("Reviewer identity is required")
+        if not isinstance(reviewer_runtime_version, str) or not reviewer_runtime_version.strip():
+            raise CommercialEvidenceError("Reviewer runtime version is required")
+        if review_state not in allowed:
+            raise CommercialEvidenceError("Unsupported evidence review state")
+        if (isinstance(confidence, bool) or not isinstance(confidence, (int, float))
+                or not 0 <= confidence <= 1):
+            raise CommercialEvidenceError("Review confidence must be between zero and one")
+        if not isinstance(rationale_ref, str) or not rationale_ref.strip() or len(rationale_ref) > 512:
+            raise CommercialEvidenceError("A bounded review rationale reference is required")
+        now = _now()
+        review_id = str(uuid.uuid4())
+        with self._connection() as db:
+            evidence = db.execute(
+                """SELECT experiment_id,evidence_type,recorded_by,buyer_ref,consent_ref
+                   FROM commercial_evidence WHERE evidence_id=?""",
+                (evidence_id,),
+            ).fetchone()
+            if evidence is None:
+                raise CommercialEvidenceError("Unknown commercial evidence")
+            if evidence["recorded_by"] == reviewer_id:
+                raise PermissionError("Evidence authors cannot independently review their own evidence")
+            if evidence["evidence_type"] in {"BUYER_INTERVIEW", "WILLINGNESS_TO_PAY"}:
+                if not evidence["buyer_ref"] or not evidence["consent_ref"]:
+                    raise CommercialEvidenceError("Buyer evidence lacks pseudonymous identity or consent provenance")
+            try:
+                db.execute(
+                    """INSERT INTO commercial_evidence_reviews
+                       VALUES(?,?,?,?,?,?,?,?)""",
+                    (review_id, evidence_id, reviewer_id, reviewer_runtime_version,
+                     review_state, float(confidence), rationale_ref.strip(), now),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise CommercialEvidenceError("Reviewer has already submitted an immutable review for this evidence") from exc
+            self._event(db, evidence["experiment_id"], reviewer_id, "COMMERCIAL_EVIDENCE_REVIEWED",
+                {"review_id": review_id, "evidence_id": evidence_id,
+                 "review_state": review_state, "confidence": float(confidence),
+                 "rationale_ref": rationale_ref.strip()})
+        return {
+            "review_id": review_id, "evidence_id": evidence_id,
+            "reviewer_id": reviewer_id, "review_state": review_state,
+            "confidence": float(confidence), "rationale_ref": rationale_ref.strip(),
+            "created_at": now, "external_source_independently_verified": False,
+        }
 
     def metrics(self, experiment_id: str) -> dict[str, Any]:
         """Aggregate counts and integer amounts without SQLite SUM overflow."""
