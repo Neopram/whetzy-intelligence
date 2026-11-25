@@ -132,3 +132,14 @@ Every source value carries a source identifier, observation time, expiry/freshne
 Owner-only endpoint: `GET /api/owner/executive/telemetry`. No background polling, external request or mutation is performed.
 
 Regression tests are authored in `tests/test_executive_telemetry.py`, NOT EXECUTED. G2-02 remains IN_PROGRESS pending independent review, additional canonical source adapters and final integrated verification.
+
+
+## W2.3 implementation record — durable Founder Direct Line hardening
+
+The existing `CoordinationFabric`, Owner-authenticated Mission Control routes and explicit `OwnerCoordinationBridge` are reused; no second message store is introduced.
+
+The coordination store now binds each message ID to a SHA-256 digest of sender, recipient, correlation ID, type, priority, subject, body and evidence references. An identical retry returns the original message; reusing an ID with changed content or destination is rejected. Message creation, delivery transitions and their metadata-only EventLedger records share the same SQLite transaction.
+
+Delivery is now explicit: QUEUED on durable send, DELIVERED when the authenticated recipient retrieves the inbox, and ACKNOWLEDGED only after explicit acknowledgement. Repeated acknowledgement is idempotent. The in-app Owner routes remain the transport; no external notifications or background processing are enabled.
+
+Regression cases were added to `tests/test_coordination.py`; tests are NOT EXECUTED. G2-03 remains IN_PROGRESS pending end-to-end authenticated Mission Control validation, UI delivery-state presentation and independent review.
