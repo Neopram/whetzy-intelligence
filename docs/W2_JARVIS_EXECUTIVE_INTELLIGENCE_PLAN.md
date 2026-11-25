@@ -1,0 +1,104 @@
+# W2 — JARVIS / Executive Intelligence implementation plan
+
+**Status:** next implementation wave; planned, not yet accepted or implemented.
+**Repository:** `Neopram/whetzy-intelligence`
+**Branch:** `feature/master-continuation-execution-program`
+**Budget target:** €0 initial; local-first; no paid APIs or providers activated.
+**Authority:** FGT remains final decision-maker. JARVIS is an executive intelligence and coordination layer, not a source of authority over reserved Owner actions.
+
+## Mission
+
+Build one trustworthy Founder-facing executive interface that converts canonical institutional records into current operational awareness, alerts, briefings and decision support. JARVIS should observe, explain, coordinate and prepare bounded actions; it must not execute reserved actions merely because it can formulate a recommendation.
+
+## Work packages
+
+### W2.0 — Baseline and contracts
+- Reconcile existing executive, governance, alert, telemetry and Mission Control modules before adding new abstractions.
+- Establish canonical source-of-truth contracts and identifiers for principal, session, department, agent, mission, event, alert, decision and approval.
+- Add freshness, provenance, confidence and unavailable/stale states to every cross-system projection.
+- Avoid duplicate registries; reuse the institutional governance engine and existing specialist services.
+
+### W2.1 — Executive principal and authority matrix (G2-01)
+- Define JARVIS as an authenticated executive principal with a bounded mandate and explicit delegation scopes.
+- Encode FGT-reserved actions as non-delegable: spending, contracts, hiring, production deployment, legal/IP/ownership changes, sensitive data access outside approved scope, payments, withdrawals, custody, live trading, token issuance/allocation and authority changes.
+- Make default-deny behavior explicit; XP, rank, academy status, council votes or agent seniority never grant permissions.
+- Add deny-by-default tests and immutable audit records.
+
+### W2.2 — Unified telemetry (G2-02)
+- Build read-only projections from canonical events: runtime/worker/scheduler health, queues, missions, departments, model/provider readiness, resource budgets, security findings and business/finance status when available.
+- Every value carries source, observed_at, freshness/expiry and status (verified, stale, missing, unavailable, estimated).
+- Never fabricate agent presence, activity, completion, uptime or financial state.
+- Provide bounded queries and aggregation; no hidden polling loops or external telemetry services by default.
+
+### W2.3 — Founder Direct Line (G2-03)
+- Authenticated bidirectional channel between FGT and JARVIS using existing Mission Control session/security primitives.
+- Durable messages with correlation IDs, delivery/acknowledgement state, replay protection and audit trail.
+- Start with in-app transport only. External notifications remain disabled.
+- Distinguish message delivery from action authorization.
+
+### W2.4 — Exact-action approvals (G2-04)
+- Approval binds canonical action name, canonicalized arguments hash, target, scope, maximum amount/quantity where relevant, expiry, nonce, approver identity/session and one-time consumption.
+- Any changed argument, expired approval, replay, scope mismatch or stale target invalidates approval.
+- Approvals are not generic permission grants and cannot override non-delegable FGT reservations.
+- No financial or production action is enabled in W2.
+
+### W2.5 — Persistent alert queue (G2-05)
+- Durable severity levels INFO / NOTICE / WARNING / HIGH / CRITICAL.
+- Acknowledgement, ownership, deduplication, escalation policy, expiry and immutable lifecycle history.
+- Escalation is internal/in-app only; no email, SMS, chat, push or third-party delivery without later explicit approval.
+- Alerts must reference evidence and freshness, not speculative assertions.
+
+### W2.6 — Daily executive briefing (G2-06)
+- Deterministic briefing assembled from verified canonical records.
+- Explicitly separate verified, stale, missing, blocked, estimated and owner-required items.
+- Include material changes, open critical/high alerts, missions, budget consumption, approvals awaiting FGT, unresolved decisions and next recommended actions.
+- Never label projected, forecast or uncollected revenue as collected income.
+
+### W2.7 — Decision journal (G2-07)
+- Append-only decision records: question, context, alternatives, evidence, assumptions, dissent, risks, recommendation, FGT decision, approval reference, implementation links and post-decision outcome.
+- Preserve minority/dissenting views; no silent rewrite of past decisions.
+- Link decisions to governance dockets and follow-through tasks.
+
+### W2.8 — External notification safety (G2-08)
+- Verify all external notification adapters are disabled by default.
+- Add explicit capability boundaries, destination allowlists, content redaction and approval requirements as future prerequisites.
+- No external message is sent in this wave.
+
+### W2.9 — Deliberation and voting integrity (G2-09)
+- Complete quorum/threshold policy, abstention, recusal, conflict handling, no self-review, immutable vote identity and concurrent duplicate-vote protection.
+- Integrate with the existing institutional governance engine, seats, mandates and meeting/docket lifecycle.
+- Votes produce recommendations/resolutions within their mandate; they do not override FGT-reserved authority.
+
+### W2.10 — Mission Control executive workspace
+- Expose real executive telemetry, alerts, Direct Line, approvals and decision journal through authenticated Mission Control views.
+- UI state must reflect canonical persisted records and live session authorization; no simulated agent presence or fabricated events.
+- Provide clear disabled/unavailable/stale indicators.
+
+## Required delivery sequence
+
+1. Audit existing code and map each G2/GOV requirement to existing files, contracts and gaps.
+2. Implement shared schemas and migrations first.
+3. Implement authority matrix and exact-action approval semantics.
+4. Implement telemetry read models and freshness rules.
+5. Implement persistent alerts and acknowledgement/escalation lifecycle.
+6. Implement Direct Line in-app transport.
+7. Implement daily briefing and append-only decision journal.
+8. Complete voting integrity and governance integration.
+9. Connect authenticated Mission Control projections.
+10. Update acceptance registry, documentation and regression tests after each package.
+
+## Acceptance gates
+
+- All G2-01 through G2-09 have implementation evidence and regression tests authored.
+- Relevant GOV-04 through GOV-07 contracts are integrated without duplicate registries or bypassing specialist services.
+- Every sensitive operation is default-deny and exact-action approved; FGT reserved actions remain non-delegable.
+- Telemetry labels freshness and provenance; missing/stale sources cannot appear verified.
+- Direct Line is authenticated and durable; delivery is not mistaken for authorization.
+- Alert lifecycle and decision history are persistent and auditable.
+- External notifications remain disabled.
+- Tests are authored but **NOT EXECUTED** until the final verification wave, per Owner instruction.
+- No service activation, provider activation, paid API, deployment, external notification, financial action or merge.
+
+## Out of scope for W2
+
+Opportunity/revenue generation, commercial product launches, financial operations, exchange connections, trading, token issuance, custody, Whetzy control changes and production deployment. Those remain in their designated later waves and require separate acceptance gates.
