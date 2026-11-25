@@ -354,6 +354,27 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/workspace":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            workspace=host.get("business_studio_workspace") if host else None
+            if workspace is None:
+                self._send(503,"Business Studio workspace is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(workspace.snapshot(owner_token=token,limit=int(raw_limit))); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
         if path == "/api/owner/commercial/workspace":
             try: token=self._owner_token()
             except PermissionError:
