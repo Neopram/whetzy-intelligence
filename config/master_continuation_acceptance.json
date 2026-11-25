@@ -568,7 +568,10 @@
         "tests/test_resource_budgets.py: four provider evidence archive/authorization/integrity/immutability/no-policy-mutation tests and three Owner alert policy/evaluation tests authored; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: records evidence provenance requirements and explicitly states no automatic budget or provider policy adjustment.",
         "src/wi/resource_budgets.py: compute usage is explicitly labeled inference_token_equivalents, reflecting current model-token measurement rather than CPU/GPU time; tool operation units and plaintext storage bytes remain distinct.",
-        "tests/test_resource_budgets.py: authored regression asserts compute/tool/storage unit semantics; NOT EXECUTED."
+        "tests/test_resource_budgets.py: authored regression asserts compute/tool/storage unit semantics; NOT EXECUTED.",
+        "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/alert-policy configures warning/critical thresholds only against an existing explicit budget limit; GET /api/owner/resource-budgets/alerts?period=... evaluates current usage.",
+        "src/wi/resource_budgets.py: alert evaluation explicitly reports read_only=true and budget_limits_mutated=false; no limits or thresholds are invented.",
+        "tests/test_mission_control.py: authored HTTP regression covers Owner-only policy configuration and read-only alert evaluation; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
