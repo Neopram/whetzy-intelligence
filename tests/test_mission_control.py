@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from wi.customer_success import CustomerSuccessService
 from wi.external_provider_registry import ExternalProviderRegistry
 from wi.marketplace_job_contracts import MarketplaceJobContracts
+from wi.marketplace_deliverable_assurance import MarketplaceDeliverableAssurance
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -237,6 +238,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.marketplace_job_contracts = MarketplaceJobContracts(self.database,owner_sessions=self.memory_owner_sessions,provider_registry=self.external_provider_registry,owner_id='FGT')
+        self.marketplace_deliverable_assurance = MarketplaceDeliverableAssurance(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -257,7 +259,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -818,6 +820,17 @@ class MissionControlHttpTests(unittest.TestCase):
             approved=json.loads(response.read())
         self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
         self.assertEqual("DENIED",approved["job_authority"])
+
+    def test_deliverable_assurance_inventory_is_owner_only_and_submission_fails_closed(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/business-studio/assurance")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.assertRaises(HTTPError) as not_active:
+            self.request_json("/api/owner/business-studio/assurance/submissions",{
+                "job_id":"job-not-active","submission_ref":"submission:evidence",
+                "artifact_sha256":"a"*64,"evidence_refs":["artifact:evidence"]
+            },token=self.memory_owner_token)
+        self.assertEqual(not_active.exception.code,400)
 
     def test_marketplace_job_contract_is_zero_budget_and_not_activated(self):
         with self.request_json("/api/owner/business-studio/providers",{
