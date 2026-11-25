@@ -24,7 +24,7 @@ class FounderWealthBoundaryTests(unittest.TestCase):
             "FOUNDER_PERSONAL", "WI_INSTITUTIONAL_RESEARCH"})
         self.assertFalse(snapshot["personal_data_present"])
         self.assertEqual(snapshot["compartments"]["FOUNDER_PERSONAL"]["agent_access"], "DENIED")
-        self.assertEqual(snapshot["compartments"]["INSTITUTIONAL_RESEARCH"]["founder_personal_data"], "DENIED")
+        self.assertEqual(snapshot["compartments"]["WI_INSTITUTIONAL_RESEARCH"]["founder_personal_data"], "DENIED")
 
     def test_invalid_owner_session_is_rejected(self):
         with self.assertRaises(PermissionError):
