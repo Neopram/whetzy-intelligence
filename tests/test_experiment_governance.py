@@ -100,6 +100,27 @@ class ExperimentGovernanceTests(unittest.TestCase):
                 db.execute("UPDATE commercial_experiment_outcomes SET decision='CONTINUE' WHERE outcome_id=?",
                            (outcome["outcome_id"],))
 
+    def test_one_outcome_per_evaluation_is_enforced(self):
+        self.record_source()
+        self.service.record_experiment_measurement(
+            agent_token=self.researcher_token, experiment_id="exp-governed",
+            sample_size=2, metric_key="qualified_problem_count", metric_value=3,
+            evidence_refs=["measurement:evidence-1"],
+        )
+        evaluation = self.service.evaluate_experiment(owner_token=self.owner_token, experiment_id="exp-governed")
+        self.assertEqual(evaluation["result"], "CONTINUE")
+        self.service.record_experiment_outcome(
+            owner_token=self.owner_token, experiment_id="exp-governed",
+            evaluation_id=evaluation["evaluation_id"], decision="CONTINUE",
+            decision_ref="owner-decision:continue-1",
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.service.record_experiment_outcome(
+                owner_token=self.owner_token, experiment_id="exp-governed",
+                evaluation_id=evaluation["evaluation_id"], decision="CONTINUE",
+                decision_ref="owner-decision:continue-duplicate",
+            )
+
     def test_measurement_rejects_unknown_evidence_and_non_monotonic_samples(self):
         with self.assertRaises(CommercialEvidenceError):
             self.service.record_experiment_measurement(
