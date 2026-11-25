@@ -151,6 +151,6 @@ Extended the existing `PolicyEngine.action_approvals` registry in place; no seco
 
 Authorization requires the exact approval reference and nonce, exact action digest/target/scope, a current non-revoked approver session, valid amount/quantity ceilings, an active capability grant and an unconsumed approval. Consumption and policy audit are serialized in one transaction; EventLedger records are appended in the same transaction when the runtime host supplies the ledger. Decimal parsing rejects non-finite and negative limits.
 
-The legacy approval API that trusted a caller-supplied `owner_id` string is disabled. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions are denied even when an approval is presented. W2.4 does not enable financial or production actions.
+The legacy approval and capability grant/revocation APIs that trusted caller-supplied `owner_id` / `actor_id` strings are disabled. Capability grant and revocation administration also require a live authenticated FGT Owner session. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions are denied even when an approval is presented. W2.4 does not enable financial or production actions.
 
 Tests were updated/added in `tests/test_policy.py`, NOT EXECUTED. G2-04 remains IN_PROGRESS pending independent security review and final integrated verification.
