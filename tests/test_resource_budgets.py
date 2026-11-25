@@ -258,10 +258,11 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(alert["level"],"CRITICAL")
         self.assertEqual(alert["used_units"],85)
 
-
-if __name__ == "__main__":
-    unittest.main()
-\n    def test_compute_budget_unit_is_not_mislabeled_as_inference_tokens(self):
+    def test_compute_budget_unit_is_not_mislabeled_as_inference_tokens(self):
         self.assertEqual(self.budgets.DIMENSION_UNITS["compute"], "inference_token_equivalents")
         self.assertEqual(self.budgets.DIMENSION_UNITS["tool"], "owner_defined_operation_units")
         self.assertEqual(self.budgets.DIMENSION_UNITS["storage"], "plaintext_bytes")
+
+
+if __name__ == "__main__":
+    unittest.main()
