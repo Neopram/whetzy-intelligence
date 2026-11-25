@@ -194,6 +194,12 @@ class AgentMailboxTests(unittest.TestCase):
         owner_mail = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id='FGT')
         result = owner_mail.list_owner_outbox(owner_id='FGT')
         self.assertEqual(result[0]['message_id'], message['message_id'])
+    def test_retention_trigger_rejects_erasure_before_expiry(self):
+        message = self.send('retention-guard')
+        with sqlite3.connect(self.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE agent_messages SET subject='[ERASED]',body='',payload_erased_at='2099-01-01T00:00:00+00:00' WHERE message_id=?",
+                           (message['message_id'],))
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
