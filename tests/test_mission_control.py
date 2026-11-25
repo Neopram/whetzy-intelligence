@@ -797,6 +797,25 @@ class MissionControlHttpTests(unittest.TestCase):
             inventory=json.loads(response.read())["records"]
         self.assertEqual(provider["provider_id"],inventory[0]["provider_id"])
         self.assertNotIn("legal_entity_ref",inventory[0])
+        with self.request_json("/api/owner/business-studio/providers/capabilities",{
+            "provider_id":provider["provider_id"],"capability_name":"public-document-review","version":1,
+            "scope":{"allowed_tools":["read_document"],"allowed_data_classes":["PUBLIC"],"deliverable_types":["review_report"]},
+            "evidence_refs":["capability:evidence:1"],"expires_at":"2027-01-01T00:00:00+00:00"
+        },token=self.memory_owner_token) as response:
+            capability=json.loads(response.read())
+        with self.request_json("/api/agent/business-studio/providers/capabilities/review",{
+            "capability_id":capability["capability_id"],"decision":"APPROVE_DOSSIER",
+            "rationale":"Independent evidence review only","evidence_ref":"review:evidence:1",
+            "conflict_of_interest":False,"conflict_declaration_ref":"conflict:none:1"
+        },token=self.agent_tokens["pilot-reviewer"]) as response:
+            reviewed=json.loads(response.read())
+        self.assertEqual("REVIEWED_NOT_OWNER_APPROVED",reviewed["status"])
+        with self.request_json("/api/owner/business-studio/providers/capabilities/approve",{
+            "capability_id":capability["capability_id"],"approval_evidence_ref":"FGT:approval:1"
+        },token=self.memory_owner_token) as response:
+            approved=json.loads(response.read())
+        self.assertEqual("OWNER_APPROVED_NOT_AUTHORIZED",approved["status"])
+        self.assertEqual("DENIED",approved["job_authority"])
 
     def test_support_case_intake_requires_agent_session_and_owner_review(self):
         with self.assertRaises(HTTPError) as unauthenticated:
