@@ -95,7 +95,12 @@ class WorkerSupervisor:
  def wait_stopped(self,*,timeout_seconds:float=30.0)->bool:
   if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
    raise ValueError("timeout_seconds must be between 0 and 300")
-  return self._finished_event.wait(timeout_seconds)
+  deadline=time.monotonic()+timeout_seconds
+  if not self._finished_event.wait(timeout_seconds):return False
+  thread=self._thread
+  if thread is None or thread is threading.current_thread():return True
+  thread.join(max(0.0,deadline-time.monotonic()))
+  return not thread.is_alive()
  def _notify(self,agent_id:str,status:str)->bool:
   try:
    self.heartbeat(agent_id,status)
