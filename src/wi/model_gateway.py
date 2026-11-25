@@ -6,6 +6,8 @@ free quota, verify legal terms on the network, or silently fall back to paid ser
 from __future__ import annotations
 
 import json
+import re
+from urllib.parse import urlsplit
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +32,9 @@ class ModelChoice:
     terms_evidence_ref: str
     quota_evidence_ref: str
     benchmark_evidence_ref: str
+    terms_evidence_sha256: str
+    quota_evidence_sha256: str
+    benchmark_evidence_sha256: str
 
 
 class ModelGateway:
