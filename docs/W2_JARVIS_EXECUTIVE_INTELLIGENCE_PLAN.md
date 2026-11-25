@@ -196,3 +196,14 @@ Added `src/wi/external_notifications.py`, which validates the default-deny confi
 Mission Control exposes only the Owner-authenticated read-only policy route. Internal WI coordination remains in-app; no external message is sent.
 
 Tests are authored in `tests/test_external_notifications.py`, NOT EXECUTED. G2-08 remains IN_PROGRESS pending a repository-wide independent adapter audit and security review.
+
+
+## W2.9 implementation record — governance and voting integrity
+
+Audited and strengthened the existing `InstitutionalGovernanceEngine`; no duplicate voting or council registry was created. Existing quorum calculation, ordinary/high-impact thresholds, FOR/AGAINST/ABSTAIN handling, conflict-evidence-backed recusal, attendance requirements, docket-author and motion-author self-vote prohibitions, and one-time FGT ratification remain canonical.
+
+The primary key `(docket_id, motion_id, seat_id)` remains the duplicate-vote guard. Votes, motions and recusals now have append-only update/delete protections. Vote, motion, recusal, docket-resolution and FGT-ratification writes are serialized with `BEGIN IMMEDIATE` and their EventLedger records are appended in the same SQLite transaction.
+
+Institutional votes remain deliberative records only; they do not create PolicyEngine capabilities, delegate FGT-reserved authority or authorize financial/production actions.
+
+Regression tests are authored in `tests/test_institutional_governance.py`, NOT EXECUTED. G2-09 remains IN_PROGRESS pending independent governance/security review and final integrated verification.
