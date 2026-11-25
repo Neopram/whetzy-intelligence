@@ -112,3 +112,11 @@ W5 maps to G3-01..G3-12. It does not create a new master wave or duplicate the l
 - Regression tests cover creator isolation, unknown eligibility, complete eligibility, bounty gates, expiry precedence, malformed values and immutability. Tests remain NOT EXECUTED.
 
 W5 remains active. Scheduled source discovery, independent legal/tax review, buyer evidence quality review, prototype isolation, bank reconciliation, decision-to-task linkage and Mission Control workspace remain open.
+
+
+### W5.4 — Evidence-grade unit economics hardening
+
+- CommercialEvidenceLedger.metrics now bounds each evidence aggregate and total documented costs to signed 64-bit integer minor units; it rejects overflow rather than silently producing an unbounded financial figure.
+- It reports documented_total_costs_minor, budget_overrun_minor and budget_status against the experiment's recorded cost ceiling. A zero-budget experiment with positive cost evidence is explicitly labelled OVER_BUDGET_EVIDENCE_RECORDED; the record is not hidden or treated as authorized spend.
+- Refunds exceeding recorded collections are separately labelled REFUNDS_EXCEED_COLLECTIONS.
+- Regression assertions cover zero-budget overrun and revenue integrity status. Tests remain NOT EXECUTED.
