@@ -91,7 +91,7 @@ class WindowsServiceProcessManager:
         if result.returncode!=0:
             return {"available":False,"manager":"windows-scm","state":"UNKNOWN",
                 "reason_code":"service_not_found_or_query_denied"}
-        match=re.search(r"STATE\\s*:\\s*(\\d+)\\s+([A-Z_]+)",result.stdout,re.IGNORECASE)
+        match=re.search(r"STATE\s*:\s*(\d+)\s+([A-Z_]+)",result.stdout,re.IGNORECASE)
         if not match:
             return {"available":False,"manager":"windows-scm","state":"UNKNOWN",
                 "reason_code":"unrecognized_service_state"}
