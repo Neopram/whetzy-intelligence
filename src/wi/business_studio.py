@@ -88,6 +88,23 @@ class BusinessStudioWorkspace:
                 int(db.execute("SELECT COUNT(*) FROM support_cases WHERE severity IN ('HIGH','CRITICAL') OR category IN ('PRIVACY','COMPLAINT')").fetchone()[0])
                 if "support_cases" in tables else 0
             )
+            total_counts["capabilities_owner_approved_not_authorized"] = (
+                int(db.execute("SELECT COUNT(*) FROM external_provider_capabilities WHERE status='OWNER_APPROVED_NOT_AUTHORIZED'").fetchone()[0])
+                if "external_provider_capabilities" in tables else 0
+            )
+            total_counts["jobs_not_activated"] = (
+                int(db.execute("SELECT COUNT(*) FROM marketplace_job_contracts WHERE status IN ('DRAFT_NOT_AUTHORIZED','OWNER_APPROVED_NOT_ACTIVATED')").fetchone()[0])
+                if "marketplace_job_contracts" in tables else 0
+            )
+            total_counts["open_marketplace_disputes"] = (
+                int(db.execute("SELECT COUNT(*) FROM marketplace_disputes WHERE status='OPEN'").fetchone()[0])
+                if "marketplace_disputes" in tables else 0
+            )
+            settlement_tables = {"commercial_settlement_reconciliations","commercial_bank_statement_lines"}
+            total_counts["settlement_records"] = sum(
+                int(db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0])
+                for table in settlement_tables.intersection(tables)
+            )
 
             if "institutional_assets" in tables:
                 rows = db.execute("""SELECT asset_id,asset_type,name,owner_id,lifecycle_state,
@@ -191,13 +208,14 @@ class BusinessStudioWorkspace:
 
         result["counts"] = total_counts
         result["marketplace"] = {
-            "external_provider_identities": 0,
+            "external_provider_identities": total_counts.get("external_providers", 0),
             "verified_external_capabilities": 0,
-            "scoped_jobs": 0,
-            "submitted_deliverables": 0,
-            "open_disputes": 0,
-            "settlement_records": 0,
-            "status": "NOT_IMPLEMENTED",
+            "capability_dossiers": total_counts.get("provider_capabilities", 0),
+            "scoped_jobs": total_counts.get("marketplace_jobs", 0),
+            "submitted_deliverables": total_counts.get("marketplace_submissions", 0),
+            "open_disputes": total_counts.get("open_marketplace_disputes", 0),
+            "settlement_records": total_counts.get("settlement_records", 0),
+            "status": "FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL",
         }
         result["controls"] = {
             "budget_ceiling_eur": 0,
