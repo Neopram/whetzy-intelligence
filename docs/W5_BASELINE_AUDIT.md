@@ -93,3 +93,8 @@ Regression cases were updated/authored. They are **NOT EXECUTED**.
 - W5.2/W5.3 source-hashed opportunity records, expiry, creator-scoped access and Owner-only default-deny eligibility reviews are implemented. Bounty authorization/scope/target allowlist fields are mandatory for eligibility, while active testing remains disabled.
 - RevenueAssurance defect and its evidence-truth mismatch are corrected with authored regression cases.
 - Tests remain NOT EXECUTED. No source polling, buyer contact, bounty testing, provider activation, payment, bank connection or external action has occurred.
+
+
+### W5.4 unit-economics update
+
+CommercialEvidenceLedger now rejects signed-64-bit aggregation overflow, reports total documented costs and compares them with the approved experiment cost ceiling. Zero-budget overrun evidence is surfaced explicitly; refunds exceeding collections are separately flagged. Regression assertions are authored and NOT EXECUTED.
