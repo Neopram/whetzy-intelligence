@@ -1,7 +1,7 @@
 """Tests for fixed-host external model adapter configuration."""
-import os,unittest
+import os,unittest,threading
 from unittest.mock import patch
-from wi.providers import OpenAICompatibleAdapter,ProviderUnavailable
+from wi.providers import OpenAICompatibleAdapter,ProviderUnavailable,ProviderCancelled
 
 class ProviderAdapterTests(unittest.TestCase):
     def test_arbitrary_provider_hosts_are_rejected(self):
@@ -50,3 +50,54 @@ class ProviderAdapterTests(unittest.TestCase):
         adapter=OpenAICompatibleAdapter(provider="GroqCloud",api_key="not-a-real-key",daily_request_limit=5)
         self.assertEqual(adapter.allowed_data_classes,("PUBLIC",))
         self.assertTrue(adapter.endpoint.startswith("https://api.groq.com/"))
+
+    def test_cancellation_closes_inflight_provider_connection(self):
+        entered = threading.Event()
+        closed = threading.Event()
+        errors = []
+        class FakeResponse:
+            status = 200
+            def read(self, limit):
+                if not closed.wait(2):
+                    raise TimeoutError("connection was not closed")
+                raise OSError("socket closed")
+        class FakeConnection:
+            def __init__(self, *args, **kwargs):
+                pass
+            def request(self, *args, **kwargs):
+                entered.set()
+            def getresponse(self):
+                return FakeResponse()
+            def close(self):
+                closed.set()
+        adapter = OpenAICompatibleAdapter(provider="GroqCloud", api_key="test",
+            daily_request_limit=1, timeout_seconds=5)
+        cancellation = threading.Event()
+        def invoke():
+            try:
+                adapter.generate(model_id="model", system="system", prompt="prompt",
+                    max_output_tokens=16, cancellation_event=cancellation)
+            except Exception as exc:
+                errors.append(exc)
+        with patch("wi.providers.http.client.HTTPSConnection", FakeConnection):
+            thread = threading.Thread(target=invoke)
+            thread.start()
+            self.assertTrue(entered.wait(2))
+            cancellation.set()
+            thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertTrue(closed.is_set())
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], ProviderCancelled)
+
+    def test_pre_cancelled_provider_request_never_opens_transport(self):
+        adapter = OpenAICompatibleAdapter(provider="GroqCloud", api_key="test",
+            daily_request_limit=1, timeout_seconds=5)
+        cancellation = threading.Event()
+        cancellation.set()
+        with patch("wi.providers.http.client.HTTPSConnection") as connection:
+            with self.assertRaises(ProviderCancelled):
+                adapter.generate(model_id="model", system="system", prompt="prompt",
+                    max_output_tokens=16, cancellation_event=cancellation)
+            connection.assert_not_called()
+
