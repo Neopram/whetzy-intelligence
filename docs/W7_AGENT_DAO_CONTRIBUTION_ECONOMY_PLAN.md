@@ -1,7 +1,7 @@
 # W7 — Agent DAO & Contribution Economy
 ## Implementation plan — 2026-11-25
 
-**Status:** BASELINE AUDIT COMPLETE; implementation not yet accepted  
+**Status:** W7.1–W7.2 implementation foundations recorded; W7 remains IN_PROGRESS and unaccepted  
 **Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 Financial Operations → W9 Token Readiness → W10 Founder Wealth & Capital Intelligence → W11 Production Integration  
 **Budget:** EUR 0 new spend  
 **Authority:** FGT is the sole final authority  
@@ -68,3 +68,12 @@ W7 must not issue tokens or create a financial asset. Financial Operations is W8
 ## Acceptance
 
 W7 remains IN_PROGRESS until each package is implemented, connected, tested, independently reviewed and documented. Authored tests are not passing tests. No production operation or financial reward is implied by this plan.
+
+## W7.1–W7.2 implementation record — 2026-11-25
+
+- Added AgentContributionProjection as a read-only projection over the canonical append-only EventLedger. It does not create a second contribution history or reward ledger.
+- It includes independently assessed merit events with evaluator identity, rubric version, sample size, evidence references, dimensions, integrity flags and timestamp. Void/integrity-flagged assessments are separated from valid non-financial merit.
+- It deliberately does not calculate a single scalar reputation score. Points are non-transferable, non-financial recognition and do not grant permissions, authority, clearance, cash, token rights or financial entitlement.
+- Mission Control exposes an FGT-only bounded projection endpoint; the Headquarters UI adds a contribution evidence panel.
+- Regression tests authored in tests/test_agent_contribution_projection.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- This is a W7.1–W7.2 foundation only. Reciprocal-review analysis, duplicate-evidence detection, reviewer concentration, appeals, fairness simulation and DAO governance integration remain unimplemented. W7 remains IN_PROGRESS.
