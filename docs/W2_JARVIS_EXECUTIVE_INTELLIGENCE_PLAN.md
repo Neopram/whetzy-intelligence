@@ -216,3 +216,8 @@ Extended the existing Virtual Headquarters Owner console rather than creating a 
 All executive data loads only after explicit Owner authentication and an explicit refresh/briefing/journal action; no new background polling loop or browser token storage was added. API-derived values are HTML-escaped. Missing/unavailable services are displayed as unavailable, not simulated. Alert acknowledgement and assignment use explicit Owner-authenticated actions. External delivery remains disabled.
 
 Tests are authored in `tests/test_executive_workspace_ui.py`, NOT EXECUTED. G2-10 remains IN_PROGRESS pending browser/E2E verification, accessibility review and independent security review.
+
+
+## W2 implementation-scope closure
+
+W2 is closed for implementation sequencing on 2026-11-25. This is not acceptance or operational readiness. G2-01..G2-10 and GOV-04..GOV-07 remain IN_PROGRESS; tests are authored but NOT EXECUTED; residual gates are carried into final integrated verification. See docs/W2_IMPLEMENTATION_SCOPE_CLOSURE.md. W3 may begin.
