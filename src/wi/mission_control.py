@@ -207,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path=="/api/owner/profiles":
                     store=host.get("profile_store")
                     if store is None: raise RuntimeError("Profile store is not attached")
-                    self._json({agent_id:store.profile_version_history(agent_id)
+                    self._json({agent_id:store.profile_version_history(agent_id,owner_token=token)
                         for agent_id in host.get("agent_ids",[])}); return
                 if path=="/api/owner/skill-candidates":
                     service=host.get("skill_candidates")
