@@ -9,13 +9,25 @@ class Owner:
  def verify(self,t):
   if t!="owner":raise PermissionError()
   return SimpleNamespace(owner_id="FGT")
+class Cipher:
+ def encrypt(self,value):return b"test-cipher:"+value[::-1]
+ def decrypt(self,value):
+  if not value.startswith(b"test-cipher:"):raise ValueError("bad ciphertext")
+  return value[len(b"test-cipher:"):][::-1]
 class Vault:
- def __init__(self,ready=True):self.protection_ready=ready;self.items={}
+ def __init__(self,ready=True,root=None):
+  self.protection_ready=ready;self.items={};self.root=Path(root) if root else None
+  self.encryption_provider=Cipher() if self.root else None;self.metadata_available=True
  def put(self,value,**kwargs):
-  raw=json.dumps(value,sort_keys=True).encode();digest=hashlib.sha256(raw).hexdigest()
-  ref="sha256:"+digest;self.items[ref]=value
+  raw=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+  digest=hashlib.sha256(raw).hexdigest();ref="sha256:"+digest;self.items[ref]=value
+  if self.root:
+   folder=self.root/digest[:2];folder.mkdir(parents=True,exist_ok=True)
+   (folder/(digest[2:]+".enc")).write_bytes(self.encryption_provider.encrypt(raw))
   return {"artifact_ref":ref,"artifact_hash":digest}
- def get_owner(self,ref):return self.items[ref]
+ def get_owner(self,ref):
+  if not self.metadata_available:raise RuntimeError("metadata unavailable")
+  return self.items[ref]
  def retention_preview(self,**kwargs):return {"artifacts_eligible":0,"legal_hold_artifacts_excluded":0,"read_only":True}
 class RecoveryTests(unittest.TestCase):
  def setUp(self):
@@ -33,8 +45,17 @@ class RecoveryTests(unittest.TestCase):
   self.assertTrue(preview["preview_valid"])
   self.assertEqual("DISABLED",preview["live_restore"])
   self.assertEqual("NOT_PERFORMED",preview["restore_execution"])
+ def test_sidecar_and_encrypted_blob_support_preview_if_database_metadata_is_lost(self):
+  vault=Vault(root=self.tmp.name)
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
+   artifact_vault=vault,principals=self.principals)
+  backup=service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:backup:sidecar")
+  vault.metadata_available=False
+  preview=service.preview_restore(owner_session="owner",artifact_ref=backup["artifact_ref"])
+  self.assertTrue(preview["preview_valid"])
+  self.assertEqual("DISABLED",preview["live_restore"])
  def test_missing_encryption_provider_fails_closed_without_plaintext_backup(self):
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=None,
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
    artifact_vault=Vault(False),principals=self.principals)
   result=service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:backup")
   self.assertEqual("DISABLED_NO_APPROVED_ENCRYPTION_PROVIDER",result["status"])
