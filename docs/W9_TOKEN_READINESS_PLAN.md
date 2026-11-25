@@ -127,3 +127,13 @@ Even after W9 acceptance, token issuance, fundraising, public sale, distribution
 7. W9.7–W9.8 agent participation and paper simulation.
 8. W9.9–W9.10 disclosure and Mission Control integration.
 9. Scope closure for sequencing only; tests remain deferred to final verification phase.
+
+
+## W9.1 implementation record — 2026-11-25
+
+- Added `src/wi/token_readiness.py` with a file-backed SQLite FGT-only charter registry. Proposal records bind purpose, falsifiable token-necessity hypothesis, explicit NO_TOKEN and non-token alternatives, issuer hypothesis, jurisdiction hypotheses, rights summary and distribution-model hypothesis.
+- Each proposal begins RESEARCH_ONLY. The service derives actor identity from a verified FGT Owner session; no caller-supplied proposer/reviewer ID is accepted. Proposal revisions, Founder decisions and audit events are protected by append-only/immutable database triggers.
+- Only NO_GO, DEFER and DESIGN_ONLY decisions are exposed. The registry has no launch-ready state, no token allocation/financial-rights fields and no deployment, wallet, signing, mint, sale, transfer, exchange, payment or publication adapter.
+- RuntimeHost provisions the registry only when the constitutional FGT Owner session authority is configured. Mission Control exposes bounded Owner-only GET/POST routes with exact payload schemas. Headquarters includes a Token Readiness panel for proposal creation, inventory and evidence-bound Founder decision.
+- Added `tests/test_token_readiness.py` and Mission Control HTTP regression coverage for FGT-only access, mandatory NO_TOKEN alternatives, unsupported LAUNCH decisions, immutable records and disabled issuance. Tests are authored but **NOT EXECUTED**.
+- No token proposal has been created in the runtime database. No issuer, legal classification, jurisdiction, token right, supply, allocation, price or launch decision is asserted. W9.1 remains IN_PROGRESS pending static review, test execution and independent authorization/security review.
