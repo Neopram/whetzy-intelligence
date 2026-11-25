@@ -67,6 +67,7 @@ class SkillCandidateRegistry:
                 db.execute("ALTER TABLE skill_candidates ADD COLUMN candidate_kind TEXT NOT NULL DEFAULT 'SKILL'")
             if "target_id" not in columns:
                 db.execute("ALTER TABLE skill_candidates ADD COLUMN target_id TEXT NOT NULL DEFAULT ''")
+                db.execute("UPDATE skill_candidates SET target_id=skill_id WHERE target_id=''")
             db.execute("""CREATE TABLE IF NOT EXISTS skill_candidate_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT, candidate_id TEXT NOT NULL,
                 state TEXT NOT NULL, actor_id TEXT NOT NULL, actor_kind TEXT NOT NULL,
@@ -105,8 +106,12 @@ class SkillCandidateRegistry:
                 rollback_candidate_id: str | None = None) -> dict[str, Any]:
         _, author = self._agent(agent_token)
         if not all(isinstance(value, str) and value.strip() and len(value) <= 256
-                   for value in (candidate_id, skill_id, rationale, risk_class)):
+                   for value in (candidate_id, rationale, risk_class)):
             raise ValueError("Candidate identity, rationale and risk class are required and bounded")
+        if skill_id is not None and (
+            not isinstance(skill_id,str) or not skill_id.strip() or len(skill_id)>256
+        ):
+            raise ValueError("skill_id must be null or a bounded non-empty identifier")
         if risk_class not in {"R0", "R1", "R2", "R3", "R4", "R5"}:
             raise ValueError("risk_class must be one of R0..R5")
         if candidate_kind not in {"SKILL","PROFILE","PROMPT","WORKFLOW"}:
@@ -165,7 +170,8 @@ class SkillCandidateRegistry:
             self.ledger.append_in_transaction(db, actor_id=author.agent_id,
                 actor_version=author.runtime_version, domain="academy",
                 event_type="skill.candidate.proposed", aggregate_id=candidate_id,
-                correlation_id=candidate_id, payload={"skill_id":skill_id,
+                correlation_id=candidate_id, payload={"skill_id":skill_id or target,
+                    "candidate_kind":candidate_kind,"target_id":target,
                     "artifact_ref":artifact_ref,"artifact_hash":artifact_hash,
                     "parent_candidate_id":parent_candidate_id,"risk_class":risk_class,
                     "evidence_count":len(evidence_refs),"promotion_performed":False})
@@ -237,7 +243,8 @@ class SkillCandidateRegistry:
             raise ValueError("limit must be between 1 and 200")
         with sqlite3.connect(self.database) as db:
             rows = db.execute("""SELECT c.candidate_id,c.skill_id,c.author_agent_id,c.parent_candidate_id,
-                c.rollback_candidate_id,c.artifact_ref,c.artifact_hash,c.risk_class,c.created_at,e.state
+                c.rollback_candidate_id,c.artifact_ref,c.artifact_hash,c.risk_class,c.created_at,e.state,
+                c.candidate_kind,c.target_id
                 FROM skill_candidates c JOIN skill_candidate_events e
                 ON e.event_id=(SELECT MAX(e2.event_id) FROM skill_candidate_events e2
                     WHERE e2.candidate_id=c.candidate_id)
