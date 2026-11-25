@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from wi.customer_success import CustomerSuccessService
+from wi.external_provider_registry import ExternalProviderRegistry
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -233,6 +234,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
             asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
+        self.external_provider_registry = ExternalProviderRegistry(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -253,7 +255,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,'customer_success':self.customer_success,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -773,6 +775,28 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
         self.assertFalse(result["controls"]["public_listing_enabled"])
         self.assertFalse(result["controls"]["financial_actions_enabled"])
+
+    def test_external_provider_dossier_and_capability_are_separately_gated(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/owner/business-studio/providers",{
+                "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
+                "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
+                "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
+            })
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/owner/business-studio/providers",{
+            "display_label":"Candidate","legal_entity_ref":"legal:1","accountable_person_ref":"person:1",
+            "jurisdiction_code":"GR","legal_status_ref":"legal:2","tax_status_ref":"tax:1",
+            "terms_acceptance_ref":"terms:1","privacy_review_ref":"privacy:1","data_processing_role":"NONE"
+        },token=self.memory_owner_token) as response:
+            provider=json.loads(response.read())
+        self.assertEqual("DENIED",provider["runtime_access"])
+        with self.request("/api/owner/business-studio/providers",headers={
+            "Authorization":"Bearer "+self.memory_owner_token
+        }) as response:
+            inventory=json.loads(response.read())["records"]
+        self.assertEqual(provider["provider_id"],inventory[0]["provider_id"])
+        self.assertNotIn("legal_entity_ref",inventory[0])
 
     def test_support_case_intake_requires_agent_session_and_owner_review(self):
         with self.assertRaises(HTTPError) as unauthenticated:
