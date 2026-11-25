@@ -478,7 +478,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Model inference is metered against provider/task/agent/department budgets plus token-equivalent compute units; tool adapters require a tool-specific reservation before invocation and settle configured operation units; EncryptedArtifactVault reserves and settles canonical plaintext bytes against storage scope before/after encrypted writes. Owner-only aggregate reconciliation reports outstanding units, settled actual units and overruns. Remaining implementation: define centrally governed unit calibration and period rollover policy, and extend compute metering beyond model inference if new compute workloads are introduced.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage. Model inference is metered against primary inference-token scopes plus token-equivalent compute units; tool calls reserve configured operation units before invocation and settle after; EncryptedArtifactVault reserves and settles canonical plaintext bytes on encrypted writes. Owner-only aggregate reconciliation reports outstanding/settled units and overruns with explicit unit labels. Daily (YYYY-MM-DD) and monthly (YYYY-MM) periods are canonical and rollover by explicit period key. Remaining implementation: validate provider usage metadata calibration against independent provider evidence, define Owner-approved default limits and alert thresholds, and extend metering to any future non-inference compute workloads.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -496,7 +496,9 @@
         "src/wi/runtime.py: model inference reserves/settles auxiliary compute units alongside provider/task/agent/department budgets, using valid provider usage metadata or conservative estimated token units.",
         "tests/test_runtime.py: tool preflight/settlement and missing-tool-budget denial regressions authored; provider execution test now asserts compute reservation/settlement; NOT EXECUTED.",
         "src/wi/artifact_vault.py + src/wi/runtime_host.py: EncryptedArtifactVault receives ResourceBudgetLedger, reserves canonical plaintext byte length against storage:artifact-vault before writing, settles after encrypted file durability and deduplicates identical content without double charging.",
-        "tests/test_artifact_vault.py: storage byte-budget settlement, idempotent deduplication and missing-limit fail-closed tests authored; NOT EXECUTED."
+        "tests/test_artifact_vault.py: storage byte-budget settlement, idempotent deduplication and missing-limit fail-closed tests authored; NOT EXECUTED.",
+        "src/wi/resource_budgets.py: only canonical UTC daily/monthly period keys accepted; Owner aggregate summary labels inference_tokens, plaintext_bytes and owner_defined_operation_units so incomparable tool units are not conflated.",
+        "tests/test_resource_budgets.py: canonical period validation and unit-label reconciliation regression authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
