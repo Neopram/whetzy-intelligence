@@ -1,0 +1,70 @@
+# W7 — Agent DAO & Contribution Economy
+## Implementation plan — 2026-11-25
+
+**Status:** BASELINE AUDIT COMPLETE; implementation not yet accepted  
+**Sequence:** W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 Financial Operations → W9 Token Readiness → W10 Founder Wealth & Capital Intelligence → W11 Production Integration  
+**Budget:** EUR 0 new spend  
+**Authority:** FGT is the sole final authority  
+**Source of truth:** WI 2.0 12-wave plan and acceptance registry; this is not a thirteenth wave.
+
+## Objective
+
+Build a fair, evidence-led contribution and governance system for internal WI agents. Reputation, merit, career, rank, governance participation and reward simulation must remain distinct from legal ownership, financial claims, clearance, permissions, tool access, treasury authority and token rights.
+
+W7 must not issue tokens or create a financial asset. Financial Operations is W8; Token Readiness is W9. W7 may design and simulate non-financial contribution rewards only.
+
+## Existing foundations found
+
+- MeritEngine already scores independently assessed work using a versioned rubric, evidence references, sample size and integrity flags. It records non-financial points and explicitly reports permissions_changed=false.
+- CareerService already projects append-only career events, verified skills, appointments, runtime generations, state changes and achievements. It explicitly states that career state does not grant permissions.
+- SuccessionRegistry already stores critical roles, candidates, evidence and readiness; succession is a continuity property, not an automatic permission grant or appointment.
+- AcademyService already contains enrollment, assessment, mentorship, promotion, merit and succession workflows. It should be reused rather than duplicated.
+- EventLedger is the canonical append-only historical source. W7 should derive contribution views from it rather than create a competing history.
+- DoubleEntryBook exists as a W8 accounting foundation. W7 must not post agent points or simulated rewards as cash, revenue, liabilities, equity or token balances.
+- No dedicated Agent Economy module was found at src/wi/agent_economy.py on the continuation branch. No accepted token issuance, agent cash balance or transferable reward ledger is established.
+
+## Package sequence
+
+1. **W7.1 — Contribution evidence taxonomy**
+   - Define contribution categories, provenance, quality, outcome, ownership and attribution.
+   - Distinguish proposed, observed, independently verified, disputed, superseded and invalidated evidence.
+   - Require task/mission, artifact digest, evaluator, rubric version and sample size where applicable.
+2. **W7.2 — Reputation and merit projection**
+   - Reuse MeritEngine and EventLedger.
+   - Build a bounded read-only reputation projection with confidence, recency, sample size, integrity flags and uncertainty.
+   - Do not use a single scalar score as a proxy for trust or authority.
+3. **W7.3 — Anti-gaming and contribution integrity**
+   - Detect self-assessment, reciprocal reviewer rings, duplicate evidence, repeated low-effort submissions, collusion, evaluator concentration and fabricated outcomes.
+   - Preserve evidence and allow challenge/appeal; no automatic punishment or rank reduction from model-only inference.
+4. **W7.4 — Governance participation and proposal lifecycle**
+   - Reuse InstitutionalGovernanceEngine and existing council/docket/vote/recusal/ratification records.
+   - Contributions may inform deliberation but never override FGT-reserved decisions or grant capabilities.
+5. **W7.5 — Non-financial reward policy**
+   - Model recognition, learning opportunities, mentorship, public internal acknowledgement and career evidence.
+   - Any reward affecting cash, equity, token rights, compensation or enforceable entitlement is outside W7 and blocked pending W8/W9 legal/accounting review.
+6. **W7.6 — Reward simulation and fairness**
+   - Simulate budgets and allocation policies using non-transferable, explicitly non-financial points only.
+   - Include concentration, department fairness, newcomer opportunity, appeal outcomes and manipulation scenarios.
+   - Simulation output must never create balances or obligations.
+7. **W7.7 — Agent Council & Economy Mission Control**
+   - Display contribution evidence, merit confidence, review independence, disputes, proposal status and reward simulations.
+   - Keep founder-only policy editing and approval; expose no agent wallet, transfer, claim or withdrawal controls.
+8. **W7.8 — Governance, succession and rollback**
+   - Connect role succession, appeal and governance decisions with evidence.
+   - Require FGT ratification for reserved appointments and policy changes.
+   - Support policy versioning, suspension, rollback and immutable audit.
+
+## Mandatory invariants
+
+- Merit and reputation are non-financial recognition only.
+- No score, rank, title, certification, tenure, popularity or vote grants clearance, tool access, budget, custody or Owner authority.
+- No agent can assess itself, approve its own proposal or control the rubric that scores it.
+- Reviewer independence, conflict declarations, duplicate evidence and reciprocal review must be enforced or detected.
+- Agents cannot change constitutional policy, hard risk limits, FGT reserved actions or their own permissions.
+- Whetzy assets, customers, IP, data and revenue do not contribute to WI agent rewards.
+- No token, wallet, transferable points, cash balance, payable or financial obligation is created in W7.
+- Any monetary compensation or token rights remain blocked for W8/W9 legal, tax, accounting, custody and Founder approval.
+
+## Acceptance
+
+W7 remains IN_PROGRESS until each package is implemented, connected, tested, independently reviewed and documented. Authored tests are not passing tests. No production operation or financial reward is implied by this plan.
