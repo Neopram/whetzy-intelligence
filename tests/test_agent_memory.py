@@ -51,7 +51,8 @@ class AgentMemoryIndexTests(unittest.TestCase):
     def _index(self, memory_id="memory-a", context_ref="ctx:memory-a", author="agent-a"):
         return self.memory.index_context(owner_token=self.owner_token, memory_id=memory_id,
             memory_type="SEMANTIC", author_agent_id=author, department="research",
-            compartment="PUBLIC", context_ref=context_ref, confidence=.8)
+            compartment="PUBLIC", context_ref=context_ref, confidence=.8,
+            claim_kind="FACT")
 
     def test_memory_is_pending_until_owner_review_then_retrievable_as_untrusted_evidence(self):
         self._index()
@@ -119,6 +120,40 @@ class AgentMemoryIndexTests(unittest.TestCase):
             decision="REJECT", reason_ref="owner-review:reject")
         self.assertEqual(self.memory.retrieve(agent_token=self.agent_a_token,
             department="research", compartment="PUBLIC"), [])
+
+    def test_semantic_claim_kinds_and_contradictions_remain_separate(self):
+        self._index()
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-a",
+            decision="APPROVE", reason_ref="owner-review:fact")
+        other_hash = hashlib.sha256(b"hypothesis-source").hexdigest()
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:hypothesis",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="source:hypothesis", source_hash=other_hash,
+            provenance={"source_kind":"approved_source"}, content="A competing hypothesis")
+        self.memory.index_context(owner_token=self.owner_token, memory_id="memory-hypothesis",
+            memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
+            compartment="PUBLIC", context_ref="ctx:hypothesis", confidence=.6,
+            claim_kind="HYPOTHESIS", contradiction_group="research-claim-1")
+        self.memory.review(owner_token=self.owner_token, memory_id="memory-hypothesis",
+            decision="APPROVE", reason_ref="owner-review:hypothesis")
+        rows = self.memory.retrieve(agent_token=self.agent_a_token,
+            department="research", compartment="PUBLIC")
+        claims = {row["memory_id"]: row for row in rows}
+        self.assertEqual(claims["memory-a"]["claim_kind"], "FACT")
+        self.assertEqual(claims["memory-hypothesis"]["claim_kind"], "HYPOTHESIS")
+        self.assertEqual(claims["memory-hypothesis"]["contradiction_group"], "research-claim-1")
+        self.assertEqual(len(claims), 2)
+
+    def test_semantic_memory_requires_explicit_claim_kind(self):
+        other_hash = hashlib.sha256(b"claim-source").hexdigest()
+        self.contexts.publish(owner_id="FGT", context_ref="ctx:no-claim-kind",
+            department="research", compartment="PUBLIC", data_class="INTERNAL",
+            allowed_agents=["agent-a"], source_ref="source:claim", source_hash=other_hash,
+            provenance={"source_kind":"approved_source"}, content="Unclassified claim")
+        with self.assertRaises(ValueError):
+            self.memory.index_context(owner_token=self.owner_token, memory_id="unclassified",
+                memory_type="SEMANTIC", author_agent_id="agent-a", department="research",
+                compartment="PUBLIC", context_ref="ctx:no-claim-kind")
 
     def test_episodic_memory_requires_existing_agent_attributed_hash_verified_event(self):
         event = self.ledger.append(actor_id="agent-a", actor_version="runtime-a",
