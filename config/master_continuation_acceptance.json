@@ -3821,6 +3821,176 @@
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "W10-01",
+      "phase": "W10",
+      "title": "Founder/personal and institutional compartment isolation",
+      "requirement": "Personal assets and records remain Owner-only and separate from WI_OPERATING, Whetzy, Agent Economy and token systems.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "No authoritative personal compartment service or isolation tests exist; implementation not started.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-02",
+      "phase": "W10",
+      "title": "Owner-controlled personal snapshot intake",
+      "requirement": "Immutable, provenance-bound manual snapshot intake with restricted storage, source hash and timestamps; no broker/wallet connection.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "No personal portfolio intake or snapshot registry exists; implementation not started.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-03",
+      "phase": "W10",
+      "title": "Personal holdings and liability reconciliation",
+      "requirement": "Preserve original currency and distinguish source-reported, derived, stale, disputed and unknown holdings/cash/liabilities/cost basis/FX/tax states.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "No personal holdings/liability reconciliation exists; implementation not started.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-04",
+      "phase": "W10",
+      "title": "Decimal personal portfolio risk analytics",
+      "requirement": "Deterministic bounded Decimal exposure, concentration and scenario analytics bound to source snapshots; no trade advice or action.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "Existing portfolio_risk.py is float-based and descriptive only; no source-bound Decimal workflow exists.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-05",
+      "phase": "W10",
+      "title": "Institutional market-data catalog and rights",
+      "requirement": "Instrument/venue catalog with licensing, timestamp, delay, quality, corporate-action and retention provenance.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "AQIL taxonomy exists but no verified data coverage, licensed feed or integrated point-in-time catalog.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-06",
+      "phase": "W10",
+      "title": "Preregistered research hypothesis registry",
+      "requirement": "Immutable experiment manifests with hypothesis, universe, benchmark, data cutoff, costs, capacity, failure modes and kill criteria.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "Existing research/statistics helpers are not connected to a canonical preregistered experiment registry.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-07",
+      "phase": "W10",
+      "title": "Reproducible backtest and statistical validation",
+      "requirement": "Versioned datasets/code/run manifests, chronological walk-forward and locked holdout, costs, multiple-testing controls and independent reproduction.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "Standalone statistics helpers exist; end-to-end backtest/reproduction pipeline is not established.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-08",
+      "phase": "W10",
+      "title": "General-purpose Decimal paper portfolio",
+      "requirement": "Separate multi-asset paper ledger with deterministic replay, simulated fills/costs, reconciliation and no external order endpoint.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "W9 token paper market is domain-specific; no general multi-asset paper portfolio exists.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-09",
+      "phase": "W10",
+      "title": "Independent capital and model-risk veto",
+      "requirement": "Distinct qualified reviewers, conflicts, immutable findings/dissent and independent risk veto blocking research promotion.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "AQIL charter describes independent review; end-to-end W10 reviewer/risk authority integration is not evidenced.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "W10-10",
+      "phase": "W10",
+      "title": "Separate Founder and AQIL Mission Control",
+      "requirement": "Owner-only personal workspace and separately permissioned institutional AQIL workspace with explicit freshness and disabled-state reporting.",
+      "status": "NOT_STARTED",
+      "owner": "FGT / WI program lead",
+      "independent_reviewer": null,
+      "blocker": "No integrated W10 personal portfolio and AQIL dual-workspace Mission Control exists.",
+      "evidence": [
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
