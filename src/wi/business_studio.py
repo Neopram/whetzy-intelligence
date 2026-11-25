@@ -101,7 +101,7 @@ class BusinessStudioWorkspace:
                 if "marketplace_disputes" in tables else 0
             )
             settlement_tables = {"commercial_settlement_reconciliations","commercial_bank_statement_lines"}
-            total_counts["settlement_records"] = sum(
+            total_counts["w5_settlement_evidence_records"] = sum(
                 int(db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0])
                 for table in settlement_tables.intersection(tables)
             )
@@ -214,7 +214,7 @@ class BusinessStudioWorkspace:
             "scoped_jobs": total_counts.get("marketplace_jobs", 0),
             "submitted_deliverables": total_counts.get("marketplace_submissions", 0),
             "open_disputes": total_counts.get("open_marketplace_disputes", 0),
-            "settlement_records": total_counts.get("settlement_records", 0),
+            "w5_settlement_evidence_records": total_counts.get("w5_settlement_evidence_records", 0),
             "status": "FOUNDATIONS_IMPLEMENTED_NOT_OPERATIONAL",
         }
         result["controls"] = {
