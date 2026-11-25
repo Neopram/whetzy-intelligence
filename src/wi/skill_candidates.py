@@ -133,6 +133,11 @@ class SkillCandidateRegistry:
         if not isinstance(content, dict) or not content:
             raise ValueError("Candidate content must be a non-empty object")
         _check_non_sensitive(content)
+        if candidate_kind=="PROFILE":
+            allowed_profile_fields={"display_name","description","bio","personality",
+                "strengths","weaknesses","interests","communication_style","goals"}
+            if not set(content).issubset(allowed_profile_fields):
+                raise ValueError("Profile candidates may change descriptive fields only")
         encoded = canonical_json(content).encode("utf-8")
         if len(encoded) > 200_000:
             raise ValueError("Skill candidate exceeds 200 KiB")
