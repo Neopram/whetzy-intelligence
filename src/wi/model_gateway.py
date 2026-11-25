@@ -146,7 +146,7 @@ class ModelGateway:
                 continue
             if not self._positive_int(model.get("free_requests_per_minute")):
                 continue
-            if not self._valid_evidence(model.get("quota_evidence_ref"), model.get("quota_evidence_sha256")):
+            if not self._evidence_valid(model.get("quota_evidence_ref"), model.get("quota_evidence_sha256")):
                 continue
             if not self._fresh_timestamp(model.get("quota_observed_at"), max_age_hours=max_age, now=now):
                 continue
