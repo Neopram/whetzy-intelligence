@@ -125,6 +125,22 @@ class InstitutionalGovernanceEngine:
                 motion_id TEXT NOT NULL, outcome TEXT NOT NULL, tally_json TEXT NOT NULL,
                 decision_digest TEXT NOT NULL, owner_decision TEXT,
                 owner_rationale_ref TEXT, resolved_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS governance_decision_journal(
+                entry_id TEXT PRIMARY KEY,docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
+                event_type TEXT NOT NULL,actor_id TEXT NOT NULL,at TEXT NOT NULL,
+                payload_json TEXT NOT NULL,payload_digest TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_governance_decision_journal
+                ON governance_decision_journal(docket_id,at,entry_id);
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_governance_decision_context
+                ON governance_decision_journal(docket_id) WHERE event_type='CONTEXT_RECORDED';
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_governance_decision_outcome
+                ON governance_decision_journal(docket_id) WHERE event_type='OUTCOME_RECORDED';
+            CREATE TRIGGER IF NOT EXISTS governance_decision_journal_no_update
+                BEFORE UPDATE ON governance_decision_journal
+                BEGIN SELECT RAISE(ABORT,'governance decision journal is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_decision_journal_no_delete
+                BEFORE DELETE ON governance_decision_journal
+                BEGIN SELECT RAISE(ABORT,'governance decision journal is append-only'); END;
             """)
 
     def _register_configured_bodies(self) -> None:
@@ -529,6 +545,131 @@ class InstitutionalGovernanceEngine:
         if row is None:
             raise KeyError(docket_id)
         return dict(row) | {"tally": json.loads(row["tally_json"]) if row["tally_json"] else None}
+
+    @staticmethod
+    def _journal_refs(values: list[str], field: str, *, required: bool = False) -> list[str]:
+        if not isinstance(values,list) or (required and not values) or len(values)>50 or any(
+            not isinstance(value,str) or not value.strip() or len(value)>500 for value in values
+        ):
+            raise ValueError(f"{field} must contain bounded non-empty evidence references")
+        return values
+
+    def append_decision_context(self, *, owner_token: str, docket_id: str,
+                                context_refs: list[str], alternatives: list[dict[str, Any]],
+                                assumptions: list[str], dissent_refs: list[str],
+                                risks: list[str], recommendation_ref: str,
+                                implementation_refs: list[str] | None = None) -> dict[str, Any]:
+        actor=self._owner(owner_token)
+        if not isinstance(docket_id,str) or not docket_id.strip():
+            raise ValueError("docket_id is required")
+        context_refs=self._journal_refs(context_refs,"context_refs",required=True)
+        dissent_refs=self._journal_refs(dissent_refs,"dissent_refs")
+        implementation_refs=self._journal_refs(implementation_refs or [],"implementation_refs")
+        if not isinstance(alternatives,list) or not alternatives or len(alternatives)>20:
+            raise ValueError("At least one bounded alternative is required")
+        normalized_alternatives=[]
+        for alternative in alternatives:
+            if not isinstance(alternative,dict) or not isinstance(alternative.get("label"),str) or not alternative["label"].strip():
+                raise ValueError("Each alternative requires a label")
+            refs=self._journal_refs(alternative.get("evidence_refs",[]),"alternative.evidence_refs")
+            normalized_alternatives.append({"label":alternative["label"].strip(),"evidence_refs":refs})
+        for field,values in (("assumptions",assumptions),("risks",risks)):
+            if not isinstance(values,list) or len(values)>50 or any(
+                not isinstance(value,str) or not value.strip() or len(value)>1000 for value in values
+            ):
+                raise ValueError(f"{field} must contain bounded non-empty statements")
+        if not isinstance(recommendation_ref,str) or not recommendation_ref.strip():
+            raise ValueError("recommendation_ref is required")
+        at=utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("""SELECT d.title,d.question,d.evidence_json,r.decision_digest,
+                r.owner_decision,r.owner_rationale_ref,r.outcome
+                FROM governance_dockets d JOIN governance_resolutions r USING(docket_id)
+                WHERE d.docket_id=?""",(docket_id,)).fetchone()
+            if row is None:raise KeyError(docket_id)
+            if row["owner_decision"] is None or row["outcome"] not in {
+                "RATIFIED","OWNER_REJECTED","REASSESSMENT_REQUESTED"
+            }:
+                raise InstitutionalGovernanceError("Decision context can be journaled only after an authenticated FGT decision")
+            if db.execute("""SELECT 1 FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='CONTEXT_RECORDED'""",(docket_id,)).fetchone():
+                raise InstitutionalGovernanceError("Decision context is already journaled; append a new linked docket for reconsideration")
+            payload={"title":row["title"],"question":row["question"],
+                "canonical_evidence_refs":json.loads(row["evidence_json"]),
+                "context_refs":context_refs,"alternatives":normalized_alternatives,
+                "assumptions":assumptions,"dissent_refs":dissent_refs,"risks":risks,
+                "recommendation_ref":recommendation_ref,"implementation_refs":implementation_refs,
+                "decision_digest":row["decision_digest"],"owner_decision":row["owner_decision"],
+                "owner_rationale_ref":row["owner_rationale_ref"],"resolution_outcome":row["outcome"]}
+            digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+            entry_id="dj-"+secrets.token_hex(16)
+            db.execute("""INSERT INTO governance_decision_journal
+                (entry_id,docket_id,event_type,actor_id,at,payload_json,payload_digest)
+                VALUES(?,?,'CONTEXT_RECORDED',?,?,?,?)""",
+                (entry_id,docket_id,actor,at,canonical_json(payload),digest))
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",
+                domain="governance",event_type="governance.decision_context_journaled",
+                aggregate_id=docket_id,correlation_id=entry_id,
+                payload={"entry_id":entry_id,"decision_digest":row["decision_digest"],
+                         "payload_digest":digest,"owner_decision":row["owner_decision"]})
+        return {"entry_id":entry_id,"docket_id":docket_id,"event_type":"CONTEXT_RECORDED",
+                "at":at,"payload_digest":digest}
+
+    def append_decision_outcome(self, *, owner_token: str, docket_id: str,
+                                outcome: str, outcome_refs: list[str],
+                                implementation_refs: list[str] | None = None) -> dict[str, Any]:
+        actor=self._owner(owner_token)
+        if not isinstance(outcome,str) or not outcome.strip() or len(outcome)>2000:
+            raise ValueError("A bounded post-decision outcome statement is required")
+        outcome_refs=self._journal_refs(outcome_refs,"outcome_refs",required=True)
+        implementation_refs=self._journal_refs(implementation_refs or [],"implementation_refs")
+        at=utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM governance_dockets WHERE docket_id=?",(docket_id,)).fetchone():
+                raise KeyError(docket_id)
+            if not db.execute("""SELECT 1 FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='CONTEXT_RECORDED'""",(docket_id,)).fetchone():
+                raise InstitutionalGovernanceError("Decision context must be recorded before its outcome")
+            if db.execute("""SELECT 1 FROM governance_decision_journal
+                WHERE docket_id=? AND event_type='OUTCOME_RECORDED'""",(docket_id,)).fetchone():
+                raise InstitutionalGovernanceError("Decision outcome is append-only and already recorded")
+            payload={"outcome":outcome.strip(),"outcome_refs":outcome_refs,
+                     "implementation_refs":implementation_refs}
+            digest=hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+            entry_id="dj-"+secrets.token_hex(16)
+            db.execute("""INSERT INTO governance_decision_journal
+                (entry_id,docket_id,event_type,actor_id,at,payload_json,payload_digest)
+                VALUES(?,?,'OUTCOME_RECORDED',?,?,?,?)""",
+                (entry_id,docket_id,actor,at,canonical_json(payload),digest))
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",
+                domain="governance",event_type="governance.decision_outcome_journaled",
+                aggregate_id=docket_id,correlation_id=entry_id,
+                payload={"entry_id":entry_id,"payload_digest":digest})
+        return {"entry_id":entry_id,"docket_id":docket_id,"event_type":"OUTCOME_RECORDED",
+                "at":at,"payload_digest":digest}
+
+    def list_decision_journal(self, *, owner_token: str, docket_id: str) -> dict[str, Any]:
+        self._owner(owner_token)
+        with self._connect() as db:
+            docket=db.execute("""SELECT docket_id,body_id,title,question,evidence_json
+                FROM governance_dockets WHERE docket_id=?""",(docket_id,)).fetchone()
+            if docket is None:raise KeyError(docket_id)
+            resolution=db.execute("""SELECT outcome,decision_digest,owner_decision,
+                owner_rationale_ref,resolved_at FROM governance_resolutions WHERE docket_id=?""",
+                (docket_id,)).fetchone()
+            rows=db.execute("""SELECT entry_id,event_type,actor_id,at,payload_json,payload_digest
+                FROM governance_decision_journal WHERE docket_id=? ORDER BY at,entry_id""",
+                (docket_id,)).fetchall()
+        return {"docket":{"docket_id":docket["docket_id"],"body_id":docket["body_id"],
+                "title":docket["title"],"question":docket["question"],
+                "evidence_refs":json.loads(docket["evidence_json"])},
+            "canonical_resolution":dict(resolution) if resolution else None,
+            "journal":[{"entry_id":row["entry_id"],"event_type":row["event_type"],
+                "actor_id":row["actor_id"],"at":row["at"],
+                "payload":json.loads(row["payload_json"]),"payload_digest":row["payload_digest"]}
+                for row in rows]}
 
     def list_bodies(self) -> list[dict[str, Any]]:
         with self._connect() as db:
