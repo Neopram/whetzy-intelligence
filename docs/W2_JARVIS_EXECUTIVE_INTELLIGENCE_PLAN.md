@@ -143,3 +143,14 @@ The coordination store now binds each message ID to a SHA-256 digest of sender, 
 Delivery is now explicit: QUEUED on durable send, DELIVERED when the authenticated recipient retrieves the inbox, and ACKNOWLEDGED only after explicit acknowledgement. Repeated acknowledgement is idempotent. The in-app Owner routes remain the transport; no external notifications or background processing are enabled.
 
 Regression cases were added to `tests/test_coordination.py`; tests are NOT EXECUTED. G2-03 remains IN_PROGRESS pending end-to-end authenticated Mission Control validation, UI delivery-state presentation and independent review.
+
+
+## W2.4 implementation record — exact-action approval hardening
+
+Extended the existing `PolicyEngine.action_approvals` registry in place; no second approval store was created. Authenticated approvals now bind the canonical action name, agent, mission, compartment, risk, full canonical arguments digest, target, scope, optional decimal amount/quantity ceilings, expiry, one-time random nonce, FGT approver identity and the authenticated Owner session nonce.
+
+Authorization requires the exact approval reference and nonce, exact action digest/target/scope, a current non-revoked approver session, valid amount/quantity ceilings, an active capability grant and an unconsumed approval. Consumption and policy audit are serialized in one transaction; EventLedger records are appended in the same transaction when the runtime host supplies the ledger. Decimal parsing rejects non-finite and negative limits.
+
+The legacy approval API that trusted a caller-supplied `owner_id` string is disabled. FGT-reserved financial, production, custody, token, legal, ownership, payment and authority actions are denied even when an approval is presented. W2.4 does not enable financial or production actions.
+
+Tests were updated/added in `tests/test_policy.py`, NOT EXECUTED. G2-04 remains IN_PROGRESS pending independent security review and final integrated verification.
