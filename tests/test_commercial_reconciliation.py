@@ -100,7 +100,7 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
             statement_ref="statement:november-2026",
             source_sha256="b" * 64,
             bank_account_ref_hash=hashlib.sha256(b"bank-account-pseudonym").hexdigest(),
-            line_ref="line-" + hashlib.sha256(
+            bank_account_code="1000", line_ref="line-" + hashlib.sha256(
                 f"{amount}:{currency}:{external_reference}".encode()
             ).hexdigest()[:16], external_reference=external_reference,
             currency=currency, amount_minor=amount, booked_at=booked,
@@ -200,7 +200,7 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         match = self.reviewed_match()
         draft = self.service.prepare_accounting_draft(
             owner_token=self.owner_token, reconciliation_id=match["reconciliation_id"],
-            bank_account_code="1000", provider_clearing_account_code="1100",
+            provider_clearing_account_code="1100",
         )
         self.assertEqual(draft["journal_status"], "DRAFT")
         self.assertFalse(draft["revenue_recognition_performed"])
@@ -246,7 +246,7 @@ class CommercialSettlementReconciliationTests(unittest.TestCase):
         with self.assertRaises(CommercialReconciliationError):
             self.service.record_statement_line(
                 owner_token=self.owner_token, statement_ref="s", source_sha256="b" * 64,
-                bank_account_ref_hash="raw-bank-account", line_ref="l",
+                bank_account_ref_hash="raw-bank-account", bank_account_code="1000", line_ref="l",
                 external_reference="payout-1", currency="EUR", amount_minor=1899,
                 booked_at="2026-11-25T12:00:00",
             )
