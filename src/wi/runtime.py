@@ -65,6 +65,12 @@ class SessionAuthority:
         fingerprint=hashlib.sha256(self._secret).hexdigest()
         if not row or not hmac.compare_digest(row[0],fingerprint):
             raise RuntimeDenied("Runtime signing key is stale; reload the current host secret")
+    def get_principal(self,agent_id:str)->AgentPrincipal:
+        """Return the configured immutable principal; never creates or grants capabilities."""
+        principal=self._principals.get(agent_id)
+        if principal is None or not principal.enabled:
+            raise RuntimeDenied("Agent principal is missing or disabled")
+        return principal
     def issue(self,agent_id:str)->str:
         p=self._principals.get(agent_id)
         if p is None or not p.enabled: raise RuntimeDenied("Agent is not enabled")
