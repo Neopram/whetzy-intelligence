@@ -195,6 +195,75 @@ class TokenReadinessRegistry:
             "payload_sha256":digest,"no_token_alternative_required":True,
             "issuance":"DISABLED","wallets":"DISABLED","publication":"DISABLED"}
 
+    def record_legal_dossier(self, *, owner_session: str, proposal_id: str,
+                             jurisdiction_code: str, rights_and_functions: str,
+                             distribution_assumption: str, classification_hypothesis: str,
+                             legal_topics: list[str], review_scope: str,
+                             source_evidence_sha256: str, as_of_date: str,
+                             counsel_identity_ref: str | None = None,
+                             counsel_memo_sha256: str | None = None) -> dict[str, Any]:
+        actor=self._owner(owner_session)
+        jurisdiction=_text(jurisdiction_code,"jurisdiction_code",12).upper()
+        if not re.fullmatch(r"[A-Z0-9-]{2,12}",jurisdiction):
+            raise TokenReadinessError("jurisdiction_code must be a bounded jurisdiction identifier")
+        rights=_text(rights_and_functions,"rights_and_functions",2000)
+        distribution=_text(distribution_assumption,"distribution_assumption",1200)
+        classification=_text(classification_hypothesis,"classification_hypothesis",500)
+        topics=_string_list(legal_topics,"legal_topics",maximum=12)
+        allowed={"MICA","FINANCIAL_SERVICES","AML_CFT","SANCTIONS","TAX","COMPANY_LAW","CONSUMER","PRIVACY","MARKETING","OTHER"}
+        if any(x not in allowed for x in topics):
+            raise TokenReadinessError("Unsupported legal topic")
+        scope=_text(review_scope,"review_scope",1200)
+        source_digest=_digest(source_evidence_sha256)
+        try:
+            as_of=date.fromisoformat(as_of_date).isoformat()
+        except (TypeError,ValueError) as exc:
+            raise TokenReadinessError("as_of_date must be an ISO YYYY-MM-DD date") from exc
+        counsel_ref=None if counsel_identity_ref is None else _text(counsel_identity_ref,"counsel_identity_ref",256)
+        counsel_digest=None if counsel_memo_sha256 is None else _digest(counsel_memo_sha256)
+        if (counsel_ref is None) != (counsel_digest is None):
+            raise TokenReadinessError("Counsel identity reference and memo digest must be supplied together")
+        dossier_id="tld-"+uuid.uuid4().hex
+        now=_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
+            if row is None:
+                raise TokenReadinessError("Unknown token proposal")
+            revision=row[0]
+            evidence_state="EVIDENCE_RECORDED_NOT_VERIFIED" if counsel_ref else "COUNSEL_EVIDENCE_NOT_PROVIDED"
+            db.execute("""INSERT INTO token_readiness_legal_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (dossier_id,proposal_id,revision,jurisdiction,rights,distribution,classification,
+                 json.dumps(topics,sort_keys=True),scope,source_digest,counsel_ref,counsel_digest,
+                 as_of,evidence_state,actor,now))
+            self._event(db,proposal_id,actor,"LEGAL_DOSSIER_RECORDED",
+                json.dumps({"dossier_id":dossier_id,"revision":revision,"jurisdiction":jurisdiction,
+                    "evidence_state":evidence_state,"source_evidence_sha256":source_digest},sort_keys=True))
+        return {"dossier_id":dossier_id,"proposal_id":proposal_id,"revision":revision,
+            "jurisdiction_code":jurisdiction,"evidence_state":evidence_state,
+            "legal_conclusion":"UNASSESSED","launch_eligibility":"BLOCKED"}
+
+    def list_legal_dossiers(self, *, owner_session: str, proposal_id: str | None = None,
+                            limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_session)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise TokenReadinessError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            if proposal_id is None:
+                rows=db.execute("SELECT * FROM token_readiness_legal_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+            else:
+                rows=db.execute("SELECT * FROM token_readiness_legal_dossiers WHERE proposal_id=? ORDER BY created_at DESC LIMIT ?",(proposal_id,limit)).fetchall()
+            return [{"dossier_id":r["dossier_id"],"proposal_id":r["proposal_id"],"revision":r["revision"],
+                "jurisdiction_code":r["jurisdiction_code"],"rights_and_functions":r["rights_and_functions"],
+                "distribution_assumption":r["distribution_assumption"],"classification_hypothesis":r["classification_hypothesis"],
+                "legal_topics":json.loads(r["legal_topics_json"]),"review_scope":r["review_scope"],
+                "source_evidence_sha256":r["source_evidence_sha256"],"counsel_identity_ref":r["counsel_identity_ref"],
+                "counsel_memo_sha256":r["counsel_memo_sha256"],"as_of_date":r["as_of_date"],
+                "evidence_state":r["evidence_state"],"legal_conclusion":"UNASSESSED",
+                "launch_eligibility":"BLOCKED"} for r in rows]
+
     def record_decision(self, *, owner_session: str, proposal_id: str, decision: str,
                         rationale: str, evidence_ref: str) -> dict[str, Any]:
         actor = self._owner(owner_session)
