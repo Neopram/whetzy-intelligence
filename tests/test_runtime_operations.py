@@ -60,6 +60,10 @@ class FakeMailbox:
         self.calls += 1
         return 2
 
+    def retention_preview(self, *, owner_id, now=None, limit=500):
+        if owner_id != "FGT": raise PermissionError()
+        return {"payloads_eligible": 2, "read_only": True, "erasure_performed": False}
+
 
 class FakeVault:
     protection_ready = True
@@ -72,6 +76,10 @@ class FakeVault:
             raise PermissionError()
         self.calls += 1
         return 3
+
+    def retention_preview(self, *, owner_id, now=None, limit=500):
+        if owner_id != "FGT": raise PermissionError()
+        return {"artifacts_eligible": 3, "legal_hold_artifacts_excluded": 1, "read_only": True}
 
 
 
@@ -169,6 +177,19 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         self.assertTrue(self.operations.wait_stopped(timeout_seconds=5))
         self.assertTrue(self.poller.stopped)
 
+
+    def test_retention_preview_aggregates_without_mutating_stores(self):
+        now=datetime(2026,11,25,12,0,tzinfo=timezone.utc)
+        preview=self.operations.retention_preview(owner_id="FGT",now=now,limit=10)
+        self.assertEqual(preview["status"],"READY")
+        self.assertEqual(preview["mailbox"]["payloads_eligible"],2)
+        self.assertEqual(preview["artifacts"]["artifacts_eligible"],3)
+        self.assertTrue(preview["read_only"])
+        self.assertFalse(preview["mutations_performed"])
+        self.assertEqual(self.mailbox.calls,0)
+        self.assertEqual(self.vault.calls,0)
+        with self.assertRaises(PermissionError):
+            self.operations.retention_preview(owner_id="not-owner",now=now)
 
 if __name__ == "__main__":
     unittest.main()
