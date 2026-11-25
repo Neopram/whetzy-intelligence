@@ -32,6 +32,7 @@ from wi.cash_flow_forecast import CashFlowForecastService
 from wi.tax_obligations import TaxObligationRegistry
 from wi.accounting_period_close import AccountingPeriodCloseService
 from wi.financial_recovery import FinancialRecoveryControlPlane
+from wi.token_readiness import TokenReadinessRegistry
 from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
@@ -216,6 +217,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.artifact_vault = EncryptedArtifactVault(self.database,self.root/'protected-artifacts',
             self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher())
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
+        self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
             owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
             artifact_vault=self.artifact_vault,
             principals=[self.agent_sessions.get_principal(x) for x in self.agent_tokens],owner_id='FGT')
@@ -301,6 +303,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
+            'token_readiness':self.token_readiness,
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
@@ -343,6 +346,44 @@ class MissionControlHttpTests(unittest.TestCase):
             'Authorization':'Bearer '+self.owner_session}) as response:
             owner_outbox=json.loads(response.read())
         self.assertEqual(owner_outbox[0]['message_id'],sent['message_id'])
+    def test_token_readiness_charter_http_is_fgt_only_and_no_launch(self):
+        payload={"name":"HTTP token hypothesis","symbol":"HTTPX",
+            "purpose":"Evaluate token necessity for a hypothetical protocol.",
+            "token_necessity":"Test whether transferability is required.",
+            "alternatives":["NO_TOKEN","subscription","license"],
+            "issuer_hypothesis":"No issuer established.",
+            "jurisdiction_hypotheses":["EU","Greece"],
+            "rights_summary":"No rights granted by this research record.",
+            "distribution_model":"NONE"}
+        with self.assertRaises(HTTPError) as unauth:
+            self.request_json("/api/owner/token-readiness/proposals",payload,token="")
+        self.assertEqual(unauth.exception.code,401)
+        with self.assertRaises(HTTPError) as wrong_owner:
+            self.request_json("/api/owner/token-readiness/proposals",payload,token=self.owner_session)
+        self.assertEqual(wrong_owner.exception.code,403)
+        with self.request_json("/api/owner/token-readiness/proposals",payload,token=self.memory_owner_token) as response:
+            created=json.loads(response.read())
+        self.assertEqual(created["status"],"RESEARCH_ONLY")
+        self.assertEqual(created["issuance"],"DISABLED")
+        with self.request("/api/owner/token-readiness/proposals",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(inventory["proposals"][0]["proposal_id"],created["proposal_id"])
+        self.assertEqual(inventory["launch"],"DISABLED")
+
+    def test_token_readiness_rejects_launch_decision_http(self):
+        created=self.token_readiness.create_proposal(owner_session=self.memory_owner_token,
+            name="No launch",symbol="NOPE",purpose="Research only",
+            token_necessity="Assess whether any token is needed.",
+            alternatives=["NO_TOKEN","license"],issuer_hypothesis="Unknown",
+            jurisdiction_hypotheses=["EU"],rights_summary="No rights",
+            distribution_model="NONE")
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/owner/token-readiness/decisions",{
+                "proposal_id":created["proposal_id"],"decision":"LAUNCH",
+                "rationale":"Not permitted","evidence_ref":"c"*64},token=self.memory_owner_token)
+        self.assertEqual(denied.exception.code,400)
+
     def test_owner_model_probe_archives_snapshot_and_exposes_integrity_checked_evidence(self):
         with self.request_json('/api/owner/models/probe',{'probe':'openrouter_public_catalog'},
                                token=self.owner_session) as response:
