@@ -621,3 +621,8 @@ W4 Agent Academy has entered implementation. Existing KnowledgeRegistry, CareerS
 ## Sequencing update — W4 to W5 (2026-11-25)
 
 W4 Agent Academy implementation scope is closed for sequencing only. ACA-01..ACA-10 remain IN_PROGRESS; evidence sharing, broader assessment, non-PUBLIC mentorship, council integration, succession event sourcing, browser/E2E and independent review remain open. W5 Opportunity & Revenue Intelligence is next; see docs/W5_BASELINE_AUDIT.md and docs/W5_OPPORTUNITY_REVENUE_INTELLIGENCE_PLAN.md. The RevenueAssurance syntax/evidence-truth defect found during W5 audit has been corrected, with regression tests authored but NOT EXECUTED. No payment, buyer contact, external provider, bank connection, Whetzy modification, CI, merge or deployment is authorized.
+
+
+## W5 implementation update — 2026-11-25
+
+W5.1 authenticated commercial evidence boundary and W5.2/W5.3 opportunity/eligibility foundations are implemented on the continuation branch. RevenueAssurance syntax and evidence-truth defects are corrected. G3-01..03, G3-04 and G3-09 are now IN_PROGRESS with explicit residual blockers; no G3 control is accepted. Tests are authored but NOT EXECUTED. No scheduled external discovery, outreach, payments, provider activation, bank connection, bounty testing, production deployment or Whetzy change has occurred.
