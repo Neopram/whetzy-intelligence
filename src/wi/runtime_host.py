@@ -392,7 +392,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
-  artifact_vault=artifact_vault,owner_id=owner_id)
+  artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
  return {"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"runtime":runtime,"sessions":sessions,"scheduler":scheduler,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"artifact_vault":artifact_vault,"read_only_pilot":read_only_pilot,
