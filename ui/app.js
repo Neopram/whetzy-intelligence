@@ -270,6 +270,67 @@ async function refreshOwnerExecutive(){
   }catch(error){button.disabled=false;$("owner-auth-status").textContent="Could not acknowledge · "+error.message;}
  }));
 }
+async function safeOwnerRequest(path,options={}){
+ try{return {data:await ownerRequest(path,options),error:null};}
+ catch(error){return {data:null,error};}
+}
+function renderExecutiveBriefing(result){
+ const root=$("owner-jarvis-briefing"),briefing=result?.content;
+ if(!briefing){root.textContent="No immutable daily briefing has been generated.";return;}
+ const states=briefing.source_state||{},count=k=>(states[k]||[]).length,owner=briefing.owner_required||[];
+ $("owner-jarvis-approval-count").textContent=String(owner.filter(x=>x.type==="EXACT_ACTION_APPROVAL").length);
+ root.innerHTML='<div class="owner-exec-brief-meta"><strong>'+esc(briefing.briefing_date)+'</strong><span>SHA-256 · '+esc((result.content_digest||"").slice(0,18))+'…</span></div>'+
+  '<div class="owner-exec-state-grid">'+["verified","stale","missing","unavailable","blocked","estimated"].map(k=>'<span><b>'+count(k)+'</b> '+esc(k)+'</span>').join("")+'</div>'+
+  '<p>'+esc((briefing.recommendations||[]).join(" "))+'</p>'+
+  '<div class="owner-exec-owner-required">'+(owner.length?owner.map(x=>'<div><b>'+esc(x.type)+'</b><span>'+esc(x.title||x.action||x.id)+'</span><small>'+esc(x.status||x.severity||"OWNER REQUIRED")+'</small></div>').join(""):'<div class="knowledge-empty">No Owner-required items in this snapshot.</div>')+'</div>'+
+  '<small>Revenue: NOT INCLUDED · projected income is not reported as collected.</small>';
+}
+async function refreshJarvisExecutive(){
+ if(!ownerToken)return;
+ const paths=["/api/owner/jarvis/authority","/api/owner/executive/telemetry","/api/owner/executive/alerts",
+  "/api/owner/executive/briefing","/api/owner/executive/notifications/policy"];
+ const [authority,telemetry,alerts,briefing,notifications]=await Promise.all(paths.map(p=>safeOwnerRequest(p)));
+ if(authority.data){
+  $("owner-jarvis-authority").textContent=authority.data.mandate_status;
+  $("owner-jarvis-scopes").textContent="Allowed: "+(authority.data.allowed_scopes||[]).join(" · ")+" · execution "+(authority.data.execution_capability?"enabled":"disabled");
+ }else{$("owner-jarvis-authority").textContent="Unavailable";$("owner-jarvis-scopes").textContent=authority.error?.message||"Authority projection unavailable.";}
+ if(telemetry.data){
+  const sources=telemetry.data.sources||{};
+  const rows=Object.entries(sources).map(([name,v])=>'<article><div><b>'+esc(name.replaceAll("_"," "))+'</b><span class="telemetry-state '+esc(String(v.status||"UNAVAILABLE").toLowerCase())+'">'+esc(v.status||"UNKNOWN")+'</span></div><small>'+esc(v.source||"No source")+' · observed '+esc(v.observed_at||"unknown")+' · expires '+esc(v.expires_at||"unknown")+'</small>'+(v.detail?'<p>'+esc(v.detail)+'</p>':'')+'</article>').join("");
+  $("owner-jarvis-telemetry").innerHTML=rows||'<div class="knowledge-empty">No canonical telemetry sources are attached.</div>';
+  $("owner-jarvis-telemetry-status").textContent=Object.keys(sources).length+" sources · "+telemetry.data.freshness_seconds+"s freshness window";
+ }else{$("owner-jarvis-telemetry").textContent=telemetry.error?.message||"Telemetry unavailable.";$("owner-jarvis-telemetry-status").textContent="Unavailable";}
+ if(alerts.data){
+  const rows=alerts.data.alerts||[];
+  $("owner-jarvis-alert-count").textContent=String(rows.filter(x=>["OPEN","ACKNOWLEDGED"].includes(x.status)).length);
+  $("owner-jarvis-alert-status").textContent="Durable queue · external delivery disabled";
+  $("owner-jarvis-alert-freshness").textContent=rows.length+" alerts · source evidence labelled";
+  $("owner-jarvis-alerts").innerHTML=rows.length?rows.map(a=>'<article><div><b>'+esc(a.severity)+' · '+esc(a.title)+'</b><span>'+esc(a.status)+' · '+esc(a.evidence_status)+'</span></div><p>'+esc(a.summary)+'</p><small>'+esc(a.assigned_to)+' · '+esc(a.created_at)+'</small>'+(a.status==="OPEN"?'<button type="button" data-alert-ack="'+esc(a.alert_id)+'">Acknowledge</button>':'')+(a.status==="OPEN"&&a.assigned_to!=="JARVIS"?'<button type="button" data-alert-assign="'+esc(a.alert_id)+'">Assign to JARVIS</button>':'')+'</article>').join(""):'<div class="knowledge-empty">No open executive alerts.</div>';
+  $("owner-jarvis-alerts").querySelectorAll("[data-alert-ack]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await ownerRequest("/api/owner/executive/alerts/acknowledge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({alert_id:b.dataset.alertAck})});await refreshJarvisExecutive();}catch(e){b.disabled=false;$("owner-auth-status").textContent=e.message;}}));
+  $("owner-jarvis-alerts").querySelectorAll("[data-alert-assign]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await ownerRequest("/api/owner/executive/alerts/assign",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({alert_id:b.dataset.alertAssign,assigned_to:"JARVIS"})});await refreshJarvisExecutive();}catch(e){b.disabled=false;$("owner-auth-status").textContent=e.message;}}));
+ }else{$("owner-jarvis-alert-count").textContent="—";$("owner-jarvis-alert-status").textContent="Unavailable";$("owner-jarvis-alerts").textContent=alerts.error?.message||"Alert queue unavailable.";}
+ if(briefing.data?.available){renderExecutiveBriefing(briefing.data.briefing);}
+ else{$("owner-jarvis-briefing").textContent=briefing.error?.message||"No daily briefing has been generated.";$("owner-jarvis-approval-count").textContent="—";}
+ if(notifications.data){
+  $("owner-jarvis-notifications").textContent=notifications.data.external_delivery_enabled?"ENABLED":"DISABLED";
+  $("owner-jarvis-notification-detail").textContent="No send adapter · "+Object.keys(notifications.data.channels||{}).length+" channels explicitly disabled.";
+ }else{$("owner-jarvis-notifications").textContent="UNKNOWN";$("owner-jarvis-notification-detail").textContent=notifications.error?.message||"Policy unavailable.";}
+}
+$("owner-exec-refresh")?.addEventListener("click",async()=>{await refreshJarvisExecutive();});
+$("owner-exec-generate-briefing")?.addEventListener("click",async()=>{
+ const b=$("owner-exec-generate-briefing");b.disabled=true;
+ try{const result=await ownerRequest("/api/owner/executive/briefing/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});renderExecutiveBriefing(result);await refreshJarvisExecutive();}
+ catch(error){$("owner-jarvis-briefing").textContent=error.message;}
+ finally{b.disabled=false;}
+});
+$("owner-journal-load")?.addEventListener("click",async()=>{
+ const id=$("owner-journal-docket").value.trim();if(!id){$("owner-jarvis-journal").textContent="Enter a docket ID.";return;}
+ try{const result=await ownerRequest("/api/owner/governance/decisions/"+encodeURIComponent(id)+"/journal");
+  $("owner-jarvis-journal").innerHTML='<div><b>'+esc(result.docket.title)+'</b><p>'+esc(result.docket.question)+'</p></div>'+
+   (result.journal||[]).map(e=>'<article><div><b>'+esc(e.event_type)+'</b><span>'+esc(e.at)+'</span></div><pre>'+esc(JSON.stringify(e.payload,null,2))+'</pre></article>').join("")||
+   '<div class="knowledge-empty">No supplemental journal entries recorded for this docket.</div>';
+ }catch(error){$("owner-jarvis-journal").textContent=error.message;}
+});
 $("owner-connect")?.addEventListener("click",async()=>{
  const bootstrap=$("owner-token").value.trim();
  if(!bootstrap){$("owner-auth-status").textContent="Enter the local bootstrap credential.";return;}
@@ -282,12 +343,16 @@ $("owner-connect")?.addEventListener("click",async()=>{
   ownerToken=session.access_token;
   $("owner-token").value="";
   await refreshOwnerExecutive();
+  await refreshJarvisExecutive();
   $("owner-auth-status").textContent="Authenticated · short-lived Owner session";
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=false;
   $("owner-supervisor-tick").disabled=!state.runtimeStatus?.supervisor_available;
   $("owner-inbox-refresh").disabled=false;
+  $("owner-exec-refresh").disabled=false;
+  $("owner-exec-generate-briefing").disabled=false;
+  $("owner-journal-load").disabled=false;
   $("research-search-button").disabled=false;
   renderOwnerAgents();
  }catch(error){
@@ -298,11 +363,14 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-process-message").disabled=true;
   $("owner-supervisor-tick").disabled=true;
   $("owner-inbox-refresh").disabled=true;
+  $("owner-exec-refresh").disabled=true;
+  $("owner-exec-generate-briefing").disabled=true;
+  $("owner-journal-load").disabled=true;
   $("research-search-button").disabled=true;
  }finally{$("owner-connect").disabled=false;}
 });
 $("owner-inbox-refresh")?.addEventListener("click",async()=>{
- try{await refreshOwnerExecutive();$("owner-auth-status").textContent="Executive view refreshed";}
+ try{await refreshOwnerExecutive();await refreshJarvisExecutive();$("owner-auth-status").textContent="Executive view refreshed";}
  catch(error){ownerToken="";$("owner-auth-status").textContent="Session expired or unavailable · "+error.message;$("owner-send-message").disabled=true;$("owner-inbox-refresh").disabled=true;}
 });
 $("owner-agent-select")?.addEventListener("change",()=>{
