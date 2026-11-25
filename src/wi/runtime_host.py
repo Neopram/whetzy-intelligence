@@ -263,7 +263,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  if len(secret_bytes)<32:raise RuntimeHostUnavailable("Runtime session secret must contain at least 32 random bytes")
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
- if not entries:raise RuntimeHostUnavailable("No runtime principals are explicitly enabled")
+ if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
  known_departments={item["id"] for item in department_catalog.get("departments",[])}
  skill_catalog=json.loads((root/"config"/"skill_taxonomy.json").read_text(encoding="utf-8"))
