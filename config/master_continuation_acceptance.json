@@ -2677,11 +2677,15 @@
       "phase": "W3",
       "title": "Semantic knowledge claims",
       "requirement": "Facts, hypotheses, assumptions and preferences retain evidence, confidence, freshness, review state and visible contradictions.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Semantic memory now requires explicit FACT/HYPOTHESIS/ASSUMPTION/PREFERENCE claim kinds; confidence and contradiction groups are stored independently, and competing claims remain separate rather than overwriting. Source-quality grading, contradiction discovery/resolution and independent review remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/agent_memory.py: semantic claim_kind is required and constrained to FACT, HYPOTHESIS, ASSUMPTION or PREFERENCE.",
+        "src/wi/agent_memory.py: confidence and contradiction_group are distinct metadata; separate claims remain independently indexed and append-only.",
+        "tests/test_agent_memory.py: authored competing fact/hypothesis visibility and missing-claim-kind rejection tests; NOT EXECUTED."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
