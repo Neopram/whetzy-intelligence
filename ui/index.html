@@ -385,6 +385,40 @@
         <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
       </div>
       <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">EXTERNAL PROVIDER DOSSIERS · W6.9</small><strong>Record a candidate provider</strong></div><span class="subtle-tag">NO EXTERNAL ACCESS</span></div>
+        <div class="owner-form-grid">
+          <label>Display label<input id="studio-provider-label" placeholder="Provider label"></label>
+          <label>Jurisdiction code<input id="studio-provider-jurisdiction" value="GR" maxlength="8"></label>
+          <label>Legal entity evidence<input id="studio-provider-legal" placeholder="legal:entity:..."></label>
+          <label>Accountable person evidence<input id="studio-provider-person" placeholder="person:accountable:..."></label>
+          <label>Legal status evidence<input id="studio-provider-legal-status" placeholder="legal:status:..."></label>
+          <label>Tax status evidence<input id="studio-provider-tax" placeholder="tax:status:..."></label>
+          <label>Terms acceptance evidence<input id="studio-provider-terms" placeholder="terms:..."></label>
+          <label>Privacy review evidence<input id="studio-provider-privacy" placeholder="privacy:..."></label>
+          <label>Data-processing role<select id="studio-provider-role"><option>NONE</option><option>CONTROLLER</option><option>PROCESSOR</option><option>SUBPROCESSOR</option></select></label>
+          <button id="studio-provider-create" type="button" disabled>Record provider dossier</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">CAPABILITY DOSSIER</small><strong>Versioned, expiring and scope-limited</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Provider ID<input id="studio-provider-cap-provider" placeholder="extp-..."></label>
+          <label>Capability name<input id="studio-provider-cap-name" placeholder="document-review"></label>
+          <label>Version<input id="studio-provider-cap-version" type="number" min="1" step="1" value="1"></label>
+          <label>Expiry · ISO-8601 with offset<input id="studio-provider-cap-expiry" placeholder="2027-01-01T00:00:00+00:00"></label>
+          <label>Scope allowlists · JSON<input id="studio-provider-cap-scope" value='{"allowed_tools":[],"allowed_data_classes":["PUBLIC"],"deliverable_types":["report"]}'></label>
+          <label>Evidence references · JSON array<input id="studio-provider-cap-evidence" value='["capability:evidence:pending"]'></label>
+          <button id="studio-provider-cap-create" type="button" disabled>Record capability draft</button>
+          <label>Capability ID<input id="studio-provider-cap-approve-id" placeholder="cap-..."></label>
+          <label>Founder approval evidence<input id="studio-provider-cap-approve-evidence" placeholder="FGT:approval:..."></label>
+          <button id="studio-provider-cap-approve" type="button" disabled>Approve dossier, not access</button>
+          <label>Provider ID to revoke<input id="studio-provider-revoke-id" placeholder="extp-..."></label>
+          <label>Revocation evidence<input id="studio-provider-revoke-evidence" placeholder="FGT:revocation:..."></label>
+          <label>Revocation reason<input id="studio-provider-revoke-reason" placeholder="Reason"></label>
+          <button id="studio-provider-revoke" type="button" disabled>Revoke provider dossier</button>
+        </div>
+        <div id="studio-provider-status" class="inspector-note"><span>i</span><p>Internal dossiers only. Independent capability review requires an authenticated internal Agent session and a conflict-of-interest declaration. Even Founder approval does not grant provider activation, runtime access, jobs or payments.</p></div>
+        <div id="studio-provider-list" class="timeline-list empty-state">Provider dossiers are not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
         <div class="owner-thread-head"><div><small class="eyebrow">CUSTOMER SUCCESS · W6.8</small><strong>Internal support case oversight</strong></div><span class="subtle-tag">NO EXTERNAL CONTACT</span></div>
         <div class="owner-form-grid">
           <label>Case ID<input id="studio-support-case-id" placeholder="cs-..."></label>
