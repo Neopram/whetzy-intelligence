@@ -499,6 +499,36 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/recovery":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("financial_recovery") if host else None
+            if service is None:
+                self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/recovery/retention-preview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("financial_recovery") if host else None
+            if service is None:
+                self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.retention_preview(owner_session=token)); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/period-close":
             try: token=self._owner_token()
             except PermissionError:
@@ -1652,6 +1682,24 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/finance/recovery/backups",
+                "/api/owner/finance/recovery/restore-preview"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("financial_recovery") if host else None
+                if service is None:
+                    self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/restore-preview"):
+                    expected={"artifact_ref"}
+                    if set(payload)!=expected: raise ValueError("Restore preview payload contains missing or unknown fields")
+                    result=service.preview_restore(owner_session=token,**payload)
+                else:
+                    expected={"evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Backup payload contains missing or unknown fields")
+                    result=service.create_encrypted_backup(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/finance/period-close","/api/owner/finance/period-close/approve"}:
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
@@ -1829,6 +1877,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/finance/treasury-compartments/suspend",
             "/api/owner/finance/tax-obligations","/api/owner/finance/tax-obligations/approve",
             "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/recovery/backups","/api/owner/finance/recovery/restore-preview",
             "/api/owner/finance/cash-flow/forecast",
             "/api/owner/finance/documents","/api/owner/finance/documents/approve",
             "/api/owner/finance/documents/payment-evidence"}:
