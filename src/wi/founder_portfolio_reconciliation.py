@@ -123,6 +123,7 @@ class FounderPortfolioReconciliationRegistry:
     if not isinstance(inputs,list) or not inputs or any(not isinstance(x,str) for x in inputs) or len(set(inputs))!=len(inputs):
      raise FounderPortfolioReconciliationError("Derived records require unique input_record_ids")
     _hash(record.get("evidence_sha256"),"evidence_sha256")
+    if record["amount"] is None and record["quantity"] is None:raise FounderPortfolioReconciliationError("Derived records require an amount or quantity")
    elif state=="DISPUTED":
     _hash(record.get("evidence_sha256"),"evidence_sha256")
     if not isinstance(record.get("unknown_reason"),str) or not record["unknown_reason"].strip():

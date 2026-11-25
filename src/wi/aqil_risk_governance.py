@@ -122,7 +122,8 @@ class AQILRiskGovernance:
   if decision=="RECOMMEND_FOR_EXTERNAL_REVIEW":
    approvals={x["scope"] for x in summary["reviews"] if x["decision"]=="APPROVE"}
    reviewers={x["reviewer"] for x in summary["reviews"] if x["decision"]=="APPROVE"}
-   if len(approvals)<2 or len(reviewers)<2:raise PermissionError("At least two independent internal scopes and reviewers are required before external-review recommendation")
+   departments={x["department"] for x in summary["reviews"] if x["decision"]=="APPROVE"}
+   if len(approvals)<2 or len(reviewers)<2 or len(departments)<2:raise PermissionError("At least two distinct review scopes, reviewers and departments are required before external-review recommendation")
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
   did="aqil-owner-risk-decision-"+uuid.uuid4().hex
   with sqlite3.connect(self.database) as db:

@@ -75,6 +75,7 @@ class AQILExperimentRegistry:
   if Decimal(capacity)<=0:raise AQILExperimentError("capacity must be positive")
   if not isinstance(costs,dict) or set(costs)!=self.COST_FIELDS:raise AQILExperimentError("costs must include exactly five bps assumptions")
   clean_costs={k:_decimal(costs[k],k) for k in sorted(self.COST_FIELDS)}
+  if any(Decimal(v)>Decimal("10000") for v in clean_costs.values()):raise AQILExperimentError("Cost assumptions may not exceed 10000 bps")
   if not isinstance(feature_set,list) or not 1<=len(feature_set)<=100:raise AQILExperimentError("feature_set must contain 1..100 entries")
   features=[_text(x,"feature_set item",120) for x in feature_set]
   if len(set(features))!=len(features):raise AQILExperimentError("feature_set must be unique")
