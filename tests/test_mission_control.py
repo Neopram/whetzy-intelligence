@@ -470,3 +470,16 @@ class MissionControlHttpTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_model_policy_evidence_inventory_is_owner_only_and_read_only(self) -> None:
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/owner/models/policy-evidence")
+        self.assertEqual(raised.exception.code,401)
+        with self.request("/api/owner/models/policy-evidence?type=terms&limit=10",
+            headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            inventory=json.loads(response.read())
+        self.assertEqual(inventory,[])
+        with self.assertRaises(HTTPError) as invalid:
+            self.request("/api/owner/models/policy-evidence?type=unknown",
+                headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(invalid.exception.code,400)
