@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol, Any
@@ -30,7 +31,8 @@ class ArtifactAccessDenied(PermissionError):
 
 class EncryptedArtifactVault:
     def __init__(self, database: str | Path, root: str | Path, ledger: EventLedger,
-                 *, owner_id: str, encryption_provider: ArtifactEncryptionProvider | None = None):
+                 *, owner_id: str, encryption_provider: ArtifactEncryptionProvider | None = None,
+                 resource_budgets=None, storage_scope_id: str = "artifact-vault"):
         if not owner_id or not owner_id.strip():
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
@@ -41,6 +43,10 @@ class EncryptedArtifactVault:
         self.ledger = ledger
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
+        self.resource_budgets = resource_budgets
+        if not isinstance(storage_scope_id, str) or not storage_scope_id.strip():
+            raise ValueError("A storage budget scope identifier is required")
+        self.storage_scope_id = storage_scope_id
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS protected_artifacts (
                 digest TEXT PRIMARY KEY, relative_path TEXT NOT NULL,
@@ -74,32 +80,69 @@ class EncryptedArtifactVault:
         if len(plaintext) > 2_000_000:
             raise ValueError("Artifact exceeds 2 MiB")
         digest = hashlib.sha256(plaintext).hexdigest()
-        ciphertext = self.encryption_provider.encrypt(plaintext)
-        if not isinstance(ciphertext, bytes) or not ciphertext:
-            raise RuntimeError("Encryption provider returned invalid ciphertext")
-        folder = self.root / digest[:2]
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / (digest[2:] + ".enc")
-        if not target.exists():
-            temp = folder / (digest[2:] + "." + os.urandom(8).hex() + ".tmp")
-            temp.write_bytes(ciphertext)
-            os.replace(temp, target)
-        now = datetime.now(timezone.utc)
-        expires = (now + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        relative = target.relative_to(self.root).as_posix()
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute("""INSERT INTO protected_artifacts VALUES(?,?,?,?,?,?,?,?,?,1)""",
-                (digest, relative, department, data_class, canonical_json(sorted(allowed_agents)),
-                 now.isoformat(timespec="seconds").replace("+00:00", "Z"), expires,
-                 len(plaintext), "ENCRYPTED"))
-            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="artifact-vault",
-                domain=department, event_type="artifact.encrypted.created",
-                aggregate_id=digest, correlation_id=digest,
-                payload={"data_class": data_class, "expires_at": expires,
-                         "byte_length": len(plaintext), "allowed_agent_count": len(allowed_agents)})
-        return {"artifact_ref": "sha256:" + digest, "artifact_hash": digest,
-                "encryption_state": "ENCRYPTED", "expires_at": expires}
+        allowed_json = canonical_json(sorted(allowed_agents))
+        with sqlite3.connect(self.database) as db:
+            existing = db.execute("""SELECT relative_path,department,data_class,allowed_agents_json,
+                expires_at,encryption_state,enabled FROM protected_artifacts WHERE digest=?""",
+                (digest,)).fetchone()
+        if existing:
+            if (existing[1] != department or existing[2] != data_class
+                    or existing[3] != allowed_json or existing[5] != "ENCRYPTED" or existing[6] != 1):
+                raise ArtifactAccessDenied("Content-addressed artifact already exists under a different ACL or state")
+            return {"artifact_ref": "sha256:" + digest, "artifact_hash": digest,
+                    "encryption_state": "ENCRYPTED", "expires_at": existing[4], "idempotent": True}
+        budget_request_id = None
+        if self.resource_budgets is not None:
+            budget_request_id = "storage:" + hashlib.sha256((actor_id + ":" + digest).encode()).hexdigest()
+            self.resource_budgets.reserve_auxiliary(request_id=budget_request_id,
+                actor_id=actor_id, dimension="storage", scope_id=self.storage_scope_id,
+                correlation_id=digest, period=time.strftime("%Y-%m-%d", time.gmtime()),
+                estimated_units=len(plaintext))
+        created_file = False
+        budget_settled = False
+        target = None
+        try:
+            ciphertext = self.encryption_provider.encrypt(plaintext)
+            if not isinstance(ciphertext, bytes) or not ciphertext:
+                raise RuntimeError("Encryption provider returned invalid ciphertext")
+            folder = self.root / digest[:2]
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / (digest[2:] + ".enc")
+            if not target.exists():
+                temp = folder / (digest[2:] + "." + os.urandom(8).hex() + ".tmp")
+                temp.write_bytes(ciphertext)
+                os.replace(temp, target)
+                created_file = True
+            if budget_request_id is not None:
+                self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
+                    actor_id=actor_id, actual_units=len(plaintext))
+                budget_settled = True
+            now = datetime.now(timezone.utc)
+            expires = (now + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+            relative = target.relative_to(self.root).as_posix()
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""INSERT INTO protected_artifacts VALUES(?,?,?,?,?,?,?,?,?,1)""",
+                    (digest, relative, department, data_class, allowed_json,
+                     now.isoformat(timespec="seconds").replace("+00:00", "Z"), expires,
+                     len(plaintext), "ENCRYPTED"))
+                self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="artifact-vault",
+                    domain=department, event_type="artifact.encrypted.created",
+                    aggregate_id=digest, correlation_id=digest,
+                    payload={"data_class": data_class, "expires_at": expires,
+                             "byte_length": len(plaintext), "allowed_agent_count": len(allowed_agents)})
+            return {"artifact_ref": "sha256:" + digest, "artifact_hash": digest,
+                    "encryption_state": "ENCRYPTED", "expires_at": expires, "idempotent": False}
+        except Exception:
+            if budget_request_id is not None and not budget_settled:
+                self.resource_budgets.release_auxiliary(request_id=budget_request_id,
+                    actor_id=actor_id, reason_code="artifact_write_failed")
+            if created_file and target is not None:
+                try:
+                    target.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
 
     def put_runtime(self, value: dict[str, Any], *, actor_id: str,
                     department: str, agent_id: str, data_class: str = "PUBLIC") -> tuple[str, str]:
