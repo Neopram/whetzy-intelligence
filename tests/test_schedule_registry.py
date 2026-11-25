@@ -5,7 +5,7 @@ from pathlib import Path
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
-from wi.schedule_registry import ScheduleRegistry
+from wi.schedule_registry import ScheduleRegistry, SchedulePoller
 
 
 class ScheduleRegistryTests(unittest.TestCase):
@@ -89,6 +89,41 @@ class ScheduleRegistryTests(unittest.TestCase):
             registry.dispatch_occurrence(owner_id="FGT", occurrence_id=occurrence["occurrence_id"],
                 mission_id="mission-draft", title="No", assigned_agent_id="agent-a",
                 required_skill="operations", payload={})
+
+
+    def test_schedule_poller_enforces_durable_minimum_interval(self):
+        self.registry.register_daily(schedule_id="poll",owner_id="FGT",
+            department="operations",local_time="09:00",timezone_name="UTC")
+        poller=SchedulePoller(self.registry,min_interval_seconds=15,max_lookback_days=10)
+        now=datetime(2026,11,25,10,0,tzinfo=timezone.utc)
+        first=poller.poll_once(now=now)
+        self.assertEqual(first["status"],"POLLED")
+        self.assertEqual(len(first["materialized"]),1)
+        second=poller.poll_once(now=now.replace(second=5))
+        self.assertEqual(second["status"],"THROTTLED")
+        self.assertGreaterEqual(second["retry_after_seconds"],10)
+        third=poller.poll_once(now=now.replace(second=16))
+        self.assertEqual(third["status"],"POLLED")
+        self.assertEqual(third["materialized"],[])
+        self.assertEqual(poller.status()["last_status"],"POLLED")
+
+    def test_schedule_poller_recovers_idempotently_after_materialization_before_poll_commit(self):
+        self.registry.register_daily(schedule_id="poll-crash",owner_id="FGT",
+            department="operations",local_time="09:00",timezone_name="UTC")
+        now=datetime(2026,11,25,10,0,tzinfo=timezone.utc)
+        original=self.registry.materialize_due(now=now)
+        poller=SchedulePoller(self.registry)
+        recovered=poller.poll_once(now=now)
+        self.assertEqual(len(original),1)
+        self.assertEqual(recovered["materialized"],[])
+        self.assertEqual(recovered["poller"]["last_materialized_count"],0)
+
+    def test_schedule_poller_rejects_invalid_cadence_and_naive_clock(self):
+        with self.assertRaises(ValueError):
+            SchedulePoller(self.registry,min_interval_seconds=1)
+        poller=SchedulePoller(self.registry)
+        with self.assertRaises(ValueError):
+            poller.poll_once(now=datetime(2026,11,25,10,0))
 
     def test_rejects_naive_now_and_invalid_timezone(self):
         with self.assertRaises(ValueError):
