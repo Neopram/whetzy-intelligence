@@ -972,6 +972,8 @@ async function refreshTokenReadiness(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/token-readiness/proposals?limit=50");
  $("token-readiness-list").innerHTML=(result.proposals||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.name)+' · '+esc(x.symbol)+' · '+esc(x.status)+'</strong><span>'+esc(x.proposal_id)+' · revision '+esc(x.revision)+'</span><small>'+esc(x.purpose)+' · alternatives: '+esc((x.alternatives||[]).join(", "))+' · issuer: '+esc(x.issuer_hypothesis)+' · decisions: '+esc(x.decisions.length)+' · issuance '+esc(x.issuance)+' · wallets '+esc(x.wallets)+'</small></article>').join("")||'<div class="knowledge-empty">No token research proposals.</div>';
+ const legal=await ownerRequest("/api/owner/token-readiness/legal-dossiers?limit=50");
+ $("token-legal-list").innerHTML=(legal.legal_dossiers||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.jurisdiction_code)+' · '+esc(x.classification_hypothesis)+'</strong><span>'+esc(x.dossier_id)+' · '+esc(x.evidence_state)+'</span><small>'+esc((x.legal_topics||[]).join(", "))+' · conclusion '+esc(x.legal_conclusion)+' · launch '+esc(x.launch_eligibility)+' · counsel '+esc(x.counsel_identity_ref||"not provided")+'</small></article>').join("")||'<div class="knowledge-empty">No legal dossiers.</div>';
 }
 $("token-readiness-refresh")?.addEventListener("click",async()=>{
  const b=$("token-readiness-refresh");b.disabled=true;
@@ -987,6 +989,21 @@ $("token-charter-create")?.addEventListener("click",async()=>{
   $("token-readiness-status").textContent="Research charter "+result.proposal_id+" recorded · RESEARCH_ONLY. Issuance, wallets and publication remain DISABLED.";
   await refreshTokenReadiness();
  }catch(e){$("token-readiness-status").textContent="Token charter rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("token-legal-record")?.addEventListener("click",async()=>{
+ const b=$("token-legal-record");b.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/token-readiness/legal-dossiers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   proposal_id:$("token-legal-proposal-id").value.trim(),jurisdiction_code:$("token-legal-jurisdiction").value.trim(),
+   rights_and_functions:$("token-legal-rights").value.trim(),distribution_assumption:$("token-legal-distribution").value.trim(),
+   classification_hypothesis:$("token-legal-classification").value.trim(),legal_topics:JSON.parse($("token-legal-topics").value),
+   review_scope:$("token-legal-scope").value.trim(),source_evidence_sha256:$("token-legal-source").value.trim(),
+   as_of_date:$("token-legal-date").value,counsel_identity_ref:$("token-legal-counsel").value.trim()||null,
+   counsel_memo_sha256:$("token-legal-memo").value.trim()||null})});
+  $("token-legal-status").textContent="Dossier "+result.dossier_id+" recorded · legal conclusion UNASSESSED · launch BLOCKED.";
+  await refreshTokenReadiness();
+ }catch(e){$("token-legal-status").textContent="Legal dossier rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("token-charter-decide")?.addEventListener("click",async()=>{
