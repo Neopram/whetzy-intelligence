@@ -124,12 +124,16 @@ class AcademyService:
         if not isinstance(course["modules"],list) or not course["modules"]:
             raise ValueError("Curriculum requires versioned modules")
         module_ids=[m.get("id") for m in course["modules"] if isinstance(m,dict)]
-        if len(module_ids)!=len(course["modules"]) or any(not isinstance(x,str) or not x.strip() for x in module_ids) or len(set(module_ids))!=len(module_ids):
-            raise ValueError("Curriculum module identifiers must be unique and non-empty")
+        if (len(module_ids)!=len(course["modules"]) or any(not isinstance(x,str) or not x.strip() for x in module_ids)
+            or len(set(module_ids))!=len(module_ids)
+            or any(not isinstance(m.get("title"),str) or not m["title"].strip() for m in course["modules"])):
+            raise ValueError("Curriculum modules require unique identifiers and non-empty titles")
         if not isinstance(course["assessment"].get("rubric_dimensions"),list) or not course["assessment"]["rubric_dimensions"]:
             raise ValueError("Assessment rubric dimensions are required")
-        if not isinstance(course["assessment"],dict) or course["assessment"].get("mode")!="independent_evidence_review":
-            raise ValueError("Only independent evidence review is supported")
+        if (not isinstance(course["assessment"],dict)
+            or course["assessment"].get("mode")!="independent_evidence_review"
+            or course["assessment"].get("required_event_type")!="runtime.result.persisted"):
+            raise ValueError("Only verified runtime-result evidence review is supported")
         dimensions=course["assessment"].get("rubric_dimensions")
         if not isinstance(dimensions,list) or not dimensions or any(not isinstance(x,str) or not x.strip() for x in dimensions) or len(set(dimensions))!=len(dimensions):
             raise ValueError("Assessment rubric dimensions must be unique non-empty identifiers")
