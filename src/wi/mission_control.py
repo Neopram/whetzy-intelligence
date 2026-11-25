@@ -919,13 +919,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif request_path=="/api/agent/academy/merit/assess":
                     result=service.assess_merit(assessor_token=token,agent_id=payload.get("agent_id"),
                         department=payload.get("department"),evidence_refs=payload.get("evidence_refs"),
-                        sample_size=payload.get("sample_size"),dimensions=payload.get("dimensions"),
+                        dimensions=payload.get("dimensions"),
                         integrity_flags=payload.get("integrity_flags"))
                 else:
                     result=service.assess_succession(assessor_token=token,role_id=payload.get("role_id"),
                         candidate_agent_id=payload.get("candidate_agent_id"),
-                        evidence_refs=payload.get("evidence_refs"),sample_size=payload.get("sample_size"),
-                        result=payload.get("result"))
+                        evidence_refs=payload.get("evidence_refs"),result=payload.get("result"))
                 self._json(result); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
