@@ -950,3 +950,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added FGT-only `POST /api/owner/wealth/snapshots` and read-only `GET /api/owner/wealth/snapshots`; strict field allowlist, bounded request body and fail-closed encryption-provider behavior.
 - Tests authored in `tests/test_founder_portfolio_snapshots.py`; not executed. No personal data was uploaded or stored by this work.
 - W10-02 is IN_PROGRESS. Retention expiry is recorded, but export, explicit deletion, backup/restore and independent privacy review remain outstanding. No external financial connector or action is enabled.
+
+
+### W10.3 — Source-bound personal holdings and liability reconciliation
+
+- Implemented `src/wi/founder_portfolio_reconciliation.py` with encrypted immutable reconciliation reports bound to a specific source snapshot and digest.
+- Supported record types: positions, cash, liabilities, fees, cost basis, FX rates, tax lots and ownership. Provenance states preserve source-reported, manually entered, derived, stale, disputed and unknown distinctions.
+- Source-reported/stale values require JSON Pointer + matching source-field digest; manual/derived/disputed values require evidence digests. Decimal strings are required; floats are rejected. UNKNOWN records cannot carry fabricated amounts or quantities.
+- Added FGT-only Mission Control create/list endpoints and tests. W10-03 is IN_PROGRESS; no tests executed and no independent reconciliation claimed. Ownership, valuation, tax and FX remain unverified/unassessed.
