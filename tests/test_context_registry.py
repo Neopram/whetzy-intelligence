@@ -69,6 +69,30 @@ class ContextRegistryTests(unittest.TestCase):
                 allowed_agents=[], source_ref="source", source_hash="bad",
                 provenance={"origin":"x"}, content="content")
 
+    def test_owner_export_decrypts_verifies_and_audits(self):
+        exported=self.registry.export_owner(owner_id="FGT",context_ref="ctx:one")
+        self.assertEqual(exported["content"],self.content)
+        self.assertEqual(exported["trust"],"UNTRUSTED_EVIDENCE")
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.export_owner(owner_id="agent-a",context_ref="ctx:one")
+
+    def test_legal_hold_excludes_expired_context_from_retention_until_release(self):
+        from datetime import datetime,timedelta,timezone
+        self.registry.publish(owner_id="FGT",context_ref="ctx:held",
+            department="research",compartment="PUBLIC",data_class="PUBLIC",
+            allowed_agents=["agent-a"],source_ref="sha256:held",
+            source_hash=hashlib.sha256(b"held").hexdigest(),
+            provenance={"origin":"approved-source"},content="held content",retention_days=1)
+        future=datetime.now(timezone.utc)+timedelta(days=2)
+        self.registry.place_legal_hold(owner_id="FGT",context_ref="ctx:held",
+            hold_ref="legal:case-1",reason_ref="case-evidence:1")
+        preview=self.registry.retention_preview(owner_id="FGT",now=future)
+        self.assertEqual(preview["contexts_on_legal_hold"],1)
+        self.assertEqual(self.registry.retention_sweep(owner_id="FGT",now=future),0)
+        self.registry.release_legal_hold(owner_id="FGT",context_ref="ctx:held",
+            hold_ref="legal:case-1",release_ref="case-closed:1")
+        self.assertEqual(self.registry.retention_sweep(owner_id="FGT",now=future),1)
+
     def test_missing_encryption_provider_fails_closed(self):
         registry = ContextRegistry(self.db, self.ledger, owner_id="FGT")
         with self.assertRaises(RuntimeError):
