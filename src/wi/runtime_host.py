@@ -50,6 +50,7 @@ from .channel_governance import ChannelGovernanceService
 from .subscription_operations import SubscriptionOperations
 from .customer_success import CustomerSuccessService
 from .external_provider_registry import ExternalProviderRegistry
+from .marketplace_job_contracts import MarketplaceJobContracts
 from .revenue_assurance import RevenueAssurance
 from .accounting import DoubleEntryBook
 from .commercial_reconciliation import CommercialSettlementReconciliation
@@ -472,6 +473,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   if owner_sessions is not None else None)
  external_provider_registry=(ExternalProviderRegistry(database,owner_sessions=owner_sessions,runtime_sessions=sessions,owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
+ marketplace_job_contracts=(MarketplaceJobContracts(database,owner_sessions=owner_sessions,provider_registry=external_provider_registry,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" and external_provider_registry is not None else None)
  revenue_assurance=RevenueAssurance(database)
  tokens={p.agent_id:sessions.issue(p.agent_id) for p in principals}
  mailbox_workers={p.agent_id:AgentMailboxWorker(mailbox,agent_id=p.agent_id,
@@ -502,7 +505,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "venture_foundry":venture_foundry,"prototype_dossiers":prototype_dossiers,"venture_asset_intake":venture_asset_intake,"venture_studio":venture_studio,
   "asset_development":asset_development,"product_lifecycle":product_lifecycle,
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"business_studio_workspace":business_studio_workspace,"accounting_book":accounting_book,"channel_governance":channel_governance,
-  "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,
+  "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"marketplace_job_contracts":marketplace_job_contracts,
   "revenue_assurance":revenue_assurance,
   "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
