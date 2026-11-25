@@ -829,6 +829,23 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshFinancialOperationsOverview(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/operations?limit=100");
+ const orders=result.orders||[],documents=result.documents||[],settlements=result.settlement_totals||[];
+ $("finance-journal-integrity").textContent=result.accounting_verification?.ok?"PASS · structural":"REVIEW";
+ $("finance-open-orders").textContent=orders.filter(x=>x.status==="PENDING_PAYMENT").length;
+ $("finance-settlement-count").textContent=settlements.reduce((n,x)=>n+Number(x.count||0),0);
+ $("finance-document-count").textContent=documents.length;
+ $("finance-operations-status").textContent="Read-only snapshot · cash "+result.actual_cash_position+" · bank "+result.bank_authenticity+" · revenue recognition "+result.revenue_recognition+" · tax/VAT "+result.tax_vat+" · distributable profit "+result.distributable_profit;
+ $("finance-settlement-overview").innerHTML=settlements.map(x=>'<article class="knowledge-row"><strong>'+esc(x.currency)+' · '+esc(x.count)+' settlement records</strong><span>Gross '+esc(x.gross_minor)+' · fee '+esc(x.fee_minor)+' · net '+esc(x.net_minor)+' minor units</span><small>Recorded evidence totals only · not bank verified · not revenue recognition · not distributable profit</small></article>').join("")||'<div class="knowledge-empty">No settlement evidence totals recorded.</div>';
+}
+$("finance-operations-refresh")?.addEventListener("click",async()=>{
+ const b=$("finance-operations-refresh");b.disabled=true;
+ try{await refreshFinancialOperationsOverview();}
+ catch(e){$("finance-operations-status").textContent="Financial overview unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshAccountingDocuments(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/documents");
@@ -902,6 +919,7 @@ async function refreshAccountingPolicies(){
  await refreshAccountingChartTemplates();
  await refreshAccountingDocuments();
  await refreshAccountingControls();
+ await refreshFinancialOperationsOverview();
  $("accounting-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.entity_key)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.jurisdiction_code)+' · '+esc(x.functional_currency)+' · '+esc(x.accounting_basis)+' · tax UNASSESSED · statutory NOT CERTIFIED</small></article>').join("")||'<div class="knowledge-empty">No accounting policies recorded.</div>';
 }
 $("owner-accounting-policy-refresh")?.addEventListener("click",async()=>{
