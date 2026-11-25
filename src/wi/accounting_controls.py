@@ -115,8 +115,6 @@ class AccountingControlService:
                 if existing and tuple(existing) != expected:
                     raise AccountingControlError("An existing account code conflicts with the approved chart template")
                 if not existing:
-                    db.execute("INSERT INTO accounts(account_code,name,account_type,normal_balance,active,created_at) VALUES(?,?,?,?,1,?)",
-                               (*expected[:0],)) if False else None
                     db.execute("INSERT INTO accounts VALUES(?,?,?,?,1,?)",
                                (account["account_code"], account["name"], account["account_type"],
                                 account["normal_balance"], now))
@@ -177,10 +175,12 @@ class AccountingControlService:
         opening_id="ob-"+uuid.uuid4().hex;now=_now()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            existing=db.execute("SELECT opening_id,source_sha256,status FROM accounting_opening_balances WHERE idempotency_key=?",(key,)).fetchone()
+            existing=db.execute("SELECT opening_id,policy_id,template_id,effective_date,currency,lines_json,source_sha256,status FROM accounting_opening_balances WHERE idempotency_key=?",(key,)).fetchone()
             if existing:
-                if existing[1]!=source_sha256: raise AccountingControlError("Idempotency key belongs to a different evidence digest")
-                return {"opening_id":existing[0],"status":existing[2],"idempotent":True}
+                expected=(policy_id,template_id,date,curr,json.dumps(clean,sort_keys=True),source_sha256)
+                if tuple(existing[1:7])!=expected:
+                    raise AccountingControlError("Idempotency key already belongs to a different opening-balance payload")
+                return {"opening_id":existing[0],"status":existing[7],"idempotent":True}
             locked=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(date[:7],)).fetchone()
             if locked and locked[0]=="CLOSED": raise AccountingControlError("Accounting period is closed")
             applied=db.execute("SELECT 1 FROM accounting_applied_charts WHERE template_id=? AND policy_id=?",(template_id,policy_id)).fetchone()
@@ -226,8 +226,13 @@ class AccountingControlService:
         self._owner(owner_session);evidence=_ref(approval_evidence_ref,"FGT approval evidence")
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
-            row=db.execute("SELECT policy_id,template_id,effective_date,currency,lines_json,source_evidence_ref,source_sha256,idempotency_key,status,reviewed_by FROM accounting_opening_balances WHERE opening_id=?",(opening_id,)).fetchone()
-            if not row or row[8] not in {"REVIEWED_NOT_FGT_APPROVED","POSTED"}:
+            row=db.execute("SELECT policy_id,template_id,effective_date,currency,lines_json,source_evidence_ref,source_sha256,idempotency_key,status,reviewed_by,journal_id FROM accounting_opening_balances WHERE opening_id=?",(opening_id,)).fetchone()
+            if not row:
+                raise AccountingControlError("Unknown opening-balance record")
+            if row[8]=="POSTED":
+                return {"opening_id":opening_id,"status":"POSTED","journal_id":row[10],"posted":True,"idempotent":True,
+                        "bank_verification":"NOT_CLAIMED","statutory_accounting":"NOT_CERTIFIED"}
+            if row[8]!="REVIEWED_NOT_FGT_APPROVED":
                 raise AccountingControlError("Independent positive review is required")
             if row[9] is None: raise AccountingControlError("Independent reviewer identity is missing")
             lock=db.execute("SELECT status FROM accounting_period_locks WHERE period=?",(row[2][:7],)).fetchone()
