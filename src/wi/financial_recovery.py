@@ -93,6 +93,8 @@ class FinancialRecoveryControlPlane:
         payload={"format":"WI_SQLITE_BACKUP_V1","database_sha256":db_digest,
             "compressed_database_base64":base64.b64encode(compressed).decode("ascii"),
             "created_at":_now(),"source_evidence_ref":evidence_ref.strip()}
+        if len(json.dumps(payload,separators=(",",":")).encode("utf-8"))>1_900_000:
+            raise FinancialRecoveryError("Encrypted backup exceeds the current protected-artifact size ceiling; use a separately reviewed external backup target")
         artifact=self.vault.put(payload,actor_id=self.owner_id,department="finance-operations",
             allowed_agents=[self.owner_id],data_class="RESTRICTED",retention_days=365)
         backup_id="fin-backup-"+uuid.uuid4().hex;now=_now()
