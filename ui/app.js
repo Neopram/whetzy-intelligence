@@ -319,7 +319,7 @@ async function refreshMemoryEvolution(){
  }else queueRoot.textContent=queue.error?.message||"Memory review queue unavailable.";
  const candidateRoot=$("owner-skill-candidate-list");
  if(candidates.data){
-  candidateRoot.innerHTML=candidates.data.length?candidates.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.skill_id)+' · '+esc(item.candidate_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.risk_class)+'</span><small>'+esc(item.author_agent_id)+' · SHA-256 '+esc(String(item.artifact_hash||"").slice(0,18))+'…</small><small>Promotion and activation disabled.</small></article>').join(""):'<div class="knowledge-empty">No skill candidates recorded.</div>';
+  candidateRoot.innerHTML=candidates.data.length?candidates.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.candidate_kind||"SKILL")+' · '+esc(item.target_id||item.skill_id)+' · '+esc(item.candidate_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.risk_class)+'</span><small>'+esc(item.author_agent_id)+' · SHA-256 '+esc(String(item.artifact_hash||"").slice(0,18))+'…</small><small>Promotion and activation disabled.</small></article>').join(""):'<div class="knowledge-empty">No skill candidates recorded.</div>';
  }else candidateRoot.textContent=candidates.error?.message||"Skill candidate registry unavailable.";
  const reflectionRoot=$("owner-reflection-list");
  if(reflections.data){
