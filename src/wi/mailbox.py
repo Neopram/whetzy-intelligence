@@ -361,6 +361,62 @@ class AgentMailbox:
                                event_type="MESSAGE_CLAIMED", payload={"lease_until":lease_until})
             return self._get(db, row["message_id"])
 
+
+    def defer(self, *, recipient_token: str, message_id: str, reason_code: str,
+              max_claims: int = 5, base_backoff_seconds: int = 15,
+              max_backoff_seconds: int = 900) -> dict[str, Any]:
+        self._require_protection()
+        recipient = self._principal(recipient_token)
+        if not isinstance(message_id, str) or not message_id.strip():
+            raise MailboxError("message_id is required")
+        if not isinstance(reason_code, str) or not __import__("re").fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
+            raise MailboxError("A bounded retry reason code is required")
+        if isinstance(max_claims, bool) or not isinstance(max_claims, int) or not 1 <= max_claims <= 10:
+            raise MailboxError("max_claims must be between 1 and 10")
+        if isinstance(base_backoff_seconds, bool) or not isinstance(base_backoff_seconds, int) or not 1 <= base_backoff_seconds <= 300:
+            raise MailboxError("base_backoff_seconds must be between 1 and 300")
+        if isinstance(max_backoff_seconds, bool) or not isinstance(max_backoff_seconds, int) or not base_backoff_seconds <= max_backoff_seconds <= 3600:
+            raise MailboxError("max_backoff_seconds must be between base backoff and 3600")
+        now = _utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT recipient_id,status,claim_count,expires_at
+                FROM agent_messages WHERE message_id=?""", (message_id,)).fetchone()
+            if row is None or row["recipient_id"] != recipient.agent_id:
+                raise RuntimeDenied("Only the addressed recipient can defer this message")
+            if row["status"] != "CLAIMED":
+                raise MailboxError("Only a claimed message can be deferred")
+            if row["expires_at"] <= _iso(now) or row["claim_count"] >= max_claims:
+                db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
+                           (message_id,))
+                event = "MESSAGE_RETRY_LIMIT_EXCEEDED" if row["claim_count"] >= max_claims else "MESSAGE_EXPIRED"
+                self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                                   event_type=event, payload={"reason_code": reason_code,
+                                                              "claim_count": row["claim_count"]})
+                return {"message_id": message_id,
+                        "status": "DEAD_LETTERED" if event == "MESSAGE_RETRY_LIMIT_EXCEEDED" else "EXPIRED",
+                        "claim_count": row["claim_count"]}
+            delay = min(max_backoff_seconds,
+                        base_backoff_seconds * (2 ** max(0, row["claim_count"] - 1)))
+            retry_at = now + timedelta(seconds=delay)
+            if _iso(retry_at) >= row["expires_at"]:
+                db.execute("UPDATE agent_messages SET status='EXPIRED',lease_until=NULL WHERE message_id=?",
+                           (message_id,))
+                self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                                   event_type="MESSAGE_EXPIRED",
+                                   payload={"reason_code": reason_code, "claim_count": row["claim_count"]})
+                return {"message_id": message_id, "status": "EXPIRED",
+                        "claim_count": row["claim_count"]}
+            db.execute("UPDATE agent_messages SET lease_until=? WHERE message_id=? AND status='CLAIMED'",
+                       (_iso(retry_at), message_id))
+            self._record_event(db, message_id=message_id, actor_id=recipient.agent_id,
+                               event_type="MESSAGE_RETRY_SCHEDULED",
+                               payload={"reason_code": reason_code, "claim_count": row["claim_count"],
+                                        "retry_at": _iso(retry_at), "backoff_seconds": delay})
+            return {"message_id": message_id, "status": "RETRY_SCHEDULED",
+                    "claim_count": row["claim_count"], "retry_at": _iso(retry_at),
+                    "backoff_seconds": delay}
+
     def acknowledge_read(self, *, recipient_token: str, message_id: str) -> dict[str, Any]:
         self._require_protection()
         recipient = self._principal(recipient_token)
