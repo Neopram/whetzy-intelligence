@@ -302,3 +302,10 @@ MEM-10 remains IN_PROGRESS pending endpoint and browser regression tests, API ab
 - Invalid role attempts against Owner-only projections.
 
 These tests are authored only. They have not been run, and no CI was triggered.
+
+
+## 19. W3.7 hardening — legal holds, export and revocation
+
+ContextRegistry now has append-only legal-hold events. Owner placement and release are separately audited; retention preview distinguishes expired eligible records from expired records held under an active legal hold, and retention sweep excludes active holds.
+
+Owner export decrypts content only after encryption and SHA-256 integrity verification and records an audit event. The memory index exposes Owner-only export and revocation. Revocation disables retrieval through ContextRegistry and records an immutable lifecycle event; it explicitly does not delete underlying content. Supersession remains append-only. Tests are authored but NOT EXECUTED.
