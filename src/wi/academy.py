@@ -209,6 +209,8 @@ class AcademyService:
 
     def _verify_evidence(self,*,learner_id:str,assessor_id:str,department:str,
                          evidence_refs:list[str],minimum_samples:int)->list[dict[str,Any]]:
+        if isinstance(minimum_samples,bool) or not isinstance(minimum_samples,int) or minimum_samples<1:
+            raise AcademyEvidenceDenied("Minimum evidence sample count must be positive")
         if not isinstance(evidence_refs,list) or len(evidence_refs)>200:
             raise AcademyEvidenceDenied("Evidence references must be a bounded list")
         event_ids=[];artifact_refs=[]
@@ -262,6 +264,8 @@ class AcademyService:
     def record_assessment(self,*,assessor_token:str,assessment_id:str,enrollment_id:str,
                           skill_id:str,rubric_scores:dict[str,float],evidence_refs:list[str])->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
+        if not isinstance(assessment_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",assessment_id):
+            raise ValueError("Invalid assessment identifier")
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)):raise AcademyDenied("Qualified Academy assessor scope required")
         with sqlite3.connect(self.database) as db:
             row=db.execute("SELECT agent_id,curriculum_id,curriculum_version FROM academy_enrollments WHERE enrollment_id=?",
@@ -312,7 +316,10 @@ class AcademyService:
     def issue_certificate(self,*,owner_token:str,certificate_record_id:str,
                           assessment_id:str,approval_ref:str)->dict[str,Any]:
         owner=self._owner(owner_token)
-        if not isinstance(approval_ref,str) or not approval_ref.strip():raise ValueError("Owner approval reference required")
+        if not isinstance(certificate_record_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",certificate_record_id):
+            raise ValueError("Invalid certificate record identifier")
+        if not isinstance(approval_ref,str) or not approval_ref.strip() or len(approval_ref)>512:
+            raise ValueError("Owner approval reference required and bounded")
         with sqlite3.connect(self.database) as db:
             row=db.execute("""SELECT a.agent_id,a.assessor_id,a.skill_id,a.state,a.rubric_version,
                 a.benchmark_version,a.evidence_refs_json,a.assessor_runtime_version,a.sample_size,a.rubric_scores_json,
@@ -352,7 +359,7 @@ class AcademyService:
         self.career_service.record(agent_id=agent_id,event_type="career.skill.verified",
             actor_id=owner.owner_id,actor_version="owner-session",department=course["department"],
             payload={"skill_id":skill_id,"rubric_version":rubric,"benchmark_version":benchmark,
-                "evidence_ref":evidence_refs[0],"assessor_id":assessor_id,
+                "evidence_ref":career_evidence_ref,"assessor_id":assessor_id,
                 "runtime_version":assessor_version,"sample_size":sample_size,"status":"VERIFIED",
                 "certificate_record_id":certificate_record_id,"permissions_changed":False})
         return {"certificate_record_id":certificate_record_id,"agent_id":agent_id,
@@ -382,7 +389,10 @@ class AcademyService:
 
     def revoke_certificate(self,*,owner_token:str,certificate_record_id:str,reason_ref:str)->dict[str,Any]:
         owner=self._owner(owner_token)
-        if not isinstance(reason_ref,str) or not reason_ref.strip():raise ValueError("Revocation reason reference required")
+        if not isinstance(certificate_record_id,str) or not certificate_record_id.strip():
+            raise ValueError("Certificate record identifier required")
+        if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
+            raise ValueError("Revocation reason reference required and bounded")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT agent_id,curriculum_id,curriculum_version,skill_ids_json FROM academy_certifications WHERE certificate_record_id=?",
@@ -426,7 +436,12 @@ class AcademyService:
 
     def assign_mentor(self,*,owner_token:str,assignment_id:str,learner_id:str,mentor_id:str,
                       skill_id:str,department:str,compartment:str,goal:str)->dict[str,Any]:
-        owner=self._owner(owner_token);learner=self.runtime_sessions.get_principal(learner_id)
+        owner=self._owner(owner_token)
+        if not isinstance(assignment_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",assignment_id):
+            raise ValueError("Invalid mentorship assignment identifier")
+        if not isinstance(goal,str) or not goal.strip() or len(goal)>1000:
+            raise ValueError("Mentorship goal is required and bounded")
+        learner=self.runtime_sessions.get_principal(learner_id)
         mentor=self.runtime_sessions.get_principal(mentor_id)
         if learner_id==mentor_id:raise AcademyDenied("An agent cannot mentor itself")
         if department not in learner.departments or department not in mentor.departments:
@@ -473,6 +488,8 @@ class AcademyService:
         _,agent=self._agent(agent_token)
         if department not in agent.departments:raise AcademyDenied("Agent is outside the proposed department")
         if proposed_state not in CAREER_STATES:raise ValueError("Unknown descriptive career state")
+        if not isinstance(proposal_id,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{3,128}",proposal_id):
+            raise ValueError("Invalid promotion proposal identifier")
         if not isinstance(rationale,str) or not rationale.strip() or len(rationale)>2000:
             raise ValueError("Promotion rationale is required and bounded")
         verified=self._verify_evidence(learner_id=agent.agent_id,assessor_id=agent.agent_id,
@@ -493,7 +510,8 @@ class AcademyService:
     def review_promotion(self,*,owner_token:str,proposal_id:str,decision:str,reason_ref:str)->dict[str,Any]:
         owner=self._owner(owner_token)
         if decision not in {"APPROVE","REJECT"}:raise ValueError("decision must be APPROVE or REJECT")
-        if not isinstance(reason_ref,str) or not reason_ref.strip():raise ValueError("Review reason reference required")
+        if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
+            raise ValueError("Review reason reference required and bounded")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT agent_id,department,proposed_state FROM academy_promotion_proposals WHERE proposal_id=?",
