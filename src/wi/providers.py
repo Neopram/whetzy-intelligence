@@ -1,6 +1,6 @@
 """Optional, bounded OpenAI-compatible HTTPS adapters. No keys are bundled."""
 from __future__ import annotations
-import json,os,threading,time,http.client,ssl
+import json,os,threading,time,http.client,ssl,socket
 from urllib.parse import urlsplit
 from urllib.error import HTTPError,URLError
 from urllib.request import Request,build_opener,HTTPRedirectHandler
@@ -60,6 +60,10 @@ class OpenAICompatibleAdapter:
                 while not stop_watcher.wait(0.05):
                     if cancellation_event.is_set():
                         cancelled.set()
+                        active_socket=getattr(connection,"sock",None)
+                        if active_socket is not None:
+                            try:active_socket.shutdown(socket.SHUT_RDWR)
+                            except OSError:pass
                         connection.close()
                         return
             watcher=threading.Thread(target=watch_cancellation,
@@ -67,6 +71,8 @@ class OpenAICompatibleAdapter:
             watcher.start()
         try:
             connection.request("POST",parsed.path or "/",body=request_body,headers=headers)
+            if cancelled.is_set() or (cancellation_event is not None and cancellation_event.is_set()):
+                raise ProviderCancelled("Provider request was cancelled before response read")
             response=connection.getresponse()
             if 300<=response.status<400:
                 raise ProviderUnavailable("Provider redirects are prohibited")
