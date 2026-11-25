@@ -3975,13 +3975,17 @@
       "phase": "W10",
       "title": "General-purpose Decimal paper portfolio",
       "requirement": "Separate multi-asset paper ledger with deterministic replay, simulated fills/costs, reconciliation and no external order endpoint.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "W9 token paper market is domain-specific; no general multi-asset paper portfolio exists.",
+      "blocker": "General-purpose Decimal paper portfolio ledger is implemented with owner-only portfolios, source-hashed unverified market snapshots, idempotent simulated orders, spread/fee/slippage/latency assumptions, partial/rejected fills, cash/position replay and immutable events. Tests, independent accounting/replay/concurrency review, timestamp freshness and reconciliation drills remain outstanding; no live execution exists.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/aqil_paper_portfolio.py",
+        "src/wi/institutional_market_data.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_aqil_paper_portfolio.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
