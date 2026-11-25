@@ -1002,3 +1002,11 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - VETO blocks FGT external-review recommendation. FGT decisions are limited to STOP, DEFER, REMEDIATE or RECOMMEND_FOR_EXTERNAL_REVIEW; none grants promotion or live authority.
 - Internal Agents cannot clear legal/license rights; external counsel and security audit remain NOT_PROVIDED. FGT/Agent Mission Control endpoints and tests added.
 - W10-09 IN_PROGRESS; reviewer independence, full coverage, external clearance and tests remain outstanding.
+
+
+### W10.10 — Dual-workspace Founder/AQIL Mission Control
+
+- Implemented distinct Founder Personal and Institutional AQIL workspaces in `ui/index.html`, with W10 interaction logic in `ui/wealth-capital.js`, Owner-session activation hook in `ui/app.js` and styling in `ui/style.css`.
+- Founder UI supports encrypted manual snapshot intake, source-bound reconciliation and descriptive risk diagnostics. AQIL UI exposes provider/instrument/dataset catalog, experiment preregistration, blocked run plans, paper portfolios and FGT risk decisions.
+- Personal source and normalized reconciliation textareas clear after successful submission; API results are rendered as text/escaped content. No automatic account discovery or cross-compartment data sharing.
+- W10-10 IN_PROGRESS. Browser/API smoke tests, accessibility/privacy/security review and full route coverage remain outstanding; no tests executed and no merge.
