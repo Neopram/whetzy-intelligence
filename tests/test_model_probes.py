@@ -142,7 +142,7 @@ class ModelProbeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             OpenRouterPublicCatalogProbe(timeout_seconds=99)
 
-def test_policy_evidence_inventory_is_owner_only_and_metadata_only(self):
+    def test_policy_evidence_inventory_is_owner_only_and_metadata_only(self):
         with tempfile.TemporaryDirectory() as temp:
             database=Path(temp)/"wi.sqlite3"
             ledger=EventLedger(database)
