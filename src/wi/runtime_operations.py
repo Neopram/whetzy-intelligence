@@ -71,6 +71,7 @@ class RuntimeOperationsSupervisor:
                           "mailbox_payloads_erased": row[2],
                           "artifacts_expired": row[3]},
             "last_error_code": self._last_error,
+            "schedule_poller": self.schedule_poller.status(),
             "external_effects_enabled": False,
         }
 
@@ -140,8 +141,10 @@ class RuntimeOperationsSupervisor:
         try:
             while not self._stop.is_set() and not self.lifecycle.shutdown_event.is_set():
                 try:
-                    self.run_once()
+                    result = self.run_once()
                     self._last_error = None
+                    self._state = ("DEGRADED" if result["watchdog"].get("status") != "HEALTHY"
+                                   else "RUNNING")
                 except Exception as exc:
                     self._last_error = type(exc).__name__[:64]
                     self._state = "DEGRADED"
@@ -166,7 +169,9 @@ class RuntimeOperationsSupervisor:
             raise ValueError("timeout_seconds must be between 0 and 300")
         if self._thread is None:
             return self._state == "STOPPED"
+        deadline = time.monotonic() + timeout_seconds
         self._thread.join(timeout_seconds)
         if self._thread.is_alive():
             return False
-        return self.schedule_poller.wait_stopped(timeout_seconds=max(0.0, timeout_seconds))
+        remaining = max(0.0, deadline - time.monotonic())
+        return self.schedule_poller.wait_stopped(timeout_seconds=remaining)
