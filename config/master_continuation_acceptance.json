@@ -474,7 +474,9 @@
         "tests/test_providers.py: authored fake-transport regressions cover cancellation closing an in-flight connection and pre-cancelled requests making no connection; NOT EXECUTED.",
         "docs/RUNTIME_SUPERVISION.md: documents best-effort socket interruption and retains target-host DNS/TLS/process fault-injection limitations.",
         "src/wi/providers.py: cancellation watcher attempts socket-level interruption with shutdown(SHUT_RDWR) before closing the active connection, then joins the watcher; cancellation is still best-effort across connect/DNS/TLS and OS behavior.",
-        "tests/test_providers.py: authored regressions cover pre-cancelled provider requests and closure of an in-flight HTTP(S) transport; NOT EXECUTED. AgentRuntime propagates cooperative cancellation only to adapters declaring support; hard process-kill/host recovery remains unverified."
+        "tests/test_providers.py: authored regressions cover pre-cancelled provider requests and closure of an in-flight HTTP(S) transport; NOT EXECUTED. AgentRuntime propagates cooperative cancellation only to adapters declaring support; hard process-kill/host recovery remains unverified.",
+        "src/wi/worker_supervisor.py: cooperative RuntimeCancelled is treated as normal shutdown, counted separately per agent and exposed in status/run summaries; it does not increment worker errors or enter ERROR_BACKOFF. Duplicate cancellation checkpoint removed from AgentRuntime.",
+        "tests/test_worker_supervisor.py: authored regression verifies cancellation ends STOPPED, increments cancelled_runs, records STOPPED heartbeat and leaves errors at zero; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
