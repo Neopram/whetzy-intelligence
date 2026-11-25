@@ -28,6 +28,10 @@ from wi.resource_budgets import ResourceBudgetLedger
 from wi.read_only_pilot import ReadOnlyPilot
 from wi.commercial_workspace import CommercialOpportunityWorkspace
 from wi.business_studio import BusinessStudioWorkspace
+from wi.venture import VentureFoundry
+from wi.asset_registry import AssetRegistry
+from wi.venture_asset_intake import VentureAssetIntake
+from wi.venture_studio import VentureStudioService
 from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
 from wi.context_registry import ContextRegistry
 from wi.artifact_vault import EncryptedArtifactVault
@@ -205,6 +209,12 @@ class MissionControlHttpTests(unittest.TestCase):
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
             owner_sessions=self.memory_owner_sessions,ledger=self.ledger)
+        self.venture_foundry = VentureFoundry(self.database,self.ledger,owner_id='FGT')
+        self.asset_registry = AssetRegistry(self.database,owner_id='FGT')
+        self.venture_intake = VentureAssetIntake(foundry=self.venture_foundry,
+            registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
+            asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -224,7 +234,8 @@ class MissionControlHttpTests(unittest.TestCase):
             'commercial_workspace':CommercialOpportunityWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
-                owner_sessions=self.memory_owner_sessions,owner_id='FGT')}
+                owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
+            'venture_studio':self.venture_studio}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -743,6 +754,30 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
         self.assertFalse(result["controls"]["public_listing_enabled"])
         self.assertFalse(result["controls"]["financial_actions_enabled"])
+
+    def test_venture_studio_endpoint_derives_fgt_identity_and_enforces_zero_budget(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/owner/business-studio/ventures",{
+                "action":"PROPOSE","venture_id":"venture-http","title":"Local tool",
+                "problem_statement":"A bounded problem","evidence_refs":["source:http"],
+                "cost_ceiling_eur":0
+            })
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/owner/business-studio/ventures",{
+            "action":"PROPOSE","venture_id":"venture-http","title":"Local tool",
+            "problem_statement":"A bounded problem","evidence_refs":["source:http"],
+            "cost_ceiling_eur":0
+        },token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual(result["created_by"],"FGT")
+        self.assertEqual(result["stage"],"DISCOVERED")
+        with self.assertRaises(HTTPError) as paid:
+            self.request_json("/api/owner/business-studio/ventures",{
+                "action":"PROPOSE","venture_id":"venture-paid","title":"Paid tool",
+                "problem_statement":"A bounded problem","evidence_refs":["source:http"],
+                "cost_ceiling_eur":1
+            },token=self.memory_owner_token)
+        self.assertEqual(paid.exception.code,400)
 
     def test_owner_service_status_endpoint_is_read_only_and_authenticated(self):
         manager=self.server.runtime_host["process_manager"]
