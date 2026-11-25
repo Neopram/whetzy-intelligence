@@ -142,9 +142,7 @@ class ModelProbeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             OpenRouterPublicCatalogProbe(timeout_seconds=99)
 
-if __name__ == "__main__":
-    unittest.main()
-    def test_policy_evidence_inventory_is_owner_only_and_metadata_only(self):
+def test_policy_evidence_inventory_is_owner_only_and_metadata_only(self):
         with tempfile.TemporaryDirectory() as temp:
             database=Path(temp)/"wi.sqlite3"
             ledger=EventLedger(database)
@@ -163,3 +161,7 @@ if __name__ == "__main__":
             self.assertNotIn("snapshot_content_b64", rows[0])
             with self.assertRaises(PermissionError):
                 archive.list_policy_evidence(owner_id="not-owner")
+
+
+if __name__ == "__main__":
+    unittest.main()
