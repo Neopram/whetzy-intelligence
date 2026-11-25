@@ -64,6 +64,16 @@ class ChannelGovernanceTests(unittest.TestCase):
             channel_id=channel["channel_id"],offer_id="of-1")
         self.assertEqual("LISTING_READY_NOT_PUBLISHED",listing["status"])
 
+    def test_channel_inventory_is_bounded_and_reports_disabled_connectivity(self):
+        channel=self.register()
+        rows=self.service.list_channels(owner_session="owner",limit=10)
+        self.assertEqual(channel["channel_id"],rows[0]["channel_id"])
+        self.assertEqual("DRAFT_NOT_CONNECTED",rows[0]["status"])
+        self.assertEqual("DISABLED",rows[0]["external_connection"])
+        self.assertNotIn("legal_entity_ref",rows[0])
+        with self.assertRaises(ChannelGovernanceError):
+            self.service.list_channels(owner_session="owner",limit=0)
+
     def test_channel_configuration_is_immutable(self):
         channel=self.register()
         with sqlite3.connect(self.db) as db:
