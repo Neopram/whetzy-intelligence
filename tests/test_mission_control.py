@@ -34,6 +34,11 @@ from wi.skill_candidates import SkillCandidateRegistry
 from wi.reflections import ReflectionJournal
 from wi.missions import MissionStore
 from wi.evolution_evaluator import EvolutionEvaluator
+from wi.academy import AcademyService
+from wi.training import KnowledgeRegistry
+from wi.career import CareerService
+from wi.merit import MeritEngine
+from wi.succession import SuccessionRegistry
 
 
 class HttpModelProbe:
@@ -158,11 +163,13 @@ class MissionControlHttpTests(unittest.TestCase):
         self.agent_sessions = SessionAuthority(b'mission-control-agent-session-secret-32bytes', [
             AgentPrincipal('mail-sender','v1',('core',),('research',)),
             AgentPrincipal('mail-recipient','v1',('core',),('research',)),
-            AgentPrincipal('memory-agent','runtime-memory',('research',),('analysis',)),
+            AgentPrincipal('memory-agent','runtime-memory',('research','core'),('analysis',)),
+            AgentPrincipal('academy-assessor','runtime-academy-assessor',('research','core'),('academy-assessor','review')),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
-                             'memory-agent':self.agent_sessions.issue('memory-agent')}
+                             'memory-agent':self.agent_sessions.issue('memory-agent'),
+                             'academy-assessor':self.agent_sessions.issue('academy-assessor')}
         self.mailbox = AgentMailbox(self.database,self.agent_sessions,
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
@@ -181,6 +188,15 @@ class MissionControlHttpTests(unittest.TestCase):
         self.evolution_evaluator = EvolutionEvaluator(self.database,
             candidate_registry=self.skill_candidates,owner_sessions=self.memory_owner_sessions,
             ledger=self.ledger,sandbox_adapter=None)
+        self.knowledge_registry = KnowledgeRegistry(self.database,self.ledger)
+        self.career_service = CareerService(self.ledger)
+        self.merit_engine = MeritEngine(self.ledger)
+        self.succession_registry = SuccessionRegistry(self.database,self.ledger,owner_id='FGT')
+        self.academy = AcademyService(self.database,ledger=self.ledger,
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,
+            knowledge_registry=self.knowledge_registry,career_service=self.career_service,
+            merit_engine=self.merit_engine,succession_registry=self.succession_registry,
+            artifact_vault=self.artifact_vault)
         self.missions = MissionStore(self.database,self.ledger,owner_id='FGT')
         self.reflections = ReflectionJournal(self.database,missions=self.missions,
             artifact_vault=self.artifact_vault,runtime_sessions=self.agent_sessions,
@@ -193,7 +209,9 @@ class MissionControlHttpTests(unittest.TestCase):
             'process_manager':HttpProcessManager(),
             'operations':HttpRuntimeOperations(),
             'agent_memory':self.agent_memory,'skill_candidates':self.skill_candidates,
-            'evolution_evaluator':self.evolution_evaluator,
+            'evolution_evaluator':self.evolution_evaluator,'academy':self.academy,
+            'knowledge_registry':self.knowledge_registry,'career_service':self.career_service,
+            'merit_engine':self.merit_engine,'succession_registry':self.succession_registry,
             'reflections':self.reflections,'profile_store':self.profiles,
             'agent_ids':['test-agent'],'context_registry':self.contexts,
             'artifact_vault':self.artifact_vault}
@@ -348,6 +366,29 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/owner/profiles",headers={
                 "Authorization":"Bearer "+self.agent_tokens["memory-agent"]})
         self.assertEqual(denied.exception.code,403)
+
+    def test_academy_curriculum_enrollment_and_progress_are_session_bound(self):
+        with self.request("/api/owner/academy/summary",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            summary=json.loads(response.read())
+        self.assertEqual(summary["curricula"],4)
+        with self.request("/api/agent/academy/curricula",headers={
+            "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
+            courses=json.loads(response.read())
+        self.assertIn("WI-FOUNDATIONS",{item["curriculum_id"] for item in courses})
+        with self.request_json("/api/agent/academy/enroll",{
+            "enrollment_id":"http-enrollment-1","curriculum_id":"WI-FOUNDATIONS","version":1
+        },token=self.agent_tokens["memory-agent"]) as response:
+            enrolled=json.loads(response.read())
+        self.assertEqual(enrolled["state"],"ENROLLED")
+        with self.request("/api/agent/academy/progress",headers={
+            "Authorization":"Bearer "+self.agent_tokens["memory-agent"]}) as response:
+            progress=json.loads(response.read())
+        self.assertEqual(progress["enrollments"][0]["enrollment_id"],"http-enrollment-1")
+        with self.request("/api/owner/academy/enrollments",headers={
+            "Authorization":"Bearer "+self.memory_owner_token}) as response:
+            owner_enrollments=json.loads(response.read())
+        self.assertEqual(owner_enrollments[0]["agent_id"],"memory-agent")
 
     def test_evolution_evaluator_status_is_owner_only_and_execution_fails_closed(self):
         with self.request("/api/owner/evolution/evaluator",headers={
