@@ -66,6 +66,23 @@ class ModelGateway:
     def _positive_int(value: Any) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
+    @staticmethod
+    def _evidence_ref(value: Any) -> bool:
+        if not isinstance(value, str) or not value.strip():
+            return False
+        if re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+            return True
+        try:
+            parsed = urlsplit(value)
+        except ValueError:
+            return False
+        return (parsed.scheme == "https" and bool(parsed.hostname)
+                and parsed.username is None and parsed.password is None
+                and not parsed.fragment)
+
+    @staticmethod
+    def _evidence_digest(value: Any) -> bool:
+        return isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{64}", value))
     def select(self, *, task_category: str, required_context: int,
                data_class: str, required_capabilities: set[str] | None = None,
                director_priority: bool = False, required_region: str | None = None) -> ModelChoice:
