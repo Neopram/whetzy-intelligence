@@ -958,3 +958,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Supported record types: positions, cash, liabilities, fees, cost basis, FX rates, tax lots and ownership. Provenance states preserve source-reported, manually entered, derived, stale, disputed and unknown distinctions.
 - Source-reported/stale values require JSON Pointer + matching source-field digest; manual/derived/disputed values require evidence digests. Decimal strings are required; floats are rejected. UNKNOWN records cannot carry fabricated amounts or quantities.
 - Added FGT-only Mission Control create/list endpoints and tests. W10-03 is IN_PROGRESS; no tests executed and no independent reconciliation claimed. Ownership, valuation, tax and FX remain unverified/unassessed.
+
+
+### W10.4 — Decimal exposure and scenario diagnostics
+
+- Implemented `src/wi/founder_portfolio_risk.py` over source-bound encrypted reconciliations: gross/net exposure by currency, instrument/issuer/asset-class concentration, data-quality counters and Owner-defined stress scenarios.
+- Decimal strings only; floats and unbounded shocks rejected. No FX conversion or cross-currency totals. Unknown/disputed records are excluded and counted; stale records remain flagged.
+- FGT-only endpoint `POST /api/owner/wealth/risk` and tests added. W10-04 is IN_PROGRESS; no test execution or independent model-risk review claimed. This is not valuation, investment advice or trading.
