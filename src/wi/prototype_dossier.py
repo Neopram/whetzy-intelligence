@@ -11,6 +11,7 @@ import re
 import sqlite3
 import uuid
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -145,18 +146,13 @@ class PrototypeDossierService:
                        isolation: dict[str, Any],
                        owner_token: str | None = None, agent_token: str | None = None) -> dict[str, Any]:
         actor = self._actor(owner_token=owner_token, agent_token=agent_token)
-        venture = self.foundry.get(venture_id)
-        if venture["stage"] != "SANDBOX_PROTOTYPE":
-            raise PrototypeDossierError("Prototype dossier requires the canonical SANDBOX_PROTOTYPE venture stage")
-        if venture.get("cost_ceiling_eur") != 0:
-            raise PrototypeDossierError("Prototype dossier is blocked unless the venture budget ceiling is EUR 0")
+        if not isinstance(venture_id, str) or not venture_id.strip():
+            raise PrototypeDossierError("A canonical venture identifier is required")
         if not isinstance(source_commit_sha, str) or not self.HASH_RE.fullmatch(source_commit_sha):
             raise PrototypeDossierError("Source commit must be a full lowercase Git SHA")
         if not isinstance(artifact_sha256, str) or not self.SHA256_RE.fullmatch(artifact_sha256):
             raise PrototypeDossierError("Artifact requires a lowercase SHA-256 digest")
         artifact_ref = "sha256:" + artifact_sha256
-        if venture.get("prototype_ref") != artifact_ref:
-            raise PrototypeDossierError("Dossier artifact must match the prototype artifact already recorded by VentureFoundry")
         if not isinstance(data_class, str) or data_class not in {"PUBLIC", "INTERNAL"}:
             raise PrototypeDossierError("Prototype dossiers may contain PUBLIC or INTERNAL data only")
         if not isinstance(dependency_inventory, list) or not 1 <= len(dependency_inventory) <= 100:
@@ -191,8 +187,19 @@ class PrototypeDossierService:
         prohibited = self.ISOLATION_KEYS - {"isolated_sandbox"}
         if any(isolation[key] is not False for key in prohibited):
             raise PrototypeDossierError("Production/customer data, secrets, outbound network, paid services, production credentials, deployment and WI code execution are prohibited")
-        now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds")
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            venture = db.execute("SELECT stage,cost_ceiling_eur,prototype_ref FROM ventures WHERE venture_id=?",
+                                 (venture_id,)).fetchone()
+            if venture is None:
+                raise PrototypeDossierError("Unknown canonical VentureFoundry venture")
+            if venture["stage"] != "SANDBOX_PROTOTYPE":
+                raise PrototypeDossierError("Prototype dossier requires the canonical SANDBOX_PROTOTYPE venture stage")
+            if venture["cost_ceiling_eur"] != 0:
+                raise PrototypeDossierError("Prototype dossier is blocked unless the venture budget ceiling is EUR 0")
+            if venture["prototype_ref"] != artifact_ref:
+                raise PrototypeDossierError("Dossier artifact must match the prototype artifact already recorded by VentureFoundry")
             version = db.execute("SELECT COALESCE(MAX(version),0)+1 FROM venture_prototype_dossiers WHERE venture_id=?",
                                  (venture_id,)).fetchone()[0]
             dossier_id = "proto-" + uuid.uuid4().hex
