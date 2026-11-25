@@ -467,7 +467,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets now cover provider, task, agent, department, tool, compute and storage dimensions. Provider model-call reservations are wired into AgentRuntime; tool/compute/storage dimensions have idempotent reserve/settle/release primitives with atomic ledger events, explicit limits, overrun tracking and immutable settlement. Remaining implementation: wire auxiliary reservations into every tool invocation, compute execution and artifact write/read boundary; define centrally governed unit calibration and reset/rollover policy; add aggregate reconciliation projections.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage dimensions. Provider model-call reservations are wired into AgentRuntime; tool/compute/storage dimensions have idempotent reserve/settle/release primitives with atomic ledger events. Owner-only aggregate reconciliation now reports outstanding units, settled actual units and overruns by scope. Remaining implementation: wire auxiliary reservations into every tool invocation, compute execution and artifact write/read boundary; define centrally governed unit calibration and reset/rollover policy. The projection intentionally does not convert heterogeneous units into money.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -476,7 +476,9 @@
         "tests/test_resource_budgets.py: 7 tests authored for scope limits, idempotency, over-budget denial, settlement, overrun, release and Owner-only configuration; NOT EXECUTED.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/set configures exact scope and period limits.",
         "src/wi/resource_budgets.py: durable tool/compute/storage auxiliary reservation, settlement and release APIs; explicit limit checks, idempotency, actor ownership, overrun and atomic hash-chain ledger events.",
-        "tests/test_resource_budgets.py: 11 test methods authored, including auxiliary dimensions, budget exhaustion, idempotency, immutable settlement and actor restrictions; NOT EXECUTED."
+        "tests/test_resource_budgets.py: 11 test methods authored, including auxiliary dimensions, budget exhaustion, idempotency, immutable settlement and actor restrictions; NOT EXECUTED.",
+        "src/wi/resource_budgets.py + src/wi/mission_control.py: Owner-only aggregate budget reconciliation endpoint covers primary and auxiliary dimensions, outstanding reservations, settled units and overruns.",
+        "tests/test_resource_budgets.py: 13 test methods authored, including aggregate reconciliation and Owner-only access; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
