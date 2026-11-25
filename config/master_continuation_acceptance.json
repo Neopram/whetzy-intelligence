@@ -3870,13 +3870,17 @@
       "phase": "W10",
       "title": "Personal holdings and liability reconciliation",
       "requirement": "Preserve original currency and distinguish source-reported, derived, stale, disputed and unknown holdings/cash/liabilities/cost basis/FX/tax states.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "No personal holdings/liability reconciliation exists; implementation not started.",
+      "blocker": "Source-bound reconciliation records with Decimal-string validation, explicit provenance states and UNKNOWN preservation are implemented in the encrypted personal compartment. Completeness against real source formats, reconciliation rules, independent review and tests remain outstanding; tests are not executed.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/founder_portfolio_reconciliation.py",
+        "src/wi/founder_portfolio_snapshots.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_founder_portfolio_reconciliation.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
