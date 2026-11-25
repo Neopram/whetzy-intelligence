@@ -161,7 +161,7 @@ class RevenueAssurance:
                 "Bank statement reference matching is not proof of bank authenticity",
                 "No independently authenticated bank connection or bank verification",
                 "No VAT/tax determination",
-                "No accounting journal posting",
+                "Any payout-transfer journal is not revenue recognition or statutory accounting",
                 "No cash-distribution calculation",
             ],
         }
