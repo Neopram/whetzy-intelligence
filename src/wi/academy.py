@@ -128,10 +128,11 @@ class AcademyService:
             or len(set(module_ids))!=len(module_ids)
             or any(not isinstance(m.get("title"),str) or not m["title"].strip() for m in course["modules"])):
             raise ValueError("Curriculum modules require unique identifiers and non-empty titles")
+        if not isinstance(course["assessment"],dict):
+            raise ValueError("Assessment definition must be an object")
         if not isinstance(course["assessment"].get("rubric_dimensions"),list) or not course["assessment"]["rubric_dimensions"]:
             raise ValueError("Assessment rubric dimensions are required")
-        if (not isinstance(course["assessment"],dict)
-            or course["assessment"].get("mode")!="independent_evidence_review"
+        if (course["assessment"].get("mode")!="independent_evidence_review"
             or course["assessment"].get("required_event_type")!="runtime.result.persisted"):
             raise ValueError("Only verified runtime-result evidence review is supported")
         dimensions=course["assessment"].get("rubric_dimensions")
@@ -151,6 +152,10 @@ class AcademyService:
                     (curriculum_id,version,title,department,definition_json,definition_hash,created_by,created_at)
                     VALUES(?,?,?,?,?,?,?,?)""",(course["curriculum_id"],course["version"],course["title"],
                     course["department"],encoded,digest,"WI_CONFIG",now)).rowcount
+                stored=db.execute("""SELECT definition_hash FROM academy_curriculum_versions
+                    WHERE curriculum_id=? AND version=?""",(course["curriculum_id"],course["version"])).fetchone()
+                if stored is None or stored[0]!=digest:
+                    raise AcademyDenied("Seeded curriculum version conflicts with its immutable content digest")
                 if inserted:self.ledger.append_in_transaction(db,actor_id="WI_CONFIG",
                     actor_version="curriculum-manifest",domain="academy",event_type="academy.curriculum.seeded",
                     aggregate_id=course["curriculum_id"],correlation_id=str(course["version"]),
