@@ -416,6 +416,28 @@ class Handler(BaseHTTPRequestHandler):
                     "publication":"DISABLED","payments":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/business-studio/support/cases","/api/owner/business-studio/support/retention"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("customer_success") if host else None
+            if service is None:
+                self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+            try:
+                if path.endswith("/retention"):
+                    self._json(service.retention_preview(owner_session=token)); return
+                query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                raw_limit=query.get("limit",["50"])[0]
+                if not raw_limit.isdigit(): raise ValueError("limit must be an integer")
+                self._json({"cases":service.list_cases(owner_session=token,limit=int(raw_limit)),
+                    "external_support":"DISABLED","customer_contact":"DISABLED",
+                    "automatic_deletion":"DISABLED"}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/workspace":
             try: token=self._owner_token()
             except PermissionError:
@@ -904,6 +926,31 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
             self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
+        if request_path=="/api/agent/business-studio/support/cases":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("customer_success") if host else None
+            if service is None:
+                self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"customer_ref_hash","category","severity","summary","purpose_ref","order_id"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Support intake payload contains missing or unknown fields")
+                result=service.open_case(agent_token=token,**payload)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/pilot/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -1091,7 +1138,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
             "/api/owner/business-studio/channels","/api/owner/business-studio/channels/approve",
             "/api/owner/business-studio/listings/prepare","/api/owner/business-studio/quotes",
-            "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders"}:
+            "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders",
+            "/api/owner/business-studio/support/cases/status","/api/owner/business-studio/support/cases/legal-hold",
+            "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -1102,6 +1151,34 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/business-studio/support/cases/status",
+                "/api/owner/business-studio/support/cases/legal-hold",
+                "/api/owner/business-studio/support/cases/redact",
+                "/api/owner/business-studio/support/retention/redact"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("customer_success") if host else None
+                if service is None:
+                    self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/status"):
+                    expected={"case_id","status","evidence_ref","decision_note"}
+                    if set(payload)!=expected: raise ValueError("Support status payload contains missing or unknown fields")
+                    result=service.update_case(owner_session=token,**payload)
+                elif request_path.endswith("/legal-hold"):
+                    expected={"case_id","enabled","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Legal-hold payload contains missing or unknown fields")
+                    result=service.set_legal_hold(owner_session=token,**payload)
+                elif request_path.endswith("/redact") and request_path.endswith("/cases/redact"):
+                    expected={"case_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Case-redaction payload contains missing or unknown fields")
+                    result=service.redact_case(owner_session=token,**payload)
+                else:
+                    expected={"evidence_ref","limit"}
+                    if set(payload)!=expected: raise ValueError("Retention-redaction payload contains missing or unknown fields")
+                    result=service.redact_expired(owner_session=token,**payload)
+                self._json(result); return
             if request_path in {"/api/owner/business-studio/quotes",
                 "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders"}:
                 principal=self.server.verify_principal(token)
