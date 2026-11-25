@@ -51,6 +51,36 @@ class BusinessStudioWorkspace:
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
             tables = self._tables(db)
+            total_counts: dict[str, int] = {}
+            table_counts = {
+                "assets": "institutional_assets", "ventures": "ventures",
+                "development_plans": "asset_development_plans", "product_versions": "product_versions",
+                "review_cases": "asset_review_cases", "release_approvals": "owner_release_approvals",
+                "offers": "commercial_offers", "channels": "commercial_channels",
+                "channel_listings": "commercial_channel_listings",
+                "subscriptions": "commercial_subscriptions", "support_cases": "support_cases",
+            }
+            for key, table in table_counts.items():
+                if table in tables:
+                    total_counts[key] = int(db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0])
+                else:
+                    total_counts[key] = 0
+            total_counts["assets_approved_or_connected"] = (
+                int(db.execute("SELECT COUNT(*) FROM institutional_assets WHERE lifecycle_state IN ('APPROVED','CONNECTED','HEALTHY')").fetchone()[0])
+                if "institutional_assets" in tables else 0
+            )
+            total_counts["release_approvals_not_published"] = (
+                int(db.execute("SELECT COUNT(*) FROM owner_release_approvals WHERE status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED'").fetchone()[0])
+                if "owner_release_approvals" in tables else 0
+            )
+            total_counts["active_subscriptions"] = (
+                int(db.execute("SELECT COUNT(*) FROM commercial_subscriptions WHERE status='ACTIVE'").fetchone()[0])
+                if "commercial_subscriptions" in tables else 0
+            )
+            total_counts["support_cases_escalation_required"] = (
+                int(db.execute("SELECT COUNT(*) FROM support_cases WHERE severity IN ('HIGH','CRITICAL') OR category IN ('PRIVACY','COMPLAINT')").fetchone()[0])
+                if "support_cases" in tables else 0
+            )
 
             if "institutional_assets" in tables:
                 rows = db.execute("""SELECT asset_id,asset_type,name,owner_id,lifecycle_state,
@@ -127,24 +157,7 @@ class BusinessStudioWorkspace:
                     FROM support_cases ORDER BY updated_at DESC LIMIT ?""", (limit,)).fetchall()
                 result["support_cases"] = [dict(row) for row in rows]
 
-        counts = {name: len(result[name]) for name in (
-            "assets", "ventures", "development_plans", "product_versions", "review_cases",
-            "release_approvals", "offers", "channels", "channel_listings", "subscriptions",
-            "support_cases",
-        )}
-        counts["assets_approved_or_connected"] = sum(
-            1 for item in result["assets"] if item["lifecycle_state"] in {"APPROVED", "CONNECTED", "HEALTHY"}
-        )
-        counts["release_approvals_not_published"] = sum(
-            1 for item in result["release_approvals"]
-            if item["status"] == "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"
-        )
-        counts["active_subscriptions"] = sum(1 for item in result["subscriptions"] if item["status"] == "ACTIVE")
-        counts["support_cases_escalation_required"] = sum(
-            1 for item in result["support_cases"]
-            if item["severity"] in {"HIGH", "CRITICAL"} or item["category"] in {"PRIVACY", "COMPLAINT"}
-        )
-        result["counts"] = counts
+        result["counts"] = total_counts
         result["marketplace"] = {
             "external_provider_identities": 0,
             "verified_external_capabilities": 0,
