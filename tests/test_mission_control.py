@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from wi.customer_success import CustomerSuccessService
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
@@ -231,6 +232,7 @@ class MissionControlHttpTests(unittest.TestCase):
             registry=self.asset_registry,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.venture_studio = VentureStudioService(foundry=self.venture_foundry,
             asset_intake=self.venture_intake,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
+        self.customer_success = CustomerSuccessService(self.database,owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions,owner_id='FGT')
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
@@ -251,7 +253,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
             'business_studio_workspace':BusinessStudioWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
-            'venture_studio':self.venture_studio,
+            'venture_studio':self.venture_studio,'customer_success':self.customer_success,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
@@ -771,6 +773,42 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["controls"]["external_provider_onboarding_enabled"])
         self.assertFalse(result["controls"]["public_listing_enabled"])
         self.assertFalse(result["controls"]["financial_actions_enabled"])
+
+    def test_support_case_intake_requires_agent_session_and_owner_review(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/agent/business-studio/support/cases",{
+                "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",
+                "summary":"Data access request","purpose_ref":"purpose:request","order_id":None
+            })
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/agent/business-studio/support/cases",{
+            "customer_ref_hash":"a"*64,"category":"PRIVACY","severity":"NORMAL",
+            "summary":"Data access request","purpose_ref":"purpose:request","order_id":None
+        },token=self.agent_tokens["mail-sender"]) as response:
+            case=json.loads(response.read())
+        self.assertTrue(case["escalation_required"])
+        self.assertEqual("DISABLED",case["external_contact"])
+        with self.assertRaises(HTTPError) as owner_unauthenticated:
+            self.request("/api/owner/business-studio/support/cases")
+        self.assertEqual(owner_unauthenticated.exception.code,401)
+        with self.request("/api/owner/business-studio/support/cases",headers={
+            "Authorization":"Bearer "+self.memory_owner_token
+        }) as response:
+            rows=json.loads(response.read())["cases"]
+        self.assertEqual(case["case_id"],rows[0]["case_id"])
+        self.assertNotIn("customer_ref_hash",rows[0])
+
+    def test_support_intake_rejects_direct_contact_data_and_owner_controls_retention(self):
+        with self.assertRaises(HTTPError) as pii:
+            self.request_json("/api/agent/business-studio/support/cases",{
+                "customer_ref_hash":"b"*64,"category":"OTHER","severity":"LOW",
+                "summary":"Call me at user@example.com","purpose_ref":"purpose:request","order_id":None
+            },token=self.agent_tokens["mail-sender"])
+        self.assertEqual(pii.exception.code,400)
+        with self.request("/api/owner/business-studio/support/retention",
+            headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            preview=json.loads(response.read())
+        self.assertEqual("DISABLED",preview["automatic_deletion"])
 
     def test_venture_studio_endpoint_derives_fgt_identity_and_enforces_zero_budget(self):
         with self.assertRaises(HTTPError) as unauthenticated:
