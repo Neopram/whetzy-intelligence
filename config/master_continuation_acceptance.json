@@ -331,7 +331,9 @@
         "docs/W1_CONTINUATION_PACKAGES_1_TO_6.md: evidence archive membership, encrypted Owner policy evidence and read-only probe boundaries are documented; real account terms/quota, residency attestations and held-out benchmarks remain open.",
         "src/wi/model_probes.py: ModelEvidenceArchive.list_policy_evidence() provides bounded Owner-only metadata inventory by evidence type without returning encrypted snapshot contents.",
         "tests/test_model_probes.py: authored regression covers Owner-only policy evidence inventory, digest metadata and content exclusion; NOT EXECUTED.",
-        "tests/test_model_probes.py: authored regression covers bounded Owner-only model policy evidence metadata inventory and confirms snapshot content is not exposed by the inventory; NOT EXECUTED."
+        "tests/test_model_probes.py: authored regression covers bounded Owner-only model policy evidence metadata inventory and confirms snapshot content is not exposed by the inventory; NOT EXECUTED.",
+        "src/wi/mission_control.py: added GET /api/owner/models/policy-evidence with Owner-session/role enforcement, bounded type/limit filters and metadata-only archive listing; exact-record retrieval remains a separate endpoint.",
+        "tests/test_mission_control.py: authored regression verifies unauthenticated access is rejected, Owner inventory is read-only and invalid evidence type is rejected; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
