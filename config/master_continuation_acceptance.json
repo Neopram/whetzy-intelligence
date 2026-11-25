@@ -3318,13 +3318,17 @@
       "phase": "G7",
       "title": "Anti-Collusion and Independent Contribution Review",
       "requirement": "Contribution assessment detects or prevents self-review, reciprocal review rings, duplicate evidence, evaluator concentration, fabricated outcomes and conflicts; challenges and appeals preserve immutable evidence.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W7 baseline audit complete. Existing MeritEngine rejects self-assessment and supports integrity-invalidating flags; no cross-review graph or W7 anti-collusion analytics implemented.",
+      "blocker": "Read-only signals now detect self-review, duplicate evidence references, reciprocal reviewer pairs and reviewer concentration. Signals are not proof and cause no automatic sanctions or score/permission changes. Artifact-digest correlation, identity clusters, temporal ring detection, appeals and red-team validation remain open; tests NOT EXECUTED.",
       "evidence": [
         "docs/W7_AGENT_DAO_CONTRIBUTION_ECONOMY_PLAN.md: W7.3 controls.",
-        "src/wi/merit.py: self-assessment rejection and integrity-invalidating flags; no claim of full anti-collusion."
+        "src/wi/merit.py: self-assessment rejection and integrity-invalidating flags; no claim of full anti-collusion.",
+        "src/wi/contribution_integrity.py: FGT-only read-only signals for self-review, duplicate evidence refs, reciprocal reviewer pairs and reviewer concentration; no automatic sanctions.",
+        "src/wi/mission_control.py: FGT-only contribution integrity endpoint.",
+        "ui/index.html and ui/app.js: Headquarters integrity signal panel labels results as triage prompts.",
+        "tests/test_contribution_integrity.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
