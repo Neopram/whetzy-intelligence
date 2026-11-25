@@ -240,6 +240,8 @@ class RuntimeTests(unittest.TestCase):
         }.items():
             budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
                 period=period,max_units=10000)
+        budgets.set_limit(owner_id="owner",dimension="compute",scope_id="fake",
+            period=period,max_units=10000)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
@@ -251,6 +253,10 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(row[0],"SETTLED")
         self.assertGreater(row[1],0)
         self.assertEqual(row[1],row[2])
+        with sqlite3.connect(self.db) as db:
+            compute=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations WHERE dimension='compute'").fetchone()
+        self.assertEqual(compute[0],"SETTLED")
+        self.assertEqual(compute[1],compute[2])
 
     def test_unencrypted_artifact_vault_blocks_before_task_claim(self):
         from wi.artifact_vault import EncryptedArtifactVault
