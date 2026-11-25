@@ -499,6 +499,24 @@ class Handler(BaseHTTPRequestHandler):
                     "automatic_deletion":"DISABLED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/governance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                bodies=governance.list_bodies()
+                self._json({"bodies":[{"body":body,"seats":governance.list_seats(body["body_id"])} for body in bodies],
+                    "decision_authority":"FGT_RESERVED","merit_to_permission_grant":False,
+                    "votes_execute_actions":False}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/integrity":
             try: token=self._owner_token()
             except PermissionError:
