@@ -14,9 +14,9 @@ class PolicyTests(unittest.TestCase):
         self.sessions=OwnerSessionAuthority(b"policy-test-owner-secret-32bytes",self.database,owner_id="owner",ttl_seconds=300)
         self.owner_token=self.sessions.issue()
         self.engine=PolicyEngine(self.database,owner_id="owner",owner_sessions=self.sessions,ledger=self.ledger)
-        self.engine.grant(grant_id="g1",agent_id="road-runner",mission_id="m1",compartment="WHETZY",
+        self.engine.grant_authenticated(grant_id="g1",agent_id="road-runner",mission_id="m1",compartment="WHETZY",
             resource="repo:branch",operation="read",risk="R0",max_calls=2,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
     def tearDown(self):self.tmp.cleanup()
     def action(self,**kw):
         args=dict(agent_id="road-runner",mission_id="m1",compartment="WHETZY",resource="repo:branch",
@@ -31,7 +31,7 @@ class PolicyTests(unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         self.engine.grant(grant_id="g-concurrent",agent_id="concurrent-agent",mission_id="m-concurrent",
             compartment="PUBLIC",resource="local:bounded",operation="execute",risk="R0",max_calls=1,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         action=Action("concurrent-agent","m-concurrent","PUBLIC","local:bounded","execute","R0",{"n":1})
         with ThreadPoolExecutor(max_workers=12) as pool:
             decisions=list(pool.map(lambda _:self.engine.authorize(action),range(12)))
