@@ -26,6 +26,20 @@ class ResourceBudgetTests(unittest.TestCase):
         return self.budgets.reserve(request_id=request_id, actor_id="agent-1",
             **self.scopes, period="2026-11-24", estimated_units=units)
 
+    def test_budget_periods_are_iso_daily_or_monthly_and_unit_labels_are_explicit(self):
+        self.configure()
+        with self.assertRaises(ValueError):
+            self.budgets.set_limit(owner_id="FGT",dimension="tool",scope_id="echo",
+                period="forever",max_units=10)
+        with self.assertRaises(ValueError):
+            self.budgets.reserve_auxiliary(request_id="bad-period",actor_id="agent-1",
+                dimension="tool",scope_id="echo",correlation_id="task-1",
+                period="2026-W48",estimated_units=1)
+        summary=self.budgets.summary(owner_id="FGT",period="2026-11-24")
+        self.assertTrue(all(row["unit"]=="inference_tokens" for row in summary["primary_scopes"]))
+        self.assertEqual(self.budgets.DIMENSION_UNITS["storage"],"plaintext_bytes")
+        self.assertEqual(self.budgets.DIMENSION_UNITS["tool"],"owner_defined_operation_units")
+
     def test_missing_scope_limit_fails_closed(self):
         with self.assertRaises(ResourceBudgetDenied):
             self.reserve()
