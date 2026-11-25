@@ -320,8 +320,6 @@ class CommercialSettlementReconciliation:
                                  provider_clearing_account_code: str) -> dict[str, Any]:
         actor = self._owner(owner_token)
         clearing_code = self._text(provider_clearing_account_code, "provider_clearing_account_code", 32)
-        if bank_code == clearing_code:
-            raise CommercialReconciliationError("Bank and provider-clearing accounts must be distinct")
         with self._connection() as db:
             match = db.execute("""SELECT r.reconciliation_id,s.settlement_id,s.currency,s.net_minor,
                 l.source_sha256,l.statement_ref,l.line_ref,l.bank_account_code,o.status AS order_status,
@@ -335,6 +333,8 @@ class CommercialSettlementReconciliation:
             if match is None or match["order_status"] != "SETTLED" or match["review_state"] != "APPROVED":
                 raise CommercialReconciliationError("A current Owner match and independent APPROVED review are required")
             bank_code = match["bank_account_code"]
+            if bank_code == clearing_code:
+                raise CommercialReconciliationError("Bank and provider-clearing accounts must be distinct")
             accounts = db.execute("""SELECT account_code,account_type,active FROM accounts
                 WHERE account_code IN (?,?)""", (bank_code, clearing_code)).fetchall()
             account_map = {row["account_code"]: row for row in accounts}
