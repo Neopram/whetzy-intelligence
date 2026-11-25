@@ -208,3 +208,10 @@ Added `src/wi/agent_memory.py` as a metadata-only typed index. It does not creat
 - RuntimeHost attaches the service only with canonical FGT Owner authority. No scheduler, external provider or production service is activated.
 
 Tests are authored in `tests/test_agent_memory.py`, NOT EXECUTED. MEM-02 remains IN_PROGRESS pending canonical evidence-source verification, richer contradiction handling, migration/retention review and independent security review.
+
+
+## 10. W3.3 implementation record — canonical episodic source gate
+
+EPISODIC memory indexing now requires a canonical `event:<id>` reference. The service resolves the event in EventLedger, restricts eligible event families to mission/runtime-run/agent-run/artifact events, verifies that the event actor/aggregate/payload attributes it to the indexed agent, and requires the supplied source hash to equal the canonical event hash. Missing events, foreign-agent events and hash mismatches are denied.
+
+This is a source-integrity gate, not yet the complete episodic ingestion pipeline. MissionStore status reconciliation, runtime-run artifact linkage, objective/action/result/blocker normalization and independent review remain open. Tests are authored but NOT EXECUTED.
