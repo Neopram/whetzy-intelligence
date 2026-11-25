@@ -829,9 +829,15 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshAccountingChartTemplates(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/chart-templates");
+ $("accounting-chart-list").innerHTML=(result.templates||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.template_name)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.template_id)+' · '+esc(x.accounts.length)+' account templates · accounts seeded '+esc(x.accounts_seeded)+'</small></article>').join("")||'<div class="knowledge-empty">No chart templates recorded.</div>';
+}
 async function refreshAccountingPolicies(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/accounting-policies");
+ await refreshAccountingChartTemplates();
  $("accounting-policy-list").innerHTML=(result.policies||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.entity_key)+' · v'+esc(x.version)+'</strong><span>'+esc(x.status)+'</span><small>'+esc(x.jurisdiction_code)+' · '+esc(x.functional_currency)+' · '+esc(x.accounting_basis)+' · tax UNASSESSED · statutory NOT CERTIFIED</small></article>').join("")||'<div class="knowledge-empty">No accounting policies recorded.</div>';
 }
 $("owner-accounting-policy-refresh")?.addEventListener("click",async()=>{
@@ -876,6 +882,26 @@ async function refreshContributionIntegrity(){
 $("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-integrity-refresh");b.disabled=true;
  try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-chart-create")?.addEventListener("click",async()=>{
+ const b=$("accounting-chart-create");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/finance/chart-templates",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({policy_id:$("accounting-chart-policy").value.trim(),template_name:$("accounting-chart-name").value.trim(),
+   version:Number($("accounting-chart-version").value),accounts:JSON.parse($("accounting-chart-accounts").value),
+   source_evidence_ref:$("accounting-chart-source").value.trim()})});
+  $("accounting-chart-id").value=r.template_id;$("accounting-policy-status").textContent="Chart "+r.template_id+" recorded as "+r.status+"; no accounts seeded.";
+  await refreshAccountingChartTemplates();
+ }catch(e){$("accounting-policy-status").textContent="Chart template rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("accounting-chart-approve")?.addEventListener("click",async()=>{
+ const b=$("accounting-chart-approve");b.disabled=true;
+ try{const r=await ownerRequest("/api/owner/finance/chart-templates/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({template_id:$("accounting-chart-id").value.trim(),approval_evidence_ref:$("accounting-chart-approval").value.trim()})});
+  $("accounting-policy-status").textContent="Chart "+r.template_id+" approved as "+r.status+"; no accounts seeded and no opening balances.";
+  await refreshAccountingChartTemplates();
+ }catch(e){$("accounting-policy-status").textContent="Chart approval rejected · "+e.message;}
  finally{b.disabled=!ownerToken;}
 });
 $("accounting-policy-create")?.addEventListener("click",async()=>{
