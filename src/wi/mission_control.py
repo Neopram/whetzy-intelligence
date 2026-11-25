@@ -835,6 +835,25 @@ class Handler(BaseHTTPRequestHandler):
                     "launch_eligibility":"BLOCKED"}); return
             except (ValueError,PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/research-runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_research_pipeline") if host else None
+            if service is None:
+                self._send(503,"AQIL research pipeline is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/experiments":
             try: token=self._owner_token()
             except PermissionError:
@@ -1548,6 +1567,31 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
                 self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/owner/aqil/research-runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_research_pipeline") if host else None
+            if service is None:
+                self._send(503,"AQIL research pipeline is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=50_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"experiment_id","walk_forward_folds","holdout_start","holdout_end",
+                    "purge_seconds","embargo_seconds","baseline_id","random_seed","reproduction_commit"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Research run plan contains missing or unknown fields")
+                result=service.prepare_run(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/aqil/experiments":
             try: token=self._owner_token()
             except PermissionError:
