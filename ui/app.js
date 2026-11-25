@@ -452,6 +452,31 @@ $("studio-plan-create")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+$("studio-version-record")?.addEventListener("click",async()=>{
+ const button=$("studio-version-record");button.disabled=true;
+ const split=id=>$(id).value.split(",").map(x=>x.trim()).filter(Boolean);
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/product-versions",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    asset_id:$("studio-version-asset").value.trim(),
+    development_plan_id:$("studio-version-plan").value.trim(),
+    product_version:$("studio-version-number").value.trim(),
+    artifact_ref:$("studio-version-artifact").value.trim(),
+    artifact_sha256:$("studio-version-sha").value.trim(),
+    changelog:$("studio-version-changelog").value.trim(),
+    dependency_refs:split("studio-version-deps"),
+    license_status:$("studio-version-license").value.trim(),
+    license_evidence_refs:split("studio-version-license-evidence"),
+    provenance_refs:split("studio-version-provenance"),
+    rollback_ref:$("studio-version-rollback").value.trim()
+   })});
+  $("studio-version-action-status").textContent="Version "+result.product_version+" recorded for "+result.asset_id+". Release remains "+result.metadata.release_status+".";
+  $("studio-version-plan").value=result.development_plan_id;
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-version-action-status").textContent="Product version not recorded · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 async function refreshCommercialWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
@@ -698,6 +723,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("studio-venture-propose").disabled=false;
   $("studio-asset-transition-button").disabled=false;
   $("studio-plan-create").disabled=false;
+  $("studio-version-record").disabled=false;
   $("commercial-pilot-prepare").disabled=false;
   $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
@@ -722,6 +748,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("studio-venture-propose").disabled=true;
   $("studio-asset-transition-button").disabled=true;
   $("studio-plan-create").disabled=true;
+  $("studio-version-record").disabled=true;
   $("commercial-pilot-prepare").disabled=true;
   $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
