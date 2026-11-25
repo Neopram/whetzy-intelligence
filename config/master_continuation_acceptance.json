@@ -3743,13 +3743,16 @@
       "phase": "W9",
       "title": "Agent participation and contribution boundaries",
       "requirement": "Voluntary revocable declarations only; no agent ownership, compensation, token allocation, vote, wallet or entitlement.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W9 baseline is documented. Implementation has not started; tests/CI are deferred. Token issuance, wallets, signing, deployment, sales, fundraising, listing and live market activity remain disabled.",
+      "blocker": "Verified internal-Agent-session opt-in/opt-out declarations, revocable append-only versions, conflict evidence, restricted scopes and explicit NONE ownership/allocation/compensation/wallet/voting/financial entitlements are implemented. Whetzy-domain agents are denied. Tests authored but NOT EXECUTED; integrated identity/privacy review remains open.",
       "evidence": [
-        "docs/W9_TOKEN_READINESS_BASELINE_AUDIT.md",
-        "docs/W9_TOKEN_READINESS_PLAN.md"
+        "docs/W9_TOKEN_READINESS_PLAN.md: W9.7 implementation record",
+        "src/wi/token_participation.py: voluntary, revocable participation registry",
+        "src/wi/runtime_host.py and src/wi/mission_control.py: Agent declaration and FGT inventory APIs",
+        "ui/index.html and ui/app.js: participation oversight inventory",
+        "tests/test_token_participation.py and tests/test_mission_control.py: regression coverage authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
