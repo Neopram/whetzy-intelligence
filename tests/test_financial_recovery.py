@@ -25,7 +25,7 @@ class RecoveryTests(unittest.TestCase):
  def tearDown(self):self.tmp.cleanup()
  def test_encrypted_backup_and_restore_preview_validate_without_live_restore(self):
   vault=Vault()
-  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=None,
+  service=FinancialRecoveryControlPlane(self.db,owner_sessions=self.owner,runtime_sessions=object(),
    artifact_vault=vault,principals=self.principals)
   result=service.create_encrypted_backup(owner_session="owner",evidence_ref="FGT:backup")
   self.assertEqual("ENCRYPTED_BACKUP_RECORDED",result["status"])
