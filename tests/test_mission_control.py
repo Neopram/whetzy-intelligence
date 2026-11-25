@@ -340,7 +340,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(after_revoke["items"],[])
 
     def test_owner_memory_and_evolution_projections_are_owner_authenticated(self):
-        for path in ("/api/owner/memory/summary","/api/owner/profiles",
+        for path in ("/api/owner/memory/summary","/api/owner/memory/records","/api/owner/profiles",
                      "/api/owner/skill-candidates","/api/owner/reflections"):
             with self.request(path,headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
                 self.assertEqual(response.status,200)
