@@ -13,6 +13,7 @@
 
 - AgentPrincipal and SessionAuthority in src/wi/runtime.py already define runtime identity, runtime version, departments, skills, enabled state, short-lived sessions and revocation.
 - ProfileStore in src/wi/profiles.py already stores versioned descriptive profiles, declared style, observed dimensions and versioned metadata; W3 must harden/extend it, not create a second profile registry.
+- AgentMemoryIndex in src/wi/agent_memory.py already provides typed EPISODIC/SEMANTIC/PROCEDURAL/WORKING metadata, Owner review, authenticated retrieval, data-class ceilings and supersession over ContextRegistry; W3 must extend this canonical index, not create another memory store.
 - KnowledgeRegistry in src/wi/training.py already stores institutional knowledge/learning and skill assessment records; W3 must integrate it with typed memory and Academy evidence rather than duplicate it.
 - AgentRuntime already records runs and uses the existing model gateway, PolicyEngine, MissionStore, ArtifactStore and optional ContextRegistry.
 - ArtifactStore already provides immutable content-addressed artifacts with SHA-256 integrity checks; reuse it for candidate profile/skill versions.
