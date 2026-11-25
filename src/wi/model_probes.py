@@ -9,10 +9,14 @@ import base64
 import hashlib
 import json
 import re
+import sqlite3
+from pathlib import Path
 from datetime import datetime, timezone
 from urllib.error import URLError, HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from typing import Any
+
+from .ledger import EventLedger, utc_now
 
 
 class ProbeUnavailable(RuntimeError):
@@ -109,3 +113,88 @@ class LocalOllamaProbe(_FixedReadOnlyProbe):
         return {**evidence, "provider": "Ollama Local", "version": str(version.get("version", "unknown"))[:80],
                 "installed_models": names, "local_host_verified": True,
                 "model_generation_invoked": False, "candidate_enablement_allowed": False}
+
+
+class ModelEvidenceArchive:
+    """Append-only archive for raw, content-addressed public/local probe snapshots."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+        if Path(ledger.database).resolve() != Path(database).resolve():
+            raise ValueError("Model evidence archive and ledger must share one database")
+        if not isinstance(owner_id, str) or not owner_id.strip():
+            raise ValueError("Canonical Owner identity is required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = owner_id
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS model_probe_evidence (
+                evidence_id TEXT PRIMARY KEY, probe_name TEXT NOT NULL, source TEXT NOT NULL,
+                observed_at TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL UNIQUE,
+                snapshot_bytes BLOB NOT NULL, metadata_json TEXT NOT NULL,
+                created_by TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_model_probe_evidence_update
+                BEFORE UPDATE ON model_probe_evidence
+                BEGIN SELECT RAISE(ABORT, 'model probe evidence is append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_model_probe_evidence_delete
+                BEFORE DELETE ON model_probe_evidence
+                BEGIN SELECT RAISE(ABORT, 'model probe evidence is append-only'); END""")
+
+    def record_probe(self, *, owner_id: str, probe_name: str,
+                     result: dict[str, Any]) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required to archive model evidence")
+        if probe_name not in {"openrouter_public_catalog", "ollama_local"}:
+            raise ValueError("Unsupported model evidence probe")
+        if not isinstance(result, dict):
+            raise ValueError("Probe result must be an object")
+        encoded = result.get("snapshot_content_b64")
+        digest = result.get("snapshot_sha256")
+        source = result.get("source")
+        observed_at = result.get("observed_at")
+        if not isinstance(encoded, str) or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("Probe snapshot is missing its content or SHA-256 digest")
+        if not isinstance(source, str) or not source.startswith(("https://", "http://127.0.0.1:")):
+            raise ValueError("Probe source is outside the approved fixed endpoints")
+        if not isinstance(observed_at, str) or not observed_at.strip():
+            raise ValueError("Probe observation timestamp is required")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except Exception as exc:
+            raise ValueError("Probe snapshot encoding is invalid") from exc
+        actual = hashlib.sha256(raw).hexdigest()
+        if actual != digest:
+            raise ValueError("Probe snapshot digest does not match archived bytes")
+        metadata = {key: value for key, value in result.items()
+                    if key != "snapshot_content_b64"}
+        evidence_id = str(uuid.uuid4())
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute("SELECT evidence_id FROM model_probe_evidence WHERE snapshot_sha256=?",
+                               (digest,)).fetchone()
+            if prior:
+                return {"evidence_id": prior[0], "snapshot_sha256": digest,
+                        "evidence_ref": "sha256:" + digest, "idempotent": True}
+            db.execute("""INSERT INTO model_probe_evidence
+                VALUES (?,?,?,?,?,?,?,?,?)""",
+                (evidence_id, probe_name, source, observed_at, digest, raw,
+                 json.dumps(metadata, sort_keys=True), owner_id, utc_now()))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain="models", event_type="model.probe_snapshot_archived",
+                aggregate_id=evidence_id, correlation_id=evidence_id,
+                payload={"probe_name": probe_name, "source": source, "snapshot_sha256": digest,
+                         "snapshot_bytes": len(raw)})
+        return {"evidence_id": evidence_id, "snapshot_sha256": digest,
+                "evidence_ref": "sha256:" + digest, "idempotent": False}
+
+    def list_evidence(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Canonical Owner identity required to list model evidence")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Evidence limit must be between 1 and 500")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""SELECT evidence_id,probe_name,source,observed_at,
+                snapshot_sha256,length(snapshot_bytes) AS snapshot_bytes,metadata_json,created_at
+                FROM model_probe_evidence ORDER BY created_at DESC LIMIT ?""", (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
