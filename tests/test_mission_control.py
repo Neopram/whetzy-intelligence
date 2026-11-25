@@ -275,7 +275,7 @@ class MissionControlHttpTests(unittest.TestCase):
             agents = json.loads(response.read())
         self.assertEqual(len(agents), 1)
         self.assertEqual(agents[0]["id"], "test-agent")
-        self.assertEqual(agents[0]["runtime"], "unassigned")
+        self.assertEqual(agents[0]["runtime"], "runtime-v1")
         self.assertEqual(agents[0]["metadata"]["avatar"]["asset_id"], "avatar-test")
         self.assertEqual(agents[0]["metadata"]["mentorship"]["role_mentor"], "WI")
         self.assertEqual(agents[0]["metadata_version"], 1)
@@ -328,7 +328,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as denied:
             self.request("/api/owner/profiles",headers={
                 "Authorization":"Bearer "+self.agent_tokens["memory-agent"]})
-        self.assertEqual(denied.exception.code,401)
+        self.assertEqual(denied.exception.code,403)
 
     def test_agent_skill_candidate_submission_is_session_bound(self):
         with self.request_json("/api/agent/skill-candidates/propose",{
