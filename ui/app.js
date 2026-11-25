@@ -829,9 +829,55 @@ $("commercial-pilot-accept")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+async function refreshTreasuryCompartments(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/finance/treasury-compartments?limit=100");
+ $("treasury-compartment-list").innerHTML=(result.compartments||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.compartment)+' · v'+esc(x.version)+' · '+esc(x.status)+'</strong><span>'+esc(x.currency)+' · limit '+esc(x.max_exposure_minor)+' minor units</span><small>'+esc(x.compartment_id)+' · accounts '+esc(x.account_codes.join(", "))+' · actual exposure '+esc(x.actual_exposure)+' · execution '+esc(x.execution)+'</small></article>').join("")||'<div class="knowledge-empty">No treasury classifications recorded.</div>';
+}
+$("treasury-compartments-refresh")?.addEventListener("click",async()=>{
+ const b=$("treasury-compartments-refresh");b.disabled=true;
+ try{await refreshTreasuryCompartments();}catch(e){$("treasury-compartment-status").textContent="Treasury inventory unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("treasury-compartment-create")?.addEventListener("click",async()=>{
+ const b=$("treasury-compartment-create");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/treasury-compartments",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({compartment:$("treasury-compartment").value,version:Number($("treasury-version").value),
+    currency:$("treasury-currency").value.trim(),account_codes:JSON.parse($("treasury-accounts").value),
+    max_exposure_minor:Number($("treasury-limit").value),risk_limit_evidence_ref:$("treasury-limit-evidence").value.trim(),
+    classification_evidence_ref:$("treasury-class-evidence").value.trim(),risk_notes:$("treasury-risk-notes").value.trim()})});
+  $("treasury-approve-id").value=r.compartment_id;$("treasury-suspend-id").value=r.compartment_id;
+  $("treasury-compartment-status").textContent="Compartment "+r.compartment_id+" recorded as "+r.status+"; execution and custody disabled.";
+  await refreshTreasuryCompartments();
+ }catch(e){$("treasury-compartment-status").textContent="Treasury draft rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("treasury-compartment-approve")?.addEventListener("click",async()=>{
+ const b=$("treasury-compartment-approve");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/treasury-compartments/approve",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({compartment_id:$("treasury-approve-id").value.trim(),approval_evidence_ref:$("treasury-approve-evidence").value.trim()})});
+  $("treasury-compartment-status").textContent="Approved "+r.compartment_id+" as read-only classification; custody, withdrawals and execution remain disabled.";
+  await refreshTreasuryCompartments();
+ }catch(e){$("treasury-compartment-status").textContent="Treasury approval rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
+$("treasury-compartment-suspend")?.addEventListener("click",async()=>{
+ const b=$("treasury-compartment-suspend");b.disabled=true;
+ try{
+  const r=await ownerRequest("/api/owner/finance/treasury-compartments/suspend",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({compartment_id:$("treasury-suspend-id").value.trim(),evidence_ref:$("treasury-suspend-evidence").value.trim(),
+    reason:$("treasury-suspend-reason").value.trim()})});
+  $("treasury-compartment-status").textContent="Compartment "+r.compartment_id+" suspended.";
+  await refreshTreasuryCompartments();
+ }catch(e){$("treasury-compartment-status").textContent="Treasury suspension rejected · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 async function refreshFinancialOperationsOverview(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/finance/operations?limit=100");
+ await refreshTreasuryCompartments();
  const orders=result.orders||[],documents=result.documents||[],settlements=result.settlement_totals||[];
  $("finance-journal-integrity").textContent=result.accounting_verification?.ok?"PASS · structural":"REVIEW";
  $("finance-open-orders").textContent=orders.filter(x=>x.status==="PENDING_PAYMENT").length;
