@@ -331,6 +331,59 @@
         <article><strong>Subscription & customer support state</strong><div id="studio-customer-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
         <article><strong>External Agent Marketplace</strong><div id="studio-marketplace-status" class="knowledge-list"><div class="knowledge-empty">Not implemented. No external identities, jobs, deliverables, disputes or settlements are enabled.</div></div></article>
       </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">COMMERCIAL CATALOGUE · W6.5</small><strong>Draft a release-bound offer</strong></div><span class="subtle-tag">NOT PUBLISHED</span></div>
+        <div class="owner-form-grid">
+          <label>Approved version ID<input id="studio-offer-version" placeholder="version ID"></label>
+          <label>Product type<select id="studio-offer-product"><option>SOFTWARE</option><option>SAAS</option><option>COURSE</option><option>LICENSE</option><option>API</option><option>PLUGIN</option><option>DATASET</option><option>REPORT</option></select></label>
+          <label>Title<input id="studio-offer-title" placeholder="Offer title"></label>
+          <label>Description<input id="studio-offer-description" placeholder="Offer description"></label>
+          <label>Currency<input id="studio-offer-currency" value="EUR" maxlength="3"></label>
+          <label>Amount · minor units<input id="studio-offer-amount" type="number" min="1" step="1" value="999"></label>
+          <label>Pricing model<select id="studio-offer-model"><option>FIXED</option><option>SUBSCRIPTION</option><option>USAGE_BASED</option><option>SEAT_BASED</option><option>ENTERPRISE_LICENSE</option><option>BUNDLE</option><option>API_METERED</option></select></label>
+          <label>Billing interval<select id="studio-offer-interval"><option>ONE_TIME</option><option>MONTHLY</option><option>ANNUAL</option><option>USAGE</option><option>SEAT</option><option>ENTERPRISE</option><option>BUNDLE</option></select></label>
+          <label>Pricing details · JSON<input id="studio-offer-details" value="{}"></label>
+          <label>Territories · JSON array<input id="studio-offer-territories" value="[]"></label>
+          <label>Fulfillment type<select id="studio-offer-fulfillment"><option>DOWNLOAD</option><option>LICENSE_KEY</option><option>API_ENTITLEMENT</option><option>COURSE_ACCESS</option><option>REPORT_ACCESS</option></select></label>
+          <label>Fulfillment reference<input id="studio-offer-fulfillment-ref" placeholder="artifact or entitlement ref"></label>
+          <label>Entitlement reference<input id="studio-offer-entitlement" placeholder="entitlement reference"></label>
+          <label>Terms reference<input id="studio-offer-terms" placeholder="terms evidence ref"></label>
+          <label>Support policy reference<input id="studio-offer-support" placeholder="support policy ref"></label>
+          <label>Previous offer ID · optional<input id="studio-offer-previous" placeholder="offer ID"></label>
+          <button id="studio-offer-create" type="button" disabled>Record offer draft</button>
+        </div>
+        <div id="studio-offer-action-status" class="inspector-note"><span>i</span><p>Offer drafts are immutable and bound to an Owner-approved product version. Tax and fee treatment remain UNASSESSED; no price is published and no payment is activated.</p></div>
+        <div class="owner-thread-head"><div><small class="eyebrow">OFFER APPROVAL</small><strong>Approve for channel configuration only</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Offer ID<input id="studio-offer-approve-id" placeholder="of-..."></label>
+          <label>Founder decision evidence<input id="studio-offer-approve-evidence" placeholder="FGT decision ref"></label>
+          <button id="studio-offer-approve" type="button" disabled>Approve offer draft</button>
+        </div>
+        <div id="studio-offer-list" class="timeline-list empty-state">Offer inventory is not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">CHANNEL GOVERNANCE · W6.6</small><strong>Register a distribution channel dossier</strong></div><span class="subtle-tag">NOT CONNECTED</span></div>
+        <div class="owner-form-grid">
+          <label>Channel type<select id="studio-channel-type"><option>OWN_STOREFRONT</option><option>MARKETPLACE</option><option>DIRECT_B2B</option><option>API_DIRECTORY</option><option>APP_DIRECTORY</option></select></label>
+          <label>Provider name<input id="studio-channel-provider" placeholder="Provider or own storefront"></label>
+          <label>Legal entity reference<input id="studio-channel-entity" placeholder="entity dossier ref"></label>
+          <label>Jurisdiction<input id="studio-channel-jurisdiction" placeholder="country / region"></label>
+          <label>Currency<input id="studio-channel-currency" value="EUR" maxlength="3"></label>
+          <label>Required evidence refs · JSON object<input id="studio-channel-evidence" value='{"provider_terms":"ref","fee_schedule":"ref","privacy_terms":"ref","data_processing_terms":"ref","refund_policy":"ref","consumer_rights_review":"ref","jurisdiction_review":"ref","security_review":"ref"}'></label>
+          <button id="studio-channel-create" type="button" disabled>Record channel dossier</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">CHANNEL APPROVAL & LISTING PREPARATION</small><strong>Founder-gated, no external connection</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Channel ID<input id="studio-channel-approve-id" placeholder="ch-..."></label>
+          <label>Founder decision evidence<input id="studio-channel-approve-evidence" placeholder="FGT decision ref"></label>
+          <button id="studio-channel-approve" type="button" disabled>Approve channel configuration</button>
+          <label>Listing channel ID<input id="studio-listing-channel" placeholder="ch-..."></label>
+          <label>Approved offer ID<input id="studio-listing-offer" placeholder="of-..."></label>
+          <button id="studio-listing-prepare" type="button" disabled>Prepare listing draft</button>
+        </div>
+        <div id="studio-channel-action-status" class="inspector-note"><span>i</span><p>Registration and approval are internal records only. Listing preparation does not publish, connect a provider, create an account, spend money or contact customers.</p></div>
+        <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
+      </div>
       <div class="inspector-note"><span>i</span><p>Release approval is not publication. Offer and channel records are not live listings. Subscription records do not prove provider collection. No external provider, marketplace, customer contact, payment, public listing, deployment or financial action is enabled. W6 is under implementation, not accepted.</p></div>
     </section>
 
