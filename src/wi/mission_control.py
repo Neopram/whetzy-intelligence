@@ -147,6 +147,23 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
         if path=="/api/learning/summary":
             self._json(self.server.learning_memory.summary()); return
+        if path in {"/api/agent/academy/curricula","/api/agent/academy/certifications","/api/agent/academy/progress"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+            if service is None:
+                self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                if path=="/api/agent/academy/curricula":result=service.list_curricula(agent_token=token)
+                elif path=="/api/agent/academy/certifications":result=service.list_certifications(agent_token=token)
+                else:result=service.my_progress(agent_token=token)
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/agent/memory":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -178,7 +195,11 @@ class Handler(BaseHTTPRequestHandler):
         if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue","/api/owner/memory/records",
                     "/api/owner/profiles","/api/owner/skill-candidates",
                     "/api/owner/reflections","/api/owner/evolution/evaluator",
-                    "/api/owner/evolution/evaluations"} or path.startswith((
+                    "/api/owner/evolution/evaluations","/api/owner/academy/summary",
+                    "/api/owner/academy/curricula","/api/owner/academy/enrollments",
+                    "/api/owner/academy/assessments","/api/owner/academy/certifications",
+                    "/api/owner/academy/mentorships","/api/owner/academy/promotions",
+                    "/api/owner/academy/succession-roles"} or path.startswith((
                     "/api/owner/memory/records/","/api/owner/skill-candidates/",
                     "/api/owner/reflections/")):
             try: token=self._owner_token()
@@ -230,6 +251,19 @@ class Handler(BaseHTTPRequestHandler):
                     candidate_id=unquote(path[len("/api/owner/skill-candidates/"):])
                     if not candidate_id or "/" in candidate_id: raise ValueError("Invalid candidate identifier")
                     self._json(service.get(owner_token=token,candidate_id=candidate_id)); return
+                if path.startswith("/api/owner/academy/"):
+                    service=host.get("academy")
+                    if service is None: raise RuntimeError("Academy service is not attached")
+                    if path=="/api/owner/academy/summary":result=service.summary(owner_token=token)
+                    elif path=="/api/owner/academy/curricula":result=service.list_curricula(owner_token=token)
+                    elif path=="/api/owner/academy/enrollments":result=service.list_enrollments(owner_token=token)
+                    elif path=="/api/owner/academy/assessments":result=service.list_assessments(owner_token=token)
+                    elif path=="/api/owner/academy/certifications":result=service.list_certifications(owner_token=token)
+                    elif path=="/api/owner/academy/mentorships":result=service.list_mentorships(owner_token=token)
+                    elif path=="/api/owner/academy/promotions":result=service.list_promotions(owner_token=token)
+                    elif path=="/api/owner/academy/succession-roles":result=service.list_succession_roles(owner_token=token)
+                    else: raise KeyError(path)
+                    self._json(result); return
                 if path=="/api/owner/evolution/evaluator":
                     service=host.get("evolution_evaluator")
                     if service is None: raise RuntimeError("Evolution evaluator is not attached")
@@ -854,7 +888,55 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
-        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate",
+        if request_path in {"/api/agent/academy/enroll","/api/agent/academy/assess",
+            "/api/agent/academy/promotion/propose","/api/agent/academy/merit/assess",
+            "/api/agent/academy/succession/assess"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+            if service is None:
+                self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=220000:raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict):raise ValueError("JSON object required")
+                if request_path=="/api/agent/academy/enroll":
+                    result=service.enroll(agent_token=token,enrollment_id=payload.get("enrollment_id"),
+                        curriculum_id=payload.get("curriculum_id"),version=payload.get("version"))
+                elif request_path=="/api/agent/academy/assess":
+                    result=service.record_assessment(assessor_token=token,assessment_id=payload.get("assessment_id"),
+                        enrollment_id=payload.get("enrollment_id"),skill_id=payload.get("skill_id"),
+                        score=payload.get("score"),sample_size=payload.get("sample_size"),
+                        evidence_refs=payload.get("evidence_refs"))
+                elif request_path=="/api/agent/academy/promotion/propose":
+                    result=service.propose_promotion(agent_token=token,proposal_id=payload.get("proposal_id"),
+                        department=payload.get("department"),proposed_state=payload.get("proposed_state"),
+                        rationale=payload.get("rationale"),evidence_refs=payload.get("evidence_refs"))
+                elif request_path=="/api/agent/academy/merit/assess":
+                    result=service.assess_merit(assessor_token=token,agent_id=payload.get("agent_id"),
+                        department=payload.get("department"),evidence_refs=payload.get("evidence_refs"),
+                        sample_size=payload.get("sample_size"),dimensions=payload.get("dimensions"),
+                        integrity_flags=payload.get("integrity_flags"))
+                else:
+                    result=service.assess_succession(assessor_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"),
+                        evidence_refs=payload.get("evidence_refs"),sample_size=payload.get("sample_size"),
+                        result=payload.get("result"))
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
+            "/api/owner/academy/certificates/issue","/api/owner/academy/certificates/revoke",
+            "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
+            "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
+            "/api/owner/academy/succession/appoint",
             "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
@@ -974,6 +1056,41 @@ class Handler(BaseHTTPRequestHandler):
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
                 self._json(result)
                 return
+            if request_path.startswith("/api/owner/academy/"):
+                host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+                if service is None:
+                    self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/academy/curricula/publish":
+                    result=service.publish_curriculum(owner_token=token,course=payload.get("course"))
+                elif request_path=="/api/owner/academy/certificates/issue":
+                    result=service.issue_certificate(owner_token=token,
+                        certificate_record_id=payload.get("certificate_record_id"),
+                        assessment_id=payload.get("assessment_id"),approval_ref=payload.get("approval_ref"))
+                elif request_path=="/api/owner/academy/certificates/revoke":
+                    result=service.revoke_certificate(owner_token=token,
+                        certificate_record_id=payload.get("certificate_record_id"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/mentorship/assign":
+                    result=service.assign_mentor(owner_token=token,assignment_id=payload.get("assignment_id"),
+                        learner_id=payload.get("learner_id"),mentor_id=payload.get("mentor_id"),
+                        skill_id=payload.get("skill_id"),department=payload.get("department"),
+                        compartment=payload.get("compartment","PUBLIC"),goal=payload.get("goal"))
+                elif request_path=="/api/owner/academy/promotion/review":
+                    result=service.review_promotion(owner_token=token,proposal_id=payload.get("proposal_id"),
+                        decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/succession/roles/create":
+                    result=service.create_succession_role(owner_token=token,role_id=payload.get("role_id"),
+                        title=payload.get("title"),department=payload.get("department"),
+                        incumbent_agent_id=payload.get("incumbent_agent_id"),criticality=payload.get("criticality"))
+                elif request_path=="/api/owner/academy/succession/candidates/add":
+                    result=service.add_succession_candidate(owner_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"))
+                else:
+                    result=service.appoint_successor(owner_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"),approval_ref=payload.get("approval_ref"))
+                self._json(result); return
             if request_path=="/api/owner/evolution/evaluate":
                 host=getattr(self.server,"runtime_host",None)
                 service=host.get("evolution_evaluator") if host else None
