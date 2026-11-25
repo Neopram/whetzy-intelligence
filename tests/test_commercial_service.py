@@ -38,6 +38,12 @@ class CommercialEvidenceServiceTests(unittest.TestCase):
             target_buyer="Small training providers", metric="Qualified evidence records",
             cohort="Publicly identified organizations", stop_rule="Stop if evidence quality is insufficient",
         )
+        self.service.define_experiment_plan(
+            owner_token=self.owner_token, experiment_id="exp-001",
+            sample_plan={"minimum_sample_size": 2, "maximum_sample_size": 10, "cohort_ref": "cohort:public-training-providers"},
+            stop_rule={"metric_key": "qualified_problem_count", "operator": "LT", "threshold": 2},
+            budget_ceiling_minor=0,
+        )
         self.service.approve_experiment(
             owner_token=self.owner_token, experiment_id="exp-001", approval_ref="owner-approval:exp-001",
         )
