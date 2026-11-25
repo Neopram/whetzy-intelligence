@@ -841,6 +841,17 @@ async function refreshContributionEconomy(){
  $("owner-contribution-list").innerHTML=(result.agents||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.agent_id)+'</strong><span>'+esc(x.independently_assessed_count)+' independent · '+esc(x.void_count)+' void</span><small>'+esc(x.non_financial_points)+' non-financial points · sample '+esc(x.sample_size_total)+' · scalar reputation '+esc(x.reputation_scalar)+'</small></article>').join("")||'<div class="knowledge-empty">No merit assessments in the canonical ledger.</div>';
  $("owner-contribution-status").textContent="Read-only EventLedger projection · "+result.as_of+" · permissions and financial entitlements unchanged.";
 }
+async function refreshContributionIntegrity(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/economy/integrity?events_per_agent=1000");
+ $("owner-contribution-integrity").innerHTML=(result.flags||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.kind)+' · '+esc(x.severity||"REVIEW")+'</strong><span>'+esc((x.agents||[]).join(" · "))+'</span><small>'+esc((x.event_ids||[]).join(" · ")||"Review signal only")+'</small></article>').join("")||'<div class="knowledge-empty">No automated integrity signals. This is not proof of absence of collusion.</div>';
+ $("owner-contribution-status").textContent="Integrity signals are triage prompts only. No sanctions, score changes or permissions were changed.";
+}
+$("owner-contribution-integrity-refresh")?.addEventListener("click",async()=>{
+ const b=$("owner-contribution-integrity-refresh");b.disabled=true;
+ try{await refreshContributionIntegrity();}catch(e){$("owner-contribution-status").textContent="Integrity analysis unavailable · "+e.message;}
+ finally{b.disabled=!ownerToken;}
+});
 $("owner-contribution-refresh")?.addEventListener("click",async()=>{
  const b=$("owner-contribution-refresh");b.disabled=true;
  try{await refreshContributionEconomy();}catch(e){$("owner-contribution-status").textContent="Contribution projection unavailable · "+e.message;}
