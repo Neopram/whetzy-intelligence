@@ -48,6 +48,6 @@ All listed tests are authored and **NOT EXECUTED**. CI and independent review re
 
 - `CommercialOrderService.create_quote` records an immutable quote against an Owner-approved offer revision, pseudonymous buyer hash, exact currency/amount, timezone-aware expiry and evidence reference/hash.
 - FGT can append `OWNER_APPROVED_NOT_SENT`; this is an internal approval only. It does not send a quote, contact a buyer or publish a price.
-- An order may reference a quote only when the quote is Owner-approved, unexpired and exactly matches the offer revision, buyer hash, currency and amount.
+- Every commercial order must reference a quote that is Owner-approved, unexpired and exactly matches the offer revision, buyer hash, currency and amount.
 - The existing CommercialEvidenceLedger retains the consent reference and evidence-gated PROPOSAL → SIGNED → INVOICED → COLLECTED/REFUNDED pipeline. Signed-contract and invoice-issued stages remain evidence references, not generated legal/accounting documents.
 - Full contract/invoice authoring, delivery and statutory invoicing remain outside this package.
