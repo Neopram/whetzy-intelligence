@@ -344,7 +344,8 @@
         "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
         "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED.",
         "src/wi/runtime_operations.py: durable daily UTC retention cadence for mailbox and artifact sweeps, persisted last-success/counts and ledger event; fail-closed when either encryption provider is unavailable.",
-        "tests/test_runtime_operations.py: retention due/not-due cadence and fail-closed protection gate regressions authored; NOT EXECUTED."
+        "tests/test_runtime_operations.py: retention due/not-due cadence and fail-closed protection gate regressions authored; NOT EXECUTED.",
+        "src/wi/runtime_operations.py + src/wi/context_registry.py: scheduled daily retention now includes context records in addition to mailbox payloads and encrypted artifacts; counts are persisted and ledger-audited."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
@@ -509,7 +510,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and encrypts content at rest through the injected encryption provider. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. An opt-in Windows current-user DPAPI adapter is available but not activated. Remaining implementation: target-host provider activation and recovery validation (or approved portable key management), retrieval ranking/freshness/retention policy, broader compartment model and independent access-control review.",
+      "blocker": "Owner-published context registry is integrated into AgentRuntime retrieval and encrypts content at rest through the injected provider. Exact agent allowlists, department/compartment scope, PUBLIC-only runtime clearance, source hashes, provenance, integrity verification and audit-before-return are enforced. New records have a bounded UTC expiry (default 365 days); retrieval denies expired records and an Owner-only audited retention sweep disables them. RuntimeOperationsSupervisor includes context retention in its daily cadence, but remains dormant until explicitly attached/started. An opt-in Windows current-user DPAPI adapter exists but is not activated. Remaining implementation: target-host key injection and recovery validation, legacy no-expiry context migration decision, retrieval ranking/freshness policy, broader compartment model and independent access-control review.",
       "evidence": [
         "src/wi/context_registry.py: Owner-published ACL/provenance context store with per-agent allowlists, exact department/compartment, data-class ceiling and audit-before-return.",
         "src/wi/runtime.py + src/wi/runtime_host.py: task context_refs are resolved through the registry and labeled UNTRUSTED_EVIDENCE before model invocation; host provisions registry.",
@@ -518,7 +519,10 @@
         "tests/test_context_registry.py: added fail-closed encryption regression; all context tests authored and NOT EXECUTED.",
         "src/wi/mission_control.py: Owner-authenticated context publish/disable endpoints; publication and retrieval fail closed without encryption provider.",
         "src/wi/windows_dpapi.py: opt-in Windows current-user DPAPI encryption adapter delegates key management to the OS; not auto-selected or activated, profile-bound and not a portable backup key.",
-        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED."
+        "tests/test_windows_dpapi.py: platform gate, non-Windows fail-closed behavior, ciphertext prefix validation and Windows round-trip regression authored; NOT EXECUTED.",
+        "src/wi/context_registry.py: new records receive bounded UTC expiry, expired retrieval is denied, and Owner-only retention_sweep disables expired rows with atomic audit events; legacy no-expiry rows remain explicit migration cases.",
+        "src/wi/runtime_operations.py + src/wi/runtime_host.py: daily operations retention includes ContextRegistry and persists mailbox/artifact/context expiry counts; loop is dormant until explicit lifecycle attachment/start.",
+        "tests/test_context_registry.py: expired context disabling, audit evidence, non-Owner denial and naive timestamp rejection authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
