@@ -135,3 +135,6 @@ The existing commercial evidence ledger now stores append-only, reviewer-bound p
 - RevenueAssurance now exposes bank-match, review and accounting-transfer fields independently; bank_verified and verified_settlement remain false.
 - Added `tests/test_commercial_reconciliation.py`; extended `tests/test_commercial_orders.py` and `tests/test_revenue_assurance.py`. Tests are **NOT EXECUTED**.
 - G3-08/G3-09 remain IN_PROGRESS. Quote/contract/invoice workflow, provider verifier, authentic bank statement ingestion, VAT/tax/FX treatment and independent operational review remain open.
+
+- W5.8 quote workflow: immutable, expiring quotes bind approved offer revision, pseudonymous buyer hash, currency/amount and source evidence digest. FGT approval is `OWNER_APPROVED_NOT_SENT`; orders must match an approved unexpired quote exactly. No buyer contact or quote delivery occurs.
+- Existing evidence ledger retains proposal, signed-contract and invoice-issued milestones. Document generation/delivery and statutory invoicing remain open.
