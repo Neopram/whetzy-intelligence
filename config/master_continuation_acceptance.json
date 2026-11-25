@@ -2739,12 +2739,15 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Append-only supersession and ContextRegistry expiry enforcement are implemented. Remaining: digest deduplication, Owner export/deletion, legal holds and recovery evidence; tests NOT EXECUTED.",
+      "blocker": "Append-only supersession, ContextRegistry expiry enforcement, Owner integrity-checked export, Owner revocation without destructive deletion, and append-only legal holds that exclude held contexts from retention sweep are implemented. Digest deduplication, broader legal-hold recovery and independent review remain open; tests NOT EXECUTED.",
       "evidence": [
         "src/wi/agent_memory.py: memory metadata and lifecycle are append-only; supersession requires an approved replacement with matching agent/type/department/compartment lineage.",
         "src/wi/agent_memory.py: expired records are excluded and content retrieval delegates to ContextRegistry expiry/retention enforcement.",
         "src/wi/context_registry.py: existing Owner retention preview/sweep and compartment ACL are reused; no second content store or deletion process introduced.",
-        "tests/test_agent_memory.py: authored supersession and immutable lifecycle regressions; NOT EXECUTED."
+        "tests/test_agent_memory.py: authored supersession and immutable lifecycle regressions; NOT EXECUTED.",
+        "src/wi/context_registry.py: Owner-only export decrypts and verifies content hash; append-only legal holds prevent retention sweep while active and record placement/release.",
+        "src/wi/agent_memory.py: Owner export and revocation APIs; revocation disables retrieval but explicitly does not delete underlying content.",
+        "tests/test_context_registry.py and tests/test_agent_memory.py: authored Owner export, legal hold retention exclusion, release, revocation and preserved-content regressions; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
