@@ -404,6 +404,22 @@ $("owner-studio-refresh")?.addEventListener("click",async()=>{
  catch(error){$("studio-workspace-status").textContent="Business Studio unavailable · "+error.message;}
 });
 
+$("studio-venture-propose")?.addEventListener("click",async()=>{
+ const button=$("studio-venture-propose");button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/ventures",{method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"PROPOSE",venture_id:$("studio-venture-id").value.trim(),
+    title:$("studio-venture-title").value.trim(),
+    problem_statement:$("studio-venture-problem").value.trim(),
+    evidence_refs:[$("studio-venture-evidence").value.trim()],cost_ceiling_eur:0})
+  });
+  $("studio-venture-action-status").textContent="Venture "+result.venture_id+" recorded as "+result.stage+" with EUR 0 ceiling. No execution or external action occurred.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-venture-action-status").textContent="Venture not recorded · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 async function refreshCommercialWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/commercial/workspace?limit=30");
@@ -647,6 +663,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-academy-refresh").disabled=false;
   $("owner-commercial-refresh").disabled=false;
   $("owner-studio-refresh").disabled=false;
+  $("studio-venture-propose").disabled=false;
   $("commercial-pilot-prepare").disabled=false;
   $("commercial-pilot-accept").disabled=false;
   $("academy-mentor-assign").disabled=false;$("academy-role-create").disabled=false;
@@ -668,6 +685,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-academy-refresh").disabled=true;
   $("owner-commercial-refresh").disabled=true;
   $("owner-studio-refresh").disabled=true;
+  $("studio-venture-propose").disabled=true;
   $("commercial-pilot-prepare").disabled=true;
   $("commercial-pilot-accept").disabled=true;
   $("academy-mentor-assign").disabled=true;$("academy-role-create").disabled=true;
