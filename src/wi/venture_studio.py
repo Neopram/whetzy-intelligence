@@ -1,0 +1,122 @@
+"""Authenticated FGT control plane for the canonical VentureFoundry and asset intake.
+
+The facade derives actor identity from a verified Owner session and never accepts
+caller-supplied actor_id. It creates no parallel venture or asset registry.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+
+class VentureStudioDenied(PermissionError):
+    """The requested venture operation lacks constitutional Owner authority."""
+
+
+class VentureStudioService:
+    ACTIONS = {
+        "PROPOSE", "ATTACH_VALIDATION", "ATTACH_PROTOTYPE",
+        "TRANSITION", "REGISTER_APPROVED_ASSET",
+    }
+
+    def __init__(self, *, foundry: Any, asset_intake: Any, owner_sessions: Any, owner_id: str = "FGT"):
+        if owner_id != "FGT":
+            raise ValueError("Venture Studio authority is bound to constitutional Owner FGT")
+        if not callable(getattr(owner_sessions, "verify", None)):
+            raise ValueError("Trusted OwnerSessionAuthority is required")
+        if not callable(getattr(foundry, "propose", None)) or not callable(getattr(foundry, "transition", None)):
+            raise ValueError("Canonical VentureFoundry is required")
+        if not callable(getattr(asset_intake, "register_approved_venture", None)):
+            raise ValueError("Authenticated VentureAssetIntake is required")
+        self.foundry = foundry
+        self.asset_intake = asset_intake
+        self.owner_sessions = owner_sessions
+        self.owner_id = owner_id
+
+    def _owner(self, token: str) -> str:
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise VentureStudioDenied("Authenticated FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise VentureStudioDenied("Only constitutional Owner FGT may operate Venture Studio")
+        return identity.owner_id
+
+    @staticmethod
+    def _identifier(value: Any, field: str) -> str:
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", value):
+            raise ValueError(f"{field} must be a 3-80 character stable identifier")
+        return value
+
+    @staticmethod
+    def _text(value: Any, field: str, maximum: int) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
+            raise ValueError(f"{field} must be non-empty and at most {maximum} characters")
+        return value.strip()
+
+    @classmethod
+    def _refs(cls, value: Any, field: str, maximum: int = 20) -> list[str]:
+        if not isinstance(value, list) or not 1 <= len(value) <= maximum:
+            raise ValueError(f"{field} must contain 1-{maximum} evidence references")
+        refs = [cls._text(x, field, 256) for x in value]
+        if len(set(refs)) != len(refs):
+            raise ValueError(f"{field} must not contain duplicates")
+        return refs
+
+    def execute(self, *, owner_token: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:
+        owner_id = self._owner(owner_token)
+        if action not in self.ACTIONS:
+            raise ValueError("Unsupported Venture Studio action")
+        if not isinstance(payload, dict):
+            raise ValueError("Venture Studio payload must be an object")
+
+        if action == "PROPOSE":
+            venture_id = self._identifier(payload.get("venture_id"), "venture_id")
+            title = self._text(payload.get("title"), "title", 200)
+            problem = self._text(payload.get("problem_statement"), "problem_statement", 2000)
+            refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
+            cost = payload.get("cost_ceiling_eur")
+            if isinstance(cost, bool) or cost != 0:
+                raise PermissionError("W6 initial venture budget ceiling is EUR 0")
+            return self.foundry.propose(
+                venture_id=venture_id, title=title, problem_statement=problem,
+                evidence_refs=refs, cost_ceiling_eur=0, created_by=owner_id,
+            )
+
+        if action == "ATTACH_VALIDATION":
+            venture_id = self._identifier(payload.get("venture_id"), "venture_id")
+            plan = self._text(payload.get("validation_plan"), "validation_plan", 4000)
+            refs = self._refs(payload.get("evidence_refs"), "evidence_refs")
+            return self.foundry.attach_validation(
+                venture_id=venture_id, validation_plan=plan, actor_id=owner_id, evidence_refs=refs,
+            )
+
+        if action == "ATTACH_PROTOTYPE":
+            venture_id = self._identifier(payload.get("venture_id"), "venture_id")
+            prototype_ref = self._text(payload.get("prototype_ref"), "prototype_ref", 256)
+            cost = payload.get("cost_eur")
+            if isinstance(cost, bool) or cost != 0:
+                raise PermissionError("W6 prototype budget ceiling is EUR 0")
+            return self.foundry.attach_prototype(
+                venture_id=venture_id, prototype_ref=prototype_ref, actor_id=owner_id, cost_eur=0,
+            )
+
+        if action == "TRANSITION":
+            venture_id = self._identifier(payload.get("venture_id"), "venture_id")
+            target = self._text(payload.get("target"), "target", 40).upper()
+            evidence_ref = payload.get("evidence_ref")
+            if evidence_ref is not None:
+                evidence_ref = self._text(evidence_ref, "evidence_ref", 256)
+            return self.foundry.transition(
+                venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
+            )
+
+        venture_id = self._identifier(payload.get("venture_id"), "venture_id")
+        asset_id = self._identifier(payload.get("asset_id"), "asset_id")
+        return self.asset_intake.register_approved_venture(
+            owner_session=owner_token, venture_id=venture_id, asset_id=asset_id,
+            name=self._text(payload.get("name"), "name", 200),
+            purpose=self._text(payload.get("purpose"), "purpose", 1000),
+            license_status=self._text(payload.get("license_status"), "license_status", 120),
+            approval_evidence_ref=self._text(payload.get("approval_evidence_ref"), "approval_evidence_ref", 256),
+        )
