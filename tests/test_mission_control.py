@@ -25,6 +25,7 @@ from wi.learning_memory import LearningMemory
 from wi.mailbox import AgentMailbox
 from wi.model_probes import ModelEvidenceArchive
 from wi.resource_budgets import ResourceBudgetLedger
+from wi.read_only_pilot import ReadOnlyPilot
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -125,7 +126,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server.runtime_host = {'mailbox':self.mailbox,
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
-            'resource_budgets':self.resource_budgets}
+            'resource_budgets':self.resource_budgets,
+            'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner')}
         self.coordination.verify_token = verify_principal
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -481,6 +483,26 @@ class MissionControlHttpTests(unittest.TestCase):
                 headers={"Authorization":"Bearer "+self.owner_session})
         self.assertEqual(invalid.exception.code,400)
 
+
+    def test_read_only_pilot_inventory_and_detail_are_owner_only(self):
+        pilot=self.server.runtime_host["read_only_pilot"]
+        pilot.prepare(owner_id="owner",pilot_id="pilot-http",
+            principal_ids=["agent-a","agent-b"],approval_ref="approval:http",
+            scope={"capabilities":["runtime.status.read"],"external_effects":False,"financial_actions":False})
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/pilots")
+        self.assertEqual(unauthenticated.exception.code,401)
+        headers={"Authorization":"Bearer "+self.owner_session}
+        with self.request("/api/owner/pilots?limit=10",headers=headers) as response:
+            rows=json.loads(response.read())
+        self.assertEqual([row["pilot_id"] for row in rows],["pilot-http"])
+        with self.request("/api/owner/pilots/pilot-http",headers=headers) as response:
+            detail=json.loads(response.read())
+        self.assertEqual(detail["status"],"PREPARED")
+        self.assertEqual(detail["principal_ids"],["agent-a","agent-b"])
+        with self.assertRaises(HTTPError) as missing:
+            self.request("/api/owner/pilots/not-found",headers=headers)
+        self.assertEqual(missing.exception.code,404)
 
 if __name__ == "__main__":
     unittest.main()
