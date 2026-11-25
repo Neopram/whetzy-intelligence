@@ -68,7 +68,8 @@ class ExternalProviderRegistry:
   if not isinstance(scope,dict) or set(scope)!={"allowed_tools","allowed_data_classes","deliverable_types"}: raise ExternalProviderError("Exact capability scope allowlists required")
   for key in ("allowed_tools","allowed_data_classes","deliverable_types"):
    vals=scope[key]
-   if not isinstance(vals,list) or len(vals)>20 or any(not isinstance(v,str) or not v.strip() or len(v)>80 for v in vals) or len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must be a bounded unique string list")
+   if not isinstance(vals,list) or len(vals)>20 or any(not isinstance(v,str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}",v) for v in vals) or len(set(vals))!=len(vals): raise ExternalProviderError(f"{key} must be a bounded unique identifier list without wildcards")
+   if key=="allowed_data_classes" and any(v.upper()!="public" for v in vals): raise ExternalProviderError("External provider capability is restricted to PUBLIC data only")
   if not isinstance(evidence_refs,list) or not 1<=len(evidence_refs)<=20: raise ExternalProviderError("1..20 evidence references required")
   refs=[_ref(x,"Capability evidence") for x in evidence_refs];expiry=_utc(expires_at,"Capability expiry")
   cid="cap-"+uuid.uuid4().hex;now=_now()
@@ -110,6 +111,9 @@ class ExternalProviderRegistry:
   except Exception as exc: raise PermissionError("Verified internal reviewer session required") from exc
   reviewer=getattr(principal,"agent_id",None)
   if not isinstance(reviewer,str) or not reviewer: raise PermissionError("Reviewer identity unavailable")
+  departments=set(getattr(principal,"departments",()) or ())
+  if not departments.intersection({"quality-assurance","security","legal-compliance","global-audit"}):
+   raise PermissionError("Reviewer must hold a qualified QA, security, legal-compliance or global-audit department")
   if decision not in {"APPROVE_DOSSIER","REJECT"}: raise ExternalProviderError("Unsupported review decision")
   if not isinstance(conflict_of_interest,bool): raise ExternalProviderError("Conflict declaration must be boolean")
   conflict_ref=_ref(conflict_declaration_ref,"Conflict-of-interest declaration")
