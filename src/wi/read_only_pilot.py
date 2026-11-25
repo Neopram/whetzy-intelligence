@@ -110,3 +110,34 @@ class ReadOnlyPilot:
                          "principal_count": len(json.loads(row["principal_ids_json"]))})
         return {"pilot_id": pilot_id, "status": "INDEPENDENT_PASS",
                 "reviewer_id": reviewer_id, "evidence_refs": evidence_refs}
+
+
+    def get_pilot(self, *, owner_id: str, pilot_id: str) -> dict:
+        """Return the exact persisted pilot record; inspection never executes the pilot."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect pilot records")
+        if not isinstance(pilot_id, str) or not pilot_id.strip():
+            raise ValueError("A pilot identifier is required")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone()
+        if row is None:
+            raise KeyError(pilot_id)
+        return {"pilot_id": row["pilot_id"], "status": row["status"],
+            "principal_ids": json.loads(row["principal_ids_json"]),
+            "capabilities": json.loads(row["capabilities_json"]),
+            "approval_ref": row["approval_ref"], "scope": json.loads(row["scope_json"]),
+            "created_at": row["created_at"], "completed_at": row["completed_at"],
+            "reviewer_id": row["reviewer_id"],
+            "evidence_refs": json.loads(row["evidence_refs_json"]) if row["evidence_refs_json"] else []}
+
+    def list_pilots(self, *, owner_id: str, limit: int = 50) -> list[dict]:
+        """Bounded Owner-only inventory of prepared and accepted pilots."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may list pilot records")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            ids = [row[0] for row in db.execute(
+                "SELECT pilot_id FROM read_only_pilots ORDER BY created_at DESC,pilot_id LIMIT ?", (limit,))]
+        return [self.get_pilot(owner_id=owner_id, pilot_id=pilot_id) for pilot_id in ids]
