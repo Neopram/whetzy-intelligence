@@ -38,5 +38,17 @@
   "external_notifications": "DISABLED",
   "financial_actions": "DENY",
   "production_actions": "DENY",
-  "notes": "Bounded executive mandate, not an execution grant. Exact-action approvals are a separate W2 package and cannot override FGT-reserved actions."
+  "notes": "Bounded executive mandate, not an execution grant. Exact-action approvals are a separate W2 package and cannot override FGT-reserved actions.",
+  "allowed_actions": [
+    "READ_STATUS",
+    "READ_TELEMETRY",
+    "READ_GOVERNANCE",
+    "READ_MISSION",
+    "ANALYZE_EVIDENCE",
+    "COMPARE_OPTIONS",
+    "COORDINATE_INTERNAL",
+    "DRAFT_PLAN",
+    "PREPARE_RECOMMENDATION",
+    "RECOMMEND_ACTION"
+  ]
 }
