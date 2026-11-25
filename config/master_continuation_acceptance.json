@@ -777,12 +777,18 @@
       "phase": "G2",
       "title": "Executive Intelligence",
       "requirement": "Daily briefing labels stale, missing and verified inputs",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Deterministic UTC-dated briefing generator, immutable daily snapshots and Owner-authenticated retrieval/generation routes implemented. Tests authored but NOT EXECUTED; independent review and integrated UI remain open.",
+      "evidence": [
+        "src/wi/executive_briefing.py: deterministic daily briefing from canonical telemetry, persisted mission review queue, exact-action approvals, executive alerts and EventLedger metadata; immutable one-per-day snapshot with content digest.",
+        "src/wi/executive_briefing.py: separates verified, stale, missing, unavailable, blocked and estimated inputs; explicit Owner-required items and deterministic recommendations; revenue is NOT_INCLUDED and projected_as_collected=false.",
+        "src/wi/runtime_host.py: briefing service attached only when trusted FGT OwnerSessionAuthority, telemetry and alert services are available.",
+        "src/wi/mission_control.py: Owner-authenticated GET briefing and POST generate routes; no background scheduler or external delivery.",
+        "tests/test_executive_briefing.py: authored tests for daily idempotency, immutable snapshots, unavailable-source honesty, revenue separation and Owner authentication; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
