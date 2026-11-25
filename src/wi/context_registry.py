@@ -43,7 +43,11 @@ class ContextRegistry:
                 source_hash TEXT NOT NULL, provenance_json TEXT NOT NULL,
                 content TEXT NOT NULL, content_hash TEXT NOT NULL,
                 published_at TEXT NOT NULL, enabled INTEGER NOT NULL)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(institutional_context)")}
+            if "expires_at" not in columns:
+                db.execute("ALTER TABLE institutional_context ADD COLUMN expires_at TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_context_scope ON institutional_context(department,compartment,enabled)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_context_expiry ON institutional_context(enabled,expires_at)")
 
     @property
     def protection_ready(self) -> bool:
@@ -54,7 +58,7 @@ class ContextRegistry:
     def publish(self, *, owner_id: str, context_ref: str, department: str,
                 compartment: str, data_class: str, allowed_agents: list[str],
                 source_ref: str, source_hash: str, provenance: dict[str, Any],
-                content: str) -> dict[str, Any]:
+                content: str, retention_days: int = 365) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
         if not self.protection_ready:
@@ -75,18 +79,26 @@ class ContextRegistry:
             raise ValueError("Non-empty provenance metadata is required")
         if not isinstance(content, str) or not content.strip() or len(content.encode("utf-8")) > 16384:
             raise ValueError("Context content must be non-empty and at most 16 KiB")
+        if isinstance(retention_days, bool) or not isinstance(retention_days, int) or not 1 <= retention_days <= 3650:
+            raise ValueError("Context retention_days must be between 1 and 3650")
         plaintext = content.encode("utf-8")
         content_hash = hashlib.sha256(plaintext).hexdigest()
         ciphertext = self.encryption_provider.encrypt(plaintext)
         if not isinstance(ciphertext, bytes) or not ciphertext:
             raise RuntimeError("Context encryption provider returned invalid ciphertext")
         stored_content = base64.b64encode(ciphertext).decode("ascii")
-        now = utc_now()
+        from datetime import datetime, timedelta, timezone
+        now_dt = datetime.now(timezone.utc)
+        now = now_dt.isoformat(timespec="seconds").replace("+00:00", "Z")
+        expires_at = (now_dt + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""INSERT INTO institutional_context VALUES(?,?,?,?,?,?,?,?,?,?,?,1)""",
+            db.execute("""INSERT INTO institutional_context
+                (context_ref,department,compartment,data_class,allowed_agents_json,source_ref,
+                 source_hash,provenance_json,content,content_hash,published_at,enabled,expires_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?)""",
                 (context_ref, department, compartment, data_class, canonical_json(sorted(allowed_agents)),
-                 source_ref, source_hash, canonical_json(provenance), stored_content, content_hash, now))
+                 source_ref, source_hash, canonical_json(provenance), stored_content, content_hash, now, expires_at))
             self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                 domain=department, event_type="context.published", aggregate_id=context_ref,
                 correlation_id=context_ref, payload={"compartment": compartment,
@@ -95,7 +107,7 @@ class ContextRegistry:
                     "allowed_agent_count": len(allowed_agents)})
         return {"context_ref": context_ref, "department": department,
                 "compartment": compartment, "data_class": data_class,
-                "content_hash": content_hash, "published_at": now}
+                "content_hash": content_hash, "published_at": now, "expires_at": expires_at}
 
     def retrieve(self, *, agent_id: str, department: str, compartment: str,
                  max_data_class: str, context_refs: list[str]) -> list[dict[str, Any]]:
@@ -119,6 +131,8 @@ class ContextRegistry:
                                  (ref,)).fetchone()
             if row is None:
                 raise ContextAccessDenied("Context reference is unavailable")
+            if row["expires_at"] and row["expires_at"] <= utc_now():
+                raise ContextAccessDenied("Context reference has expired and awaits retention processing")
             allowed = json.loads(row["allowed_agents_json"])
             if (row["department"] != department or row["compartment"] != compartment
                     or agent_id not in allowed
@@ -145,6 +159,32 @@ class ContextRegistry:
                              "source_ref": row["source_ref"], "content_hash": row["content_hash"]})
             results.append(result)
         return results
+
+
+    def retention_sweep(self, *, owner_id: str, now=None, limit: int = 500) -> int:
+        from datetime import datetime, timezone
+        if owner_id != self.owner_id:
+            raise ContextAccessDenied("Only the canonical Owner may run context retention")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise ValueError("Context retention batch limit must be between 1 and 5000")
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("Context retention timestamp must be timezone-aware")
+        cutoff = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("""SELECT context_ref,department,expires_at FROM institutional_context
+                WHERE enabled=1 AND expires_at IS NOT NULL AND expires_at<=?
+                ORDER BY expires_at,context_ref LIMIT ?""", (cutoff, limit)).fetchall()
+            for row in rows:
+                db.execute("UPDATE institutional_context SET enabled=0 WHERE context_ref=? AND enabled=1",
+                           (row["context_ref"],))
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain=row["department"], event_type="context.retention.expired",
+                    aggregate_id=row["context_ref"], correlation_id=row["context_ref"],
+                    payload={"expires_at": row["expires_at"]})
+            return len(rows)
 
     def disable(self, *, owner_id: str, context_ref: str, reason_code: str) -> None:
         if owner_id != self.owner_id:
