@@ -119,6 +119,30 @@ class TokenReadinessRegistry:
                 BEFORE UPDATE ON token_readiness_legal_dossiers BEGIN SELECT RAISE(ABORT,'legal dossiers are immutable'); END;
                 CREATE TRIGGER IF NOT EXISTS token_readiness_legal_dossiers_no_delete
                 BEFORE DELETE ON token_readiness_legal_dossiers BEGIN SELECT RAISE(ABORT,'legal dossiers are immutable'); END;
+                CREATE TABLE IF NOT EXISTS token_readiness_issuer_dossiers(
+                    issuer_dossier_id TEXT PRIMARY KEY,
+                    proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
+                    revision INTEGER NOT NULL,
+                    issuer_type TEXT NOT NULL CHECK(issuer_type IN ('WI_ENTITY_CANDIDATE','EXTERNAL_ENTITY_CANDIDATE','NO_ISSUER')),
+                    accountable_party_ref TEXT NOT NULL,
+                    jurisdiction_code TEXT NOT NULL,
+                    legal_entity_evidence_sha256 TEXT,
+                    beneficial_ownership_evidence_sha256 TEXT,
+                    governance_evidence_sha256 TEXT,
+                    governance_model TEXT NOT NULL,
+                    liability_scope TEXT NOT NULL,
+                    founder_personal_separate INTEGER NOT NULL CHECK(founder_personal_separate=1),
+                    whetzy_excluded INTEGER NOT NULL CHECK(whetzy_excluded=1),
+                    agent_ownership_disabled INTEGER NOT NULL CHECK(agent_ownership_disabled=1),
+                    verification_state TEXT NOT NULL CHECK(verification_state='UNVERIFIED'),
+                    recorded_by TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(proposal_id,revision) REFERENCES token_readiness_revisions(proposal_id,revision)
+                );
+                CREATE TRIGGER IF NOT EXISTS token_readiness_issuer_no_update
+                BEFORE UPDATE ON token_readiness_issuer_dossiers BEGIN SELECT RAISE(ABORT,'issuer dossiers are immutable'); END;
+                CREATE TRIGGER IF NOT EXISTS token_readiness_issuer_no_delete
+                BEFORE DELETE ON token_readiness_issuer_dossiers BEGIN SELECT RAISE(ABORT,'issuer dossiers are immutable'); END;
                 CREATE TABLE IF NOT EXISTS token_readiness_events(
                     event_id TEXT PRIMARY KEY,
                     proposal_id TEXT NOT NULL REFERENCES token_readiness_proposals(proposal_id),
@@ -262,6 +286,71 @@ class TokenReadinessRegistry:
                 "source_evidence_sha256":r["source_evidence_sha256"],"counsel_identity_ref":r["counsel_identity_ref"],
                 "counsel_memo_sha256":r["counsel_memo_sha256"],"as_of_date":r["as_of_date"],
                 "evidence_state":r["evidence_state"],"legal_conclusion":"UNASSESSED",
+                "launch_eligibility":"BLOCKED"} for r in rows]
+
+    def record_issuer_dossier(self, *, owner_session: str, proposal_id: str,
+                              issuer_type: str, accountable_party_ref: str,
+                              jurisdiction_code: str, governance_model: str,
+                              liability_scope: str,
+                              legal_entity_evidence_sha256: str | None = None,
+                              beneficial_ownership_evidence_sha256: str | None = None,
+                              governance_evidence_sha256: str | None = None) -> dict[str, Any]:
+        actor=self._owner(owner_session)
+        if issuer_type not in {"WI_ENTITY_CANDIDATE","EXTERNAL_ENTITY_CANDIDATE","NO_ISSUER"}:
+            raise TokenReadinessError("Issuer type must be a legal-entity hypothesis or NO_ISSUER; AI agents are never issuers")
+        party=_text(accountable_party_ref,"accountable_party_ref",256)
+        jurisdiction=_text(jurisdiction_code,"jurisdiction_code",12).upper()
+        if not re.fullmatch(r"[A-Z0-9-]{2,12}",jurisdiction):
+            raise TokenReadinessError("jurisdiction_code must be a bounded jurisdiction identifier")
+        governance=_text(governance_model,"governance_model",1200)
+        liabilities=_text(liability_scope,"liability_scope",1200)
+        def optional_digest(value,field):
+            return None if value is None else _digest(value)
+        legal=optional_digest(legal_entity_evidence_sha256,"legal_entity_evidence_sha256")
+        beneficial=optional_digest(beneficial_ownership_evidence_sha256,"beneficial_ownership_evidence_sha256")
+        governance_digest=optional_digest(governance_evidence_sha256,"governance_evidence_sha256")
+        if issuer_type=="NO_ISSUER" and any((legal,beneficial,governance_digest)):
+            raise TokenReadinessError("NO_ISSUER dossier cannot attach entity or ownership evidence")
+        dossier_id="tio-"+uuid.uuid4().hex
+        now=_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
+            if row is None:
+                raise TokenReadinessError("Unknown token proposal")
+            revision=row[0]
+            db.execute("""INSERT INTO token_readiness_issuer_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (dossier_id,proposal_id,revision,issuer_type,party,jurisdiction,legal,beneficial,
+                 governance_digest,governance,liabilities,1,1,1,"UNVERIFIED",actor,now))
+            self._event(db,proposal_id,actor,"ISSUER_DOSSIER_RECORDED",
+                json.dumps({"issuer_dossier_id":dossier_id,"revision":revision,"issuer_type":issuer_type,
+                    "jurisdiction":jurisdiction,"verification_state":"UNVERIFIED",
+                    "founder_personal_separate":True,"whetzy_excluded":True,"agent_ownership_disabled":True},sort_keys=True))
+        return {"issuer_dossier_id":dossier_id,"proposal_id":proposal_id,"revision":revision,
+            "verification_state":"UNVERIFIED","founder_personal_separate":True,
+            "whetzy_excluded":True,"agent_ownership_disabled":True,"launch_eligibility":"BLOCKED"}
+
+    def list_issuer_dossiers(self, *, owner_session: str, proposal_id: str | None = None,
+                             limit: int = 50) -> list[dict[str, Any]]:
+        self._owner(owner_session)
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
+            raise TokenReadinessError("limit must be between 1 and 200")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory=sqlite3.Row
+            if proposal_id is None:
+                rows=db.execute("SELECT * FROM token_readiness_issuer_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+            else:
+                rows=db.execute("SELECT * FROM token_readiness_issuer_dossiers WHERE proposal_id=? ORDER BY created_at DESC LIMIT ?",(proposal_id,limit)).fetchall()
+            return [{"issuer_dossier_id":r["issuer_dossier_id"],"proposal_id":r["proposal_id"],
+                "revision":r["revision"],"issuer_type":r["issuer_type"],
+                "accountable_party_ref":r["accountable_party_ref"],"jurisdiction_code":r["jurisdiction_code"],
+                "legal_entity_evidence_sha256":r["legal_entity_evidence_sha256"],
+                "beneficial_ownership_evidence_sha256":r["beneficial_ownership_evidence_sha256"],
+                "governance_evidence_sha256":r["governance_evidence_sha256"],
+                "governance_model":r["governance_model"],"liability_scope":r["liability_scope"],
+                "verification_state":r["verification_state"],"founder_personal_separate":bool(r["founder_personal_separate"]),
+                "whetzy_excluded":bool(r["whetzy_excluded"]),"agent_ownership_disabled":bool(r["agent_ownership_disabled"]),
                 "launch_eligibility":"BLOCKED"} for r in rows]
 
     def record_decision(self, *, owner_session: str, proposal_id: str, decision: str,
