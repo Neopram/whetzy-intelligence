@@ -873,3 +873,10 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added immutable, proposal-revision-bound legal dossiers with jurisdiction, rights/functions, distribution assumptions, classification hypothesis, legal-topic checklist, review scope, source digest and evidence date.
 - Counsel identity and memo digest must be paired. A supplied reference remains EVIDENCE_RECORDED_NOT_VERIFIED; no reference remains COUNSEL_EVIDENCE_NOT_PROVIDED. Legal conclusions are always UNASSESSED and launch eligibility remains BLOCKED.
 - FGT-only Mission Control APIs and Headquarters capture workflow are connected. No legal classification, legal advice, counsel engagement or jurisdictional clearance is claimed. Tests authored but **NOT EXECUTED**. W9-02 remains IN_PROGRESS.
+
+
+## W9.3 — Issuer accountability and ownership separation (2026-11-25)
+
+- Added immutable proposal-revision-bound issuer dossiers with only legal-entity candidate types or NO_ISSUER. AI_AGENT is rejected. Dossiers capture accountable-party reference, jurisdiction, entity/beneficial ownership/governance evidence digests, governance hypothesis and liability scope.
+- Founder-personal separation, Whetzy exclusion and disabled agent ownership are enforced as database invariants. All issuer records remain UNVERIFIED and launch BLOCKED; digests do not authenticate an entity, owner or legal instrument.
+- FGT-only Mission Control APIs and Headquarters forms are connected. No entity was created/selected/verified and no ownership, allocation or liability was granted. Tests authored but **NOT EXECUTED**. W9-03 remains IN_PROGRESS.
