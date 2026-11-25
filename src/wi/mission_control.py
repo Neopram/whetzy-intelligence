@@ -147,6 +147,94 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
         if path=="/api/learning/summary":
             self._json(self.server.learning_memory.summary()); return
+        if path=="/api/agent/memory":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            memory=host.get("agent_memory") if host else None
+            if memory is None:
+                self._send(503,"Authenticated agent memory service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                raw_limit=query.get("limit",["20"])[0]
+                raw_age=query.get("freshness_days",["30"])[0]
+                if not raw_limit.isdigit() or not raw_age.isdigit():
+                    raise ValueError("limit and freshness_days must be integers")
+                types_raw=query.get("types",[""])[0]
+                types=[value for value in types_raw.split(",") if value] or None
+                result=memory.retrieve(agent_token=token,
+                    department=query.get("department",[""])[0],
+                    compartment=query.get("compartment",[""])[0],
+                    memory_types=types,limit=int(raw_limit),freshness_max_age_days=int(raw_age))
+                self._json({"items":result,"count":len(result),"trust":"UNTRUSTED_EVIDENCE",
+                    "instruction_authority":False}); return
+            except (ValueError,PermissionError) as exc:
+                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue",
+                    "/api/owner/profiles","/api/owner/skill-candidates",
+                    "/api/owner/reflections"} or path.startswith((
+                    "/api/owner/memory/records/","/api/owner/skill-candidates/",
+                    "/api/owner/reflections/")):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            if not host:
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            try:
+                if path=="/api/owner/memory/summary":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.summary(owner_token=token)); return
+                if path=="/api/owner/memory/review-queue":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.list_review_queue(owner_token=token)); return
+                if path.startswith("/api/owner/memory/records/"):
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    memory_id=unquote(path[len("/api/owner/memory/records/"):])
+                    if not memory_id or "/" in memory_id: raise ValueError("Invalid memory identifier")
+                    self._json(service.get(memory_id,owner_token=token)); return
+                if path=="/api/owner/profiles":
+                    store=host.get("profile_store")
+                    if store is None: raise RuntimeError("Profile store is not attached")
+                    self._json({agent_id:store.profile_version_history(agent_id)
+                        for agent_id in host.get("agent_ids",[])}); return
+                if path=="/api/owner/skill-candidates":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    self._json(service.list_candidates(owner_token=token)); return
+                if path.startswith("/api/owner/skill-candidates/"):
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    candidate_id=unquote(path[len("/api/owner/skill-candidates/"):])
+                    if not candidate_id or "/" in candidate_id: raise ValueError("Invalid candidate identifier")
+                    self._json(service.get(owner_token=token,candidate_id=candidate_id)); return
+                if path=="/api/owner/reflections":
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    self._json(service.list(owner_token=token)); return
+                if path.startswith("/api/owner/reflections/"):
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    reflection_id=unquote(path[len("/api/owner/reflections/"):])
+                    if not reflection_id or "/" in reflection_id: raise ValueError("Invalid reflection identifier")
+                    self._json(service.get(owner_token=token,reflection_id=reflection_id)); return
+            except KeyError:
+                self._send(404,"Record not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
         if path=="/api/owner/research/searches":
@@ -691,7 +779,63 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, PermissionError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
-        if request_path not in {"/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
+        if request_path in {"/api/agent/skill-candidates/propose",
+                            "/api/agent/skill-candidates/evaluation",
+                            "/api/agent/reflections/create",
+                            "/api/agent/reflections/review"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            if not host:
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=220000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                if request_path=="/api/agent/skill-candidates/propose":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    result=service.propose(agent_token=token,candidate_id=payload.get("candidate_id"),
+                        skill_id=payload.get("skill_id"),content=payload.get("content"),
+                        rationale=payload.get("rationale"),risk_class=payload.get("risk_class"),
+                        evidence_refs=payload.get("evidence_refs"),
+                        parent_candidate_id=payload.get("parent_candidate_id"),
+                        rollback_candidate_id=payload.get("rollback_candidate_id"))
+                elif request_path=="/api/agent/skill-candidates/evaluation":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    result=service.report_evaluation(reviewer_token=token,
+                        candidate_id=payload.get("candidate_id"),evaluation_ref=payload.get("evaluation_ref"),
+                        test_suite_id=payload.get("test_suite_id"),result_digest=payload.get("result_digest"),
+                        security_review_ref=payload.get("security_review_ref"))
+                elif request_path=="/api/agent/reflections/create":
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    result=service.create(agent_token=token,reflection_id=payload.get("reflection_id"),
+                        mission_id=payload.get("mission_id"),run_id=payload.get("run_id"),
+                        intended_outcome=payload.get("intended_outcome"),
+                        self_reported_outcome=payload.get("self_reported_outcome"),
+                        failure_modes=payload.get("failure_modes"),assumptions=payload.get("assumptions"),
+                        dissent_refs=payload.get("dissent_refs"),reusable_lessons=payload.get("reusable_lessons"),
+                        confidence=payload.get("confidence"),evidence_refs=payload.get("evidence_refs"))
+                else:
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    result=service.review(reviewer_token=token,reflection_id=payload.get("reflection_id"),
+                        decision=payload.get("decision"),evidence_ref=payload.get("evidence_ref"))
+                self._json(result); return
+            except (ValueError,PermissionError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence"}:
             self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
         try: token=self._owner_token()
         except PermissionError:
@@ -810,6 +954,32 @@ class Handler(BaseHTTPRequestHandler):
                     uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
                 self._json(result)
                 return
+            if request_path=="/api/owner/memory/index":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.index_context(owner_token=token,
+                    memory_id=payload.get("memory_id"),memory_type=payload.get("memory_type"),
+                    author_agent_id=payload.get("author_agent_id"),department=payload.get("department"),
+                    compartment=payload.get("compartment"),context_ref=payload.get("context_ref"),
+                    confidence=payload.get("confidence"),supersedes_memory_id=payload.get("supersedes_memory_id"),
+                    claim_kind=payload.get("claim_kind"),contradiction_group=payload.get("contradiction_group"))
+                self._json(result); return
+            if request_path=="/api/owner/memory/review":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.review(owner_token=token,memory_id=payload.get("memory_id"),
+                    decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
+                self._json(result); return
             if request_path=="/api/owner/context/publish":
                 host=getattr(self.server,"runtime_host",None)
                 registry=host.get("context_registry") if host else None
