@@ -69,7 +69,10 @@ class ExecutiveAuthority:
         return value.strip().upper().replace("-", "_").replace(" ", "_")
 
     def _owner(self, token: str) -> str:
-        identity = self.owner_sessions.verify(token)
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise ExecutiveAuthorityError("A valid authenticated FGT Owner session is required") from exc
         if identity.owner_id != self.owner_id:
             raise ExecutiveAuthorityError("Authenticated session is not constitutional Owner FGT")
         return identity.owner_id
