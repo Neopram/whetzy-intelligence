@@ -65,7 +65,8 @@ class AcademyTests(unittest.TestCase):
         refs=self.evidence(prefix=assessment_id)
         return self.academy.record_assessment(assessor_token=self.assessor,
             assessment_id=assessment_id,enrollment_id=enrollment_id,
-            skill_id="evidence-synthesis",score=score,sample_size=3,evidence_refs=refs)
+            skill_id="evidence-synthesis",rubric_scores={d:score for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
 
     def test_curriculum_enrollment_and_prerequisite_gate(self):
         courses=self.academy.list_curricula(agent_token=self.learner)
