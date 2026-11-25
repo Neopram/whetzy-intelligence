@@ -289,8 +289,9 @@ async function refreshMemoryEvolution(){
  if(!ownerToken)return;
  const paths=["/api/owner/memory/summary","/api/owner/memory/review-queue",
   "/api/owner/profiles","/api/owner/skill-candidates","/api/owner/reflections",
+  "/api/owner/memory/records",
   "/api/owner/evolution/evaluator","/api/owner/evolution/evaluations"];
- const [summary,queue,profiles,candidates,reflections,evaluator,evaluations]=await Promise.all(paths.map(path=>safeOwnerRequest(path)));
+ const [summary,queue,profiles,candidates,reflections,records,evaluator,evaluations]=await Promise.all(paths.map(path=>safeOwnerRequest(path)));
  if(summary.data){
   $("owner-memory-total").textContent=summary.data.indexed??"—";
   $("owner-memory-pending").textContent=summary.data.pending_review??"—";
@@ -317,6 +318,25 @@ async function refreshMemoryEvolution(){
    }catch(error){button.disabled=false;$("owner-memory-status").textContent="Review not recorded · "+error.message;}
   }));
  }else queueRoot.textContent=queue.error?.message||"Memory review queue unavailable.";
+ const recordRoot=$("owner-memory-record-list");
+ if(records.data){
+  recordRoot.innerHTML=records.data.length?records.data.map(item=>'<article class="knowledge-row memory-record-row"><strong>'+esc(item.memory_type)+' · '+esc(item.memory_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.data_class)+' · '+esc(item.compartment)+'</span><small>'+esc(item.author_agent_id)+' · '+esc(item.source_ref)+'</small><div class="memory-review-actions"><button type="button" data-memory-export="'+esc(item.memory_id)+'">Export</button><input type="text" aria-label="Revocation reason code" placeholder="Revocation reason code" data-revoke-reason><button type="button" data-memory-revoke="'+esc(item.memory_id)+'" '+(item.state==="REVOKED"?"disabled":"")+'>Revoke</button></div><pre class="memory-export-content" hidden></pre></article>').join(""):'<div class="knowledge-empty">No memory records indexed.</div>';
+  recordRoot.querySelectorAll("[data-memory-export]").forEach(button=>button.addEventListener("click",async()=>{
+   const row=button.closest(".memory-record-row"),output=row.querySelector(".memory-export-content");
+   try{const exported=await ownerRequest("/api/owner/memory/records/"+encodeURIComponent(button.dataset.memoryExport)+"/export");
+    output.hidden=false;output.textContent=exported.content_record.content;}
+   catch(error){$("owner-memory-status").textContent="Export unavailable · "+error.message;}
+  }));
+  recordRoot.querySelectorAll("[data-memory-revoke]").forEach(button=>button.addEventListener("click",async()=>{
+   const row=button.closest(".memory-record-row"),reason=row.querySelector("[data-revoke-reason]").value.trim();
+   if(!reason){$("owner-memory-status").textContent="A revocation reason code is required.";return;}
+   button.disabled=true;
+   try{await ownerRequest("/api/owner/memory/revoke",{method:"POST",headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({memory_id:button.dataset.memoryRevoke,reason_code:reason})});
+    await refreshMemoryEvolution();}
+   catch(error){button.disabled=false;$("owner-memory-status").textContent="Revocation not recorded · "+error.message;}
+  }));
+ }else recordRoot.textContent=records.error?.message||"Memory records unavailable.";
  const candidateRoot=$("owner-skill-candidate-list");
  if(candidates.data){
   candidateRoot.innerHTML=candidates.data.length?candidates.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.candidate_kind||"SKILL")+' · '+esc(item.target_id||item.skill_id)+' · '+esc(item.candidate_id)+'</strong><span>'+esc(item.state)+' · '+esc(item.risk_class)+'</span><small>'+esc(item.author_agent_id)+' · SHA-256 '+esc(String(item.artifact_hash||"").slice(0,18))+'…</small><small>Promotion and activation disabled.</small></article>').join(""):'<div class="knowledge-empty">No skill candidates recorded.</div>';
@@ -339,7 +359,7 @@ async function refreshMemoryEvolution(){
  if(evaluations.data){
   evaluationRoot.innerHTML=evaluations.data.length?evaluations.data.map(item=>'<article class="knowledge-row"><strong>'+esc(item.candidate_id)+' · '+esc(item.suite_id)+'</strong><span>'+esc(item.state)+'</span><small>'+esc(item.tests_run)+' tests · '+esc(item.tests_failed)+' failures · '+esc(item.isolation_provider||"no isolation attestation")+'</small></article>').join(""):'<div class="knowledge-empty">No sandbox evaluations recorded.</div>';
  }else evaluationRoot.textContent=evaluations.error?.message||"Evaluation history unavailable.";
- const errors=[summary,queue,profiles,candidates,reflections,evaluator,evaluations].filter(x=>x.error).length;
+ const errors=[summary,queue,profiles,candidates,reflections,records,evaluator,evaluations].filter(x=>x.error).length;
  $("owner-memory-status").textContent=errors?errors+" memory/evolution projections unavailable; see individual panels.":"Owner-authenticated · source-backed records · no activation or promotion performed.";
 }
 $("owner-memory-refresh")?.addEventListener("click",refreshMemoryEvolution);
