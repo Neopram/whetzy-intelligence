@@ -169,6 +169,23 @@ class AgentMailboxTests(unittest.TestCase):
             limited.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
                 subject='Second', body='two', idempotency_key='rate-2')
 
+
+    def test_retention_sweep_erases_expired_payload_once(self):
+        from datetime import datetime, timedelta, timezone
+        message = self.send('retention-1')
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
+                       (message['message_id'],))
+        future = datetime.now(timezone.utc) + timedelta(days=8)
+        self.assertEqual(self.mailbox.retention_sweep(now=future), 1)
+        self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
+        with sqlite3.connect(self.database) as db:
+            subject, body, erased = db.execute(
+                'SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()
+        self.assertEqual((subject, body), ('[ERASED]', ''))
+        self.assertIsNotNone(erased)
+
     def test_invalid_status_transition_is_rejected_by_database(self):
         message = self.send()
         with sqlite3.connect(self.database) as db:
