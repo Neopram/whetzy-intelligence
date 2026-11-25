@@ -74,6 +74,8 @@ class PrototypeDossierTests(unittest.TestCase):
     def test_records_immutable_evidence_bound_dossier(self):
         dossier = self.service.record_dossier(**self.manifest_args(), agent_token=self.agent_token)
         self.assertEqual(dossier["evidence_state"], "RECORDED_NOT_INDEPENDENTLY_VERIFIED")
+        self.assertEqual(dossier["dependency_license_inventory_state"], "RECORDED_NOT_INDEPENDENTLY_VERIFIED")
+        self.assertEqual(dossier["test_evaluation_evidence_state"], "RECORDED_NOT_INDEPENDENTLY_VERIFIED")
         self.assertFalse(dossier["execution_performed_by_wi"])
         self.assertFalse(dossier["deployment_performed"])
         self.assertEqual(dossier["budget_ceiling_eur"], 0)
