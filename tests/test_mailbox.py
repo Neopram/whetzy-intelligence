@@ -30,7 +30,7 @@ class AgentMailboxTests(unittest.TestCase):
         ]
         self.sessions = SessionAuthority(b"m" * 32, principals)
         self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
-        self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher())
+        self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id="FGT")
 
     def send(self, key="m-1"):
         return self.mailbox.send(
@@ -250,6 +250,26 @@ class AgentMailboxTests(unittest.TestCase):
                 subject="subject", body="body", idempotency_key="bad-ttl", ttl_seconds=10,
             )
 
+
+    def test_owner_retention_preview_is_read_only_and_bounded(self):
+        sent=self.send("retention-preview")
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
+                       (sent["message_id"],))
+        from datetime import datetime, timezone
+        preview=self.mailbox.retention_preview(owner_id="FGT",
+            now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
+        self.assertEqual(preview["payloads_eligible"],1)
+        self.assertEqual(preview["payloads_in_next_batch"],1)
+        self.assertTrue(preview["read_only"])
+        self.assertFalse(preview["erasure_performed"])
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT body,payload_erased_at FROM agent_messages WHERE message_id=?",
+                           (sent["message_id"],)).fetchone()
+        self.assertTrue(row[0])
+        self.assertIsNone(row[1])
+        with self.assertRaises(PermissionError):
+            self.mailbox.retention_preview(owner_id="not-owner")
 
 if __name__ == "__main__":
     unittest.main()
