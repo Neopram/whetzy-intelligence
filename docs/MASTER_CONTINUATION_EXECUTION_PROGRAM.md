@@ -908,3 +908,25 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added versioned append-only opt-in/opt-out declarations using verified internal Agent sessions. Participation is limited to research, documentation and paper simulation; Whetzy-domain agents are denied.
 - Declarations require conflict evidence and create no ownership, beneficial interest, allocation, compensation, wallet, voting right or financial entitlement. The FGT dashboard exposes only the latest declaration per agent/proposal.
 - Tests authored but **NOT EXECUTED**. No agent has opted in or received rights. W9-07 remains IN_PROGRESS.
+
+
+## W9.8 — Paper market simulation (2026-11-25)
+
+- Reused the existing Decimal-only virtual market engine rather than duplicating it. Added regression coverage and fixed idempotent replay ordering so a replay resolves before capacity checks.
+- Owner market creation/inventory and verified internal-Agent paper-order APIs are integrated. All quote/positions remain virtual; market data is explicitly NOT_VERIFIED. Tests authored but **NOT EXECUTED**. W9-08 remains IN_PROGRESS.
+
+## W9.9 — Disclosure and marketing review queue (2026-11-25)
+
+- Added immutable proposal-revision-bound disclosure drafts with source digests, claim declarations, conflict/compensation statement, heuristic risk flags and one-time FGT human review.
+- Only REJECT or APPROVE_INTERNAL_REFERENCE_ONLY is permitted. Risk-flagged drafts cannot be approved. Publication, promotion, solicitation and fundraising remain DISABLED. Headquarters queue and FGT-only APIs are integrated. Tests authored but **NOT EXECUTED**. W9-09 remains IN_PROGRESS.
+
+## W9.10 — Integrated Token Readiness Mission Control (2026-11-25)
+
+- Added FGT Owner-only integrated inventory counts, explicit external/legal/security blockers and hard-disabled capability switches for issuance, compilation, signing, wallets, custody, RPC, minting, transfers, exchanges, live orders, publication, promotion, solicitation, fundraising, sale, listing, distribution and payments.
+- RuntimeHost, Mission Control and Headquarters dashboard are connected. Launch eligibility is always BLOCKED; no activation or launch promotion endpoint exists. Tests authored but **NOT EXECUTED**. W9-10 remains IN_PROGRESS.
+
+## W9 sequencing closure — 2026-11-25
+
+- W9.1–W9.10 implementation foundations and residual gates are recorded in `docs/W9_TOKEN_READINESS_PLAN.md` and `docs/W9_IMPLEMENTATION_SCOPE_CLOSURE.md`.
+- W9 is **CLOSED FOR SEQUENCING ONLY**. W9-01..W9-10 remain IN_PROGRESS; none is PASS or accepted. Tests/CI, HTTP authorization review, independent legal/security/tokenomics/communications review, provenance checks and operational drills remain pending.
+- PR #14 remains Draft/Open/Unmerged. No merge, deployment, token launch, wallet, custody, public communication, fundraising or live market capability is authorized.
