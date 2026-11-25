@@ -552,5 +552,28 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(payload["mailbox"]["payloads_eligible"],2)
         self.assertEqual(operations.calls,1)
 
+    def test_owner_resource_budget_alert_policy_and_evaluation_http(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/resource-budgets/alerts?period=2026-11-25")
+        self.assertEqual(unauthenticated.exception.code,401)
+        headers={"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json"}
+        with self.request_json("/api/owner/resource-budgets/set",{
+            "dimension":"provider","scope_id":"local-model","period":"2026-11-25","max_units":100
+        },token=self.owner_session) as response:
+            configured=json.loads(response.read())
+        self.assertEqual(configured["max_units"],100)
+        with self.request_json("/api/owner/resource-budgets/alert-policy",{
+            "dimension":"provider","scope_id":"local-model","period":"2026-11-25",
+            "warning_percent":70,"critical_percent":90
+        },token=self.owner_session) as response:
+            policy=json.loads(response.read())
+        self.assertEqual(policy["warning_percent"],70)
+        with self.request("/api/owner/resource-budgets/alerts?period=2026-11-25",
+            headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            report=json.loads(response.read())
+        alert=next(item for item in report["alerts"] if item["scope_id"]=="local-model")
+        self.assertEqual(alert["level"],"NORMAL")
+        self.assertTrue(report["read_only"])
+
 if __name__ == "__main__":
     unittest.main()
