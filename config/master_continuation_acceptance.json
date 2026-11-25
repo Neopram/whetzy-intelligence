@@ -3912,13 +3912,16 @@
       "phase": "W10",
       "title": "Institutional market-data catalog and rights",
       "requirement": "Instrument/venue catalog with licensing, timestamp, delay, quality, corporate-action and retention provenance.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "AQIL taxonomy exists but no verified data coverage, licensed feed or integrated point-in-time catalog.",
+      "blocker": "Owner-authored instrument/provider/dataset metadata catalog is implemented in a separate AQIL database with immutable manifests and source/license evidence digests. Rights remain OWNER_RECORDED_UNVERIFIED, all providers disabled and all datasets quarantined; no data feed, point-in-time store, independent rights review or tests have been executed.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/institutional_market_data.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_institutional_market_data.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
