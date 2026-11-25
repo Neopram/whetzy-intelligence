@@ -237,6 +237,7 @@ class ScheduleRegistryTests(unittest.TestCase):
         self.assertEqual(row["total_occurrences"], 1)
         self.assertEqual(row["materialized"], 1)
         self.assertEqual(row["dispatched"], 0)
+        self.assertEqual(row["overdue_materialized_count"], 1)
         self.assertTrue(metrics["read_only"])
         self.assertFalse(metrics["automatic_dispatch"])
 
