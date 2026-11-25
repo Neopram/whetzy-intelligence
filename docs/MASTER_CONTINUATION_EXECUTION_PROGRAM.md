@@ -782,3 +782,12 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added versioned immutable chart templates bound to a WI_OPERATING accounting policy. Account code, account type, normal balance and duplicate-code validation are enforced.
 - Qualified accounting/audit Agent review and separate FGT approval are required. Approval status is APPROVED_TEMPLATE_NOT_APPLIED. No accounts are seeded, no opening balances posted and no journals created.
 - RuntimeHost, Mission Control and Headquarters expose draft/review/approval/inventory. Tests authored but **NOT EXECUTED**. W8.2 remains IN_PROGRESS pending real entity policy, opening balance evidence, controlled account seeding/migration and independent review.
+
+
+## W8.2 — Opening balances and accounting controls (2026-11-25)
+
+- AccountingControlService applies approved WI_OPERATING chart templates to the canonical DoubleEntryBook without inventing balances. Application is FGT-gated, atomic and idempotent; conflicting existing account definitions block application.
+- Opening-balance drafts bind policy, applied chart, effective date, currency, exact balanced lines, evidence reference and source SHA-256 metadata. A qualified independent accounting/finance/audit Agent review and separate FGT approval are required before the canonical journal is posted.
+- Opening-balance idempotency binds the entire payload. Repeated posting is retry-safe. FGT period close/reopen records are audited; the opening-balance workflow blocks closed periods and pending drafts.
+- Mission Control and Headquarters now expose chart application, opening-balance creation, Agent review, FGT posting and period-lock controls. Tests authored in tests/test_accounting_controls.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- W8-02 remains IN_PROGRESS. General journal review/post/reversal gates, universal period-lock enforcement across every posting path, migration rollback rehearsal, real entity/balance evidence and independent qualified review remain open. No real chart or opening balance was applied to a production database; no bank balance or document authenticity is claimed.
