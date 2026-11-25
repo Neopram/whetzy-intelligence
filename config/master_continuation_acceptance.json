@@ -3891,13 +3891,17 @@
       "phase": "W10",
       "title": "Decimal personal portfolio risk analytics",
       "requirement": "Deterministic bounded Decimal exposure, concentration and scenario analytics bound to source snapshots; no trade advice or action.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "FGT / WI program lead",
       "independent_reviewer": null,
-      "blocker": "Existing portfolio_risk.py is float-based and descriptive only; no source-bound Decimal workflow exists.",
+      "blocker": "Decimal-only exposure, concentration and Owner-defined stress diagnostics are implemented over source-bound reconciliations. No FX conversion, independent valuation, ownership verification, liquidity verification or investment advice is provided; tests, adversarial review and independent model-risk review remain outstanding.",
       "evidence": [
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_BASELINE_AUDIT.md",
-        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md"
+        "docs/W10_FOUNDER_WEALTH_CAPITAL_PLAN.md",
+        "src/wi/founder_portfolio_risk.py",
+        "src/wi/founder_portfolio_reconciliation.py",
+        "src/wi/runtime_host.py",
+        "src/wi/mission_control.py",
+        "tests/test_founder_portfolio_risk.py"
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
