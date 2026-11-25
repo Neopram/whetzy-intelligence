@@ -461,3 +461,36 @@ class AgentMailbox:
                 (recipient.agent_id, now, limit),
             ).fetchall()
         return [self._get(db, row['message_id']) for row in rows]
+
+    def list_outbox(self, *, sender_token: str, limit: int = 50) -> list[dict[str, Any]]:
+        self._require_protection()
+        sender = self._principal(sender_token)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise MailboxError("Outbox limit must be between 1 and 100")
+        now = _iso(_utc_now())
+        with self._connect() as db:
+            rows = db.execute("""SELECT message_id FROM agent_messages
+                WHERE sender_id=? AND status!='EXPIRED' AND expires_at>?
+                ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
+            return [self._get(db, row["message_id"]) for row in rows]
+
+    def retention_sweep(self, *, now: datetime | None = None, limit: int = 500) -> int:
+        self._require_protection()
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise MailboxError("Retention batch limit must be between 1 and 5000")
+        moment = now or _utc_now()
+        cutoff = _iso(moment)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("""SELECT message_id FROM agent_messages
+                WHERE status='EXPIRED' AND expires_at<=? AND payload_erased_at IS NULL
+                ORDER BY expires_at LIMIT ?""", (cutoff, limit)).fetchall()
+            for row in rows:
+                db.execute("""UPDATE agent_messages SET subject='[ERASED]',body='',
+                    payload_erased_at=? WHERE message_id=? AND payload_erased_at IS NULL""",
+                    (cutoff, row["message_id"]))
+                self._record_event(db, message_id=row["message_id"], actor_id="system:mailbox-retention",
+                                   event_type="MESSAGE_PAYLOAD_ERASED")
+            db.execute("DELETE FROM agent_mailbox_rate_events WHERE occurred_at<=?",
+                       (_iso(moment - timedelta(days=1)),))
+            return len(rows)
