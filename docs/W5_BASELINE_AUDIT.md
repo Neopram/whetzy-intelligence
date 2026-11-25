@@ -98,3 +98,8 @@ Regression cases were updated/authored. They are **NOT EXECUTED**.
 ### W5.4 unit-economics update
 
 CommercialEvidenceLedger now rejects signed-64-bit aggregation overflow, reports total documented costs and compares them with the approved experiment cost ceiling. Zero-budget overrun evidence is surfaced explicitly; refunds exceeding collections are separately flagged. Regression assertions are authored and NOT EXECUTED.
+
+
+### W5.5 buyer-evidence review update
+
+The existing commercial evidence ledger now stores append-only, reviewer-bound provenance assessments. Reviewers require authenticated research/review competencies and cannot review their own records. Review status never implies external-source verification; buyer interview/WTP truth and independent buyer confirmation remain open. Regression tests are authored and NOT EXECUTED.
