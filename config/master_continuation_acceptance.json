@@ -2616,11 +2616,19 @@
       "phase": "W3",
       "title": "Versioned agent profile registry",
       "requirement": "Canonical profiles link to AgentPrincipal IDs, preserve immutable version lineage and separate descriptive metadata from runtime permissions.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "W3 implementation not yet evidenced.",
-      "evidence": [],
+      "blocker": "Authenticated Owner/runtime session profile administration, immutable profile/metadata versions, lineage metadata and authority-key filtering are implemented. Existing tests are being aligned with the hardened API; tests NOT EXECUTED. Full AgentPrincipal linkage/migration review and independent security review remain open.",
+      "evidence": [
+        "src/wi/profiles.py: ProfileStore reuses canonical registry; OwnerSessionAuthority and runtime SessionAuthority injected by RuntimeHost.",
+        "src/wi/profiles.py: profile and metadata versions are immutable; new versions preserve parent_profile_version, change_kind and approval_ref.",
+        "src/wi/profiles.py: assign_runtime_version_authenticated derives FGT from verified Owner session and explicitly does not activate runtime.",
+        "src/wi/profiles.py: add_observation_authenticated derives evaluator/runtime identity from verified SessionAuthority and denies self-evaluation.",
+        "src/wi/profiles.py: legacy caller-supplied identity mutations are disabled; authority-bearing profile metadata is rejected.",
+        "tests/test_profiles_leadership.py: authenticated profile, self-review, lineage, immutable-version and default-deny regression cases authored; NOT EXECUTED.",
+        "docs/W3_BASELINE_AUDIT.md and docs/W3_MEMORY_AND_EVOLUTION_PLAN.md: W3.1 source audit and implementation boundaries."
+      ],
       "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
