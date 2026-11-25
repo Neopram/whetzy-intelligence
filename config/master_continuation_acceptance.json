@@ -284,16 +284,18 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "ModelGateway now requires fresh timestamped terms, zero-price, free-quota, rate-limit and benchmark evidence; region and non-public data routing/review are enforced. Provider discovery/probing, live quota verification, account limits, data residency attestation and external independent benchmark execution remain absent. All catalog candidates remain disabled; tests authored but NOT EXECUTED.",
+      "blocker": "ModelGateway now requires HTTPS or content-addressed evidence references plus SHA-256 snapshot digests for terms, free quota, benchmarks and EU/local routing, in addition to fresh timestamps, zero price, quota/rate limits and privacy policy. Candidate entries remain disabled and contain no evidence snapshots. Remaining work: obtain actual provider/account terms and quota snapshots, verify local-host or EU data-routing attestations, run held-out independent WI benchmarks, and only then request Owner approval; no discovery probe, credential or provider activation is configured.",
       "evidence": [
         "src/wi/model_gateway.py: fresh evidence, zero-cost, quota, region, data-class and benchmark gating",
         "config/model_catalog.json: explicit null evidence fields and 24-hour freshness policy",
         "tests/test_model_gateway.py: 8 regression tests authored, NOT EXECUTED",
         "src/wi/model_gateway.py: fresh region/local-host evidence required; booleans alone cannot establish residency",
         "config/model_catalog.json: region_evidence_ref/region_verified_at and local_host_evidence_ref/local_host_verified_at explicit nulls",
-        "tests/test_model_gateway.py: 8 tests authored, NOT EXECUTED"
+        "tests/test_model_gateway.py: 8 tests authored, NOT EXECUTED",
+        "src/wi/model_gateway.py: rejects evidence refs outside HTTPS/content-addressed form and requires 64-character SHA-256 snapshot digests for terms, quota, benchmark and region/local-host evidence.",
+        "tests/test_model_gateway.py: 9 tests authored, including rejection of missing/invalid evidence snapshot digest; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
@@ -305,7 +307,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Runtime-native mailbox is implemented and host-provisioned; independent CI execution, encrypted storage, outbox query, rate limits, retention controls and production security review remain outstanding.",
+      "blocker": "AgentMailbox now encrypts subject/body with the injected artifact encryption provider, quarantines legacy plaintext unless migrated with that provider, enforces persistent per-sender minute/day limits, supports sender outbox queries and canonical Owner oversight, and provides bounded Owner-triggered expired-payload erasure with append-only audit evidence. RuntimeHost injects the optional provider; without it mailbox operations fail closed. Remaining work: approved production-grade encryption/key management, automated retention cadence, authenticated agent-facing HTTP API/operational integration, delivery/outbox retry semantics, independent security review and deferred test execution.",
       "evidence": [
         "src/wi/mailbox.py",
         "src/wi/runtime_host.py",
@@ -313,9 +315,13 @@
         "docs/AGENT_MAILBOX.md",
         "Commit 88c1800e15848ae323fe6dd8f5a5bf47adf1e02b; host integration 58fe59208e5dec06a59c4dc01676eec6203fd53a; mailbox lifecycle tests eb54afce92278ae54f42d70b3bbeebb728a55258",
         "Mailbox append-only event log: src/wi/mailbox.py; test test_mailbox_events_are_append_only_and_exclude_message_body; commit 4d38659bcea1796360fa603c4e07de23cb67e0ee",
-        "Mailbox append-only event log and status-transition triggers: 4d38659bcea1796360fa603c4e07de23cb67e0ee, b9d7692cf7261855f7d2bf78f27c5d365cb43106; tests 19eeab4bd43583efe86be2c4e74e3562ee10127c, 944a20633f425d48ad472bb3ad0091b1a8818c61"
+        "Mailbox append-only event log and status-transition triggers: 4d38659bcea1796360fa603c4e07de23cb67e0ee, b9d7692cf7261855f7d2bf78f27c5d365cb43106; tests 19eeab4bd43583efe86be2c4e74e3562ee10127c, 944a20633f425d48ad472bb3ad0091b1a8818c61",
+        "src/wi/mailbox.py: encrypted-at-rest subject/body payloads, optional-provider fail-closed behavior, provider-backed migration of legacy plaintext, persistent per-sender rate counters, sender outbox, Owner outbox, and bounded one-way expired-payload erasure.",
+        "src/wi/runtime_host.py: same optional artifact_encryption_provider is injected into AgentMailbox; no provider configured by default.",
+        "src/wi/mission_control.py: Owner-authenticated GET /api/owner/mailbox/outbox and POST /api/owner/mailbox/retention-sweep.",
+        "tests/test_mailbox.py: 14 tests authored for encrypted storage, fail-closed mode, outbox, rate limits, retention and Owner oversight; NOT EXECUTED. Test cipher is reversible and test-only."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-25",
       "review_due": null,
       "waiver": null
     },
