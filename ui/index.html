@@ -385,6 +385,32 @@
         <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
       </div>
       <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">SCOPED MARKETPLACE JOBS · W6.10</small><strong>Draft a zero-budget work contract</strong></div><span class="subtle-tag">NOT ACTIVATED</span></div>
+        <div class="owner-form-grid">
+          <label>Provider ID<input id="studio-job-provider" placeholder="extp-..."></label>
+          <label>Owner-approved capability ID<input id="studio-job-capability" placeholder="cap-..."></label>
+          <label>Job title<input id="studio-job-title" placeholder="Bounded deliverable"></label>
+          <label>Deadline · ISO-8601 with offset<input id="studio-job-deadline" placeholder="2027-01-01T00:00:00+00:00"></label>
+          <label>Task scope<input id="studio-job-scope" placeholder="Exact public-data-only task"></label>
+          <label>Deliverable types · JSON array<input id="studio-job-deliverables" value='["review_report"]'></label>
+          <label>Acceptance criteria · JSON array<input id="studio-job-criteria" value='["Evidence-backed output","No customer data"]'></label>
+          <label>Budget · EUR minor units<input id="studio-job-budget" type="number" min="0" step="1" value="0"></label>
+          <label>Confidentiality terms ref<input id="studio-job-confidentiality" placeholder="confidentiality:..."></label>
+          <label>IP/license terms ref<input id="studio-job-ip" placeholder="ip-license:..."></label>
+          <label>Cancellation/stop terms ref<input id="studio-job-cancellation" placeholder="stop-rights:..."></label>
+          <button id="studio-job-create" type="button" disabled>Record job draft</button>
+          <label>Job ID<input id="studio-job-approve-id" placeholder="job-..."></label>
+          <label>Founder approval evidence<input id="studio-job-approve-evidence" placeholder="FGT:job-approval:..."></label>
+          <button id="studio-job-approve" type="button" disabled>Approve draft, not activate</button>
+          <label>Cancel job ID<input id="studio-job-cancel-id" placeholder="job-..."></label>
+          <label>Cancellation evidence<input id="studio-job-cancel-evidence" placeholder="FGT:cancel:..."></label>
+          <label>Cancellation reason<input id="studio-job-cancel-reason" placeholder="Reason"></label>
+          <button id="studio-job-cancel" type="button" disabled>Cancel unactivated draft</button>
+        </div>
+        <div id="studio-job-status" class="inspector-note"><span>i</span><p>Contracts are internal records only. Budget must be EUR 0. Founder approval does not activate a provider or job. No external contact, work execution, payment, escrow or transfer is possible.</p></div>
+        <div id="studio-job-list" class="timeline-list empty-state">Marketplace job drafts are not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
         <div class="owner-thread-head"><div><small class="eyebrow">EXTERNAL PROVIDER DOSSIERS · W6.9</small><strong>Record a candidate provider</strong></div><span class="subtle-tag">NO EXTERNAL ACCESS</span></div>
         <div class="owner-form-grid">
           <label>Display label<input id="studio-provider-label" placeholder="Provider label"></label>
