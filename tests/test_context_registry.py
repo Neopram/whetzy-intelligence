@@ -80,6 +80,32 @@ class ContextRegistryTests(unittest.TestCase):
             registry.retrieve(agent_id="agent-a", department="research",
                 compartment="PUBLIC", max_data_class="PUBLIC", context_refs=["ctx:one"])
 
+
+    def test_context_retention_disables_expired_records_with_audit_event(self):
+        from datetime import datetime, timedelta, timezone
+        published = self.registry.publish(owner_id="FGT", context_ref="ctx:short",
+            department="research", compartment="PUBLIC", data_class="PUBLIC",
+            allowed_agents=["agent-a"], source_ref="sha256:source",
+            source_hash=hashlib.sha256(b"source").hexdigest(),
+            provenance={"origin":"approved-source"}, content="short lived",
+            retention_days=1)
+        future = datetime.now(timezone.utc) + timedelta(days=2)
+        self.assertEqual(self.registry.retention_sweep(owner_id="FGT", now=future), 2)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retrieve(agent_id="agent-a", department="research",
+                compartment="PUBLIC", max_data_class="INTERNAL",
+                context_refs=["ctx:short"])
+        events = self.ledger.read_events(limit=100)
+        self.assertTrue(any(event.event_type == "context.retention.expired"
+                            and event.aggregate_id == "ctx:short" for event in events))
+
+    def test_context_retention_requires_owner_and_timezone_aware_time(self):
+        from datetime import datetime
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.retention_sweep(owner_id="agent-a")
+        with self.assertRaises(ValueError):
+            self.registry.retention_sweep(owner_id="FGT", now=datetime(2026, 11, 25))
+
     def test_rejects_duplicate_context_refs(self):
         with self.assertRaises(ValueError):
             self.registry.retrieve(agent_id="agent-a", department="research",
