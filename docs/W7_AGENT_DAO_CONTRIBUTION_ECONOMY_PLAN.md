@@ -77,3 +77,11 @@ W7 remains IN_PROGRESS until each package is implemented, connected, tested, ind
 - Mission Control exposes an FGT-only bounded projection endpoint; the Headquarters UI adds a contribution evidence panel.
 - Regression tests authored in tests/test_agent_contribution_projection.py and tests/test_mission_control.py; **NOT EXECUTED**.
 - This is a W7.1–W7.2 foundation only. Reciprocal-review analysis, duplicate-evidence detection, reviewer concentration, appeals, fairness simulation and DAO governance integration remain unimplemented. W7 remains IN_PROGRESS.
+
+## W7.3 implementation record — 2026-11-25
+
+- Added ContributionIntegrityAnalyzer as a read-only analyzer over canonical merit.assessed EventLedger events.
+- Signals include self-review, repeated evidence references across assessments, reciprocal reviewer pairs and reviewer concentration. Every signal is a triage prompt, not proof of collusion or misconduct.
+- No automatic sanctions, score changes, rank changes, career changes, access changes or permission changes are performed. FGT must review evidence and decide any follow-up through existing governance/Owner controls.
+- Added FGT-only Mission Control endpoint and Headquarters UI integrity review panel. Tests authored in tests/test_contribution_integrity.py and tests/test_mission_control.py; **NOT EXECUTED**.
+- Remaining: duplicate artifact digest analysis beyond reference equality, identity-cluster analysis, temporal review-ring detection, independent appeals and red-team validation. W7.3 remains IN_PROGRESS.
