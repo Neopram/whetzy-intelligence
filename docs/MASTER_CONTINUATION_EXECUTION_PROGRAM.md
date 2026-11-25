@@ -1010,3 +1010,5 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Founder UI supports encrypted manual snapshot intake, source-bound reconciliation and descriptive risk diagnostics. AQIL UI exposes provider/instrument/dataset catalog, experiment preregistration, blocked run plans, paper portfolios and FGT risk decisions.
 - Personal source and normalized reconciliation textareas clear after successful submission; API results are rendered as text/escaped content. No automatic account discovery or cross-compartment data sharing.
 - W10-10 IN_PROGRESS. Browser/API smoke tests, accessibility/privacy/security review and full route coverage remain outstanding; no tests executed and no merge.
+
+- Added `tests/test_w10_mission_control_contracts.py` for dual-workspace separation, script load order, personal payload clearing and paper-only action boundaries. Authored, not executed.
