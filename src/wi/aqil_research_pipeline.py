@@ -86,7 +86,7 @@ class AQILResearchPipeline:
   with sqlite3.connect(self.database) as db:
    db.row_factory=sqlite3.Row
    row=db.execute("SELECT manifest_json,manifest_sha256,status FROM aqil_experiment_manifests WHERE experiment_id=?",(experiment_id,)).fetchone()
-   if row is None:raise AQILResearchPipelineError("Prere gistered experiment does not exist")
+   if row is None:raise AQILResearchPipelineError("Preregistered experiment does not exist")
    experiment=json.loads(row["manifest_json"])
    if hashlib.sha256(row["manifest_json"].encode()).hexdigest()!=row["manifest_sha256"]:
     raise AQILResearchPipelineError("Experiment manifest integrity check failed")
@@ -96,14 +96,19 @@ class AQILResearchPipeline:
    for did in experiment["dataset_ids"]:
     ds=db.execute("SELECT rights_status,research_readiness,source_as_of FROM aqil_dataset_manifests WHERE dataset_id=?",(did,)).fetchone()
     if ds is None:raise AQILResearchPipelineError("Referenced dataset manifest disappeared")
+    cutoff=_time(experiment["data_cutoff"],"experiment data_cutoff")
+    source_time=_time(ds["source_as_of"],"dataset source_as_of")
     dataset_status.append({"dataset_id":did,"rights_status":ds["rights_status"],
-     "research_readiness":ds["research_readiness"],"source_as_of":ds["source_as_of"]})
+     "research_readiness":ds["research_readiness"],"source_as_of":ds["source_as_of"],
+     "after_experiment_cutoff":source_time>cutoff})
   run_id="aqil-run-"+uuid.uuid4().hex
   now=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
   blockers=["Dataset rights are not independently verified.",
    "Dataset manifests are quarantined and have no ingested point-in-time payload.",
    "No independent model-risk approval or clean-room reproduction is recorded.",
    "Execution and holdout access remain disabled by policy."]
+  if any(x["after_experiment_cutoff"] for x in dataset_status):
+   blockers.append("One or more catalog source timestamps exceed the preregistered data cutoff.")
   manifest={"run_id":run_id,"experiment_id":experiment_id,
    "experiment_manifest_sha256":row["manifest_sha256"],"walk_forward_folds":folds,
    "holdout":{"start":hstart.isoformat(),"end":hend.isoformat(),"access":"NOT_ACCESSED",
