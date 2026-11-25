@@ -146,5 +146,34 @@ class ScheduleRegistryTests(unittest.TestCase):
             self.registry.materialize_due(now=datetime(2026, 11, 24, 12, 0))
 
 
+    def test_schedule_poller_persists_success_and_throttle_metrics(self):
+        self.registry.register_daily(schedule_id="metrics", owner_id="FGT",
+            department="operations", local_time="09:00", timezone_name="UTC")
+        poller = SchedulePoller(self.registry, min_interval_seconds=15)
+        now = datetime(2026, 11, 25, 10, 0, tzinfo=timezone.utc)
+        poller.poll_once(now=now)
+        poller.poll_once(now=now.replace(second=5))
+        metrics = poller.status()["metrics"]
+        self.assertEqual(metrics["poll_count"], 1)
+        self.assertEqual(metrics["throttled_count"], 1)
+        self.assertEqual(metrics["failure_count"], 0)
+        self.assertEqual(metrics["total_materialized_count"], 1)
+        self.assertGreaterEqual(metrics["last_duration_ms"], 0)
+        self.assertGreaterEqual(metrics["max_duration_ms"], metrics["last_duration_ms"])
+
+    def test_schedule_poller_persists_failure_and_audit_event(self):
+        poller = SchedulePoller(self.registry)
+        def fail_materialization(**kwargs):
+            raise RuntimeError("simulated registry failure")
+        self.registry.materialize_due = fail_materialization
+        with self.assertRaises(RuntimeError):
+            poller.poll_once(now=datetime(2026, 11, 25, 10, 0, tzinfo=timezone.utc))
+        status = poller.status()
+        self.assertEqual(status["metrics"]["failure_count"], 1)
+        self.assertEqual(status["persisted_last_error_code"], "RuntimeError")
+        self.assertEqual(status["last_status"], "FAILED")
+        events = self.ledger.list_events(limit=10)
+        self.assertTrue(any(item.event_type == "schedule.poll.failed" for item in events))
+
 if __name__ == "__main__":
     unittest.main()
