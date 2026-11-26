@@ -37,7 +37,7 @@ These documents correctly distinguish ambition from current implementation and r
 
 **Reality:** the implementation, runbook and test fixture do not agree on the contract for an empty principal list. The exact test is predicted to fail with the current source/fixture; this is a static prediction, not an executed test.
 
-**Closure:** define one contract. Recommended: fail early with `RuntimeHostUnavailable("At least one explicitly enabled runtime principal is required")` immediately after parsing the manifest; update the test fixture to isolate that precondition without depending on unrelated config files; add a separate test for a fully configured zero-principal dormant host only if that state is intentionally supported. Update the runbook to match the chosen behavior.
+**Closure:** choose and document one contract rather than assuming either behavior. Two valid designs exist: (A) allow a fully configured host to be prepared in a dormant Owner-only state with zero principals, `agent_execution_ready=false`, `worker_execution_ready=false`, no worker pool and no background execution; then update the runbook and test to assert this state; or (B) reject zero principals early with `RuntimeHostUnavailable`; then add that explicit check and a complete fixture that isolates the empty-manifest condition. In either design, the current test fixture must include all required catalog files or deliberately test the first validation step, so it does not accidentally assert `RuntimeHostUnavailable` while the code raises `FileNotFoundError`. The current implementation is closer to design A when the full config tree is present.
 
 ## 4. DOC-13 — Runtime supervision document contains stale test counts
 
