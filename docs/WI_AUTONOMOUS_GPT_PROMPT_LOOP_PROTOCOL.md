@@ -213,3 +213,21 @@ A prompt loop stops when:
 - the task requires Owner approval.
 
 The loop is successful only when it leaves a reproducible state, not when it produces a confident narrative. No prompt phase can claim WI is ready to launch unless P31–P36 evidence exists and all mandatory release gates pass.
+
+## 12. Important implementation boundary: this is an engineering prompt protocol, not the current WI runtime
+
+This document defines how GPT-assisted engineering work should be prompted and audited. It does **not** mean WI's production AgentRuntime already runs an autonomous GPT tool-calling loop.
+
+The code audit in `WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md` found:
+- `AgentRuntime.execute_one` currently makes one bounded model generation, persists one artifact and submits it for review;
+- the separate `execute_tool` method is not called by `execute_one` or exposed through Mission Control;
+- the default RuntimeHost tool registry is empty, with only optional Tavily registration when its provider is enabled;
+- current Tavily/provider/model configuration is disabled;
+- R3/R4 exact-action approval creation and nonce propagation are not wired into the runtime tool path;
+- no complete plan → tool call → observe → reason → final artifact loop exists in the production runtime.
+
+Therefore:
+- Use this 36-phase protocol for controlled GPT-assisted repository work and code closure.
+- Do not advertise it as an already running WI autonomous agent loop.
+- If a runtime agentic loop is later required, implement it as a separate capability with strict structured tool calls, task-lease binding, per-step policy checks, cancellation, bounded iterations, audit evidence and independent review.
+- Keep the existing one-shot task mode as the safe baseline until the new loop passes its own acceptance gates.
