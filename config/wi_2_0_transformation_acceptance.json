@@ -477,7 +477,8 @@
         "InstitutionalGraph mutations bind to a verified principal through a trusted façade; caller-supplied actor_id strings alone never establish identity or authority.",
         "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers.",
         "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity.",
-        "When a revocable OwnerSessionAuthority is configured, invalid, expired or revoked Owner sessions fail closed and never fall back to the long-lived bootstrap bearer; the bootstrap credential is accepted only by the explicit session-exchange endpoint."
+        "When a revocable OwnerSessionAuthority is configured, invalid, expired or revoked Owner sessions fail closed and never fall back to the long-lived bootstrap bearer; the bootstrap credential is accepted only by the explicit session-exchange endpoint.",
+        "Every Mission Control POST requires a valid same-origin Origin header; missing, malformed or cross-origin Origin values are rejected before request parsing or mutation, with HTTP regression coverage for valid sessions."
       ]
     },
     {
