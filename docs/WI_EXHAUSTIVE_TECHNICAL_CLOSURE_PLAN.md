@@ -436,3 +436,19 @@ Owner HMAC sessions are implemented and short-lived, but are not MFA/SSO. Runtim
 | W10-09 | P1 | `ui/wealth-capital.js`, W10 HTTP/UI tests | Add browser E2E and real production-crypto tests; current UI tests are static contract assertions and HTTP tests use a test-only cipher |
 
 **Integrity correction:** W10 snapshot, reconciliation, experiment, market-data, paper-portfolio and risk-review records have DB-enforced update/delete immutability triggers in the inspected code. Preserve those triggers in every migration. The remaining issues are provenance/verification, transaction boundaries, derivation correctness, provider activation and real execution—not absence of all immutability controls.
+
+### 9.5 W3 memory, reflection and controlled evolution backlog (Batch 14)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| MEM-01 | P0 | `context_registry.py`, RuntimeHost, `artifact_encryption_provider` | Provision reviewed encryption provider; current default fails closed and cannot publish/retrieve context |
+| MEM-02 | P1 | `context_registry.py`, Mission Control | Add Owner retention preview/sweep route and scheduled bounded sweep; define whether expiry means disablement, ciphertext deletion or crypto-shredding |
+| MEM-03 | P1 | `agent_memory.py`, `runtime.py` | Integrate approved AgentMemoryIndex retrieval into task prompt context under task/lease, ACL, freshness and token budgets; current task execution only uses explicit context_refs |
+| MEM-04 | P2 | AgentMemoryIndex/ContextRegistry | Decide whether semantic/vector recall is required; current retrieval is exact-reference and metadata/recency based, no embedding/vector index |
+| MEM-05 | P1 | `learning_memory.py`, Mission Control | Mark raw-ID LearningMemory as legacy/unwired or replace it; current app exposes only aggregate summary, not its propose/review/promote API |
+| MEM-06 | P1 | `reflections.py`, `agent_memory.py` | Define Owner-approved bridge from independently reviewed reflections to memory index; add reviewer conflict/department policy |
+| MEM-07 | P0 | `evolution_evaluator.py`, RuntimeHost | Keep candidate execution disabled until verified OS/WASM sandbox adapter, signed attestation and adversarial isolation tests exist |
+| MEM-08 | P1 | `skill_candidates.py` | Keep proposals non-activating; add reviewer skill/department eligibility and a versioned Owner-approved promotion/rollback path only after sandbox verification |
+| MEM-09 | P1 | `continuity.py`, ContextRegistry, ArtifactVault | Extend ledger integrity into encrypted backup/restore, key recovery and cross-model migration; a valid hash chain is not disaster recovery |
+
+Memory and evolution foundations exist, but no production encryption provider, semantic retrieval, automatic memory injection, retention erasure, sandbox execution or skill activation is enabled by default.
