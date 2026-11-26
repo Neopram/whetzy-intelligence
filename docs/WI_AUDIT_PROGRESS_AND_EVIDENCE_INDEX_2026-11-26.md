@@ -67,18 +67,18 @@
 
 | Phase | Work | State |
 |---|---|---|
-| P01 | Pin branch/SHA snapshots and preserve no-write boundary | <badge color="success">Complete</badge> |
-| P02 | Inventory all source, test, doc and config paths | <badge color="success">Complete</badge> |
-| P03 | First-pass review of all 125 docs and 51 config JSON files | <badge color="success">First pass complete</badge> |
-| P04 | Structural scan of all 135 source modules; targeted deep source review | <badge color="warning">Deep review in progress</badge> |
-| P05 | Fetch all 142 test files; count 1,015 methods; map source to test file | <badge color="success">Inventory complete</badge> |
-| P06 | Method-to-requirement/test review and static failure analysis | <badge color="warning">Partial</badge> |
-| P07 | Mission Control route inventory, UI path overlap and HTTP test mapping | <badge color="warning">Partial</badge> |
-| P08 | Cross-file config/schema/referential validation | <badge color="warning">Partial</badge> |
-| P09 | Bidirectional 205 legacy controls ↔ 18 CAPs ↔ 12 waves crosswalk | <badge color="warning">Pending</badge> |
-| P10 | Execute tests on a valid pinned-SHA environment | <badge color="danger">Blocked — no valid runner evidence</badge> |
-| P11 | Implement corrections, integration tests and security hardening | <badge color="secondary">Not started</badge> |
-| P12 | Independent acceptance, target-OS readiness and launch dossier | <badge color="secondary">Not started</badge> |
+| P01 | Pin branch/SHA snapshots and preserve no-write boundary | **COMPLETE** |
+| P02 | Inventory all source, test, doc and config paths | **COMPLETE** |
+| P03 | First-pass review of all 125 docs and 51 config JSON files | **FIRST PASS COMPLETE** |
+| P04 | Structural scan of all 135 source modules; targeted deep source review | **IN PROGRESS** |
+| P05 | Fetch all 142 test files; count 1,015 methods; map source to test file | **INVENTORY COMPLETE** |
+| P06 | Method-to-requirement/test review and static failure analysis | **PARTIAL** |
+| P07 | Mission Control route inventory, UI path overlap and HTTP test mapping | **PARTIAL** |
+| P08 | Cross-file config/schema/referential validation | **PARTIAL** |
+| P09 | Bidirectional 205 legacy controls ↔ 18 CAPs ↔ 12 waves crosswalk | **PENDING** |
+| P10 | Execute tests on a valid pinned-SHA environment | **BLOCKED — NO VALID RUNNER EVIDENCE** |
+| P11 | Implement corrections, integration tests and security hardening | **NOT STARTED** |
+| P12 | Independent acceptance, target-OS readiness and launch dossier | **NOT STARTED** |
 
 ## 5. What has not happened
 
