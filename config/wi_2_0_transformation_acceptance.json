@@ -167,7 +167,8 @@
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
         "PR #14 Mission Control internal read API Owner gate: src/wi/mission_control.py commit 5b860ce258753bd398db3cc370e128a38725dec5; helper refinement d48225b154e1dcb73a309fde821efea31c19d5a8.",
         "PR #14 regression matrix for 24 internal GET paths (unauthenticated 401, Agent 403, Owner 200): tests/test_mission_control.py commit 124cc437f5e98db6cfe69c1114004fab4fe2a869; authored but not executed.",
-        "PR #14 Headquarters shared GET helper sends active Owner bearer token and displays Owner-session-required pre-auth state: ui/app.js commit c2367a870f36292193e5e21872e3cfa3acfa047c; not browser-tested."
+        "PR #14 Headquarters shared GET helper sends active Owner bearer token and displays Owner-session-required pre-auth state: ui/app.js commit c2367a870f36292193e5e21872e3cfa3acfa047c; not browser-tested.",
+        "PR #14 UI contract assertions for Owner-authenticated protected reads and pre-authentication session-required state: tests/test_mission_control.py commit 2a11b8ea8ec471ab271e4b93a241a8a87ccc09ac; authored but not executed."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
