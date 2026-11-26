@@ -257,6 +257,78 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(appointed["incumbent_agent_id"],"mentor")
         self.assertEqual(self.sessions.get_principal("mentor").skills,("mentoring","evidence-synthesis"))
 
+    def test_succession_projections_and_ledger_rollback_as_one_transaction(self):
+        original_event=self.academy._succession_event
+        def fail_academy_projection(*args,**kwargs):
+            raise RuntimeError("injected Academy succession projection failure")
+
+        self.academy._succession_event=fail_academy_projection
+        with self.assertRaisesRegex(RuntimeError,"injected Academy succession"):
+            self.academy.create_succession_role(owner_token=self.owner_token,role_id="atomic-role",
+                title="Atomic Lead",department="core",incumbent_agent_id="learner",criticality="HIGH")
+        self.academy._succession_event=original_event
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM succession_roles WHERE role_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.role.registered' AND aggregate_id='atomic-role'").fetchone()[0],0)
+
+        self.academy.create_succession_role(owner_token=self.owner_token,role_id="atomic-role",
+            title="Atomic Lead",department="core",incumbent_agent_id="learner",criticality="HIGH")
+        self.academy._succession_event=fail_academy_projection
+        with self.assertRaisesRegex(RuntimeError,"injected Academy succession"):
+            self.academy.add_succession_candidate(owner_token=self.owner_token,role_id="atomic-role",
+                candidate_agent_id="mentor")
+        self.academy._succession_event=original_event
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM succession_candidates WHERE role_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.candidate.added' AND aggregate_id='atomic-role'").fetchone()[0],0)
+
+        self.academy.add_succession_candidate(owner_token=self.owner_token,role_id="atomic-role",
+            candidate_agent_id="mentor")
+        refs=self.evidence(prefix="succession-atomic",learner="mentor",assessor="assessor")
+        self.academy._succession_event=fail_academy_projection
+        with self.assertRaisesRegex(RuntimeError,"injected Academy succession"):
+            self.academy.assess_succession(assessor_token=self.assessor,role_id="atomic-role",
+                candidate_agent_id="mentor",evidence_refs=refs,result="PASS")
+        self.academy._succession_event=original_event
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM succession_candidates WHERE role_id='atomic-role' AND candidate_agent_id='mentor'").fetchone()[0]
+            self.assertEqual(status,"CANDIDATE")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.readiness.assessed' AND aggregate_id='atomic-role'").fetchone()[0],0)
+
+        self.academy.assess_succession(assessor_token=self.assessor,role_id="atomic-role",
+            candidate_agent_id="mentor",evidence_refs=refs,result="PASS")
+        self.academy._succession_event=fail_academy_projection
+        with self.assertRaisesRegex(RuntimeError,"injected Academy succession"):
+            self.academy.appoint_successor(owner_token=self.owner_token,role_id="atomic-role",
+                candidate_agent_id="mentor",approval_ref="fgt-approval:atomic-succession")
+        self.academy._succession_event=original_event
+        with sqlite3.connect(self.db) as db:
+            incumbent=db.execute("SELECT incumbent_agent_id FROM succession_roles WHERE role_id='atomic-role'").fetchone()[0]
+            self.assertEqual(incumbent,"learner")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.owner_ratified' AND aggregate_id='atomic-role'").fetchone()[0],0)
+
+    def test_promotion_review_and_career_projection_rollback_together(self):
+        refs=self.evidence(prefix="promotion-atomic",learner="learner",assessor="learner")
+        self.academy.propose_promotion(agent_token=self.learner,proposal_id="promotion-atomic",
+            department="core",proposed_state="SPECIALIST",rationale="Atomic career transition",
+            evidence_refs=refs)
+        original=self.career.record_in_transaction
+        def fail_after_career_event(db,**kwargs):
+            original(db,**kwargs)
+            raise RuntimeError("injected career projection failure")
+        self.career.record_in_transaction=fail_after_career_event
+        with self.assertRaisesRegex(RuntimeError,"injected career projection"):
+            self.academy.review_promotion(owner_token=self.owner_token,proposal_id="promotion-atomic",
+                decision="APPROVE",reason_ref="fgt-review:promotion-atomic")
+        self.career.record_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT state FROM academy_promotion_events WHERE proposal_id=? ORDER BY event_id DESC LIMIT 1",
+                ("promotion-atomic",)).fetchone()[0]
+            self.assertEqual(state,"PENDING_OWNER_REVIEW")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.promotion.reviewed' AND aggregate_id='promotion-atomic'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='career.state.changed' AND payload_json LIKE ?",
+                ("%promotion-atomic%",)).fetchone()[0],0)
+
     def test_certificate_revocation_does_not_change_agent_principal(self):
         self.enroll_and_assess()
         self.academy.issue_certificate(owner_token=self.owner_token,certificate_record_id="cert-revoke",
