@@ -226,7 +226,8 @@
         "PR #14 Headquarters resource panel: ui/index.html commit 01d3dab344b16ae87a2eb36c6b38ad487f91ccec; ui/app.js commit 1458ac7088d4f8d44a7ae62d387b45a176d73c65.",
         "PR #14 Mission Control resource endpoint contract: tests/test_mission_control.py commit f5d563d5ea2deb19023c00409ec686c23b3c7d78.",
         "PR #14 resource telemetry documentation: docs/HOST_RESOURCE_TELEMETRY.md commit 8ca4c3803466ea170283baf13876803605936d53.",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
       ],
       "acceptance": [
         "Owner-authenticated conversation reaches a real runtime agent and receives a traceable response.",
@@ -247,7 +248,8 @@
         "Headquarters displays CPU logical cores, RAM available/total and WI data-disk free capacity; unavailable metrics are labeled honestly.",
         "Resource telemetry is local and read-only; no external transmission, paid dependency or sensitive path exposure.",
         "JARVIS can explain Institute findings using authenticated read services and links to source event/artifact IDs, model/runtime generation, time window, sample size, uncertainty, counterevidence and freshness.",
-        "Executive briefings never invent agent presence, social relations, behavioral changes, experimental findings or human feedback; unknown/insufficient evidence is shown explicitly."
+        "Executive briefings never invent agent presence, social relations, behavioral changes, experimental findings or human feedback; unknown/insufficient evidence is shown explicitly.",
+        "Every Institute/JARVIS/Mission Control/Headquarters read route has a documented authenticated method/path contract, Owner/Agent scope, response allowlist and matching positive/negative tests; no UI fallback uses unauthenticated internal data."
       ]
     },
     {
@@ -443,7 +445,8 @@
         "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd",
         "PR #10 owner-session wrong-identity regression test correction 879204af050952545133d4b9e24278c2f768628e; PR #14 equivalent correction 671d8dfee06e1082e1a30788a217296613bff536.",
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
-        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -460,7 +463,8 @@
         "Social graph and coordination projections enforce compartment and need-to-know access, revocation, retention and independent reviewer conflict checks; consensus cannot override deterministic policy or FGT authority.",
         "Human interaction research is opt-in and purpose-limited with consent/legal-basis, minimization, retention/deletion and privacy/ethics review; no covert profiling or human psychological inference.",
         "Career, merit, succession, institutional graph and learning service writes cannot trust caller-supplied actor/evaluator/owner ID strings; all mutations are bound to verified Owner/Agent sessions or an unbypassable trusted-host façade.",
-        "Career CV, institutional graph and social-thread reads enforce self/Owner/compartment/participant authorization at the service or authenticated read-model boundary; UI-only filtering is insufficient."
+        "Career CV, institutional graph and social-thread reads enforce self/Owner/compartment/participant authorization at the service or authenticated read-model boundary; UI-only filtering is insufficient.",
+        "Agent/event/task/mission/presence/coordination/Academy/memory/behavioral routes enforce Owner or explicit Agent self/delegated scope; loopback Host validation is defense-in-depth only and never substitutes for authentication."
       ]
     },
     {
@@ -478,7 +482,8 @@
         "Zero-cost local verification runner and guide synchronized into continuation PR #14: e3e517938fb0f2e16683b9e62c1db9ae306296ca, 799b67fb7d998c7534768be0c7757833d99af279",
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
         "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
-        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md",
+        "docs/WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md"
       ],
       "acceptance": [
         "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
@@ -489,7 +494,8 @@
         "JARVIS, Mission Control and Headquarters consume the same authenticated canonical read services; freshness, stale/unknown states, source IDs, evidence grade and uncertainty are visible and tested.",
         "Production operation is not inferred from documentation, UI mockups, authored-but-unrun tests, dormant agents, local prototypes or simulated experiments.",
         "Production verification covers forged actor/evaluator/Owner identities, unauthorized CV/graph/thread reads, Academy-to-KnowledgeRegistry failure recovery, graph/event consistency and legacy-memory non-use/migration.",
-        "Institute configuration validation checks every relevant schema and runtime consumer on a pinned SHA, including unknown fields, defaults, environment overrides, secret references, cross-file IDs and fail-closed behavior."
+        "Institute configuration validation checks every relevant schema and runtime consumer on a pinned SHA, including unknown fields, defaults, environment overrides, secret references, cross-file IDs and fail-closed behavior.",
+        "All 198 Mission Control method/path patterns have a route contract matrix covering authentication, role/scope, data class, request/response schema, UI consumer, error mapping, audit and idempotency; unmatched test patterns are resolved or formally retired."
       ]
     },
     {
