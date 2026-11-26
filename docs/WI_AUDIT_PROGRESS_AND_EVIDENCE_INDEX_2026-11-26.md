@@ -474,3 +474,16 @@ P04/P06 advanced for graph persistence and regression-test source. P07 remains p
 ## 39. Audit state after Batch 31
 
 P04/P06 advanced for graph Owner authorization source and negative test coverage. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next graph dependency is canonical, revocable Agent data-compartment grants. Do not integrate graph into Mission Control or the Agent runtime until that contract and its negative tests exist.
+
+
+## 40. Batch 32 — Owner session downgrade prevention
+
+- Replaced Mission Control's broad Owner-session-to-bootstrap-bearer fallback with `verify_mission_control_principal`: when OwnerSessionAuthority exists, only a valid revocable session authenticates Owner requests. The long-lived bootstrap bearer remains accepted only by the explicit `POST /api/owner/session` exchange path in normal configured mode; legacy bearer mode remains only when no session authority is configured.
+- Agent-session fallback remains separately handled by the prepared-host wrapper; an invalid Owner session does not become an Owner principal.
+- Added Owner-auth tests for strict session behavior and legacy no-session compatibility. Tests were not executed.
+- Extended PR #20 CAP-13 acceptance with the no-downgrade requirement; status unchanged.
+- Added `WI_OWNER_SESSION_DOWNGRADE_PREVENTION_BATCH_32.md`. No test/CI execution, acceptance, merge/deployment/provider activation or Whetzy access.
+
+## 41. Audit state after Batch 32
+
+P04/P06 advanced for Owner authentication fallback. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification priority is a pinned-checkout runner and HTTP-level negative test for bootstrap-token rejection on protected Owner routes.
