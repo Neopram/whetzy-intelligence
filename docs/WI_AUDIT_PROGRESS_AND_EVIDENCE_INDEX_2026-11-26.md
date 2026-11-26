@@ -653,3 +653,18 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Cycle 6 statically traced the FGT Owner session checks in contribution projection, integrity analyzer and Mission Control routes. The projection is read-only/non-financial; policy approvals are simulation-only. Current tree has no src/wi/agent_economy.py or ContributionLedger class; earlier path reference is stale.
 - Cycle 4 BLOCKED/A0; Cycle 5 BLOCKED/A0; Cycle 6 AUDITED/A0. No source/tests changed, no CAP accepted, no CI PASS, no merge/deployment or external operation.
 - Next: remediate coordination encryption/provider injection, runtime principal ratified-decision resolution and Vault/snapshot recovery; then run the exact-SHA local verification suite and independent review.
+
+
+---
+
+## 53. Cycles 4–6 technical revalidation — corrected code-level distinctions (2026-11-26)
+
+**Primary artifact:** [WI Cycles 4–6 — Technical Revalidation](WI_CYCLES_04_06_TECHNICAL_REVALIDATION_2026-11-26.md)  
+**Commit:** `7a7f3905f75197afa41d43b5099ca1f19ec5965f`.
+
+- Corrected the distinction between `AgentMailbox` (injected encryption provider and fail-closed payload operations) and `CoordinationFabric` (still persists subject/body/evidence references in plaintext and includes subject in the ledger event).
+- Confirmed RuntimeHost currently checks that `owner_approval_ref` is non-empty but does not demonstrate resolution to a persisted, FGT-ratified, active and manifest-bound runtime-admission decision. This is separate from PolicyEngine's exact R3/R4 action approvals. The runtime principal manifest is empty, so no agent was activated.
+- Confirmed Vault and Founder Personal snapshot cross-store crash windows; remediation must begin with read-only reconciliation and non-destructive quarantine, not automatic deletion.
+- Retrieved run 45812099378 / job 139882280646: workflow conclusion FAILURE, no step summaries, logs BlobNotFound. This does not prove tests ran or failed. No local or hosted test was executed.
+- Contribution projection/integrity are FGT-session-gated, read-only and EventLedger-backed; economy policy is non-financial/simulation-only. `src/wi/agent_economy.py` / `ContributionLedger` are absent in the pinned tree; prior path reference is stale.
+- No source/test changes, migrations, provider activation, runtime activation, CAP acceptance, merge, deployment or external operation. All packages remain A0 pending code, tests and independent review.
