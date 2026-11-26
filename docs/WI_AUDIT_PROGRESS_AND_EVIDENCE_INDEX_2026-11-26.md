@@ -1,0 +1,103 @@
+# WI Audit Progress and Evidence Index — 2026-11-26
+
+**Repository:** `Neopram/whetzy-intelligence`  
+**Audit branch:** `audit/wi-code-reality-and-closure-plan`  
+**Audit branch SHA at index creation:** `28be70728576073f7c9f922d8b50dc555539a9bd`  
+**Base PR:** [#23 — Code reality and exhaustive technical closure plan](https://github.com/Neopram/whetzy-intelligence/pull/23)  
+**PR base:** `program/wi-2.0-master-transformation`  
+**Observed main SHA:** `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged by this audit).
+
+## 1. Evidence baseline
+
+| Repository surface | Pinned snapshot | Inventory result | Audit state |
+|---|---|---:|---|
+| Main | `bb51d490...` | 223 tree entries | Snapshot captured |
+| PR #14 implementation branch | `04554478208b1ef76ea1ebb338fae092082c4ae6` | 512 tree entries | Primary code/config/test baseline |
+| PR #20 transformation candidate | `7977412a1ddf4e96fea48ff9f205f5a9598a6889` | 226 tree entries | Master-wave/capability baseline candidate |
+| Python source | PR #14 | 135 modules | All fetched; structural inventory complete; semantic review partial |
+| Tests | PR #14 | 142 files / 1,015 declared methods | All fetched; file crosswalk complete; semantic method review and execution pending |
+| Markdown docs | PR #14 | 125 files | All fetched and first-pass status/heading scan; full paragraph-level reconciliation pending |
+| Config/schema | PR #14 | 51 JSON files | All parsed; JSON Schema and full referential validation pending |
+| Mission Control | PR #14 | 3,462 lines; 198 method/path patterns | Route inventory complete; full auth/schema/UI/test mapping pending |
+
+**Critical distinction:** the 1,015 test methods are declarations in source. No test suite was executed in this audit, and no PASS is claimed.
+
+## 2. Documents in this audit PR
+
+1. [Codebase and documentation reality inventory](WI_CODEBASE_AND_DOCUMENTATION_REALITY_INVENTORY_2026-11-26.md)
+2. [Repository docs/tests/config path catalogue](WI_REPOSITORY_DOCUMENTATION_TEST_CONFIG_CATALOG_2026-11-26.md)
+3. [Reality gap and conflict register](WI_REALITY_GAP_AND_CONFLICT_REGISTER_2026-11-26.md)
+4. [Exhaustive technical closure plan](WI_EXHAUSTIVE_TECHNICAL_CLOSURE_PLAN.md)
+5. [Autonomous GPT prompt-loop protocol — 36 phases](WI_AUTONOMOUS_GPT_PROMPT_LOOP_PROTOCOL.md)
+6. [Code reality deep audit — Batch 01](WI_CODE_REALITY_DEEP_AUDIT_BATCH_01.md)
+7. [Documentation reality deep audit — Batch 02](WI_DOCUMENTATION_REALITY_DEEP_AUDIT_BATCH_02.md)
+8. [Test suite reality catalogue — all 142 files](WI_TEST_SUITE_REALITY_CATALOG_2026-11-26.md)
+9. [Test and CI reality audit — Batch 03](WI_TEST_AND_CI_REALITY_AUDIT_BATCH_03.md)
+10. [Configuration and schema reality audit — Batch 04](WI_CONFIG_AND_SCHEMA_REALITY_AUDIT_BATCH_04.md)
+11. [Core documentation/code reality audit — Batch 05](WI_CORE_DOCUMENTATION_CODE_REALITY_AUDIT_BATCH_05.md)
+12. [Agent, Headquarters and governance docs — Batch 06](WI_AGENT_HQ_GOVERNANCE_DOC_AUDIT_BATCH_06.md)
+13. [Commercial, financial and AQIL docs — Batch 07](WI_COMMERCIAL_FINANCIAL_DOC_AUDIT_BATCH_07.md)
+14. [Whetzy boundary and connector audit — Batch 08](WI_WHETZY_BOUNDARY_CONNECTOR_AUDIT_BATCH_08.md)
+15. [Source-to-test file crosswalk](WI_SOURCE_TO_TEST_CROSSWALK_2026-11-26.md)
+16. [Institutional governance code reality — Batch 09](WI_GOVERNANCE_CODE_REALITY_AUDIT_BATCH_09.md)
+17. [Remaining architecture/ADR docs — Batch 10](WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md)
+18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
+
+## 3. Findings requiring P0/P1 attention
+
+### P0 — must be resolved before claiming code/technical readiness
+- Public-local Mission Control projections expose full event payloads, task errors, mission approval references and other internal business/agent data without FGT auth.
+- Department control registry does not match department registry (22 departments vs 15 controls; eight missing, orphan `aqil`); existing test asserts equality and is predicted to fail.
+- Runtime activation runbook uses `WI_OWNER_ID=owner`, while RuntimeHost requires FGT.
+- No valid test execution or green CI evidence exists; latest ten observed Actions runs failed before steps.
+- Whetzy read authorization uses an opaque `reason_ref` instead of a verifiable approval artifact; the reader has no concrete credential provider/route and remains disconnected.
+- AQIL backtest execution/data ingestion is disabled; financial/statutory accounting and token launch remain non-production and blocked by external assurance.
+
+### P1 — required for complete technical closure
+- Empty-principal RuntimeHost contract and its test fixture are inconsistent; decide dormant-host vs hard-fail behavior.
+- Mission Control permission failures are sometimes returned as HTTP 400 instead of 403; POST Origin is optional.
+- Mission Control has 198 method/path patterns; 83 patterns have no matching literal path in `test_mission_control.py` (they may be covered indirectly; prove each one).
+- Institutional governance engine is present, but Mission Control exposes only a partial lifecycle.
+- Whetzy gateway state/quota and append-only event transitions are not atomic.
+- Whetzy manifest advertises unsupported `improvement_proposals:draft_write`.
+- PR #23 targets a branch not covered by the current CI pull-request trigger.
+- Canonicalize conflicting/stale docs, case-variant duplicate Whetzy stewardship docs, old 10-leap/18-workstream plans and PR #14/PR #20 acceptance generations.
+
+## 4. Audit phases and completion state
+
+| Phase | Work | State |
+|---|---|---|
+| P01 | Pin branch/SHA snapshots and preserve no-write boundary | <badge color="success">Complete</badge> |
+| P02 | Inventory all source, test, doc and config paths | <badge color="success">Complete</badge> |
+| P03 | First-pass review of all 125 docs and 51 config JSON files | <badge color="success">First pass complete</badge> |
+| P04 | Structural scan of all 135 source modules; targeted deep source review | <badge color="warning">Deep review in progress</badge> |
+| P05 | Fetch all 142 test files; count 1,015 methods; map source to test file | <badge color="success">Inventory complete</badge> |
+| P06 | Method-to-requirement/test review and static failure analysis | <badge color="warning">Partial</badge> |
+| P07 | Mission Control route inventory, UI path overlap and HTTP test mapping | <badge color="warning">Partial</badge> |
+| P08 | Cross-file config/schema/referential validation | <badge color="warning">Partial</badge> |
+| P09 | Bidirectional 205 legacy controls ↔ 18 CAPs ↔ 12 waves crosswalk | <badge color="warning">Pending</badge> |
+| P10 | Execute tests on a valid pinned-SHA environment | <badge color="danger">Blocked — no valid runner evidence</badge> |
+| P11 | Implement corrections, integration tests and security hardening | <badge color="secondary">Not started</badge> |
+| P12 | Independent acceptance, target-OS readiness and launch dossier | <badge color="secondary">Not started</badge> |
+
+## 5. What has not happened
+
+- No source code, runtime policy, credentials or production configuration changed.
+- No tests executed; no CI green result asserted.
+- No PR merged, rebased, force-pushed or closed.
+- Main remains at the pre-audit SHA.
+- No Whetzy repository access or changes.
+- No external model/provider, bank, wallet, exchange, marketplace, customer or production integration connected.
+- No financial or irreversible action performed.
+
+## 6. Next audit sequence
+
+1. Complete method-level semantic review of all 135 modules, prioritizing the P0/P1 paths.
+2. Review every test method, fixture, fake/mock and negative assertion; map to source symbols and acceptance IDs.
+3. Build the route-by-route auth/data-class/request/response/UI/test matrix for all 198 Mission Control patterns.
+4. Validate all 51 configuration files against schemas and cross-registry invariants.
+5. Build the bidirectional legacy-control/CAP/wave crosswalk without discarding history.
+6. Only after the audit is complete, prepare a minimal code-fix backlog with exact files, tests, acceptance evidence and rollback.
+7. Run the full suite on a trusted Windows/local environment and a working CI runner, then independent security and release review.
+
+**Completion standard:** the audit is complete only when every file, public method, route, config item, test method and acceptance control has a traceable disposition. The application is code-complete only when implementation, integration and tests are verified on a pinned SHA. Production launch readiness remains a separate human/legal/security decision.
