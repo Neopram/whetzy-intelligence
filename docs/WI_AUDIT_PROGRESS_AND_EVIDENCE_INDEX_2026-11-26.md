@@ -1008,3 +1008,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no acceptance state changed.
 
 **Cumulative test inventory:** 91 / 142 unique test files; 803 method declarations across Batches 41–47. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 73. Test-method inventory — AQIL, quantitative research and Whetzy boundary — Batch 48
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_AQIL_QUANT_WHETZY_BOUNDARY_BATCH_48_2026-11-26.md`.
+
+- Report commit: `020a3955b9ce389bda9dec14cc654622cebbb4a5`.
+- 13 exact #14 test files fetched; 80 method declarations across 1,129 lines.
+- Domains: AQIL experiment registry/paper portfolio/research pipeline/risk, quantitative statistics and signals, forecast validation, Whetzy read-only GitHub reader/stewardship, marketplace deliverable assurance and business intelligence contracts.
+- AQIL tests remain research/paper only; no exchange, broker, wallet or live execution is connected.
+- Whetzy reader tests require injected read-only credentials and immutable refs; default behavior creates no client. No Whetzy repository access or changes occurred.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 104 / 142 unique test files; 883 method declarations across Batches 41–48. Static inventory only; no test-pass percentage is claimed.
