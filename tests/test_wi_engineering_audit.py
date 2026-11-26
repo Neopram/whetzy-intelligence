@@ -1,0 +1,57 @@
+"""Tests for the read-only WI engineering inventory tool."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "wi_engineering_audit.py"
+SPEC = importlib.util.spec_from_file_location("wi_engineering_audit", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+
+class EngineeringAuditTests(unittest.TestCase):
+    def test_inventory_is_deterministic_and_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            (root / "tests").mkdir()
+            (root / "config").mkdir()
+            (root / "src" / "wi" / "sample.py").write_text("import json\n", encoding="utf-8")
+            (root / "tests" / "test_sample.py").write_text("import unittest\n", encoding="utf-8")
+            (root / "config" / "valid.json").write_text('{"ok": true}', encoding="utf-8")
+            before = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
+            first = MODULE.scan(root)
+            second = MODULE.scan(root)
+            after = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
+            self.assertEqual(first, second)
+            self.assertEqual(before, after)
+            self.assertEqual(first["summary"]["python_modules"], 1)
+            self.assertEqual(first["summary"]["python_test_files"], 1)
+            self.assertEqual(first["paired_module_test_stems"], ["sample"])
+            self.assertEqual(first["invalid_json"], [])
+
+    def test_invalid_json_is_reported_without_crashing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "config").mkdir()
+            (root / "config" / "broken.json").write_text("{", encoding="utf-8")
+            report = MODULE.scan(root)
+            self.assertEqual(len(report["invalid_json"]), 1)
+            self.assertEqual(report["invalid_json"][0]["path"], "config/broken.json")
+
+    def test_python_syntax_error_is_reported_in_file_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src").mkdir()
+            (root / "src" / "broken.py").write_text("def nope(:\n", encoding="utf-8")
+            report = MODULE.scan(root)
+            self.assertIn("python_parse_error", report["files"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()
