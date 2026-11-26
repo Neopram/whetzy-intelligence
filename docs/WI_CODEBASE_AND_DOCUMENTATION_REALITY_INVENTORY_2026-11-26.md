@@ -47,45 +47,147 @@ The additional `scripts/` tree entry is a directory, not an additional source fi
 
 PR #14 head: `04554478208b1ef76ea1ebb338fae092082c4ae6`. Its recursive tree contains 135 files under `src/wi/`, 142 test files, 125 documentation files, 51 configuration files and seven UI files.
 
-### 3.1 Source modules grouped by responsibility
+### 3.1 Exact source path inventory — 135 files
 
-**Runtime, identity, scheduling and operations**
-- `__init__.py`, `__main__.py`, `bootstrap.py`, `cli.py`, `resource_budgets.py`, `resource_telemetry.py`, `runtime.py`, `runtime_host.py`, `runtime_administration.py`, `runtime_key_rotation.py`, `runtime_operations.py`, `runtime_service_runner.py`, `runtime_supervisor.py`, `runtime_watchdog.py`, `worker_supervisor.py`, `process_manager.py`, `scheduler.py`, `schedule_registry.py`, `missions.py`, `mailbox.py`, `mailbox_worker.py`, `operations.py`, `presence.py`, `pulse.py`, `coordination.py`, `orchestration.py`, `owner_channel.py`, `owner_coordination_bridge.py`.
+The following list is generated from the recursive tree at the pinned PR #14 SHA. Every source path appears exactly once; this list is the authoritative path inventory for this snapshot.
 
-**Identity, authority, policy, governance and review**
-- `owner_auth.py`, `policy.py`, `governance.py`, `institutional.py`, `institutional_governance.py`, `executive_authority.py`, `review_authorities.py`, `release_readiness.py`, `whetzy_stewardship.py`.
+- `src/wi/__init__.py`
+- `src/wi/__main__.py`
+- `src/wi/academy.py`
+- `src/wi/accounting.py`
+- `src/wi/accounting_chart_templates.py`
+- `src/wi/accounting_controls.py`
+- `src/wi/accounting_document_registry.py`
+- `src/wi/accounting_period_close.py`
+- `src/wi/accounting_policy_registry.py`
+- `src/wi/agent_contribution_projection.py`
+- `src/wi/agent_economy_policies.py`
+- `src/wi/agent_memory.py`
+- `src/wi/agent_reward_simulator.py`
+- `src/wi/aqil_experiment_registry.py`
+- `src/wi/aqil_paper_portfolio.py`
+- `src/wi/aqil_research_pipeline.py`
+- `src/wi/aqil_risk_governance.py`
+- `src/wi/artifact_vault.py`
+- `src/wi/asset_development.py`
+- `src/wi/asset_lifecycle.py`
+- `src/wi/asset_registry.py`
+- `src/wi/asset_review.py`
+- `src/wi/bootstrap.py`
+- `src/wi/business_studio.py`
+- `src/wi/career.py`
+- `src/wi/cash_flow_forecast.py`
+- `src/wi/channel_governance.py`
+- `src/wi/cli.py`
+- `src/wi/commercial_catalog.py`
+- `src/wi/commercial_evidence.py`
+- `src/wi/commercial_orders.py`
+- `src/wi/commercial_reconciliation.py`
+- `src/wi/commercial_service.py`
+- `src/wi/commercial_workspace.py`
+- `src/wi/competency_audit.py`
+- `src/wi/context_registry.py`
+- `src/wi/continuity.py`
+- `src/wi/contribution_integrity.py`
+- `src/wi/coordination.py`
+- `src/wi/crypto_cfd_signals.py`
+- `src/wi/customer_success.py`
+- `src/wi/digital_twin.py`
+- `src/wi/evolution_evaluator.py`
+- `src/wi/executive_alerts.py`
+- `src/wi/executive_authority.py`
+- `src/wi/executive_briefing.py`
+- `src/wi/executive_telemetry.py`
+- `src/wi/experiment_governance.py`
+- `src/wi/external_notifications.py`
+- `src/wi/external_provider_registry.py`
+- `src/wi/financial_operations_workspace.py`
+- `src/wi/financial_recovery.py`
+- `src/wi/forecast_validation.py`
+- `src/wi/founder_portfolio_reconciliation.py`
+- `src/wi/founder_portfolio_risk.py`
+- `src/wi/founder_portfolio_snapshots.py`
+- `src/wi/founder_wealth_boundary.py`
+- `src/wi/governance.py`
+- `src/wi/institutional.py`
+- `src/wi/institutional_governance.py`
+- `src/wi/institutional_market_data.py`
+- `src/wi/leadership.py`
+- `src/wi/learning_memory.py`
+- `src/wi/ledger.py`
+- `src/wi/mailbox.py`
+- `src/wi/mailbox_worker.py`
+- `src/wi/marketplace_deliverable_assurance.py`
+- `src/wi/marketplace_job_contracts.py`
+- `src/wi/merit.py`
+- `src/wi/mission_control.py`
+- `src/wi/missions.py`
+- `src/wi/model_gateway.py`
+- `src/wi/model_probes.py`
+- `src/wi/operations.py`
+- `src/wi/opportunity_registry.py`
+- `src/wi/orchestration.py`
+- `src/wi/owner_auth.py`
+- `src/wi/owner_channel.py`
+- `src/wi/owner_coordination_bridge.py`
+- `src/wi/pdf_ingestion.py`
+- `src/wi/policy.py`
+- `src/wi/portfolio_risk.py`
+- `src/wi/presence.py`
+- `src/wi/process_manager.py`
+- `src/wi/profiles.py`
+- `src/wi/prototype_dossier.py`
+- `src/wi/provider_readiness.py`
+- `src/wi/providers.py`
+- `src/wi/public_web_research.py`
+- `src/wi/pulse.py`
+- `src/wi/quant_statistics.py`
+- `src/wi/read_only_pilot.py`
+- `src/wi/reconciliation.py`
+- `src/wi/reflections.py`
+- `src/wi/release_readiness.py`
+- `src/wi/research_intelligence.py`
+- `src/wi/resource_budgets.py`
+- `src/wi/resource_telemetry.py`
+- `src/wi/revenue_assurance.py`
+- `src/wi/review_authorities.py`
+- `src/wi/runtime.py`
+- `src/wi/runtime_administration.py`
+- `src/wi/runtime_host.py`
+- `src/wi/runtime_key_rotation.py`
+- `src/wi/runtime_operations.py`
+- `src/wi/runtime_service_runner.py`
+- `src/wi/runtime_supervisor.py`
+- `src/wi/runtime_watchdog.py`
+- `src/wi/schedule_registry.py`
+- `src/wi/scheduler.py`
+- `src/wi/signals.py`
+- `src/wi/skill_candidates.py`
+- `src/wi/subscription_operations.py`
+- `src/wi/succession.py`
+- `src/wi/tax_obligations.py`
+- `src/wi/token_contract_specs.py`
+- `src/wi/token_disclosures.py`
+- `src/wi/token_paper_market.py`
+- `src/wi/token_participation.py`
+- `src/wi/token_readiness.py`
+- `src/wi/token_readiness_overview.py`
+- `src/wi/token_readiness_reviews.py`
+- `src/wi/tokenomics_scenarios.py`
+- `src/wi/training.py`
+- `src/wi/treasury_compartments.py`
+- `src/wi/venture.py`
+- `src/wi/venture_asset_intake.py`
+- `src/wi/venture_studio.py`
+- `src/wi/web_research_fetcher.py`
+- `src/wi/whetzy_gateway.py`
+- `src/wi/whetzy_github_reader.py`
+- `src/wi/whetzy_integration_status.py`
+- `src/wi/whetzy_stewardship.py`
+- `src/wi/windows_dpapi.py`
+- `src/wi/worker_supervisor.py`
 
-**JARVIS, context, memory and evolution**
-- `digital_twin.py`, `experiment_governance.py`, `mission_control.py`, `executive_alerts.py`, `executive_briefing.py`, `executive_telemetry.py`, `agent_memory.py`, `learning_memory.py`, `continuity.py`, `context_registry.py`, `reflections.py`, `evolution_evaluator.py`, `skill_candidates.py`.
-
-**Agent workforce, academy and organizational development**
-- `leadership.py`, `profiles.py`, `academy.py`, `training.py`, `career.py`, `merit.py`, `succession.py`, `competency_audit.py`.
-
-**Model and research intelligence**
-- `model_gateway.py`, `model_probes.py`, `providers.py`, `provider_readiness.py`, `public_web_research.py`, `web_research_fetcher.py`, `pdf_ingestion.py`, `research_intelligence.py`, `signals.py`, `crypto_cfd_signals.py`, `quant_statistics.py`, `forecast_validation.py`.
-
-**Assets, ventures, products and commercial operations**
-- `asset_registry.py`, `asset_development.py`, `asset_lifecycle.py`, `asset_review.py`, `venture.py`, `venture_studio.py`, `venture_asset_intake.py`, `prototype_dossier.py`, `business_studio.py`, `opportunity_registry.py`, `commercial_catalog.py`, `commercial_evidence.py`, `commercial_service.py`, `commercial_workspace.py`, `commercial_orders.py`, `commercial_reconciliation.py`, `channel_governance.py`, `customer_success.py`, `subscription_operations.py`, `revenue_assurance.py`, `external_provider_registry.py`, `external_notifications.py`, `marketplace_job_contracts.py`, `marketplace_deliverable_assurance.py`.
-
-**Accounting, treasury and finance**
-- `ledger.py`, `accounting.py`, `accounting_chart_templates.py`, `accounting_controls.py`, `accounting_document_registry.py`, `accounting_period_close.py`, `accounting_policy_registry.py`, `cash_flow_forecast.py`, `financial_operations_workspace.py`, `financial_recovery.py`, `reconciliation.py`, `tax_obligations.py`, `treasury_compartments.py`.
-
-**Founder personal portfolio and institutional capital research**
-- `founder_wealth_boundary.py`, `founder_portfolio_snapshots.py`, `founder_portfolio_reconciliation.py`, `founder_portfolio_risk.py`, `portfolio_risk.py`, `institutional_market_data.py`, `aqil_experiment_registry.py`, `aqil_research_pipeline.py`, `aqil_paper_portfolio.py`, `aqil_risk_governance.py`.
-
-**Agent contribution and reward simulation**
-- `agent_contribution_projection.py`, `agent_economy_policies.py`, `agent_reward_simulator.py`, `contribution_integrity.py`.
-
-**Token readiness**
-- `token_contract_specs.py`, `token_disclosures.py`, `token_paper_market.py`, `token_participation.py`, `token_readiness.py`, `token_readiness_overview.py`, `token_readiness_reviews.py`, `tokenomics_scenarios.py`.
-
-**Whetzy boundary and integration**
-- `read_only_pilot.py`, `whetzy_gateway.py`, `whetzy_github_reader.py`, `whetzy_integration_status.py`, `whetzy_stewardship.py`.
-
-**Security storage and platform-specific support**
-- `artifact_vault.py`, `windows_dpapi.py`.
-
-This is a filename-level inventory. It is not a claim that every method, endpoint, dependency or workflow in every listed module has passed a behavioral review. The detailed implementation audit must inspect all public entry points, persistence, authorization, error paths and consumers.
+**Cross-branch name caution:** the earlier grouped notes mentioned `knowledge.py`, `feed_ingestion.py`, `web_ingestion.py`, `model_orchestration.py`, `agent_economy.py` and `token_launch_agent.py`. None of those six paths exists in this PR #14 tree snapshot. They must not be counted as PR #14 source modules; verify their exact origin branch/PR before considering integration.
 
 ## 4. Test inventory
 
