@@ -6,7 +6,7 @@
 ## 1. Inventory totals
 
 - Test files: **142**
-- Declared test methods: **1020**
+- Declared test methods: **1015**
 - Conditional platform skip calls observed: **2** in `tests/test_windows_dpapi.py` (Windows-specific DPAPI paths).
 - Decorator skip/xfail markers found in the inspected suite: **0**.
 - Valid CI executions confirmed by this audit: **0**.
@@ -70,7 +70,7 @@
 | `tests/test_financial_recovery.py` | 4 |
 | `tests/test_forecast_validation.py` | 7 |
 | `tests/test_founder_portfolio_reconciliation.py` | 6 |
-| `tests/test_founder_portfolio_risk.py` | 5 |
+| `tests/test_founder_portfolio_risk.py` | 4 |
 | `tests/test_founder_portfolio_snapshots.py` | 5 |
 | `tests/test_founder_wealth_boundary.py` | 6 |
 | `tests/test_governance.py` | 3 |
@@ -111,8 +111,8 @@
 | `tests/test_quant_lab_policy.py` | 7 |
 | `tests/test_quant_statistics.py` | 6 |
 | `tests/test_read_only_pilot.py` | 6 |
-| `tests/test_reconciliation.py` | 4 |
-| `tests/test_reflections.py` | 6 |
+| `tests/test_reconciliation.py` | 9 |
+| `tests/test_reflections.py` | 4 |
 | `tests/test_release_readiness.py` | 6 |
 | `tests/test_research_intelligence.py` | 3 |
 | `tests/test_resource_budgets.py` | 22 |
@@ -156,8 +156,8 @@
 | `tests/test_whetzy_integration_status.py` | 6 |
 | `tests/test_whetzy_stewardship.py` | 4 |
 | `tests/test_windows_dpapi.py` | 7 |
-| `tests/test_worker_supervisor.py` | 7 |
-| `tests/test_institutional_market_data.py` | 16 |
+| `tests/test_worker_supervisor.py` | 16 |
+| `tests/test_institutional_market_data.py` | 4 |
 
 ## 3. Coverage shape and interpretation
 
