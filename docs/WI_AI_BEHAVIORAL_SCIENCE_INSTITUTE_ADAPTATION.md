@@ -520,3 +520,16 @@ Direct source inspection on the continuation branch confirmed additional integra
 - `tests/test_academy.py` contains 9 test methods; no evidence here establishes the complete live runtime → encrypted artifact ACL → independent assessor → KnowledgeRegistry atomicity path.
 
 These are static source/test-contract findings only. No tests were run. The detailed batch is tracked in the PR #23 audit branch.
+
+
+## 16. Batch 20 — additional source-boundary findings
+
+The Institute must not call every existing class as though it were a trusted application service:
+
+- CareerService.record and institutional_cv use caller-supplied actor IDs and have no service-level session verifier. Use only behind trusted Academy/Owner/runtime façades; secure CV reads by self/Owner/compartment scope and redact payloads.
+- MeritEngine.assess accepts evaluator_id as data and checks self-assessment, evidence and rubric, but does not itself authenticate or qualify the evaluator. Route all calls through authenticated assessor verification; no caller-supplied evaluator string may establish identity.
+- SuccessionRegistry accepts raw actor/assessor/owner identifiers, not trusted sessions; current-state updates and EventLedger appends are separate operations. Use a trusted façade, append-only assessment history and idempotent recovery.
+- Legacy LearningMemory is not the canonical memory system: raw IDs, no trusted session authorities, mutable proposal/review/version rows, separate projection/ledger writes and no enforced reader identity. It is not connected as the active app memory path. Do not wire it into the Institute; use AgentMemoryIndex + ContextRegistry.
+- AcademyService is the stronger learning façade because it verifies Owner/Agent sessions and runtime evidence, but its artifact ACL and Academy-to-KnowledgeRegistry multi-transaction boundary remain open.
+
+The full source/test boundary review is recorded in PR #23 audit Batch 20. These are service-boundary constraints, not evidence that the modules are externally exposed today; every consumer and route must be traced before assigning exploitability.
