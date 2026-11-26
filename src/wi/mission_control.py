@@ -129,10 +129,12 @@ class Handler(BaseHTTPRequestHandler):
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
             try:
-                self._owner_principal()
+                _,principal=self._owner_principal()
             except PermissionError:
-                self._send(401 if not self.headers.get("Authorization","").startswith("Bearer ")
-                    else 403,"Owner authentication required","text/plain; charset=utf-8")
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+                return
+            if not isinstance(principal,dict) or principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8")
                 return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
