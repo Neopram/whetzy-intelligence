@@ -1,7 +1,7 @@
 # WI Headquarters — owner and developer guide
 
 ## Current prototype boundary
-WI Headquarters is a local, read-only web interface served by wi-mission-control. It reads the local SQLite event ledger, registered agent profiles and mission records. It does not start agent runtimes, dispatch tasks, create meetings, or perform external actions.
+WI Headquarters is the observational spatial interface served by wi-mission-control. Its office map, room/desk/agent inspectors and office projections are read-only: they do not start agent runtimes, dispatch tasks, create meetings, change permissions, or perform external actions. The broader Mission Control application also contains separate Owner-authenticated operational consoles and mutation endpoints; do not describe the entire Mission Control application as read-only.
 
 ## Start
 From the repository root, after installing the package in editable mode:
@@ -12,7 +12,7 @@ wi init
 wi-mission-control
 ```
 
-Open http://127.0.0.1:8765. Keep the service bound to loopback. Do not expose this prototype to a LAN, reverse proxy or public network. The prototype has no owner authentication and its API is deliberately read-only.
+Open http://127.0.0.1:8765. Keep the service bound to loopback. Do not expose this prototype to a LAN, reverse proxy or public network. Owner-protected Mission Control APIs, including /api/office-layout, /api/presence, /api/agents, /api/missions, /api/tasks and /api/events, require a verified Owner principal. Static UI assets and /api/health have separate public-local behavior; do not infer that Host/origin checks authenticate a caller.
 
 ## Interface
 - Choose Whetzy HQ, Financial HQ or WI Core from the division switcher.
@@ -42,7 +42,7 @@ A registered profile is not a running agent. The current prototype displays stat
 - Presence event producer: src/wi/presence.py (PresenceService.record), called only after the runtime authenticates its session. The ledger envelope binds agent identity and runtime version; the payload contract is config/agent_presence_event.schema.json.
 - The default freshness window is 90 seconds and is configured in office_layout.json; stale events remain visible as last-confirmed location but are not labeled live. PresenceService validates payloads but is not an authentication mechanism.
 - GET /, /app.js, /style.css: static interface assets.
-- All POST requests return 405. The server rejects non-loopback Host headers.
+- The office projection itself exposes no office-mutation endpoint. Mission Control has other POST routes for Owner/Agent workflows; each route must enforce its own verified principal, scope and approval contract. The Origin/Host checks in the POST handler are request-origin/host defenses, not authentication. The server rejects non-loopback Host headers.
 
 ## Evolution requirements
 Before adding 3D movement, meetings or direct actions:
@@ -72,3 +72,18 @@ The current prototype is primarily observational and read-only. These descriptio
 
 ## Current visual implementation state
 The UI is an interactive 2D architectural floor plan with individual workstations, an angled perspective toggle, room/desk/agent inspectors and event-backed travel animation. It loads versioned profile metadata including mentor proposals, declared interests, career seeds, office assignments and avatar status. The angled view is a visual perspective treatment, not a full 3D scene. All 39 agents are registered profiles, not running processes; their avatar entries are briefs, not rendered assets.
+
+
+## Security and route-scope correction (2026-11-26)
+
+This section supersedes earlier statements in this guide that the prototype has no Owner authentication or that all POST requests return 405. Those statements were stale relative to the current Mission Control implementation.
+
+- The office UI is observational: selecting rooms, desks and profiles only opens inspectors. The map itself does not mutate institutional state.
+- The office data routes `/api/office-layout`, `/api/presence`, `/api/agents`, `/api/missions`, `/api/tasks`, `/api/events` and per-agent event history are included in the Owner-only GET set and require a verified Owner principal.
+- Static assets and `/api/health` have separate local behavior; keep the server bound to loopback.
+- Mission Control as a whole contains separate POST workflows. The handler's same-origin Origin/Host validation is not authentication; each endpoint must validate the appropriate Owner or Agent session and any additional approval/scope requirements.
+- PresenceService validates an event payload but is not itself an authentication mechanism. Its caller must establish authenticated runtime identity before calling it. The reviewed RuntimeHost file does not show PresenceService attached as a service; runtime producer integration must be verified before describing live agent movement as operational.
+- The existing 2D perspective toggle is a CSS transform, not a 3D engine. Presence events can animate a transition in the SVG map, but the UI is not a full 3D scene.
+- The 39 configured profiles are not 39 running agents. Presence status is event-backed and freshness-limited; absent, stale or unknown telemetry must never be shown as live.
+
+Verified against PR #14 source SHA `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`, including `src/wi/mission_control.py`, `src/wi/presence.py`, `src/wi/runtime_host.py`, `ui/app.js`, `tests/test_mission_control.py`, `tests/test_presence.py` and `tests/test_office_layout.py`. This was a static source review; tests were not executed as part of this correction.
