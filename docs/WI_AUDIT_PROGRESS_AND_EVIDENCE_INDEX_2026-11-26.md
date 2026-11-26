@@ -400,3 +400,17 @@ The audit must now reconcile all previously logged findings against PR #14 curre
 ## 35. Audit state after Batch 27
 
 Current priority is W1 authority reconciliation: route-by-route identity matrix, explicit legacy compatibility policy, startup composition consistency and append-only migration. Do not globally replace `owner` with FGT until this is reviewed. Graph remains dormant/unwired pending authorization design. Coordination thread ACL and Academy assessment transaction controls are implemented in source with tests but remain unverified by execution. P07/P08/P09 remain partial; P10 not executed. No capability accepted.
+
+
+## 36. Batch 28 — Mission Control internal read API authorization hardening
+
+- Implemented centralized Owner authentication before reviewed internal GET telemetry routes in PR #14: Whetzy, institution/operations/research/runtime, providers, Academy competency, wallet readiness, learning summary, coordination summary, office layout, presence, events, agents, tasks, missions and agent event history.
+- 401 for missing/invalid Owner credentials; 403 for valid non-Owner principal. `/api/health` remains the explicit public-local diagnostic.
+- Updated UI shared GET helper to send the active Owner bearer token; pre-auth state now presents Owner session required and post-bootstrap refresh loads the protected dashboard.
+- Added a 24-route regression matrix: no auth 401, Agent 403, Owner 200. Updated legacy endpoint tests to authenticate.
+- Source commits: Mission Control `5b860ce258753bd398db3cc370e128a38725dec5`; tests `124cc437f5e98db6cfe69c1114004fab4fe2a869`; UI `c2367a870f36292193e5e21872e3cfa3acfa047c` (plus helper refinement `d48225b154e1dcb73a309fde821efea31c19d5a8`).
+- No tests executed. PR workflow lookup returned no runs; combined status access returned 403. CAP-01 remains IN_PROGRESS; W1 not closed. Added `WI_MISSION_CONTROL_READ_API_AUTHORIZATION_HARDENING_BATCH_28.md`.
+
+## 37. Audit state after Batch 28
+
+W1 has a bounded server/UI authorization implementation and a 24-route test matrix, but remains unverified. Next: reconcile all GET and POST route policies, execute the exact-head Mission Control and Owner-auth suites, verify browser startup/session expiry, and reconcile FGT/legacy Owner identity before acceptance. No merge/deployment or capability acceptance.
