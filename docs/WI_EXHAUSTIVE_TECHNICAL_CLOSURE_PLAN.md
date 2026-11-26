@@ -390,3 +390,17 @@ A capability may be called **PRELAUNCH_READY** only after code-complete plus tar
 - All 142 test files fetched; 1,015 test methods inventoried; detailed method-to-requirement mapping and execution remain IN_PROGRESS.
 - Mission Control route inventory: 198 patterns extracted; auth/payload/response/test mapping remains IN_PROGRESS.
 - No source/config implementation changes or test executions performed in this audit.
+
+### 9.2 Agent runtime and GPT tool-loop backlog (Batch 11)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| AGT-01 | P0 if autonomous runtime is in launch scope | `runtime.py::execute_one`, provider adapter contract | Current runtime is one-shot generation, not plan/tool/observe/reason loop. Implement a bounded structured tool-calling loop only if approved; otherwise label one-shot mode accurately |
+| AGT-02 | P0 | `runtime_host.py`, `mission_control.py` | Tool registry empty by default; only optional Tavily if enabled; no execute-tool HTTP route or call from `execute_one`. Add one narrow end-to-end read-only tool only after policy/credentials are ready |
+| AGT-03 | P1 | `policy.py`, `runtime.py`, `mission_control.py` | Exact R3/R4 approval is unit-level only; no Owner route creates it and `execute_tool` cannot carry approval nonce/target/scope. Keep high-risk tool execution blocked until the chain is integrated |
+| AGT-04 | P1 | `policy.py`, `CLEARANCE_AND_COMPARTMENTAL_SECURITY.md` | Capability grants have no hard maximum TTL/max_calls, no runtime/tool-version binding and no automatic revocation on mission/task/profile/runtime lifecycle. Add bounded grants and revocation hooks |
+| AGT-05 | P1 | `runtime.py::execute_tool` | Tool adapter call lacks cancellation/timeout protocol. Add bounded timeout, cooperative cancellation and uncertain-side-effect reconciliation |
+| AGT-06 | P1 | `runtime.py::execute_tool`, `scheduler.py` | Tool action accepts caller-supplied mission ID but not a fenced task lease; bind every tool call to an active scheduler task/lease and derive mission from it |
+| AGT-07 | P1 | `runtime_host.py`, `ToolDefinition` | Define strict tool input/output schema, data class, required skill/department, adapter version and side-effect classification; reject unknown fields and unbounded payloads |
+
+The 36-phase GPT prompt protocol is an engineering workflow, not an already implemented production AgentRuntime loop. See `WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md`.
