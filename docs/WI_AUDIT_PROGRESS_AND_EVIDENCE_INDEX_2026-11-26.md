@@ -45,6 +45,7 @@
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
+22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
 
 ## 3. Findings requiring P0/P1 attention
 
@@ -138,3 +139,15 @@ These are implementation/integration gaps, not permission to enable tools. Keep 
 - W10.9 verifies reviewer Agent sessions/departments and supports vetoes, but external legal/security assurance is not performed and conflict independence needs a research-team roster.
 - W10.10 has authenticated HTTP/UI foundations; static UI contract tests and test-only cipher do not replace browser E2E or production crypto verification.
 - Integrity correction: snapshots, reconciliations, experiment manifests, market-data catalogues, paper portfolio and risk-review records have DB-enforced update/delete immutability triggers; preserve them through migrations.
+
+
+## 10. Batch 14 — W3 memory and evolution findings
+
+- AgentMemoryIndex and ContextRegistry are authenticated, compartment-aware and provenance-bound; ContextRegistry fails closed without an encryption provider, which is not injected by default.
+- AgentRuntime does not automatically call AgentMemoryIndex retrieval; task execution only consumes explicit context_refs.
+- ContextRegistry retention sweep disables expired records but does not erase ciphertext; no Mission Control retention route or scheduled sweep is attached.
+- The current retrieval path is exact-reference/metadata/recency based; no semantic embedding/vector index is present.
+- Legacy LearningMemory is a raw-ID primitive, instantiated for aggregate counts only; its proposal/review/promote methods are not connected to the app.
+- Reflections are evidence-bound and independently reviewed; not automatically promoted into memory.
+- Skill candidates remain proposal/evaluation records with no activation path; EvolutionEvaluator is blocked by sandbox_adapter=None.
+- Continuity currently checks ledger chain integrity, not encrypted backup/restore or full cross-model continuity.
