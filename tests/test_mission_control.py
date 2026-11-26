@@ -337,13 +337,17 @@ class MissionControlHttpTests(unittest.TestCase):
         self.temp.cleanup()
 
     def request(self, path: str, *, method: str = "GET", headers: dict | None = None):
-        request = Request(self.base + path, method=method, headers=headers or {})
+        request_headers=dict(headers or {})
+        if method.upper()=="POST":
+            request_headers.setdefault("Origin",self.base)
+        request = Request(self.base + path, method=method, headers=request_headers)
         return urlopen(request, timeout=3)
 
     def request_json(self, path: str, payload: dict, *, token: str, method: str = 'POST'):
         data=json.dumps(payload).encode('utf-8')
         request=Request(self.base+path,data=data,method=method,
-            headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+            headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
+                     'Origin':self.base if method.upper()=="POST" else self.base})
         return urlopen(request,timeout=3)
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
@@ -829,7 +833,7 @@ class MissionControlHttpTests(unittest.TestCase):
         from unittest.mock import patch
         body=json.dumps({"recipient_id":"test-agent","subject":"Audit lesson plan","body":"Please prepare an evidence review","priority":"HIGH"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
-            headers={"Authorization":"Bearer "+"x"*40,"Content-Type":"application/json"})
+            headers={"Authorization":"Bearer "+"x"*40,"Content-Type":"application/json","Origin":self.base})
         with patch.dict(os.environ,{"WI_OWNER_ACCESS_TOKEN":"x"*40,"WI_OWNER_ID":"owner"}):
             with urlopen(request,timeout=3) as response:
                 sent=json.loads(response.read())
@@ -844,7 +848,7 @@ class MissionControlHttpTests(unittest.TestCase):
     def test_owner_message_api_rejects_missing_authentication(self) -> None:
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
-            headers={"Content-Type":"application/json"})
+            headers={"Content-Type":"application/json","Origin":self.base})
         with self.assertRaises(HTTPError) as error:
             urlopen(request,timeout=3)
         self.assertEqual(error.exception.code,401)
@@ -908,7 +912,7 @@ class MissionControlHttpTests(unittest.TestCase):
         payload = json.dumps({"message_id": "msg-session-1"}).encode("utf-8")
         request = Request(self.base + "/api/owner/coordination/acknowledge", data=payload,
             method="POST", headers={"Authorization": "Bearer " + self.owner_session,
-            "Content-Type": "application/json"})
+            "Content-Type": "application/json","Origin":self.base})
         with urlopen(request, timeout=3) as response:
             result = json.loads(response.read())
         self.assertEqual(result["status"], "ACKNOWLEDGED")
@@ -927,7 +931,7 @@ class MissionControlHttpTests(unittest.TestCase):
         try:
             request = Request(self.base + "/api/owner/session", data=b"{}", method="POST",
                 headers={"Authorization": "Bearer bootstrap-owner-credential-for-tests-32-bytes",
-                         "Content-Type": "application/json"})
+                         "Content-Type": "application/json","Origin":self.base})
             with urlopen(request, timeout=3) as response:
                 issued = json.loads(response.read())
             identity = self.server.owner_sessions.verify(issued["access_token"])
@@ -938,6 +942,17 @@ class MissionControlHttpTests(unittest.TestCase):
             else: os.environ["WI_OWNER_ACCESS_TOKEN"] = old_token
             if old_owner is None: os.environ.pop("WI_OWNER_ID", None)
             else: os.environ["WI_OWNER_ID"] = old_owner
+    def test_owner_post_requires_same_origin_even_with_valid_session(self):
+        body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
+        for headers in (
+            {"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json"},
+            {"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json","Origin":"http://attacker.example"},
+        ):
+            request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",headers=headers)
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(request,timeout=3)
+            self.assertEqual(raised.exception.code,403)
+
     def test_bootstrap_bearer_cannot_authenticate_protected_owner_read(self):
         old_token=os.environ.get("WI_OWNER_ACCESS_TOKEN")
         old_owner=os.environ.get("WI_OWNER_ID")
@@ -946,7 +961,7 @@ class MissionControlHttpTests(unittest.TestCase):
         try:
             with self.assertRaises(HTTPError) as raised:
                 self.request("/api/owner/academy/summary",headers={
-                    "Authorization":"Bearer bootstrap-owner-credential-that-is-not-a-session"})
+                    "Authorization":"Bearer bootstrap-owner-credential-that-is-not-a-session","Origin":self.base})
             self.assertEqual(raised.exception.code,401)
         finally:
             if old_token is None: os.environ.pop("WI_OWNER_ACCESS_TOKEN",None)
