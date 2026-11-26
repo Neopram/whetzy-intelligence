@@ -19,11 +19,19 @@ from pathlib import Path
 from .ledger import canonical_json, utc_now
 
 
+def configured_owner_id() -> str:
+    """Return the single configured Founder identity; FGT is the canonical default."""
+    owner_id = os.environ.get("WI_OWNER_ID", "FGT")
+    if not isinstance(owner_id, str) or not owner_id.strip():
+        raise ValueError("WI_OWNER_ID must be a non-empty identifier")
+    return owner_id.strip()
+
+
 def verify_owner_token(token: str) -> dict:
     expected = os.environ.get("WI_OWNER_ACCESS_TOKEN", "")
     if len(expected) < 32 or not isinstance(token, str) or not hmac.compare_digest(token, expected):
         raise PermissionError("Owner session is not configured or token is invalid")
-    return {"actor_id": os.environ.get("WI_OWNER_ID", "owner"),
+    return {"actor_id": configured_owner_id(),
             "role": "OWNER", "compartments": ["GLOBAL"]}
 
 
