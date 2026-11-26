@@ -625,3 +625,18 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no Mission Control code changed; no CAP accepted; no external action enabled.
 
 **Cycle state:** route inventory/mapping part completed as documentation; endpoint behavior and coverage remain IN_PROGRESS.
+
+
+---
+
+## 51. WI 2.1 Master Implementation Directive — governing execution contract (2026-11-26)
+
+**Primary artifact:** [WI 2.1 — Master Implementation Directive](WI_2_1_MASTER_IMPLEMENTATION_DIRECTIVE.md)
+
+- Formalizes preservation, Owner authority, reconnaissance, implementation classification, WP lifecycle, status vocabulary, A0–A4 evidence depth, technology adoption records, security/Knowledge Fabric/Runtime/Digital Twin/Mission Control/production gates, reporting and wave closure.
+- Reconciles prerequisite cycles with the canonical 12-wave registry: baseline verification is W0 work; architecture spans W0/W1; governance and runtime foundations belong to W1. This avoids renaming W1 runtime as a baseline wave or moving Academy out of W4.
+- The technology list defines target boundaries only. No package installation, provider activation, database migration or production readiness is implied.
+- Documentation/governance only. No CAP/WP accepted and no tests passed by this directive.
+- Canonical baseline remains PR #20 at 916a6c7e887b3d1601d18f81725763cade89d07d: 12 waves, 18 CAP domains, 0/18 accepted; W0–W10 IN_PROGRESS; W11 BLOCKED.
+- PR #14 implementation branch remains at 92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4; PR #23 audit branch was d9b5c5628f6d2f5099410b1b98292449f2a8505a before this documentation commit. Re-fetch before further work.
+- No main changes, merges, retargets, rebases, paid spend, external integrations, production actions or Whetzy repository changes.

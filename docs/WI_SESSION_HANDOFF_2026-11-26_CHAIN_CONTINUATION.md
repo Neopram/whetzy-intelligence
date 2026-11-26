@@ -111,3 +111,14 @@ Use distinct planner, implementer, test engineer, security reviewer and release 
 - No PR merged, no deployment, no paid provider, no financial action, no Whetzy access.
 
 **Current acceptance:** W0–W10 remain IN_PROGRESS; W11 BLOCKED; 0/18 capabilities accepted. This handoff is an execution checkpoint, not a closure declaration.
+
+---
+
+## 9. WI 2.1 Master Implementation Directive — governing update
+
+- New governing document: docs/WI_2_1_MASTER_IMPLEMENTATION_DIRECTIVE.md.
+- Formalizes the Founder-provided preservation, Owner authority, repository reconnaissance, WP lifecycle, technology adoption, G1–G10 security, KF-A–KF-J knowledge, runtime, Digital Twin, Mission Control, W11 production acceptance, reporting and wave closure rules.
+- Canonical 12-wave/18-CAP structure remains unchanged. Prerequisite Cycles 0–4 are explicitly mapped: Cycle 0/1 = W0; Cycle 2 = W0/W1; Cycle 3/4 = W1. W2–W11 retain canonical meanings.
+- Documentation-only. It does not claim target technologies are installed, tests passed, any CAP accepted or production ready.
+- Known refs before update: main bb51d49097b9f0c00734f32b4b05570a9b5349ec; PR #14 92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4; PR #20 916a6c7e887b3d1601d18f81725763cade89d07d; audit branch d9b5c5628f6d2f5099410b1b98292449f2a8505a.
+- Resume: re-fetch live refs, then continue cycle 4 only after incorporating this directive; execute only reviewable branch changes and record actual tests/results. Do not merge, rebase, retarget or deploy.
