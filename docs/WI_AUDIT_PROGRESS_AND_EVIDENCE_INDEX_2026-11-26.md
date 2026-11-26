@@ -913,3 +913,18 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no source or test code changed.
 
 **Result:** first test-method inventory tranche complete; task 10 remains PARTIAL. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 67. Test-method inventory — Memory, Academy and institutional services — Batch 42
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_MEMORY_ACADEMY_GOVERNANCE_BATCH_42_2026-11-26.md`.
+
+- Report commit: `9182924428422553bcc250fdddfe19997f9dfb87`.
+- 13 exact #14 test files fetched; 117 method declarations across 2,190 lines.
+- Domains: AgentMemoryIndex, ContextRegistry, legacy LearningMemory boundary, reflections, evolution evaluator, skill candidates, Academy, KnowledgeRegistry, institutional graph/governance, career, merit and succession.
+- Test names indicate ACL, encryption, retention, independent assessment, transactional rollback, FGT ratification and fail-closed sandbox boundaries.
+- Semantic assertion/caller review remains partial; tests were not executed; no CAP accepted.
+
+**Cumulative test inventory:** 26 / 142 test files; 330 method declarations across Batches 41–42. This is an inventory tranche, not the total repository test count and not a test-pass percentage.
