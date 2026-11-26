@@ -120,3 +120,15 @@ The workflow parses JSON files but does not:
 - `TEST_EXECUTION: NOT PERFORMED`
 
 No source or configuration change is included in this audit batch.
+
+## 10. Additional referential-integrity checks
+
+The cross-file comparison was extended beyond the initial department mismatch:
+- Department IDs: 22/22 unique.
+- Agent profile IDs: 39/39 unique; every agent's department reference exists in `departments.json`.
+- Avatar IDs: 39/39 unique and exactly match the 39 agent profile IDs.
+- Division asset IDs: 22/22 unique and exactly match the 22 department IDs.
+- Existing department-control records: all referenced audit owners and backup auditors resolve to agent profile IDs; the defect is missing department coverage plus orphan `aqil`, not missing owner identities within the 15 existing rows.
+- Skill taxonomy: 20 domains and 235 entries; 15 skill IDs are shared across multiple domains (18 repeated occurrences). These appear to be cross-domain shared capabilities (e.g. incident response, liquidity risk, prompt-injection defense), not duplicate agent IDs. RuntimeHost validates membership against a set, so shared skill IDs do not create duplicate-grant ambiguity; still document the intentional shared-skill model.
+
+This narrows the defect: the department/agent/avatar/division catalogues are internally aligned, while the department-control registry is the outlier.
