@@ -335,7 +335,7 @@ P04/P06 advanced for KnowledgeRegistry and its Academy call boundary. Remaining 
 - Added failure-injection test asserting the complete assessment unit rolls back when the skill projection path raises.
 - Traced Mission Control/runtime wiring: KnowledgeRegistry/Career/Merit/Succession are constructed by RuntimeHost and injected into AcademyService; inspected HTTP Academy routes call the authenticated façade. Full non-HTTP caller inventory remains pending. CoordinationFabric is wired by Mission Control; InstitutionalGraph is not wired into RuntimeHost or the inspected Mission Control routes and remains a library primitive.
 - Remaining gaps explicitly open: source register/review transactionality; mentorship multi-step consistency; graph principal/compartment ACL and projection/ledger atomicity; explicit Owner oversight delegation; full primitive caller inventory; FGT-vs-owner bootstrap mismatch.
-- PR #14 head after the changes: `a09a762a42754654259d3848b5e22533efbbf592`. GitHub Actions lookup for this commit returned no runs; tests were authored but not executed. No acceptance or release claim.
+- PR #14 head after the changes: `99aeb4cf0ab68e1d2645a5bde73feab48f9491a7` (includes success-path and failure-injection test assertions). GitHub Actions lookup for this commit returned no runs; tests were authored but not executed. No acceptance or release claim.
 - Added `WI_BOUNDED_REMEDIATION_AND_CALLER_TRACE_BATCH_26.md`.
 
 ## 33. Audit state after Batch 26
