@@ -77,8 +77,6 @@ Direct JSON parsing at the pinned PR #14 SHA produced:
 
 Department IDs absent from the control registry:
 
-- `whetzy-audit`
-- `global-audit`
 - `knowledge-source`
 - `data-science`
 - `business-automation`
