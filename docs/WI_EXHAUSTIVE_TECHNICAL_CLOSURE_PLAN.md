@@ -481,3 +481,27 @@ W2 is an Owner-facing executive reporting/control foundation, not an autonomous 
 | ACA-07 | P2 | Career/Merit/Succession/KnowledgeRegistry low-level services | Keep raw-ID primitives internal-only; all HTTP routes must derive actor IDs from verified Owner/Agent sessions |
 
 W4's Academy domain service is substantial, but fresh roster bootstrap is broken, runtime artifact ACL prevents independent assessors from reading normal runtime outputs, and the end-to-end Academy→skill eligibility→RuntimeHost path is not yet demonstrated.
+
+
+### 9.8 Mission Control confidentiality and route authorization backlog (Batch 17)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| MC-SEC-01 | P0 | `mission_control.py::do_GET`, route inventory | Require correct Owner/Agent auth for all sensitive projections; loopback alone is not identity |
+| MC-SEC-02 | P0 | `GET /api/events`, EventLedger | Full event payload endpoint currently unauthenticated; Owner-gate and expose only a strict allowlisted aggregate publicly |
+| MC-SEC-03 | P0 | `/api/tasks`, `/api/missions`, `/api/agents`, `/api/presence`, `/api/runtime/runs`, business/research routes | Protect raw errors, approval refs, profile metadata, presence and business strategy; minimize public-local projections |
+| MC-SEC-04 | P1 | `do_GET`, `do_POST` | Standardize 401/403/400/404/409/503/500, sanitize errors, require explicit browser Origin policy |
+| MC-SEC-05 | P1 | 198 method/path patterns, 154 UI literals, 142 test files | Build complete route contract matrix and map each route to auth/schema/UI/test/audit/idempotency |
+| MC-SEC-06 | P1 | loopback server and local workstation | Add multi-process local threat tests and port exposure/runbook guidance |
+
+### 9.9 Runtime activation/runbook correction (Batch 11)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| RUNTIME-01 | P1 | `runtime_host.py::build_runtime_host`, `OWNER_ACTIVATION_RUNBOOK.md` | Correct claim: empty principals/adapters return PREPARED_NOT_STARTED with all execution readiness false; add integration matrix tests |
+| RUNTIME-02 | P0 | `runtime_host.py::validate_runtime_owner_identity`, runbook | Replace runbook `WI_OWNER_ID=owner` with `FGT`; scan all examples/configs for stale identity |
+| RUNTIME-03 | P1 | `providers.py`, `model_catalog.json`, `runtime_principals.json` | Qualify one approved PUBLIC-only provider/model and one agent using real evidence before activation |
+| RUNTIME-04 | P1 | `OWNER_ACTIVATION_RUNBOOK.md` | Document explicit state progression: bootstrap → evidence → principal → provider → prepared → start → attach worker → monitor/stop |
+| PROMPT-01 | P1 | `runtime.py`, prompt protocol | Keep 36-phase engineering prompt workflow distinct from the one-shot production runtime; implement separate loop only if approved |
+
+The default runtime is deliberately dormant: no active principals, no enabled model provider, no worker pool. Do not equate host factory construction with agent execution readiness.

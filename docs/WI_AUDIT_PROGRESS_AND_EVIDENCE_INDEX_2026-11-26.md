@@ -43,6 +43,7 @@
 17. [Remaining architecture/ADR docs — Batch 10](WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md)
 18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
+25. [Mission Control confidentiality and authorization audit — Batch 17](WI_MISSION_CONTROL_CONFIDENTIALITY_AUTHORIZATION_AUDIT_BATCH_17.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -60,8 +61,8 @@
 - AQIL backtest execution/data ingestion is disabled; financial/statutory accounting and token launch remain non-production and blocked by external assurance.
 
 ### P1 — required for complete technical closure
-- Empty-principal RuntimeHost contract and its test fixture are inconsistent; decide dormant-host vs hard-fail behavior.
-- Mission Control permission failures are sometimes returned as HTTP 400 instead of 403; POST Origin is optional.
+- RuntimeHost returns PREPARED_NOT_STARTED for an empty principal/model configuration; the runbook incorrectly claims the factory refuses this case. Add explicit readiness-state tests and correct the runbook.
+- Mission Control permission failures are sometimes returned as HTTP 400 instead of 403; POST Origin is optional. Sensitive unauthenticated GET projections expose event payloads, task errors, mission approval refs, profile metadata and internal business/research state.
 - Mission Control has 198 method/path patterns; 83 patterns have no matching literal path in `test_mission_control.py` (they may be covered indirectly; prove each one).
 - Institutional governance engine is present, but Mission Control exposes only a partial lifecycle.
 - Whetzy gateway state/quota and append-only event transitions are not atomic.
@@ -168,3 +169,24 @@ These are implementation/integration gaps, not permission to enable tools. Keep 
 - ExecutiveBriefing is deterministic, manually triggered and non-executing; not an LLM JARVIS agent.
 - PresenceService and InstitutionalPulse are not wired; /api/presence is only a read projection of ledger events.
 - Telemetry is local readiness aggregation, not full observability/live provider health.
+
+
+## 12. Batch 17 — Mission Control confidentiality and route authorization
+
+- Loopback Host validation is defense-in-depth, not authentication against other local processes.
+- Full `/api/events` payloads are exposed without a bearer check; this is P0 until the payload is proven non-sensitive or the route is Owner-gated.
+- Unauthenticated GET projections also expose tasks (including raw last_error), missions (including approval_ref), agent profile metadata, presence, runtime runs and internal business/research/Whetzy projections.
+- Existing tests intentionally call `/api/agents` without a token and verify profile metadata. Per-agent history tests omit event payload, but do not protect the general event endpoint.
+- 154 UI endpoint strings matching the handler do not prove method/schema/auth/response coverage; 198 method/path patterns still require a route contract matrix, 83 without a direct literal test match.
+- Standardize 401/403/400/404/409/503/500 handling, response redaction and browser Origin requirements.
+
+## 13. Batch 11 correction — runtime activation contract
+
+- The empty `runtime_principals.json` and disabled `model_catalog.json` do not make `build_runtime_host` throw. The factory returns a prepared host with `agent_execution_ready=false`, `provider_execution_ready=false`, `worker_execution_ready=false` and no WorkerSupervisor. The runbook's claim that it refuses an empty manifest/no adapter is inaccurate.
+- The runbook's `WI_OWNER_ID=owner` command is a hard mismatch: runtime defaults to FGT and rejects `owner`; tests explicitly assert rejection.
+- Provider adapters exist but none is enabled/verified in default config; no active runtime principals exist.
+- The 36-phase prompt protocol is documented engineering workflow, not an installed WI autonomous agent runtime. Production AgentRuntime remains one-shot generation per task, not a plan/tool/observe/reason loop.
+
+## 14. Audit state after Batch 17
+
+The inventory phase remains complete; the semantic audit is not complete. P01/P02 and path inventories are complete; P04/P06/P07/P08 remain partial; P09 crosswalk pending; P10 test execution blocked; P11 implementation corrections not started; P12 independent acceptance and launch dossier not started. The PR remains Draft and no code/tests/production state were changed.
