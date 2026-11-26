@@ -960,3 +960,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no acceptance state changed.
 
 **Cumulative test inventory:** 52 / 142 test files; 505 method declarations across Batches 41–44. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 70. Test-method inventory — Research, providers, experiments and Digital Twin — Batch 45
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_RESEARCH_PROVIDERS_DIGITAL_TWIN_BATCH_45_2026-11-26.md`.
+
+- Report commit: `bfd3042c719b9b7e7fb666a1ee29c66a975ceaa1`.
+- 13 exact #14 test files fetched; 74 method declarations across 1,065 lines.
+- Domains: research/source fetch, public research, independent publisher review, provider identity/capability, model gateway/probes, PDF ingestion, experiment governance, Digital Twin calculations, office layout and runtime presence.
+- Tests enforce fail-closed provider/source boundaries; no source allowlist, provider credential, paid service or model activation was enabled.
+- Digital Twin and office-layout tests do not establish live graph projections, active agent presence or a 3D HQ.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 65 / 142 test files; 579 method declarations across Batches 41–45. Static inventory only; no test-pass percentage is claimed.
