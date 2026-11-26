@@ -57,7 +57,7 @@ class CoordinationTests(unittest.TestCase):
   self.directory["unknown"]={}
   with self.assertRaises(CoordinationDenied):
    self.fabric.send(token="a",message_id="m-empty",recipient_id="unknown",message_type="MESSAGE",priority="NORMAL",subject="No access",body="No compartment proof")
- def test_thread_scoped_by_compartment(self):
+ def test_thread_reads_require_direct_participation(self):
   self.fabric.send(token="a",message_id="m-5",recipient_id="owner",message_type="MESSAGE",priority="NORMAL",subject="Thread",body="Owner note",correlation_id="thread-5")
   self.assertEqual(len(self.fabric.thread(token="a",correlation_id="thread-5")),1)
   self.assertEqual(self.fabric.thread(token="b",correlation_id="thread-5"),[])
