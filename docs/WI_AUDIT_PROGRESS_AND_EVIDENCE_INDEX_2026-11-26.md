@@ -976,3 +976,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no acceptance state changed.
 
 **Cumulative test inventory:** 65 / 142 test files; 579 method declarations across Batches 41–45. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 71. Test-method inventory — Assets, commercial lifecycle and marketplace — Batch 46
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_ASSET_COMMERCIAL_MARKETPLACE_BATCH_46_2026-11-26.md`.
+
+- Report commit: `19e6ca256eb9c6fd4ff14c77d6d9ddc65d55a90a`.
+- 13 exact #14 test files fetched; 97 method declarations across 1,594 lines.
+- Domains: asset registry/lifecycle/development/review, commercial catalog/evidence/orders/reconciliation, channel governance, customer success, subscription operations, revenue assurance and marketplace job contracts.
+- Tests explicitly preserve the difference between order, capture, payout, settlement, bank verification, accounting revenue and distributable cash.
+- CAP-07 remains NOT_STARTED; job-draft tests do not establish an active external marketplace.
+- No payment, bank, distribution, customer, refund or external provider integration is enabled; tests not executed.
+
+**Cumulative test inventory:** 78 / 142 test files; 750 method declarations across Batches 41–46. Static inventory only; no test-pass percentage is claimed.
