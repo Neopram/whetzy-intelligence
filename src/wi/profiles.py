@@ -82,7 +82,8 @@ class ProfileStore:
         fields=(agent_id,display_name,department,role,runtime_version)
         if any(not isinstance(x,str) or not x.strip() for x in fields):
             raise ValueError("Profile identity fields must be non-empty")
-        if runtime_version=="unassigned":raise ValueError("Runtime version must be assigned")
+        # "unassigned" is a valid dormant roster sentinel. Actual runtime assignment
+        # remains a separate Owner-authenticated, approval-bound profile transition.
         style=declared_style or {};metadata=metadata or {}
         if not isinstance(style,dict) or any(not isinstance(k,str) or not isinstance(v,str) for k,v in style.items()):
             raise ValueError("Declared style must be a string map")
