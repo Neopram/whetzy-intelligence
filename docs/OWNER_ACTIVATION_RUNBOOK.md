@@ -16,7 +16,9 @@ python -m wi.mission_control --host 127.0.0.1 --port 8765
 ```
 Open `http://127.0.0.1:8765`. Paste the token into Founder Direct Line. The UI keeps it only in page memory and clears the password field after authentication. Restarting the server requires a new browser authentication.
 
-FGT is the canonical default Owner identity. An explicit WI_OWNER_ID override is retained for controlled migration/compatibility only; do not use a different value in a new installation. Historical ledger actor IDs are immutable evidence and are not rewritten by this change.\n\nThe token must be at least 32 characters. Do not put it in Git, issue comments, screenshots, task payloads, browser storage or chat transcripts. This first release only queues messages to registered profiles. Agent replies and active worker sessions are not enabled until the authenticated agent inbox/runtime host is integrated.
+FGT is the canonical default Owner identity. An explicit WI_OWNER_ID override is retained for controlled migration/compatibility only; do not use a different value in a new installation. Historical ledger actor IDs are immutable evidence and are not rewritten by this change.
+
+The token must be at least 32 characters. Do not put it in Git, issue comments, screenshots, task payloads, browser storage or chat transcripts. This first release only queues messages to registered profiles. Agent replies and active worker sessions are not enabled until the authenticated agent inbox/runtime host is integrated.
 
 ## 2. Optional free model provider
 - Gemini API: create an AI Studio key, review free-tier data use, set `WI_GEMINI_API_KEY`. Google's current free-tier terms state submitted content may be used to improve products. Public data only.
