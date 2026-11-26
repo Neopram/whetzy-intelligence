@@ -104,11 +104,11 @@ class Handler(BaseHTTPRequestHandler):
         return token
 
     def _owner_principal(self):
-        """Return a verified Owner principal; local loopback is not an identity."""
+        """Return the verified principal for a bearer token; callers enforce its role."""
         token=self._owner_token()
         principal=self.server.verify_principal(token)
-        if not isinstance(principal,dict) or principal.get("role")!="OWNER":
-            raise PermissionError("Owner principal required")
+        if not isinstance(principal,dict):
+            raise PermissionError("Invalid principal")
         return token,principal
 
     def do_GET(self):
