@@ -859,3 +859,24 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Structural validation only. The 205 semantic mappings, CAP criteria, code/test evidence and acceptance decisions remain open. No registry status was changed.
 
 **Result:** tasks 6–8 have structural verification, not semantic acceptance. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 64. Exact Git tree inventory and branch-content reconciliation — Batch 39 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_EXACT_TREE_INVENTORY_AND_BRANCH_CONTENT_RECONCILIATION_BATCH_39_2026-11-26.md`.
+
+- Report commit: `7b13e5dbd663754d1d67ed5bf2832f1ca4896723`.
+- Current main branch ref independently fetched: `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- Complete recursive trees fetched at main, current PR #14, PR #20 and PR #23 exact SHAs; all responses were untruncated.
+- Current #14: 135 source Python files, 142 test files, 126 docs Markdown files, 51 JSON files.
+- Current #20: 31 source Python files, 33 test files, 69 docs Markdown files, 38 JSON files.
+- Current #23: 31 source Python files, 33 test files, 136 docs Markdown files, 37 JSON files.
+- Current main: 32 source Python files, 32 test files, 67 docs Markdown files, 37 JSON files.
+- This confirms #14 remains the implementation-rich branch; #20 is a distinct programme/acceptance tree, not a replacement implementation tree. #23 is based on an older #20 ancestor.
+- Current #20 lacks four main-only paths due to its four-commit divergence; current #23 lacks two paths present in current #20 (`config/legacy_control_to_capability_crosswalk.json` and `docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md`).
+- Correction: 135 source and 142 test file counts are current on #14; 125 docs count is superseded by 126. The 1,015 declared test-method count was not recalculated.
+- Tree presence is not semantic review, test execution or production proof.
+
+**Result:** source/test/docs/config baselines are now exact at four pinned trees. W0 remains IN_PROGRESS / NOT ACCEPTED.
