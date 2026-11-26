@@ -195,6 +195,8 @@ class KnowledgeRegistry:
                                           evidence_ref: str, runtime_version: str,
                                           actor_id: str) -> dict:
         """Write the skill projection and its ledger event in a caller-owned transaction."""
+        if not db.in_transaction:
+            raise ValueError("KnowledgeRegistry requires an active caller-owned transaction")
         actual_database = db.execute("PRAGMA database_list").fetchone()[2]
         if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
             raise ValueError("KnowledgeRegistry and caller transaction must share one database")
