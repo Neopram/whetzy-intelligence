@@ -592,3 +592,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no capability accepted; no source/runtime changes, merge or external action.
 
 **Cycle state:** W0 topology and acceptance reconciliation documented; W0 remains IN_PROGRESS pending full branch/dependency reconciliation, baseline refresh, test execution and independent review.
+
+
+## 49. W1 department and dormant bootstrap remediation — cycle 2 (2026-11-26)
+
+**Implementation branch:** `feature/master-continuation-execution-program`  
+**Implementation commit:** `7f462f82f1a27efdf71a4148ad6833a2456c9364`  
+**Follow-up evidence note commit:** `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`.
+
+- Department registry: 22 top-level departments + nested AQIL research lab = 23 organizational units; 23 distinct audit-control rows, exact match, no missing/unexpected IDs.
+- Eight missing controls added; AQIL retained as nested lab with its prior `whis` / `independent-auditor` assignment.
+- ProfileStore now permits only the initial dormant `unassigned` runtime sentinel; operational runtime assignment remains FGT-authenticated and approval-bound.
+- Bootstrap validates roster structure/duplicates, disallows roster-supplied runtime assignment, strips proposed `clearance` and nested `career_seed.permissions` from descriptive metadata, preserves immutable identity/style/runtime, and requires FGT-authenticated authority for changed existing metadata.
+- Tests updated/authored in three test files; **NOT EXECUTED**. Static file/config verification only.
+- **Repository-tree recovery incident:** intermediate malformed-tree commit `1a1a1868...` was repaired by normal fast-forward commit `97f6686e...` restoring exact original tree `ea024118...`; intended W1 changes then applied with full base tree as commit `7f462f82...`. Post-recovery recursive tree had 513 entries and retained original key files. No reset/rebase/force update was performed.
+- W1 is still IN_PROGRESS; no active principals/workers/providers were created and no capability was accepted.
+
+**Cycle state:** remediation committed and statically verified; Python verification and independent review remain open.
