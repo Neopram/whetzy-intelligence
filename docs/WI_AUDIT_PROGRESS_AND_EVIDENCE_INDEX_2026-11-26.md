@@ -44,6 +44,7 @@
 18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
+21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 
 ## 3. Findings requiring P0/P1 attention
 
@@ -126,3 +127,14 @@ These are implementation/integration gaps, not permission to enable tools. Keep 
 - Active CoordinationFabric is authenticated and compartment-aware, and uses atomic ledger writes, but message bodies/evidence are plaintext and configured retention is not enforced.
 - Same-compartment agents can read threads between other agents in that compartment; current tests do not test three-agent need-to-know behavior. FGT must decide whether this is intended shared visibility or whether participant-only access is required.
 - Owner coordination remains explicit/manual; no autonomous polling, external notification or 24/7 delivery is active.
+
+
+## 9. Batch 13 — W10 code reality
+
+- Founder personal snapshots are FGT-only, encrypted-vault gated and metadata-immutable; production encryption provider and target-Windows verification are absent.
+- Reconciliation preserves source digests and unknowns, but does not independently reconcile holdings; DERIVED formulas are recorded, not evaluated, and dependency cycles are not rejected.
+- W10.5 is a metadata catalog with zero live data feeds; W10.6 is preregistration; W10.7 creates blocked run plans and does not execute backtests.
+- W10.8 is a local Decimal paper-order simulator, not a full historical backtest or live trading path.
+- W10.9 verifies reviewer Agent sessions/departments and supports vetoes, but external legal/security assurance is not performed and conflict independence needs a research-team roster.
+- W10.10 has authenticated HTTP/UI foundations; static UI contract tests and test-only cipher do not replace browser E2E or production crypto verification.
+- Integrity correction: snapshots, reconciliations, experiment manifests, market-data catalogues, paper portfolio and risk-review records have DB-enforced update/delete immutability triggers; preserve them through migrations.
