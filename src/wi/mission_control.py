@@ -321,8 +321,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404,"Record not found","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
         if path=="/api/coordination/summary":
             self._json(self.server.coordination.summary()); return
         if path=="/api/owner/research/searches":
@@ -1953,8 +1953,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/wealth/snapshots":
@@ -1980,8 +1980,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result); return
             except PermissionError:
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/token-readiness/paper-orders":
@@ -2318,8 +2318,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
         if request_path=="/api/agent/pilot/review":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -2368,8 +2368,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except KeyError:
                 self._send(404,"Review case not found","text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
         if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -2460,8 +2460,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
         if request_path in {"/api/agent/academy/enroll","/api/agent/academy/assess",
             "/api/agent/academy/promotion/propose","/api/agent/academy/merit/assess",
             "/api/agent/academy/succession/assess"}:
@@ -2504,8 +2504,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
-            except RuntimeError as exc:
-                self._send(503,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
         if request_path not in {"/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
             "/api/owner/academy/certificates/issue","/api/owner/academy/certificates/revoke",
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
