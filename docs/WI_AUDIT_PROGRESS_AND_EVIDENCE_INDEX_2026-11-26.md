@@ -1118,3 +1118,21 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI/config changes or test execution.
 
 **Result:** route matrix omissions and prefix/dynamic-pattern issues are recorded; W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 79. Mission Control route contract review — GET patterns 27–39 — Batch 54
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_54_GET_27_39_2026-11-26.md`.
+
+- Report commit: `148274e0ad503d1a32f4d48a1e2e57c89e6b748b`.
+- Reviewed 13 GET patterns: eight Owner Academy projections, EvolutionEvaluator status/evaluations, ReflectionJournal list/detail and coordination summary.
+- Only Academy summary/enrollments have direct Owner GET response assertions; the other six UI-backed Academy lists lack direct route tests.
+- EvolutionEvaluator route is explicitly UNAVAILABLE and execution-disabled; this is a status projection, not a sandbox.
+- Reflection detail should be parameterized as `/api/owner/reflections/{reflection_id}`; no direct HTTP detail test exists.
+- Coordination summary test correctly reports AVAILABLE_IN_CODE / NOT_ATTACHED / zero messages; it is not proof of live transport.
+- UI uses per-request safeOwnerRequest and should preserve independent unavailable states; stale-data clearing needs review.
+- No source/test/UI changes or test execution.
+
+**Result:** GET rows 27–39 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
