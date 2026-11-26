@@ -531,3 +531,14 @@ P04/P06 advanced for Mission Control internal failure responses and one negative
 ## Addendum — authorization audit reconciliation
 
 - `WI_MISSION_CONTROL_AUTHORIZATION_AUDIT_ERRATA_2026-11-26.md`: reconciles Batch 17 against the pinned PR #14 source and test files. The reported unauthenticated sensitive-GET finding is not reproduced at the inspected SHA; 23 paths have an authored Owner/Agent/anonymous contract test. Execution evidence remains pending.
+
+
+## Session handoff — 2026-11-26 chain continuation
+
+- Durable resume point: `docs/WI_SESSION_HANDOFF_2026-11-26_CHAIN_CONTINUATION.md`.
+- Handoff commit: `2f75ae2f4b0a6819aa90f4e1e41cb0098de94d0b`.
+- Reconciled Mission Control authorization errata: `docs/WI_MISSION_CONTROL_AUTHORIZATION_AUDIT_ERRATA_2026-11-26.md` (commit `41825a95449c92cf79f4ce1f9dee6320340dd8cd`).
+- Latest index commit before this update: `2d454443f4fafabb25fe50e63a905a1c50eeac29`.
+- Session changed audit documentation only; no runtime implementation or test execution is claimed.
+- Resume with current SHA revalidation, then the 198-route contract matrix (113 GET / 85 POST), followed by W0 ancestry/crosswalk and W1 runtime gates.
+- Acceptance remains 0/18; W0–W10 IN_PROGRESS; W11 BLOCKED.
