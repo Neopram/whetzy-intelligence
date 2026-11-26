@@ -226,3 +226,28 @@ No paid spend, no main writes, no merge, no rebase, no force push, no external m
 2. W1: prepare narrowly scoped, testable fixes for coordination confidentiality, FGT runtime admission reference resolution and vault/snapshot reconciliation; no code acceptance until baseline/focused tests execute.
 3. W2: complete the route-by-route auth/side-effect contract from the 198-row matrix.
 4. In parallel, prepare the Virtual Headquarters technology evolution plan as a progressive enhancement of the existing 2D office, not a rewrite.
+
+
+---
+
+## 9. Supplemental technical audits added in this execution batch
+
+The initial assessment is supplemented by four source-level reports and one cross-wave decision contract:
+
+1. `docs/WI_HEADQUARTERS_IMPLEMENTATION_REALITY_AUDIT_2026-11-26.md` — exact 2D office, API/auth, presence producer integration, UI and HQ0–HQ10 reality.
+2. `docs/WI_W3_W4_MEMORY_ACADEMY_TECHNICAL_AUDIT_2026-11-26.md` — memory/evolution controls, Academy evidence, certificate approval-reference gap, certificate/CareerService atomicity and succession projection gap.
+3. `docs/WI_W5_W10_OPPORTUNITY_FINANCE_CAPITAL_TECHNICAL_AUDIT_2026-11-26.md` — opportunity, CAP-07, contribution economy, accounting, token readiness and Founder/institutional capital boundaries.
+4. `docs/WI_CANONICAL_FGT_DECISION_REFERENCE_CONTRACT_2026-11-26.md` — reuse of InstitutionalGovernanceEngine to resolve exact FGT decisions, separate from Owner sessions and PolicyEngine tool approvals.
+5. `docs/WI_HEADQUARTERS_GUIDE.md` on PR #14 was corrected in documentation-only commit `5b8907227e884697a60d864754e4d059f3043b33`: previous claims that Mission Control had no Owner authentication and all POST requests returned 405 were stale.
+
+### Additional cross-wave priorities
+- W1: runtime admission must resolve an immutable FGT decision bound to exact principal/profile/grants manifest.
+- W3: sandbox remains absent; reflection artifact write can orphan before its DB transaction under process crash.
+- W4: certificate approval reference is not resolved to a canonical FGT decision; certificate and career event are separate commits; succession current-state projection is mutable.
+- W5: low-level commercial evidence accepts actor strings; only the authenticated facade may expose it to untrusted callers.
+- W6: CAP-07 remains NOT_STARTED; job draft and assurance primitives do not equal an activated marketplace.
+- W8: balanced journal does not prove bank authenticity, statutory accounting or tax treatment.
+- W10: Founder personal database and encrypted vault are separated from WI_OPERATING, but cross-resource crash reconciliation and independent out-of-sample validation remain open.
+- HQ: office is 2D SVG with event projection; PresenceService-to-runtime producer integration remains unproven; Three.js is deferred until authenticated projection and replay are hardened.
+
+These audits remain static. No source behavior or acceptance registry status was changed. The 0/18 CAP acceptance baseline and W11 BLOCKED status remain authoritative.
