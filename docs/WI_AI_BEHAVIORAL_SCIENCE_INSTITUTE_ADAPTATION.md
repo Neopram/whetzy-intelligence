@@ -28,14 +28,14 @@ This adaptation is based on the following source paths inspected on the WI conti
 ### Existing implementation foundations
 
 - `src/wi/ledger.py` — append-only event ledger, canonical JSON, secret-field rejection, hash-chain verification.
-- `src/wi/institutional.py` — `InstitutionalGraph`, `DecisionJournal`, `OpportunityRegistry`.
+- `src/wi/institutional.py` — `InstitutionalGraph`, `DecisionJournal`, `OpportunityRegistry`. Important source-audit limitation: InstitutionalGraph currently has no trusted-session authorization contract, `neighbors()` has no compartment filter, graph writes and ledger appends are separate operations, and unlike AgentMemoryIndex it does not assert a shared database path. Reuse its schema/projection only after these gaps are closed.
 - `src/wi/institutional_governance.py` — authenticated institutional governance, councils/committees and resolution records.
 - `src/wi/agent_memory.py` — metadata-only typed memory index over encrypted `ContextRegistry` content.
 - `src/wi/context_registry.py` — encrypted, compartment-scoped content store; production crypto provider is a separate readiness gate.
 - `src/wi/academy.py` — curricula, enrolment, assessments, certification, mentorship, promotion and succession workflows.
 - `src/wi/career.py` — append-only career events and career projections.
 - `src/wi/merit.py` — independently assessed, evidence-backed non-financial merit.
-- `src/wi/coordination.py` — authenticated, compartment-aware durable agent coordination primitive.
+- `src/wi/coordination.py` — authenticated, compartment-aware durable agent coordination primitive. Its thread reader currently grants access to all participants reachable in the same compartment, not only direct thread participants; the current tests cover cross-compartment isolation but not three-agent same-compartment need-to-know. This must be resolved explicitly before social graph/behavioral views expose threads.
 - `src/wi/succession.py` — critical-role succession registry.
 - `src/wi/experiment_governance.py` — governed, zero-budget experiment plans/measurements/outcomes attached to the commercial evidence ledger; domain fit must be evaluated before reuse.
 - `src/wi/aqil_experiment_registry.py` and `src/wi/aqil_research_pipeline.py` — AQIL-specific preregistration/research foundations; do not repurpose as a general behavioral database.
@@ -131,7 +131,7 @@ No covert human experimentation. Human participation requires purpose limitation
 
 **Relation types:** collaborates_with, requested_help_from, mentored_by, taught, reviewed, challenged, handed_off_to, co_authored, disagreed_with, succeeded_in_role_after. Every edge is time-bounded, provenance-bearing, compartment-labeled and correctable through superseding evidence.
 
-**Gap to verify:** social edge taxonomy, graph query performance and Mission Control visual graph integration. Do not introduce a second social graph database.
+**Source-confirmed gaps:** InstitutionalGraph lacks service-level authorization and compartment-filtered reads; graph projection and ledger append are not atomic; the graph constructor does not enforce a shared canonical database. CoordinationFabric thread reads are broader than participant-only access within a shared compartment. Fix/verify these before any social graph API. Also verify graph correction/supersession semantics and migration safety. Do not introduce a second social graph database.
 
 **Safety:** default visibility is compartment/need-to-know. Coordination messages are not globally visible merely because agents share a department; participant-level access must be tested. No graph edge grants authority.
 
@@ -143,7 +143,7 @@ No covert human experimentation. Human participation requires purpose limitation
 
 **Measures:** pre/post held-out task scores, sample size, uncertainty, rubric version, learner and assessor runtime generations, mentor relationship, practice exposure, retention interval, transfer to a different task and failure cases.
 
-**Known integration issue:** Batch 15 records a runtime-artifact ACL mismatch with Academy's learner/assessor evidence requirement and non-atomic multi-projection writes. Resolve that before claiming end-to-end mentoring/assessment.
+**Known integration issues:** Batch 15 records a runtime-artifact ACL mismatch with Academy's learner/assessor evidence requirement and non-atomic multi-projection writes. Direct source inspection confirms `record_assessment()` commits Academy assessment/event rows before calling `knowledge_registry.record_assessment()` separately; a downstream failure can leave projections inconsistent. Resolve ACL and transaction/outbox/idempotency boundaries before claiming end-to-end mentoring/assessment.
 
 **No shortcuts:** reading a document is not competence; mentor approval is not independent certification; XP is not a skill credential; certification never grants runtime permissions.
 
@@ -504,3 +504,19 @@ The Institute is complete only when:
 - production acceptance and operational recovery evidence pass under CAP-14 / W11.
 
 **Current status:** architectural adaptation documented; code implementation, full integration, test execution and production operation remain unverified. This document must be reconciled with the latest W0 source audit before implementation prompts are authorized.
+
+
+## 15. Batch 19 source-audit addendum
+
+Direct source inspection on the continuation branch confirmed additional integration defects relevant to this Institute:
+
+- `InstitutionalGraph.add_node/add_edge` accept caller-supplied `actor_id` (default `WI`) rather than a verified Owner/Agent session; the service itself does not authorize the mutation.
+- `InstitutionalGraph.neighbors` returns edges without filtering by the caller's compartment or principal. There is no service-level read authorization.
+- `InstitutionalGraph` does not enforce that its projection database is the same database used by EventLedger; graph writes and ledger event appends are separate commits. A failure between them can leave projection/evidence divergence.
+- `CoordinationFabric.thread` constructs visibility from all agents reachable through shared compartments, not solely the sender/recipient participants of a thread. Existing tests check cross-compartment isolation but not an unrelated third agent in the same compartment.
+- `AcademyService.record_assessment` writes assessment/enrollment/ledger state in one transaction, then writes the KnowledgeRegistry assessment in a separate call. A failure can leave the Academy and knowledge projections inconsistent.
+- `tests/test_institutional.py` contains 10 test methods; it covers basic graph provenance, endpoint validation, confidence bounds, DecisionJournal forecast/owner behavior and OpportunityRegistry transitions, but not graph authorization, compartment-filtered reads, transaction atomicity, corrections, retention or migration.
+- `tests/test_coordination.py` contains 9 test methods; its thread test covers compartment separation, not three-agent same-compartment need-to-know.
+- `tests/test_academy.py` contains 9 test methods; no evidence here establishes the complete live runtime → encrypted artifact ACL → independent assessor → KnowledgeRegistry atomicity path.
+
+These are static source/test-contract findings only. No tests were run. The detailed batch is tracked in the PR #23 audit branch.
