@@ -880,3 +880,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Tree presence is not semantic review, test execution or production proof.
 
 **Result:** source/test/docs/config baselines are now exact at four pinned trees. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 65. CAP acceptance criteria and evidence path traceability — Batch 40 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_CAP_ACCEPTANCE_AND_EVIDENCE_PATH_TRACEABILITY_BATCH_40_2026-11-26.md`.
+
+- Report commit: `a63c3214ab73974ba25ca555151a51066ea4cf92`.
+- Parsed all 18 CAP records and counted 230 acceptance criteria and 169 evidence-reference entries.
+- Extracted 108 CAP-to-file-path reference pairs representing 55 unique explicit file paths.
+- Checked all 55 paths against exact trees for main, PR #14, #16, #17, #18, #20 and #23; every path exists in at least one snapshot. This is path existence only, not criterion satisfaction.
+- CAP-06, CAP-08, CAP-09, CAP-10 and CAP-11 have only narrative PR-level evidence and no explicit file paths. CAP-07 has no evidence entries and remains NOT_STARTED.
+- CAP-15 evidence spans #14/#16/#20 and includes a document present on #16 only; evidence provenance must be tied to exact branch/SHA.
+- Criteria-to-symbol/test-method/route/schema mapping and test execution remain pending. No acceptance states changed.
+
+**Result:** CAP evidence gaps are documented; W0 remains IN_PROGRESS / NOT ACCEPTED.
