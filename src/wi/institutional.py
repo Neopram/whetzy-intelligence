@@ -126,6 +126,48 @@ class InstitutionalGraph:
         return results
 
 
+class InstitutionalGraphOwnerAccess:
+    """FGT-only trusted façade; raw graph methods are internal primitives."""
+
+    def __init__(self, graph: InstitutionalGraph, owner_sessions: Any):
+        if owner_sessions is None:
+            raise ValueError("A trusted OwnerSessionAuthority is required")
+        self.graph = graph
+        self.owner_sessions = owner_sessions
+
+    def _owner(self, token: str):
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise PermissionError("Authenticated FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != "FGT":
+            raise PermissionError("Only FGT may access the institutional graph")
+        return identity
+
+    def add_node(self, *, owner_token: str, node_id: str, node_type: str, label: str,
+                 compartment: str, source_ref: str, confidence: float = 1.0,
+                 valid_from: str | None = None, valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_node(node_id=node_id, node_type=node_type, label=label,
+            compartment=compartment, source_ref=source_ref, confidence=confidence,
+            valid_from=valid_from, valid_until=valid_until, actor_id=owner.owner_id)
+
+    def add_edge(self, *, owner_token: str, edge_id: str, source_node: str,
+                 target_node: str, relation: str, compartment: str, source_ref: str,
+                 confidence: float = 1.0, valid_from: str | None = None,
+                 valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_edge(edge_id=edge_id, source_node=source_node,
+            target_node=target_node, relation=relation, compartment=compartment,
+            source_ref=source_ref, confidence=confidence, valid_from=valid_from,
+            valid_until=valid_until, actor_id=owner.owner_id)
+
+    def neighbors(self, *, owner_token: str, node_id: str,
+                  relation: str | None = None) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        return self.graph.neighbors(node_id, relation=relation)
+
+
 class DecisionJournal:
     """Decision records and pre-outcome forecasts for later calibration."""
 
