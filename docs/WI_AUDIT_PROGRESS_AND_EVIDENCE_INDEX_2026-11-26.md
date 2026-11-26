@@ -513,3 +513,16 @@ P04/P06 advanced for POST origin enforcement and regression-test source; P07 rem
 ## 45. Audit state after Batch 34
 
 P04/P06 advanced for Mission Control exception/status handling; P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification work is representative HTTP status tests and full ValueError/RuntimeError response redaction with correlation IDs.
+
+
+## 46. Batch 35 — Mission Control internal error sanitization
+
+- Sanitized seven RuntimeError service-failure handlers to generic HTTP 503 `Service unavailable` rather than returning raw exception text.
+- Added `test_agent_academy_permission_failure_returns_403_not_400` using a valid Agent session without assessor authority. Test authored, not executed.
+- ValueError/TypeError validation messages remain client-facing and require route-by-route inspection for filesystem/provider/SQL/private-evidence leakage. Correlation IDs and structured redacted diagnostics remain open.
+- Actions lookup for exact PR #14 head `7fcddc1e44982c465640d137125a5c16dd96548f` returned no workflow runs. No tests/CI executed.
+- Added `WI_MISSION_CONTROL_INTERNAL_ERROR_SANITIZATION_BATCH_35.md`.
+
+## 47. Audit state after Batch 35
+
+P04/P06 advanced for Mission Control internal failure responses and one negative authorization test. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next priority is full route-level validation of all POST auth/error branches and a redacted correlation-ID logging contract.
