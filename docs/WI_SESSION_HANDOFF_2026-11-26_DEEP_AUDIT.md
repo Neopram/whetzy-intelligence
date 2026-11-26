@@ -100,3 +100,19 @@ The current PR #14 head includes Owner-only GET guards and a 23-path test assert
 5. Execute Package 1 only after the current state is reconciled.
 
 No test execution or production operation is implied by this handoff.
+
+
+## 8. Latest cycle continuation — W0 graph/acceptance reconciliation
+
+**Added artifact:** `docs/WI_W0_BRANCH_AND_ACCEPTANCE_RECONCILIATION_2026-11-26.md`.
+
+- Cycle 1 is documented as a read-only W0 reconciliation. It did not close W0.
+- Snapshot heads: #14 `7fcddc1e...`; #19 `e5c8bfc...`; #20 `916a6c7e...`; #23 was `a11fbe7...` before this cycle's documentation commits.
+- #23 remains 22 commits behind current #20 and diverged. Do not rebase, retarget, merge or transplant it automatically.
+- #19/#20 share the master document and differ on W8/W9 ordering; use W8 Finance / W9 Token as the #20 candidate sequence, while preserving #19's unique text for semantic reconciliation.
+- Keep the 205-control legacy registry, 205-record crosswalk and 18-CAP acceptance registry as distinct ledgers.
+- PR #20 acceptance remains 0/18. The legacy 3 PASS labels are not CAP acceptance.
+- Next technical package is W1: repair department-control registry and bootstrap/ProfileStore contract. After that, proceed to the Mission Control 198-route contract matrix.
+- No tests executed; no source-code changes; no PR merged/rebased/retargeted; no external capabilities activated.
+
+**Current audit branch head after this handoff update:** re-fetch via compare/get commit at resume; the PR info endpoint may lag behind a contents commit. Always inspect the live branch ref before writing.
