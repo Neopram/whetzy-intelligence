@@ -465,3 +465,17 @@ Memory and evolution foundations exist, but no production encryption provider, s
 | JAR-06 | P1 | `external_notifications.json`, notification policy | Keep channels disabled until consent, destination allowlists, redaction, rate limits, delivery receipts and revocation are tested |
 
 W2 is an Owner-facing executive reporting/control foundation, not an autonomous JARVIS decision-maker. The briefing is deterministic and manually triggered; alerts have no observed automatic producer; Presence/Pulse are not live integrations; external notifications remain disabled.
+
+### 9.7 W4 Academy, profile bootstrap and runtime eligibility backlog (Batch 15)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| ACA-01 | P0 | `bootstrap.py`, `profiles.py`, `agents.json`, `test_bootstrap.py` | Fix bootstrap contract: 39 profiles are `unassigned`, but ProfileStore.create rejects unassigned; existing-profile path calls disabled set_metadata. Add restricted idempotent bootstrap metadata method and CLI command |
+| ACA-02 | P0 | `runtime.py::put_runtime`, `artifact_vault.py`, `academy.py::_verify_evidence` | Runtime artifacts ACL only author; Academy requires learner+assessor ACL. Add Owner/ReviewAuthority-bound, append-only reviewer access grants and real runtime→assessment E2E |
+| ACA-03 | P0 | `runtime_host.py`, `profiles.py` | Verify Owner approval refs resolve to actual ratified governance decisions; current code only checks non-empty strings |
+| ACA-04 | P1 | `academy.py::record_assessment`, `training.py` | Make Academy assessment + skill_assessments atomic or outbox/reconciled; currently second write occurs after primary transaction |
+| ACA-05 | P1 | `academy.py`, `career.py`, `succession.py` | Add outbox/reconciliation for certificate→career, mentorship→career and succession projections spanning multiple transactions |
+| ACA-06 | P1 | `profiles.py`, RuntimeHost | Preserve separate certification/profile/runtime activation boundaries; no automatic skill/permission grants from certification |
+| ACA-07 | P2 | Career/Merit/Succession/KnowledgeRegistry low-level services | Keep raw-ID primitives internal-only; all HTTP routes must derive actor IDs from verified Owner/Agent sessions |
+
+W4's Academy domain service is substantial, but fresh roster bootstrap is broken, runtime artifact ACL prevents independent assessors from reading normal runtime outputs, and the end-to-end Academy→skill eligibility→RuntimeHost path is not yet demonstrated.
