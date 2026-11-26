@@ -842,3 +842,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - The previous 125 Markdown / 135 source / 142 test / 1,015 method counts remain historical snapshots of an earlier #14 baseline, not current repository-wide totals.
 
 **Result:** bounded PR #23 documentation inventory complete; exact duplicate scan negative within scope. Semantic reconciliation and the full repository/branch inventory remain open. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 63. Wave/CAP/legacy-control registry audit — Batch 38 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_WAVE_CAPABILITY_AND_LEGACY_CROSSWALK_AUDIT_BATCH_38_2026-11-26.md`.
+
+- Report commit: `163298979835912b8e261a5505da31ebf0bcc181`.
+- Parsed live PR #20 acceptance JSON: 12 waves, 18 CAPs, accepted_capabilities 0; 11 waves IN_PROGRESS, W11 BLOCKED; 16 CAPs IN_PROGRESS, CAP-07 NOT_STARTED, CAP-14 BLOCKED.
+- Canonical candidate ordering remains W8 Financial Operations / W9 Token readiness.
+- Parsed live 205-record legacy crosswalk: 205 unique record keys, 204 unique legacy IDs, duplicate G6-16 preserved as two records; all 205 remain PROPOSED_NOT_INDEPENDENTLY_ACCEPTED.
+- All primary CAP/wave pairs structurally match; all 18 CAPs appear in primary or secondary links; every row has a rationale.
+- CAP-15 and CAP-18 have no primary legacy rows but are linked secondarily 26 and 42 times; CAP-17 has 3 primary / 43 secondary references.
+- Structural validation only. The 205 semantic mappings, CAP criteria, code/test evidence and acceptance decisions remain open. No registry status was changed.
+
+**Result:** tasks 6–8 have structural verification, not semantic acceptance. W0 remains IN_PROGRESS / NOT ACCEPTED.
