@@ -768,3 +768,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - All source/test paths and closure evidence boundaries are recorded in the report. Tests are authored, NOT_EXECUTED. No code change in this audit.
 
 **W5–W10 status:** foundations present; NOT ACCEPTED. CAP-07 NOT_STARTED. Financial/token/capital capabilities remain internal evidence, research and simulation boundaries.
+
+
+---
+
+## 59. Canonical FGT Decision Reference Contract (2026-11-26)
+
+**Primary design:** `docs/WI_CANONICAL_FGT_DECISION_REFERENCE_CONTRACT_2026-11-26.md`.
+
+- Cross-wave static audit found repeated non-empty approval-reference fields that are not necessarily resolved to canonical FGT-ratified decisions. Confirmed examples include RuntimeHost admission, Academy certificate issuance and SuccessionRegistry appointment.
+- Existing `InstitutionalGovernanceEngine` already provides authenticated FGT ratification, immutable decision digest, canonical resolution and append-only decision journal. Reuse it; do not create a parallel governance engine.
+- Proposed an immutable exact-action decision envelope: docket + decision digest + FGT ratifier + subject/action + canonical action digest + scope + policy version + expiry + consumption policy + revocation/supersession state.
+- Explicitly separates Owner authentication, constitutional governance authorization and PolicyEngine one-time R3/R4 tool-action approvals.
+- Provides cross-wave consumers W1–W11, legacy-reference migration and 12 negative/concurrency/atomicity tests.
+- Design only: no schema or source changes, no tests executed, no permissions activated.
+
+**Status:** DESIGN PROPOSED — requires exact-SHA baseline, schema compatibility review and FGT-approved implementation plan.
