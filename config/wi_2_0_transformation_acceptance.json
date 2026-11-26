@@ -164,7 +164,10 @@
         "PR #14 telemetry regression test: tests/test_resource_telemetry.py commit 4e0ea1eafc76fed71015ef6471ffba39a53b72c2.",
         "PR #14 runtime-host venture integration commit 3ce5ba22d844d03a276f884de33d831e959800c0: prepared host exposes the existing VentureFoundry service alongside asset and commercial-evidence registries; still dormant and unverified.",
         "PR #14 commit 9d2313752f7624b083126dcac1db0054f53f4f00: Mission Control passes its configured OwnerSessionAuthority to the prepared runtime host; VentureAssetIntake fails closed (unavailable) when Owner sessions are absent.",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "PR #14 Mission Control internal read API Owner gate: src/wi/mission_control.py commit 5b860ce258753bd398db3cc370e128a38725dec5; helper refinement d48225b154e1dcb73a309fde821efea31c19d5a8.",
+        "PR #14 regression matrix for 24 internal GET paths (unauthenticated 401, Agent 403, Owner 200): tests/test_mission_control.py commit 124cc437f5e98db6cfe69c1114004fab4fe2a869; authored but not executed.",
+        "PR #14 Headquarters shared GET helper sends active Owner bearer token and displays Owner-session-required pre-auth state: ui/app.js commit c2367a870f36292193e5e21872e3cfa3acfa047c; not browser-tested."
       ],
       "acceptance": [
         "Authenticated principal identity is host-verified and bound to agent/version/department.",
@@ -196,7 +199,8 @@
         "Local host capacity telemetry reports logical CPU count, system load where supported, physical RAM capacity and free/used WI data filesystem capacity without exposing sensitive paths.",
         "CPU utilization is explicitly reported as not sampled (null); no fabricated percentage, process profiling, GPU telemetry or external telemetry service is claimed.",
         "Behavioral observations are derived only from authenticated runtime/task/action records and bind agent identity, runtime/model generation, task/mission, source event, version hashes and outcome; a profile or character is never treated as proof of execution.",
-        "Execution evidence excludes secrets and raw private chain-of-thought; observation schemas enforce data class, compartment, provenance, uncertainty and retention."
+        "Execution evidence excludes secrets and raw private chain-of-thought; observation schemas enforce data class, compartment, provenance, uncertainty and retention.",
+        "All internal Mission Control read APIs exposing agent, task, mission, event, presence, office, runtime, Whetzy stewardship, institutional, research, Academy, wallet or coordination data require a verified Owner principal; /api/health is the only public-local diagnostic in this route set. Regression matrix covers unauthenticated 401, Agent 403 and Owner 200, and the browser client sends its active Owner session."
       ]
     },
     {
