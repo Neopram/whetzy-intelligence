@@ -575,6 +575,28 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request('/api/owner/resource-budgets/summary')
         self.assertEqual(denied.exception.code,401)
 
+    def test_sensitive_read_apis_require_owner_and_deny_agent_principals(self) -> None:
+        protected = [
+            "/api/whetzy/summary", "/api/whetzy/proposals", "/api/whetzy/integration-status",
+            "/api/institution/roadmap", "/api/institution/departments", "/api/operations/plans",
+            "/api/ventures", "/api/research/summary", "/api/research/providers/status",
+            "/api/providers/status", "/api/academy/competency-audit", "/api/wallet/readiness",
+            "/api/learning/summary", "/api/coordination/summary", "/api/runtime/resources",
+            "/api/runtime/status", "/api/runtime/runs", "/api/office-layout",
+            "/api/agents/test-agent/events", "/api/presence", "/api/events",
+            "/api/agents", "/api/tasks", "/api/missions",
+        ]
+        for path in protected:
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as unauthenticated:
+                    self.request(path)
+                self.assertEqual(unauthenticated.exception.code, 401)
+                with self.assertRaises(HTTPError) as agent_denied:
+                    self.request(path,headers={"Authorization":"Bearer "+self.agent_tokens["mail-sender"]})
+                self.assertEqual(agent_denied.exception.code, 403)
+                with self.request(path,headers={"Authorization":"Bearer "+self.owner_session}) as response:
+                    self.assertEqual(response.status,200)
+
     def test_health_reports_controlled_local_runtime_state(self) -> None:
         with self.request("/api/health") as response:
             data = json.loads(response.read())
@@ -584,7 +606,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(data["history_chain_valid"])
 
     def test_agents_endpoint_returns_registered_profile(self) -> None:
-        with self.request("/api/agents") as response:
+        with self.request("/api/agents",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             agents = json.loads(response.read())
         self.assertEqual(len(agents), 1)
         self.assertEqual(agents[0]["id"], "test-agent")
@@ -594,7 +616,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(agents[0]["metadata_version"], 1)
 
     def test_agent_history_endpoint_returns_matching_events_without_payload(self) -> None:
-        with self.request("/api/agents/test-agent/events") as response:
+        with self.request("/api/agents/test-agent/events",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             events = json.loads(response.read())
         self.assertTrue(any(event["type"] == "test.evidence.recorded" for event in events))
         self.assertNotIn("payload", events[0])
@@ -707,7 +729,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(rows[0]["candidate_id"],"analysis-candidate-1")
 
     def test_office_layout_is_versioned_json(self) -> None:
-        with self.request("/api/office-layout") as response:
+        with self.request("/api/office-layout",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             layout = json.loads(response.read())
         self.assertEqual(layout["schema_version"], "1.0.0")
         self.assertEqual(set(layout["floors"]), {"whetzy", "financial", "core"})
@@ -725,7 +747,7 @@ class MissionControlHttpTests(unittest.TestCase):
             payload={"schema_version": "1.0.0", "session_ref": "session:test-2", "location_id": "quality",
                      "floor_id": "whetzy", "status": "REVIEWING", "mission_id": "mission:review"},
         )
-        with self.request("/api/presence") as response:
+        with self.request("/api/presence",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             presence = json.loads(response.read())
         self.assertEqual(len(presence), 1)
         self.assertEqual(presence[0]["agent_id"], "test-agent")
@@ -770,7 +792,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_runtime_resource_endpoint_is_read_only_and_path_safe(self) -> None:
-        with self.request("/api/runtime/resources") as response:
+        with self.request("/api/runtime/resources",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             resources = json.loads(response.read())
         self.assertIn("cpu", resources)
         self.assertIn("memory", resources)
@@ -779,22 +801,22 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIsNone(resources["cpu"]["utilization_percent"])
 
     def test_task_queue_endpoint_is_sanitized_and_handles_empty_queue(self) -> None:
-        with self.request("/api/tasks") as response:
+        with self.request("/api/tasks",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
 
 
     def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
-        with self.request("/api/whetzy/summary") as response:
+        with self.request("/api/whetzy/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
         self.assertEqual(summary["total"], 0)
         self.assertEqual(summary["awaiting_owner_decision"], 0)
-        with self.request("/api/whetzy/proposals") as response:
+        with self.request("/api/whetzy/proposals",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             self.assertEqual(json.loads(response.read()), [])
 
 
     def test_coordination_summary_reports_transport_not_attached(self) -> None:
-        with self.request("/api/coordination/summary") as response:
+        with self.request("/api/coordination/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
         self.assertEqual(summary["service"], "AVAILABLE_IN_CODE")
         self.assertEqual(summary["transport"], "NOT_ATTACHED")
@@ -826,7 +848,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(error.exception.code,401)
 
     def test_learning_memory_summary_endpoint(self) -> None:
-        with self.request("/api/learning/summary") as response:
+        with self.request("/api/learning/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary=json.loads(response.read())
         self.assertEqual(summary["proposals"],0)
         self.assertEqual(summary["active_memory_versions"],0)
@@ -840,25 +862,25 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(error.exception.code,401)
 
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
-        with self.request("/api/runtime/status") as response:
+        with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["kernel"], "AVAILABLE_IN_CODE")
         self.assertEqual(status["executor"], "NOT_ATTACHED_TO_MISSION_CONTROL")
         self.assertEqual(status["live_model_adapters"], 0)
         self.assertFalse(status["execution_enabled"])
-        with self.request("/api/runtime/runs") as response:
+        with self.request("/api/runtime/runs",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             self.assertEqual(json.loads(response.read()), [])
 
 
     def test_operations_and_research_read_only_endpoints(self) -> None:
-        with self.request("/api/institution/departments") as response:
+        with self.request("/api/institution/departments",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             inventory=json.loads(response.read())
         self.assertGreaterEqual(inventory["total"],15)
-        with self.request("/api/operations/plans") as response:
+        with self.request("/api/operations/plans",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             self.assertEqual(json.loads(response.read()),[])
-        with self.request("/api/ventures") as response:
+        with self.request("/api/ventures",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             self.assertEqual(json.loads(response.read()),[])
-        with self.request("/api/research/summary") as response:
+        with self.request("/api/research/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary=json.loads(response.read())
         self.assertEqual(summary["web_fetcher"],"NOT_CONFIGURED")
         self.assertFalse(summary["automatic_memory_ingestion"])
@@ -931,7 +953,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
     def test_whetzy_integration_status_http_endpoint_is_read_only_and_truthful(self) -> None:
-        with self.request("/api/whetzy/integration-status") as response:
+        with self.request("/api/whetzy/integration-status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["business_unit_id"], "whetzy")
         self.assertEqual(status["status"], "not_connected")
@@ -947,7 +969,7 @@ class MissionControlHttpTests(unittest.TestCase):
 
     def test_whetzy_integration_status_http_route_does_not_require_stewardship_store(self) -> None:
         del self.server.whetzy_stewardship
-        with self.request("/api/whetzy/integration-status") as response:
+        with self.request("/api/whetzy/integration-status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
         self.assertEqual(status["status"], "not_connected")
         self.assertIsNone(status["business_metrics"])
