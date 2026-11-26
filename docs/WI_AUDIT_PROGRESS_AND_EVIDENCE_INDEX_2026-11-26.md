@@ -371,3 +371,18 @@ P04/P06 advanced for KnowledgeRegistry source registration/review transaction bo
 ## 37. Audit state after Batch 28
 
 P04/P06 advanced for Academy assessment, source registration/review and mentorship transaction boundaries. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. W0 remains open. Next: reproducible pinned-SHA test execution, migration-safe FGT identity correction and InstitutionalGraph authorization/transaction design. No capability accepted.
+
+
+## 32. Batch 26 — current-head evidence reconciliation and correction
+
+- Re-fetched PR #14 metadata: current implementation head is `86fca893d36f2a84c0b6bba717131b3869720fbf`, later than the source baseline used by Batches 24/25.
+- Corrected the audit: CoordinationFabric thread reads already require direct sender/recipient participation; tests deny same-compartment nonparticipants. This ACL defect is CLOSED IN CURRENT SOURCE, pending execution/CI.
+- Corrected the audit: Academy assessment, KnowledgeRegistry skill projection and both ledger events already share one SQLite transaction. Existing test `test_assessment_and_skill_projection_rollback_as_one_transaction` injects a failure and asserts complete rollback. This transaction defect is CLOSED IN CURRENT SOURCE, pending execution/CI.
+- Corrected the audit: KnowledgeRegistry source registration/review, mentorship and skill assessment use transaction-aware ledger appends; earlier split-commit claims in Batch 25 are superseded.
+- Retained InstitutionalGraph as an open latent issue: raw actor IDs, no principal/compartment filter, separate projection/ledger writes. However, the inspected RuntimeHost does not construct it and Mission Control has no graph route, so no exposed endpoint is established by this evidence. Treat as P1 latent and P0 before wiring/exposure.
+- Narrowed Career/Merit/Succession concern: AcademyService is an authenticated façade for reviewed call paths. Complete repository-wide caller inventory remains outstanding; no blanket claim that all paths are unauthenticated.
+- Added `WI_AUDIT_RECONCILIATION_AND_EVIDENCE_CORRECTION_BATCH_26.md`. This supersedes conflicting claims in Batches 24/25; no source code changed and no tests/CI were executed.
+
+## 33. Audit state after Batch 26
+
+The audit must now reconcile all previously logged findings against PR #14 current head before any source changes. The next action is caller-level tracing for graph, knowledge, coordination, career, merit and succession; then an evidence-backed, exact-SHA focused test run. The static audit itself is not a test result. P07/P08/P09 remain partial as previously recorded; P10 remains not executed. No capability accepted, no merge or deployment.
