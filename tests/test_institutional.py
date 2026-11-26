@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wi.institutional import DecisionJournal, InstitutionalGraph, OpportunityRegistry
+from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
+from wi.owner_auth import OwnerSessionAuthority
 from wi.ledger import EventLedger
 
 
@@ -63,6 +64,23 @@ class InstitutionalGraphTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_edges WHERE edge_id='edge:rollback'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.edge.created' AND aggregate_id='edge:rollback'").fetchone()[0],0)
+
+    def test_owner_graph_facade_derives_actor_from_verified_fgt_session(self):
+        owner_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="FGT")
+        access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
+        token=owner_sessions.issue()
+        access.add_node(owner_token=token,node_id="owner:node",node_type="decision",
+            label="Founder decision",compartment="FOUNDER_PERSONAL",source_ref="decision:1")
+        events=self.ledger.list_events(aggregate_id="owner:node",limit=10)
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0].actor_id,"FGT")
+        with self.assertRaises(PermissionError):
+            access.neighbors(owner_token="invalid",node_id="owner:node")
+
+        legacy_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="owner")
+        legacy_access=InstitutionalGraphOwnerAccess(self.graph,legacy_sessions)
+        with self.assertRaises(PermissionError):
+            legacy_access.neighbors(owner_token=legacy_sessions.issue(),node_id="owner:node")
 
     def test_graph_requires_shared_ledger_database(self):
         other=EventLedger(Path(self.temp.name)/"other.sqlite3")
