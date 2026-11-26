@@ -1,4 +1,5 @@
 """Invariant tests for the institutional graph, decision journal and opportunity pipeline."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,7 +46,7 @@ class InstitutionalGraphTests(unittest.TestCase):
             self.graph.add_node(node_id="agent:rollback",node_type="agent",label="Rollback",
                 compartment="CORE",source_ref="roster:rollback")
         self.ledger.append_in_transaction=original
-        with __import__("sqlite3").connect(self.db) as db:
+        with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_nodes WHERE node_id='agent:rollback'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.node.created' AND aggregate_id='agent:rollback'").fetchone()[0],0)
 
@@ -59,7 +60,7 @@ class InstitutionalGraphTests(unittest.TestCase):
                 target_node="skill:edge-target",relation="knows",compartment="CORE",
                 source_ref="evidence:rollback")
         self.ledger.append_in_transaction=original
-        with __import__("sqlite3").connect(self.db) as db:
+        with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_edges WHERE edge_id='edge:rollback'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.edge.created' AND aggregate_id='edge:rollback'").fetchone()[0],0)
 
@@ -139,7 +140,7 @@ class OpportunityRegistryTests(unittest.TestCase):
     def test_terms_review_is_required_before_approval(self):
         self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
         self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
-        with __import__("sqlite3").connect(self.db) as db:
+        with sqlite3.connect(self.db) as db:
             db.execute("UPDATE opportunities SET terms_reviewed=0 WHERE opportunity_id='o1'")
         with self.assertRaises(ValueError):
             self.registry.transition("o1", "APPROVED", actor_id="owner")
