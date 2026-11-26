@@ -282,7 +282,7 @@
 
 A test filename does not prove execution or pass. Each file and each test method must be mapped to requirement IDs, inspected for mocks/skips/fixtures, and executed on the final candidate SHA.
 
-## 3. Configuration and schema catalogue — 50 files
+## 3. Configuration and schema catalogue — 51 files
 
 - `config/academy_curriculum.json`
 - `config/agent_presence_event.schema.json`
@@ -309,6 +309,7 @@ A test filename does not prove execution or pass. Each file and each test method
 - `config/knowledge_sources.schema.json`
 - `config/market_coverage.json`
 - `config/market_coverage.schema.json`
+- `config/master_continuation_acceptance.json`
 - `config/mentorship_policy.json`
 - `config/merit_rubric.json`
 - `config/merit_rubric.schema.json`
