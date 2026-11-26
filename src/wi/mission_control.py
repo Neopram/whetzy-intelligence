@@ -3447,7 +3447,7 @@ def main():
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
     httpd.operations=OperationsStore(database,httpd.ledger,owner_id=owner_id,
         department_catalog=ROOT/"config"/"departments.json")
-    httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=owner_id)
     def agent_directory():
         with sqlite3.connect(database) as db:
             try:
@@ -3463,7 +3463,7 @@ def main():
         return directory
     session_secret=os.environ.get("WI_OWNER_SESSION_SECRET","").encode("utf-8")
     httpd.owner_sessions=(OwnerSessionAuthority(session_secret,database,
-        owner_id=os.environ.get("WI_OWNER_ID","owner"))
+        owner_id=owner_id)
         if len(session_secret)>=32 else None)
     def verify_principal(token):
         if httpd.owner_sessions is not None:
@@ -3474,9 +3474,9 @@ def main():
                 pass
         return verify_owner_token(token)
     httpd.verify_principal=verify_principal
-    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=owner_id)
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
-    httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)
     httpd.owner_id=owner_id
     httpd.database=str(database)
     httpd.data_dir=str(root)
