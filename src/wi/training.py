@@ -189,11 +189,15 @@ class KnowledgeRegistry:
         return {"assignment_id": assignment_id, "learner_id": learner_id, "mentor_id": mentor_id,
                 "department": department, "goal": goal, "status": "ACTIVE"}
 
-    def record_assessment(self, *, assessment_id: str, learner_id: str, skill_id: str,
-                          evaluator_id: str, rubric_version: str, score: float,
-                          sample_size: int, evidence_ref: str, runtime_version: str,
-                          actor_id: str) -> dict:
-        """Record independent skill evidence; mentor/learner self-certification is rejected."""
+    def record_assessment_in_transaction(self, db: sqlite3.Connection, *, assessment_id: str,
+                                          learner_id: str, skill_id: str, evaluator_id: str,
+                                          rubric_version: str, score: float, sample_size: int,
+                                          evidence_ref: str, runtime_version: str,
+                                          actor_id: str) -> dict:
+        """Write the skill projection and its ledger event in a caller-owned transaction."""
+        actual_database = db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and caller transaction must share one database")
         for value, name in ((assessment_id, "assessment_id"), (learner_id, "learner_id"),
                             (skill_id, "skill_id"), (evaluator_id, "evaluator_id"),
                             (rubric_version, "rubric_version"), (evidence_ref, "evidence_ref"),
@@ -206,12 +210,11 @@ class KnowledgeRegistry:
         if isinstance(sample_size, bool) or not isinstance(sample_size, int) or sample_size < 1:
             raise ValueError("sample_size must be a positive integer")
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,?)",
-                       (assessment_id, learner_id, skill_id, evaluator_id, rubric_version,
-                        float(score), sample_size, evidence_ref, runtime_version, created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain="ACADEMY",
-            event_type="academy.skill_assessed", aggregate_id=learner_id,
+        db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (assessment_id, learner_id, skill_id, evaluator_id, rubric_version,
+                    float(score), sample_size, evidence_ref, runtime_version, created_at))
+        self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+            domain="ACADEMY", event_type="academy.skill_assessed", aggregate_id=learner_id,
             correlation_id=assessment_id,
             payload={"skill_id": skill_id, "evaluator_id": evaluator_id,
                      "rubric_version": rubric_version, "score": float(score),
@@ -219,3 +222,15 @@ class KnowledgeRegistry:
                      "runtime_version": runtime_version})
         return {"assessment_id": assessment_id, "learner_id": learner_id, "skill_id": skill_id,
                 "score": float(score), "sample_size": sample_size, "evaluator_id": evaluator_id}
+
+    def record_assessment(self, *, assessment_id: str, learner_id: str, skill_id: str,
+                          evaluator_id: str, rubric_version: str, score: float,
+                          sample_size: int, evidence_ref: str, runtime_version: str,
+                          actor_id: str) -> dict:
+        """Standalone atomic write for trusted internal callers."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.record_assessment_in_transaction(db, assessment_id=assessment_id,
+                learner_id=learner_id, skill_id=skill_id, evaluator_id=evaluator_id,
+                rubric_version=rubric_version, score=score, sample_size=sample_size,
+                evidence_ref=evidence_ref, runtime_version=runtime_version, actor_id=actor_id)
