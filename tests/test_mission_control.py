@@ -829,18 +829,15 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(summary["messages"], 0)
 
     def test_owner_can_queue_authenticated_message_to_registered_agent(self) -> None:
-        import os
-        from unittest.mock import patch
         body=json.dumps({"recipient_id":"test-agent","subject":"Audit lesson plan","body":"Please prepare an evidence review","priority":"HIGH"}).encode()
         request=Request(self.base+"/api/owner/coordination/messages",data=body,method="POST",
-            headers={"Authorization":"Bearer "+"x"*40,"Content-Type":"application/json","Origin":self.base})
-        with patch.dict(os.environ,{"WI_OWNER_ACCESS_TOKEN":"x"*40,"WI_OWNER_ID":"owner"}):
-            with urlopen(request,timeout=3) as response:
-                sent=json.loads(response.read())
-            thread_request=Request(self.base+"/api/owner/coordination/thread/"+sent["correlation_id"],
-                headers={"Authorization":"Bearer "+"x"*40})
-            with urlopen(thread_request,timeout=3) as response:
-                thread=json.loads(response.read())
+            headers={"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json","Origin":self.base})
+        with urlopen(request,timeout=3) as response:
+            sent=json.loads(response.read())
+        thread_request=Request(self.base+"/api/owner/coordination/thread/"+sent["correlation_id"],
+            headers={"Authorization":"Bearer "+self.owner_session})
+        with urlopen(thread_request,timeout=3) as response:
+            thread=json.loads(response.read())
         self.assertEqual(sent["status"],"UNREAD")
         self.assertEqual(thread[0]["recipient_id"],"test-agent")
         self.assertEqual(thread[0]["body"],"Please prepare an evidence review")
