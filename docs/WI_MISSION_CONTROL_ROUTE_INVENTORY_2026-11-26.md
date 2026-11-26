@@ -382,3 +382,24 @@ The following GET routes are handled before any Owner/Agent token verification. 
 ## 7. POST origin handling note
 
 `do_POST` rejects a supplied Origin unless it is same-origin HTTP matching the Host header. The Origin header is optional in the current handler. Since POST actions also require bearer authentication, this is not by itself proof of a CSRF vulnerability; nevertheless, define whether browser-originated state changes must require a valid Origin and test absent, null, malformed and cross-origin cases. Do not rely on CORS alone as authorization.
+
+## 8. HTTP authorization/error semantics
+
+The handler currently uses inconsistent status mapping in parts of POST:
+- missing/invalid Owner bearer at the shared boundary returns **401**;
+- an authenticated request that fails a route/service permission check can be caught together with `ValueError` and returned as **400**;
+- selected Agent POST branches similarly catch `(ValueError, PermissionError)` and return **400**;
+- GET Agent routes distinguish missing bearer (**401**) from wrong role/permission (**403**).
+
+This makes API clients unable to reliably distinguish malformed input from authenticated-but-forbidden operations. It also makes security regression assertions less precise.
+
+**Closure:** centralize exception-to-HTTP mapping:
+- missing/invalid credentials → 401;
+- authenticated principal lacks role/scope/compartment → 403;
+- malformed schema/invalid domain value → 400 or 422;
+- missing record → 404;
+- unavailable optional service/provider → 503;
+- conflict/replay/idempotency conflict → 409;
+- unexpected internal exception → generic 500 with correlation ID; detailed exception remains in protected logs only.
+
+Do not return raw exception text for sensitive policy/permission failures. Add a table-driven test for every route family and role.
