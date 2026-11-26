@@ -28,6 +28,10 @@ class AcademyService:
             raise ValueError("Academy and KnowledgeRegistry must share one database")
         if Path(career_service.ledger.database).resolve()!=Path(self.database).resolve():
             raise ValueError("Academy and CareerService must share one database")
+        if Path(merit_engine.ledger.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and MeritEngine must share one database")
+        if Path(succession_registry.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and SuccessionRegistry must share one database")
         if owner_sessions is None or runtime_sessions is None or artifact_vault is None:
             raise ValueError("Trusted Owner, runtime and encrypted artifact authorities are required")
         root=Path(__file__).resolve().parents[2]
@@ -561,63 +565,87 @@ class AcademyService:
                 domain=row[1],event_type="academy.promotion.reviewed",aggregate_id=proposal_id,
                 correlation_id=row[0],payload={"decision":decision,"proposed_state":row[2],
                     "permissions_changed":False})
-        if decision=="APPROVE":
-            self.career_service.record(agent_id=row[0],event_type="career.state.changed",
-                actor_id=owner.owner_id,actor_version="owner-session",department=row[1],
-                payload={"state":row[2],"reason":reason_ref,"promotion_proposal_id":proposal_id,
-                    "permissions_changed":False})
+            if decision=="APPROVE":
+                self.career_service.record_in_transaction(db,agent_id=row[0],
+                    event_type="career.state.changed",actor_id=owner.owner_id,
+                    actor_version="owner-session",department=row[1],
+                    payload={"state":row[2],"reason":reason_ref,"promotion_proposal_id":proposal_id,
+                        "permissions_changed":False})
         return {"proposal_id":proposal_id,"state":state,"permissions_changed":False}
 
     def create_succession_role(self,*,owner_token:str,role_id:str,title:str,department:str,
                                incumbent_agent_id:str,criticality:str)->dict[str,Any]:
-        owner=self._owner(owner_token);incumbent=self.runtime_sessions.get_principal(incumbent_agent_id)
-        if department not in incumbent.departments:raise AcademyDenied("Incumbent is outside role department")
-        result=self.succession_registry.create_role(role_id=role_id,title=title,department=department,
-            incumbent_agent_id=incumbent_agent_id,criticality=criticality,actor_id=owner.owner_id)
-        self._succession_event(role_id,"ROLE_CREATED",owner.owner_id,None,result)
+        owner=self._owner(owner_token)
+        incumbent=self.runtime_sessions.get_principal(incumbent_agent_id)
+        if department not in incumbent.departments:
+            raise AcademyDenied("Incumbent is outside role department")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            result=self.succession_registry.create_role_in_transaction(
+                db,role_id=role_id,title=title,department=department,
+                incumbent_agent_id=incumbent_agent_id,criticality=criticality,
+                actor_id=owner.owner_id)
+            self._succession_event(db,role_id,"ROLE_CREATED",owner.owner_id,None,result)
         return result|{"permissions_changed":False}
 
     def add_succession_candidate(self,*,owner_token:str,role_id:str,candidate_agent_id:str)->dict[str,Any]:
-        owner=self._owner(owner_token);candidate=self.runtime_sessions.get_principal(candidate_agent_id)
+        owner=self._owner(owner_token)
+        candidate=self.runtime_sessions.get_principal(candidate_agent_id)
         role=self.succession_registry.get_role(role_id)
-        if role["department"] not in candidate.departments:raise AcademyDenied("Candidate is outside role department")
-        result=self.succession_registry.add_candidate(role_id=role_id,candidate_agent_id=candidate_agent_id,
-            actor_id=owner.owner_id)
-        self._succession_event(role_id,"CANDIDATE_ADDED",owner.owner_id,candidate_agent_id,result)
+        if role["department"] not in candidate.departments:
+            raise AcademyDenied("Candidate is outside role department")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            result=self.succession_registry.add_candidate_in_transaction(
+                db,role_id=role_id,candidate_agent_id=candidate_agent_id,actor_id=owner.owner_id)
+            self._succession_event(db,role_id,"CANDIDATE_ADDED",owner.owner_id,candidate_agent_id,result)
         return result|{"permissions_changed":False}
 
     def assess_succession(self,*,assessor_token:str,role_id:str,candidate_agent_id:str,
                           evidence_refs:list[str],result:str)->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
-        if not (self.ASSESSOR_SKILLS & set(assessor.skills)):raise AcademyDenied("Qualified independent assessor required")
+        if not (self.ASSESSOR_SKILLS & set(assessor.skills)):
+            raise AcademyDenied("Qualified independent assessor required")
         role=self.succession_registry.get_role(role_id)
-        if role["department"] not in assessor.departments:raise AcademyDenied("Assessor is outside role department")
+        if role["department"] not in assessor.departments:
+            raise AcademyDenied("Assessor is outside role department")
         self.runtime_sessions.get_principal(candidate_agent_id)
         verified=self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
             department=role["department"],evidence_refs=evidence_refs,minimum_samples=1)
         sample_size=len(verified)
-        assessment=self.succession_registry.assess_readiness(role_id=role_id,
-            candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,sample_size=sample_size,
-            assessor_id=assessor.agent_id,runtime_version=assessor.runtime_version,result=result,
-            actor_id=assessor.agent_id)
-        self._succession_event(role_id,"READINESS_ASSESSED",assessor.agent_id,candidate_agent_id,
-            {"result":result,"sample_size":sample_size})
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            assessment=self.succession_registry.assess_readiness_in_transaction(
+                db,role_id=role_id,candidate_agent_id=candidate_agent_id,evidence_refs=evidence_refs,
+                sample_size=sample_size,assessor_id=assessor.agent_id,
+                runtime_version=assessor.runtime_version,result=result,actor_id=assessor.agent_id)
+            self._succession_event(db,role_id,"READINESS_ASSESSED",assessor.agent_id,
+                candidate_agent_id,{"result":result,"sample_size":sample_size})
         return assessment|{"permissions_changed":False}
 
     def appoint_successor(self,*,owner_token:str,role_id:str,candidate_agent_id:str,
                           approval_ref:str)->dict[str,Any]:
         owner=self._owner(owner_token)
-        result=self.succession_registry.appoint_successor(role_id=role_id,
-            candidate_agent_id=candidate_agent_id,owner_id=owner.owner_id,approval_ref=approval_ref)
-        self._succession_event(role_id,"SUCCESSOR_RATIFIED",owner.owner_id,candidate_agent_id,result)
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            result=self.succession_registry.appoint_successor_in_transaction(
+                db,role_id=role_id,candidate_agent_id=candidate_agent_id,
+                owner_id=owner.owner_id,approval_ref=approval_ref)
+            self._succession_event(db,role_id,"SUCCESSOR_RATIFIED",owner.owner_id,
+                candidate_agent_id,result)
         return result|{"permissions_changed":False}
 
-    def _succession_event(self,role_id:str,event_type:str,actor_id:str,
+    def _succession_event(self,db,role_id:str,event_type:str,actor_id:str,
                           subject_agent_id:str|None,payload:dict[str,Any]):
-        with sqlite3.connect(self.database,timeout=10) as db:
-            db.execute("""INSERT INTO academy_succession_events
-                (role_id,event_type,actor_id,subject_agent_id,payload_json,created_at)
-                VALUES(?,?,?,?,?,?)""",(role_id,event_type,actor_id,subject_agent_id,canonical_json(payload),utc_now()))
+        if not db.in_transaction:
+            raise ValueError("Academy succession event requires an active caller-owned transaction")
+        actual=db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual or Path(actual).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy succession transaction must use the configured database")
+        db.execute("""INSERT INTO academy_succession_events
+            (role_id,event_type,actor_id,subject_agent_id,payload_json,created_at)
+            VALUES(?,?,?,?,?,?)""",
+            (role_id,event_type,actor_id,subject_agent_id,canonical_json(payload),utc_now()))
 
     def assess_merit(self,*,assessor_token:str,agent_id:str,department:str,
                      evidence_refs:list[str],dimensions:dict[str,float],
