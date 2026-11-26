@@ -1221,3 +1221,22 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** GET rows 92–104 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 85. Mission Control route contract review — GET 105–113 / POST 114–117 — Batch 60
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_60_GET_105_113_POST_114_117_2026-11-26.md`.
+
+- Report commit: `a172c2c650eac18ca08ca1edf7274cc0f64a79a5`.
+- Reviewed 9 GET and 4 POST patterns: runtime runs, office layout, agent history, presence, events, agents, tasks, missions, static root, and AQIL risk review/decision/research-run/experiment handlers.
+- **P0:** `GET /api/events` returns raw `e.payload` for the latest 100 ledger events; prior coordination audit found plaintext subject/body/evidence_json in SQLite. Default Owner event projection needs data minimization and secret/confidentiality tests.
+- **P0:** `GET /api/tasks` returns raw `last_error`; its “sanitized” test only checks empty queue. Add populated secret/stack-trace redaction tests.
+- **P1:** `GET /api/presence` checks nonempty `session_ref` but does not validate it against active, unexpired, non-revoked RuntimeHost session. Current test accepts an arbitrary reference; this is last-reported location, not verified live presence.
+- Route matrix row 107 should be `/api/agents/{agent_id}/events`; row 113 `/` is static UI, not API. Rows 114–117 are POST and require mutation-specific acceptance.
+- Missions GET has no successful response test; linked test only proves POST disabled.
+- Four AQIL POST endpoints have strict body schemas and FGT/Agent gates but no direct Mission Control HTTP tests.
+- No source/test/UI changes or test execution.
+
+**Result:** rows 105–117 reviewed; P0 privacy and P1 presence findings documented. W0 remains IN_PROGRESS / NOT ACCEPTED.
