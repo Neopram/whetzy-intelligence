@@ -734,3 +734,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No runtime code changed; only the guide was corrected on PR #14. No tests run, no main writes, no merges or deployments.
 
 **Office status:** partially implemented 2D interactive projection; NOT accepted as production virtual office or 3D digital twin.
+
+
+---
+
+## 57. W3–W4 Memory, Evolution and Academy technical audit (2026-11-26)
+
+**Primary audit:** `docs/WI_W3_W4_MEMORY_ACADEMY_TECHNICAL_AUDIT_2026-11-26.md`.
+
+- W3 static review confirms trusted Owner/Agent sessions, encrypted ContextRegistry content, exact department/compartment/allowlist/data-class retrieval, evidence-linked reflections, independent review and fail-closed candidate evaluation without an attested sandbox.
+- W3 residuals: real sandbox absent; reflection artifact can be orphaned if process stops between vault write and reflection transaction; memory source reconciliation, contradiction resolution, deduplication, export/recovery and independent ACL review remain open.
+- W4 static review confirms evidence-bound assessments, assessor scope, self-review denial, immutable curriculum digest checks, transactionally linked assessment/skill projections, PUBLIC-only mentorship and descriptive career/succession boundaries.
+- New W4 finding A: certificate and succession `approval_ref` are checked as non-empty strings but not resolved to canonical persisted FGT-ratified decisions. Tests use literal references. This is a decision-evidence acceptance gap; Owner session authentication still exists.
+- New W4 finding B: certificate/event/enrollment writes commit before the separate CareerService skill event. A failure between commits can leave certificate/career projection inconsistent. Required remediation is one shared transaction plus injected-failure and idempotent-reconciliation tests.
+- New W4 finding C: succession current-state rows are mutable alongside append-only events; event-sourced rebuildable projection remains outstanding.
+- Authored tests cover meaningful negative and rollback cases, but all remain NOT_EXECUTED. No code change in this audit.
+
+**W3/W4 status:** foundations present; NOT ACCEPTED. Decision resolver, certificate atomicity, succession replay, sandbox and end-to-end verification remain open.
