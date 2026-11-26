@@ -939,6 +939,14 @@ class MissionControlHttpTests(unittest.TestCase):
             else: os.environ["WI_OWNER_ACCESS_TOKEN"] = old_token
             if old_owner is None: os.environ.pop("WI_OWNER_ID", None)
             else: os.environ["WI_OWNER_ID"] = old_owner
+    def test_agent_academy_permission_failure_returns_403_not_400(self):
+        payload={"agent_id":"memory-agent","department":"research",
+            "evidence_refs":["evidence:untrusted"],"dimensions":{},"integrity_flags":[]}
+        with self.assertRaises(HTTPError) as raised:
+            self.request_json("/api/agent/academy/merit/assess",payload,
+                token=self.agent_tokens["research-agent"])
+        self.assertEqual(raised.exception.code,403)
+
     def test_owner_post_requires_same_origin_even_with_valid_session(self):
         body=json.dumps({"recipient_id":"test-agent","subject":"x","body":"y"}).encode()
         for headers in (
