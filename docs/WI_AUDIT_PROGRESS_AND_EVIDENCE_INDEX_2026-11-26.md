@@ -48,6 +48,7 @@
 27. [Behavioral Science Institute reuse/adaptation audit — Batch 19](WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md)
 28. [Career, memory, merit and succession service boundary audit — Batch 20](WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md)
 29. [Institute configuration and schema audit — Batch 21](WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md)
+30. [Institute Mission Control route crosswalk — Batch 22](WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -248,3 +249,16 @@ P04/P06 advanced for governance, career, merit, succession, legacy learning memo
 ## 22. Audit state after Batch 21
 
 P04/P06 advanced for selected institutional, coordination, Academy, memory, career, merit, succession and governance modules. P07 remains partial across the route inventory; 198 unique method/path pairs are documented but still need route-by-route auth/data-class/UI/test contracts. P08 advanced for Institute-specific configuration only; the full 51 JSON/schema consumer audit remains partial. P09 remains partial; the Institute-to-CAP crosswalk exists, but all 205 historical controls still need stable mapping to 18 CAPs and W0–W11. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
+
+
+## 23. Batch 22 — Institute Mission Control route crosswalk
+
+- Mapped existing agent, event, presence, runtime, coordination, Academy, memory, profile, governance and Headquarters routes to their source-level authentication state.
+- Confirmed no dedicated Social Graph, behavioral observation, general behavioral experiment, HAPI, Explain Everything or Institute Observatory API is currently present in the inspected Mission Control source.
+- Confirmed that several internal projections remain unauthenticated: agent roster/profile metadata, per-agent event history, full event payloads, presence, tasks, missions, runtime runs, coordination counts, legacy learning summary, competency audit and internal business/research projections. Batch 18 records P0 confidentiality impact for the sensitive routes.
+- Owner-authenticated Academy/memory/profile/reflection/evolution/governance routes and Agent-authenticated Academy/memory routes exist and should be reused after their service-level boundaries are verified.
+- Added `WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md`. PR #20 CAP-02, CAP-13 and CAP-14 acceptance criteria expanded for route-level authentication and contract coverage; statuses unchanged.
+
+## 24. Audit state after Batch 22
+
+P07 advanced for Institute-facing route families but remains incomplete across all 198 unique method/path pairs and 85 POST patterns. P04/P06 remain selected-module scope. P08 remains partial across all 51 JSON files/schemas and consumers. P09 remains partial; the Institute-to-CAP mapping is complete at design level, but full 205 historical control reconciliation is pending. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
