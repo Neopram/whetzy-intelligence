@@ -122,3 +122,17 @@ Use distinct planner, implementer, test engineer, security reviewer and release 
 - Documentation-only. It does not claim target technologies are installed, tests passed, any CAP accepted or production ready.
 - Known refs before update: main bb51d49097b9f0c00734f32b4b05570a9b5349ec; PR #14 92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4; PR #20 916a6c7e887b3d1601d18f81725763cade89d07d; audit branch d9b5c5628f6d2f5099410b1b98292449f2a8505a.
 - Resume: re-fetch live refs, then continue cycle 4 only after incorporating this directive; execute only reviewable branch changes and record actual tests/results. Do not merge, rebase, retarget or deploy.
+
+
+---
+
+## 10. Resume after WI cycles 4–6
+
+- Audit report: docs/WI_CYCLES_04_06_SENSITIVE_DATA_VERIFICATION_CONTRIBUTION_AUDIT_2026-11-26.md.
+- PR #14 implementation snapshot inspected: 92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4. Main remains bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Cycle 4: plaintext coordination content (including subject in EventLedger), unresolved runtime principal owner_approval_ref, Vault orphan-file crash window and Founder Personal snapshot cross-store orphan window confirmed. No speculative code changes. BLOCKED/A0.
+- Cycle 5: exact HEAD CI run 45812099378 completed FAILURE, but job steps are unavailable and log download returned BlobNotFound. Local verification script exists; it was not executed. No test PASS. BLOCKED/A0.
+- Cycle 6: contribution projection and integrity façade are FGT Owner-session protected in both Mission Control and service layer; policy registry is Owner-session gated and simulation-only. Tests are authored, not run. AUDITED/A0.
+- Important correction: this PR #14 tree does not contain src/wi/agent_economy.py or ContributionLedger; use agent_contribution_projection.py, contribution_integrity.py and agent_economy_policies.py for this snapshot.
+- Next exact work: design/inject approved encryption for CoordinationFabric; resolve runtime principal admission against existing ratified governance decisions; add non-destructive Owner-only Vault/snapshot recovery; add crash/negative tests. Then run python scripts/verify_local.py with Python 3.12+ and Node 20 on exact resulting SHA, retaining output. Do not activate hosted/paid runners without approval.
+- Do not merge, rebase, retarget or close PRs. No providers, workers, Whetzy connections, finance, wallet, trading, token, custody, deployment or external actions.

@@ -640,3 +640,16 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Canonical baseline remains PR #20 at 916a6c7e887b3d1601d18f81725763cade89d07d: 12 waves, 18 CAP domains, 0/18 accepted; W0–W10 IN_PROGRESS; W11 BLOCKED.
 - PR #14 implementation branch remains at 92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4; PR #23 audit branch was d9b5c5628f6d2f5099410b1b98292449f2a8505a before this documentation commit. Re-fetch before further work.
 - No main changes, merges, retargets, rebases, paid spend, external integrations, production actions or Whetzy repository changes.
+
+
+---
+
+## 52. Cycles 4–6 — sensitive data, verification and contribution facade (2026-11-26)
+
+**Primary artifact:** [WI Cycles 4–6 — Sensitive Data, Verification and Contribution Facade Audit](WI_CYCLES_04_06_SENSITIVE_DATA_VERIFICATION_CONTRIBUTION_AUDIT_2026-11-26.md)
+
+- Cycle 4 confirmed plaintext CoordinationFabric persistence (including plaintext subject in the ledger payload), missing runtime principal approval-reference resolution, and crash windows between Vault filesystem writes and SQLite metadata, plus Founder Personal snapshot cross-store interruption. These are documented remediation contracts; no speculative source patch was made.
+- Cycle 5 inspected the CI workflow, local verification script and exact GitHub run evidence. Run 45812099378 for PR #14 HEAD 92ebebbc... completed FAILURE; job 139882280646 exposed no step summaries and logs returned BlobNotFound. This is not proof that tests themselves failed or proof of a runner root cause. No test command was executed in this session.
+- Cycle 6 statically traced the FGT Owner session checks in contribution projection, integrity analyzer and Mission Control routes. The projection is read-only/non-financial; policy approvals are simulation-only. Current tree has no src/wi/agent_economy.py or ContributionLedger class; earlier path reference is stale.
+- Cycle 4 BLOCKED/A0; Cycle 5 BLOCKED/A0; Cycle 6 AUDITED/A0. No source/tests changed, no CAP accepted, no CI PASS, no merge/deployment or external operation.
+- Next: remediate coordination encryption/provider injection, runtime principal ratified-decision resolution and Vault/snapshot recovery; then run the exact-SHA local verification suite and independent review.
