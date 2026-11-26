@@ -1,0 +1,347 @@
+"""Tests for authenticated task execution and independent review."""
+import json,sqlite3,tempfile,unittest
+from pathlib import Path
+from wi.ledger import EventLedger
+from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+from wi.policy import PolicyEngine
+from wi.model_gateway import ModelGateway
+from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied
+
+class FakeModel:
+    daily_request_limit=5
+    allowed_data_classes=("PUBLIC",)
+    def generate(self,**kwargs): return {"text":"Evidence-backed draft","citations":["source:1"]}
+class FakeTool:
+    def __init__(self): self.calls=0
+    def execute(self,*,input):
+        self.calls+=1
+        return {"ok":True,"input":input}
+
+class RuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.db=self.root/"wi.db"
+        self.ledger=EventLedger(self.db); self.missions=MissionStore(self.db,self.ledger,owner_id="owner")
+        self.missions.create(mission_id="m1",title="Research",department="research",acceptance=["review"],created_by="owner",owner_approval_required=False)
+        self.missions.transition("m1","PLANNED",actor_id="owner"); self.missions.transition("m1","QUEUED",actor_id="owner")
+        self.scheduler=TaskScheduler(self.db,self.ledger,self.missions,owner_id="owner")
+        self.scheduler.enqueue(task_id="t1",mission_id="m1",title="Compare sources",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
+        self.catalog=self.root/"models.json"
+        self.catalog.write_text(json.dumps({"schema_version":"1.0.0","selection_policy":{"require_terms_verified":True,"no_paid_fallback":True},
+            "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
+            "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
+            "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
+        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",)),
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
+        self.policy=PolicyEngine(self.db,owner_id="owner")
+        self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
+            policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
+            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
+        self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
+    def tearDown(self): self.tmp.cleanup()
+    def test_cooperative_cancellation_after_claim_fails_task_before_provider_quota(self):
+        import threading
+        from types import SimpleNamespace
+        cancellation=threading.Event()
+        def select(**kwargs):
+            cancellation.set()
+            return SimpleNamespace(provider="fake",model_id="test-model",benchmark_version="test:1")
+        self.runtime.gateway.select=select
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs): self.calls+=1; return {"text":"should not run"}
+        adapter=CountingModel()
+        self.runtime.adapters["fake"]=adapter
+        with self.assertRaises(RuntimeError):
+            self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
+        self.assertEqual(adapter.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+    def test_execution_persists_result_until_independent_acceptance(self):
+        result=self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        self.assertEqual(self.runtime.artifacts.get(result["artifact_ref"])["result"],"Evidence-backed draft")
+        accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
+        self.assertEqual(accepted["status"],"COMPLETED")
+
+    def test_rejected_submission_can_be_retried_and_reviewed_again(self):
+        first=self.runtime.execute_one(session_token=self.worker)
+        rejected=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="REJECT",evidence_refs=["review:reject"])
+        self.assertEqual(rejected["status"],"QUEUED")
+        second=self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(second["status"],"AWAITING_REVIEW")
+        accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:accept"])
+        self.assertEqual(accepted["status"],"COMPLETED")
+
+
+    def test_provider_daily_quota_is_persisted_and_fails_closed(self):
+        self.runtime.adapters["fake"].daily_request_limit=1
+        self.runtime.execute_one(session_token=self.worker)
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Second task",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Second public comparison",
+            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},
+            actor_id="owner",actor_version="owner")
+        with self.assertRaises(Exception):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            used=db.execute("SELECT requests FROM provider_daily_usage WHERE provider='fake'").fetchone()[0]
+        self.assertEqual(used,1)
+    def test_invalid_model_request_is_rejected_before_provider_quota_reservation(self):
+        with sqlite3.connect(self.db) as db:
+            payload=json.dumps({"prompt":"   ","task_category":"research","data_class":"PUBLIC",
+                "required_capabilities":["reasoning"]})
+            db.execute("UPDATE task_queue SET payload_json=? WHERE task_id='t1'",(payload,))
+        with self.assertRaises(ValueError):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+            db.execute("UPDATE task_queue SET status='FAILED' WHERE task_id='t1'")
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Bad token limit",department="research",
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Valid prompt",
+            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"],
+            "max_output_tokens":0},actor_id="owner",actor_version="owner")
+        with self.assertRaises(ValueError):
+            self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+
+    def test_parallel_execution_rejects_duplicate_agent_sessions(self):
+        with self.assertRaises(ValueError):
+            self.runtime.execute_parallel(session_tokens=[self.worker,self.worker])
+    def test_author_cannot_review_own_result(self):
+        self.runtime.execute_one(session_token=self.worker)
+        with self.assertRaises(PermissionError):
+            self.runtime.review(reviewer_token=self.worker,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
+    def test_revoked_session_is_rejected_and_revocation_persists(self):
+        token=self.sessions.issue("researcher")
+        self.sessions.revoke_session(token)
+        restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
+        with self.assertRaises(RuntimeDenied): restarted.verify(token)
+
+    def test_agent_revocation_invalidates_all_issued_sessions(self):
+        first=self.sessions.issue("researcher"); second=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.revoke_agent("researcher",reason="security_test"),2)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(first)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(second)
+        restarted=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],database=self.db)
+        with self.assertRaises(RuntimeDenied): restarted.issue("researcher")
+
+    def test_secret_rotation_revokes_existing_sessions_and_invalidates_signatures(self):
+        token=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(token)
+        fresh=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.verify(fresh)[1].agent_id,"researcher")
+
+    def test_key_rotation_is_enforced_across_live_hosts_and_restarts(self):
+        old_token=self.sessions.issue("researcher")
+        self.assertEqual(self.sessions.rotate_secret(b"y"*32),2)
+        # An already-running host with the old in-memory secret must fail closed.
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.issue("researcher")
+        with self.assertRaises(RuntimeDenied):
+            self.sessions.verify(old_token)
+        # A fresh host with the new secret can issue and verify sessions.
+        current=SessionAuthority(b"y"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",)),
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],
+            database=self.db)
+        fresh=current.issue("researcher")
+        self.assertEqual(current.verify(fresh)[1].agent_id,"researcher")
+        # Restarting with the retired secret is rejected during host initialization.
+        with self.assertRaises(RuntimeDenied):
+            SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",))],
+                database=self.db)
+
+    def test_unknown_or_tampered_session_is_rejected(self):
+        token=self.sessions.issue("researcher")
+        with self.assertRaises(RuntimeDenied): self.sessions.verify(token+"x")
+        self.sessions.revoke_session(token)
+        with self.assertRaises(RuntimeDenied): self.sessions.revoke_session(token)
+
+    def test_invalid_session_rejected(self):
+        with self.assertRaises(RuntimeDenied): self.runtime.execute_one(session_token="bad")
+    def test_disabled_model_fails_closed_and_releases_lease(self):
+        data=json.loads(self.catalog.read_text()); data["models"][0]["enabled"]=False; self.catalog.write_text(json.dumps(data))
+        with self.assertRaises(Exception): self.runtime.execute_one(session_token=self.worker)
+        self.assertIn(self.scheduler.get("t1")["status"],{"QUEUED","FAILED"})
+    def test_tool_idempotency_returns_same_result_without_second_execution(self):
+        self.policy.grant(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        first=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="idempotent-call-01")
+        second=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="idempotent-call-01")
+        self.assertEqual(first,second)
+        self.assertEqual(self.runtime.tools["echo"].adapter.calls,1)
+        with sqlite3.connect(self.db) as db:
+            stored_mission=db.execute(
+                "SELECT mission_id FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
+                ("researcher","idempotent-call-01")).fetchone()[0]
+        self.assertEqual(stored_mission,"m1")
+        with self.assertRaises(PermissionError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":2},idempotency_key="idempotent-call-01")
+
+    def test_uncertain_tool_outcome_blocks_automatic_replay(self):
+        class FailingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input):
+                self.calls+=1
+                raise RuntimeError("simulated adapter interruption")
+        failing=FailingTool()
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
+        self.policy.grant(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        with self.assertRaises(RuntimeError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="uncertain-call-01")
+        with self.assertRaises(PermissionError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="uncertain-call-01")
+        self.assertEqual(failing.calls,1)
+
+    def test_runtime_action_schema_migrates_legacy_table(self):
+        legacy_db=self.root/"legacy-runtime.db"
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
+                PRIMARY KEY(agent_id,idempotency_key))""")
+            db.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,status,created_at)
+                VALUES('researcher','legacy-key-01','legacy-hash','UNCERTAIN','now')""")
+        AgentRuntime(database=legacy_db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
+            policy=self.policy,gateway=self.runtime.gateway,sessions=self.sessions,model_adapters={},
+            artifacts=self.runtime.artifacts)
+        with sqlite3.connect(legacy_db) as db:
+            columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
+            legacy=db.execute("SELECT mission_id,status FROM runtime_action_requests WHERE idempotency_key='legacy-key-01'").fetchone()
+        self.assertIn("mission_id",columns)
+        self.assertIsNone(legacy[0])
+        self.assertEqual(legacy[1],"UNCERTAIN")
+
+    def test_configured_multi_scope_budget_is_settled_by_provider_execution(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        model=FakeModel()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {
+            "provider":"fake","task":"t1","agent":"researcher","department":"research"
+        }.items():
+            budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=10000)
+        budgets.set_limit(owner_id="owner",dimension="compute",scope_id="fake",
+            period=period,max_units=10000)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":model},
+            artifacts=ArtifactStore(self.root/"budget-artifacts"),resource_budgets=budgets)
+        result=runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,reserved_units,actual_units FROM resource_budget_reservations").fetchone()
+        self.assertEqual(row[0],"SETTLED")
+        self.assertGreater(row[1],0)
+        self.assertEqual(row[1],row[2])
+        with sqlite3.connect(self.db) as db:
+            compute=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations WHERE dimension='compute'").fetchone()
+        self.assertEqual(compute[0],"SETTLED")
+        self.assertEqual(compute[1],compute[2])
+
+    def test_unencrypted_artifact_vault_blocks_before_task_claim(self):
+        from wi.artifact_vault import EncryptedArtifactVault
+        vault=EncryptedArtifactVault(self.db,self.root/"protected-artifacts",
+            self.ledger,owner_id="owner",encryption_provider=None)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault)
+        with self.assertRaises(Exception):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+
+    def test_missing_budget_fails_closed_before_provider_invocation(self):
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"should not run","citations":[]}
+        from wi.resource_budgets import ResourceBudgetLedger
+        model=CountingModel()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":model},
+            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),resource_budgets=budgets)
+        with self.assertRaises(Exception):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+
+
+    def test_tool_execution_requires_and_settles_tool_budget(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",
+            period=period,max_units=5)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
+            resource_budgets=budgets)
+        self.policy.grant(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
+            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="tool-budget-call-01")
+        self.assertTrue(result["ok"])
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations").fetchone()
+        self.assertEqual(row,("SETTLED",3,3))
+
+    def test_tool_budget_denial_prevents_adapter_invocation_and_clears_pending_action(self):
+        from wi.resource_budgets import ResourceBudgetLedger
+        class CountingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input): self.calls+=1; return {"ok":True}
+        tool=CountingTool()
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            resource_budgets=budgets)
+        self.policy.grant(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
+            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        with self.assertRaises(Exception):
+            runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="tool-budget-denied-01")
+        self.assertEqual(tool.calls,0)
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='tool-budget-denied-01'").fetchone()[0]
+        self.assertEqual(row,0)
+
+    def test_tool_requires_owner_granted_exact_scope(self):
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
+        self.policy.grant(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+            resource="local:echo",operation="execute",risk="R0",max_calls=1,
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+        result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            input={"x":1},idempotency_key="authorized-call-0001")
+        self.assertTrue(result["ok"])
+
+if __name__=="__main__": unittest.main()

@@ -1,0 +1,103 @@
+"""Tests for owner-only, evidence-backed action reconciliation."""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.reconciliation import ActionReconciler, ReconciliationError
+
+
+class ActionReconciliationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.db"
+        with sqlite3.connect(self.db) as conn:
+            conn.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,
+                completed_at TEXT,PRIMARY KEY(agent_id,idempotency_key))""")
+            conn.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
+                VALUES('agent-a','action-key-0001','hash','mission-a','UNCERTAIN','now')""")
+            conn.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
+                VALUES('agent-a','action-key-0002','hash-2','mission-a','IN_PROGRESS','now')""")
+        self.reconciler = ActionReconciler(self.db, owner_id="owner")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_authenticated_owner_session_can_reconcile(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        result = self.reconciler.resolve_authenticated(owner_sessions=auth,
+            owner_session=auth.issue(), agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_COMPLETED", evidence_ref="provider:verified-receipt")
+        self.assertEqual(result["status"], "RECONCILED_COMPLETED")
+
+    def test_revoked_owner_session_cannot_reconcile(self):
+        from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        token = auth.issue()
+        auth.revoke(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.reconciler.resolve_authenticated(owner_sessions=auth, owner_session=token,
+                agent_id="agent-a", idempotency_key="action-key-0001",
+                decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt")
+
+    def test_only_owner_can_reconcile(self):
+        with self.assertRaises(PermissionError):
+            self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+                decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt-1", owner_id="agent-a")
+
+    def test_confirmed_completed_is_terminal_and_never_replayed(self):
+        result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt-1", owner_id="owner")
+        self.assertEqual(result["status"], "RECONCILED_COMPLETED")
+        self.assertFalse(result["automatic_replay"])
+        with self.assertRaises(ReconciliationError):
+            self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+                decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:receipt-2", owner_id="owner")
+
+    def test_confirmed_not_executed_does_not_queue_or_replay(self):
+        result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:status-not-found", owner_id="owner")
+        self.assertEqual(result["status"], "RECONCILED_NOT_EXECUTED")
+        self.assertFalse(result["automatic_replay"])
+
+    def test_in_progress_can_only_be_marked_unresolved(self):
+        with self.assertRaises(ReconciliationError):
+            self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0002",
+                decision="CONFIRMED_COMPLETED", evidence_ref="evidence:1", owner_id="owner")
+        result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0002",
+            decision="UNRESOLVED", evidence_ref="investigation:open", owner_id="owner")
+        self.assertEqual(result["status"], "IN_PROGRESS")
+
+    def test_unresolved_history_is_append_only_and_can_later_be_resolved(self):
+        self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="UNRESOLVED", evidence_ref="case:opened", owner_id="owner")
+        self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt-1", owner_id="owner")
+        history = self.reconciler.history(agent_id="agent-a", idempotency_key="action-key-0001",
+            owner_id="owner")
+        self.assertEqual([row["decision"] for row in history],
+            ["UNRESOLVED", "CONFIRMED_COMPLETED"])
+
+    def test_unknown_action_and_missing_evidence_are_rejected(self):
+        with self.assertRaises(KeyError):
+            self.reconciler.resolve(agent_id="agent-a", idempotency_key="missing-key-01",
+                decision="UNRESOLVED", evidence_ref="case:1", owner_id="owner")
+        with self.assertRaises(ValueError):
+            self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
+                decision="UNRESOLVED", evidence_ref=" ", owner_id="owner")
+
+    def test_non_owner_cannot_read_history(self):
+        with self.assertRaises(PermissionError):
+            self.reconciler.history(agent_id="agent-a", idempotency_key="action-key-0001",
+                owner_id="agent-a")
+
+
+if __name__ == "__main__":
+    unittest.main()

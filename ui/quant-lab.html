@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<meta name="description" content="Local-only quantitative research workbench for WI AQIL.">
+<title>AQIL · Quantitative Research Workbench</title><link rel="stylesheet" href="/quant-lab.css"><script src="/quant-lab.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">WI <span>／</span> AQIL</a><div class="top-right"><span class="mode">LOCAL-ONLY · NO BROKER · NO LIVE SIGNALS</span><a href="/">← Headquarters</a></div></header>
+<main class="shell">
+<section class="hero"><div><p class="eyebrow">APEX QUANTITATIVE INTELLIGENCE LAB</p><h1>Research Workbench<span>.</span></h1><p class="lead">Bring a historical OHLCV dataset. Inspect its quality, return structure, uncertainty and chronological holdout — without sending data to a server.</p></div><div class="seal"><b>R</b><small>RESEARCH<br>ENVIRONMENT</small></div></section>
+<section class="notice"><b>Research boundary</b><span>This workbench computes descriptive statistics and historical bootstrap scenarios. It does not produce calibrated probabilities, entry/exit levels, trading instructions or evidence of an exploitable edge. Data stays in this browser tab.</span></section>
+<section class="panel ingest">
+<div class="panel-head"><div><p class="eyebrow">01 / DATA INGESTION</p><h2>Load your own market history</h2></div><span class="tag">CSV · IN-MEMORY</span></div>
+<div class="ingest-grid"><label class="drop" id="drop-zone"><input id="csv-file" type="file" accept=".csv,text/csv"><span class="upload-icon">↑</span><strong>Choose a CSV file</strong><small>or drag and drop · never uploaded</small></label>
+<div class="fields"><label>Dataset label<input id="dataset-label" value="Research dataset" maxlength="80"></label><label>Instrument reference<input id="instrument" value="UNSPECIFIED" maxlength="40"></label><label>Periods per year <input id="periods-year" type="number" min="1" max="1000000" value="AUTO" disabled><small>Estimated from timestamp spacing</small></label><p class="hint">Required columns: timestamp and close. Optional: open, high, low, volume. Header names are case-insensitive.</p></div></div>
+<div class="file-meta" id="file-meta">No dataset loaded.</div><div class="error" id="error" role="alert"></div>
+</section>
+<section class="panel" id="results" hidden>
+<div class="panel-head"><div><p class="eyebrow">02 / DATA QUALITY</p><h2>Dataset integrity</h2></div><span class="tag" id="quality-tag">PENDING</span></div>
+<div class="metric-grid" id="quality-metrics"></div><div class="quality-foot" id="quality-foot"></div>
+</section>
+<section class="panel" id="analytics" hidden>
+<div class="panel-head"><div><p class="eyebrow">03 / STATISTICAL PROFILE</p><h2>Return structure</h2></div><span class="tag">HISTORICAL · DESCRIPTIVE</span></div>
+<div class="metric-grid" id="stat-metrics"></div>
+<div class="charts"><article class="chart-card"><div class="chart-title">Growth of 1 unit · historical path</div><canvas id="equity-chart" width="900" height="280" aria-label="Historical normalized equity curve"></canvas></article><article class="chart-card"><div class="chart-title">Distribution of observed log returns</div><canvas id="hist-chart" width="900" height="280" aria-label="Histogram of observed log returns"></canvas></article></div>
+</section>
+<section class="panel" id="validation" hidden>
+<div class="panel-head"><div><p class="eyebrow">04 / TEMPORAL VALIDATION</p><h2>Chronological holdout</h2></div><span class="tag">NO SHUFFLING</span></div>
+<p class="section-copy">The first 70% is the historical reference window; the final 30% is held out. This is a simple zero-drift / training-mean benchmark, not a trained strategy.</p>
+<div class="split-bar"><span id="train-bar">TRAIN 70%</span><span id="test-bar">HOLDOUT 30%</span></div><div class="metric-grid" id="holdout-metrics"></div><div class="quality-foot" id="holdout-foot"></div>
+</section>
+<section class="panel" id="scenarios" hidden>
+<div class="panel-head"><div><p class="eyebrow">05 / UNCERTAINTY EXPLORER</p><h2>Historical block-resampling scenarios</h2></div><span class="tag warning">NOT CALIBRATED</span></div>
+<div class="scenario-controls"><label>Horizon (observations)<input id="horizon" type="number" min="1" max="500" value="20"></label><label>Bootstrap paths<input id="paths" type="number" min="500" max="10000" step="500" value="2000"></label><button id="run-bootstrap" class="primary">Recalculate scenarios</button></div>
+<div class="metric-grid" id="scenario-metrics"></div><canvas id="scenario-chart" width="900" height="250" aria-label="Historical bootstrap scenario distribution"></canvas><p class="quality-foot">Resampling preserves short blocks of historical returns, but assumes the sampled history is informative about the scenario horizon. Regime changes, tails, liquidity, financing, CFD basis and market impact are not modeled here.</p>
+</section>
+<section class="panel" id="export" hidden>
+<div class="panel-head"><div><p class="eyebrow">06 / REPRODUCIBILITY</p><h2>Research artifact</h2></div><span class="tag">LOCAL EXPORT</span></div>
+<div class="artifact"><div><b id="artifact-name">Dataset report</b><small id="artifact-hash">SHA-256 pending</small></div><button id="download-report" class="secondary">Export research JSON</button></div><p class="quality-foot">Export includes dataset digest, assumptions, descriptive metrics, holdout diagnostics and scenario metadata. It excludes the original CSV.</p>
+</section>
+<footer>WI AQIL · Research Workbench · Local browser computation · No external connections · No execution capabilities</footer>
+</main>
+</body></html>

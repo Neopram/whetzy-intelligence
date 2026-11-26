@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Whetzy Integration Manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "integration_mode",
+    "service_principal",
+    "allowed_scopes",
+    "forbidden_scopes",
+    "enabled"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "integration_mode": {
+      "enum": [
+        "read_only_first"
+      ]
+    },
+    "service_principal": {
+      "type": "string"
+    },
+    "allowed_scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "forbidden_scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "synthetic_learner_tenant_required": {
+      "const": true
+    },
+    "owner_2fa_mutations_remain_owner_only": {
+      "const": true
+    },
+    "enabled": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

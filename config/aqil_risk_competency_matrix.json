@@ -1,0 +1,31 @@
+{
+ "schema_version":"1.0.0",
+ "principle":"Every agent develops universal risk literacy; AQIL specialists hold deeper role-specific skills. No competence is awarded from role, model choice, XP or self-report.",
+ "universal_risk_literacy":[
+  "uncertainty-and-calibration","base-rate-reasoning","data-provenance","source-conflict-analysis",
+  "operational-risk-awareness","privacy-and-secret-handling","prompt-injection-defense",
+  "incident-escalation","risk-communication","independent-review"
+ ],
+ "aqil_specialist_domains":{
+  "market_and_portfolio":["market-risk","factor-exposure","concentration-risk","correlation-risk","tail-risk","stress-testing","drawdown-analysis","risk-of-ruin"],
+  "liquidity_and_execution":["market-microstructure","order-book-analysis","liquidity-risk","slippage-modeling","execution-cost-modeling","latency-measurement","adverse-selection","queue-position"],
+  "derivatives_and_leverage":["derivatives-pricing","options-greeks","volatility-surface","basis-risk","funding-rate-risk","margin-risk","liquidation-risk","counterparty-risk"],
+  "digital_assets":["smart-contract-risk","bridge-risk","oracle-risk","token-concentration","mint-freeze-authority-review","rug-pull-analysis","wash-trading-detection","MEV-risk","chain-reorganization-risk","RPC-data-integrity"],
+  "model_and_research":["model-risk","look-ahead-bias-control","survivorship-bias-control","multiple-testing-control","walk-forward-validation","out-of-sample-validation","forecast-calibration","reproducibility"],
+  "governance_and_compliance":["regulatory-risk","market-abuse-controls","sanctions-screening-awareness","venue-terms-review","audit-trail-integrity","incident-response"]
+ },
+ "assessment":{
+  "status":"NOT_ASSESSED",
+  "minimum_evidence":["timed knowledge assessment","practical case exercise","independent blind review","held-out scenario performance","reproducible artifact"],
+  "levels":["UNASSESSED","FOUNDATION","PRACTITIONER","INDEPENDENT","ADVANCED","PRINCIPAL"],
+  "promotion_requires_independent_reviewer":true,
+  "self_certification":false
+ },
+ "trading_permissions":{
+  "research_only_default":true,
+  "paper_trading_only_default":true,
+  "execution_authority_separate_from_skill":true,
+  "risk_veto_independent":true,
+  "owner_authorization_required_for_live_financial_actions":true
+ }
+}

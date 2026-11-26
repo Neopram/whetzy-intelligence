@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="WI Headquarters — an evidence-led, interactive virtual corporate office.">
+  <title>WI Headquarters · Mission Control</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/wealth-capital.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="rail">
+    <a class="brand" href="#headquarters" aria-label="WI Headquarters">
+      <span class="brand-symbol">W<span>·</span></span>
+      <span class="brand-copy"><strong>WHETZY INTELLIGENCE</strong><small>HEADQUARTERS</small></span>
+    </a>
+    <div class="rail-label">WORKSPACE</div>
+    <nav class="rail-nav" aria-label="Main navigation">
+      <a class="rail-link selected" href="#headquarters"><span class="rail-icon">⌂</span><span>Headquarters</span></a>
+      <a class="rail-link" href="#mission-board"><span class="rail-icon">▤</span><span>Mission board</span></a>
+      <a class="rail-link" href="#opportunity-revenue-workspace"><span class="rail-icon">◈</span><span>Opportunity & revenue</span></a>
+      <a class="rail-link" href="#business-studio-workspace"><span class="rail-icon">▦</span><span>Business Studio</span></a>
+      <a class="rail-link" href="#agent-society"><span class="rail-icon">◉</span><span>Agent society</span></a>
+      <a class="rail-link" href="#institutional-memory"><span class="rail-icon">⌘</span><span>Institutional memory</span></a>
+      <a class="rail-link" href="#wealth-capital-intelligence"><span class="rail-icon">◈</span><span>Wealth & capital</span></a>
+      <a class="rail-link" href="#memory-evolution"><span class="rail-icon">✧</span><span>Memory & evolution</span></a>
+      <a class="rail-link" href="/quant-lab.html"><span class="rail-icon">∑</span><span>Quant Research Lab</span></a>
+    </nav>
+    <div class="rail-label">DIVISIONS</div>
+    <nav class="rail-nav" aria-label="Divisions">
+      <button class="rail-link division-link selected" data-floor="whetzy"><span class="division-dot blue"></span><span>Whetzy HQ</span></button>
+      <button class="rail-link division-link" data-floor="financial"><span class="division-dot teal"></span><span>Financial HQ</span></button>
+      <button class="rail-link division-link" data-floor="core"><span class="division-dot violet"></span><span>WI Core</span></button>
+    </nav>
+    <div class="rail-bottom">
+      <div class="connection-state"><span class="connection-dot" id="connection-dot"></span><span id="connection-label">Connecting to local core</span></div>
+      <div class="rail-version">WI · Architecture V2<br>Local-first · Zero-budget mode</div>
+    </div>
+  </aside>
+
+  <main class="main-area" id="headquarters">
+    <header class="topbar">
+      <div class="breadcrumb"><span>WI</span><span class="crumb-slash">/</span><strong>Headquarters</strong><span class="crumb-slash">/</span><span id="breadcrumb-floor">Whetzy Division</span></div>
+      <div class="top-actions">
+        <span class="top-chip"><span class="tiny-led"></span> ZERO-COST MODE</span>
+        <span class="top-chip muted" id="runtime-chip">RUNTIME NOT STARTED</span>
+        <button class="icon-button" id="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button>
+      </div>
+    </header>
+
+    <section class="welcome-row">
+      <div>
+        <div class="eyebrow">CORPORATE CAMPUS · EVENT-SYNCED VIEW</div>
+        <h1>Good evening. <span>Welcome back.</span></h1>
+        <p class="welcome-sub">A clear view of the people, work and decisions shaping WI.</p>
+      </div>
+      <div class="system-health">
+        <div class="health-mark"><span></span></div>
+        <div><strong id="health-title">Checking local core</strong><small id="health-subtitle">Waiting for the event ledger</small></div>
+      </div>
+    </section>
+
+    <section class="metric-strip" aria-label="Organization metrics">
+      <article class="metric"><span class="metric-icon">◉</span><div><small>REGISTERED AGENTS</small><strong id="agent-total">—</strong><em>Profiles, not runtime sessions</em></div></article>
+      <article class="metric"><span class="metric-icon">▤</span><div><small>ACTIVE TASKS</small><strong id="mission-total">—</strong><em>Queued and running task records</em></div></article>
+      <article class="metric"><span class="metric-icon">⌁</span><div><small>RECORDED EVENTS</small><strong id="event-total">—</strong><em>Append-only history</em></div></article>
+      <article class="metric"><span class="metric-icon">◇</span><div><small>HISTORY INTEGRITY</small><strong id="integrity-total">—</strong><em>Hash-chain verification</em></div></article>
+    </section>
+
+    <section class="office-section">
+      <div class="section-heading">
+        <div><div class="eyebrow">THE CAMPUS</div><h2>Virtual office</h2><p>Select a person, workstation or room to inspect its recorded state.</p></div>
+        <div class="view-controls">
+          <div class="floor-switch" role="group" aria-label="Select office">
+            <button class="floor-button active" data-floor="whetzy">Whetzy</button>
+            <button class="floor-button" data-floor="financial">Financial</button>
+            <button class="floor-button" data-floor="core">WI Core</button>
+          </div>
+          <div class="view-mode-group"><button class="view-button" id="perspective-button" aria-pressed="false">◇ <span>Angled view</span></button><button class="view-button" id="overview-button">⌗ <span>Overview</span></button></div>
+        </div>
+      </div>
+
+      <div class="office-layout">
+        <div class="office-canvas-wrap">
+          <div class="canvas-topline">
+            <div><span class="live-indicator"></span><strong id="floor-title">WHETZY HEADQUARTERS</strong><small id="floor-subtitle">PRODUCT · ENGINEERING · LEARNING · GROWTH</small></div>
+            <div class="canvas-tools"><span class="map-key"><i class="key-agent"></i> Agent profile</span><span class="map-key"><i class="key-desk"></i> Workstation</span><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+          </div>
+          <div class="office-canvas" id="office-canvas">
+            <div class="canvas-grid"></div>
+            <svg id="office-map" viewBox="0 0 1000 610" role="img" aria-label="Interactive architectural office floor plan"></svg>
+            <div class="canvas-caption"><span id="floor-caption">FLOOR 02 · WHETZY DIVISION</span><span>SCHEMATIC OFFICE VIEW · EVENT-BACKED PROJECTION</span></div>
+          </div>
+          <div class="office-legend"><span><i class="legend-dot active-dot"></i> Recent recorded activity</span><span><i class="legend-dot idle-dot"></i> Registered / idle</span><span><i class="legend-dot blocked-dot"></i> Awaiting review / blocked</span><span class="legend-note">Movement is event-driven; no activity is invented.</span></div>
+        </div>
+
+        <aside class="inspector" id="inspector" aria-live="polite">
+          <div class="inspector-head"><div><div class="eyebrow">WORKSPACE INSPECTOR</div><h3 id="inspector-title">Campus overview</h3></div><span class="inspector-kicker" id="inspector-kind">OVERVIEW</span></div>
+          <div id="inspector-content" class="inspector-content">
+            <div class="overview-card"><div class="overview-orb">WI</div><h4>Two divisions. One intelligence system.</h4><p>Choose an agent marker or workstation on the floor plan to inspect its profile, recorded activity and evidence.</p></div>
+            <div class="inspector-facts"><div><small>DIVISIONS</small><strong>02</strong></div><div><small>CORE</small><strong>01</strong></div></div>
+            <div class="inspector-note"><span>i</span><p>Core records remain read-only; Owner-authenticated messaging and public research are controlled local actions. Agent profiles do not imply an active runtime.</p></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="surface-card" id="mission-board">
+        <div class="card-heading"><div><div class="eyebrow">EXECUTION</div><h3>Mission board</h3></div><span class="subtle-tag">LOCAL RECORDS</span></div>
+        <div id="mission-list" class="empty-state">No mission records are available.</div>
+      </article>
+      <article class="surface-card" id="agent-society">
+        <div class="card-heading"><div><div class="eyebrow">THE PEOPLE</div><h3>Agent directory</h3></div><span class="subtle-tag">PROFILE REGISTRY</span></div>
+        <div id="agent-list" class="empty-state">No agent profiles are available.</div>
+      </article>
+      <article class="surface-card" id="task-board">
+        <div class="card-heading"><div><div class="eyebrow">WORK IN PROGRESS</div><h3>Task queue</h3></div><span class="subtle-tag">DURABLE TASKS</span></div>
+        <div id="task-list" class="empty-state">No task records are available.</div>
+      </article>
+    </section>
+
+    <section class="surface-card timeline-card" id="institutional-memory">
+      <div class="card-heading"><div><div class="eyebrow">INSTITUTIONAL MEMORY</div><h3>Recent activity</h3></div><span class="subtle-tag">APPEND-ONLY EVENT LEDGER</span></div>
+      <div id="event-list" class="timeline-list empty-state">No events have been recorded yet.</div>
+    </section>
+
+    <section class="surface-card runtime-card" id="memory-evolution">
+      <div class="card-heading"><div><div class="eyebrow">W3 · AGENT MEMORY & EVOLUTION</div><h3>Memory governance workspace</h3><p>Encrypted memories, provenance, independent reflections and controlled skill evolution.</p></div><span class="subtle-tag">OWNER-REVIEWED · NO SELF-PROMOTION</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>INDEXED MEMORIES</small><strong id="owner-memory-total">—</strong></div>
+        <div><small>PENDING REVIEW</small><strong id="owner-memory-pending">—</strong></div>
+        <div><small>APPROVED</small><strong id="owner-memory-approved">—</strong></div>
+        <div><small>REVOKED</small><strong id="owner-memory-revoked">—</strong></div>
+        <div><small>SKILL CANDIDATES</small><strong id="owner-memory-candidates">—</strong></div>
+        <div><small>REFLECTIONS</small><strong id="owner-memory-reflections">—</strong></div>
+      </div>
+      <div class="owner-actions"><button id="owner-memory-refresh" type="button" disabled>Refresh memory & evolution</button><span id="owner-memory-status" aria-live="polite">Connect an authenticated Owner session to inspect institutional memory.</span></div>
+      <div class="runtime-status-line"><strong>Evolution sandbox</strong><span id="owner-evolution-sandbox-status">Owner authentication required · execution disabled by default.</span></div>
+      <div id="owner-evolution-evaluation-list" class="knowledge-list"><div class="knowledge-empty">No sandbox evaluations recorded.</div></div>
+      <div class="memory-evolution-grid">
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">OWNER QUEUE</div><h4>Memory review</h4></div><span class="subtle-tag">PENDING</span></div><div id="owner-memory-review-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">RECORD LIFECYCLE</div><h4>Memory records</h4></div><span class="subtle-tag">EXPORT · REVOKE</span></div><div id="owner-memory-record-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CONTROLLED EVOLUTION</div><h4>Skill candidates</h4></div><span class="subtle-tag">NO ACTIVATION</span></div><div id="owner-skill-candidate-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">LEARNING LOOP</div><h4>Agent reflections</h4></div><span class="subtle-tag">EVIDENCE-LINKED</span></div><div id="owner-reflection-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">IDENTITY HISTORY</div><h4>Profile versions</h4></div><span class="subtle-tag">DESCRIPTIVE ONLY</span></div><div id="owner-profile-history" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Memory content remains encrypted in ContextRegistry or EncryptedArtifactVault. Facts and hypotheses remain distinguishable; retrieval is evidence, not instruction. Skill evaluation reports marked UNVERIFIED cannot be promoted. Reflections never complete missions or approve work.</p></div>
+    </section>
+
+    <section class="surface-card stewardship-card" id="whetzy-stewardship">
+      <div class="card-heading"><div><div class="eyebrow">WHETZY ACCELERATION OFFICE</div><h3>Product improvement pipeline</h3><p>Evidence-led proposals for curriculum, lessons, assessment, UX, engineering and growth.</p></div><span class="subtle-tag">OWNER-GOVERNED</span></div>
+      <div class="knowledge-metrics">
+        <div><small>TOTAL PROPOSALS</small><strong id="whetzy-proposal-total">—</strong></div>
+        <div><small>PROPOSED</small><strong id="whetzy-proposal-proposed">—</strong></div>
+        <div><small>INDEPENDENT REVIEW</small><strong id="whetzy-proposal-review">—</strong></div>
+        <div><small>OWNER DECISION</small><strong id="whetzy-proposal-owner">—</strong></div>
+        <div><small>APPROVED FOR ISOLATED WORK</small><strong id="whetzy-proposal-approved">—</strong></div>
+      </div>
+      <div id="whetzy-proposal-list" class="knowledge-list"><div class="knowledge-empty">No Whetzy improvement proposals recorded.</div></div>
+      <div class="inspector-note"><span>i</span><p>WI can propose and audit improvements. No Whetzy code, content, pricing or production state is changed by this panel.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card" id="agent-runtime">
+      <div class="card-heading"><div><div class="eyebrow">EXECUTION KERNEL</div><h3>Agent runtime control</h3><p>Durable work, authenticated identities and independent result review.</p></div><span class="subtle-tag" id="runtime-kernel-state">CHECKING</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>MODEL CANDIDATES ENABLED</small><strong id="runtime-models">—</strong></div>
+        <div><small>LIVE MODEL ADAPTERS</small><strong id="runtime-adapters">—</strong></div>
+        <div><small>ACTIVE SESSIONS</small><strong id="runtime-sessions">—</strong></div>
+        <div><small>RECORDED RUNS</small><strong id="runtime-runs">—</strong></div>
+        <div><small>AWAITING REVIEW</small><strong id="runtime-reviews">—</strong></div>
+      </div>
+      <div class="runtime-status-line"><span class="runtime-status-dot"></span><strong id="runtime-execution-state">Runtime not attached</strong><span id="runtime-execution-note">No provider or worker is activated.</span></div>
+      <div class="runtime-status-line"><strong>Host resources</strong><span id="runtime-resource-line">CPU, RAM and data-disk telemetry unavailable.</span></div>
+      <div class="owner-actions"><button id="owner-supervisor-tick" type="button" disabled>Run one supervised batch</button><span id="supervisor-run-state" aria-live="polite">Owner authentication and prepared runtime required · no background loop</span></div>
+      <div id="runtime-run-list" class="knowledge-list"><div class="knowledge-empty">No execution records yet. The kernel is available in code; workers remain inactive until a trusted host and approved model adapter are configured.</div></div>
+      <div class="inspector-note"><span>i</span><p>Results remain pending until a different authenticated reviewer accepts them. No Whetzy production changes, paid fallback or external actions are enabled.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card" id="operations-layer">
+      <div class="card-heading"><div><div class="eyebrow">INSTITUTIONAL OPERATIONS</div><h3>Autonomous Operations & Venture Foundry</h3><p>Governed cross-department plans, evidence-led research and venture stage gates.</p></div><span class="subtle-tag">OWNER-GATED</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>REGISTERED DEPARTMENTS</small><strong id="ops-departments">—</strong></div>
+        <div><small>OPERATION PLANS</small><strong id="ops-plans">—</strong></div>
+        <div><small>VENTURE OPPORTUNITIES</small><strong id="ops-ventures">—</strong></div>
+        <div><small>RESEARCH SOURCES</small><strong id="ops-sources">—</strong></div>
+        <div><small>UNVERIFIED CLAIMS</small><strong id="ops-claims">—</strong></div>
+      </div>
+      <div class="ops-template-grid">
+        <article><strong>Whetzy lesson evolution</strong><span>Learning evidence → source research → lesson design → independent audit → Owner release gate</span></article>
+        <article><strong>Product & technology evolution</strong><span>UX audit → technology scan → isolated prototype → independent review → Owner decision</span></article>
+        <article><strong>Venture discovery</strong><span>Buyer problem → unit economics → no-spend validation → red team → Owner investment gate</span></article>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Research fetcher is not configured. Source perspective is descriptive, not a truth score. Claims are not auto-ingested into memory. No Whetzy write, spending or external publication is enabled.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card owner-console" id="opportunity-revenue-workspace">
+      <div class="card-heading"><div><div class="eyebrow">W5 · OPPORTUNITY & REVENUE INTELLIGENCE</div><h3>Commercial Opportunity Workspace</h3><p>Evidence-led opportunity pipeline, quotes, payout records, venture decisions and read-only pilot governance.</p></div><span class="subtle-tag">FGT · OWNER ONLY</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>OPPORTUNITIES</small><strong id="commercial-opportunities">—</strong></div>
+        <div><small>ELIGIBLE · REVIEWED</small><strong id="commercial-eligible">—</strong></div>
+        <div><small>APPROVED QUOTES · NOT SENT</small><strong id="commercial-quotes">—</strong></div>
+        <div><small>ORDERS</small><strong id="commercial-orders">—</strong></div>
+        <div><small>PAYOUT RECORDS</small><strong id="commercial-payouts">—</strong></div>
+        <div><small>READ-ONLY PILOTS</small><strong id="commercial-pilots">—</strong></div>
+        <div><small>EXPERIMENTS · ACTIVE</small><strong id="commercial-experiments">—</strong></div>
+        <div><small>BUYER EVIDENCE · REVIEWED</small><strong id="commercial-buyer-evidence">—</strong></div>
+      </div>
+      <div class="owner-thread-head"><div><small class="eyebrow">CANONICAL REGISTRY PROJECTION</small><strong id="commercial-workspace-status">Connect the Owner session to load commercial evidence.</strong></div><button id="owner-commercial-refresh" type="button" disabled>Refresh workspace</button></div>
+      <div class="ops-template-grid">
+        <article><strong>Opportunity pipeline</strong><div id="commercial-opportunity-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Governed experiments & unit economics</strong><div id="commercial-experiment-list" class="knowledge-list"><div class="knowledge-empty">No experiments recorded.</div></div></article>
+        <article><strong>Buyer evidence & pipeline quality</strong><div id="commercial-buyer-evidence-list" class="knowledge-list"><div class="knowledge-empty">No buyer evidence recorded.</div></div><div id="commercial-buyer-pipeline" class="knowledge-list"></div></article>
+        <article><strong>Quotes & orders</strong><div id="commercial-order-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Payout & accounting evidence</strong><div id="commercial-payout-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Venture & decision journal</strong><div id="commercial-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">READ-ONLY PILOT GATE</small><strong>Prepare only after explicit FGT approval</strong></div><span class="subtle-tag">NO EXECUTION</span></div>
+        <div class="owner-form-grid">
+          <label>Pilot ID<input id="commercial-pilot-id" placeholder="pilot-opportunity-01"></label>
+          <label>Participant agent IDs · 2–4<input id="commercial-pilot-agents" placeholder="agent-a, agent-b"></label>
+          <label>FGT approval reference<input id="commercial-pilot-approval" placeholder="approval reference"></label>
+          <button id="commercial-pilot-prepare" type="button" disabled>Prepare read-only pilot</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Pilot ID to accept<input id="commercial-pilot-accept-id" placeholder="prepared pilot ID"></label>
+          <label>Owner acceptance evidence reference<input id="commercial-pilot-accept-ref" placeholder="acceptance evidence"></label>
+          <button id="commercial-pilot-accept" type="button" disabled>Record FGT acceptance</button>
+        </div>
+        <div id="commercial-pilot-action-status" class="inspector-note"><span>i</span><p>Independent review must be submitted by a registered audit agent using its own bearer session at <code>/api/agent/pilot/review</code>. Pilot scope is restricted to runtime.status.read, context.read and artifact.read; external and financial effects are disabled. Preparation and acceptance do not start agents or execute a pilot.</p></div>
+        <div id="commercial-pilot-list" class="knowledge-list"><div class="knowledge-empty">No pilot records loaded.</div></div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Recorded payout totals are not verified bank receipts or recognized revenue. Quotes are not sent. No buyer contact, payment provider, bank connection, spending, deployment or external action is enabled by this workspace.</p></div>
+    </section>
+
+    <section class="surface-card runtime-card" id="business-studio-workspace">
+      <div class="card-heading"><div><div class="eyebrow">W6 · BUSINESS STUDIO & MARKETPLACE</div><h3>Venture & Product Operations</h3><p>Owner-only read model over canonical venture, asset, product, QA, release, offer, channel, subscription and support records.</p></div><span class="subtle-tag">FGT · READ ONLY</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>ASSETS</small><strong id="studio-assets">—</strong></div>
+        <div><small>VENTURES</small><strong id="studio-ventures">—</strong></div>
+        <div><small>PRODUCT VERSIONS</small><strong id="studio-versions">—</strong></div>
+        <div><small>RELEASE APPROVALS · NOT PUBLISHED</small><strong id="studio-releases">—</strong></div>
+        <div><small>OFFERS</small><strong id="studio-offers">—</strong></div>
+        <div><small>CHANNEL LISTINGS</small><strong id="studio-listings">—</strong></div>
+        <div><small>SUBSCRIPTIONS</small><strong id="studio-subscriptions">—</strong></div>
+        <div><small>SUPPORT CASES</small><strong id="studio-support">—</strong></div>
+      </div>
+      <div class="owner-thread-head"><div><small class="eyebrow">CANONICAL W6 REGISTRY PROJECTION</small><strong id="studio-workspace-status">Connect the Owner session to load Business Studio evidence.</strong></div><button id="owner-studio-refresh" type="button" disabled>Refresh Business Studio</button></div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">FOUNDER-OWNED VENTURE INTAKE</small><strong>Record a zero-budget venture hypothesis</strong></div><span class="subtle-tag">DRAFT · EUR 0</span></div>
+        <div class="owner-form-grid">
+          <label>Venture ID<input id="studio-venture-id" placeholder="venture-product-01"></label>
+          <label>Title<input id="studio-venture-title" placeholder="Product or service hypothesis"></label>
+          <label>Evidence reference<input id="studio-venture-evidence" placeholder="source or evidence reference"></label>
+          <label>Problem statement<input id="studio-venture-problem" placeholder="Specific problem and target user"></label>
+          <button id="studio-venture-propose" type="button" disabled>Record venture hypothesis</button>
+        </div>
+        <div id="studio-venture-action-status" class="inspector-note"><span>i</span><p>Creates a DISCOVERED record in the canonical Venture Foundry with an EUR 0 ceiling. It does not authorize prototype execution, provider contact, customer contact, spending or publication.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">ASSET GOVERNANCE</small><strong>Submit and approve proposed assets</strong></div><span class="subtle-tag">OWNER EVIDENCE REQUIRED</span></div>
+        <div class="owner-form-grid">
+          <label>Asset ID<input id="studio-asset-id" placeholder="asset-venture-01"></label>
+          <label>Evidence reference<input id="studio-asset-evidence" placeholder="review evidence reference"></label>
+          <label>Approval reference · required for approval<input id="studio-asset-approval" placeholder="FGT approval reference"></label>
+          <label>Transition<select id="studio-asset-transition"><option value="SUBMIT_ASSET_FOR_REVIEW">Submit for independent review</option><option value="APPROVE_ASSET">Approve reviewed asset</option></select></label>
+          <button id="studio-asset-transition-button" type="button" disabled>Record asset transition</button>
+        </div>
+        <div id="studio-asset-action-status" class="inspector-note"><span>i</span><p>Asset lifecycle is sequential: PROPOSED → UNDER_REVIEW → APPROVED. Approval does not connect, publish, deploy or authorize spending.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">PRODUCT STUDIO</small><strong>Create a zero-budget development plan</strong></div><span class="subtle-tag">NO EXECUTION</span></div>
+        <div class="owner-form-grid">
+          <label>Approved asset ID<input id="studio-plan-asset" placeholder="asset-venture-01"></label>
+          <label>Objective<input id="studio-plan-objective" placeholder="Measurable development objective"></label>
+          <label>Scope · comma separated<input id="studio-plan-scope" placeholder="module A, module B"></label>
+          <label>Acceptance criteria · comma separated<input id="studio-plan-criteria" placeholder="criterion A, criterion B"></label>
+          <label>Evidence references · comma separated<input id="studio-plan-evidence" placeholder="source:1, source:2"></label>
+          <button id="studio-plan-create" type="button" disabled>Create development plan</button>
+        </div>
+        <div id="studio-plan-action-status" class="inspector-note"><span>i</span><p>Plans require an Owner-owned APPROVED asset and explicitly retain EUR 0 budget, no network, no publication, no deployment and no worker assignment.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">IMMUTABLE PRODUCT VERSION</small><strong>Record an existing artifact and its provenance</strong></div><span class="subtle-tag">NOT RELEASE APPROVED</span></div>
+        <div class="owner-form-grid">
+          <label>Approved asset ID<input id="studio-version-asset" placeholder="asset-venture-01"></label>
+          <label>Development plan ID<input id="studio-version-plan" placeholder="dev-..."></label>
+          <label>Product version<input id="studio-version-number" placeholder="1.0.0"></label>
+          <label>Artifact reference<input id="studio-version-artifact" placeholder="artifact reference"></label>
+          <label>Artifact SHA-256<input id="studio-version-sha" placeholder="64 lowercase hex characters"></label>
+          <label>Changelog<input id="studio-version-changelog" placeholder="What changed"></label>
+          <label>Dependency references · comma separated<input id="studio-version-deps" placeholder="dependency:1"></label>
+          <label>License status<input id="studio-version-license" placeholder="UNVERIFIED"></label>
+          <label>License evidence · comma separated<input id="studio-version-license-evidence" placeholder="license:review:1"></label>
+          <label>Provenance references · comma separated<input id="studio-version-provenance" placeholder="source:commit:..."></label>
+          <label>Rollback reference<input id="studio-version-rollback" placeholder="rollback:version:..."></label>
+          <button id="studio-version-record" type="button" disabled>Record immutable version</button>
+        </div>
+        <div id="studio-version-action-status" class="inspector-note"><span>i</span><p>Records metadata for an artifact that already exists. It does not execute, publish, distribute or deploy the artifact. License and provenance references are evidence pointers, not independent verification.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">INDEPENDENT QUALITY ASSURANCE</small><strong>Open a version-bound review case</strong></div><span class="subtle-tag">DISTINCT REVIEWERS</span></div>
+        <div class="owner-form-grid">
+          <label>Product version ID<input id="studio-review-version" placeholder="pv-..."></label>
+          <label>Opening evidence references · comma separated<input id="studio-review-evidence" placeholder="qa:scope:1, qa:test:1"></label>
+          <button id="studio-review-open" type="button" disabled>Open independent QA case</button>
+        </div>
+        <div id="studio-review-open-status" class="inspector-note"><span>i</span><p>Opening requires verified artifact authorship. Independent reviewers submit their own signed-in agent sessions to <code>/api/agent/business-studio/reviews/decision</code>. Functional, technical, security and license decisions must be distinct and independently authorized.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">FOUNDER RELEASE GATE</small><strong>Approve a fully reviewed exact version</strong></div><span class="subtle-tag">NOT PUBLISHED</span></div>
+        <div class="owner-form-grid">
+          <label>Product version ID<input id="studio-release-version" placeholder="pv-..."></label>
+          <label>QA review case ID<input id="studio-release-case" placeholder="ar-..."></label>
+          <label>Rights evidence references · comma separated<input id="studio-release-rights" placeholder="rights:chain-of-title:1"></label>
+          <label>Release manifest · JSON<textarea id="studio-release-manifest" rows="4" placeholder='{"distribution_unit":"internal","package_ref":"artifact:package","package_sha256":"64-char-lowercase-sha256","dependency_manifest_sha256":"64-char-lowercase-sha256","build_provenance_ref":"build:provenance","rollback_ref":"rollback:1","release_notes_ref":"release:notes"}'></textarea></label>
+          <button id="studio-release-approve" type="button" disabled>Record Owner release approval</button>
+        </div>
+        <div id="studio-release-action-status" class="inspector-note"><span>i</span><p>Requires all four independent QA categories approved, exact artifact/version match, rights evidence and intact package artifact. Approval is recorded as OWNER_RELEASE_APPROVED_NOT_PUBLISHED; no publication or deployment occurs.</p></div>
+      </div>
+      <div class="ops-template-grid">
+        <article><strong>Venture & asset portfolio</strong><div id="studio-venture-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Development, versions & independent QA</strong><div id="studio-product-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Founder release approvals</strong><div id="studio-release-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Offers & channel readiness</strong><div id="studio-channel-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>Subscription & customer support state</strong><div id="studio-customer-list" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article><strong>External Agent Marketplace</strong><div id="studio-marketplace-status" class="knowledge-list"><div class="knowledge-empty">Not implemented. No external identities, jobs, deliverables, disputes or settlements are enabled.</div></div></article>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">COMMERCIAL CATALOGUE · W6.5</small><strong>Draft a release-bound offer</strong></div><span class="subtle-tag">NOT PUBLISHED</span></div>
+        <div class="owner-form-grid">
+          <label>Approved version ID<input id="studio-offer-version" placeholder="version ID"></label>
+          <label>Product type<select id="studio-offer-product"><option>SOFTWARE</option><option>SAAS</option><option>COURSE</option><option>LICENSE</option><option>API</option><option>PLUGIN</option><option>DATASET</option><option>REPORT</option></select></label>
+          <label>Title<input id="studio-offer-title" placeholder="Offer title"></label>
+          <label>Description<input id="studio-offer-description" placeholder="Offer description"></label>
+          <label>Currency<input id="studio-offer-currency" value="EUR" maxlength="3"></label>
+          <label>Amount · minor units<input id="studio-offer-amount" type="number" min="1" step="1" value="999"></label>
+          <label>Pricing model<select id="studio-offer-model"><option>FIXED</option><option>SUBSCRIPTION</option><option>USAGE_BASED</option><option>SEAT_BASED</option><option>ENTERPRISE_LICENSE</option><option>BUNDLE</option><option>API_METERED</option></select></label>
+          <label>Billing interval<select id="studio-offer-interval"><option>ONE_TIME</option><option>MONTHLY</option><option>ANNUAL</option><option>USAGE</option><option>SEAT</option><option>ENTERPRISE</option><option>BUNDLE</option></select></label>
+          <label>Pricing details · JSON<input id="studio-offer-details" value="{}"></label>
+          <label>Territories · JSON array<input id="studio-offer-territories" value="[]"></label>
+          <label>Fulfillment type<select id="studio-offer-fulfillment"><option>DOWNLOAD</option><option>LICENSE_KEY</option><option>API_ENTITLEMENT</option><option>COURSE_ACCESS</option><option>REPORT_ACCESS</option></select></label>
+          <label>Fulfillment reference<input id="studio-offer-fulfillment-ref" placeholder="artifact or entitlement ref"></label>
+          <label>Entitlement reference<input id="studio-offer-entitlement" placeholder="entitlement reference"></label>
+          <label>Terms reference<input id="studio-offer-terms" placeholder="terms evidence ref"></label>
+          <label>Support policy reference<input id="studio-offer-support" placeholder="support policy ref"></label>
+          <label>Previous offer ID · optional<input id="studio-offer-previous" placeholder="offer ID"></label>
+          <button id="studio-offer-create" type="button" disabled>Record offer draft</button>
+        </div>
+        <div id="studio-offer-action-status" class="inspector-note"><span>i</span><p>Offer drafts are immutable and bound to an Owner-approved product version. Tax and fee treatment remain UNASSESSED; no price is published and no payment is activated.</p></div>
+        <div class="owner-thread-head"><div><small class="eyebrow">OFFER APPROVAL</small><strong>Approve for channel configuration only</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Offer ID<input id="studio-offer-approve-id" placeholder="of-..."></label>
+          <label>Founder decision evidence<input id="studio-offer-approve-evidence" placeholder="FGT decision ref"></label>
+          <button id="studio-offer-approve" type="button" disabled>Approve offer draft</button>
+        </div>
+        <div id="studio-offer-list" class="timeline-list empty-state">Offer inventory is not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">CHANNEL GOVERNANCE · W6.6</small><strong>Register a distribution channel dossier</strong></div><span class="subtle-tag">NOT CONNECTED</span></div>
+        <div class="owner-form-grid">
+          <label>Channel type<select id="studio-channel-type"><option>OWN_STOREFRONT</option><option>MARKETPLACE</option><option>DIRECT_B2B</option><option>API_DIRECTORY</option><option>APP_DIRECTORY</option></select></label>
+          <label>Provider name<input id="studio-channel-provider" placeholder="Provider or own storefront"></label>
+          <label>Legal entity reference<input id="studio-channel-entity" placeholder="entity dossier ref"></label>
+          <label>Jurisdiction<input id="studio-channel-jurisdiction" placeholder="country / region"></label>
+          <label>Currency<input id="studio-channel-currency" value="EUR" maxlength="3"></label>
+          <label>Required evidence refs · JSON object<input id="studio-channel-evidence" value='{"provider_terms":"ref","fee_schedule":"ref","privacy_terms":"ref","data_processing_terms":"ref","refund_policy":"ref","consumer_rights_review":"ref","jurisdiction_review":"ref","security_review":"ref"}'></label>
+          <button id="studio-channel-create" type="button" disabled>Record channel dossier</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">CHANNEL APPROVAL & LISTING PREPARATION</small><strong>Founder-gated, no external connection</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Channel ID<input id="studio-channel-approve-id" placeholder="ch-..."></label>
+          <label>Founder decision evidence<input id="studio-channel-approve-evidence" placeholder="FGT decision ref"></label>
+          <button id="studio-channel-approve" type="button" disabled>Approve channel configuration</button>
+          <label>Listing channel ID<input id="studio-listing-channel" placeholder="ch-..."></label>
+          <label>Approved offer ID<input id="studio-listing-offer" placeholder="of-..."></label>
+          <button id="studio-listing-prepare" type="button" disabled>Prepare listing draft</button>
+        </div>
+        <div id="studio-channel-action-status" class="inspector-note"><span>i</span><p>Registration and approval are internal records only. Listing preparation does not publish, connect a provider, create an account, spend money or contact customers.</p></div>
+        <div id="studio-channel-list" class="timeline-list empty-state">Channel inventory is not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">DELIVERABLE ASSURANCE & DISPUTES · W6.11</small><strong>Independent review evidence</strong></div><span class="subtle-tag">NO ACCEPTANCE YET</span></div>
+        <div class="inspector-note"><span>i</span><p>Submissions are rejected unless a job is ACTIVE. No job activation exists in this phase. Independent review cannot itself grant acceptance or payment. FGT retains final dispute authority.</p></div>
+        <div class="owner-form-grid">
+          <label>Submission ID<input id="studio-assurance-submission" placeholder="sub-..."></label>
+          <label>Dispute category<select id="studio-assurance-category"><option>QUALITY</option><option>SCOPE</option><option>IP_RIGHTS</option><option>PRIVACY</option><option>INTEGRITY</option><option>DEADLINE</option><option>OTHER</option></select></label>
+          <label>Dispute evidence<input id="studio-assurance-evidence" placeholder="dispute:evidence:..."></label>
+          <label>Dispute reason<input id="studio-assurance-reason" placeholder="Evidence-backed reason"></label>
+          <button id="studio-assurance-dispute" type="button" disabled>Open dispute</button>
+          <label>Dispute ID<input id="studio-assurance-dispute-id" placeholder="dis-..."></label>
+          <label>Resolution<select id="studio-assurance-resolution"><option>UPHOLD</option><option>REJECT</option><option>REQUIRE_REWORK</option><option>CLOSE_NO_FINDING</option></select></label>
+          <label>Resolution evidence<input id="studio-assurance-resolution-evidence" placeholder="FGT:resolution:..."></label>
+          <label>Resolution rationale<input id="studio-assurance-resolution-rationale" placeholder="Founder decision rationale"></label>
+          <button id="studio-assurance-resolve" type="button" disabled>Resolve dispute</button>
+          <button id="studio-assurance-refresh" type="button" disabled>Refresh assurance inventory</button>
+        </div>
+        <div id="studio-assurance-status" class="inspector-note"><span>i</span><p>No provider work is authorized. Submissions, reviews, disputes and payments remain dormant until the separate activation gate is designed and approved.</p></div>
+        <div id="studio-assurance-list" class="timeline-list empty-state">No deliverable submissions or disputes.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">SCOPED MARKETPLACE JOBS · W6.10</small><strong>Draft a zero-budget work contract</strong></div><span class="subtle-tag">NOT ACTIVATED</span></div>
+        <div class="owner-form-grid">
+          <label>Provider ID<input id="studio-job-provider" placeholder="extp-..."></label>
+          <label>Owner-approved capability ID<input id="studio-job-capability" placeholder="cap-..."></label>
+          <label>Job title<input id="studio-job-title" placeholder="Bounded deliverable"></label>
+          <label>Deadline · ISO-8601 with offset<input id="studio-job-deadline" placeholder="2027-01-01T00:00:00+00:00"></label>
+          <label>Task scope<input id="studio-job-scope" placeholder="Exact public-data-only task"></label>
+          <label>Deliverable types · JSON array<input id="studio-job-deliverables" value='["review_report"]'></label>
+          <label>Acceptance criteria · JSON array<input id="studio-job-criteria" value='["Evidence-backed output","No customer data"]'></label>
+          <label>Budget · EUR minor units<input id="studio-job-budget" type="number" min="0" step="1" value="0"></label>
+          <label>Confidentiality terms ref<input id="studio-job-confidentiality" placeholder="confidentiality:..."></label>
+          <label>IP/license terms ref<input id="studio-job-ip" placeholder="ip-license:..."></label>
+          <label>Cancellation/stop terms ref<input id="studio-job-cancellation" placeholder="stop-rights:..."></label>
+          <button id="studio-job-create" type="button" disabled>Record job draft</button>
+          <label>Job ID<input id="studio-job-approve-id" placeholder="job-..."></label>
+          <label>Founder approval evidence<input id="studio-job-approve-evidence" placeholder="FGT:job-approval:..."></label>
+          <button id="studio-job-approve" type="button" disabled>Approve draft, not activate</button>
+          <label>Cancel job ID<input id="studio-job-cancel-id" placeholder="job-..."></label>
+          <label>Cancellation evidence<input id="studio-job-cancel-evidence" placeholder="FGT:cancel:..."></label>
+          <label>Cancellation reason<input id="studio-job-cancel-reason" placeholder="Reason"></label>
+          <button id="studio-job-cancel" type="button" disabled>Cancel unactivated draft</button>
+        </div>
+        <div id="studio-job-status" class="inspector-note"><span>i</span><p>Contracts are internal records only. Budget must be EUR 0. Founder approval does not activate a provider or job. No external contact, work execution, payment, escrow or transfer is possible.</p></div>
+        <div id="studio-job-list" class="timeline-list empty-state">Marketplace job drafts are not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">EXTERNAL PROVIDER DOSSIERS · W6.9</small><strong>Record a candidate provider</strong></div><span class="subtle-tag">NO EXTERNAL ACCESS</span></div>
+        <div class="owner-form-grid">
+          <label>Display label<input id="studio-provider-label" placeholder="Provider label"></label>
+          <label>Jurisdiction code<input id="studio-provider-jurisdiction" value="GR" maxlength="8"></label>
+          <label>Legal entity evidence<input id="studio-provider-legal" placeholder="legal:entity:..."></label>
+          <label>Accountable person evidence<input id="studio-provider-person" placeholder="person:accountable:..."></label>
+          <label>Legal status evidence<input id="studio-provider-legal-status" placeholder="legal:status:..."></label>
+          <label>Tax status evidence<input id="studio-provider-tax" placeholder="tax:status:..."></label>
+          <label>Terms acceptance evidence<input id="studio-provider-terms" placeholder="terms:..."></label>
+          <label>Privacy review evidence<input id="studio-provider-privacy" placeholder="privacy:..."></label>
+          <label>Data-processing role<select id="studio-provider-role"><option>NONE</option><option>CONTROLLER</option><option>PROCESSOR</option><option>SUBPROCESSOR</option></select></label>
+          <button id="studio-provider-create" type="button" disabled>Record provider dossier</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">CAPABILITY DOSSIER</small><strong>Versioned, expiring and scope-limited</strong></div></div>
+        <div class="owner-form-grid">
+          <label>Provider ID<input id="studio-provider-cap-provider" placeholder="extp-..."></label>
+          <label>Capability name<input id="studio-provider-cap-name" placeholder="document-review"></label>
+          <label>Version<input id="studio-provider-cap-version" type="number" min="1" step="1" value="1"></label>
+          <label>Expiry · ISO-8601 with offset<input id="studio-provider-cap-expiry" placeholder="2027-01-01T00:00:00+00:00"></label>
+          <label>Scope allowlists · JSON<input id="studio-provider-cap-scope" value='{"allowed_tools":[],"allowed_data_classes":["PUBLIC"],"deliverable_types":["report"]}'></label>
+          <label>Evidence references · JSON array<input id="studio-provider-cap-evidence" value='["capability:evidence:pending"]'></label>
+          <button id="studio-provider-cap-create" type="button" disabled>Record capability draft</button>
+          <label>Capability ID<input id="studio-provider-cap-approve-id" placeholder="cap-..."></label>
+          <label>Founder approval evidence<input id="studio-provider-cap-approve-evidence" placeholder="FGT:approval:..."></label>
+          <button id="studio-provider-cap-approve" type="button" disabled>Approve dossier, not access</button>
+          <label>Provider ID to revoke<input id="studio-provider-revoke-id" placeholder="extp-..."></label>
+          <label>Revocation evidence<input id="studio-provider-revoke-evidence" placeholder="FGT:revocation:..."></label>
+          <label>Revocation reason<input id="studio-provider-revoke-reason" placeholder="Reason"></label>
+          <button id="studio-provider-revoke" type="button" disabled>Revoke provider dossier</button>
+        </div>
+        <div id="studio-provider-status" class="inspector-note"><span>i</span><p>Internal dossiers only. Independent capability review requires an authenticated internal Agent session and a conflict-of-interest declaration. Even Founder approval does not grant provider activation, runtime access, jobs or payments.</p></div>
+        <div id="studio-provider-list" class="timeline-list empty-state">Provider dossiers are not loaded.</div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">CUSTOMER SUCCESS · W6.8</small><strong>Internal support case oversight</strong></div><span class="subtle-tag">NO EXTERNAL CONTACT</span></div>
+        <div class="owner-form-grid">
+          <label>Case ID<input id="studio-support-case-id" placeholder="cs-..."></label>
+          <label>Status<select id="studio-support-status"><option>IN_PROGRESS</option><option>WAITING_CUSTOMER</option><option>ESCALATED</option><option>RESOLVED</option><option>CLOSED</option></select></label>
+          <label>Decision evidence reference<input id="studio-support-status-evidence" placeholder="evidence:..."></label>
+          <label>Decision note<input id="studio-support-status-note" placeholder="Short, non-identifying note"></label>
+          <button id="studio-support-update" type="button" disabled>Update case status</button>
+          <label>Legal hold<select id="studio-support-hold"><option value="true">Enable hold</option><option value="false">Release hold</option></select></label>
+          <label>Hold evidence reference<input id="studio-support-hold-evidence" placeholder="legal:..."></label>
+          <button id="studio-support-hold-submit" type="button" disabled>Apply legal hold</button>
+          <label>Redaction evidence reference<input id="studio-support-redact-evidence" placeholder="privacy:..."></label>
+          <label>Redaction reason<input id="studio-support-redact-reason" placeholder="Verified request / retention"></label>
+          <button id="studio-support-redact" type="button" disabled>Redact closed case</button>
+        </div>
+        <div class="owner-thread-head"><div><small class="eyebrow">RETENTION GOVERNANCE</small><strong>Review eligible records</strong></div></div>
+        <div id="studio-support-retention" class="inspector-note"><span>i</span><p>Retention is 365 days for new cases. No automatic deletion; Owner review and evidence are required. Legal holds block redaction.</p></div>
+        <div class="owner-form-grid"><label>Retention review evidence<input id="studio-support-retention-evidence" placeholder="retention-review:..."></label><button id="studio-support-retention-refresh" type="button" disabled>Refresh retention preview</button><button id="studio-support-retention-run" type="button" disabled>Redact expired eligible records</button></div>
+        <div id="studio-support-list" class="timeline-list empty-state">Support cases are not loaded.</div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Release approval is not publication. Offer and channel records are not live listings. Subscription records do not prove provider collection. No external provider, marketplace, customer contact, payment, public listing, deployment or financial action is enabled. W6 is under implementation, not accepted.</p></div>
+    </section>
+
+    <section class="surface-card runtime-card" id="coordination-fabric">
+      <div class="card-heading"><div><div class="eyebrow">CONTINUOUS INTELLIGENCE</div><h3>Agent Coordination Fabric</h3><p>Durable, priority-aware communication, handoffs and decision threads.</p></div><span class="subtle-tag">AUTHENTICATED SERVICE</span></div>
+      <div class="knowledge-metrics runtime-metrics">
+        <div><small>RECORDED MESSAGES</small><strong id="coord-messages">—</strong></div>
+        <div><small>UNREAD</small><strong id="coord-unread">—</strong></div>
+        <div><small>THREADS</small><strong id="coord-threads">—</strong></div>
+        <div><small>TRANSPORT</small><strong id="coord-transport">—</strong></div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Owner communication is available through the authenticated local Mission Control API. Messages remain queued until a real authenticated agent worker polls its inbox; profiles are not treated as online.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card owner-console" id="owner-agent-console">
+      <div class="card-heading"><div><div class="eyebrow">FOUNDER DIRECT LINE</div><h3>Talk to any agent</h3><p>Direct written instructions, agent context and correlated conversation history.</p></div><span class="subtle-tag">OWNER AUTHENTICATED</span></div>
+      <div class="owner-auth-row">
+        <label for="owner-token">Bootstrap credential · WI_OWNER_ACCESS_TOKEN</label>
+        <input id="owner-token" type="password" autocomplete="off" spellcheck="false" placeholder="Enter local bootstrap credential">
+        <button id="owner-connect" type="button">Connect securely</button>
+        <span id="owner-auth-status" role="status">Disconnected · token is never saved in browser storage</span>
+      </div>
+      <div class="owner-executive-strip" aria-live="polite">
+        <div><small>EXECUTIVE STATUS</small><strong id="owner-exec-status">Not connected</strong></div>
+        <div><small>MISSIONS</small><strong id="owner-exec-missions">—</strong></div>
+        <div><small>TASKS</small><strong id="owner-exec-tasks">—</strong></div>
+        <div><small>AWAITING REVIEW</small><strong id="owner-exec-reviews">—</strong></div>
+        <div><small>UNREAD INBOX</small><strong id="owner-exec-unread">—</strong></div>
+      </div>
+      <section class="owner-whetzy-status" aria-live="polite" aria-label="Whetzy integration status">
+        <div><small>WHETZY BUSINESS UNIT</small><strong id="owner-whetzy-status">Not connected · observer only</strong></div>
+        <p id="owner-whetzy-detail">No live GitHub connection, business metrics or delegated operating authority is verified.</p>
+      </section>
+      <section class="owner-executive-workspace" id="jarvis-executive-workspace">
+        <div class="owner-thread-head"><div><small class="eyebrow">JARVIS · EXECUTIVE INTELLIGENCE</small><strong>Mission Control workspace</strong></div><button id="owner-exec-refresh" type="button" disabled>Refresh evidence</button></div>
+        <div class="owner-exec-workspace-grid">
+          <article><small>AUTHORITY</small><strong id="owner-jarvis-authority">Not connected</strong><p id="owner-jarvis-scopes">Bounded mandate status unavailable.</p></article>
+          <article><small>OPEN ALERTS</small><strong id="owner-jarvis-alert-count">—</strong><p id="owner-jarvis-alert-status">Alert queue unavailable.</p></article>
+          <article><small>OWNER-REQUIRED APPROVALS</small><strong id="owner-jarvis-approval-count">—</strong><p>Exact-action approvals only; no financial or production action is enabled.</p></article>
+          <article><small>EXTERNAL NOTIFICATIONS</small><strong id="owner-jarvis-notifications">—</strong><p id="owner-jarvis-notification-detail">No external delivery policy loaded.</p></article>
+        </div>
+        <div class="owner-exec-workspace-section"><div class="owner-thread-head"><strong>Unified telemetry · provenance and freshness</strong><span id="owner-jarvis-telemetry-status">Not loaded</span></div><div id="owner-jarvis-telemetry" class="owner-exec-record-list">Connect the Owner session to load source evidence.</div></div>
+        <div class="owner-exec-workspace-section"><div class="owner-thread-head"><strong>Persistent executive alerts</strong><span id="owner-jarvis-alert-freshness">Internal only</span></div><div id="owner-jarvis-alerts" class="owner-exec-record-list">No alert data loaded.</div></div>
+        <div class="owner-exec-workspace-section"><div class="owner-thread-head"><strong>Daily executive briefing</strong><button id="owner-exec-generate-briefing" type="button" disabled>Generate today’s briefing</button></div><div id="owner-jarvis-briefing" class="owner-exec-record-list">No briefing loaded.</div></div>
+        <div class="owner-exec-workspace-section"><div class="owner-thread-head"><strong>Decision journal</strong><span>Canonical governance docket</span></div><div class="owner-journal-controls"><input id="owner-journal-docket" maxlength="128" placeholder="Enter docket ID"><button id="owner-journal-load" type="button" disabled>Load journal</button></div><div id="owner-jarvis-journal" class="owner-exec-record-list">Enter a docket ID to inspect its immutable decision history.</div></div>
+        <div class="inspector-note"><span>i</span><p>Every executive projection is Owner-authenticated and source-labelled. Stale, missing and unavailable data is not treated as verified. Institutional votes do not grant permissions. External notifications remain disabled.</p></div>
+      </section>
+      <div class="owner-inbox-panel">
+        <div class="owner-thread-head"><strong>Executive inbox · agent reports</strong><button id="owner-inbox-refresh" type="button" disabled>Refresh inbox</button></div>
+        <div id="owner-inbox" class="owner-thread" aria-live="polite">Authenticate to load messages addressed to FGT.</div>
+      </div>
+      <div class="owner-chat-grid">
+        <div class="owner-chat-controls">
+          <label for="owner-agent-select">Select agent</label>
+          <select id="owner-agent-select"><option value="">Load registered agents</option></select>
+          <label for="owner-message-priority">Urgency</label>
+          <select id="owner-message-priority"><option>NORMAL</option><option>HIGH</option><option>URGENT</option><option>CRITICAL</option></select>
+          <label for="owner-message-subject">Subject</label>
+          <input id="owner-message-subject" maxlength="240" placeholder="What do you need?">
+          <label for="owner-message-body">Instruction / question</label>
+          <textarea id="owner-message-body" rows="5" maxlength="12000" placeholder="Ask for the current protocol, objective, progress, collaborators, blockers, evidence and next steps."></textarea>
+          <button id="owner-send-message" type="button" disabled>Send to agent</button>
+          <button id="owner-process-message" type="button" disabled>Request one agent response</button>
+        </div>
+        <div class="owner-thread-pane">
+          <div class="owner-thread-head"><strong>Conversation</strong><span id="owner-thread-state">No thread selected</span></div>
+          <div id="owner-thread" class="owner-thread" aria-live="polite">Connect with the local owner token to start a conversation.</div>
+        </div>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Messages are stored durably and addressed to the selected registered profile. They remain queued until that agent has a real authenticated worker session; this does not pretend inactive profiles are online. An Owner may explicitly request one model-backed response when a prepared runtime host is attached. No continuous polling or automatic worker startup is enabled.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card" id="institutional-readiness">
+      <div class="card-heading"><div><div class="eyebrow">INTELLIGENCE INFRASTRUCTURE</div><h3>Providers, Academy & Wallet readiness</h3><p>Configured capabilities, evidence-based agent development and non-custodial financial connectivity.</p></div><span class="subtle-tag">ZERO-COST · CONTROLLED</span></div>
+      <div class="readiness-grid">
+        <article class="readiness-panel"><div class="readiness-panel-head"><strong>Model providers</strong><span id="provider-count">Checking</span></div><div id="provider-list" class="knowledge-list"><div class="knowledge-empty">Reading provider catalog…</div></div><small class="readiness-footnote">Credential status only. No key values, provider ping, quota or billing check is exposed.</small></article>
+        <article class="readiness-panel"><div class="readiness-panel-head"><strong>Universal Agent Academy</strong><span id="academy-count">Checking</span></div><div class="academy-summary"><strong id="academy-agents">—</strong><span>registered profiles</span></div><p id="academy-status">Specialties and declared interests are not certified skills.</p><div id="academy-domains" class="academy-domain-list"></div></article>
+        <article class="readiness-panel"><div class="readiness-panel-head"><strong>Wallet & portfolio safety</strong><span id="wallet-state">Checking</span></div><div class="wallet-state-mark"><span>◎</span><div><strong id="wallet-mode">Not connected</strong><small id="wallet-permission">No wallet permissions</small></div></div><p>Non-custodial architecture. No seed phrase, private key, agent signing or live trading.</p><div class="wallet-readiness-tags"><span>READ ONLY DESIGN</span><span>OWNER SIGNATURE</span><span>LIVE EXECUTION OFF</span></div></article>
+        <article class="readiness-panel"><div class="readiness-panel-head"><strong>Institutional learning loop</strong><span id="learning-state">Checking</span></div><div class="learning-loop-metrics"><div><strong id="learning-proposals">—</strong><small>proposals</small></div><div><strong id="learning-review">—</strong><small>under review</small></div><div><strong id="learning-promoted">—</strong><small>promoted</small></div></div><p>Two independent positive reviews plus Owner approval are required before a learning artifact becomes active memory.</p></article>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Free-tier model providers can have changing quotas and data-use terms. Gemini's published free tier may use submitted content to improve Google's products; keep it disabled for confidential data. Local Ollama needs a model installed on your machine. No provider is automatically activated.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card" id="agent-academy-workspace">
+      <div class="card-heading"><div><div class="eyebrow">AGENT DEVELOPMENT INSTITUTION</div><h3>Universal Agent Academy</h3><p>Versioned curricula, independent evidence assessments, expiring certifications, mentorship, merit and succession.</p></div><button id="owner-academy-refresh" type="button" disabled>Refresh Academy</button></div>
+      <div class="owner-actions"><span id="owner-academy-status" aria-live="polite">Authenticate FGT Owner to inspect Academy records.</span></div>
+      <div class="academy-workspace-metrics">
+        <div><small>CURRICULA</small><strong id="owner-academy-curricula-count">—</strong></div>
+        <div><small>ENROLLMENTS</small><strong id="owner-academy-enrollments-count">—</strong></div>
+        <div><small>ASSESSMENTS</small><strong id="owner-academy-assessments-count">—</strong></div>
+        <div><small>CERTIFICATES</small><strong id="owner-academy-certificates-count">—</strong></div>
+        <div><small>MENTORSHIPS</small><strong id="owner-academy-mentorships-count">—</strong></div>
+        <div><small>PENDING PROMOTIONS</small><strong id="owner-academy-promotions-count">—</strong></div>
+      </div>
+      <div class="memory-evolution-grid academy-workspace-grid">
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CURRICULUM REGISTRY</div><h4>Learning paths</h4></div></div><div id="owner-academy-curricula" class="knowledge-list"><div class="knowledge-empty">Owner authentication required.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">ENROLLMENT</div><h4>Agent progress</h4></div></div><div id="owner-academy-enrollments" class="knowledge-list"><div class="knowledge-empty">No enrollments loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">INDEPENDENT ASSESSMENT</div><h4>Assessment ledger</h4></div></div><div id="owner-academy-assessments" class="knowledge-list"><div class="knowledge-empty">No assessments loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CERTIFICATION LIFECYCLE</div><h4>Certificates</h4></div></div><div id="owner-academy-certifications" class="knowledge-list"><div class="knowledge-empty">No certificates loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">MENTORSHIP</div><h4>Mentor assignments</h4></div></div><div id="owner-academy-mentorships" class="knowledge-list"><div class="knowledge-empty">No mentorships loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">CAREER & MERIT</div><h4>Promotion proposals</h4></div></div><div id="owner-academy-promotions" class="knowledge-list"><div class="knowledge-empty">No promotion proposals loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">SUCCESSION</div><h4>Leadership pipeline</h4></div></div><div id="owner-academy-succession" class="knowledge-list"><div class="knowledge-empty">No succession roles loaded.</div></div></article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">MENTORSHIP</div><h4>Assign a mentor</h4></div></div>
+          <div class="academy-action-form">
+            <input id="academy-mentor-assignment-id" placeholder="Assignment ID" aria-label="Mentorship assignment ID">
+            <input id="academy-mentor-learner" placeholder="Learner agent ID" aria-label="Learner agent ID">
+            <input id="academy-mentor-agent" placeholder="Mentor agent ID" aria-label="Mentor agent ID">
+            <input id="academy-mentor-skill" placeholder="Certified skill ID" aria-label="Certified skill ID">
+            <input id="academy-mentor-department" placeholder="Shared department ID" aria-label="Department ID">
+            <input id="academy-mentor-goal" placeholder="Learning goal" aria-label="Mentorship goal">
+            <button id="academy-mentor-assign" type="button" disabled>Assign mentor</button>
+            <small id="academy-mentor-action-status">PUBLIC compartment only · active skill certificate required.</small>
+          </div>
+        </article>
+        <article class="memory-evolution-column"><div class="card-heading"><div><div class="eyebrow">SUCCESSION GOVERNANCE</div><h4>Manage role pipeline</h4></div></div>
+          <div class="academy-action-form">
+            <input id="academy-role-id" placeholder="Role ID" aria-label="Succession role ID">
+            <input id="academy-role-title" placeholder="Role title" aria-label="Succession role title">
+            <input id="academy-role-department" placeholder="Department ID" aria-label="Succession role department">
+            <input id="academy-role-incumbent" placeholder="Incumbent agent ID" aria-label="Incumbent agent ID">
+            <input id="academy-role-criticality" placeholder="Criticality" aria-label="Role criticality">
+            <button id="academy-role-create" type="button" disabled>Create succession role</button>
+            <div class="academy-form-divider"></div>
+            <input id="academy-role-candidate" placeholder="Candidate agent ID" aria-label="Succession candidate agent ID">
+            <button id="academy-role-add-candidate" type="button" disabled>Add candidate</button>
+            <input id="academy-role-approval" placeholder="FGT approval reference" aria-label="FGT succession approval reference">
+            <button id="academy-role-appoint" type="button" disabled>Ratify successor</button>
+            <small id="academy-succession-action-status">Readiness assessment by an independent assessor is required before ratification.</small>
+          </div>
+        </article>
+      </div>
+      <div class="inspector-note"><span>i</span><p>Certification, XP, merit, rank, mentor status, council votes and succession standing are organizational evidence only. They do not grant tools, clearance, delegation scopes or runtime permissions. FGT retains final authority.</p></div>
+    </section>
+
+    <section class="surface-card runtime-card" id="agent-contribution-economy">
+      <div class="card-heading"><div><div class="eyebrow">W7 · AGENT DAO & CONTRIBUTION ECONOMY</div><h3>Verified contribution evidence</h3><p>Non-financial merit derived from the canonical append-only EventLedger.</p></div><button id="owner-contribution-refresh" type="button" disabled>Refresh contributions</button><button id="owner-contribution-integrity-refresh" type="button" disabled>Analyze integrity signals</button></div>
+      <div class="academy-workspace-metrics">
+        <div><small>AGENTS INCLUDED</small><strong id="contribution-agents">—</strong></div>
+        <div><small>ASSESSMENTS</small><strong id="contribution-assessments">—</strong></div>
+        <div><small>INDEPENDENT</small><strong id="contribution-independent">—</strong></div>
+        <div><small>VOID</small><strong id="contribution-void">—</strong></div>
+        <div><small>NON-FINANCIAL POINTS</small><strong id="contribution-points">—</strong></div>
+      </div>
+      <div id="owner-contribution-status" class="owner-actions"><span>Authenticate FGT Owner to inspect contribution evidence.</span></div>
+      <div class="academy-action-form">
+        <input id="contribution-recognition-slots" type="number" min="1" max="10000" value="100" aria-label="Non-financial recognition slots">
+        <input id="contribution-max-share" type="number" min="10" max="100" value="40" aria-label="Maximum share percent">
+        <button id="contribution-simulate" type="button" disabled>Simulate non-financial recognition</button>
+      </div>
+      <div id="contribution-simulation-results" class="knowledge-list"><div class="knowledge-empty">No reward simulation run.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">VERSIONED RECOGNITION POLICY</div><h4>Founder-controlled simulation policy</h4></div></div>
+      <div class="academy-action-form">
+        <input id="economy-policy-name" placeholder="Policy name" aria-label="Economy policy name">
+        <input id="economy-policy-version" type="number" min="1" value="1" aria-label="Policy version">
+        <input id="economy-policy-share" type="number" min="10" max="100" value="40" aria-label="Maximum agent share">
+        <input id="economy-policy-min-assessments" type="number" min="1" value="1" aria-label="Minimum assessments">
+        <input id="economy-policy-min-sample" type="number" min="1" value="5" aria-label="Minimum sample size">
+        <input id="economy-policy-evidence" placeholder="Policy evidence reference" aria-label="Policy evidence reference">
+        <input id="economy-policy-supersedes" placeholder="Previous policy ID · optional" aria-label="Superseded policy ID">
+        <button id="economy-policy-create" type="button" disabled>Record policy draft</button>
+        <input id="economy-policy-id" placeholder="Policy ID" aria-label="Economy policy ID">
+        <input id="economy-policy-approval" placeholder="FGT approval evidence" aria-label="Founder policy approval evidence">
+        <button id="economy-policy-approve" type="button" disabled>Approve for simulation only</button>
+        <input id="economy-policy-simulation-slots" type="number" min="1" max="10000" value="100" aria-label="Policy simulation slots">
+        <button id="economy-policy-simulate" type="button" disabled>Simulate approved policy</button>
+      </div>
+      <div id="economy-policy-list" class="knowledge-list"><div class="knowledge-empty">No versioned economy policies.</div></div>
+      <div id="owner-contribution-list" class="knowledge-list"><div class="knowledge-empty">No contribution projection loaded.</div></div>
+      <div id="owner-contribution-integrity" class="knowledge-list"><div class="knowledge-empty">Integrity analysis not loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">GOVERNANCE PARTICIPATION</div><h4>Contribution & Merit Council</h4></div><button id="owner-contribution-governance-refresh" type="button" disabled>Refresh councils</button></div>
+      <div id="owner-contribution-governance" class="knowledge-list"><div class="knowledge-empty">Governance bodies not loaded.</div></div>
+      <div class="inspector-note"><span>i</span><p>Merit points are non-transferable recognition, not money, token balances, equity, payables, authority, clearance or permissions. No Whetzy or external-provider contribution is included. Reputation is not reduced to a single scalar.</p></div>
+    </section>
+
+    <section class="surface-card runtime-card" id="token-readiness">
+      <div class="card-heading"><div><div class="eyebrow">W9.1 · TOKEN READINESS</div><h3>Token charter & no-token alternatives</h3><p>Research-only proposal registry. This workspace cannot issue, sell, deploy, transfer or publish a token.</p></div><button id="token-readiness-refresh" type="button" disabled>Refresh proposals</button></div>
+      <div id="token-readiness-overview" class="inspector-note"><span>i</span><p>Integrated readiness overview loads with FGT Owner access. Launch remains BLOCKED; issuance, signing, wallets, custody, publication, fundraising and live markets are disabled.</p></div>
+      <div id="token-readiness-kill-switches" class="knowledge-list"><div class="knowledge-empty">Kill-switch state pending authenticated overview.</div></div>
+      <div class="owner-form-grid">
+        <label>Proposal name<input id="token-charter-name" placeholder="Research hypothesis"></label>
+        <label>Symbol hypothesis<input id="token-charter-symbol" placeholder="HYPOTHESIS" maxlength="20"></label>
+        <label>Purpose<input id="token-charter-purpose" placeholder="Problem this proposal investigates"></label>
+        <label>Why a token may be necessary<input id="token-charter-necessity" placeholder="Falsifiable necessity hypothesis"></label>
+        <label>Non-token alternatives · JSON array<input id="token-charter-alternatives" value='["NO_TOKEN","subscription","ordinary software license"]'></label>
+        <label>Issuer hypothesis<input id="token-charter-issuer" placeholder="No issuer established"></label>
+        <label>Jurisdiction hypotheses · JSON array<input id="token-charter-jurisdictions" value='["EU","Greece"]'></label>
+        <label>Rights summary<input id="token-charter-rights" placeholder="No rights granted by this research record"></label>
+        <label>Distribution model<select id="token-charter-distribution"><option>NONE</option><option>COMMUNITY</option><option>PRIVATE</option><option>PUBLIC_OFFER_HYPOTHESIS</option><option>OTHER</option></select></label>
+        <button id="token-charter-create" type="button" disabled>Record research charter</button>
+      </div>
+      <div class="card-heading"><div><div class="eyebrow">W9.2 · CLASSIFICATION EVIDENCE</div><h4>Jurisdiction and legal review dossier</h4><p>Evidence capture only. WI does not classify a token or provide legal advice; every legal conclusion stays UNASSESSED.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-legal-proposal-id" placeholder="tr-..."></label>
+        <label>Jurisdiction code<input id="token-legal-jurisdiction" value="EU" maxlength="12"></label>
+        <label>Rights and functions<input id="token-legal-rights" placeholder="Describe actual and proposed rights"></label>
+        <label>Distribution assumption<input id="token-legal-distribution" placeholder="Who, how and where distribution may occur"></label>
+        <label>Classification hypothesis<input id="token-legal-classification" value="UNKNOWN" placeholder="UNKNOWN · hypothesis only"></label>
+        <label>Legal topics · JSON array<input id="token-legal-topics" value='["MICA","FINANCIAL_SERVICES","AML_CFT","SANCTIONS","TAX","COMPANY_LAW","CONSUMER","PRIVACY","MARKETING"]'></label>
+        <label>Review scope<input id="token-legal-scope" placeholder="Questions and limits for qualified counsel"></label>
+        <label>Source evidence SHA-256<input id="token-legal-source" placeholder="64 lowercase hex characters"></label>
+        <label>Evidence date<input id="token-legal-date" type="date" value="2026-11-25"></label>
+        <label>Counsel identity reference · optional<input id="token-legal-counsel" placeholder="Qualified counsel reference"></label>
+        <label>Counsel memo SHA-256 · optional<input id="token-legal-memo" placeholder="64 lowercase hex characters"></label>
+        <button id="token-legal-record" type="button" disabled>Record legal evidence dossier</button>
+      </div>
+      <div id="token-legal-status" class="inspector-note"><span>i</span><p>Recording a source or counsel reference does not authenticate it or constitute a legal opinion. Status remains UNASSESSED and launch eligibility BLOCKED.</p></div>
+      <div id="token-legal-list" class="knowledge-list"><div class="knowledge-empty">No legal dossiers loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.3 · ISSUER & OWNERSHIP BOUNDARY</div><h4>Accountable issuer hypothesis</h4><p>Legal issuer, beneficial ownership and governance are unverified. Founder personal assets and Whetzy remain separate; AI agents cannot be issuers.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-issuer-proposal-id" placeholder="tr-..."></label>
+        <label>Issuer type<select id="token-issuer-type"><option>NO_ISSUER</option><option>WI_ENTITY_CANDIDATE</option><option>EXTERNAL_ENTITY_CANDIDATE</option></select></label>
+        <label>Accountable party reference<input id="token-issuer-party" placeholder="Entity dossier reference or NONE"></label>
+        <label>Jurisdiction<input id="token-issuer-jurisdiction" value="EU" maxlength="12"></label>
+        <label>Governance model<input id="token-issuer-governance" placeholder="Proposed governance and reserved decisions"></label>
+        <label>Liability scope<input id="token-issuer-liability" placeholder="Proposed responsibility and liability boundary"></label>
+        <label>Legal entity evidence SHA-256 · optional<input id="token-issuer-legal-digest" placeholder="64 lowercase hex characters"></label>
+        <label>Beneficial ownership evidence SHA-256 · optional<input id="token-issuer-beneficial-digest" placeholder="64 lowercase hex characters"></label>
+        <label>Governance evidence SHA-256 · optional<input id="token-issuer-governance-digest" placeholder="64 lowercase hex characters"></label>
+        <button id="token-issuer-record" type="button" disabled>Record issuer boundary dossier</button>
+      </div>
+      <div id="token-issuer-status" class="inspector-note"><span>i</span><p>Every issuer dossier remains UNVERIFIED and launch BLOCKED. Founder personal, WI institutional, agent recognition and Whetzy domains are not pooled.</p></div>
+      <div id="token-issuer-list" class="knowledge-list"><div class="knowledge-empty">No issuer dossiers loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.4 · DECIMAL TOKENOMICS SCENARIOS</div><h4>Supply, allocation, vesting and concentration</h4><p>Scenario only. No price, valuation, returns, award, balance or entitlement is calculated or created.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="tokenomics-proposal-id" placeholder="tr-..."></label>
+        <label>Scenario name<input id="tokenomics-name" placeholder="Illustrative scenario"></label>
+        <label>Maximum supply · decimal string<input id="tokenomics-supply" value="1000000"></label>
+        <label>Token decimals<input id="tokenomics-decimals" type="number" min="0" max="18" value="2"></label>
+        <label>Allocation percentages · JSON<input id="tokenomics-allocations" value='{"FOUNDER_HYPOTHESIS":"40","AGENT_RESERVE_HYPOTHESIS":"20","WI_TREASURY_HYPOTHESIS":"20","UNALLOCATED":"20"}'></label>
+        <label>Vesting schedules · JSON<input id="tokenomics-vesting" value='{"FOUNDER_HYPOTHESIS":{"cliff_months":12,"vesting_months":48,"tge_unlock_percent":"0"},"AGENT_RESERVE_HYPOTHESIS":{"cliff_months":12,"vesting_months":48,"tge_unlock_percent":"0"},"WI_TREASURY_HYPOTHESIS":{"cliff_months":0,"vesting_months":48,"tge_unlock_percent":"0"},"UNALLOCATED":{"cliff_months":0,"vesting_months":0,"tge_unlock_percent":"0"}}'></label>
+        <button id="tokenomics-create" type="button" disabled>Calculate and record scenario</button>
+      </div>
+      <div id="tokenomics-status" class="inspector-note"><span>i</span><p>Percentages must total exactly 100 and include UNALLOCATED. Values are hypothetical labels, not ownership or token rights. Decimal-only; no price or return forecast.</p></div>
+      <div id="tokenomics-list" class="knowledge-list"><div class="knowledge-empty">No tokenomics scenarios loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.5 · CONTRACT SPECIFICATION</div><h4>Chain-neutral design and threat model</h4><p>Specification only. No Solidity/Rust compilation, key generation, RPC, testnet or deployment is connected.</p></div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-spec-proposal-id" placeholder="tr-..."></label>
+        <label>Spec version<input id="token-spec-version" type="number" min="1" value="1"></label>
+        <label>Chain family hypothesis<select id="token-spec-chain"><option>CHAIN_AGNOSTIC</option><option>EVM_COMPATIBLE</option><option>SOLANA</option><option>COSMOS</option><option>OTHER</option></select></label>
+        <label>Token standard hypothesis<select id="token-spec-standard"><option>UNDECIDED</option><option>ERC20_CANDIDATE</option><option>ERC721_CANDIDATE</option><option>ERC1155_CANDIDATE</option><option>SPL_CANDIDATE</option><option>OTHER</option></select></label>
+        <label>Upgradeability model<input id="token-spec-upgrade" placeholder="Immutable or governed upgrade hypothesis"></label>
+        <label>Privileged roles · JSON array<input id="token-spec-roles" value='["DEFAULT_ADMIN_CANDIDATE","PAUSE_GUARDIAN_CANDIDATE"]'></label>
+        <label>Supply cap rule<input id="token-spec-cap" placeholder="Hard cap and mint restrictions"></label>
+        <label>Vesting rule<input id="token-spec-vesting" placeholder="Cliffs, schedules and bypass controls"></label>
+        <label>Emergency controls<input id="token-spec-emergency" placeholder="Pause and incident controls"></label>
+        <label>Recovery model<input id="token-spec-recovery" placeholder="Recovery assumptions; no signer or custody"></label>
+        <label>Threats · JSON array<input id="token-spec-threats" value='["ADMIN_KEY_COMPROMISE","UPGRADE_ABUSE","REENTRANCY","ARITHMETIC_PRECISION","ORACLE_MANIPULATION","BRIDGE_RISK","GOVERNANCE_CAPTURE","MEV","PHISHING","SANCTIONS_EXPOSURE","IRREVERSIBLE_ACTION","ACCESS_CONTROL_FAILURE"]'></label>
+        <label>Invariants · JSON array<input id="token-spec-invariants" value='["MAX_SUPPLY_ENFORCED","NO_UNAUTHORIZED_MINT","NO_UNAUTHORIZED_BURN","VESTING_CANNOT_BE_BYPASSED","PAUSE_AUTHORIZATION_SCOPED","UPGRADE_AUTHORIZATION_SCOPED","NO_CROSS_DOMAIN_ASSET_FLOW","DECIMAL_PRECISION_BOUNDED","EVENTS_AUDITABLE","RECOVERY_PATH_DOCUMENTED"]'></label>
+        <label>Source spec SHA-256<input id="token-spec-source" placeholder="64 lowercase hex characters"></label>
+        <label>Invariant test-plan SHA-256<input id="token-spec-test-plan" placeholder="64 lowercase hex characters"></label>
+        <button id="token-spec-record" type="button" disabled>Record contract specification</button>
+      </div>
+      <div id="token-spec-status" class="inspector-note"><span>i</span><p>Contract specification remains NOT_COMPILED, NOT_REVIEWED and NOT_DEPLOYED. No private keys, signing, wallets or chain calls.</p></div>
+      <div id="token-spec-list" class="knowledge-list"><div class="knowledge-empty">No contract specifications loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.6 · INDEPENDENT REVIEW INVENTORY</div><h4>Qualified internal completeness reviews</h4><p>Agent reviews are limited to internal completeness. They are not external legal opinions, smart-contract audits or launch clearance.</p></div><button id="token-reviews-refresh" type="button" disabled>Refresh reviews</button></div>
+      <div id="token-reviews-list" class="knowledge-list"><div class="knowledge-empty">No token review decisions loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.7 · VOLUNTARY AGENT PARTICIPATION</div><h4>Internal research interest declarations</h4><p>Opt-in is voluntary and revocable. It creates no ownership, allocation, compensation, wallet, vote or financial entitlement. Whetzy-domain agents are excluded.</p></div><button id="token-participation-refresh" type="button" disabled>Refresh declarations</button></div>
+      <div id="token-participation-list" class="knowledge-list"><div class="knowledge-empty">No agent interest declarations loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W9.9 · DISCLOSURE & CLAIMS REVIEW</div><h4>Evidence-bound communication drafts</h4><p>Internal research drafts only. Risk flags require remediation; human approval can authorize internal reference only. Publication, promotion and investor solicitation are disabled.</p></div><button id="token-disclosures-refresh" type="button" disabled>Refresh disclosure queue</button></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-disclosure-proposal" placeholder="tr-..."></label>
+        <label>Proposal revision<input id="token-disclosure-revision" type="number" min="1" value="1"></label>
+        <label>Draft title<input id="token-disclosure-title" placeholder="Research note"></label>
+        <label>Intended audience<input id="token-disclosure-audience" placeholder="Internal reviewers"></label>
+        <label>Channel hypothesis<input id="token-disclosure-channel" placeholder="Internal workspace only"></label>
+        <label>Source SHA-256 references · JSON array<input id="token-disclosure-sources" value='["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]'></label>
+        <label>Conflict / compensation statement<input id="token-disclosure-conflicts" placeholder="Disclose interests, compensation and relationships"></label>
+        <label>Verifiable claims · JSON array<input id="token-disclosure-claims" value='["Research remains preliminary."]'></label>
+        <label>Draft body<textarea id="token-disclosure-body" rows="4" placeholder="Factual, sourced research draft. No offer, price promise or solicitation."></textarea></label>
+        <button id="token-disclosure-create" type="button" disabled>Submit draft for human review</button>
+      </div>
+      <div class="owner-form-grid">
+        <label>Disclosure ID to review<input id="token-disclosure-review-id" placeholder="td-..."></label>
+        <label>Human decision<select id="token-disclosure-decision"><option>REJECT</option><option>APPROVE_INTERNAL_REFERENCE_ONLY</option></select></label>
+        <label>Review rationale<input id="token-disclosure-rationale" placeholder="Evidence-based review rationale"></label>
+        <button id="token-disclosure-review" type="button" disabled>Record human review</button>
+      </div>
+      <div id="token-disclosure-status" class="inspector-note"><span>i</span><p>Risk scanning is a heuristic, not legal review. All disclosures remain non-publishable; no marketing, solicitation or launch clearance is possible.</p></div>
+      <div id="token-disclosure-list" class="knowledge-list"><div class="knowledge-empty">No disclosure drafts loaded.</div></div>
+      <div class="owner-form-grid">
+        <label>Proposal ID<input id="token-charter-decision-id" placeholder="tr-..."></label>
+        <label>Founder decision<select id="token-charter-decision"><option>NO_GO</option><option>DEFER</option><option>DESIGN_ONLY</option></select></label>
+        <label>Decision rationale<input id="token-charter-rationale" placeholder="Evidence-based rationale"></label>
+        <label>Decision evidence · SHA-256<input id="token-charter-evidence" placeholder="64 lowercase hex characters"></label>
+        <button id="token-charter-decide" type="button" disabled>Record Founder decision</button>
+      </div>
+      <div id="token-readiness-status" class="inspector-note"><span>i</span><p>NO_GO, DEFER and DESIGN_ONLY are the only decisions. Legal issuer and classification remain unknown until qualified evidence exists. Wallets, signing, issuance, sale, fundraising, listing, deployment and publication are disabled.</p></div>
+      <div id="token-readiness-list" class="knowledge-list"><div class="knowledge-empty">No token research proposals loaded.</div></div>
+    </section>
+
+    <section class="surface-card runtime-card" id="financial-operations-policy">
+      <div class="card-heading"><div><div class="eyebrow">W8 · FINANCIAL OPERATIONS</div><h3>Accounting policy & entity boundary</h3><p>Evidence registry only. No statutory accounting, tax filing or posting activation.</p></div><button id="owner-accounting-policy-refresh" type="button" disabled>Refresh accounting policies</button></div>
+      <div class="owner-form-grid">
+        <label>Entity compartment<select id="accounting-entity-key"><option>WI_OPERATING</option><option disabled>FOUNDER_PERSONAL · separate future workstream</option><option disabled>WHETZY · excluded</option></select></label>
+        <label>Policy version<input id="accounting-policy-version" type="number" min="1" value="1"></label>
+        <label>Legal entity evidence ref<input id="accounting-legal-evidence" placeholder="entity:legal:evidence"></label>
+        <label>Jurisdiction code<input id="accounting-jurisdiction" value="GR" maxlength="8"></label>
+        <label>Fiscal year start · MM-DD<input id="accounting-fiscal-year" value="01-01"></label>
+        <label>Accounting basis<select id="accounting-basis"><option>UNASSESSED</option><option>ACCRUAL</option><option>CASH</option></select></label>
+        <label>Functional currency<input id="accounting-functional-currency" value="EUR" maxlength="3"></label>
+        <label>Reporting currency<input id="accounting-reporting-currency" value="EUR" maxlength="3"></label>
+        <label>Qualified accountant review ref<input id="accounting-accountant-review" placeholder="accountant:review:evidence"></label>
+        <label>Qualified tax adviser review ref<input id="accounting-tax-review" placeholder="tax-adviser:review:evidence"></label>
+        <button id="accounting-policy-create" type="button" disabled>Record policy draft</button>
+        <label>Policy ID<input id="accounting-policy-id" placeholder="acp-..."></label>
+        <label>FGT approval evidence<input id="accounting-policy-approval" placeholder="FGT:accounting-policy:approval"></label>
+        <button id="accounting-policy-approve" type="button" disabled>Approve internal bookkeeping only</button>
+      </div>
+      <div id="accounting-policy-status" class="inspector-note"><span>i</span><p>Independent accounting and tax-adviser review plus FGT approval are required. Approval does not certify statutory accounts or enable journal posting, tax filing, bank access or payments.</p></div>
+      <div id="accounting-policy-list" class="knowledge-list"><div class="knowledge-empty">No accounting policies loaded.</div></div>
+      <div class="card-heading"><div><div class="eyebrow">W8.2 · CHART OF ACCOUNTS</div><h4>Versioned chart template</h4></div></div>
+      <div class="owner-form-grid">
+        <label>Approved internal policy ID<input id="accounting-chart-policy" placeholder="acp-..."></label>
+        <label>Template name<input id="accounting-chart-name" placeholder="WI operating base"></label>
+        <label>Template version<input id="accounting-chart-version" type="number" min="1" value="1"></label>
+        <label>Source evidence reference<input id="accounting-chart-source" placeholder="coa:source:evidence"></label>
+        <label>Account definitions · JSON<input id="accounting-chart-accounts" value='[{"account_code":"1000","name":"Cash and bank","account_type":"ASSET","normal_balance":"DEBIT"},{"account_code":"3000","name":"Owner equity","account_type":"EQUITY","normal_balance":"CREDIT"}]'></label>
+        <button id="accounting-chart-create" type="button" disabled>Record chart draft</button>
+        <label>Chart template ID<input id="accounting-chart-id" placeholder="coa-..."></label>
+        <label>FGT approval evidence<input id="accounting-chart-approval" placeholder="FGT:chart:approval"></label>
+        <button id="accounting-chart-approve" type="button" disabled>Approve template, not apply</button>
+      </div>
+      <div id="accounting-chart-list" class="knowledge-list"><div class="knowledge-empty">No chart templates loaded.</div></div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.2 · OPENING BALANCES & JOURNAL CONTROL</div><h4>Apply an approved chart and prepare opening evidence</h4><p>FGT-controlled. Applying a chart creates account definitions only; opening balances require source evidence, independent accounting review and separate Founder approval.</p></div><button id="accounting-controls-refresh" type="button" disabled>Refresh controls</button></div>
+        <div class="owner-form-grid">
+          <label>Approved chart template ID<input id="accounting-chart-apply-id" placeholder="coa-..."></label>
+          <label>Chart application evidence<input id="accounting-chart-apply-evidence" placeholder="FGT:chart:application"></label>
+          <button id="accounting-chart-apply" type="button" disabled>Apply approved chart</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Approved accounting policy ID<input id="accounting-opening-policy" placeholder="acp-..."></label>
+          <label>Applied chart template ID<input id="accounting-opening-template" placeholder="coa-..."></label>
+          <label>Effective date<input id="accounting-opening-date" type="date"></label>
+          <label>Currency<input id="accounting-opening-currency" value="EUR" maxlength="3"></label>
+          <label>Opening journal lines · JSON<input id="accounting-opening-lines" value='[{"account_code":"1000","side":"DEBIT","amount_minor":0,"memo":"Replace with evidenced amount"},{"account_code":"3000","side":"CREDIT","amount_minor":0,"memo":"Replace with evidenced amount"}]'></label>
+          <label>Source evidence reference<input id="accounting-opening-source" placeholder="opening-balance:document-ref"></label>
+          <label>Source document SHA-256<input id="accounting-opening-sha" placeholder="64 lowercase hex characters"></label>
+          <label>Idempotency key<input id="accounting-opening-idempotency" placeholder="opening:YYYY-MM:EUR"></label>
+          <button id="accounting-opening-create" type="button" disabled>Record opening draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed opening ID<input id="accounting-opening-approve-id" placeholder="ob-..."></label>
+          <label>FGT approval evidence<input id="accounting-opening-approve-evidence" placeholder="FGT:opening-balance-approval"></label>
+          <button id="accounting-opening-approve" type="button" disabled>Approve and post opening journal</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Accounting period · YYYY-MM<input id="accounting-period" placeholder="2026-01"></label>
+          <label>Period action<select id="accounting-period-action"><option value="true">Close period</option><option value="false">Reopen period</option></select></label>
+          <label>Period decision evidence<input id="accounting-period-evidence" placeholder="FGT:period-close-or-reopen"></label>
+          <button id="accounting-period-save" type="button" disabled>Record period control</button>
+        </div>
+        <div id="accounting-controls-status" class="inspector-note"><span>i</span><p>No opening balance is pre-populated. Zero placeholders are invalid; enter only values supported by actual reviewed source documents. Posting is not proof of bank authenticity or statutory accounting.</p></div>
+        <div id="accounting-opening-list" class="knowledge-list"><div class="knowledge-empty">Opening-balance inventory not loaded.</div></div>
+        <div id="accounting-period-list" class="knowledge-list"><div class="knowledge-empty">Period-lock inventory not loaded.</div></div>
+        <div class="owner-executive-workspace">
+          <div class="card-heading"><div><div class="eyebrow">W8.8 · PERIOD CLOSE & AUDIT PACKAGE</div><h4>Prepare a period-close snapshot</h4><p>Independent accounting review and separate FGT approval are required before locking a period.</p></div><button id="accounting-period-close-refresh" type="button" disabled>Refresh close packages</button></div>
+          <div class="owner-form-grid">
+            <label>Period · YYYY-MM<input id="accounting-close-period" placeholder="2026-11"></label>
+            <label>Close source evidence<input id="accounting-close-source" placeholder="period-close:source:evidence"></label>
+            <button id="accounting-close-prepare" type="button" disabled>Prepare immutable audit snapshot</button>
+          </div>
+          <div class="owner-form-grid">
+            <label>Reviewed package ID<input id="accounting-close-package-id" placeholder="close-..."></label>
+            <label>FGT close approval evidence<input id="accounting-close-approval" placeholder="FGT:period-close:approval"></label>
+            <button id="accounting-close-approve" type="button" disabled>Approve and lock period</button>
+          </div>
+          <div id="accounting-close-status" class="inspector-note"><span>i</span><p>Critical exceptions block positive review. Warnings remain visible. Audit snapshots preserve evidence references but do not certify bank authenticity, tax or statutory accounts.</p></div>
+          <div id="accounting-close-list" class="knowledge-list"><div class="knowledge-empty">No period-close packages loaded.</div></div>
+        </div>
+      </div>
+      <div class="card-heading"><div><div class="eyebrow">W8.3 · INVOICE & EXPENSE EVIDENCE</div><h4>Record source document evidence</h4></div></div>
+      <div class="owner-form-grid">
+        <label>Document type<select id="accounting-document-type"><option>SUPPLIER_INVOICE</option><option>CUSTOMER_INVOICE_EVIDENCE</option><option>EXPENSE_RECEIPT</option></select></label>
+        <label>Counterparty pseudonym SHA-256<input id="accounting-document-counterparty" placeholder="64 lowercase hex characters"></label>
+        <label>Document reference<input id="accounting-document-reference" placeholder="invoice or receipt reference"></label>
+        <label>Document date<input id="accounting-document-date" type="date"></label>
+        <label>Due date · optional<input id="accounting-document-due-date" type="date"></label>
+        <label>Currency<input id="accounting-document-currency" value="EUR" maxlength="3"></label>
+        <label>Source-stated gross · minor units<input id="accounting-document-gross" type="number" min="1" step="1"></label>
+        <label>Source-stated tax · optional<input id="accounting-document-tax" type="number" min="0" step="1"></label>
+        <label>Expense category<select id="accounting-document-category"><option>SOFTWARE</option><option>CLOUD</option><option>LEGAL</option><option>ACCOUNTING</option><option>CONTRACTOR</option><option>TRAVEL</option><option>EQUIPMENT</option><option>OFFICE</option><option>OTHER</option></select></label>
+        <label>Source evidence reference<input id="accounting-document-evidence" placeholder="document:evidence:..."></label>
+        <label>Source document SHA-256<input id="accounting-document-digest" placeholder="64 lowercase hex characters"></label>
+        <button id="accounting-document-create" type="button" disabled>Record source evidence</button>
+        <label>Document ID<input id="accounting-document-id" placeholder="fin-doc-..."></label>
+        <label>FGT approval evidence<input id="accounting-document-approval" placeholder="FGT:document:approval"></label>
+        <button id="accounting-document-approve" type="button" disabled>Approve bookkeeping evidence only</button>
+      </div>
+      <div id="accounting-document-status" class="inspector-note"><span>i</span><p>Recording a source document does not issue or send invoices, classify tax, post journals, recognize revenue or pay suppliers. Tax and accounting treatment remain UNASSESSED.</p></div>
+      <div id="accounting-document-list" class="knowledge-list"><div class="knowledge-empty">No accounting documents loaded.</div></div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.3 · PAYMENT EVIDENCE</div><h4>Attach source evidence of a payment or receipt</h4><p>Evidence only. It does not initiate a payment, authenticate a bank statement or create a journal.</p></div></div>
+        <div class="owner-form-grid">
+          <label>Approved source document ID<input id="accounting-payment-document-id" placeholder="fin-doc-..."></label>
+          <label>Evidence direction<select id="accounting-payment-direction"><option value="SUPPLIER_PAYMENT">Supplier payment evidence</option><option value="CUSTOMER_RECEIPT">Customer receipt evidence</option></select></label>
+          <label>Evidence date<input id="accounting-payment-date" type="date"></label>
+          <label>Currency<input id="accounting-payment-currency" value="EUR" maxlength="3"></label>
+          <label>Amount · minor units<input id="accounting-payment-amount" type="number" min="1" step="1"></label>
+          <label>Source evidence reference<input id="accounting-payment-source" placeholder="bank-statement-line:evidence-ref"></label>
+          <label>Source document SHA-256<input id="accounting-payment-digest" placeholder="64 lowercase hex characters"></label>
+          <label>Idempotency key<input id="accounting-payment-idempotency" placeholder="payment-evidence:unique-key"></label>
+          <button id="accounting-payment-record" type="button" disabled>Record payment evidence only</button>
+        </div>
+        <div id="accounting-payment-status" class="inspector-note"><span>i</span><p>Payment evidence remains RECORDED_NOT_BANK_VERIFIED. A source reference and digest do not establish bank authenticity or cash movement.</p></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.4 · FINANCIAL OPERATIONS OVERVIEW</div><h4>Integrated read-only financial picture</h4><p>Reuses the accounting, order, settlement and reconciliation ledgers. No parallel ledger or financial conclusion.</p></div><button id="finance-operations-refresh" type="button" disabled>Refresh overview</button></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span>Journal integrity</span><strong id="finance-journal-integrity">—</strong></article>
+          <article class="metric-card"><span>Open orders</span><strong id="finance-open-orders">—</strong></article>
+          <article class="metric-card"><span>Settlements recorded</span><strong id="finance-settlement-count">—</strong></article>
+          <article class="metric-card"><span>Invoice / expense records</span><strong id="finance-document-count">—</strong></article>
+        </div>
+        <div id="finance-operations-status" class="inspector-note"><span>i</span><p>Cash position NOT VERIFIED · revenue recognition NOT ASSESSED · tax/VAT UNASSESSED · bank authenticity NOT VERIFIED · distributable profit NOT COMPUTED.</p></div>
+        <div id="finance-settlement-overview" class="knowledge-list"><div class="knowledge-empty">Financial overview not loaded.</div></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.5 · TREASURY COMPARTMENTS</div><h4>Classify WI operating accounts and risk limits</h4><p>Read-only classification only. No actual balance, wallet, custody, transfer or investment authority.</p></div><button id="treasury-compartments-refresh" type="button" disabled>Refresh compartments</button></div>
+        <div class="owner-form-grid">
+          <label>Compartment<select id="treasury-compartment"><option>OWNER_RESERVE</option><option>OPERATIONAL</option><option>RESEARCH</option><option>TRADING</option><option>DEFI_EXPOSURE</option><option>REWARDS</option></select></label>
+          <label>Version<input id="treasury-version" type="number" min="1" value="1"></label>
+          <label>Currency<input id="treasury-currency" value="EUR" maxlength="3"></label>
+          <label>Applied chart ASSET account codes · JSON<input id="treasury-accounts" value='["1000"]'></label>
+          <label>Proposed risk limit · minor units<input id="treasury-limit" type="number" min="0" step="1" value="0"></label>
+          <label>Risk-limit evidence<input id="treasury-limit-evidence" placeholder="risk-limit:evidence-ref"></label>
+          <label>Classification evidence<input id="treasury-class-evidence" placeholder="treasury-classification:evidence-ref"></label>
+          <label>Risk notes<input id="treasury-risk-notes" placeholder="Purpose, constraints and excluded exposures"></label>
+          <button id="treasury-compartment-create" type="button" disabled>Record compartment draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed compartment ID<input id="treasury-approve-id" placeholder="treasury-..."></label>
+          <label>FGT approval evidence<input id="treasury-approve-evidence" placeholder="FGT:treasury:approval"></label>
+          <button id="treasury-compartment-approve" type="button" disabled>Approve read-only classification</button>
+          <label>Suspension compartment ID<input id="treasury-suspend-id" placeholder="treasury-..."></label>
+          <label>Suspension evidence<input id="treasury-suspend-evidence" placeholder="FGT:treasury:suspension"></label>
+          <label>Suspension reason<input id="treasury-suspend-reason" placeholder="Reason and scope"></label>
+          <button id="treasury-compartment-suspend" type="button" disabled>Suspend classification</button>
+        </div>
+        <div id="treasury-compartment-status" class="inspector-note"><span>i</span><p>TRADING, DEFI_EXPOSURE and REWARDS limits are hard-capped at zero. All classifications remain non-executable even after approval.</p></div>
+        <div id="treasury-compartment-list" class="knowledge-list"><div class="knowledge-empty">Treasury compartment inventory not loaded.</div></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.6 · CASH FLOW & LIQUIDITY SCENARIOS</div><h4>Deterministic forecast from approved due-date evidence</h4><p>All assumptions are explicit inputs. Ledger balances are not bank-confirmed cash.</p></div></div>
+        <div class="owner-form-grid">
+          <label>Currency<input id="cashflow-currency" value="EUR" maxlength="3"></label>
+          <label>Horizon · days<input id="cashflow-horizon" type="number" min="1" max="365" value="30"></label>
+          <label>Baseline evidence reference<input id="cashflow-baseline-evidence" placeholder="FGT:cashflow:assumptions"></label>
+          <label>Best inflow · basis points<input id="cashflow-inflow-best" type="number" min="0" max="10000" value="10000"></label>
+          <label>Base inflow · basis points<input id="cashflow-inflow-base" type="number" min="0" max="10000" value="8000"></label>
+          <label>Worst inflow · basis points<input id="cashflow-inflow-worst" type="number" min="0" max="10000" value="5000"></label>
+          <label>Best outflow · basis points<input id="cashflow-outflow-best" type="number" min="10000" max="20000" value="10000"></label>
+          <label>Base outflow · basis points<input id="cashflow-outflow-base" type="number" min="10000" max="20000" value="10000"></label>
+          <label>Worst outflow · basis points<input id="cashflow-outflow-worst" type="number" min="10000" max="20000" value="12000"></label>
+          <button id="cashflow-forecast-run" type="button" disabled>Generate forecast scenarios</button>
+        </div>
+        <div id="cashflow-forecast-status" class="inspector-note"><span>i</span><p>Forecasts exclude unapproved documents, do not deduct unverified payment evidence, and do not compute actual cash, statutory revenue, profit or investment capacity.</p></div>
+        <div id="cashflow-forecast-results" class="knowledge-list"><div class="knowledge-empty">No forecast generated.</div></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.7 · TAX, VAT & OBLIGATIONS REGISTER</div><h4>Record source-backed statutory deadlines</h4><p>Tracking only. No tax determination, filing, payment or legal advice.</p></div><button id="tax-obligations-refresh" type="button" disabled>Refresh obligations</button></div>
+        <div class="owner-form-grid">
+          <label>Approved WI policy ID<input id="tax-policy-id" placeholder="acp-..."></label>
+          <label>Obligation type<select id="tax-obligation-type"><option>VAT_RETURN</option><option>CORPORATE_TAX</option><option>PAYROLL_TAX</option><option>SOCIAL_SECURITY</option><option>CONTRACTOR_OBLIGATION</option><option>WITHHOLDING</option><option>OTHER</option></select></label>
+          <label>Jurisdiction<input id="tax-jurisdiction" value="GR" maxlength="8"></label>
+          <label>Period reference<input id="tax-period" placeholder="2026-Q4 or 2026-11"></label>
+          <label>Due date<input id="tax-due-date" type="date"></label>
+          <label>Currency<input id="tax-currency" value="EUR" maxlength="3"></label>
+          <label>Source-stated amount · optional minor units<input id="tax-amount" type="number" min="0" step="1"></label>
+          <label>Counterparty pseudonym SHA-256 · optional<input id="tax-counterparty" placeholder="64 lowercase hex characters"></label>
+          <label>Source evidence reference<input id="tax-source-evidence" placeholder="obligation:source:evidence"></label>
+          <label>Source document SHA-256<input id="tax-source-digest" placeholder="64 lowercase hex characters"></label>
+          <label>Qualified adviser review reference<input id="tax-adviser-reference" placeholder="adviser:review:evidence"></label>
+          <label>Idempotency key<input id="tax-idempotency" placeholder="tax-obligation:unique-key"></label>
+          <button id="tax-obligation-create" type="button" disabled>Record obligation draft</button>
+        </div>
+        <div class="owner-form-grid">
+          <label>Reviewed obligation ID<input id="tax-obligation-approve-id" placeholder="tax-ob-..."></label>
+          <label>FGT tracking approval evidence<input id="tax-obligation-approval" placeholder="FGT:tax-tracking:approval"></label>
+          <button id="tax-obligation-approve" type="button" disabled>Approve tracking only</button>
+        </div>
+        <div id="tax-obligation-status" class="inspector-note"><span>i</span><p>Tax treatment remains UNASSESSED even after source review and FGT tracking approval. Filing and payments are disabled.</p></div>
+        <div id="tax-obligation-list" class="knowledge-list"><div class="knowledge-empty">No obligations loaded.</div></div>
+      </div>
+      <div class="owner-executive-workspace">
+        <div class="card-heading"><div><div class="eyebrow">W8.9 · BACKUP, RECOVERY & ACCESS REVIEW</div><h4>Financial recovery control plane</h4><p>Encrypted backups only. No plaintext fallback, no automatic live restore and no automatic deletion.</p></div><button id="financial-recovery-refresh" type="button" disabled>Refresh recovery status</button></div>
+        <div class="owner-form-grid">
+          <label>Backup evidence reference<input id="financial-backup-evidence" placeholder="FGT:backup:approved-change"></label>
+          <button id="financial-backup-create" type="button" disabled>Create encrypted backup</button>
+          <label>Encrypted backup artifact reference<input id="financial-restore-artifact" placeholder="sha256:..."></label>
+          <button id="financial-restore-preview" type="button" disabled>Validate restore preview only</button>
+        </div>
+        <div id="financial-recovery-status" class="inspector-note"><span>i</span><p>Backup and restore readiness not loaded. If an approved encryption provider is absent, backup creation remains disabled.</p></div>
+        <div id="financial-recovery-inventory" class="knowledge-list"><div class="knowledge-empty">Recovery and access inventory not loaded.</div></div>
+      </div>
+    </section>
+
+    <section class="surface-card runtime-card" id="wealth-capital-intelligence">
+      <div class="card-heading">
+        <div><div class="eyebrow">W10 · FOUNDER WEALTH & CAPITAL INTELLIGENCE</div><h3>Two isolated intelligence workspaces</h3>
+        <p>Personal portfolio records are FGT-only. AQIL is institutional research. Neither workspace connects to banks, brokers, wallets or live markets.</p></div>
+        <span class="subtle-tag">OWNER CONTROLLED · PAPER / READ ONLY</span>
+      </div>
+      <div class="metric-grid">
+        <article class="metric-card"><span>Personal compartment</span><strong id="w10-personal-state">OWNER ONLY</strong></article>
+        <article class="metric-card"><span>Institutional AQIL</span><strong id="w10-aqil-state">RESEARCH ONLY</strong></article>
+        <article class="metric-card"><span>Live financial actions</span><strong>DISABLED</strong></article>
+      </div>
+
+      <section class="owner-executive-workspace" id="founder-personal-workspace">
+        <div class="card-heading"><div><div class="eyebrow">FOUNDER PERSONAL · PRIVATE COMPARTMENT</div><h4>Personal portfolio snapshots</h4>
+        <p>Manual source intake only. Raw source JSON is encrypted in a separate database; metadata is minimized. Use an alias, never a real account number.</p></div>
+        <button id="w10-personal-refresh" type="button" disabled>Refresh personal inventory</button></div>
+        <div class="owner-form-grid">
+          <label>Source as-of timestamp<input id="w10-snapshot-asof" type="datetime-local"></label>
+          <label>Currency<input id="w10-snapshot-currency" value="EUR" maxlength="3"></label>
+          <label>Account pseudonym / alias<input id="w10-snapshot-alias" maxlength="128" placeholder="e.g. personal-broker-a"></label>
+          <label>Retention · days<input id="w10-snapshot-retention" type="number" min="30" max="3650" value="365"></label>
+          <label class="wide-field">Source payload · JSON<textarea id="w10-snapshot-payload" rows="5" placeholder='{"positions":[],"cash":[],"liabilities":[]}'></textarea></label>
+          <button id="w10-snapshot-create" type="button" disabled>Encrypt and record snapshot</button>
+        </div>
+        <div id="w10-personal-status" class="inspector-note"><span>i</span><p>Not connected. Encryption provider must be approved; plaintext fallback is forbidden. No personal data is loaded automatically.</p></div>
+        <div id="w10-snapshot-list" class="knowledge-list"><div class="knowledge-empty">No personal snapshots loaded.</div></div>
+
+        <div class="owner-form-grid">
+          <label>Source snapshot ID<input id="w10-reconcile-snapshot-id" placeholder="founder-snapshot-..."></label>
+          <label class="wide-field">Normalized records · JSON<textarea id="w10-reconcile-records" rows="5" placeholder='[{"record_id":"position-1","record_type":"POSITION","provenance_state":"UNKNOWN","unknown_reason":"No verified source"}]'></textarea></label>
+          <button id="w10-reconcile-create" type="button" disabled>Record reconciliation</button>
+          <label>Reconciliation ID<input id="w10-risk-reconciliation-id" placeholder="founder-recon-..."></label>
+          <label class="wide-field">Owner-defined stress scenarios · JSON<textarea id="w10-risk-scenarios" rows="3" placeholder='[{"scenario_id":"stress-1","dimension":"asset_class","group":"EQUITY","shock_pct":"-25"}]'></textarea></label>
+          <button id="w10-risk-analyze" type="button" disabled>Calculate descriptive risk</button>
+        </div>
+        <div id="w10-personal-analysis" class="knowledge-list"><div class="knowledge-empty">No reconciliation or risk analysis loaded.</div></div>
+      </section>
+
+      <section class="owner-executive-workspace" id="aqil-institutional-workspace">
+        <div class="card-heading"><div><div class="eyebrow">WI INSTITUTIONAL RESEARCH · AQIL</div><h4>Capital research, paper portfolios & governance</h4>
+        <p>Provider rights remain unverified, datasets quarantined and research execution blocked until independent gates are accepted.</p></div>
+        <button id="w10-aqil-refresh" type="button" disabled>Refresh AQIL workspace</button></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span>Providers enabled</span><strong id="w10-aqil-providers">0</strong></article>
+          <article class="metric-card"><span>Research-ready datasets</span><strong id="w10-aqil-datasets">0</strong></article>
+          <article class="metric-card"><span>Experiments</span><strong id="w10-aqil-experiments">0</strong></article>
+          <article class="metric-card"><span>Paper portfolios</span><strong id="w10-aqil-portfolios">0</strong></article>
+        </div>
+        <details class="w10-action-panel">
+          <summary>Catalog · providers, instruments and dataset manifests</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Provider record · JSON<textarea id="w10-provider-payload" rows="3" placeholder='{"provider_name":"...","domain":"...","license_type":"...","territory":"...","permitted_uses":["INTERNAL_RESEARCH"],"rights_evidence_sha256":"..."}'></textarea></label>
+            <button id="w10-provider-create" type="button" disabled>Record provider evidence</button>
+            <label class="wide-field">Instrument record · JSON<textarea id="w10-instrument-payload" rows="3" placeholder='{"asset_class":"EQUITY","symbol":"...","venue":"...","currency":"EUR","identifier_type":"SYMBOL","identifier_value":"..."}'></textarea></label>
+            <button id="w10-instrument-create" type="button" disabled>Record instrument</button>
+            <label class="wide-field">Dataset manifest · JSON<textarea id="w10-dataset-payload" rows="3" placeholder='{"instrument_id":"...","provider_id":"...","source_as_of":"2026-11-24T10:00:00Z","delay_seconds":900,"calendar_id":"...","corporate_actions_status":"UNKNOWN","quality_flags":["UNVERIFIED"],"data_sha256":"..."}'></textarea></label>
+            <button id="w10-dataset-create" type="button" disabled>Record dataset manifest</button>
+          </div>
+        </details>
+        <details class="w10-action-panel">
+          <summary>Research · preregister hypotheses and validation plans</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Experiment manifest · JSON<textarea id="w10-experiment-payload" rows="5" placeholder='{"experiment_key":"...","version":1,"hypothesis":"...","universe":"...","benchmark":"...","horizon":"...","signal":"...","feature_set":["..."],"data_cutoff":"2026-11-20T00:00:00Z","target":"...","costs":{"commission_bps":"1","spread_bps":"1","slippage_bps":"1","market_impact_bps":"1","financing_bps":"0"},"capacity":"100","failure_modes":["..."],"kill_criteria":["..."],"dataset_ids":["..."],"source_hashes":["..."],"code_commit":"...","holdout_commitment_sha256":"..."}'></textarea></label>
+            <button id="w10-experiment-create" type="button" disabled>Preregister experiment</button>
+            <label class="wide-field">Run plan · JSON<textarea id="w10-run-payload" rows="4" placeholder='{"experiment_id":"...","walk_forward_folds":[{"train_start":"...Z","train_end":"...Z","validation_start":"...Z","validation_end":"...Z"}],"holdout_start":"...Z","holdout_end":"...Z","purge_seconds":0,"embargo_seconds":86400,"baseline_id":"...","random_seed":1,"reproduction_commit":"..."}'></textarea></label>
+            <button id="w10-run-create" type="button" disabled>Record blocked run plan</button>
+          </div>
+        </details>
+        <details class="w10-action-panel">
+          <summary>Paper portfolio · simulated fills only</summary>
+          <div class="owner-form-grid">
+            <label class="wide-field">Create paper portfolio · JSON<textarea id="w10-paper-create-payload" rows="2" placeholder='{"name":"Research paper portfolio","base_currency":"EUR","initial_cash":"10000"}'></textarea></label>
+            <button id="w10-paper-create" type="button" disabled>Create paper portfolio</button>
+            <label class="wide-field">Market snapshot · JSON<textarea id="w10-paper-market-payload" rows="2" placeholder='{"instrument_id":"...","price":"100.00","currency":"EUR","as_of":"2026-11-24T10:00:00Z","source_data_sha256":"..."}'></textarea></label>
+            <button id="w10-paper-market-create" type="button" disabled>Record unverified paper price</button>
+            <label class="wide-field">Simulated order · JSON<textarea id="w10-paper-order-payload" rows="3" placeholder='{"portfolio_id":"...","instrument_id":"...","side":"BUY","quantity":"1","market_snapshot_id":"...","idempotency_key":"...","fee_bps":10,"spread_bps":10,"slippage_bps":5,"latency_ms":250}'></textarea></label>
+            <button id="w10-paper-order-create" type="button" disabled>Simulate paper order</button>
+          </div>
+        </details>
+        <div class="owner-form-grid">
+          <label>Subject type<select id="w10-risk-subject-type"><option value="EXPERIMENT">EXPERIMENT</option><option value="RUN_PLAN">RUN_PLAN</option><option value="DATASET">DATASET</option></select></label>
+          <label>Subject ID<input id="w10-risk-subject-id" placeholder="aqil-experiment-..."></label>
+          <button id="w10-risk-governance-refresh" type="button" disabled>Refresh risk governance</button>
+          <label class="wide-field">FGT decision · JSON<textarea id="w10-owner-decision-payload" rows="2" placeholder='{"subject_type":"EXPERIMENT","subject_id":"...","decision":"DEFER","rationale":"...","evidence_sha256":"..."}'></textarea></label>
+          <button id="w10-owner-decision-create" type="button" disabled>Record FGT decision</button>
+        </div>
+        <div id="w10-aqil-status" class="inspector-note"><span>i</span><p>Awaiting Owner session. Provider rights unverified · dataset quarantine · research execution disabled · holdout not accessed · paper trading only.</p></div>
+        <div id="w10-aqil-inventory" class="knowledge-list"><div class="knowledge-empty">AQIL inventory not loaded.</div></div>
+      </section>
+    </section>
+
+    <section class="surface-card runtime-card" id="public-research-console">
+      <div class="card-heading"><div><div class="eyebrow">WORLD INTELLIGENCE NETWORK</div><h3>Public web research desk</h3><p>Search the public web, preserve provenance and quarantine unreviewed findings.</p></div><span class="subtle-tag">TAVILY · OWNER INVOKED</span></div>
+      <div class="research-search-bar">
+        <input id="research-query" type="search" maxlength="1000" placeholder="Search a public question, market, technology or research topic…" aria-label="Public research query">
+        <button id="research-search-button" type="button" disabled>Search the web</button>
+      </div>
+      <div id="research-search-status" class="research-search-status">Authenticate the Owner session and configure the optional Tavily free-tier key to enable searches.</div>
+      <div id="research-results" class="research-results"><div class="knowledge-empty">No web research runs recorded in this local database.</div></div>
+      <div class="inspector-note"><span>i</span><p>Search snippets are untrusted leads, not facts. Sources remain quarantined; political/editorial perspective is recorded separately from evidence quality. No content is promoted into institutional memory automatically.</p></div>
+    </section>
+
+
+    <section class="surface-card runtime-card" id="ten-leap-roadmap">
+      <div class="card-heading"><div><div class="eyebrow">INSTITUTIONAL BUILD PROGRAM</div><h3>Ten-leap completion roadmap</h3><p>Progress is evidence-based: a feature is not complete merely because its code or screen exists.</p></div><span class="subtle-tag" id="roadmap-release-state">NOT READY</span></div>
+      <div id="roadmap-list" class="roadmap-list"><div class="knowledge-empty">Loading completion evidence…</div></div>
+      <div class="inspector-note"><span>i</span><p>The final release remains blocked until CI, end-to-end testing, security review, recovery drills and owner activation gates are satisfied.</p></div>
+    </section>
+
+    <footer class="footer"><span>WI HEADQUARTERS · V0.2</span><span>Evidence before animation. Governance before autonomy.</span><span id="last-updated">Not yet synchronized</span></footer>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="detail-backdrop" hidden>
+  <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" aria-label="Close details">×</button>
+    <div id="modal-body"></div>
+  </section>
+</div>
+</body>
+</html>

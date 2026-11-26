@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Avatar Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "capacity",
+    "reserved_slots",
+    "avatars"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 512
+    },
+    "reserved_slots": {
+      "type": "integer",
+      "minimum": 100
+    },
+    "slots_used": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "default_style": {
+      "type": "string"
+    },
+    "allow_franchise_artwork": {
+      "const": false
+    },
+    "require_commercial_license_for_external_assets": {
+      "type": "boolean"
+    },
+    "unknown_license_status": {
+      "const": "QUARANTINE"
+    },
+    "avatars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "agent_id",
+          "asset_id",
+          "license_status"
+        ],
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "license_status": {
+            "enum": [
+              "original_created",
+              "licensed_verified",
+              "QUARANTINE"
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "license_id": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "string"
+          },
+          "alt_text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": true
+}

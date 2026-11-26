@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "status": "ILLUSTRATIVE_TEMPLATE_NOT_APPROVED_FOR_STATUTORY_USE",
+  "jurisdiction": null,
+  "currency_policy": "Each journal entry balances in exactly one currency. Cross-currency transactions require separately balanced entries and explicit FX evidence.",
+  "amount_representation": "integer_minor_units",
+  "accounts": [
+    {"code":"1000","name":"Cash and cash equivalents","type":"ASSET","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"1100","name":"Accounts receivable","type":"ASSET","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"1200","name":"Prepaid expenses","type":"ASSET","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"2000","name":"Accounts payable","type":"LIABILITY","normal_balance":"CREDIT","status":"PROPOSED"},
+    {"code":"2100","name":"Tax or VAT payable — professional mapping required","type":"LIABILITY","normal_balance":"CREDIT","status":"REQUIRES_ACCOUNTANT_REVIEW"},
+    {"code":"2200","name":"Deferred revenue","type":"LIABILITY","normal_balance":"CREDIT","status":"PROPOSED"},
+    {"code":"3000","name":"Owner capital or contributed equity","type":"EQUITY","normal_balance":"CREDIT","status":"PROPOSED"},
+    {"code":"3100","name":"Retained earnings","type":"EQUITY","normal_balance":"CREDIT","status":"PROPOSED"},
+    {"code":"4000","name":"Product and service revenue","type":"REVENUE","normal_balance":"CREDIT","status":"PROPOSED"},
+    {"code":"4100","name":"Refunds and sales allowances","type":"REVENUE","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"5000","name":"Payment processing and transaction fees","type":"EXPENSE","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"5100","name":"Hosting and infrastructure","type":"EXPENSE","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"5200","name":"Software and data subscriptions","type":"EXPENSE","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"5300","name":"Marketing and distribution","type":"EXPENSE","normal_balance":"DEBIT","status":"PROPOSED"},
+    {"code":"5400","name":"Contractors and professional services","type":"EXPENSE","normal_balance":"DEBIT","status":"PROPOSED"}
+  ],
+  "controls": {
+    "owner_approval_required_for_live_financial_actions": true,
+    "bank_and_exchange_access_read_only_only": true,
+    "wallet_signing_enabled": false,
+    "money_movement_enabled": false,
+    "tax_filing_enabled": false,
+    "statutory_reporting_certified": false,
+    "professional_review_required_before_use": true
+  },
+  "warning": "This is a software-development template, not an accounting policy, tax classification, statutory chart of accounts or advice. Adapt and approve it with a qualified professional for the actual entity and jurisdiction."
+}

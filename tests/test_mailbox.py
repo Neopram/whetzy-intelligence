@@ -1,0 +1,275 @@
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+from datetime import timedelta
+from pathlib import Path
+
+from wi.mailbox import AgentMailbox, MailboxError
+from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
+
+
+class TestCipher:
+    def encrypt(self, value: bytes) -> bytes:
+        return b'test-only:' + value[::-1]
+    def decrypt(self, value: bytes) -> bytes:
+        if not value.startswith(b'test-only:'):
+            raise ValueError('invalid test ciphertext')
+        return value[len(b'test-only:'):][::-1]
+
+
+class AgentMailboxTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.database = Path(self.temp.name) / "wi.sqlite3"
+        principals = [
+            AgentPrincipal("researcher", "v1", ("research",), ("research",)),
+            AgentPrincipal("reviewer", "v1", ("research",), ("review",)),
+            AgentPrincipal("finance", "v1", ("finance",), ("accounting",)),
+        ]
+        self.sessions = SessionAuthority(b"m" * 32, principals)
+        self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
+        self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id="FGT")
+
+    def send(self, key="m-1"):
+        return self.mailbox.send(
+            sender_token=self.tokens["researcher"], recipient_id="reviewer",
+            subject="Review source set", body="Please independently check these claims.",
+            idempotency_key=key, correlation_id="mission-42",
+        )
+
+    def test_authenticated_send_claim_read_and_reply(self):
+        message = self.send()
+        claimed = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        self.assertEqual(claimed["message_id"], message["message_id"])
+        self.assertEqual(claimed["status"], "CLAIMED")
+        read = self.mailbox.acknowledge_read(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"])
+        self.assertEqual(read["status"], "READ")
+        response = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Review complete", body="Two primary sources corroborate the claim.",
+            idempotency_key="reply-1",
+        )
+        self.assertEqual(response["recipient_id"], "researcher")
+        self.assertEqual(response["response_to"], message["message_id"])
+        self.assertEqual(response["correlation_id"], "mission-42")
+        self.assertEqual(self.mailbox.list_inbox(recipient_token=self.tokens["researcher"])[0]["message_id"],
+                         response["message_id"])
+
+    def test_send_is_idempotent_across_different_clock_times(self):
+        first = self.send("stable-key")
+        replay = self.send("stable-key")
+        self.assertEqual(first["message_id"], replay["message_id"])
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="Different content", body="Not the same request.",
+                idempotency_key="stable-key", correlation_id="mission-42",
+            )
+
+    def test_response_retry_is_idempotent_after_original_is_answered(self):
+        message = self.send()
+        self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        first = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+        )
+        replay = self.mailbox.respond(
+            recipient_token=self.tokens["reviewer"], message_id=message["message_id"],
+            subject="Done", body="Reviewed.", idempotency_key="reply-stable",
+        )
+        self.assertEqual(first["message_id"], replay["message_id"])
+
+    def test_cross_department_and_wrong_recipient_access_are_denied(self):
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="finance",
+                subject="Private", body="No shared compartment.",
+                idempotency_key="cross-department",
+            )
+        message = self.send()
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.claim_next(recipient_token=self.tokens["finance"])
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.acknowledge_read(
+                recipient_token=self.tokens["finance"], message_id=message["message_id"])
+
+    def test_expired_messages_are_not_claimed(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            db.execute("DROP TRIGGER prevent_agent_message_payload_update")
+            db.execute("UPDATE agent_messages SET expires_at='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        self.assertIsNone(self.mailbox.claim_next(recipient_token=self.tokens["reviewer"]))
+        with sqlite3.connect(self.database) as db:
+            status = db.execute("SELECT status FROM agent_messages WHERE message_id=?",
+                                (message["message_id"],)).fetchone()[0]
+        self.assertEqual(status, "EXPIRED")
+        with sqlite3.connect(self.database) as db:
+            event = db.execute(
+                "SELECT event_type FROM agent_message_events WHERE message_id=? ORDER BY occurred_at DESC LIMIT 1",
+                (message["message_id"],),
+            ).fetchone()
+        self.assertEqual(event[0], "MESSAGE_EXPIRED")
+
+    def test_claim_lease_can_be_recovered_after_expiry(self):
+        message = self.send()
+        first = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=15)
+        self.assertEqual(first["claim_count"], 1)
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET lease_until='2000-01-01T00:00:00+00:00' WHERE message_id=?",
+                       (message["message_id"],))
+        second = self.mailbox.claim_next(recipient_token=self.tokens["reviewer"], lease_seconds=15)
+        self.assertEqual(second["claim_count"], 2)
+        self.assertEqual(second["status"], "CLAIMED")
+
+    def test_mailbox_events_are_append_only_and_exclude_message_body(self):
+        message = self.send()
+        self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        with sqlite3.connect(self.database) as db:
+            events = db.execute(
+                "SELECT event_type,payload_sha256 FROM agent_message_events WHERE message_id=? ORDER BY occurred_at",
+                (message["message_id"],),
+            ).fetchall()
+            columns = {row[1] for row in db.execute("PRAGMA table_info(agent_message_events)")}
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM agent_message_events WHERE message_id=?", (message["message_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE agent_messages SET body='tampered' WHERE message_id=?",
+                           (message["message_id"],))
+        self.assertEqual([row[0] for row in events], ["MESSAGE_SENT", "MESSAGE_CLAIMED"])
+        self.assertNotIn("body", columns)
+        self.assertTrue(all(len(row[1]) == 64 for row in events))
+
+
+    def test_message_payload_is_encrypted_at_rest_and_outbox_is_queryable(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            subject, body, encrypted = db.execute(
+                'SELECT subject,body,payload_encrypted FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()
+        self.assertEqual(subject, '[ENCRYPTED]')
+        self.assertEqual(encrypted, 1)
+        self.assertNotIn('Please independently check', body)
+        outbox = self.mailbox.list_outbox(sender_token=self.tokens['researcher'])
+        self.assertEqual(outbox[0]['message_id'], message['message_id'])
+        self.assertEqual(outbox[0]['body'], 'Please independently check these claims.')
+
+    def test_mailbox_fails_closed_without_encryption_provider(self):
+        unprotected = AgentMailbox(self.database, self.sessions)
+        with self.assertRaises(MailboxError):
+            unprotected.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+                subject='No plaintext', body='must not be stored', idempotency_key='no-provider')
+
+    def test_persistent_sender_rate_limit_applies_to_sends(self):
+        limited = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(),
+                               per_minute_limit=1, per_day_limit=10)
+        limited.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+            subject='First', body='one', idempotency_key='rate-1')
+        with self.assertRaises(MailboxError):
+            limited.send(sender_token=self.tokens['researcher'], recipient_id='reviewer',
+                subject='Second', body='two', idempotency_key='rate-2')
+
+
+    def test_retention_sweep_erases_expired_payload_once(self):
+        from datetime import datetime, timedelta, timezone
+        message = self.send('retention-1')
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
+                       (message['message_id'],))
+        future = datetime.now(timezone.utc) + timedelta(days=8)
+        self.assertEqual(self.mailbox.retention_sweep(now=future), 1)
+        self.assertEqual(self.mailbox.retention_sweep(now=future), 0)
+        with sqlite3.connect(self.database) as db:
+            subject, body, erased = db.execute(
+                'SELECT subject,body,payload_erased_at FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()
+        self.assertEqual((subject, body), ('[ERASED]', ''))
+        self.assertIsNotNone(erased)
+
+    def test_owner_outbox_requires_canonical_owner_and_returns_auditable_messages(self):
+        message = self.send('owner-outbox')
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.list_owner_outbox(owner_id='not-owner')
+        owner_mail = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id='FGT')
+        result = owner_mail.list_owner_outbox(owner_id='FGT')
+        self.assertEqual(result[0]['message_id'], message['message_id'])
+    def test_retention_trigger_rejects_erasure_before_expiry(self):
+        message = self.send('retention-guard')
+        with sqlite3.connect(self.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE agent_messages SET subject='[ERASED]',body='',payload_erased_at='2099-01-01T00:00:00+00:00' WHERE message_id=?",
+                           (message['message_id'],))
+    def test_delivery_retry_uses_bounded_backoff_and_dead_letters_after_attempt_limit(self):
+        from wi.mailbox import _utc_now
+        message = self.send('retry-policy')
+        first = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
+        deferred = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
+            max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
+            message_id=message['message_id'],reason_code='ProviderUnavailable')
+        self.assertEqual(deferred['status'],'RETRY_SCHEDULED')
+        self.assertEqual(deferred['backoff_seconds'],15)
+        later = _utc_now() + timedelta(seconds=16)
+        with patch('wi.mailbox._utc_now',return_value=later):
+            second = self.mailbox.claim_next(recipient_token=self.tokens['reviewer'])
+            self.assertEqual(second['claim_count'],2)
+            terminal = AgentMailbox(self.database,self.sessions,encryption_provider=TestCipher(),
+                max_delivery_attempts=2).defer(recipient_token=self.tokens['reviewer'],
+                message_id=message['message_id'],reason_code='ProviderUnavailable')
+        self.assertEqual(terminal['status'],'DEAD_LETTERED')
+        with sqlite3.connect(self.database) as db:
+            status=db.execute('SELECT status FROM agent_messages WHERE message_id=?',
+                (message['message_id'],)).fetchone()[0]
+            events=[row[0] for row in db.execute('SELECT event_type FROM agent_message_events WHERE message_id=?',
+                (message['message_id'],)).fetchall()]
+        self.assertEqual(status,'EXPIRED')
+        self.assertIn('MESSAGE_RETRY_SCHEDULED',events)
+        self.assertIn('MESSAGE_RETRY_LIMIT_EXCEEDED',events)
+    def test_invalid_status_transition_is_rejected_by_database(self):
+        message = self.send()
+        with sqlite3.connect(self.database) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute(
+                    "UPDATE agent_messages SET status='ANSWERED' WHERE message_id=?",
+                    (message["message_id"],),
+                )
+
+    def test_invalid_session_and_unbounded_inputs_fail_closed(self):
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.claim_next(recipient_token="invalid")
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="x" * 161, body="body", idempotency_key="bad-subject",
+            )
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(
+                sender_token=self.tokens["researcher"], recipient_id="reviewer",
+                subject="subject", body="body", idempotency_key="bad-ttl", ttl_seconds=10,
+            )
+
+
+    def test_owner_retention_preview_is_read_only_and_bounded(self):
+        sent=self.send("retention-preview")
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED',expires_at='2020-01-01T00:00:00Z' WHERE message_id=?",
+                       (sent["message_id"],))
+        from datetime import datetime, timezone
+        preview=self.mailbox.retention_preview(owner_id="FGT",
+            now=datetime(2026,11,25,tzinfo=timezone.utc),limit=1)
+        self.assertEqual(preview["payloads_eligible"],1)
+        self.assertEqual(preview["payloads_in_next_batch"],1)
+        self.assertTrue(preview["read_only"])
+        self.assertFalse(preview["erasure_performed"])
+        with sqlite3.connect(self.database) as db:
+            row=db.execute("SELECT body,payload_erased_at FROM agent_messages WHERE message_id=?",
+                           (sent["message_id"],)).fetchone()
+        self.assertTrue(row[0])
+        self.assertIsNone(row[1])
+        with self.assertRaises(PermissionError):
+            self.mailbox.retention_preview(owner_id="not-owner")
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,112 @@
+"""Founder-gated release readiness records; never publishes or deploys."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .asset_lifecycle import ProductLifecycle
+from .asset_review import AssetReviewService, AssetReviewUnavailable
+from .runtime import ArtifactStore
+
+
+class ReleaseReadinessError(ValueError):
+    pass
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+class ReleaseReadinessService:
+    """Records an explicit Owner decision for one reviewed, immutable product version."""
+
+    def __init__(self, database: str | Path, *, product_lifecycle: ProductLifecycle,
+                 asset_review: AssetReviewService, owner_sessions: Any, owner_id: str,
+                 artifact_store: ArtifactStore):
+        if not all((product_lifecycle, asset_review, owner_sessions, artifact_store)):
+            raise ValueError("Release readiness requires lifecycle, QA, Owner sessions and artifact store")
+        self.database = str(database)
+        self.product_lifecycle = product_lifecycle
+        self.asset_review = asset_review
+        self.owner_sessions = owner_sessions
+        self.owner_id = owner_id
+        self.artifact_store = artifact_store
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS owner_release_approvals(
+                    approval_id TEXT PRIMARY KEY, asset_id TEXT NOT NULL, version_id TEXT NOT NULL UNIQUE,
+                    artifact_ref TEXT NOT NULL, artifact_sha256 TEXT NOT NULL, review_case_id TEXT NOT NULL,
+                    rights_evidence_json TEXT NOT NULL, release_manifest_json TEXT NOT NULL,
+                    release_manifest_sha256 TEXT NOT NULL, owner_id TEXT NOT NULL,
+                    owner_session_nonce TEXT NOT NULL, approved_at TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED')
+                );
+                CREATE TRIGGER IF NOT EXISTS release_approvals_no_update
+                BEFORE UPDATE ON owner_release_approvals BEGIN SELECT RAISE(ABORT,'release approvals are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS release_approvals_no_delete
+                BEFORE DELETE ON owner_release_approvals BEGIN SELECT RAISE(ABORT,'release approvals are append-only'); END;
+            """)
+
+    def approve(self, *, owner_session: str, version_id: str, review_case_id: str,
+                rights_evidence_refs: list[str], release_manifest: dict[str, Any]) -> dict[str, Any]:
+        identity = self.owner_sessions.verify(owner_session)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise PermissionError("Only the configured authenticated Owner may approve release readiness")
+        if not isinstance(rights_evidence_refs, list) or not rights_evidence_refs:
+            raise ReleaseReadinessError("Explicit rights and chain-of-title evidence is required")
+        if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 500 for ref in rights_evidence_refs):
+            raise ReleaseReadinessError("Rights evidence references must be non-empty")
+        if len(set(rights_evidence_refs)) != len(rights_evidence_refs):
+            raise ReleaseReadinessError("Duplicate rights evidence references are prohibited")
+        required = {"distribution_unit", "package_ref", "package_sha256",
+                    "dependency_manifest_sha256", "build_provenance_ref",
+                    "rollback_ref", "release_notes_ref"}
+        if not isinstance(release_manifest, dict) or not required <= set(release_manifest):
+            raise ReleaseReadinessError("Release manifest is incomplete")
+        for key in ("package_sha256", "dependency_manifest_sha256"):
+            value = release_manifest[key]
+            if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+                raise ReleaseReadinessError(f"{key} must be a lowercase SHA-256 digest")
+        for key in ("distribution_unit", "package_ref", "build_provenance_ref", "rollback_ref", "release_notes_ref"):
+            if not isinstance(release_manifest[key], str) or not release_manifest[key].strip():
+                raise ReleaseReadinessError(f"{key} must be a non-empty evidence reference")
+        case = self.asset_review.get_case(owner_session=owner_session, case_id=review_case_id)
+        if case["status"] != "READY_FOR_OWNER_RELEASE_APPROVAL":
+            raise ReleaseReadinessError("All four independent QA categories must be approved first")
+        version = self.product_lifecycle.get_version(owner_session=owner_session, version_id=version_id)
+        if case["version_id"] != version_id or case["artifact_sha256"] != version["artifact_sha256"]:
+            raise ReleaseReadinessError("QA case does not match this exact product version and artifact hash")
+        decisions = {item["category"]: item["decision"] for item in case["decisions"]}
+        if set(decisions) != {"FUNCTIONAL", "TECHNICAL", "SECURITY", "LICENSE"} or any(
+            value != "APPROVED" for value in decisions.values()
+        ):
+            raise ReleaseReadinessError("Complete independent approval set is required")
+        license_review = next(item for item in case["decisions"] if item["category"] == "LICENSE")
+        license_evidence = set(license_review["evidence_refs"])
+        if not set(rights_evidence_refs) <= license_evidence:
+            raise ReleaseReadinessError("Owner rights evidence must be included in the approved LICENSE review evidence")
+        try:
+            self.artifact_store.get(version["artifact_ref"])
+        except Exception as exc:
+            raise ReleaseReadinessError("Registered artifact is unavailable or failed integrity verification") from exc
+        manifest_json = _canonical(release_manifest)
+        manifest_hash = hashlib.sha256(manifest_json.encode()).hexdigest()
+        approval_id = "ra-" + uuid.uuid4().hex
+        approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with sqlite3.connect(self.database) as db:
+            db.execute("""INSERT INTO owner_release_approvals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (approval_id, version["asset_id"], version_id, version["artifact_ref"],
+                 version["artifact_sha256"], review_case_id, _canonical(rights_evidence_refs),
+                 manifest_json, manifest_hash, self.owner_id, identity.nonce, approved_at,
+                 "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
+        return {"approval_id": approval_id, "asset_id": version["asset_id"],
+                "version_id": version_id, "artifact_sha256": version["artifact_sha256"],
+                "review_case_id": review_case_id, "release_manifest_sha256": manifest_hash,
+                "owner_id": self.owner_id, "approved_at": approved_at,
+                "status": "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"}

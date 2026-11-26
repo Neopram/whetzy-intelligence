@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WI Agent Presence Event Payload",
+  "description": "Versioned runtime presence payload. The ledger envelope supplies actor_id, actor_version, timestamp and aggregate_id. The runtime producer must be authenticated by a future runtime boundary; the UI never emits presence.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "floor_id",
+    "location_id",
+    "status",
+    "mission_id",
+    "session_ref"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "floor_id": {
+      "enum": [
+        "whetzy",
+        "financial",
+        "core"
+      ]
+    },
+    "location_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "WORKING",
+        "RESEARCHING",
+        "REVIEWING",
+        "IN_MEETING",
+        "WAITING",
+        "BLOCKED",
+        "IDLE",
+        "RECREATION",
+        "OFFLINE"
+      ]
+    },
+    "mission_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "session_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque runtime session audit reference; never a secret or bearer token."
+    }
+  },
+  "additionalProperties": false
+}

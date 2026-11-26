@@ -1,0 +1,380 @@
+"""Evidence-backed institutional graph, decision journal and opportunity registry.
+
+These services record knowledge and proposals; they do not execute external actions.
+The append-only WI event ledger remains the audit source. SQLite tables are query projections.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from .ledger import EventLedger, utc_now
+
+
+def _required(value: str, label: str) -> str:
+    """Validate a required human-readable or identifier field."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    return value.strip()
+
+
+def _probability(value: float, label: str = "probability") -> float:
+    """Constrain a probability or confidence value to the closed unit interval."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise ValueError(f"{label} must be between 0 and 1")
+    return float(value)
+
+
+class InstitutionalGraph:
+    """Temporal provenance-aware graph projection for institutional knowledge."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger):
+        self.database = str(Path(database).resolve())
+        self.ledger = ledger
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("InstitutionalGraph and EventLedger must share one database")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("PRAGMA foreign_keys = ON")
+            db.execute("""CREATE TABLE IF NOT EXISTS graph_nodes (
+                node_id TEXT PRIMARY KEY, node_type TEXT NOT NULL, label TEXT NOT NULL,
+                compartment TEXT NOT NULL, source_ref TEXT NOT NULL, confidence REAL NOT NULL,
+                valid_from TEXT NOT NULL, valid_until TEXT, schema_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS graph_edges (
+                edge_id TEXT PRIMARY KEY, source_node TEXT NOT NULL REFERENCES graph_nodes(node_id),
+                target_node TEXT NOT NULL REFERENCES graph_nodes(node_id), relation TEXT NOT NULL,
+                compartment TEXT NOT NULL, source_ref TEXT NOT NULL, confidence REAL NOT NULL,
+                valid_from TEXT NOT NULL, valid_until TEXT, schema_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_graph_edges_source ON graph_edges(source_node)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_graph_edges_target ON graph_edges(target_node)")
+
+    def add_node(self, *, node_id: str, node_type: str, label: str, compartment: str,
+                 source_ref: str, confidence: float = 1.0, valid_from: str | None = None,
+                 valid_until: str | None = None, actor_id: str = "WI") -> dict[str, Any]:
+        """Add a sourced graph entity; corrections are new events, not silent overwrites."""
+        values = [_required(v, name) for v, name in (
+            (node_id, "node_id"), (node_type, "node_type"), (label, "label"),
+            (compartment, "compartment"), (source_ref, "source_ref"), (actor_id, "actor_id"))]
+        node_id, node_type, label, compartment, source_ref, actor_id = values
+        confidence = _probability(confidence, "confidence")
+        start = valid_from or utc_now()
+        if valid_until is not None and valid_until < start:
+            raise ValueError("valid_until cannot precede valid_from")
+        created = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO graph_nodes VALUES (?,?,?,?,?,?,?,?,?,?)",
+                       (node_id, node_type, label, compartment, source_ref, confidence,
+                        start, valid_until, "1.0.0", created))
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.node.created", aggregate_id=node_id, correlation_id=node_id,
+                payload={"node_type": node_type, "label": label, "source_ref": source_ref,
+                         "confidence": confidence, "schema_version": "1.0.0"})
+        return {"node_id": node_id, "node_type": node_type, "label": label,
+                "compartment": compartment, "source_ref": source_ref, "confidence": confidence,
+                "valid_from": start, "valid_until": valid_until, "event_id": event.event_id}
+
+    def add_edge(self, *, edge_id: str, source_node: str, target_node: str, relation: str,
+                 compartment: str, source_ref: str, confidence: float = 1.0,
+                 valid_from: str | None = None, valid_until: str | None = None,
+                 actor_id: str = "WI") -> dict[str, Any]:
+        """Connect two existing entities with a sourced, time-bounded relation."""
+        edge_id, source_node, target_node, relation, compartment, source_ref, actor_id = [
+            _required(v, name) for v, name in (
+                (edge_id, "edge_id"), (source_node, "source_node"), (target_node, "target_node"),
+                (relation, "relation"), (compartment, "compartment"),
+                (source_ref, "source_ref"), (actor_id, "actor_id"))]
+        confidence = _probability(confidence, "confidence")
+        start = valid_from or utc_now()
+        if valid_until is not None and valid_until < start:
+            raise ValueError("valid_until cannot precede valid_from")
+        created = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("PRAGMA foreign_keys = ON")
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO graph_edges VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                       (edge_id, source_node, target_node, relation, compartment, source_ref,
+                        confidence, start, valid_until, "1.0.0", created))
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.edge.created", aggregate_id=edge_id, correlation_id=edge_id,
+                payload={"source_node": source_node, "target_node": target_node,
+                         "relation": relation, "source_ref": source_ref, "confidence": confidence})
+        return {"edge_id": edge_id, "source_node": source_node, "target_node": target_node,
+                "relation": relation, "compartment": compartment, "source_ref": source_ref,
+                "confidence": confidence, "event_id": event.event_id}
+
+    def neighbors(self, node_id: str, *, relation: str | None = None) -> list[dict[str, Any]]:
+        """Return both incoming and outgoing edges with the opposite endpoint."""
+        _required(node_id, "node_id")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""SELECT e.*, CASE WHEN e.source_node=? THEN e.target_node
+                ELSE e.source_node END AS neighbor_id FROM graph_edges e
+                WHERE e.source_node=? OR e.target_node=? ORDER BY e.created_at""",
+                (node_id, node_id, node_id)).fetchall()
+        results = [dict(row) for row in rows]
+        if relation is not None:
+            results = [row for row in results if row["relation"] == relation]
+        return results
+
+
+class InstitutionalGraphOwnerAccess:
+    """FGT-only trusted façade; raw graph methods are internal primitives."""
+
+    def __init__(self, graph: InstitutionalGraph, owner_sessions: Any):
+        if owner_sessions is None:
+            raise ValueError("A trusted OwnerSessionAuthority is required")
+        self.graph = graph
+        self.owner_sessions = owner_sessions
+
+    def _owner(self, token: str):
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise PermissionError("Authenticated FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != "FGT":
+            raise PermissionError("Only FGT may access the institutional graph")
+        return identity
+
+    def add_node(self, *, owner_token: str, node_id: str, node_type: str, label: str,
+                 compartment: str, source_ref: str, confidence: float = 1.0,
+                 valid_from: str | None = None, valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_node(node_id=node_id, node_type=node_type, label=label,
+            compartment=compartment, source_ref=source_ref, confidence=confidence,
+            valid_from=valid_from, valid_until=valid_until, actor_id=owner.owner_id)
+
+    def add_edge(self, *, owner_token: str, edge_id: str, source_node: str,
+                 target_node: str, relation: str, compartment: str, source_ref: str,
+                 confidence: float = 1.0, valid_from: str | None = None,
+                 valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_edge(edge_id=edge_id, source_node=source_node,
+            target_node=target_node, relation=relation, compartment=compartment,
+            source_ref=source_ref, confidence=confidence, valid_from=valid_from,
+            valid_until=valid_until, actor_id=owner.owner_id)
+
+    def neighbors(self, *, owner_token: str, node_id: str,
+                  relation: str | None = None) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        return self.graph.neighbors(node_id, relation=relation)
+
+
+class DecisionJournal:
+    """Decision records and pre-outcome forecasts for later calibration."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = _required(owner_id, "owner_id")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS decisions (
+                decision_id TEXT PRIMARY KEY, question TEXT NOT NULL, decision_owner TEXT NOT NULL,
+                status TEXT NOT NULL, options_json TEXT NOT NULL, evidence_json TEXT NOT NULL,
+                assumptions_json TEXT NOT NULL, created_at TEXT NOT NULL,
+                outcome REAL, outcome_evidence_ref TEXT, resolved_at TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS decision_forecasts (
+                forecast_id TEXT PRIMARY KEY, decision_id TEXT NOT NULL REFERENCES decisions(decision_id),
+                forecaster_id TEXT NOT NULL, runtime_version TEXT NOT NULL, probability REAL NOT NULL,
+                forecast_key TEXT NOT NULL, evidence_ref TEXT NOT NULL, created_at TEXT NOT NULL,
+                UNIQUE(decision_id, forecaster_id, forecast_key))""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_forecasts_decision ON decision_forecasts(decision_id)")
+
+    def create(self, *, decision_id: str, question: str, decision_owner: str,
+               options: list[str], evidence_refs: list[str], assumptions: dict[str, Any]) -> dict[str, Any]:
+        """Create a decision proposal before any outcome is known."""
+        decision_id = _required(decision_id, "decision_id")
+        question = _required(question, "question")
+        decision_owner = _required(decision_owner, "decision_owner")
+        if not options or any(not isinstance(x, str) or not x.strip() for x in options):
+            raise ValueError("At least one non-empty decision option is required")
+        if not isinstance(evidence_refs, list) or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
+            raise ValueError("evidence_refs must be a list of non-empty references")
+        if not isinstance(assumptions, dict):
+            raise ValueError("assumptions must be an object")
+        created = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (decision_id, question, decision_owner, "PROPOSED", json.dumps(options),
+                 json.dumps(evidence_refs), json.dumps(assumptions, sort_keys=True), created,
+                 None, None, None))
+        self.ledger.append(actor_id=decision_owner, actor_version="unknown", domain="CORE",
+            event_type="decision.proposed", aggregate_id=decision_id, correlation_id=decision_id,
+            payload={"question": question, "options": options, "evidence_refs": evidence_refs})
+        return self.get(decision_id)
+
+    def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
+                     runtime_version: str, probability: float, forecast_key: str,
+                     evidence_ref: str) -> dict[str, Any]:
+        """Lock a timestamped prediction before an outcome exists."""
+        forecast_id, decision_id, forecaster_id, runtime_version, forecast_key, evidence_ref = [
+            _required(v, name) for v, name in (
+                (forecast_id, "forecast_id"), (decision_id, "decision_id"),
+                (forecaster_id, "forecaster_id"), (runtime_version, "runtime_version"),
+                (forecast_key, "forecast_key"), (evidence_ref, "evidence_ref"))]
+        probability = _probability(probability)
+        decision = self.get(decision_id)
+        if decision["outcome"] is not None:
+            raise ValueError("Forecasts cannot be added after the decision outcome is recorded")
+        created = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO decision_forecasts VALUES (?,?,?,?,?,?,?,?)",
+                (forecast_id, decision_id, forecaster_id, runtime_version, probability,
+                 forecast_key, evidence_ref, created))
+        event = self.ledger.append(actor_id=forecaster_id, actor_version=runtime_version, domain="CORE",
+            event_type="decision.forecast.locked", aggregate_id=decision_id, correlation_id=decision_id,
+            payload={"forecast_id": forecast_id, "probability": probability,
+                     "forecast_key": forecast_key, "evidence_ref": evidence_ref})
+        return {"forecast_id": forecast_id, "decision_id": decision_id,
+                "forecaster_id": forecaster_id, "probability": probability,
+                "forecast_key": forecast_key, "created_at": created, "event_id": event.event_id}
+
+    def resolve(self, *, decision_id: str, outcome: float, evidence_ref: str,
+                actor_id: str) -> dict[str, Any]:
+        """Record a sourced outcome once; forecasts remain immutable."""
+        outcome = _probability(outcome, "outcome")
+        if outcome not in (0.0, 1.0):
+            raise ValueError("Brier outcome must be binary: 0 or 1")
+        evidence_ref = _required(evidence_ref, "evidence_ref")
+        actor_id = _required(actor_id, "actor_id")
+        decision = self.get(decision_id)
+        if decision["outcome"] is not None:
+            raise ValueError("Decision outcome is already recorded")
+        if actor_id != self.owner_id:
+            raise PermissionError("Only the configured owner can resolve a material decision in this prototype")
+        resolved = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE decisions SET status='RESOLVED', outcome=?, outcome_evidence_ref=?, resolved_at=? WHERE decision_id=? AND outcome IS NULL",
+                       (outcome, evidence_ref, resolved, decision_id))
+        event = self.ledger.append(actor_id=actor_id, actor_version="owner", domain="CORE",
+            event_type="decision.outcome.recorded", aggregate_id=decision_id, correlation_id=decision_id,
+            payload={"outcome": outcome, "evidence_ref": evidence_ref})
+        return self.get(decision_id) | {"event_id": event.event_id}
+
+    def get(self, decision_id: str) -> dict[str, Any]:
+        """Return a decision record and its forecasts."""
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
+            if row is None:
+                raise KeyError(decision_id)
+            forecasts = db.execute("SELECT * FROM decision_forecasts WHERE decision_id=? ORDER BY created_at",
+                                   (decision_id,)).fetchall()
+        result = dict(row)
+        for key in ("options_json", "evidence_json", "assumptions_json"):
+            result[key.removesuffix("_json")] = json.loads(result.pop(key))
+        result["forecasts"] = [dict(item) for item in forecasts]
+        return result
+
+    def brier_scores(self, decision_id: str) -> list[dict[str, Any]]:
+        """Score forecasts against a resolved binary/normalized outcome."""
+        decision = self.get(decision_id)
+        if decision["outcome"] is None:
+            raise ValueError("Decision must have a recorded outcome before scoring")
+        return [{"forecaster_id": f["forecaster_id"], "runtime_version": f["runtime_version"],
+                 "forecast_id": f["forecast_id"], "probability": f["probability"],
+                 "outcome": decision["outcome"],
+                 "brier_score": (f["probability"] - decision["outcome"]) ** 2}
+                for f in decision["forecasts"]]
+
+
+OPPORTUNITY_TRANSITIONS = {
+    "DISCOVERED": {"UNDER_REVIEW", "REJECTED", "PARKED"},
+    "UNDER_REVIEW": {"OWNER_REVIEW", "REJECTED", "PARKED"},
+    "OWNER_REVIEW": {"APPROVED", "REJECTED", "PARKED"},
+    "APPROVED": {"VALIDATED", "PARKED"},
+    "VALIDATED": {"PARKED"},
+    "REJECTED": set(),
+    "PARKED": set(),
+}
+
+
+class OpportunityRegistry:
+    """Evidence-backed opportunity pipeline; approval never performs the opportunity."""
+
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = _required(owner_id, "owner_id")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS opportunities (
+                opportunity_id TEXT PRIMARY KEY, title TEXT NOT NULL, source_url TEXT NOT NULL,
+                captured_at TEXT NOT NULL, description TEXT NOT NULL, estimated_cost_eur REAL NOT NULL,
+                hidden_costs_json TEXT NOT NULL, probability REAL NOT NULL, risk_level TEXT NOT NULL,
+                terms_reviewed INTEGER NOT NULL, legal_notes TEXT NOT NULL, status TEXT NOT NULL,
+                created_by TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+
+    def create(self, *, opportunity_id: str, title: str, source_url: str, description: str,
+               estimated_cost_eur: float, hidden_costs: list[str], probability: float,
+               risk_level: str, terms_reviewed: bool, legal_notes: str,
+               created_by: str) -> dict[str, Any]:
+        """Record a research finding; URL is a source, not an instruction to browse or act."""
+        opportunity_id, title, source_url, description, risk_level, legal_notes, created_by = [
+            _required(v, name) for v, name in (
+                (opportunity_id, "opportunity_id"), (title, "title"), (source_url, "source_url"),
+                (description, "description"), (risk_level, "risk_level"),
+                (legal_notes, "legal_notes"), (created_by, "created_by"))]
+        parsed = urlsplit(source_url)
+        if parsed.scheme not in {"https", "http"} or not parsed.netloc:
+            raise ValueError("source_url must be an absolute HTTP(S) URL")
+        if isinstance(estimated_cost_eur, bool) or not isinstance(estimated_cost_eur, (int, float)) or estimated_cost_eur < 0:
+            raise ValueError("estimated_cost_eur must be a non-negative number")
+        if not isinstance(hidden_costs, list) or any(not isinstance(x, str) or not x.strip() for x in hidden_costs):
+            raise ValueError("hidden_costs must be a list of non-empty strings")
+        probability = _probability(probability)
+        if not isinstance(terms_reviewed, bool):
+            raise ValueError("terms_reviewed must be boolean")
+        created = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("INSERT INTO opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (opportunity_id, title, source_url, created, description, float(estimated_cost_eur),
+                 json.dumps(hidden_costs), probability, risk_level, int(terms_reviewed),
+                 legal_notes, "DISCOVERED", created_by, created))
+        event = self.ledger.append(actor_id=created_by, actor_version="unknown", domain="RESEARCH",
+            event_type="opportunity.discovered", aggregate_id=opportunity_id, correlation_id=opportunity_id,
+            payload={"title": title, "source_url": source_url, "estimated_cost_eur": float(estimated_cost_eur),
+                     "probability": probability, "risk_level": risk_level, "terms_reviewed": terms_reviewed})
+        return self.get(opportunity_id) | {"event_id": event.event_id}
+
+    def transition(self, opportunity_id: str, target: str, *, actor_id: str) -> dict[str, Any]:
+        """Move a proposal through review; APPROVED means owner-approved for a separate next step."""
+        actor_id = _required(actor_id, "actor_id")
+        record = self.get(opportunity_id)
+        if target not in OPPORTUNITY_TRANSITIONS.get(record["status"], set()):
+            raise ValueError(f"Invalid opportunity transition: {record['status']} -> {target}")
+        if target == "APPROVED" and actor_id != self.owner_id:
+            raise PermissionError("Only the owner can approve an opportunity proposal")
+        if target == "APPROVED" and not record["terms_reviewed"]:
+            raise ValueError("Terms must be reviewed before an opportunity can be approved")
+        if target == "APPROVED" and record["estimated_cost_eur"] != 0:
+            raise ValueError("Zero-budget mode cannot approve opportunities with upfront EUR cost")
+        now = utc_now()
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE opportunities SET status=?, updated_at=? WHERE opportunity_id=?",
+                       (target, now, opportunity_id))
+        event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain="RESEARCH",
+            event_type="opportunity.status.changed", aggregate_id=opportunity_id,
+            correlation_id=opportunity_id, payload={"from": record["status"], "to": target})
+        return self.get(opportunity_id) | {"event_id": event.event_id}
+
+    def get(self, opportunity_id: str) -> dict[str, Any]:
+        """Return a research record with decoded hidden-cost list."""
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?", (opportunity_id,)).fetchone()
+        if row is None:
+            raise KeyError(opportunity_id)
+        result = dict(row)
+        result["hidden_costs"] = json.loads(result.pop("hidden_costs_json"))
+        result["terms_reviewed"] = bool(result["terms_reviewed"])
+        return result

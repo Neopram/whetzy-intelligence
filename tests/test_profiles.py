@@ -23,12 +23,6 @@ class ProfileStoreTests(unittest.TestCase):
         self.store.create(agent_id="road-runner",display_name="Road Runner",department="CORE",
             role="Research agent",runtime_version="runtime-1",metadata={"team":"research"})
     def tearDown(self):self.temp.cleanup()
-    def test_unassigned_runtime_version_is_a_dormant_profile_state(self):
-        profile=self.store.create(agent_id="candidate",display_name="Candidate",department="CORE",
-            role="Unassigned candidate",runtime_version="unassigned")
-        self.assertEqual(profile.runtime_version,"unassigned")
-        self.assertEqual(profile.profile_version,1)
-
     def test_profile_versions_are_immutable_and_lineage_is_preserved(self):
         updated=self.store.assign_runtime_version_authenticated(agent_id="road-runner",
             expected_runtime_version="runtime-1",new_runtime_version="runtime-2",

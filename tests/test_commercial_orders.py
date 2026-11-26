@@ -1,0 +1,169 @@
+import hashlib
+import json
+import sqlite3
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from wi.commercial_orders import CommercialOrderService, OrderIntegrityError, OrderServiceUnavailable
+from wi.owner_auth import OwnerSessionAuthority
+
+
+class FakeVerifier:
+    def verify(self, *, provider, raw_body, signature, headers):
+        if signature != "valid":
+            raise ValueError("invalid provider signature")
+        return json.loads(raw_body)
+
+
+class CommercialOrderTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.db=str(Path(self.tmp.name)/"wi.sqlite")
+        with sqlite3.connect(self.db) as db:
+            db.executescript("""
+            CREATE TABLE commercial_offers(offer_id TEXT,offer_revision INTEGER,asset_id TEXT,
+                version_id TEXT,currency TEXT,amount_minor INTEGER,fulfillment_type TEXT,fulfillment_ref TEXT);
+            CREATE TABLE commercial_offer_events(offer_id TEXT,event_type TEXT);
+            INSERT INTO commercial_offers VALUES('of-1',1,'asset-1','pv-1','EUR',1999,'DOWNLOAD','artifact:1');
+            INSERT INTO commercial_offer_events VALUES('of-1','OFFER_APPROVED_FOR_CHANNEL_CONFIGURATION');
+            """)
+        self.owner_sessions=OwnerSessionAuthority(b"o"*32,self.db,owner_id="FGT")
+        self.owner_token=self.owner_sessions.issue()
+        self.service=CommercialOrderService(self.db,payment_verifier=FakeVerifier(),
+            owner_sessions=self.owner_sessions,owner_id="FGT")
+        self.buyer_hash=hashlib.sha256(b"buyer pseudonym").hexdigest()
+        self.quote=self.service.create_quote(owner_token=self.owner_token,offer_id="of-1",
+            buyer_ref_hash=self.buyer_hash,source_evidence_ref="quote-request:1",source_sha256="b"*64,
+            expires_at=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat())
+        self.service.approve_quote_not_sent(owner_token=self.owner_token,quote_id=self.quote["quote_id"],
+            approval_evidence_ref="owner:quote-approval")
+        self.order=self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+            provider_order_ref="checkout-1",buyer_ref_hash=self.buyer_hash,quote_id=self.quote["quote_id"])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def event(self,event_ref,event_type,amount=1999):
+        body=json.dumps({"provider_event_ref":event_ref,"provider_order_ref":"checkout-1",
+            "event_type":event_type,"currency":"EUR","amount_minor":amount}).encode()
+        return self.service.receive_payment_event(provider="test-provider",raw_body=body,
+            signature="valid",headers={})
+
+    def test_quote_is_immutable_owner_approved_not_sent_and_bound_to_order(self):
+        quote=self.service.create_quote(
+            owner_token=self.owner_token,offer_id="of-1",
+            buyer_ref_hash=hashlib.sha256(b"quote-buyer").hexdigest(),
+            source_evidence_ref="quote-request:evidence-1",source_sha256="b"*64,
+            expires_at=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat(),
+        )
+        self.assertEqual("DRAFT_NOT_SENT",quote["status"])
+        self.assertFalse(quote["external_contact_performed"])
+        approved=self.service.approve_quote_not_sent(
+            owner_token=self.owner_token,quote_id=quote["quote_id"],
+            approval_evidence_ref="owner:quote-approval-1",
+        )
+        self.assertEqual("OWNER_APPROVED_NOT_SENT",approved["status"])
+        order=self.service.create_order(
+            owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+            provider_order_ref="checkout-from-quote",
+            buyer_ref_hash=quote["buyer_ref_hash"],quote_id=quote["quote_id"],
+        )
+        self.assertEqual(quote["quote_id"],order["quote_id"])
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE commercial_quotes SET amount_minor=1 WHERE quote_id=?",
+                    (quote["quote_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE commercial_orders SET quote_id='quote-rewritten' WHERE order_id=?",
+                    (order["order_id"],))
+
+    def test_quote_expiry_and_unapproved_quote_block_order(self):
+        expired=self.service.create_quote(
+            owner_token=self.owner_token,offer_id="of-1",
+            buyer_ref_hash="c"*64,source_evidence_ref="quote:evidence",
+            source_sha256="d"*64,
+            expires_at=(datetime.now(timezone.utc)+timedelta(seconds=2)).isoformat(),
+        )
+        # The quote remains a draft until explicit FGT approval.
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_order(
+                owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-unapproved",buyer_ref_hash="c"*64,
+                quote_id=expired["quote_id"],
+            )
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_quote(
+                owner_token=self.owner_token,offer_id="of-1",buyer_ref_hash="e"*64,
+                source_evidence_ref="quote:expired",source_sha256="f"*64,
+                expires_at="2020-01-01T00:00:00+00:00",
+            )
+
+    def test_order_creation_and_payout_recording_require_owner_session(self):
+        unbound=CommercialOrderService(self.db,payment_verifier=FakeVerifier())
+        with self.assertRaises(OrderServiceUnavailable):
+            unbound.create_order(owner_token="missing",offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-unbound",buyer_ref_hash="a"*64,quote_id="quote-invalid")
+        with self.assertRaises(OrderServiceUnavailable):
+            self.service.reconcile_settlement(owner_token="invalid",order_id=self.order["order_id"],
+                provider="test-provider",payout_ref="payout-invalid",currency="EUR",
+                gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
+
+    def test_order_without_quote_is_rejected(self):
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_order(
+                owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-without-quote",buyer_ref_hash=self.buyer_hash,
+                quote_id="",
+            )
+
+    def test_order_requires_approved_offer(self):
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_order(owner_token=self.owner_token,offer_id="unknown",provider="x",provider_order_ref="x",
+                buyer_ref_hash="a"*64,quote_id=self.quote["quote_id"])
+
+    def test_payment_events_are_idempotent(self):
+        body=json.dumps({"provider_event_ref":"evt-1","provider_order_ref":"checkout-1",
+            "event_type":"PAYMENT_CAPTURED","currency":"EUR","amount_minor":1999}).encode()
+        first=self.service.receive_payment_event(provider="test-provider",raw_body=body,
+            signature="valid",headers={})
+        second=self.service.receive_payment_event(provider="test-provider",raw_body=body,
+            signature="valid",headers={})
+        self.assertEqual("PAID_UNSETTLED",first["status"])
+        self.assertTrue(second["duplicate"])
+
+    def test_payment_amount_mismatch_rejected(self):
+        with self.assertRaises(OrderIntegrityError):
+            self.event("evt-2","PAYMENT_CAPTURED",amount=2000)
+
+    def test_missing_verifier_fails_closed(self):
+        service=CommercialOrderService(self.db)
+        with self.assertRaises(OrderServiceUnavailable):
+            service.receive_payment_event(provider="x",raw_body=b"{}",signature="x",headers={})
+
+    def test_settlement_requires_gross_fee_net_identity(self):
+        self.event("evt-3","PAYMENT_CAPTURED")
+        with self.assertRaises(OrderIntegrityError):
+            self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],provider="test-provider",
+                payout_ref="payout-1",currency="EUR",gross_minor=1999,fee_minor=200,net_minor=1800,
+                evidence_ref="payout:evidence")
+
+    def test_settlement_and_fulfillment_are_separate(self):
+        self.event("evt-4","PAYMENT_CAPTURED")
+        result=self.service.reconcile_settlement(owner_token=self.owner_token,order_id=self.order["order_id"],
+            provider="test-provider",payout_ref="payout-1",currency="EUR",
+            gross_minor=1999,fee_minor=100,net_minor=1899,evidence_ref="payout:evidence")
+        self.assertEqual("PAYOUT_EVIDENCE_RECORDED_NOT_BANK_VERIFIED",result["status"])
+        self.assertFalse(result["bank_verified"])
+        intent=self.service.prepare_fulfillment_intent(owner_token=self.owner_token,order_id=self.order["order_id"])
+        self.assertEqual("PENDING_OWNER_APPROVED_ADAPTER_NOT_DELIVERED",intent["status"])
+
+    def test_buyer_reference_must_be_pseudonymized(self):
+        with self.assertRaises(OrderIntegrityError):
+            self.service.create_order(owner_token=self.owner_token,offer_id="of-1",provider="test-provider",
+                provider_order_ref="checkout-2",buyer_ref_hash="raw-email@example.com",quote_id=self.quote["quote_id"])
+
+
+if __name__ == "__main__":
+    unittest.main()
