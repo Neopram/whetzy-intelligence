@@ -31,6 +31,37 @@ class KnowledgeRegistryTests(unittest.TestCase):
             security_evidence_ref="scan:1", terms_reviewed=True, security_scanned=True)
         self.assertEqual(approved["status"], "APPROVED_INTERNAL")
 
+    def test_source_registration_rolls_back_if_ledger_append_fails(self):
+        original=self.registry.ledger.append_in_transaction
+        def fail_append(*args,**kwargs):
+            raise RuntimeError("injected ledger failure")
+        self.registry.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected ledger failure"):
+            self.registry.register_source(source_id="pdf-atomic",url="https://example.org/a.pdf",
+                title="Guide",publisher="Example",source_kind="pdf",compartment="CORE",
+                sha256="b"*64)
+        with self.assertRaises(KeyError):
+            self.registry.get_source("pdf-atomic")
+        self.registry.ledger.append_in_transaction=original
+
+    def test_source_review_rolls_back_if_ledger_append_fails(self):
+        self.registry.register_source(source_id="pdf-review-atomic",
+            url="https://example.org/review.pdf",title="Review",publisher="Example",
+            source_kind="pdf",compartment="CORE",sha256="c"*64,license_status="VERIFIED")
+        original=self.registry.ledger.append_in_transaction
+        def fail_append(*args,**kwargs):
+            raise RuntimeError("injected ledger failure")
+        self.registry.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected ledger failure"):
+            self.registry.review_source(source_id="pdf-review-atomic",reviewer_id="themis",
+                decision="APPROVE_INTERNAL_RETRIEVAL",license_evidence_ref="license:2",
+                security_evidence_ref="scan:2",terms_reviewed=True,security_scanned=True)
+        self.registry.ledger.append_in_transaction=original
+        self.assertEqual(self.registry.get_source("pdf-review-atomic")["status"],"QUARANTINE")
+        reviewed=[event for event in self.registry.ledger.list_events(limit=100)
+            if event.event_type=="knowledge.source_reviewed"]
+        self.assertEqual(reviewed,[])
+
     def test_rejects_internal_urls_and_bad_hashes(self):
         for url in ("http://127.0.0.1/file.pdf", "http://localhost/a", "file:///etc/passwd"):
             with self.assertRaises(ValueError):
