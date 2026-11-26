@@ -684,3 +684,33 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - `pyproject.toml` declares Python >=3.11 while verifier and CI use Python 3.12; compatibility matrix/decision remains open.
 - Current execution container has Python 3.13.5 and Node 22.16.0 but no WI checkout. No local command, test, hosted rerun or workflow_dispatch was executed. No PASS/FAIL test-level claim.
 - No source/test/workflow/runtime change. Baseline remains BLOCKED pending exact-SHA checkout and executable environment. Cycles 4.1–4.3 remain untouched.
+
+
+---
+
+## 55. Institutional-wide W0–W11 assessment and Virtual Headquarters 2.0 plan (2026-11-26)
+
+**Institutional assessment:** `docs/WI_2_1_INSTITUTIONAL_WAVE_ASSESSMENT_2026-11-26.md`  
+**Virtual Headquarters roadmap:** `docs/WI_VIRTUAL_HEADQUARTERS_2_0_PROGRESSIVE_IMMERSIVE_ROADMAP_2026-11-26.md`
+
+### Assessment snapshot
+- Revalidated 13 open Draft PRs (#8, #10–#20, #23); none merged. All current head/base SHAs and mergeability are recorded in the assessment.
+- Tree inventory: main 201 files (64 Python / 32 test / 91 Markdown / 37 config); PR #14 490 (278 / 142 / 150 / 51); PR #20 205 (65 / 33 / 93 / 38); PR #23 263 (65 / 33 / 152 / 37). Counts are structural only.
+- PR #20 acceptance registry: 0/18 CAP accepted; 16 IN_PROGRESS, CAP-07 NOT_STARTED, CAP-14 BLOCKED. W0–W10 IN_PROGRESS; W11 BLOCKED.
+- Identified stale stacked bases: #11 on an older #10 SHA; #15/#16 on an older #14 SHA; #23 base is behind current #20; #19/#20 duplicate the master transformation path and conflict on W8/W9 ordering.
+- Baseline file still references historical main SHA `3390553...`; current main is `bb51d49097b9f0c00734f32b4b05570a9b5349ec`. Refresh needs reviewed comparison.
+- Current 2D office is an interactive SVG projection, not full 3D. Three configured floors and 39 registered profiles do not establish 39 running agents. Existing 2D UI and EventLedger remain authoritative.
+- No source code or runtime behavior changed in this assessment; no tests executed or claimed as passed.
+
+### Verification status
+- CI runner failure diagnosis and local-verification limitation documented in section 54 and the dedicated verification report.
+- Baseline remains BLOCKED pending exact-SHA executable checkout and captured test output.
+
+### Virtual Headquarters architecture decision
+- Preserve existing Python/SQLite/EventLedger, Mission Control APIs, vanilla HTML/CSS/JS and SVG 2D renderer.
+- Add a read-only OfficeProjectionService and versioned, sanitized, replayable OfficeEvent contract before 3D movement.
+- Select optional local Three.js as a progressive 3D renderer; defer React/R3F/PixiJS/WebSocket and hosted observability. 2D remains first-class fallback.
+- No renderer action can invoke tools, dispatch missions, grant permissions, approve actions or move money.
+- HQ0–HQ10 sub-roadmap is documented; it does not add WI transformation waves or imply CAP acceptance.
+
+**No main writes, merges, rebases, force pushes, external activations, paid spend or Whetzy repository access.**
