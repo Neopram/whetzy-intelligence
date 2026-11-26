@@ -1203,3 +1203,21 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** GET rows 79–91 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 84. Mission Control route contract review — GET patterns 92–104 — Batch 59
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_59_GET_92_104_2026-11-26.md`.
+
+- Final corrected report commit: `641abfc210d2c1da10ecb5cb7bb909b4796094b3`.
+- Reviewed 13 GET patterns: Owner mailbox outbox, coordination inbox/thread, runtime supervisor runs, governance decision journal, executive notification policy/briefing/alerts/telemetry/JARVIS authority, executive summary, runtime resources/status.
+- Parameterized coordination thread and governance journal paths; journal requires `{docket_id}/journal`.
+- Executive routes (rows 97–101) are UI-backed but have no direct Mission Control HTTP tests; service-level tests do not close route contracts.
+- Coordination inbox has no direct GET test; thread has a positive Owner flow. Confidentiality-at-rest remains blocked because CoordinationFabric persisted subject/body/evidence_json plaintext and production encryption provider wiring was not found.
+- Executive summary has a direct durable-session test but bypasses common normalized Owner pre-guard; document/normalize.
+- Runtime status/resource routes correctly expose inactive executor, zero live model adapters, and no sensitive path exposure.
+- No source/test/UI changes or test execution.
+
+**Result:** GET rows 92–104 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
