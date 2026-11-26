@@ -609,3 +609,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - W1 is still IN_PROGRESS; no active principals/workers/providers were created and no capability was accepted.
 
 **Cycle state:** remediation committed and statically verified; Python verification and independent review remain open.
+
+## 50. Mission Control 198-route contract matrix — cycle 3 (2026-11-26)
+
+**Primary artifact:** `WI_MISSION_CONTROL_198_ROUTE_CONTRACT_MATRIX_2026-11-26.md`
+**Commit:** `3803b44e7b19084fc30cdbb26b24dd884075dce3`
+**Blob:** `c0202e56482aa841475cb9d8e88c3466902db8bf`.
+
+- Pinned PR #14 head at inspection: `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`.
+- Mission Control source blob remains `306bb2a38862225f6edb1db6ff6d944d6665c2c8`; test blob `21344f2798189443a96cbd6c4f2a50b018c1dcd9`; UI blob `9f68859ae7725c0a96ef557330b7eda550f0cde6`.
+- Matrix verified to contain exactly 198 non-empty method/path rows: 113 GET + 85 POST. All 85 POST paths are present; no blank path row.
+- 106 rows have UI path-literal candidates; 119 have references within test functions. These counts are string trace candidates only, not verified call/assertion coverage.
+- 24 GET rows match the shared Owner pre-guard (source-derived static classification); `/api/health` remains a separate public-local minimal projection. POST Origin/Host gate is common but is not authentication; downstream per-route principal/role/capability gates remain distinct.
+- Matrix records route-by-route guard family and UI/test path literals, but schema, compartment, response/error, service, transaction, audit/idempotency and direct contract acceptance fields remain open.
+- No tests executed; no Mission Control code changed; no CAP accepted; no external action enabled.
+
+**Cycle state:** route inventory/mapping part completed as documentation; endpoint behavior and coverage remain IN_PROGRESS.
