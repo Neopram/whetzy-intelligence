@@ -668,3 +668,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Retrieved run 45812099378 / job 139882280646: workflow conclusion FAILURE, no step summaries, logs BlobNotFound. This does not prove tests ran or failed. No local or hosted test was executed.
 - Contribution projection/integrity are FGT-session-gated, read-only and EventLedger-backed; economy policy is non-financial/simulation-only. `src/wi/agent_economy.py` / `ContributionLedger` are absent in the pinned tree; prior path reference is stale.
 - No source/test changes, migrations, provider activation, runtime activation, CAP acceptance, merge, deployment or external operation. All packages remain A0 pending code, tests and independent review.
+
+
+---
+
+## 54. Verification recovery and baseline diagnosis (2026-11-26)
+
+**Primary artifact:** [WI Verification Recovery and Baseline](WI_VERIFICATION_RECOVERY_AND_BASELINE_2026-11-26.md)  
+**Commit:** `1a262234c9ebdc2715efe139db721f6bbe712888`.
+
+- Re-inspected PR #14 exact HEAD `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`, `scripts/verify_local.py`, `pyproject.toml` and `.github/workflows/ci.yml`.
+- Diagnosed run `45812099378` / job `139882280646`: runner labels `ubuntu-latest`, `runner_id=0`, empty runner name/group, zero steps, 2-second job duration. Job-step endpoint empty; log endpoint returns BlobNotFound. This is strong evidence of runner allocation/pre-job infrastructure failure, not test-level failure.
+- Workflow push trigger includes `feature/**`; PR trigger targets only `main`. PR #14 targets `feature/ten-leap-institutional-platform`, so PR event is not covered, but the observed failed run was a push event and did match the branch trigger. Trigger mismatch does not explain this runner failure.
+- Verifier steps: Python compileall; parse all versioned JSON; Node syntax check; standard-library unittest discovery. No third-party test dependency is declared in pyproject.
+- `pyproject.toml` declares Python >=3.11 while verifier and CI use Python 3.12; compatibility matrix/decision remains open.
+- Current execution container has Python 3.13.5 and Node 22.16.0 but no WI checkout. No local command, test, hosted rerun or workflow_dispatch was executed. No PASS/FAIL test-level claim.
+- No source/test/workflow/runtime change. Baseline remains BLOCKED pending exact-SHA checkout and executable environment. Cycles 4.1–4.3 remain untouched.
