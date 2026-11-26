@@ -386,3 +386,17 @@ P04/P06 advanced for Academy assessment, source registration/review and mentorsh
 ## 33. Audit state after Batch 26
 
 The audit must now reconcile all previously logged findings against PR #14 current head before any source changes. The next action is caller-level tracing for graph, knowledge, coordination, career, merit and succession; then an evidence-backed, exact-SHA focused test run. The static audit itself is not a test result. P07/P08/P09 remain partial as previously recorded; P10 remains not executed. No capability accepted, no merge or deployment.
+
+
+## 34. Batch 27 — Founder identity authority and compatibility
+
+- Reopened OwnerSessionAuthority, verify_owner_token, Mission Control principal resolution, RuntimeHost preflight, CoordinationFabric construction and associated tests at PR #14 current head.
+- Confirmed canonical FGT authority in RuntimeHost and OwnerSessionAuthority, alongside a legacy `owner` fallback in verify_owner_token and compatibility fixtures/routes.
+- Confirmed Mission Control attempts OwnerSessionAuthority verification then falls back to legacy verify_owner_token; multiple newer handlers explicitly require FGT while legacy tests still use `owner`.
+- Confirmed CoordinationFabric's owner_id default and Mission Control construction default remain `owner`, while RuntimeHost canonical identity is FGT and does not construct this CoordinationFabric instance.
+- Added `WI_FOUNDER_IDENTITY_AUTHORITY_AND_COMPATIBILITY_AUDIT_BATCH_27.md` with migration matrix requirements, downgrade prevention and startup consistency tests.
+- No code or environment changed; no tests/CI executed. This is a P1 consistency issue and P0 if a privileged FGT-only route permits legacy fallback. No exploitability claim is made.
+
+## 35. Audit state after Batch 27
+
+Current priority is W1 authority reconciliation: route-by-route identity matrix, explicit legacy compatibility policy, startup composition consistency and append-only migration. Do not globally replace `owner` with FGT until this is reviewed. Graph remains dormant/unwired pending authorization design. Coordination thread ACL and Academy assessment transaction controls are implemented in source with tests but remain unverified by execution. P07/P08/P09 remain partial; P10 not executed. No capability accepted.
