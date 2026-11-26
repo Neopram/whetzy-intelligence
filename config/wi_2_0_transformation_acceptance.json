@@ -476,7 +476,8 @@
         "InstitutionalGraph constructor enforces a shared database with EventLedger; node/edge projection writes and corresponding immutable ledger events commit in one transaction with injected-failure rollback tests.",
         "InstitutionalGraph mutations bind to a verified principal through a trusted façade; caller-supplied actor_id strings alone never establish identity or authority.",
         "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers.",
-        "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity."
+        "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity.",
+        "When a revocable OwnerSessionAuthority is configured, invalid, expired or revoked Owner sessions fail closed and never fall back to the long-lived bootstrap bearer; the bootstrap credential is accepted only by the explicit session-exchange endpoint."
       ]
     },
     {
