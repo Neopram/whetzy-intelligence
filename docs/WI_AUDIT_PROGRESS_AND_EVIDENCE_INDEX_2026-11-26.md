@@ -1024,3 +1024,18 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no acceptance state changed.
 
 **Cumulative test inventory:** 104 / 142 unique test files; 883 method declarations across Batches 41–48. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 74. Test-method inventory — JARVIS, executive operations and governance — Batch 49
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_JARVIS_EXECUTIVE_GOVERNANCE_BATCH_49_2026-11-26.md`.
+
+- Report commit: `eb140119c13c4fc23dc09e4484139466f795bcbd`.
+- 13 exact #14 test files fetched; 63 method declarations across 740 lines.
+- Domains: executive alerts/authority/briefings/telemetry/UI, operations, orchestration, mission approval, org config, Owner channel, governance, EventLedger and reconciliation.
+- Tests indicate bounded, Owner-gated, internal executive controls; they do not prove continuous autonomous operations, external notification or live agent availability.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 117 / 142 unique test files; 946 method declarations across Batches 41–49. Static inventory only; no test-pass percentage is claimed.
