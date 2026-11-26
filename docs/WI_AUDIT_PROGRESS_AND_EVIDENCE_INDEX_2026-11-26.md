@@ -46,6 +46,7 @@
 25. [Mission Control confidentiality and authorization audit — Batch 17](WI_MISSION_CONTROL_CONFIDENTIALITY_AUTHORIZATION_AUDIT_BATCH_17.md)
 26. [Source-confirmed P0/P1 findings and executable closure backlog — Batch 18](WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md)
 27. [Behavioral Science Institute reuse/adaptation audit — Batch 19](WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md)
+28. [Career, memory, merit and succession service boundary audit — Batch 20](WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -218,3 +219,18 @@ P01/P02 and path inventories remain complete. P04/P06/P07/P08 have advanced thro
 ## 18. Audit state after Batch 19
 
 P04/P06 advanced for institutional graph, coordination, Academy, memory, career/merit and experiment-domain fit. This is a selected module set, not completion of the full semantic audit. P07 remains partial across 198 route/method patterns. P08 remains partial across configuration schemas/consumers. P09 is advanced only for the Institute-to-CAP mapping; full reconciliation of 205 historical controls to 18 CAPs and W0–W11 remains pending. P10 remains not executed/blocked pending an authorized reproducible verification phase. P11 source corrections and P12 independent acceptance remain not started. No application source was modified; no tests, CI, merge, deployment, provider activation or Whetzy access occurred.
+
+
+## 19. Batch 20 — career/memory/merit/succession service-boundary review
+
+- CareerService.record and institutional_cv accept raw actor IDs and do not verify sessions internally; all callers/routes must be traced and CV reads scoped/redacted.
+- MeritEngine.assess accepts evaluator_id as data; it checks self-assessment/evidence/rubric but does not independently authenticate/qualify the evaluator.
+- SuccessionRegistry accepts raw actor/assessor/owner identifiers and splits projection writes from ledger appends; require trusted façade, append-only assessment history and idempotent recovery.
+- Legacy LearningMemory is a raw-ID primitive with mutable rows, no trusted session authorities, no DB identity enforcement and separate ledger/projection writes; it is not connected as the active app memory path. Do not use it as Institute canonical memory; AgentMemoryIndex + ContextRegistry are canonical.
+- AcademyService is the stronger trusted learning façade but has actual-artifact ACL and Academy-to-KnowledgeRegistry multi-transaction issues.
+- Static tests inventoried: institutional governance 18, career 5, merit 4, succession 3, learning memory 3, AQIL experiment registry 4, AQIL research pipeline 3. No tests were executed.
+- Added `WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md`; PR #20 master-program branch acceptance criteria were expanded for CAP-03, CAP-04, CAP-13, CAP-14 and CAP-18. All statuses remain unchanged.
+
+## 20. Audit state after Batch 20
+
+P04/P06 advanced for governance, career, merit, succession, legacy learning memory, Academy and AgentMemoryIndex. The audit is still selected-module scope, not full coverage of 135 modules/1,015 test methods. P07 remains partial across 198 route/method patterns; P08 remains partial across JSON/schema consumers; P09 remains partial (Institute mapping only). P10 is not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
