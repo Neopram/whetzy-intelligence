@@ -298,3 +298,17 @@ Latest branch checkpoint after Batch 20/23 follow-ups:
 - PR #20 current head: `3f0453bb03102acf83bd1a5fbedf80d5b73fff5c`.
 - PR #23 current head: `ead1a0b5d6b8363800aac011bbeb5d4da3767ab2`; recorded base remains `7977412a1ddf4e96fea48ff9f205f5a9598a6889`.
 - Comparing current PR #20 head with PR #23 head reports divergence: PR #23 has 78 unique commits and is 15 commits behind current PR #20. No rebase/merge/base update performed.
+
+## 28. Batch 24 — service authorization and transactionality
+
+- Reopened pinned PR #14 source for `InstitutionalGraph`, `CoordinationFabric.thread`, `AcademyService.record_assessment`, and Career/Merit/Succession primitives.
+- Confirmed graph writes accept caller-supplied actor IDs, graph neighbor queries have no principal/compartment filter, and graph projection writes are separate from ledger appends.
+- Confirmed CoordinationFabric.thread grants visibility to all agents reachable through shared compartments, not just actual participants or explicitly delegated observers. The coordination constructor also has an `owner` default inconsistent with canonical FGT.
+- Confirmed Academy assessment rows and ledger event commit before the separate KnowledgeRegistry write, leaving a split-commit inconsistency window.
+- Confirmed CareerService, MeritEngine and SuccessionRegistry primitives accept raw identity strings; AcademyService is a positive trusted-façade pattern for selected callers, but full caller/route/job inventory remains pending.
+- Added `WI_SERVICE_AUTHORIZATION_AND_TRANSACTIONALITY_AUDIT_BATCH_24.md` with exact source behavior, severity, remediation order and fault-injection/ACL test requirements.
+- No source code, tests, runtime policy or database schema changed. No tests or CI were executed. No capability accepted; no merge/rebase/deployment/provider activation or Whetzy access.
+
+## 29. Audit state after Batch 24
+
+P04/P06 advanced for graph, coordination and Academy transactional boundaries, plus the primitive/façade distinction for career, merit and succession. P07 remains partial across 198 routes; P08 remains partial across 51 JSON/schema consumers; P09 remains provisional pending semantic review of all 205 legacy controls. P10 remains not executed. The next safe step is a complete KnowledgeRegistry implementation and caller trace, followed by bounded implementation packages on the implementation branch only after the relevant contracts and tests are specified.
