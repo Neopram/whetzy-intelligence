@@ -542,3 +542,36 @@ P04/P06 advanced for Mission Control internal failure responses and one negative
 - Session changed audit documentation only; no runtime implementation or test execution is claimed.
 - Resume with current SHA revalidation, then the 198-route contract matrix (113 GET / 85 POST), followed by W0 ancestry/crosswalk and W1 runtime gates.
 - Acceptance remains 0/18; W0–W10 IN_PROGRESS; W11 BLOCKED.
+
+---
+
+## 35. Deep architecture/security/readiness audit — 2026-11-26 (current addendum)
+
+**Primary report:** [WI Deep Research, Architecture, Security & Operational Readiness Audit](WI_DEEP_RESEARCH_ARCHITECTURE_SECURITY_READINESS_AUDIT_2026-11-26.md)
+
+### Current implementation snapshots, superseding historical baselines
+- PR #14 current head inspected: 7fcddc1e44982c465640d137125a5c16dd96548f (Mission Control and runtime source snapshot).
+- PR #20 current head inspected: 916a6c7e887b3d1601d18f81725763cade89d07d (12-wave / 18-CAP acceptance and legacy-control crosswalk).
+- PR #23 audit branch head before the report commit: 9200ac67e0d7fd8eb92f68c16781327ef3ce47d5; do not assume current branch head remains that value after later documentation commits.
+- Historical evidence baseline rows at the beginning of this index that cite PR #14 0455447... and PR #20 7977412... describe older snapshots, not the current heads listed above.
+- The current PR #20 acceptance record remains 0/18 accepted; W0–W10 IN_PROGRESS and W11 BLOCKED. The 205-record crosswalk remains PROPOSED_NOT_INDEPENDENTLY_ACCEPTED.
+- PR #14 legacy registry lists 3 PASS / 130 IN_PROGRESS / 72 NOT_STARTED. Those are historical registry states and must be revalidated against current code/tests; they are not current acceptance.
+
+### Mission Control correction — supersede Batch 17 wording
+The broad Batch 17 claim that sensitive Mission Control GET routes are unauthenticated is withdrawn for PR #14 head 7fcddc1e44982c465640d137125a5c16dd96548f. The current do_GET has Owner-only path/prefix guards and the 23-path test test_sensitive_read_apis_require_owner_and_deny_agent_principals asserts anonymous 401 / Agent 403 / Owner 200. This is an implementation/test-presence finding only: the test was not executed in this audit. GET /api/health remains a limited public-local readiness projection and needs explicit field allowlist tests.
+The prior assertion that POST Origin is optional is also superseded: current do_POST requires an Origin and rejects absent or non-same-origin values. Origin is not authentication. The complete GET/POST 198-route authorization/contract matrix remains open.
+
+The route inventory sections 6 and 7 have been revised to remove the obsolete current-state claims. Previous Batch 17 paragraphs elsewhere in this index remain historical; they must not be used as current security findings without fresh reproduction.
+
+### Other corrections found
+- The old index statement that the Owner runbook sets WI_OWNER_ID=owner is stale. The current runbook and current code use FGT.
+- Current agent config has 39 profiles and all 39 have runtime_version=unassigned; the current runtime-principal manifest is empty. Profiles are not active agents.
+- Current department registry has 22 departments, while department_controls has 15 entries; eight departments have no mapping and one aqil entry is orphaned. The exact-set test exists but was not run.
+- Bootstrap/profile code has an apparent deterministic contract conflict: bootstrap attempts runtime_version=unassigned, while ProfileStore.create rejects that value; its existing-profile path calls a disabled legacy metadata method. Static prediction only; no test execution claim.
+- Coordination message subject/body are persisted as plaintext SQLite values in the inspected source; do not store confidential, personal, financial or secret content there until encryption/data-class enforcement is implemented.
+- Current PR #15/#16 are based on an older PR #14 ancestor; PR #23 is based on an older PR #20 ancestor. Mergeable metadata is not evidence that these branches are semantically current.
+- CI status API access returned 403; workflow run query returned no visible PR run for the queried SHA. No CI PASS is asserted.
+- PR #14, #20 and #23 had zero submitted reviews and zero review threads at time of review.
+
+### No acceptance state changed
+No runtime code, tests, provider settings, deployments, payments, wallet/trading/token operations or Whetzy repository files were changed by this audit addendum. No CAP was accepted. Tests were not executed. This section is a code/evidence reconciliation note, not a release approval.
