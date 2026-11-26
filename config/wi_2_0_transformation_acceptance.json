@@ -478,7 +478,8 @@
         "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers.",
         "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity.",
         "When a revocable OwnerSessionAuthority is configured, invalid, expired or revoked Owner sessions fail closed and never fall back to the long-lived bootstrap bearer; the bootstrap credential is accepted only by the explicit session-exchange endpoint.",
-        "Every Mission Control POST requires a valid same-origin Origin header; missing, malformed or cross-origin Origin values are rejected before request parsing or mutation, with HTTP regression coverage for valid sessions."
+        "Every Mission Control POST requires a valid same-origin Origin header; missing, malformed or cross-origin Origin values are rejected before request parsing or mutation, with HTTP regression coverage for valid sessions.",
+        "Mission Control distinguishes authentication/authorization failures (401/403), validation failures (400) and missing records (404); permission exception details are not returned to clients, and internal service failures use sanitized responses with traceable correlation evidence."
       ]
     },
     {
