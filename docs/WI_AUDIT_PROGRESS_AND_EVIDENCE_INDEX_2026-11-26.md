@@ -43,6 +43,7 @@
 17. [Remaining architecture/ADR docs — Batch 10](WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md)
 18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
+20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 
 ## 3. Findings requiring P0/P1 attention
 
@@ -114,3 +115,14 @@
 - Capability grants have no hard TTL/max-call cap or automatic lifecycle revocation; tool calls are not bound to a scheduler lease and lack cancellation protocol.
 
 These are implementation/integration gaps, not permission to enable tools. Keep the current empty/default-deny posture until the Owner approves a separate runtime tool-loop design.
+
+
+## 8. Batch 12 — Owner identity and communication findings
+
+- Owner HMAC sessions are short-lived and revocable, but bootstrap bearer is a long-lived local secret; no MFA/SSO.
+- Runtime key rotation is implemented behind optional secret/process adapters, but not configured by default. Owner signing-key rotation is a separate method and is not exposed through Mission Control.
+- Windows DPAPI is current-user-bound and has not been exercised on the target Windows profile; process manager adapters are implemented but not installed/injected by default.
+- OwnerChannel is a local primitive not wired to Mission Control; message bodies are plaintext and state/ledger writes are not atomic.
+- Active CoordinationFabric is authenticated and compartment-aware, and uses atomic ledger writes, but message bodies/evidence are plaintext and configured retention is not enforced.
+- Same-compartment agents can read threads between other agents in that compartment; current tests do not test three-agent need-to-know behavior. FGT must decide whether this is intended shared visibility or whether participant-only access is required.
+- Owner coordination remains explicit/manual; no autonomous polling, external notification or 24/7 delivery is active.
