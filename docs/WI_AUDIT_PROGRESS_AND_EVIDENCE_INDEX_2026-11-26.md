@@ -1153,3 +1153,19 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** GET rows 40–52 reviewed; test traceability defects documented. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 81. Mission Control route contract review — GET patterns 53–65 — Batch 56
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_56_GET_53_65_2026-11-26.md`.
+
+- Report commit: `f94d79f69fe5af94f85f78a5472972917682d534`.
+- Reviewed 13 GET patterns across tax obligations, treasury, financial operations, accounting documents/controls/chart/policy, economy policy/governance/integrity/contributions and token paper-market/participation.
+- Three false-positive GET test associations confirmed: chart templates, accounting policies and economy policies are exercised only via POST in the linked tests.
+- Paper-market GET has no HTTP-level test; service-level paper-market tests do not validate the route's Owner/FGT gate or no-live-order response.
+- FGT-only identity is explicit; finance and treasury responses preserve UNASSESSED/NOT_VERIFIED/NOT_CERTIFIED/DISABLED boundaries; economy remains non-financial/simulation-only.
+- No source/test/UI changes or test execution.
+
+**Result:** GET rows 53–65 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
