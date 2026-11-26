@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Read-only, deterministic WI repository inventory.
+
+This tool does not import WI modules, execute tests, contact services, or modify
+repository files. It emits a machine-readable snapshot for later reconciliation.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_cache"}
+TEXT_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".md", ".json", ".yml", ".yaml", ".toml"}
+API_LITERAL = re.compile(r"""(?:get|post|put|delete|patch|fetch)\s*\(\s*["'`](/api/[^"'`]+)["'`]""")
+PY_IMPORT = re.compile(r"^(?:from\s+([\w.]+)|import\s+([\w.]+))", re.MULTILINE)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def classify(path: Path) -> str:
+    parts = path.parts
+    if parts[0] == "src":
+        return "source"
+    if parts[0] in {"tests", "test"} or path.name.startswith("test_"):
+        return "tests"
+    if parts[0] in {"docs", "documentation"} or path.suffix.lower() == ".md":
+        return "documentation"
+    if parts[0] in {"config", "schemas"} or path.suffix.lower() in {".json", ".toml", ".yml", ".yaml"}:
+        return "configuration"
+    if parts[0] in {"ui", "web", "frontend"}:
+        return "interface"
+    if parts[0] in {"scripts", "tools"}:
+        return "tooling"
+    return "other"
+
+
+def scan(root: Path) -> dict[str, Any]:
+    root = root.resolve()
+    files: list[Path] = []
+    for path in root.rglob("*"):
+        if not path.is_file() or any(part in EXCLUDED_DIRS for part in path.relative_to(root).parts):
+            continue
+        files.append(path)
+    files.sort(key=lambda item: item.relative_to(root).as_posix())
+
+    categories: Counter[str] = Counter()
+    suffixes: Counter[str] = Counter()
+    invalid_json: list[dict[str, str]] = []
+    python_modules: list[str] = []
+    test_files: list[str] = []
+    docs: list[str] = []
+    api_literals: set[str] = set()
+    imports: dict[str, list[str]] = {}
+    file_records: list[dict[str, Any]] = []
+
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        category = classify(Path(rel))
+        categories[category] += 1
+        suffixes[path.suffix.lower() or "[no extension]"] += 1
+        record: dict[str, Any] = {"path": rel, "category": category, "bytes": path.stat().st_size}
+        if path.suffix.lower() == ".py":
+            if rel.startswith("src/"):
+                python_modules.append(rel)
+            if category == "tests":
+                test_files.append(rel)
+            try:
+                source = path.read_text(encoding="utf-8")
+                ast.parse(source, filename=rel)
+                imports[rel] = sorted(set(a or b for a, b in PY_IMPORT.findall(source) if a or b))
+            except (UnicodeDecodeError, SyntaxError) as exc:
+                record["python_parse_error"] = f"{type(exc).__name__}: {exc}"
+        elif path.suffix.lower() == ".json":
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                invalid_json.append({"path": rel, "error": f"{type(exc).__name__}: {exc}"})
+        elif path.suffix.lower() in {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"}:
+            try:
+                api_literals.update(API_LITERAL.findall(path.read_text(encoding="utf-8")))
+            except UnicodeDecodeError:
+                record["text_decode_error"] = True
+        elif category == "documentation":
+            docs.append(rel)
+        if path.suffix.lower() in TEXT_SUFFIXES:
+            record["sha256"] = sha256(path)
+        file_records.append(record)
+
+    source_stems = {Path(p).stem for p in python_modules}
+    paired_tests = sorted(stem for stem in source_stems if f"test_{stem}" in {Path(p).stem for p in test_files})
+    unpaired_modules = sorted(source_stems - set(paired_tests))
+
+    return {
+        "schema_version": "1.0.0",
+        "tool": "wi_engineering_audit",
+        "mode": "READ_ONLY",
+        "root": str(root),
+        "summary": {
+            "files": len(files),
+            "categories": dict(sorted(categories.items())),
+            "suffixes": dict(sorted(suffixes.items())),
+            "python_modules": len(python_modules),
+            "python_test_files": len(test_files),
+            "documentation_files": len(docs),
+            "paired_module_test_stems": len(paired_tests),
+            "unpaired_module_stems": len(unpaired_modules),
+            "invalid_json_files": len(invalid_json),
+        },
+        "python_modules": python_modules,
+        "test_files": test_files,
+        "paired_module_test_stems": paired_tests,
+        "unpaired_module_stems": unpaired_modules,
+        "invalid_json": invalid_json,
+        "ui_api_literals": sorted(api_literals),
+        "imports": imports,
+        "files": file_records,
+        "limitations": [
+            "Filesystem inventory is not proof that code is reachable or operational.",
+            "A filename match is only a heuristic for test pairing.",
+            "API literals are extracted statically and are not route-contract verification.",
+            "Tests are not executed by this inventory command.",
+            "No secrets, environment values, or file contents are emitted."
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--pretty", action="store_true")
+    args = parser.parse_args()
+    report = scan(args.root)
+    rendered = json.dumps(report, ensure_ascii=False, indent=2 if args.pretty else None, sort_keys=True)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    else:
+        print(rendered)
+    return 1 if report["invalid_json"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
