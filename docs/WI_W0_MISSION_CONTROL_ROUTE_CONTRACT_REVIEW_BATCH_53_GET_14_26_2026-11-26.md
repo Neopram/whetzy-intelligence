@@ -13,7 +13,7 @@
 
 ## 1. Route-pattern reviews
 
-| # | Method / pattern | Guard and identity | Data/response | UI consumer | Test evidence | Static disposition |
+| Review ID (matrix row) | Method / pattern | Guard and identity | Data/response | UI consumer | Test evidence | Static disposition |
 |---:|---|---|---|---|---|---|
 | 14 | GET `/api/wallet/readiness` | Common Owner pre-guard | Read-only projection of mode, permission, custody, connected=false, live_execution flag and chain allowlist from wallet manifest | `ui/app.js:1685` | Shared auth matrix only | **GAP** — manifest currently says DISABLED_UNTIL_OWNER_SETUP, READ_ONLY, NON_CUSTODIAL, live_execution=false, empty chains; add direct route assertion so config drift cannot enable or misreport it |
 | 15 | GET `/api/learning/summary` | Common Owner pre-guard | Calls legacy `LearningMemory.summary()`; returns proposal/active-memory counts | `ui/app.js:1685` | `test_learning_memory_summary_endpoint` asserts proposals=0 and active_memory_versions=0; shared auth matrix | **PARTIAL / LEGACY** — read-only compatibility projection, not the canonical AgentMemoryIndex/ContextRegistry retrieval path; explicitly label/deprecate and prevent it becoming a parallel memory authority |
@@ -31,14 +31,14 @@
 
 ## 2. Route matrix classification corrections
 
-The current 198-route matrix includes two namespace/prefix rows in this tranche:
+The current 198-route matrix includes three namespace/prefix or parameterized rows in this tranche:
 
 - `GET /api/owner/academy/` is a dispatch prefix only. The bare prefix is not a successful endpoint; the successful children are summary, curricula, enrollments, assessments, certifications, mentorships, promotions and succession-roles.
 - `GET /api/owner/memory/records/` is a route prefix that covers two distinct successful patterns: `/records/{memory_id}` and `/records/{memory_id}/export`. They require separate route-contract rows.
 - `GET /api/owner/skill-candidates/` is a parameterized detail route and should be represented as `/skill-candidates/{candidate_id}`, not as a trailing-slash endpoint.
 - The concrete `GET /api/agent/academy/progress` route exists in source and is directly exercised by `test_academy_curriculum_enrollment_and_progress_are_session_bound`, but is **absent from the 198-route matrix**.
 
-This confirms the matrix currently mixes exact routes, namespace prefixes and parameterized path patterns, and at least one concrete route is missing. Do not treat 198 as a final count of concrete dispatch routes until all such cases are reconciled.
+The original matrix row 26 (`/api/owner/academy/`) is reclassified as a prefix dispatcher, not a successful endpoint; its concrete children are rows 27–34. The table above has 13 successful route patterns after splitting row 22. This confirms the matrix currently mixes exact routes, namespace prefixes and parameterized path patterns, and at least one concrete route is missing. Do not treat 198 as a final count of concrete dispatch routes until all such cases are reconciled.
 
 ## 3. Security, data and architecture findings
 
@@ -80,4 +80,4 @@ No source correction is made in this batch; these are evidence-backed proposals 
 
 Read-only inspection only. No source, tests, UI, config, route matrix or policy was changed. No tests/CI executed. No runtime host, wallet, provider or Whetzy repository was connected. No merge/rebase/retarget/force-push/main write.
 
-**Result:** GET patterns 14–26 reviewed. The 198-route matrix requires a denominator and parameterization correction. W0 remains IN_PROGRESS / NOT ACCEPTED.
+**Result:** Thirteen successful GET patterns corresponding to matrix rows 14–25 (with original row 22 split into detail/export) reviewed; original row 26 reclassified as a prefix dispatcher. The 198-route matrix requires a denominator and parameterization correction. W0 remains IN_PROGRESS / NOT ACCEPTED.
