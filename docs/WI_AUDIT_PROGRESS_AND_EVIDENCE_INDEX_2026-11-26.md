@@ -447,3 +447,17 @@ P04/P06 advanced by reconciling implementation deltas and test source for Academ
 ## 35. Audit state after Batch 29
 
 P04/P06 advanced for the inspected Career/Merit/Succession/Academy/InstitutionalGraph paths. P07 remains partial (all Academy route families inspected, full 198-route matrix still open). P09 remains provisional; P10 remains not executed. W4/W1 acceptance remains pending until targeted tests and full integration evidence are run on a pinned head. Next code priority: complete the repository-wide caller inventory, then InstitutionalGraph's safe pre-integration façade/transaction design, while preserving default-deny and no direct primitive exposure.
+
+
+## 36. Batch 30 — InstitutionalGraph atomic persistence
+
+- Re-inspected PR #14 head `ffa47ddce3e6cd46d6724dbd0fe607de9637ccdc`.
+- InstitutionalGraph now enforces same-database construction with EventLedger. Node and edge writes use `BEGIN IMMEDIATE` and `append_in_transaction`, so graph projections and corresponding ledger events commit/roll back together.
+- Added failure-injection tests for node/edge rollback and a database-identity constructor test in `tests/test_institutional.py`. Tests were not executed.
+- Authorization remains open: raw actor IDs, unscoped `neighbors`, no compartment filtering. No RuntimeHost/Mission Control graph integration was found in the inspected paths. Keep InstitutionalGraph pre-integration until trusted principal façade and negative ACL tests are complete.
+- PR #20 acceptance criteria CAP-04/CAP-13/CAP-18 were extended with atomic succession/promotion, graph atomicity, identity and compartment controls; statuses unchanged (18 capabilities, 0 accepted).
+- Added `WI_INSTITUTIONAL_GRAPH_ATOMIC_PERSISTENCE_BATCH_30.md`. No test/CI execution, acceptance, merge, deployment, provider activation or Whetzy access.
+
+## 37. Audit state after Batch 30
+
+P04/P06 advanced for graph persistence and regression-test source. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next graph task is a principal/compartment façade after the complete caller inventory; the next verification task is a reproducible pinned-checkout runner for the targeted Academy/graph/succession suites.
