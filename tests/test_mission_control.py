@@ -938,6 +938,22 @@ class MissionControlHttpTests(unittest.TestCase):
             else: os.environ["WI_OWNER_ACCESS_TOKEN"] = old_token
             if old_owner is None: os.environ.pop("WI_OWNER_ID", None)
             else: os.environ["WI_OWNER_ID"] = old_owner
+    def test_bootstrap_bearer_cannot_authenticate_protected_owner_read(self):
+        old_token=os.environ.get("WI_OWNER_ACCESS_TOKEN")
+        old_owner=os.environ.get("WI_OWNER_ID")
+        os.environ["WI_OWNER_ACCESS_TOKEN"]="bootstrap-owner-credential-that-is-not-a-session"
+        os.environ["WI_OWNER_ID"]="FGT"
+        try:
+            with self.assertRaises(HTTPError) as raised:
+                self.request("/api/owner/academy/summary",headers={
+                    "Authorization":"Bearer bootstrap-owner-credential-that-is-not-a-session"})
+            self.assertEqual(raised.exception.code,401)
+        finally:
+            if old_token is None: os.environ.pop("WI_OWNER_ACCESS_TOKEN",None)
+            else: os.environ["WI_OWNER_ACCESS_TOKEN"]=old_token
+            if old_owner is None: os.environ.pop("WI_OWNER_ID",None)
+            else: os.environ["WI_OWNER_ID"]=old_owner
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
