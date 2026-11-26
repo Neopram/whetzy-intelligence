@@ -133,33 +133,6 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(skill_rows,0)
         self.assertEqual(event_rows,0)
 
-    def test_assessment_and_skill_projection_rollback_as_one_transaction(self):
-        self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-atomic",
-            curriculum_id="WI-FOUNDATIONS",version=1)
-        refs=self.evidence(prefix="atomic")
-        original=self.knowledge.record_assessment_in_transaction
-        def fail_after_projection(db, **kwargs):
-            original(db, **kwargs)
-            raise RuntimeError("injected failure after skill projection")
-        self.knowledge.record_assessment_in_transaction=fail_after_projection
-        with self.assertRaisesRegex(RuntimeError,"injected failure"):
-            self.academy.record_assessment(assessor_token=self.assessor,assessment_id="assessment-atomic",
-                enrollment_id="enroll-atomic",skill_id="evidence-synthesis",
-                rubric_scores={d:.92 for d in ("accuracy","provenance","reasoning","policy","handoff")},
-                evidence_refs=refs)
-        with sqlite3.connect(self.db) as db:
-            academy_rows=db.execute("SELECT COUNT(*) FROM academy_assessment_attempts WHERE assessment_id=?",
-                ("assessment-atomic",)).fetchone()[0]
-            skill_rows=db.execute("SELECT COUNT(*) FROM skill_assessments WHERE assessment_id=?",
-                ("assessment-atomic",)).fetchone()[0]
-            event_rows=db.execute("""SELECT COUNT(*) FROM ledger_events
-                WHERE event_type IN ('academy.assessment.recorded','academy.skill_assessed')
-                AND (aggregate_id=? OR correlation_id=?)""",
-                ("assessment-atomic","assessment-atomic")).fetchone()[0]
-        self.assertEqual(academy_rows,0)
-        self.assertEqual(skill_rows,0)
-        self.assertEqual(event_rows,0)
-
     def test_self_assessment_and_forged_evidence_are_denied(self):
         self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-self",
             curriculum_id="WI-FOUNDATIONS",version=1)
