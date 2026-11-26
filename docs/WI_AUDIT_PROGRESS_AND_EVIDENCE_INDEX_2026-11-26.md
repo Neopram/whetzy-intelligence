@@ -784,3 +784,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Design only: no schema or source changes, no tests executed, no permissions activated.
 
 **Status:** DESIGN PROPOSED — requires exact-SHA baseline, schema compatibility review and FGT-approved implementation plan.
+
+
+---
+
+## 60. W0 live branch and baseline revalidation (2026-11-26)
+
+**Primary evidence:** `docs/WI_W0_BRANCH_AND_ACCEPTANCE_RECONCILIATION_2026-11-26.md`, addendum appended in commit `a977797839943766d1112189dd45558187c1c476`.
+
+- Fresh PR snapshots: #14 HEAD `5b890722...`, #20 HEAD `916a6c7e...`, #23 HEAD `8b68dfae...` at start of the revalidation. All were open Draft. GitHub reported mergeable=true, which is not approval or test evidence.
+- PR #14 compared to its actual base: 2,019 ahead, 0 behind, 298 changed files. The earlier main-relative comparison was not its actual PR comparison.
+- PR #20 compared to current main: 108 ahead, 4 behind, merge base `3390553a...`. The four commits are the legacy governance acceptance registry, master continuation programme, authenticated InstitutionalGovernanceEngine, and its integration document. The PR #20 acceptance file still points to the old baseline; no blind baseline rewrite was made.
+- PR #23 is based on old PR #20 ancestor `7977412a...`; current PR #20 head is 22 commits beyond it. PR #23 has 66 documentation paths and is 153 ahead / 22 behind current PR #20. No identical changed paths were found between #23 and #20.
+- Changed-path overlap #14/#20 is exactly `README.md`, `docs/LOCAL_VERIFICATION.md`, `scripts/verify_local.py`. Verifier and local-verification guide have identical blob SHAs across both branches. README requires content review. No identical changed paths were found between #14 and #23.
+- Python package minimum remains `>=3.11`; canonical verification uses Python 3.12 and Node 20. No minimum-version change was justified.
+- Tests remain NOT_EXECUTED; historical CI failure remains cause-unconfirmed; no hosted workflow was triggered.
+
+**Result:** W0 evidence improved and recorded; W0 remains IN_PROGRESS / NOT ACCEPTED. The addendum does not claim branch integration, test execution, independent review or production readiness.
