@@ -116,3 +116,18 @@ No test execution or production operation is implied by this handoff.
 - No tests executed; no source-code changes; no PR merged/rebased/retargeted; no external capabilities activated.
 
 **Current audit branch head after this handoff update:** re-fetch via compare/get commit at resume; the PR info endpoint may lag behind a contents commit. Always inspect the live branch ref before writing.
+
+
+## 9. Cycle 2 completed — W1 department/bootstrap remediation
+
+- PR #14 implementation commit: `7f462f82f1a27efdf71a4148ad6833a2456c9364`.
+- Evidence follow-up note in PR #14: `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`.
+- 22 departments + AQIL nested lab now have 23 distinct audit control records; eight missing top-level controls were added.
+- AQIL lab control remains associated with `financial` and retains Financial-Audit reviewers.
+- Initial `unassigned` runtime is allowed as a dormant profile only. Actual runtime assignment remains approval-bound FGT operation.
+- Bootstrap now strips authority labels from descriptive metadata and requires FGT Owner session for changed existing metadata; it never creates active principals or workers.
+- Three test files updated/authored, **NOT EXECUTED**.
+- A malformed intermediate Git tree commit was corrected with a normal forward recovery commit restoring the exact original tree; the W1 changes were then committed on the restored 513-entry repository tree. Full details are in the W1 remediation doc.
+- W1 remains IN_PROGRESS until exact-SHA tests and independent review pass.
+
+**Next package (cycle 3):** Mission Control route-contract matrix (198 patterns: 113 GET / 85 POST), starting from the pinned PR #14 implementation head after re-fetch.
