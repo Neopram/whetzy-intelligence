@@ -318,3 +318,75 @@ The final report must show, for every wave and CAP:
 - exact candidate SHA and evidence links.
 
 A wave is complete only when all in-scope technical requirements are VERIFIED or explicitly BLOCKED_EXTERNAL with a safe disabled gate and Owner-visible residual risk. Internal implementation gaps cannot be hidden as external blockers.
+
+## 9. Evidence-based backlog discovered by the 2026-11-26 audit
+
+This section supplements the wave plan with concrete discrepancies observed in the pinned PR #14 implementation tree. Each item must be resolved or explicitly accepted as a blocked/non-production boundary before the corresponding capability can become VERIFIED.
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| RT-01 | P0 | `OWNER_ACTIVATION_RUNBOOK.md`, `mission_control.py`, `runtime_host.py`, `JARVIS_EXECUTIVE_RUNTIME.md` | Align all startup examples to canonical `WI_OWNER_ID=FGT`; add safe preflight for mismatch |
+| RT-02 | P1 | `runtime_host.py`, `tests/test_runtime_host.py`, `OWNER_ACTIVATION_RUNBOOK.md` | Decide dormant zero-principal host vs hard rejection; correct fixture so it tests the intended condition |
+| RT-03 | P0 | `runtime_service_runner.py`, `runtime_host.py`, `mission_control.py` | Build and test explicit local service entrypoint, lifecycle, readiness, bounded shutdown and recovery; workers remain opt-in |
+| RT-04 | P0 | `config/runtime_principals.json`, `config/model_catalog.json`, `providers.py` | No principals/models are enabled. Keep safe default; define Owner-approved activation and provider evidence path before runtime execution |
+| RT-05 | P1 | `runtime_host.py`, `evolution_evaluator.py` | Inject isolated sandbox or keep candidate execution explicitly unavailable; never report evaluation as executed |
+| SEC-01 | P0 | `mission_control.py` GET routes | Owner-gate or redact internal projections. Highest priority: `/api/events` returns arbitrary event payload; `/api/tasks` returns raw `last_error`; `/api/missions` returns `approval_ref`; Whetzy proposals, ventures, research, competency and presence also require sensitivity review |
+| SEC-02 | P1 | `mission_control.py::do_POST` | Centralize 401/403/400/404/409/503 mapping; permission errors must not be reported as malformed input |
+| SEC-03 | P1 | `mission_control.py::do_POST` | Define whether browser POST requires Origin; test absent/null/malformed/cross-origin cases while preserving bearer auth |
+| CFG-01 | P0 | `departments.json`, `department_controls.json`, `test_department_controls.py` | Reconcile 22 departments vs 15 controls, eight missing and orphan `aqil`; existing equality test is predicted to fail |
+| CFG-02 | P1 | 51 config JSON files and available schemas | Add schema and cross-registry validator: departments, controls, agents, avatars, skills, providers, integration scopes, acceptance IDs |
+| GOV-01 | P1 | `institutional_governance.py`, `mission_control.py` | Expose complete authenticated docket/motion/recusal/vote/quorum/closure/FGT-ratification lifecycle or document programmatic-only scope |
+| GOV-02 | P1 | `governance.py`, `institutional_governance.py` | Mark old `CouncilGovernance` legacy/test-only; never wire raw actor-ID interface into runtime |
+| GOV-03 | P1 | `chamber_governance.json`, ADR-0004, governance engine | Obtain FGT decision on proposed WI Director constitutional role; define reserved-seat semantics and enforce them |
+| WH-01 | P0 | `whetzy_gateway.py` | Bind grant to verifiable, single-use FGT approval artifact; opaque non-empty `reason_ref` is insufficient |
+| WH-02 | P1 | `whetzy_gateway.py`, ledger | Make gateway state/quota and audit append atomic or recoverable via transactional outbox |
+| WH-03 | P1 | `whetzy_github_reader.py`, `runtime_host.py`, `mission_control.py` | Concrete least-privilege credential provider, secret manager and Owner-invoked read route; currently no client injection/route |
+| WH-04 | P1 | `whetzy_integration_manifest.json`, gateway allowlist | Reconcile unsupported `improvement_proposals:draft_write`; preserve read-only-first until a separate approval |
+| AQ-01 | P0 | `aqil_research_pipeline.py`, `market_coverage.json`, `research_provider_catalog.json` | Keep execution blocked until licensed point-in-time data, reproducible backtest runner, locked holdout and independent risk review exist |
+| FIN-01 | P0 | accounting, treasury, tax, recovery modules/docs | Keep statutory accounting/tax/cash/bank/settlement unverified until qualified professional review and source-evidence/restore tests |
+| TOK-01 | P0 | token readiness, contract, wallet config/docs | Keep compile/sign/deploy/wallet/custody/market/publication/fundraising kill switches disabled pending legal and independent security assurance |
+| CI-01 | P0 | `.github/workflows/ci.yml`, Actions runs | Provision an approved runner or execute documented local verification; last ten observed runs failed before steps, so no green evidence exists |
+| CI-02 | P1 | `.github/workflows/ci.yml`, PR #23 | Align workflow triggers with approved target branches; current PR #23 base is not `main` and audit branch is not in push filters |
+| CI-03 | P1 | CI workflow | Check every shipped JS asset, package build/install, JSON schemas, static/security/dependency checks, browser/API contracts and Windows-specific behavior |
+| TEST-01 | P0 | 142 test files / 1,015 methods | Execute all tests on pinned final SHA and record logs; methods present are not PASS |
+| TEST-02 | P1 | Mission Control route inventory | Crosswalk 198 route patterns to tests; 83 patterns have no matching literal in `test_mission_control.py` (may be tested indirectly; prove it) |
+| SRC-01 | P1 | source-to-test crosswalk | Add CLI/entrypoint smoke tests for `cli.py` and `__main__.py`; `leadership.py` is covered by combined profile/leadership suite |
+| DOC-01 | P1 | W1–W10 closures, 205-control registry, PR #20 18 CAPs/12 waves | Create bidirectional legacy-control ↔ CAP ↔ wave ↔ source/test/evidence crosswalk |
+| DOC-02 | P1 | W10, runtime, HQ, coordination, roadmap docs | Correct stale W10 header, Owner ID examples, test counts, Headquarters API description and coordination attachment state |
+| DOC-03 | P1 | `WI_WHETZY_PRODUCT_STEWARDSHIP.md`, mixed-case duplicate | Canonicalize case-variant duplicate with explicit supersedes metadata |
+| DOC-04 | P1 | ADR-0004, chamber config, leadership docs | Do not treat proposed WI Director constitutional role as ratified |
+| DOC-05 | P1 | PR #14 and PR #20 branches | PR #20 is still Draft/Open; it is a candidate master, not merged policy authority |
+
+### 9.1 Predicted test failures (static only)
+
+Two test contracts are predicted to fail at the inspected PR #14 SHA; neither was executed:
+1. `tests/test_department_controls.py::DepartmentControlTests.test_every_department_has_an_independent_audit_owner_and_backup`: the test asserts the control-department set equals the department set; current config sets differ.
+2. `tests/test_runtime_host.py::test_runtime_does_not_start_without_explicit_principals`: its fixture creates only `runtime_principals.json`, while the builder next reads `departments.json` and `skill_taxonomy.json`; with a valid runtime secret it can raise `FileNotFoundError` before the expected `RuntimeHostUnavailable`. The test must isolate the empty-manifest contract, not rely on missing unrelated files.
+
+These are static predictions, not reported test results.
+
+## 10. Definition of "100% ready at code/technical level"
+
+A capability may be called **CODE_COMPLETE** only when:
+1. requirement and risk boundary are explicit and Owner-approved;
+2. implementation is present in source and reachable through its intended call path;
+3. no placeholder, unreachable handler or contradictory config/document remains;
+4. every public method and state transition maps to requirement IDs and tests;
+5. positive, negative, adversarial, replay, concurrency and failure-injection tests exist;
+6. tests pass on a pinned SHA in a reproducible environment, with raw logs retained;
+7. API/UI contracts and all relevant configurations/schemas validate;
+8. authorization is enforced server-side and independently reviewed;
+9. data migration, backup/restore, rollback and observability are tested;
+10. documentation, runbooks and acceptance records agree with actual code.
+
+A capability may be called **PRELAUNCH_READY** only after code-complete plus target-OS installation, security/privacy review, dependency/license/data-rights review, operational monitoring, recovery drills and human approval. A code-complete repository is not automatically legally, financially or commercially authorized to launch.
+
+## 11. Audit progress state (2026-11-26)
+
+- Repository tree/path inventory: COMPLETE for pinned snapshots.
+- All 135 source modules fetched and structurally inventoried; targeted deep semantic audit remains IN_PROGRESS.
+- All 125 Markdown documents fetched and first-pass status/heading scan completed; not every paragraph has received semantic sign-off.
+- All 51 config JSON files fetched and parsed; schema/referential validation remains IN_PROGRESS.
+- All 142 test files fetched; 1,015 test methods inventoried; detailed method-to-requirement mapping and execution remain IN_PROGRESS.
+- Mission Control route inventory: 198 patterns extracted; auth/payload/response/test mapping remains IN_PROGRESS.
+- No source/config implementation changes or test executions performed in this audit.
