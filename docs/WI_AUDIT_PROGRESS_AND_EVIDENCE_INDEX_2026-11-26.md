@@ -575,3 +575,20 @@ The route inventory sections 6 and 7 have been revised to remove the obsolete cu
 
 ### No acceptance state changed
 No runtime code, tests, provider settings, deployments, payments, wallet/trading/token operations or Whetzy repository files were changed by this audit addendum. No CAP was accepted. Tests were not executed. This section is a code/evidence reconciliation note, not a release approval.
+
+
+## 48. W0 branch graph and acceptance reconciliation — cycle 1 (2026-11-26)
+
+**Primary artifact:** `WI_W0_BRANCH_AND_ACCEPTANCE_RECONCILIATION_2026-11-26.md`.
+
+- Revalidated PR #14/#19/#20/#23 exact head/base SHAs and open Draft states.
+- PR #23 is 22 commits behind current PR #20 and diverged (127 commits on its side); no rebase, retarget or merge was performed.
+- PR #19/#20 diverge by two #19-only commits; they share the master-transformation document. PR #19's W8/W9 registry order conflicts with #20; canonical candidate order remains W8 Financial Operations / W9 Token readiness.
+- PR #20 remains 0/18 accepted; W0–W10 IN_PROGRESS and W11 BLOCKED.
+- PR #14's legacy registry is a separate 205-item ledger (3 PASS / 130 IN_PROGRESS / 72 NOT_STARTED); those PASS labels are not CAP acceptance.
+- PR #20 crosswalk: 205 records, 204 unique IDs, one explicit collision; all PROPOSED_NOT_INDEPENDENTLY_ACCEPTED.
+- PR #20 embedded main baseline SHA is stale relative to the main base SHA returned by current PR metadata; baseline refresh remains W0 work.
+- Historical Mission Control unauthenticated-GET finding is superseded by the corrected source review; route tests remain authored, not executed.
+- No tests executed; no capability accepted; no source/runtime changes, merge or external action.
+
+**Cycle state:** W0 topology and acceptance reconciliation documented; W0 remains IN_PROGRESS pending full branch/dependency reconciliation, baseline refresh, test execution and independent review.
