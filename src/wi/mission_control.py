@@ -17,7 +17,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
-from .owner_auth import verify_owner_token, OwnerSessionAuthority, OwnerAuthenticationError
+from .owner_auth import verify_owner_token, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
@@ -3440,11 +3440,12 @@ def main():
         parser.error("Mission Control prototype must bind to loopback only")
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
     database=root/"wi.sqlite3"
+    owner_id=configured_owner_id()
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
-    httpd.operations=OperationsStore(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"),
+    httpd.operations=OperationsStore(database,httpd.ledger,owner_id=owner_id,
         department_catalog=ROOT/"config"/"departments.json")
     httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     def agent_directory():
@@ -3476,6 +3477,7 @@ def main():
     httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=os.environ.get("WI_OWNER_ID","owner"))
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
     httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=os.environ.get("WI_OWNER_ID","owner"))
+    httpd.owner_id=owner_id
     httpd.database=str(database)
     httpd.data_dir=str(root)
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
