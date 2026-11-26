@@ -6,11 +6,13 @@ from wi.coordination import CoordinationFabric,CoordinationDenied
 class CoordinationTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();db=Path(self.tmp.name)/"wi.db";self.ledger=EventLedger(db)
-  self.directory={"a":{"compartments":["core"]},"b":{"compartments":["finance"]}}
+  self.directory={"a":{"compartments":["core"]},"b":{"compartments":["finance"]},
+   "c":{"compartments":["core"]}}
   def verify(token):
    if token=="owner":return {"actor_id":"owner","role":"OWNER"}
    if token=="a":return {"actor_id":"a","role":"AGENT","compartments":["core"]}
    if token=="b":return {"actor_id":"b","role":"AGENT","compartments":["finance"]}
+   if token=="c":return {"actor_id":"c","role":"AGENT","compartments":["core"]}
    raise ValueError()
   self.fabric=CoordinationFabric(db,self.ledger,verify_token=verify,agent_directory=lambda:self.directory)
  def tearDown(self):self.tmp.cleanup()
@@ -59,6 +61,12 @@ class CoordinationTests(unittest.TestCase):
   self.fabric.send(token="a",message_id="m-5",recipient_id="owner",message_type="MESSAGE",priority="NORMAL",subject="Thread",body="Owner note",correlation_id="thread-5")
   self.assertEqual(len(self.fabric.thread(token="a",correlation_id="thread-5")),1)
   self.assertEqual(self.fabric.thread(token="b",correlation_id="thread-5"),[])
+  # Agent c shares a compartment with a, but is neither sender nor recipient.
+  self.assertEqual(self.fabric.thread(token="c",correlation_id="thread-5"),[])
+  self.fabric.send(token="a",message_id="m-private",recipient_id="a",message_type="MESSAGE",
+   priority="NORMAL",subject="Private",body="Participant-only",correlation_id="thread-private")
+  self.assertEqual(len(self.fabric.thread(token="a",correlation_id="thread-private")),1)
+  self.assertEqual(self.fabric.thread(token="c",correlation_id="thread-private"),[])
  def test_metadata_only_ledger_and_body_size_limit(self):
   self.fabric.send(token="a",message_id="m-6",recipient_id="a",message_type="MESSAGE",priority="NORMAL",subject="Hi",body="secret body")
   event=self.ledger.list_events(limit=1)[0]
