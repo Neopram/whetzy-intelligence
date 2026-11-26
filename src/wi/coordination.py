@@ -138,16 +138,18 @@ class CoordinationFabric:
     def thread(self,*,token:str,correlation_id:str,limit:int=100)->list[dict[str,Any]]:
         p=self._principal(token)
         if not _ID.fullmatch(correlation_id) or not 1<=limit<=200:raise ValueError("Invalid thread query")
-        directory=self.agent_directory();allowed={p["actor_id"],self.owner_id}
-        allowed.update(aid for aid,meta in directory.items() if self._can_reach(p,aid,directory))
+        # Compartment reachability permits sending, not reading another agent's
+        # conversation. A thread is visible only to principals who actually sent
+        # or received at least one message in that correlation.
         with sqlite3.connect(self.database) as db:
             db.row_factory=sqlite3.Row
-            rows=db.execute("SELECT * FROM coordination_messages WHERE correlation_id=? ORDER BY created_at LIMIT ?",
-                            (correlation_id,limit)).fetchall()
+            rows=db.execute("""SELECT * FROM coordination_messages
+                WHERE correlation_id=? AND (sender_id=? OR recipient_id=?)
+                ORDER BY created_at LIMIT ?""",
+                (correlation_id,p["actor_id"],p["actor_id"],limit)).fetchall()
         out=[]
         for row in rows:
             item=dict(row)
-            if item["sender_id"] not in allowed or item["recipient_id"] not in allowed:continue
             item["evidence_refs"]=json.loads(item.pop("evidence_json"));out.append(item)
         return out
     def acknowledge(self,*,token:str,message_id:str)->dict[str,str]:
