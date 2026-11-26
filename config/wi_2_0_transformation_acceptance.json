@@ -554,7 +554,8 @@
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.6 — controlled recursive institutional improvement",
         "Existing foundations: PR #14 VentureFoundry, AssetRegistry, AssetDevelopmentEngine, ProductLifecycle and runtime-host composition",
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
-        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md",
+        "config/legacy_control_to_capability_crosswalk.json"
       ],
       "acceptance": [
         "The institution has one canonical hierarchy: Founder/Owner, WI Core, executive coordination, logical engines, permanent departments, ventures/Venture Cells and registered assets; no parallel master organization is introduced.",
@@ -589,7 +590,8 @@
         "Agent identity, behavioral events, social graph, learning, decision provenance, experiments and human interaction map to existing canonical registries/services; any missing domain service is added only after source audit proves no compatible existing contract.",
         "The institutional Digital Twin and Observatory are read-only, provenance-aware projections over canonical services and never become competing sources of truth or fabricate agent activity, relationships, competence or outcomes.",
         "The Institute is a capability/program under CAP-18 and does not create a parallel permanent department or control registry until canonical organization and independent audit ownership are resolved.",
-        "Virtual Headquarters office layout is declarative only; agent presence and room occupancy derive from authenticated runtime events, never configured profile/avatar records."
+        "Virtual Headquarters office layout is declarative only; agent presence and room occupancy derive from authenticated runtime events, never configured profile/avatar records.",
+        "All 205 legacy acceptance records are mapped exactly once to a primary canonical CAP and W0–W11 wave with secondary links preserved; duplicate legacy ID collisions remain explicitly flagged until Owner-approved migration and independent review."
       ]
     },
     {
