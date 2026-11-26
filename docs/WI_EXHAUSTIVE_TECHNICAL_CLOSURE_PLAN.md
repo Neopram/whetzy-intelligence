@@ -452,3 +452,16 @@ Owner HMAC sessions are implemented and short-lived, but are not MFA/SSO. Runtim
 | MEM-09 | P1 | `continuity.py`, ContextRegistry, ArtifactVault | Extend ledger integrity into encrypted backup/restore, key recovery and cross-model migration; a valid hash chain is not disaster recovery |
 
 Memory and evolution foundations exist, but no production encryption provider, semantic retrieval, automatic memory injection, retention erasure, sandbox execution or skill activation is enabled by default.
+
+### 9.6 W2 JARVIS and executive intelligence backlog (Batch 16)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| JAR-01 | P1 | `executive_authority.py`, Mission Control | Decide whether ExecutiveAuthority is advisory or the shared enforcement façade; if shared, wire every sensitive action and test enforcement, not just snapshot |
+| JAR-02 | P1 | `executive_alerts.py`, Mission Control | Add typed evidence-backed alert producers and bounded local lifecycle evaluation; current queue has no observed producer or background polling |
+| JAR-03 | P2 | `executive_briefing.py` | Preserve deterministic briefing; any AI commentary must be separately labeled, sourced and non-executing |
+| JAR-04 | P1 | `executive_telemetry.py` | Add correlated logs/metrics, live health probes, SLOs, redaction, alert thresholds, storage/key health and recovery observability |
+| JAR-05 | P1 | `presence.py`, `pulse.py`, Mission Control | Add authenticated façades and session-bound event recording; current PresenceService and InstitutionalPulse are not wired |
+| JAR-06 | P1 | `external_notifications.json`, notification policy | Keep channels disabled until consent, destination allowlists, redaction, rate limits, delivery receipts and revocation are tested |
+
+W2 is an Owner-facing executive reporting/control foundation, not an autonomous JARVIS decision-maker. The briefing is deterministic and manually triggered; alerts have no observed automatic producer; Presence/Pulse are not live integrations; external notifications remain disabled.
