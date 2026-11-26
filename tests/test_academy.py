@@ -270,6 +270,7 @@ class AcademyTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM succession_roles WHERE role_id='atomic-role'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.role.registered' AND aggregate_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_succession_events WHERE role_id='atomic-role'").fetchone()[0],0)
 
         self.academy.create_succession_role(owner_token=self.owner_token,role_id="atomic-role",
             title="Atomic Lead",department="core",incumbent_agent_id="learner",criticality="HIGH")
@@ -281,6 +282,7 @@ class AcademyTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM succession_candidates WHERE role_id='atomic-role'").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.candidate.added' AND aggregate_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_succession_events WHERE role_id='atomic-role' AND event_type='CANDIDATE_ADDED'").fetchone()[0],0)
 
         self.academy.add_succession_candidate(owner_token=self.owner_token,role_id="atomic-role",
             candidate_agent_id="mentor")
@@ -294,6 +296,7 @@ class AcademyTests(unittest.TestCase):
             status=db.execute("SELECT status FROM succession_candidates WHERE role_id='atomic-role' AND candidate_agent_id='mentor'").fetchone()[0]
             self.assertEqual(status,"CANDIDATE")
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.readiness.assessed' AND aggregate_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_succession_events WHERE role_id='atomic-role' AND event_type='READINESS_ASSESSED'").fetchone()[0],0)
 
         self.academy.assess_succession(assessor_token=self.assessor,role_id="atomic-role",
             candidate_agent_id="mentor",evidence_refs=refs,result="PASS")
@@ -306,6 +309,7 @@ class AcademyTests(unittest.TestCase):
             incumbent=db.execute("SELECT incumbent_agent_id FROM succession_roles WHERE role_id='atomic-role'").fetchone()[0]
             self.assertEqual(incumbent,"learner")
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.owner_ratified' AND aggregate_id='atomic-role'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_succession_events WHERE role_id='atomic-role' AND event_type='SUCCESSOR_RATIFIED'").fetchone()[0],0)
 
     def test_promotion_review_and_career_projection_rollback_together(self):
         refs=self.evidence(prefix="promotion-atomic",learner="learner",assessor="learner")
