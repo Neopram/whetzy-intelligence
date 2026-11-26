@@ -481,17 +481,16 @@ class AcademyService:
         if "mentoring" not in mentor.skills:raise AcademyDenied("Mentor principal lacks mentoring competency scope")
         certificate=next((c for c in self._active_certifications(mentor_id) if skill_id in c["skill_ids"]),None)
         if certificate is None:raise AcademyDenied("Mentor lacks an active certificate for the requested skill")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             learner_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE learner_id=? AND status='ACTIVE'",
                 (learner_id,)).fetchone()[0]
             mentor_active=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE mentor_id=? AND status='ACTIVE'",
                 (mentor_id,)).fetchone()[0]
-        if learner_active>=int(self.mentorship_policy.get("max_primary_mentors",1)):
-            raise AcademyDenied("Learner already has the maximum number of primary mentors")
-        if mentor_active>=int(self.mentorship_policy.get("max_active_mentees_per_mentor",3)):
-            raise AcademyDenied("Mentor workload budget is exhausted")
-        with sqlite3.connect(self.database,timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
+            if learner_active>=int(self.mentorship_policy.get("max_primary_mentors",1)):
+                raise AcademyDenied("Learner already has the maximum number of primary mentors")
+            if mentor_active>=int(self.mentorship_policy.get("max_active_mentees_per_mentor",3)):
+                raise AcademyDenied("Mentor workload budget is exhausted")
             result=self.knowledge_registry.assign_mentor_in_transaction(db,
                 assignment_id=assignment_id,learner_id=learner_id,mentor_id=mentor_id,
                 department=department,goal=goal,
