@@ -751,3 +751,20 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Authored tests cover meaningful negative and rollback cases, but all remain NOT_EXECUTED. No code change in this audit.
 
 **W3/W4 status:** foundations present; NOT ACCEPTED. Decision resolver, certificate atomicity, succession replay, sandbox and end-to-end verification remain open.
+
+
+---
+
+## 58. W5–W10 Opportunity, Studio, Economy, Finance, Token and Capital audit (2026-11-26)
+
+**Primary audit:** `docs/WI_W5_W10_OPPORTUNITY_FINANCE_CAPITAL_TECHNICAL_AUDIT_2026-11-26.md`.
+
+- W5 contains real opportunity/experiment/venture/commercial-evidence primitives; source discovery, buyer proof, sandbox, consented pilot, legal/jurisdiction, invoice/collection/refund and decision-outcome linkage remain open. Low-level CommercialEvidenceLedger accepts actor strings; only the authenticated service facade may expose it to untrusted callers.
+- W6 has FGT-authenticated Business Studio projections, zero-budget job drafts and reviewer/dispute assurance foundations. CAP-07 external marketplace remains NOT_STARTED; no provider identity/activation, dispatch, customer contact, payment or settlement.
+- W7 has FGT-only EventLedger contribution projections and integrity analysis; no separate contribution ledger, payable, wallet, token balance or permission grant. Fairness, appeals, anti-collusion and independent acceptance remain open.
+- W8 has a substantive double-entry primitive and Owner/reviewer reconciliation workflow, but no proof of bank authenticity, statutory accounting, tax treatment, qualified entity review or crash recovery; no cash movement/custody.
+- W9 has FGT-only design/readiness dossiers and Decimal paper-market simulation; no chain, signer, wallet, issuance, sale, transfer or publication adapter. Internal review is not legal/security clearance.
+- W10 has explicit FGT-only personal compartment, separate personal DB, encrypted snapshot intake gated on approved encryption provider and Decimal paper portfolio. No bank/brokerage/market data connection, custody, signing or investment execution. Cross-file/database crash reconciliation and independent backtest/model-risk validation remain open.
+- All source/test paths and closure evidence boundaries are recorded in the report. Tests are authored, NOT_EXECUTED. No code change in this audit.
+
+**W5–W10 status:** foundations present; NOT ACCEPTED. CAP-07 NOT_STARTED. Financial/token/capital capabilities remain internal evidence, research and simulation boundaries.
