@@ -1186,3 +1186,20 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** GET rows 66–78 reviewed; ten routes lack direct HTTP GET tests. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 83. Mission Control route contract review — GET patterns 79–91 — Batch 58
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_58_GET_79_91_2026-11-26.md`.
+
+- Report commit: `42b34ca303a60c026537ffbcc10d8a61d21b7adb`.
+- Reviewed 13 GET patterns across token issuer/legal/proposal dossiers, Business Studio and Commercial workspace, read-only pilots, model policy evidence, Agent mailbox inbox, resource-budget alerts/summary and model evidence.
+- Found two UI matrix false negatives: Business Studio workspace and Commercial workspace are consumed at `ui/app.js:400` and `:753`.
+- Policy-evidence detail is a parameterized route but its linked test only covers the collection; correct the false detail association.
+- Agent mailbox inbox is tested but has no UI consumer. Its HTTP test does not close the earlier confidentiality-at-rest blocker: CoordinationFabric subject/body/evidence_json were found plaintext and production encryption provider wiring remains unverified.
+- Resource-budget alerts/summary have no UI consumer.
+- No source/test/UI changes or test execution.
+
+**Result:** GET rows 79–91 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
