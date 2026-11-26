@@ -405,7 +405,9 @@ class Handler(BaseHTTPRequestHandler):
                     else service.list_quotes(owner_token=token,limit=int(raw_limit)))
                 self._json({"records":rows,"payment_events":"NO_VERIFIER_CONFIGURED",
                     "charges":"DISABLED","refunds":"DISABLED","bank_settlement":"NOT_VERIFIED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/channels":
             try: token=self._owner_token()
@@ -425,7 +427,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"channels":service.list_channels(owner_session=token,limit=int(raw_limit)),
                     "external_connection":"DISABLED","publication":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/offers":
             try: token=self._owner_token()
@@ -445,7 +449,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"offers":service.list_offers(owner_session=token,limit=int(raw_limit)),
                     "publication":"DISABLED","payments":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/assurance":
             try: token=self._owner_token()
@@ -464,7 +470,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.list_assurance(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/jobs":
             try: token=self._owner_token()
@@ -484,7 +492,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"jobs":service.list_jobs(owner_session=token,limit=int(raw_limit)),
                     "activation":"DISABLED","external_contact":"DISABLED","payments":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path in {"/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities"}:
             try: token=self._owner_token()
@@ -506,7 +516,9 @@ class Handler(BaseHTTPRequestHandler):
                     if path.endswith("/providers") else service.list_capabilities(owner_session=token,limit=int(raw_limit)))
                 self._json({"records":rows,"external_authentication":"NOT_CONFIGURED",
                     "provider_activation":"DISABLED","job_authority":"DENIED","payments":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path in {"/api/owner/business-studio/support/cases","/api/owner/business-studio/support/retention"}:
             try: token=self._owner_token()
@@ -528,7 +540,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"cases":service.list_cases(owner_session=token,limit=int(raw_limit)),
                     "external_support":"DISABLED","customer_contact":"DISABLED",
                     "automatic_deletion":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/recovery":
             try: token=self._owner_token()
@@ -543,7 +557,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/recovery/retention-preview":
             try: token=self._owner_token()
@@ -558,7 +574,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.retention_preview(owner_session=token)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/period-close":
             try: token=self._owner_token()
@@ -575,7 +593,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"packages":service.list_packages(owner_session=token,limit=100),
                     "period_close":"FGT_APPROVAL_REQUIRED","bank_authenticity":"NOT_VERIFIED",
                     "statutory_accounting":"NOT_CERTIFIED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path.startswith("/api/owner/finance/period-close/"):
             try: token=self._owner_token()
@@ -611,7 +631,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"obligations":service.list_obligations(owner_session=token,limit=int(raw_limit)),
                     "tax_determination":"UNASSESSED","filing":"DISABLED","payments":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/treasury-compartments":
             try: token=self._owner_token()
@@ -631,7 +653,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"compartments":service.list_compartments(owner_session=token,limit=int(raw_limit)),
                     "cash_movement":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/operations":
             try: token=self._owner_token()
@@ -650,7 +674,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/documents":
             try: token=self._owner_token()
@@ -666,7 +692,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"documents":service.list_documents(owner_session=token,limit=100),
                     "journal_posting":"DISABLED","payments":"DISABLED","tax_treatment":"UNASSESSED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/accounting-controls":
             try: token=self._owner_token()
@@ -685,7 +713,9 @@ class Handler(BaseHTTPRequestHandler):
                     "accounting_verification":host.get("accounting_book").verify() if host.get("accounting_book") else None,
                     "cash_movement":"DISABLED","bank_authenticity":"NOT_VERIFIED",
                     "statutory_accounting":"NOT_CERTIFIED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/chart-templates":
             try: token=self._owner_token()
@@ -701,7 +731,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"templates":service.list_templates(owner_session=token,limit=100),
                     "accounts_seeded":False,"opening_balances":"NOT_CREATED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/finance/accounting-policies":
             try: token=self._owner_token()
@@ -717,7 +749,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"policies":registry.list_policies(owner_session=token,limit=100),
                     "posting_enabled":False,"tax_filing":"DISABLED","statutory_accounting":"NOT_CERTIFIED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/policies":
             try: token=self._owner_token()
@@ -737,7 +771,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"policies":registry.list_policies(owner_session=token,limit=int(raw_limit)),
                     "policy_effect":"SIMULATION_ONLY","award_execution":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/governance":
             try: token=self._owner_token()
@@ -755,7 +791,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"bodies":[{"body":body,"seats":governance.list_seats(body["body_id"])} for body in bodies],
                     "decision_authority":"FGT_RESERVED","merit_to_permission_grant":False,
                     "votes_execute_actions":False}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/integrity":
             try: token=self._owner_token()
@@ -774,7 +812,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"events_per_agent must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.analyze(owner_session=token,events_per_agent=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/contributions":
             try: token=self._owner_token()
@@ -795,7 +835,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 result=service.snapshot(owner_session=token,limit_agents=int(raw_agents),events_per_agent=int(raw_events))
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/paper-markets":
             try: token=self._owner_token()
@@ -819,7 +861,9 @@ class Handler(BaseHTTPRequestHandler):
                 if market_id:
                     result["portfolio"]=service.portfolio(owner_session=token,market_id=market_id)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/participation":
             try: token=self._owner_token()
@@ -841,7 +885,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"declarations":service.list_declarations(owner_session=token,
                     proposal_id=proposal_id,limit=int(raw_limit)),
                     "ownership":"NONE","token_allocations":"NONE","compensation":"NONE"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/reviews":
             try: token=self._owner_token()
@@ -864,7 +910,9 @@ class Handler(BaseHTTPRequestHandler):
                     artifact_id=artifact_id,limit=int(raw_limit)),
                     "external_legal_clearance":"NOT_PROVIDED","external_security_audit":"NOT_PROVIDED",
                     "launch_eligibility":"BLOCKED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/risk-governance":
             try: token=self._owner_token()
@@ -883,7 +931,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/paper-portfolios":
             try: token=self._owner_token()
@@ -902,7 +952,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/research-runs":
             try: token=self._owner_token()
@@ -921,7 +973,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/experiments":
             try: token=self._owner_token()
@@ -940,7 +994,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/aqil/market-data/catalog":
             try: token=self._owner_token()
@@ -959,7 +1015,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/wealth/boundary":
             try: token=self._owner_token()
@@ -993,7 +1051,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.list_snapshots(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/wealth/reconciliations":
             try: token=self._owner_token()
@@ -1012,7 +1072,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
             try:
                 self._json(service.list_reconciliations(owner_session=token,limit=int(raw_limit))); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/overview":
             try: token=self._owner_token()
@@ -1027,7 +1089,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Token readiness overview is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/disclosures":
             try: token=self._owner_token()
@@ -1047,7 +1111,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"disclosures":service.list_drafts(owner_session=token,limit=int(raw_limit)),
                     "publication":"DISABLED","investor_solicitation":"DISABLED","launch_eligibility":"BLOCKED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/contract-specs":
             try: token=self._owner_token()
@@ -1069,7 +1135,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"specifications":service.list_specs(owner_session=token,
                     proposal_id=proposal_id,limit=int(raw_limit)),
                     "compilation":"NOT_COMPILED","deployment":"DISABLED","signing":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/tokenomics-scenarios":
             try: token=self._owner_token()
@@ -1092,7 +1160,9 @@ class Handler(BaseHTTPRequestHandler):
                     proposal_id=proposal_id,limit=int(raw_limit)),
                     "valuation":"NOT_COMPUTED","financial_entitlements_created":False,
                     "wallets":"DISABLED","issuance":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/issuer-dossiers":
             try: token=self._owner_token()
@@ -1116,7 +1186,9 @@ class Handler(BaseHTTPRequestHandler):
                     "issuer_verification":"UNVERIFIED","founder_personal_separate":True,
                     "whetzy_excluded":True,"agent_ownership_disabled":True,
                     "launch_eligibility":"BLOCKED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/legal-dossiers":
             try: token=self._owner_token()
@@ -1138,7 +1210,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"legal_dossiers":service.list_legal_dossiers(owner_session=token,
                     proposal_id=proposal_id,limit=int(raw_limit)),
                     "legal_conclusion":"UNASSESSED","launch_eligibility":"BLOCKED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/token-readiness/proposals":
             try: token=self._owner_token()
@@ -1158,7 +1232,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json({"proposals":service.list_proposals(owner_session=token,limit=int(raw_limit)),
                     "launch":"DISABLED","wallets":"DISABLED","publication":"DISABLED"}); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/workspace":
             try: token=self._owner_token()
@@ -1406,7 +1482,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 result=service.get(owner_token=token,briefing_date=query.get("date",[None])[0])
                 self._json({"briefing":result,"available":result is not None})
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
         if path=="/api/owner/executive/alerts":
@@ -1424,7 +1502,9 @@ class Handler(BaseHTTPRequestHandler):
                     severity=query.get("severity",[None])[0],limit=limit)
                 self._json({"alerts":rows,"summary":queue.summary(owner_token=token),
                     "external_delivery":"DISABLED"})
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
         if path=="/api/owner/executive/telemetry":
@@ -2003,7 +2083,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Accounting document review payload contains missing or unknown fields")
                 result=service.review_document(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/period-close/review":
             header=self.headers.get("Authorization","")
@@ -2025,7 +2107,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Period close review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/tax-obligations/review":
             header=self.headers.get("Authorization","")
@@ -2047,7 +2131,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Tax obligation review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/treasury-compartments/review":
             header=self.headers.get("Authorization","")
@@ -2069,7 +2155,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Treasury review payload contains missing or unknown fields")
                 self._json(service.review(agent_token=token,**payload)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/opening-balances/review":
             header=self.headers.get("Authorization","")
@@ -2091,7 +2179,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload,dict) or set(payload)!=expected:
                     raise ValueError("Opening-balance review payload contains missing or unknown fields")
                 self._json(service.review_opening_balance(agent_token=token,**payload)); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/chart-templates/review":
             header=self.headers.get("Authorization","")
@@ -2114,7 +2204,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Chart review payload contains missing or unknown fields")
                 result=service.review(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/finance/accounting-policies/review":
             header=self.headers.get("Authorization","")
@@ -2137,7 +2229,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Accounting policy review payload contains missing or unknown fields")
                 result=registry.review_policy(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/assurance/review":
             header=self.headers.get("Authorization","")
@@ -2160,7 +2254,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Deliverable review payload contains missing or unknown fields")
                 result=service.review_submission(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/providers/capabilities/review":
             header=self.headers.get("Authorization","")
@@ -2183,7 +2279,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Capability review payload contains missing or unknown fields")
                 result=service.review_capability(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/business-studio/support/cases":
             header=self.headers.get("Authorization","")
@@ -2206,7 +2304,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Support intake payload contains missing or unknown fields")
                 result=service.open_case(agent_token=token,**payload)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
@@ -2226,7 +2326,9 @@ class Handler(BaseHTTPRequestHandler):
                 result=pilot.record_independent_pass(agent_token=header[7:],
                     pilot_id=payload.get("pilot_id"),evidence_refs=payload.get("evidence_refs"))
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except KeyError:
                 self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
@@ -2250,7 +2352,9 @@ class Handler(BaseHTTPRequestHandler):
                     evidence_refs=payload["evidence_refs"],findings=payload["findings"],
                     rationale=payload["rationale"])
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except KeyError:
                 self._send(404,"Review case not found","text/plain; charset=utf-8"); return
@@ -2285,7 +2389,9 @@ class Handler(BaseHTTPRequestHandler):
                         idempotency_key=payload.get("idempotency_key"),
                         ttl_seconds=payload.get("ttl_seconds",86400))
                 self._json(result)
-            except (ValueError, PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
         if request_path in {"/api/agent/skill-candidates/propose",
@@ -2340,7 +2446,9 @@ class Handler(BaseHTTPRequestHandler):
                     result=service.review(reviewer_token=token,reflection_id=payload.get("reflection_id"),
                         decision=payload.get("decision"),evidence_ref=payload.get("evidence_ref"))
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
@@ -2382,7 +2490,9 @@ class Handler(BaseHTTPRequestHandler):
                         candidate_agent_id=payload.get("candidate_agent_id"),
                         evidence_refs=payload.get("evidence_refs"),result=payload.get("result"))
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
@@ -3424,7 +3534,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(result)
         except ProviderUnavailable:
             self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
-        except (ValueError,PermissionError) as exc:
+        except PermissionError:
+            self._send(403,"Permission denied","text/plain; charset=utf-8")
+        except ValueError as exc:
             self._send(400,str(exc),"text/plain; charset=utf-8")
         except Exception:
             self._send(500,"Message could not be stored","text/plain; charset=utf-8")
