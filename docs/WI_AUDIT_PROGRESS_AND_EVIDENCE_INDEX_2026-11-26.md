@@ -283,3 +283,13 @@ P09 has a provisional record-level mapping for all 205 legacy records to the 18 
 
 RuntimeHost constructs CareerService, MeritEngine and SuccessionRegistry and passes them to AcademyService. Inspected call sites show AcademyService authenticates Owner/Agent/assessor sessions and evidence before invoking those primitives. This is a positive trusted-façade boundary; the underlying services must not be exposed directly. Complete repository-wide caller inventory remains pending.
 
+
+## 27. Branch reconciliation checkpoint
+
+Fresh PR metadata check after Batch 23:
+- PR #20 (master transformation) current head: `162dc7b4e0f614b9d4cfa817fb83aeeafb3254b0`.
+- PR #23 (audit) base SHA: `7977412a1ddf4e96fea48ff9f205f5a9598a6889`; audit head: `d31c08ff597f920b3cddc508dc50a114d4d8c5cb`.
+- PR #23 is 75 commits ahead of its recorded base and 0 behind that old base; PR #20 has advanced 14 commits beyond the old base. Comparing current PR #20 head with PR #23 head reports divergence: PR #23 has 75 unique commits and is 14 commits behind the current PR #20 branch.
+- PR #20 and PR #23 remain open Draft/unmerged. No rebase, merge, force-push or base change was performed. Reconcile this branch dependency only after W0 evidence and explicit Owner authorization.
+
+PR #20 contains the Institute adaptation and legacy crosswalk updates; PR #23 contains the audit batches. Their content must be reconciled before either branch is treated as an integrated mainline.
