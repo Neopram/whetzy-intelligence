@@ -45,6 +45,7 @@
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
 25. [Mission Control confidentiality and authorization audit — Batch 17](WI_MISSION_CONTROL_CONFIDENTIALITY_AUTHORIZATION_AUDIT_BATCH_17.md)
 26. [Source-confirmed P0/P1 findings and executable closure backlog — Batch 18](WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md)
+27. [Behavioral Science Institute reuse/adaptation audit — Batch 19](WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -204,3 +205,16 @@ The inventory phase remains complete; the semantic audit is not complete. P01/P0
 ## 16. Audit state after Batch 18
 
 P01/P02 and path inventories remain complete. P04/P06/P07/P08 have advanced through direct source confirmation of selected P0/P1 paths, but the complete module/method/route/config audits remain partial. P09 remains pending. P10 remains blocked because no valid pinned-SHA test execution evidence exists. P11 corrections and P12 independent acceptance remain not started. Batch 18 itself is static inspection only; no tests or runtime reproductions were performed.
+
+## 17. Batch 19 — Behavioral Science Institute adaptation and source audit
+
+- Recovered the user's complete Institute for AI Behavioral Science concept and mapped its eight laboratories, seven longitudinal datasets, three user-facing surfaces and controlled evolution loop into the existing WI 2.0 architecture.
+- The master-program branch (PR #20) now documents the reuse-first adaptation in `docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md`, integrates the Institute under CAP-18/W4 in `docs/WI_2_0_MASTER_TRANSFORMATION.md`, and adds acceptance criteria to CAP-01, CAP-02, CAP-03, CAP-04, CAP-05, CAP-13, CAP-14, CAP-16 and CAP-18 in `config/wi_2_0_transformation_acceptance.json`. All capability statuses remain unchanged; accepted_capabilities remains 0.
+- The Institute is not a thirteenth wave, second runtime, second event ledger, second Academy, duplicate social graph, duplicate memory system or separate dashboard. Canonical services are reused only after their security/integration gates pass.
+- Source review confirmed additional defects: InstitutionalGraph writes are not authenticated; neighbor queries are not compartment-filtered; graph projection and ledger append are separate writes and DB identity is not enforced; CoordinationFabric.thread permits same-compartment nonparticipants to read a thread; AcademyService.record_assessment spans Academy and KnowledgeRegistry transactions.
+- Static test inventory: institutional 10, coordination 9, agent memory 16, Academy 9, merit 4, experiment governance 9, succession 3, Mission Control 72. These are method counts only; no tests were executed.
+- Added `WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md` with source-to-CAP crosswalk, lab mapping, exact defects, test gaps, priorities and next audit actions.
+
+## 18. Audit state after Batch 19
+
+P04/P06 advanced for institutional graph, coordination, Academy, memory, career/merit and experiment-domain fit. This is a selected module set, not completion of the full semantic audit. P07 remains partial across 198 route/method patterns. P08 remains partial across configuration schemas/consumers. P09 is advanced only for the Institute-to-CAP mapping; full reconciliation of 205 historical controls to 18 CAPs and W0–W11 remains pending. P10 remains not executed/blocked pending an authorized reproducible verification phase. P11 source corrections and P12 independent acceptance remain not started. No application source was modified; no tests, CI, merge, deployment, provider activation or Whetzy access occurred.
