@@ -944,3 +944,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No tests executed; no acceptance state changed.
 
 **Cumulative test inventory:** 39 / 142 test files; 401 method declarations across Batches 41–43. This is a partial static inventory, not test execution or coverage percentage.
+
+
+---
+
+## 69. Test-method inventory — Runtime operations, recovery and Whetzy boundary — Batch 44
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_RUNTIME_RECOVERY_BOUNDARIES_BATCH_44_2026-11-26.md`.
+
+- Report commit: `f73fd0f20e1dfa309f9ad618716f2a93ef97ea32`.
+- 13 exact #14 test files fetched; 104 method declarations across 1,596 lines.
+- Domains: release readiness, process/worker lifecycle, runtime administration, key rotation, supervisor, watchdog, resource telemetry, Windows DPAPI and Whetzy read-only boundary.
+- Windows DPAPI target-profile execution, process service installation, full recovery drills and all test execution remain unverified.
+- Whetzy gateway tests are authorization foundations only; no live reader/provider/credential is connected and the separate Whetzy repository remains untouched.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 52 / 142 test files; 505 method declarations across Batches 41–44. Static inventory only; no test-pass percentage is claimed.
