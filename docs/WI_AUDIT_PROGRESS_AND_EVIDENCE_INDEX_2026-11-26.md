@@ -824,3 +824,21 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Documentation-only change. No source/test changes, test execution, CI run, merge, rebase, retarget, main write, provider activation or Whetzy access.
 
 **Result:** live W0 branch/PR snapshot refreshed and recorded; W0 remains IN_PROGRESS / NOT ACCEPTED. Batch 36 supersedes earlier PR snapshot values where branch heads or ancestry have since moved.
+
+
+---
+
+## 62. Documentation inventory and duplicate scan — Batch 37 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_DOCUMENTATION_INVENTORY_AND_DUPLICATE_SCAN_BATCH_37_2026-11-26.md`.
+
+- Report commit: `3a1f9822373f88dbf8ffc3a6172ff835741c1ade`.
+- All 67 changed documentation paths in the current PR #23 diff were fetched and fingerprinted in bounded batches.
+- No identical Git blob SHA and no identical H1 heading was found among those 67 files.
+- This is not a repository-wide Markdown inventory and does not rule out semantic/near-duplicate documents.
+- Cross-PR changed-path intersections: #14/#20 share exactly README.md, docs/LOCAL_VERIFICATION.md and scripts/verify_local.py; #14/#23 share none; #20/#23 share none.
+- README differs by blob across #14/#20; LOCAL_VERIFICATION.md and verify_local.py have identical blobs across those branches.
+- Identified related-document families and stale references are catalogued in Batch 37. No document was deleted, renamed or consolidated.
+- The previous 125 Markdown / 135 source / 142 test / 1,015 method counts remain historical snapshots of an earlier #14 baseline, not current repository-wide totals.
+
+**Result:** bounded PR #23 documentation inventory complete; exact duplicate scan negative within scope. Semantic reconciliation and the full repository/branch inventory remain open. W0 remains IN_PROGRESS / NOT ACCEPTED.
