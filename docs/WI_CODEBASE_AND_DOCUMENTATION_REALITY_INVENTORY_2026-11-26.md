@@ -149,7 +149,11 @@ Examples of behavior visible in source:
 
 This spot-check is evidence of real implementation foundations, not proof of end-to-end integration, production readiness or test passage. The next code-audit pass must inspect all 135 source files and their tests, not extrapolate from these samples.
 
-## 8. Snapshot limitations
+## 8. Complete path catalogue
+
+The exact file-level catalogue for the 125 documentation files, 142 test files, 51 configuration/schema files, agent/roster definitions, system skills and UI files is maintained in [WI Repository Documentation, Test and Configuration Catalogue](WI_REPOSITORY_DOCUMENTATION_TEST_CONFIG_CATALOG_2026-11-26.md). The catalogue is path-exact; semantic review of each entry remains a required audit task.
+
+## 9. Snapshot limitations
 
 - GitHub tree enumeration is a structural inventory, not a full semantic code audit.
 - No repository tests were executed in this inventory pass.
