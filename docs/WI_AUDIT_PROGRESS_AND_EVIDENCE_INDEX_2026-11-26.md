@@ -1099,3 +1099,22 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** first 13 GET patterns reviewed at exact source blob. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 78. Mission Control route contract review — GET patterns 14–26 — Batch 53
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_53_GET_14_26_2026-11-26.md`.
+
+- Final corrected report commit: `7e20490577b499f180b75baff2a7321717edfd97`.
+- Reviewed 13 successful GET patterns: wallet readiness, legacy learning summary, Agent Academy curricula/certifications, Agent memory, Owner memory summary/list/review queue/detail/export, Owner profiles and skill-candidate list/detail.
+- Found concrete GET `/api/agent/academy/progress` in source and HTTP tests but absent from the 198-route matrix.
+- Matrix row 22's memory-record prefix covers two distinct successful patterns (detail and export); matrix row 25's skill-candidate prefix is a parameterized detail route; row 26's bare Academy prefix is a dispatcher, not an endpoint.
+- Agent memory route enforces exact authenticated department/compartment and returns `UNTRUSTED_EVIDENCE` with `instruction_authority=false`; direct test covers pending→approved→revoked flow.
+- Learning summary still reads legacy `LearningMemory`; it is a read-only UI-backed compatibility route and must not become canonical Institute memory.
+- Wallet manifest currently declares disabled, non-custodial, no connected provider/chains and no live execution; direct route test is missing.
+- Owner memory detail, skill-candidate detail, Agent certifications and several Owner projection payloads lack direct HTTP contract tests.
+- No source/test/UI/config changes or test execution.
+
+**Result:** route matrix omissions and prefix/dynamic-pattern issues are recorded; W0 remains IN_PROGRESS / NOT ACCEPTED.
