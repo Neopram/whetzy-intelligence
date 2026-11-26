@@ -125,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/office-layout","/api/presence","/api/events","/api/agents",
             "/api/tasks","/api/missions",
         }
-        owner_only=(path.startswith("/api/whetzy/") or path in owner_only_paths
+        owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
+                "/api/operations/","/api/research/","/api/runtime/"))
+            or path in owner_only_paths
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
             try:
