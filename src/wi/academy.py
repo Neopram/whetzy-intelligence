@@ -26,6 +26,8 @@ class AcademyService:
             raise ValueError("Academy and EventLedger must share one database")
         if Path(knowledge_registry.database).resolve()!=Path(self.database).resolve():
             raise ValueError("Academy and KnowledgeRegistry must share one database")
+        if Path(career_service.ledger.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and CareerService must share one database")
         if owner_sessions is None or runtime_sessions is None or artifact_vault is None:
             raise ValueError("Trusted Owner, runtime and encrypted artifact authorities are required")
         root=Path(__file__).resolve().parents[2]
@@ -488,11 +490,13 @@ class AcademyService:
             raise AcademyDenied("Learner already has the maximum number of primary mentors")
         if mentor_active>=int(self.mentorship_policy.get("max_active_mentees_per_mentor",3)):
             raise AcademyDenied("Mentor workload budget is exhausted")
-        result=self.knowledge_registry.assign_mentor(assignment_id=assignment_id,
-            learner_id=learner_id,mentor_id=mentor_id,department=department,goal=goal,
-            mentor_evidence_ref=certificate["certificate_record_id"],clearance_compatible=True,
-            mentor_evidence_verified=True,actor_id=owner.owner_id)
         with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            result=self.knowledge_registry.assign_mentor_in_transaction(db,
+                assignment_id=assignment_id,learner_id=learner_id,mentor_id=mentor_id,
+                department=department,goal=goal,
+                mentor_evidence_ref=certificate["certificate_record_id"],
+                clearance_compatible=True,mentor_evidence_verified=True,actor_id=owner.owner_id)
             db.execute("""INSERT INTO academy_mentorship_events
                 (assignment_id,learner_id,mentor_id,skill_id,state,actor_id,evidence_ref,created_at)
                 VALUES(?,?,?,?,?,?,?,?)""",(assignment_id,learner_id,mentor_id,skill_id,
@@ -502,14 +506,16 @@ class AcademyService:
                 correlation_id=learner_id,payload={"mentor_id":mentor_id,"skill_id":skill_id,
                     "compartment":compartment,"certificate_record_id":certificate["certificate_record_id"],
                     "permissions_changed":False})
-        self.career_service.record(agent_id=learner_id,event_type="career.mentorship.recorded",
-            actor_id=owner.owner_id,actor_version="owner-session",department=department,
-            payload={"assignment_id":assignment_id,"mentor_id":mentor_id,"skill_id":skill_id,
-                "relationship":"LEARNER","permissions_changed":False})
-        self.career_service.record(agent_id=mentor_id,event_type="career.mentorship.recorded",
-            actor_id=owner.owner_id,actor_version="owner-session",department=department,
-            payload={"assignment_id":assignment_id,"learner_id":learner_id,"skill_id":skill_id,
-                "relationship":"MENTOR","permissions_changed":False})
+            self.career_service.record_in_transaction(db,agent_id=learner_id,
+                event_type="career.mentorship.recorded",actor_id=owner.owner_id,
+                actor_version="owner-session",department=department,
+                payload={"assignment_id":assignment_id,"mentor_id":mentor_id,"skill_id":skill_id,
+                    "relationship":"LEARNER","permissions_changed":False})
+            self.career_service.record_in_transaction(db,agent_id=mentor_id,
+                event_type="career.mentorship.recorded",actor_id=owner.owner_id,
+                actor_version="owner-session",department=department,
+                payload={"assignment_id":assignment_id,"learner_id":learner_id,"skill_id":skill_id,
+                    "relationship":"MENTOR","permissions_changed":False})
         return result|{"skill_id":skill_id,"compartment":compartment,"permissions_changed":False}
 
     def propose_promotion(self,*,agent_token:str,proposal_id:str,department:str,
