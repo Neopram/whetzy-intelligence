@@ -991,7 +991,7 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - CAP-07 remains NOT_STARTED; job-draft tests do not establish an active external marketplace.
 - No payment, bank, distribution, customer, refund or external provider integration is enabled; tests not executed.
 
-**Cumulative test inventory:** 78 / 142 test files; 750 method declarations across Batches 41–46. Static inventory only; no test-pass percentage is claimed.
+**Cumulative test inventory:** 78 / 142 test files; 676 method declarations across Batches 41–46. Static inventory only; no test-pass percentage is claimed.
 
 
 ---
