@@ -631,6 +631,19 @@ The Institute has eight research laboratories: artificial cognition/task perform
 
 **Current status:** architectural adaptation is documented; it does not certify existing modules as fully connected, tests as passing, experiments as active or the Institute as production-operating. The Mission Control confidentiality P0 findings and CAP-14 verification gates remain blockers. Human interaction research is opt-in and requires privacy/ethics approval. FGT authority, default-deny, EUR 0 spend and Whetzy isolation remain unchanged.
 
+### 15.12 Legacy acceptance control reconciliation
+
+The 205 records in `config/master_continuation_acceptance.json` are now provisionally cross-mapped in `config/legacy_control_to_capability_crosswalk.json` to the canonical 18 CAPs and W0–W11.
+
+- Each source array record has one primary CAP/wave and zero or more secondary capability links.
+- Legacy status is preserved as reference only; it does not change canonical CAP acceptance state.
+- All 205 source records are represented with 205 unique record keys and valid primary CAP/wave references.
+- The legacy source has 204 unique control IDs because `G6-16` occurs twice with different requirements. The crosswalk preserves both source records as `G6-16#1` and `G6-16#2`, explicitly flags the collision and does not silently rename or merge them.
+- Every mapping remains `PROPOSED_NOT_INDEPENDENTLY_ACCEPTED`. Independent reviewer validation, source/evidence reconciliation and an Owner-approved migration decision for the duplicate ID are required before P09 can close.
+
+The crosswalk is a traceability bridge, not an acceptance shortcut or a new source of truth. Canonical capability acceptance remains in `config/wi_2_0_transformation_acceptance.json`; currently no capability is accepted.
+
+
 
 ## 16. Autonomous Commerce, Distribution & Institutional Capability Expansion
 
