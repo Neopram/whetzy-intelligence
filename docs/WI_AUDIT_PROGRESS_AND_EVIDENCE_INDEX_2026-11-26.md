@@ -1007,7 +1007,7 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No statutory certification, tax determination, bank/brokerage connection, cash movement or live execution is established.
 - No tests executed; no acceptance state changed.
 
-**Cumulative test inventory:** 91 / 142 unique test files; 803 method declarations across Batches 41–47. Static inventory only; no test-pass percentage is claimed.
+**Cumulative test inventory:** 91 / 142 unique test files; 729 method declarations across Batches 41–47. Static inventory only; no test-pass percentage is claimed.
 
 
 ---
@@ -1023,7 +1023,7 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Whetzy reader tests require injected read-only credentials and immutable refs; default behavior creates no client. No Whetzy repository access or changes occurred.
 - No tests executed; no acceptance state changed.
 
-**Cumulative test inventory:** 104 / 142 unique test files; 883 method declarations across Batches 41–48. Static inventory only; no test-pass percentage is claimed.
+**Cumulative test inventory:** 104 / 142 unique test files; 809 method declarations across Batches 41–48. Static inventory only; no test-pass percentage is claimed.
 
 
 ---
@@ -1038,7 +1038,7 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Tests indicate bounded, Owner-gated, internal executive controls; they do not prove continuous autonomous operations, external notification or live agent availability.
 - No tests executed; no acceptance state changed.
 
-**Cumulative test inventory:** 117 / 142 unique test files; 946 method declarations across Batches 41–49. Static inventory only; no test-pass percentage is claimed.
+**Cumulative test inventory:** 117 / 142 unique test files; 872 method declarations across Batches 41–49. Static inventory only; no test-pass percentage is claimed.
 
 
 ---
@@ -1054,4 +1054,31 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Backup/restore preview and retention tests do not establish cross-store crash recovery or a disaster-recovery drill.
 - No tests executed; no acceptance state changed.
 
-**Cumulative test inventory:** 130 / 142 unique test files; 1,035 method declarations across Batches 41–50. Static inventory only; no test-pass percentage is claimed.
+**Cumulative test inventory:** 130 / 142 unique test files; 961 method declarations across Batches 41–50. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 76. Final static test-file inventory — Batch 51 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_TOKEN_SCHEDULING_AGENT_GOVERNANCE_BATCH_51_2026-11-26.md`.
+
+- Report commit: `649e1451f8cb4f5fab82e56162b932be79f449d3`.
+- Final 12 test files fetched at current #14 HEAD; 76 declarations across 1,271 lines.
+- All 142/142 test files in the exact current #14 tree have now been fetched across Batches 41–51.
+- Correct cumulative count across the 142 unique files is **1,037 test method declarations**, superseding the older 1,015 count.
+- Test execution remains 0 in these batches; no PASS, coverage or acceptance is inferred.
+- Batch 51 also records token readiness, schedule, profile leadership, reviewer authority and venture asset-intake boundaries.
+
+### Cumulative count errata for Batches 46–50
+
+The cumulative method totals previously printed in sections 71–75 were overstated by 74. They have been corrected in place:
+- Batch 46: 676 (not 750)
+- Batch 47: 729 (not 803)
+- Batch 48: 809 (not 883)
+- Batch 49: 872 (not 946)
+- Batch 50: 961 (not 1,035)
+
+The per-batch method counts and individual test-file inventories were correct. Only the cumulative arithmetic in those index lines was wrong. The final cumulative total is 1,037.
+
+**Result:** static file/method inventory is complete for current #14; semantic review and execution remain pending. W0 remains IN_PROGRESS / NOT ACCEPTED.
