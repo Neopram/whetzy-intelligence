@@ -259,14 +259,17 @@
         "main:src/wi/continuity.py",
         "main:src/wi/ledger.py",
         "PR #13",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
       ],
       "acceptance": [
         "Memory classes are versioned, permission-scoped and deletable under retention policy.",
         "External knowledge is quarantined and cannot mutate policy or permissions.",
         "Learning promotion requires independent evidence, approval, regression tests and rollback.",
         "Longitudinal behavioral and learning observations preserve immutable source events and distinguish agent identity from model/runtime generations; corrections append superseding records.",
-        "Memory retrieval and scientific projections respect ContextRegistry encryption, compartment ACLs, purpose limitation, retention and deletion; raw chain-of-thought is not collected."
+        "Memory retrieval and scientific projections respect ContextRegistry encryption, compartment ACLs, purpose limitation, retention and deletion; raw chain-of-thought is not collected.",
+        "Legacy LearningMemory raw-ID proposal/review/promote methods are not used as the canonical Institute memory path; AgentMemoryIndex and ContextRegistry remain authoritative until any legacy migration is explicitly reviewed.",
+        "Every memory and learning write binds to a verified Owner/Agent principal; caller-supplied actor IDs do not establish identity, and derived projections have tested retention, revocation and supersession behavior."
       ]
     },
     {
@@ -278,14 +281,17 @@
         "main:src/wi/training.py",
         "main:tests/test_training.py",
         "PR #13",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
       ],
       "acceptance": [
         "Mentor assignments and learning paths are persisted and scoped.",
         "Practical exams assess task performance rather than document ingestion.",
         "Independent certification records skill version, evaluator, sample size and evidence.",
         "Mentorship and learning claims are based on comparable pre/post and held-out assessments, independent evaluators, rubric/version, sample size, uncertainty and retention/transfer evidence.",
-        "Academy artifact ACLs and assessment/mentorship persistence are verified end-to-end; reading curricula or receiving mentor approval alone never certifies competence."
+        "Academy artifact ACLs and assessment/mentorship persistence are verified end-to-end; reading curricula or receiving mentor approval alone never certifies competence.",
+        "Academy assessment evidence uses actual runtime-produced encrypted artifacts and verifies learner/assessor ACLs without broadening artifact access by default.",
+        "Academy assessment and KnowledgeRegistry projections are atomic or recover through an idempotent outbox/reconciliation contract; downstream failure cannot silently leave inconsistent certification evidence."
       ]
     },
     {
@@ -436,7 +442,8 @@
         "PR #14 authenticated-operation wrappers: 9a8e3fd8d8460cbf6702fc26358b3d15a34402e4; 6162e067cc30e19cda1bb553e96eb747e36ed91b; ba356ac6247abe4668ec0521ad69ab84bc56f279",
         "PR #14 authenticated-operation regression tests: a2d69c4ffaf1fd4a3efbb91b80ede38df5c92eeb; 958613e6b46aab1b2768b26cc184fda33ccd998c; 0bef785a9cbe4193fa225ba24871c7a0ad5aeabd",
         "PR #10 owner-session wrong-identity regression test correction 879204af050952545133d4b9e24278c2f768628e; PR #14 equivalent correction 671d8dfee06e1082e1a30788a217296613bff536.",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
       ],
       "acceptance": [
         "Least-privilege grants bind actor, action, resource, budget, expiry and revocation.",
@@ -451,7 +458,9 @@
         "Regression coverage exercises session persistence across restart, tamper rejection, owner-identity mismatch, individual and global revocation, key rotation, stale-host rejection, and authenticated service wrappers for reconciliation, scheduler release and mission approval.",
         "Agent-to-agent freedom to propose, collaborate, dissent or seek mentorship never expands permissions, clearance, budget, secrets access, provider access or external-action authority.",
         "Social graph and coordination projections enforce compartment and need-to-know access, revocation, retention and independent reviewer conflict checks; consensus cannot override deterministic policy or FGT authority.",
-        "Human interaction research is opt-in and purpose-limited with consent/legal-basis, minimization, retention/deletion and privacy/ethics review; no covert profiling or human psychological inference."
+        "Human interaction research is opt-in and purpose-limited with consent/legal-basis, minimization, retention/deletion and privacy/ethics review; no covert profiling or human psychological inference.",
+        "Career, merit, succession, institutional graph and learning service writes cannot trust caller-supplied actor/evaluator/owner ID strings; all mutations are bound to verified Owner/Agent sessions or an unbypassable trusted-host façade.",
+        "Career CV, institutional graph and social-thread reads enforce self/Owner/compartment/participant authorization at the service or authenticated read-model boundary; UI-only filtering is insufficient."
       ]
     },
     {
@@ -467,7 +476,8 @@
         "scripts/verify_local.py",
         "Zero-cost local verification runner and Windows PowerShell guide synchronized into runtime PR #10: 88cf7d692b3a19d625054a4875cb1dc88d265aaa, c2eb225f9f9f533a785ec1587fd44d98f46f91fa",
         "Zero-cost local verification runner and guide synchronized into continuation PR #14: e3e517938fb0f2e16683b9e62c1db9ae306296ca, 799b67fb7d998c7534768be0c7757833d99af279",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
       ],
       "acceptance": [
         "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
@@ -476,7 +486,8 @@
         "Failure injection covers model/provider/database/credential/budget/event duplication and recovery.",
         "Institute production readiness is demonstrated on a pinned SHA with reproducible tests for event provenance, model-generation attribution, social graph access, memory ACL/retention, Academy assessment, experiment immutability, secure Observatory routes and backup/restore.",
         "JARVIS, Mission Control and Headquarters consume the same authenticated canonical read services; freshness, stale/unknown states, source IDs, evidence grade and uncertainty are visible and tested.",
-        "Production operation is not inferred from documentation, UI mockups, authored-but-unrun tests, dormant agents, local prototypes or simulated experiments."
+        "Production operation is not inferred from documentation, UI mockups, authored-but-unrun tests, dormant agents, local prototypes or simulated experiments.",
+        "Production verification covers forged actor/evaluator/Owner identities, unauthorized CV/graph/thread reads, Academy-to-KnowledgeRegistry failure recovery, graph/event consistency and legacy-memory non-use/migration."
       ]
     },
     {
@@ -636,7 +647,8 @@
       "evidence": [
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §16.8–16.9 — Adaptive Workforce, Virtual Headquarters and Digital Twin",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
       ],
       "acceptance": [
         "Departments, roles, agent identities, teams and Venture Cells have canonical registries, lifecycle states, accountable owners and non-duplicated source-of-truth boundaries.",
@@ -666,7 +678,11 @@
         "Human Agency Preservation research is opt-in, purpose-limited and privacy-reviewed; it measures the quality of the WI-human interface and never diagnoses or ranks people.",
         "JARVIS, Mission Control Observatory and Virtual Headquarters expose the same authenticated source-backed projections and Explain Everything provenance; characters, XP, persona or UI presence never imply live runtime, skill or authority.",
         "Scientific findings create proposals only; independent technical/functional/security/privacy/license review, reproducible tests, rollback and FGT approval remain required before protected or externally consequential changes.",
-        "Agent interaction freedom is confined to approved isolated environments; no interaction, consensus, reputation, rank or emergent social structure can alter permissions, secrets access, budget, external network or constitutional policy."
+        "Agent interaction freedom is confined to approved isolated environments; no interaction, consensus, reputation, rank or emergent social structure can alter permissions, secrets access, budget, external network or constitutional policy.",
+        "Institute integrations use CareerService, MeritEngine and SuccessionRegistry only behind trusted principal verification; raw caller-supplied identity strings cannot establish actor, evaluator or Owner authority.",
+        "AgentMemoryIndex plus ContextRegistry remain the canonical longitudinal memory path; legacy LearningMemory is not connected to Institute reads/writes unless independently hardened and migrated.",
+        "Academy mentoring and assessments use actual runtime artifact ACLs and consistent Academy/KnowledgeRegistry persistence; independent assessors do not receive broad artifact or compartment access.",
+        "Institutional graph and coordination services provide only authenticated, participant/compartment-authorized relation evidence; unauthenticated service primitives are not exposed through Mission Control."
       ]
     }
   ],
