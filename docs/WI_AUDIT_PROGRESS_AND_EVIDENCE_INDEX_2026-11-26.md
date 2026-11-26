@@ -1136,3 +1136,20 @@ The per-batch method counts and individual test-file inventories were correct. O
 - No source/test/UI changes or test execution.
 
 **Result:** GET rows 27–39 reviewed; W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 80. Mission Control route contract review — GET patterns 40–52 — Batch 55
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_55_GET_40_52_2026-11-26.md`.
+
+- Report commit: `68c894bc9aaec6defc016ef3ae44417f29d1639a`.
+- Reviewed 13 GET patterns: research searches/list/detail, model evidence detail, runtime retention preview/service status, Business Studio channels/offers/assurance/jobs, financial recovery/retention preview and period-close list/detail.
+- Parameterized route templates identified for research search, model evidence and period-close package detail.
+- Two route-matrix test associations are false positives: assurance's linked test only asserts unauthenticated GET plus POST rejection; jobs' linked test creates/approves via POST and does not GET the list.
+- GET research-search list/detail and recovery retention-preview lack direct GET tests; channels/offers successful GET inventories also lack tests.
+- FGT-only identity is explicitly required for Business Studio and finance; read-only runtime preview/service status are tested for no mutation.
+- No source/test/UI changes or test execution.
+
+**Result:** GET rows 40–52 reviewed; test traceability defects documented. W0 remains IN_PROGRESS / NOT ACCEPTED.
