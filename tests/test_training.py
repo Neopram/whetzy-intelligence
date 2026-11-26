@@ -16,6 +16,10 @@ class KnowledgeRegistryTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_registry_and_ledger_must_share_database(self):
+        with self.assertRaisesRegex(ValueError,"must share one database"):
+            KnowledgeRegistry(self.db.with_name("other.db"),self.registry.ledger)
+
     def test_source_starts_quarantined_and_requires_license_terms_and_scan(self):
         source = self.registry.register_source(
             source_id="pdf:1", url="https://example.org/guide.pdf", title="Guide",
