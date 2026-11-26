@@ -339,3 +339,46 @@ This is not a statement that all 83 routes are untested: subsystem tests may exe
 | POST | 3357 | `/api/owner/tasks/reconcile-expired` |
 
 Do not promote route coverage from this static comparison. Every route still needs auth, payload, response, persistence, error, replay and UI-consumer mapping.
+
+## 6. Confidentiality review — unauthenticated loopback GET projections
+
+The following GET routes are handled before any Owner/Agent token verification. They are reachable only through the loopback-bound server and Host guard, but loopback is not equivalent to Owner authentication: other local processes can issue HTTP requests to the same port.
+
+| Route | Current response characteristic | Review |
+|---|---|---|
+| `/api/whetzy/integration-status` | Whetzy autonomy/connectivity status | Likely low sensitivity; review exact projection |
+| `/api/whetzy/summary` | Local stewardship summary | Owner-gate if it contains private proposal counts/metadata |
+| `/api/whetzy/proposals` | Up to 100 proposal records | HIGH: review proposal content/evidence references; prefer FGT auth |
+| `/api/institution/roadmap` | Ten-leap status registry | Low-to-medium; may reveal internal roadmap |
+| `/api/institution/departments` | Department inventory | Review owner/control metadata |
+| `/api/operations/plans` | Internal plans | HIGH: business strategy and execution state |
+| `/api/ventures` | Opportunity/venture records | HIGH: commercial strategy |
+| `/api/research/summary` | Research summary | HIGH if it includes unpublished findings |
+| `/api/research/providers/status`, `/api/providers/status` | Provider readiness | Low-to-medium; no credentials should ever appear |
+| `/api/academy/competency-audit` | Agent competency audit | HIGH: performance/evaluation information |
+| `/api/wallet/readiness` | Wallet readiness projection | Low if strictly metadata; must never expose addresses/keys |
+| `/api/learning/summary` | Learning metrics | Review for personal or agent performance data |
+| `/api/coordination/summary` | Coordination totals | Low if aggregate only; verify no thread metadata |
+| `/api/runtime/resources`, `/api/runtime/status` | Host/resource/runtime state | Low-to-medium; no paths, secrets or process arguments |
+| `/api/runtime/runs` | Recent run metadata and artifact hashes | HIGH: consider Owner-only |
+| `/api/office-layout` | Office layout JSON | Low; configuration only |
+| `/api/agents/{id}/events` | Agent event metadata (no payload) | Review agent activity privacy |
+| `/api/presence` | Agent location/status/mission | HIGH: internal activity and mission disclosure |
+| `/api/events` | Last 100 events **including full event payloads** | CRITICAL: payloads may contain internal evidence, decisions, references or sensitive context; Owner-gate or expose a strict redacted projection |
+| `/api/agents` | Agent profile and full metadata JSON | HIGH: clearance/compartment/role metadata; Owner-gate or minimize |
+| `/api/tasks` | Task records including `last_error`, assignment and lease metadata | HIGH: raw errors may leak paths, provider details or internal state |
+| `/api/missions` | Mission records including `approval_ref` | HIGH: approval references and internal acceptance state |
+
+**Confirmed highest-priority response issue:** `GET /api/events` serializes `e.payload` for each event without an Owner/Agent check. `GET /api/tasks` returns `last_error`; `GET /api/missions` returns `approval_ref`. The current test `test_agent_history_endpoint_returns_matching_events_without_payload` checks the per-agent history route, not the general `/api/events` route.
+
+**Closure recommendation:**
+1. Default all business, agent-performance, task, mission, presence, research and Whetzy data projections to FGT Owner authentication.
+2. Keep only health, static office layout and strictly non-sensitive aggregate readiness public-local.
+3. For any public-local event endpoint, return an allowlisted metadata projection; never return arbitrary event payload.
+4. Redact `last_error`, paths, tokens, evidence details and `approval_ref` from non-Owner projections.
+5. Add negative tests proving unauthenticated access is denied and cross-compartment data is not disclosed.
+6. Keep Host/loopback validation as a separate defense-in-depth layer, not a substitute for application authorization.
+
+## 7. POST origin handling note
+
+`do_POST` rejects a supplied Origin unless it is same-origin HTTP matching the Host header. The Origin header is optional in the current handler. Since POST actions also require bearer authentication, this is not by itself proof of a CSRF vulnerability; nevertheless, define whether browser-originated state changes must require a valid Origin and test absent, null, malformed and cross-origin cases. Do not rely on CORS alone as authorization.
