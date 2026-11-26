@@ -47,6 +47,7 @@
 26. [Source-confirmed P0/P1 findings and executable closure backlog — Batch 18](WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md)
 27. [Behavioral Science Institute reuse/adaptation audit — Batch 19](WI_BEHAVIORAL_SCIENCE_ADAPTATION_AUDIT_BATCH_19.md)
 28. [Career, memory, merit and succession service boundary audit — Batch 20](WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md)
+29. [Institute configuration and schema audit — Batch 21](WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -234,3 +235,16 @@ P04/P06 advanced for institutional graph, coordination, Academy, memory, career/
 ## 20. Audit state after Batch 20
 
 P04/P06 advanced for governance, career, merit, succession, legacy learning memory, Academy and AgentMemoryIndex. The audit is still selected-module scope, not full coverage of 135 modules/1,015 test methods. P07 remains partial across 198 route/method patterns; P08 remains partial across JSON/schema consumers; P09 remains partial (Institute mapping only). P10 is not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
+
+
+## 21. Batch 21 — Institute configuration and schema audit
+
+- Inspected Institutional Pulse, Merit Rubric, Academy curriculum, mentorship policy, skill taxonomy, department registry, agent roster and office layout with their known consumers.
+- Institutional Pulse is disabled; no survey/HAPI collection is authorized. The 39 configured agents have unassigned runtime versions and UNKNOWN observed dimensions; these are profiles, not live agents or measured behavioral data.
+- Office layout is explicitly declarative and cannot prove presence. Merit runtime validation is stricter than its JSON Schema; Pulse schema allows additional properties and omits some policy constants. Academy curriculum has runtime validation but no standalone schema in the inspected paths; other core configs require consumer validation and referential-integrity review.
+- Institute remains a CAP-18 capability, not a new permanent department, pending W0 canonical org/control registry reconciliation.
+- Added `WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md`. PR #20 acceptance criteria expanded for CAP-14, CAP-16 and CAP-18; all statuses unchanged.
+
+## 22. Audit state after Batch 21
+
+P04/P06 advanced for selected institutional, coordination, Academy, memory, career, merit, succession and governance modules. P07 remains partial across the route inventory; 198 unique method/path pairs are documented but still need route-by-route auth/data-class/UI/test contracts. P08 advanced for Institute-specific configuration only; the full 51 JSON/schema consumer audit remains partial. P09 remains partial; the Institute-to-CAP crosswalk exists, but all 205 historical controls still need stable mapping to 18 CAPs and W0–W11. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
