@@ -33,8 +33,10 @@ class InstitutionalGraph:
     """Temporal provenance-aware graph projection for institutional knowledge."""
 
     def __init__(self, database: str | Path, ledger: EventLedger):
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.ledger = ledger
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("InstitutionalGraph and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("PRAGMA foreign_keys = ON")
@@ -65,14 +67,16 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_nodes VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (node_id, node_type, label, compartment, source_ref, confidence,
                         start, valid_until, "1.0.0", created))
-        event = self.ledger.append(actor_id=actor_id, actor_version="core", domain=compartment,
-            event_type="graph.node.created", aggregate_id=node_id, correlation_id=node_id,
-            payload={"node_type": node_type, "label": label, "source_ref": source_ref,
-                     "confidence": confidence, "schema_version": "1.0.0"})
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.node.created", aggregate_id=node_id, correlation_id=node_id,
+                payload={"node_type": node_type, "label": label, "source_ref": source_ref,
+                         "confidence": confidence, "schema_version": "1.0.0"})
         return {"node_id": node_id, "node_type": node_type, "label": label,
                 "compartment": compartment, "source_ref": source_ref, "confidence": confidence,
                 "valid_from": start, "valid_until": valid_until, "event_id": event.event_id}
@@ -92,15 +96,17 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_edges VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (edge_id, source_node, target_node, relation, compartment, source_ref,
                         confidence, start, valid_until, "1.0.0", created))
-        event = self.ledger.append(actor_id=actor_id, actor_version="core", domain=compartment,
-            event_type="graph.edge.created", aggregate_id=edge_id, correlation_id=edge_id,
-            payload={"source_node": source_node, "target_node": target_node,
-                     "relation": relation, "source_ref": source_ref, "confidence": confidence})
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.edge.created", aggregate_id=edge_id, correlation_id=edge_id,
+                payload={"source_node": source_node, "target_node": target_node,
+                         "relation": relation, "source_ref": source_ref, "confidence": confidence})
         return {"edge_id": edge_id, "source_node": source_node, "target_node": target_node,
                 "relation": relation, "compartment": compartment, "source_ref": source_ref,
                 "confidence": confidence, "event_id": event.event_id}
