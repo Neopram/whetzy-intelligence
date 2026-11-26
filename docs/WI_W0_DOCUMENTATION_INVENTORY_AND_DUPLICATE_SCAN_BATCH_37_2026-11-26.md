@@ -97,3 +97,18 @@ This is a family-level classification, not a complete semantic duplicate verdict
 - A document's existence or heading is not proof that its statements remain true at the current implementation SHA.
 
 **Result:** PR #23's 67-document changed-file set is completely fetched and fingerprinted. Exact duplicates were not found in this bounded set. W0 remains IN_PROGRESS / NOT ACCEPTED; repository-wide documentation reconciliation is still open.
+
+
+---
+
+## Errata — Batch 39 tree revalidation (2026-11-26)
+
+The sentence in §5 that grouped the prior 135-source / 142-test counts with historical, unrefreshed counts was too broad. Exact recursive tree inspection at current PR #14 HEAD `5b8907227e884697a60d864754e4d059f3043b33` confirms:
+
+- 135 source Python files — **revalidated current**.
+- 142 Python test files — **revalidated current**.
+- 126 Markdown files under `docs/` — current count; this supersedes the earlier 125.
+- 51 JSON files — revalidated current.
+- 1,015 declared test methods — not recalculated; remains an older static count and does not imply execution.
+
+See `WI_W0_EXACT_TREE_INVENTORY_AND_BRANCH_CONTENT_RECONCILIATION_BATCH_39_2026-11-26.md` for the pinned tree evidence. This errata corrects the count classification only; it does not change the duplicate-scan scope or claim repository-wide semantic review.
