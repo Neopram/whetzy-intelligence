@@ -125,3 +125,13 @@ P07 remains partial across 198 HTTP patterns. P08 remains partial across configu
 - Inspect KnowledgeRegistry transaction contract and Academy's failure recovery.
 - Inspect institutional graph mutation/read consumers and Mission Control routes.
 - Continue module-by-module P04/P06, then finish P07/P08/P09 before any source implementation.
+
+## 7.1 Consumer-trace refinement — trusted Academy façade observed
+
+A subsequent caller trace on the same pinned source confirms:
+- RuntimeHost constructs CareerService, MeritEngine and SuccessionRegistry and passes them into AcademyService.
+- The inspected AcademyService call sites invoke CareerService only after authenticated Owner/Agent or assessor session verification.
+- SuccessionRegistry create/add/appoint calls are wrapped by AcademyService Owner authentication; readiness assessment is wrapped by AcademyService assessor authentication and evidence verification.
+- MeritEngine.assess is called through AcademyService after _agent(assessor_token), assessor-skill qualification and _verify_evidence().
+
+This is a positive architectural boundary: the current primary application path uses AcademyService as a trusted façade. The service primitives themselves remain unauthenticated and must not be exposed directly by new HTTP routes, plugins, scripts or future Institute APIs. P04 still needs a complete repository-wide call-site inventory to prove there are no other callers. The identified Academy multi-projection transaction and actual artifact ACL issues remain open.
