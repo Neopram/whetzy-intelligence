@@ -163,16 +163,21 @@ class KnowledgeRegistry:
         result["metadata"] = json.loads(result.pop("metadata_json"))
         return result
 
-    def assign_mentor(self, *, assignment_id: str, learner_id: str, mentor_id: str,
-                      department: str, goal: str, mentor_evidence_ref: str,
-                      clearance_compatible: bool, mentor_evidence_verified: bool,
-                      actor_id: str) -> dict:
-        """Create a bounded mentorship relation after evidence and compartment checks."""
-
-        values = [ _required(v, n) for v, n in (
+    def assign_mentor_in_transaction(self, db: sqlite3.Connection, *, assignment_id: str,
+                                      learner_id: str, mentor_id: str, department: str,
+                                      goal: str, mentor_evidence_ref: str,
+                                      clearance_compatible: bool, mentor_evidence_verified: bool,
+                                      actor_id: str) -> dict:
+        """Write mentorship projection and ledger event in a caller-owned transaction."""
+        if not db.in_transaction:
+            raise ValueError("KnowledgeRegistry requires an active caller-owned transaction")
+        actual_database = db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and caller transaction must share one database")
+        values = [_required(v, n) for v, n in (
             (assignment_id, "assignment_id"), (learner_id, "learner_id"),
             (mentor_id, "mentor_id"), (department, "department"), (goal, "goal"),
-            (mentor_evidence_ref, "mentor_evidence_ref"), (actor_id, "actor_id")) ]
+            (mentor_evidence_ref, "mentor_evidence_ref"), (actor_id, "actor_id"))]
         if learner_id == mentor_id:
             raise ValueError("An agent cannot mentor itself")
         if not isinstance(clearance_compatible, bool):
@@ -184,16 +189,27 @@ class KnowledgeRegistry:
         if not mentor_evidence_verified:
             raise PermissionError("Mentor capability must be independently verified before assignment")
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
-                       (values[0], values[1], values[2], values[3], values[4], values[5],
-                        1, created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain=department,
-            event_type="mentorship.assigned", aggregate_id=assignment_id, correlation_id=assignment_id,
+        db.execute("INSERT INTO mentorship_assignments VALUES(?,?,?,?,?,?,?,'ACTIVE',?)",
+                   (values[0], values[1], values[2], values[3], values[4], values[5], 1, created_at))
+        self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+            domain=department, event_type="mentorship.assigned", aggregate_id=assignment_id,
+            correlation_id=assignment_id,
             payload={"learner_id": learner_id, "mentor_id": mentor_id, "goal": goal,
                      "mentor_evidence_ref": mentor_evidence_ref})
         return {"assignment_id": assignment_id, "learner_id": learner_id, "mentor_id": mentor_id,
                 "department": department, "goal": goal, "status": "ACTIVE"}
+
+    def assign_mentor(self, *, assignment_id: str, learner_id: str, mentor_id: str,
+                      department: str, goal: str, mentor_evidence_ref: str,
+                      clearance_compatible: bool, mentor_evidence_verified: bool,
+                      actor_id: str) -> dict:
+        """Standalone atomic write for trusted internal callers."""
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.assign_mentor_in_transaction(db, assignment_id=assignment_id,
+                learner_id=learner_id, mentor_id=mentor_id, department=department, goal=goal,
+                mentor_evidence_ref=mentor_evidence_ref, clearance_compatible=clearance_compatible,
+                mentor_evidence_verified=mentor_evidence_verified, actor_id=actor_id)
 
     def record_assessment_in_transaction(self, db: sqlite3.Connection, *, assessment_id: str,
                                           learner_id: str, skill_id: str, evaluator_id: str,
