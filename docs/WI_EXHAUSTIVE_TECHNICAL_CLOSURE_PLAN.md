@@ -420,3 +420,19 @@ The 36-phase GPT prompt protocol is an engineering workflow, not an already impl
 | COMM-05 | P1 | `coordination.py`, `mission_control.py` | Keep public coordination summary aggregate-only; ensure detailed threads/inboxes remain authenticated and data-minimized |
 
 Owner HMAC sessions are implemented and short-lived, but are not MFA/SSO. Runtime key rotation is implemented behind optional secret/process adapters and remains disabled by default. OwnerChannel is a separate local primitive not wired to the app; the active coordination fabric is integrated but stores message bodies in plaintext and does not enforce its configured retention period.
+
+### 9.4 W10 Founder Wealth / AQIL detail backlog (Batch 13)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| W10-01 | P0 | `founder_portfolio_snapshots.py`, `artifact_vault.py`, W10 HTTP tests | Replace test-only reversible cipher with reviewed production encryption provider; validate DPAPI/key rotation/restore on target Windows |
+| W10-02 | P1 | `founder_portfolio_snapshots.py`, `founder_portfolio_reconciliation.py` | Add orphan-artifact reconciliation because vault artifact write and metadata commit are separate transactions |
+| W10-03 | P1 | `founder_portfolio_reconciliation.py` | Execute a bounded formula DSL for DERIVED records and reject cycles in the record dependency graph |
+| W10-04 | P1 | `founder_portfolio_reconciliation.py`, `founder_portfolio_risk.py` | Keep OWNER_PREPARED_NOT_INDEPENDENTLY_RECONCILED until custodian/source statements and independent balance reconciliation are verified |
+| W10-05 | P0 | `institutional_market_data.py`, `market_coverage.json` | Keep metadata catalog separate from feeds; add rights-cleared point-in-time data, raw immutable snapshots and revision lineage before research |
+| W10-06 | P0 | `aqil_experiment_registry.py`, `aqil_research_pipeline.py` | Preserve preregistration/holdout controls; implement an isolated reproducible backtest runner before calling W10.7 complete |
+| W10-07 | P1 | `aqil_paper_portfolio.py` | Preserve immutable SIMULATION_ONLY records; add market microstructure, slippage/fees/FX/corporate actions and deterministic replay before treating simulation as realistic |
+| W10-08 | P1 | `aqil_risk_governance.py`, experiment manifest | Reviewer token/department is verified, but conflict attestation is self-declared and experiment author/team roster is absent; bind review independence to immutable research-team evidence |
+| W10-09 | P1 | `ui/wealth-capital.js`, W10 HTTP/UI tests | Add browser E2E and real production-crypto tests; current UI tests are static contract assertions and HTTP tests use a test-only cipher |
+
+**Integrity correction:** W10 snapshot, reconciliation, experiment, market-data, paper-portfolio and risk-review records have DB-enforced update/delete immutability triggers in the inspected code. Preserve those triggers in every migration. The remaining issues are provenance/verification, transaction boundaries, derivation correctness, provider activation and real execution—not absence of all immutability controls.
