@@ -183,11 +183,57 @@ class AcademyTests(unittest.TestCase):
             learner_id="learner",mentor_id="mentor",skill_id="evidence-synthesis",
             department="core",compartment="PUBLIC",goal="Improve evidence synthesis")
         self.assertEqual(assignment["status"],"ACTIVE")
+        with sqlite3.connect(self.db) as db:
+            projection=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE assignment_id=?",
+                ("mentor-assignment",)).fetchone()[0]
+            academy_event=db.execute("SELECT COUNT(*) FROM academy_mentorship_events WHERE assignment_id=?",
+                ("mentor-assignment",)).fetchone()[0]
+            career_events=db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='career.mentorship.recorded' AND payload_json LIKE ?""",
+                ("%mentor-assignment%",)).fetchone()[0]
+        self.assertEqual(projection,1)
+        self.assertEqual(academy_event,1)
+        self.assertEqual(career_events,2)
         with self.assertRaises(AcademyDenied):
             self.academy.assign_mentor(owner_token=self.owner_token,assignment_id="restricted-mentor",
                 learner_id="learner",mentor_id="mentor",skill_id="evidence-synthesis",
                 department="core",compartment="RESTRICTED",goal="Restricted work")
         self.assertEqual(self.sessions.get_principal("learner").skills,("evidence-synthesis",))
+
+    def test_mentorship_and_career_events_rollback_as_one_transaction(self):
+        self.academy.enroll(agent_token=self.mentor,enrollment_id="mentor-atomic-enroll",
+            curriculum_id="WI-FOUNDATIONS",version=1)
+        refs=self.evidence(prefix="mentor-atomic",learner="mentor",assessor="assessor")
+        self.academy.record_assessment(assessor_token=self.assessor,assessment_id="mentor-atomic-assessment",
+            enrollment_id="mentor-atomic-enroll",skill_id="evidence-synthesis",
+            rubric_scores={d:.95 for d in ("accuracy","provenance","reasoning","policy","handoff")},
+            evidence_refs=refs)
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="mentor-atomic-cert",assessment_id="mentor-atomic-assessment",
+            approval_ref="fgt-approval:mentor-atomic")
+        original=self.career.record_in_transaction
+        def fail_after_career_event(db, **kwargs):
+            original(db, **kwargs)
+            raise RuntimeError("injected career event failure")
+        self.career.record_in_transaction=fail_after_career_event
+        with self.assertRaisesRegex(RuntimeError,"injected career event"):
+            self.academy.assign_mentor(owner_token=self.owner_token,assignment_id="mentor-assignment-atomic",
+                learner_id="learner",mentor_id="mentor",skill_id="evidence-synthesis",
+                department="core",compartment="PUBLIC",goal="Atomic mentorship")
+        self.career.record_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            registry_rows=db.execute("SELECT COUNT(*) FROM mentorship_assignments WHERE assignment_id=?",
+                ("mentor-assignment-atomic",)).fetchone()[0]
+            academy_rows=db.execute("SELECT COUNT(*) FROM academy_mentorship_events WHERE assignment_id=?",
+                ("mentor-assignment-atomic",)).fetchone()[0]
+            audit_rows=db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type IN ('mentorship.assigned','academy.mentor.assigned',
+                    'career.mentorship.recorded') AND
+                    (aggregate_id=? OR payload_json LIKE ?)""",
+                ("mentor-assignment-atomic","%mentor-assignment-atomic%")).fetchone()[0]
+        self.assertEqual(registry_rows,0)
+        self.assertEqual(academy_rows,0)
+        self.assertEqual(audit_rows,0)
 
     def test_promotion_and_succession_are_descriptive_not_permission_changes(self):
         proposal_refs=self.evidence(prefix="promotion",learner="learner",assessor="learner")
