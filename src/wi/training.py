@@ -50,6 +50,8 @@ class KnowledgeRegistry:
     def __init__(self, database: str | Path, ledger: EventLedger):
         self.database = str(database)
         self.ledger = ledger
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeRegistry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS knowledge_sources(
