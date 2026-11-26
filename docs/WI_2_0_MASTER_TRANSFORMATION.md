@@ -571,7 +571,7 @@ Learning must preserve historical observations. Forecasts are evaluated against 
 | W1 | Runtime identity/delegation, bounded workers, durable execution, API contracts, isolation, cancellation, recovery and telemetry with real evidence. |
 | W2 | JARVIS executive office, strategy/mission contracts, portfolio briefings, approvals, alerts, escalation and decision provenance. |
 | W3 | Institutional memory, knowledge provenance, data lifecycle, forecast calibration, contradiction handling and policy-immutable recursive learning. |
-| W4 | Agent Academy, competency standards, independent evaluation, workload/succession and capability registry. |
+| W4 | Agent Academy, competency standards, independent evaluation, workload/succession, capability registry and the WI Institute for AI Behavioral Science under CAP-18. |
 | W5 | External research network, opportunity qualification, experiment design, market/legal/downside evidence and measured outcomes. |
 | W6 | Venture Foundry, Venture Cells, portfolio dossier, asset factory, product operations, independent QA and controlled release readiness. |
 | W7 | Agent ecosystem, contribution attribution, reputation, capability exchange, anti-collusion and reward simulation with rights kept separate. |
@@ -608,6 +608,29 @@ Execution sequence after the current audit/consolidation work:
 7. Recursive Institutional Improvement, with isolated implementation, independent assurance, policy-invariant checks and Owner-gated integration.
 
 These are implementation work packages mapped into W0–W11, not additional master waves. W0 remains IN_PROGRESS until its audit, dependency and baseline exit evidence is complete. Later-wave components already present in branches do not imply that their wave exit criteria have passed.
+
+### 15.11 WI Institute for AI Behavioral Science — CAP-18 scientific capability
+
+The **WI Institute for AI Behavioral Science** is incorporated as a permanent, cross-wave scientific capability, primarily owned by CAP-18 / W4. It is not a thirteenth wave, separate application, parallel runtime or second institutional database.
+
+The detailed repository adaptation, existing-service crosswalk, eight-laboratory scope, longitudinal evidence contract, experiment methodology, UI integration, session prompts and production gates are maintained in `docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md`.
+
+**Reuse-first source-of-truth contract:**
+- EventLedger remains the historical evidence source; Runtime/Scheduler/task/action artifacts remain the source of actual execution.
+- InstitutionalGraph and CoordinationFabric provide social relationship projections and authorized interaction references.
+- AcademyService, AgentMemoryIndex, ContextRegistry, CareerService and MeritEngine provide learning, memory, career and independently assessed contribution evidence.
+- DecisionJournal and institutional governance records provide decision provenance, dissent and ratification.
+- AQILExperimentRegistry remains AQIL-specific; ExperimentGovernanceService remains bound to its current commercial evidence domain. Neither may be repurposed as a generic behavioral experiment store without a separate domain-contract audit.
+- Mission Control and Headquarters remain the presentation surfaces. JARVIS, dashboards and the virtual office must consume the same authenticated read services; none becomes a new source of truth.
+
+The Institute has eight research laboratories: artificial cognition/task performance; artificial sociology; learning and mentorship; human–AI interaction; transparency and explainability; complex systems; computational behavioral measurement; and ethics/governance/security. Their scope is operational and evidence-based, not a claim of agent consciousness or human-like psychology.
+
+**Wave placement:** W0 audits existing modules and source-of-truth boundaries; W1/W2 secure runtime evidence and executive projections; W3 establishes memory/provenance; W4 delivers the Institute and CAP-18 workforce/social/behavioral integration; W5 supplies controlled research and replication; W11 certifies production operation. Relevant CAP-13 security gates apply throughout. No new wave is added or reordered.
+
+**No-rebuild rule:** before adding code, map existing classes, methods, schemas, event types, consumers, routes and tests. Add only the smallest missing event type, adapter, read projection or domain-specific experiment service. Never create a duplicate agent registry, career/skill system, Academy, social graph, event ledger, decision journal, memory store, runtime or dashboard.
+
+**Current status:** architectural adaptation is documented; it does not certify existing modules as fully connected, tests as passing, experiments as active or the Institute as production-operating. The Mission Control confidentiality P0 findings and CAP-14 verification gates remain blockers. Human interaction research is opt-in and requires privacy/ethics approval. FGT authority, default-deny, EUR 0 spend and Whetzy isolation remain unchanged.
+
 
 ## 16. Autonomous Commerce, Distribution & Institutional Capability Expansion
 
