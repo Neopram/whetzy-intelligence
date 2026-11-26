@@ -14,8 +14,14 @@ class CoordinationTests(unittest.TestCase):
    if token=="b":return {"actor_id":"b","role":"AGENT","compartments":["finance"]}
    if token=="c":return {"actor_id":"c","role":"AGENT","compartments":["core"]}
    raise ValueError()
-  self.fabric=CoordinationFabric(db,self.ledger,verify_token=verify,agent_directory=lambda:self.directory)
+  self.fabric=CoordinationFabric(db,self.ledger,verify_token=verify,agent_directory=lambda:self.directory,owner_id="owner")
  def tearDown(self):self.tmp.cleanup()
+ def test_default_owner_identity_is_fgt(self):
+  db=Path(self.tmp.name)/"default.db"
+  fabric=CoordinationFabric(db,EventLedger(db),
+   verify_token=lambda token: {"actor_id":"FGT","role":"OWNER"},
+   agent_directory=lambda:{})
+  self.assertEqual(fabric.owner_id,"FGT")
  def test_authenticated_agent_message_and_acknowledgement(self):
   sent=self.fabric.send(token="a",message_id="m-1",recipient_id="b",message_type="HANDOFF",priority="HIGH",subject="Review",body="Please audit this artifact")
   self.assertEqual(sent["status"],"UNREAD")
