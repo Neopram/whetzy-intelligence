@@ -95,16 +95,18 @@ class KnowledgeRegistry:
             raise ValueError("metadata must be an object")
         status = "QUARANTINE"
         created_at = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO knowledge_sources VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (source_id, url, title, publisher, source_kind, compartment, published_at,
                  retrieved_at or created_at, sha256.lower(), page_count, license_status,
                  int(terms_reviewed), int(security_scanned), int(redistribution_allowed),
                  status, json.dumps(metadata or {}, sort_keys=True), created_at))
-        self.ledger.append(actor_id=actor_id, actor_version="knowledge-v1", domain=compartment,
-            event_type="knowledge.source_registered", aggregate_id=source_id, correlation_id=source_id,
-            payload={"url": url, "title": title, "publisher": publisher, "source_kind": source_kind,
-                     "sha256": sha256.lower(), "status": status})
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="knowledge-v1",
+                domain=compartment, event_type="knowledge.source_registered",
+                aggregate_id=source_id, correlation_id=source_id,
+                payload={"url": url, "title": title, "publisher": publisher, "source_kind": source_kind,
+                         "sha256": sha256.lower(), "status": status})
         return self.get_source(source_id)
 
     def review_source(self, *, source_id: str, reviewer_id: str, decision: str,
@@ -121,7 +123,8 @@ class KnowledgeRegistry:
             raise ValueError("Review and redistribution flags must be booleans")
         if decision not in {"APPROVE_INTERNAL_RETRIEVAL", "RESTRICT", "REJECT"}:
             raise ValueError("Invalid source review decision")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT compartment,license_status FROM knowledge_sources WHERE source_id=?",
                              (source_id,)).fetchone()
             if row is None:
@@ -138,12 +141,13 @@ class KnowledgeRegistry:
                 security_scanned=?, redistribution_allowed=? WHERE source_id=?""",
                 (status, int(terms_reviewed), int(security_scanned),
                  int(redistribution_allowed), source_id))
-        self.ledger.append(actor_id=reviewer_id, actor_version="knowledge-v1", domain=row[0],
-            event_type="knowledge.source_reviewed", aggregate_id=source_id, correlation_id=source_id,
-            payload={"decision": decision, "status": status,
-                     "license_evidence_ref": license_evidence_ref,
-                     "security_evidence_ref": security_evidence_ref,
-                     "redistribution_allowed": bool(redistribution_allowed)})
+            self.ledger.append_in_transaction(db, actor_id=reviewer_id, actor_version="knowledge-v1",
+                domain=row[0], event_type="knowledge.source_reviewed",
+                aggregate_id=source_id, correlation_id=source_id,
+                payload={"decision": decision, "status": status,
+                         "license_evidence_ref": license_evidence_ref,
+                         "security_evidence_ref": security_evidence_ref,
+                         "redistribution_allowed": bool(redistribution_allowed)})
         return self.get_source(source_id)
 
     def get_source(self, source_id: str) -> dict:
