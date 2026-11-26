@@ -24,6 +24,8 @@ class AcademyService:
         self.succession_registry=succession_registry;self.artifact_vault=artifact_vault
         if Path(ledger.database).resolve()!=Path(self.database).resolve():
             raise ValueError("Academy and EventLedger must share one database")
+        if Path(knowledge_registry.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("Academy and KnowledgeRegistry must share one database")
         if owner_sessions is None or runtime_sessions is None or artifact_vault is None:
             raise ValueError("Trusted Owner, runtime and encrypted artifact authorities are required")
         root=Path(__file__).resolve().parents[2]
@@ -321,10 +323,13 @@ class AcademyService:
                     "score":score,"sample_size":sample_size,"rubric_scores":normalized,"state":state,"evidence_count":len(verified),
                     "rubric_version":course["rubric_version"],"benchmark_version":course["benchmark_version"],
                     "permissions_changed":False})
-        self.knowledge_registry.record_assessment(assessment_id=assessment_id,learner_id=learner_id,
-            skill_id=skill_id,evaluator_id=assessor.agent_id,rubric_version=course["rubric_version"],
-            score=float(score),sample_size=sample_size,evidence_ref=evidence_refs[0],
-            runtime_version=assessor.runtime_version,actor_id=assessor.agent_id)
+            # Academy assessment, derived skill projection and both ledger events
+            # share this write transaction. Any failure rolls the entire unit back.
+            self.knowledge_registry.record_assessment_in_transaction(db,
+                assessment_id=assessment_id,learner_id=learner_id,skill_id=skill_id,
+                evaluator_id=assessor.agent_id,rubric_version=course["rubric_version"],
+                score=float(score),sample_size=sample_size,evidence_ref=evidence_refs[0],
+                runtime_version=assessor.runtime_version,actor_id=assessor.agent_id)
         return {"assessment_id":assessment_id,"learner_id":learner_id,"skill_id":skill_id,
             "state":state,"score":score,"sample_size":sample_size,"rubric_scores":normalized,
             "verified_evidence_count":len(verified),"permissions_changed":False}
