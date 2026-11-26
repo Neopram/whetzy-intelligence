@@ -487,3 +487,16 @@ P04/P06 advanced for graph Owner authorization source and negative test coverage
 ## 41. Audit state after Batch 32
 
 P04/P06 advanced for Owner authentication fallback. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification priority is a pinned-checkout runner and HTTP-level negative test for bootstrap-token rejection on protected Owner routes.
+
+
+## 42. Batch 33 — Mission Control POST Origin enforcement
+
+- Mission Control now rejects POST requests with missing Origin and rejects malformed/cross-origin Origin values before route dispatch/body parsing. Valid requests must match the exact local HTTP Origin to Host tuple; loopback Host validation remains defense-in-depth.
+- Updated POST test helpers/direct request fixtures to send same-origin Origin. Added a valid-Owner-session negative matrix for missing and foreign Origin; converted ordinary Owner coordination test from static bootstrap bearer to a revocable Owner session.
+- Extended PR #20 CAP-13 acceptance with the mandatory same-origin POST control; no status changed.
+- Tests not executed; Actions lookup for exact PR #14 head `0534bd5e862985a44bc0db9755b7035220c077ba` returned no workflow runs.
+- Added `WI_MISSION_CONTROL_POST_ORIGIN_ENFORCEMENT_BATCH_33.md`. No capability accepted, merge/deployment/provider activation or Whetzy access.
+
+## 43. Audit state after Batch 33
+
+P04/P06 advanced for POST origin enforcement and regression-test source; P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification priority is a pinned-checkout runner plus browser-level Origin behavior, followed by a full POST route error-mapping and redaction audit.
