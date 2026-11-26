@@ -294,3 +294,7 @@ Fresh PR metadata check after Batch 23:
 
 PR #20 contains the Institute adaptation and legacy crosswalk updates; PR #23 contains the audit batches. Their content must be reconciled before either branch is treated as an integrated mainline.
 KnowledgeRegistry caller trace: RuntimeHost constructs KnowledgeRegistry on the canonical WI database and injects it into AcademyService. The inspected assessment call is behind Academy's authenticated assessor/evidence checks, but KnowledgeRegistry itself accepts raw actor/evaluator IDs and writes the skill_assessments projection separately from the EventLedger append. The Academy assessment, KnowledgeRegistry row and ledger event need an atomic or idempotent recovery contract.
+Latest branch checkpoint after Batch 20/23 follow-ups:
+- PR #20 current head: `3f0453bb03102acf83bd1a5fbedf80d5b73fff5c`.
+- PR #23 current head: `ead1a0b5d6b8363800aac011bbeb5d4da3767ab2`; recorded base remains `7977412a1ddf4e96fea48ff9f205f5a9598a6889`.
+- Comparing current PR #20 head with PR #23 head reports divergence: PR #23 has 78 unique commits and is 15 commits behind current PR #20. No rebase/merge/base update performed.
