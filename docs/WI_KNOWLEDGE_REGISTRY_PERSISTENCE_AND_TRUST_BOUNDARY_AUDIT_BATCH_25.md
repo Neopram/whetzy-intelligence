@@ -106,3 +106,8 @@ Preferred order:
 ## 7. Next action
 
 Continue caller tracing for KnowledgeRegistry and InstitutionalGraph, including RuntimeHost construction, Mission Control routes, scripts, workers and tests. Then package the P0 graph/coordination/Academy/KnowledgeRegistry corrections behind the existing trusted authorities, preserving the stacked PR dependency chain.
+
+
+## Supersession notice — Batch 26 (2026-11-26)
+
+The transaction-split findings in this batch are **superseded for current PR #14 head**. Current KnowledgeRegistry source uses `BEGIN IMMEDIATE` and `EventLedger.append_in_transaction` for source registration/review, mentorship, and skill assessment; Academy assessment invokes the transaction-aware skill projection on the same connection. The rollback regression test exists but has not been executed in this audit. Raw actor/evaluator/reviewer parameters remain a caller-boundary concern pending complete call-site inventory. See `WI_AUDIT_RECONCILIATION_AND_EVIDENCE_CORRECTION_BATCH_26.md` for current-head evidence.
