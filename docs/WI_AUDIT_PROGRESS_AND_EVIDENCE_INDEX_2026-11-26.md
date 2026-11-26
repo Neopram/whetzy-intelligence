@@ -341,3 +341,18 @@ P04/P06 advanced for KnowledgeRegistry and its Academy call boundary. Remaining 
 ## 33. Audit state after Batch 26
 
 P04/P06 advanced from source review into two bounded code changes with regression tests authored. P07 remains partial across the route inventory; P08 remains partial across configuration/schema consumers; P09 remains provisional for the 205-record legacy crosswalk; P10 remains not executed because no workflow run was returned and no local runner was available. W0 remains open. Next: obtain reproducible pinned-checkout test execution, then continue KnowledgeRegistry source/mentorship transaction closure and full service caller inventory before exposing InstitutionalGraph or declaring any capability accepted.
+
+
+## 34. Batch 27 — KnowledgeRegistry source transaction integrity
+
+- Implemented in PR #14: source registration now inserts the quarantined source row and appends `knowledge.source_registered` within one `BEGIN IMMEDIATE` transaction.
+- Implemented in PR #14: source review status/flags and `knowledge.source_reviewed` event now commit or roll back together.
+- Added KnowledgeRegistry constructor validation that its database and EventLedger resolve to the same file; retained the active caller-transaction/database guard for assessment projections.
+- Added regression tests for mismatched DB rejection, registration rollback on ledger failure, and review rollback preserving QUARANTINE on ledger failure.
+- Authentication is not solved by atomicity: raw actor/reviewer IDs remain accepted and source review must remain behind an authenticated façade. Mentorship multi-service consistency, graph authorization/wiring and Owner identity migration remain open.
+- PR #14 implementation head: `c31ec8ce5cd6b2d18d6f76c89c7cd396dad7adc2`. GitHub Actions lookup returned no workflow runs; tests were authored but not executed.
+- Added `WI_KNOWLEDGE_SOURCE_TRANSACTION_INTEGRITY_BATCH_27.md`.
+
+## 35. Audit state after Batch 27
+
+P04/P06 advanced for KnowledgeRegistry source registration/review transaction boundaries. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next bounded implementation is an atomic Academy mentorship coordinator, followed by Owner identity preflight and InstitutionalGraph authorization/wiring. No capability accepted and W0 remains open.
