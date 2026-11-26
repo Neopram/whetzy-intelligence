@@ -3,7 +3,7 @@
 **Date:** 2026-11-26  
 **Implementation PR:** #14 — `feature/master-continuation-execution-program`  
 **Implementation baseline before this batch:** `04554478208b1ef76ea1ebb338fae092082c4ae6`  
-**Implementation head after this batch:** `99aeb4cf0ab68e1d2645a5bde73feab48f9491a7`  
+**Implementation head after this batch:** `7643a9021e8bdca0d7627587bce29e66ac8a5fb3`  
 **Audit branch:** `audit/wi-code-reality-and-closure-plan`  
 **Mode:** source review and bounded code/test authoring. GitHub Actions lookup for the final head returned no workflow runs. No local test runner or runtime was available in this execution, so all tests remain authored but unexecuted.
 
@@ -40,8 +40,9 @@ Now:
 1. `KnowledgeRegistry.record_assessment_in_transaction` writes the skill projection and `academy.skill_assessed` ledger event using a caller-owned connection.
 2. It verifies that the supplied SQLite connection points to the same database file as the registry.
 3. Academy verifies at construction that Academy, EventLedger and KnowledgeRegistry use the same database file.
-4. Academy writes its assessment attempt, enrollment event, primary ledger event, skill projection and secondary ledger event inside the same `BEGIN IMMEDIATE` transaction.
-5. The standalone trusted internal `KnowledgeRegistry.record_assessment` API remains available, but now wraps the shared helper in its own atomic transaction.
+4. The helper requires an active caller-owned transaction and verifies its SQLite database path before writing.
+5. Academy writes its assessment attempt, enrollment event, primary ledger event, skill projection and secondary ledger event inside the same `BEGIN IMMEDIATE` transaction.
+6. The standalone trusted internal `KnowledgeRegistry.record_assessment` API remains available, but now wraps the shared helper in its own atomic transaction.
 
 Regression tests added: the success path asserts exactly one skill projection and both assessment ledger events; the failure-injection path raises after the skill projection and its ledger event have been appended but before the Academy transaction exits, then asserts that Academy attempt, skill projection and both assessment ledger events all roll back.
 
@@ -50,6 +51,7 @@ Commits:
 - Academy transaction integration: `c81ebbfdbebd3f4d4a053ec79c35550ecbbe172a`
 - failure-injection test and duplicate cleanup: `a09a762a42754654259d3848b5e22533efbbf592`
 - success-path projection and two-ledger-event assertions: `99aeb4cf0ab68e1d2645a5bde73feab48f9491a7`
+- active-transaction guard and clearer test name: `7643a9021e8bdca0d7627587bce29e66ac8a5fb3`
 
 ## 2. Caller and application wiring trace
 
