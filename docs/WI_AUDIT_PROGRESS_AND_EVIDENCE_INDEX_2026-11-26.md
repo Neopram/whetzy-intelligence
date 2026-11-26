@@ -326,3 +326,18 @@ P04/P06 advanced for graph, coordination and Academy transactional boundaries, p
 ## 31. Audit state after Batch 25
 
 P04/P06 advanced for KnowledgeRegistry and its Academy call boundary. Remaining high-value audit work is complete caller tracing across RuntimeHost, Mission Control, workers, scripts and tests, then the full 198-route P07 matrix, all 51 config/schema consumers (P08), and semantic review of the 205-record crosswalk (P09). P10 remains not executed. Source corrections remain unstarted pending closure of these bounded contracts and branch reconciliation.
+
+
+## 32. Batch 26 — bounded remediation and caller trace
+
+- Implemented in PR #14: CoordinationFabric thread reads are now limited to authenticated sender/recipient participation; compartment reachability no longer grants read access. Added same-compartment nonparticipant regression coverage.
+- Implemented in PR #14: Academy assessment attempt, enrollment event, both assessment ledger events and KnowledgeRegistry skill projection now share one SQLite write transaction. Added same-database assertions and a caller-transaction helper; standalone KnowledgeRegistry assessment writes remain atomic.
+- Added failure-injection test asserting the complete assessment unit rolls back when the skill projection path raises.
+- Traced Mission Control/runtime wiring: KnowledgeRegistry/Career/Merit/Succession are constructed by RuntimeHost and injected into AcademyService; inspected HTTP Academy routes call the authenticated façade. Full non-HTTP caller inventory remains pending. CoordinationFabric is wired by Mission Control; InstitutionalGraph is not wired into RuntimeHost or the inspected Mission Control routes and remains a library primitive.
+- Remaining gaps explicitly open: source register/review transactionality; mentorship multi-step consistency; graph principal/compartment ACL and projection/ledger atomicity; explicit Owner oversight delegation; full primitive caller inventory; FGT-vs-owner bootstrap mismatch.
+- PR #14 head after the changes: `a09a762a42754654259d3848b5e22533efbbf592`. GitHub Actions lookup for this commit returned no runs; tests were authored but not executed. No acceptance or release claim.
+- Added `WI_BOUNDED_REMEDIATION_AND_CALLER_TRACE_BATCH_26.md`.
+
+## 33. Audit state after Batch 26
+
+P04/P06 advanced from source review into two bounded code changes with regression tests authored. P07 remains partial across the route inventory; P08 remains partial across configuration/schema consumers; P09 remains provisional for the 205-record legacy crosswalk; P10 remains not executed because no workflow run was returned and no local runner was available. W0 remains open. Next: obtain reproducible pinned-checkout test execution, then continue KnowledgeRegistry source/mentorship transaction closure and full service caller inventory before exposing InstitutionalGraph or declaring any capability accepted.
