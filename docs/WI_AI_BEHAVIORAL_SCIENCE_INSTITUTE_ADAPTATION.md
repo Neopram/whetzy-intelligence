@@ -533,3 +533,15 @@ The Institute must not call every existing class as though it were a trusted app
 - AcademyService is the stronger learning façade because it verifies Owner/Agent sessions and runtime evidence, but its artifact ACL and Academy-to-KnowledgeRegistry multi-transaction boundary remain open.
 
 The full source/test boundary review is recorded in PR #23 audit Batch 20. These are service-boundary constraints, not evidence that the modules are externally exposed today; every consumer and route must be traced before assigning exploitability.
+
+
+## 17. Batch 21 — configuration and activation boundaries
+
+- `config/institutional_pulse.json` is `enabled=false`; do not collect surveys or human-interaction data until an Owner-approved, privacy/ethics-reviewed opt-in design exists.
+- The inspected `config/agents.json` snapshot contains 39 profiles with `runtime_version="unassigned"`; declared styles are seeds and measured dimensions are UNKNOWN/zero-sample. Never populate observed metrics or claim agents are running from configuration.
+- `config/office_layout.json` explicitly describes a declarative, non-authoritative layout. Room/desk/avatar configuration never proves presence or grants access.
+- Merit Rubric and Pulse have schemas; Pulse schema permits additional properties and omits some policy constants, while MeritEngine runtime validation is stricter than its JSON Schema on weight sums. P08 must align schema and runtime validation.
+- Academy curriculum has runtime validation but no standalone schema was found in the inspected paths. Mentorship policy, skill taxonomy, departments, agents and office layout also need documented consumer validation and referential-integrity rules.
+- The Institute is a capability under CAP-18, not a new permanent department. Do not alter the canonical org/control registry before W0 resolves the 22-department/15-control discrepancy.
+
+See PR #23 audit Batch 21 for the detailed config-to-consumer matrix and P08 requirements.
