@@ -79,7 +79,7 @@ This batch deliberately did not claim to close the whole KnowledgeRegistry probl
 
 - Static source review: performed for the changed methods and selected callers.
 - Regression tests: authored for same-compartment nonparticipant thread denial and Academy transaction rollback.
-- GitHub Actions: `fetch_commit_workflow_runs` for head `a09a762a42754654259d3848b5e22533efbbf592` returned an empty workflow-run list.
+- GitHub Actions: `fetch_commit_workflow_runs` for head `7643a9021e8bdca0d7627587bce29e66ac8a5fb3` returned an empty workflow-run list.
 - Local tests: not executed in this session.
 - CI, full suite, coverage, type checking, security scans and runtime reproduction: not verified.
 - No capability accepted; no merge, rebase, deployment, provider activation or Whetzy repository access occurred.
