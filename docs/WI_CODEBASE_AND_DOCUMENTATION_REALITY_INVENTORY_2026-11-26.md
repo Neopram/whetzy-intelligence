@@ -50,16 +50,16 @@ PR #14 head: `04554478208b1ef76ea1ebb338fae092082c4ae6`. Its recursive tree cont
 ### 3.1 Source modules grouped by responsibility
 
 **Runtime, identity, scheduling and operations**
-- `bootstrap.py`, `cli.py`, `runtime.py`, `runtime_host.py`, `runtime_administration.py`, `runtime_key_rotation.py`, `runtime_operations.py`, `runtime_service_runner.py`, `runtime_supervisor.py`, `runtime_watchdog.py`, `worker_supervisor.py`, `process_manager.py`, `scheduler.py`, `schedule_registry.py`, `missions.py`, `mailbox.py`, `mailbox_worker.py`, `operations.py`, `presence.py`, `pulse.py`, `coordination.py`, `orchestration.py`, `owner_channel.py`, `owner_coordination_bridge.py`.
+- `__init__.py`, `__main__.py`, `bootstrap.py`, `cli.py`, `resource_budgets.py`, `resource_telemetry.py`, `runtime.py`, `runtime_host.py`, `runtime_administration.py`, `runtime_key_rotation.py`, `runtime_operations.py`, `runtime_service_runner.py`, `runtime_supervisor.py`, `runtime_watchdog.py`, `worker_supervisor.py`, `process_manager.py`, `scheduler.py`, `schedule_registry.py`, `missions.py`, `mailbox.py`, `mailbox_worker.py`, `operations.py`, `presence.py`, `pulse.py`, `coordination.py`, `orchestration.py`, `owner_channel.py`, `owner_coordination_bridge.py`.
 
 **Identity, authority, policy, governance and review**
 - `owner_auth.py`, `policy.py`, `governance.py`, `institutional.py`, `institutional_governance.py`, `executive_authority.py`, `review_authorities.py`, `release_readiness.py`, `whetzy_stewardship.py`.
 
 **JARVIS, context, memory and evolution**
-- `mission_control.py`, `executive_alerts.py`, `executive_briefing.py`, `executive_telemetry.py`, `agent_memory.py`, `learning_memory.py`, `continuity.py`, `context_registry.py`, `reflections.py`, `evolution_evaluator.py`, `skill_candidates.py`.
+- `digital_twin.py`, `experiment_governance.py`, `mission_control.py`, `executive_alerts.py`, `executive_briefing.py`, `executive_telemetry.py`, `agent_memory.py`, `learning_memory.py`, `continuity.py`, `context_registry.py`, `reflections.py`, `evolution_evaluator.py`, `skill_candidates.py`.
 
 **Agent workforce, academy and organizational development**
-- `profiles.py`, `academy.py`, `training.py`, `career.py`, `merit.py`, `succession.py`, `competency_audit.py`.
+- `leadership.py`, `profiles.py`, `academy.py`, `training.py`, `career.py`, `merit.py`, `succession.py`, `competency_audit.py`.
 
 **Model and research intelligence**
 - `model_gateway.py`, `model_probes.py`, `providers.py`, `provider_readiness.py`, `public_web_research.py`, `web_research_fetcher.py`, `pdf_ingestion.py`, `research_intelligence.py`, `signals.py`, `crypto_cfd_signals.py`, `quant_statistics.py`, `forecast_validation.py`.
