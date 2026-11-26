@@ -801,3 +801,26 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Tests remain NOT_EXECUTED; historical CI failure remains cause-unconfirmed; no hosted workflow was triggered.
 
 **Result:** W0 evidence improved and recorded; W0 remains IN_PROGRESS / NOT ACCEPTED. The addendum does not claim branch integration, test execution, independent review or production readiness.
+
+
+
+---
+
+## 61. W0 live repository snapshot and reconciliation — Batch 36 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_LIVE_REPOSITORY_SNAPSHOT_AND_RECONCILIATION_BATCH_36_2026-11-26.md`.
+
+- Parent audit SHA before this batch: `0a205b77c24a26d61cdc9e6a9df20f63085e3251`.
+- Report commit: `df66881ca8a24b47e505ac8511805f7bc9473967`.
+- Live metadata refreshed for 13 active Draft PRs: #8, #10–#20 and #23. All remain open and unmerged.
+- PR #14 is currently `5b8907227e884697a60d864754e4d059f3043b33`, 2,019 commits ahead of its actual #13 base and 0 behind.
+- PR #11 is based on an older #10 SHA and compares 16 ahead / 42 behind current #10.
+- PR #15 and #16 are based on old #14 SHA `668f179...`; each is 1,999 commits behind current #14.
+- PR #19/#20 diverge from `3390553...`; #19 has 2 unique commits and #20 has 108. Their master-document path overlaps and their W8/W9 ordering conflicts. Preserve W8 Financial Operations / W9 Token readiness as the current canonical candidate.
+- PR #23 is based on old #20 ancestor `7977412...`; it is 155 ahead / 22 behind current #20. All 66 paths in #23 are documentation paths.
+- #20 acceptance JSON still embeds baseline `3390553...`, while live PR metadata reports #20's main base as `bb51d49097b9f0c00734f32b4b05570a9b5349ec`. Refresh is still pending; no blind rewrite.
+- Registry structure: 12 waves, 18 CAPs, accepted_capabilities 0. Legacy crosswalk: 205 records, 204 unique IDs, G6-16 collision; all remain proposed and not independently accepted.
+- W0 evidence coverage estimate: 45% overall, explicitly not a product completion or acceptance percentage. Task-by-task dispositions and limits are in Batch 36.
+- Documentation-only change. No source/test changes, test execution, CI run, merge, rebase, retarget, main write, provider activation or Whetzy access.
+
+**Result:** live W0 branch/PR snapshot refreshed and recorded; W0 remains IN_PROGRESS / NOT ACCEPTED. Batch 36 supersedes earlier PR snapshot values where branch heads or ancestry have since moved.
