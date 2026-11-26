@@ -461,3 +461,16 @@ P04/P06 advanced for the inspected Career/Merit/Succession/Academy/Institutional
 ## 37. Audit state after Batch 30
 
 P04/P06 advanced for graph persistence and regression-test source. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next graph task is a principal/compartment façade after the complete caller inventory; the next verification task is a reproducible pinned-checkout runner for the targeted Academy/graph/succession suites.
+
+
+## 38. Batch 31 — FGT-only InstitutionalGraph access façade
+
+- Added `InstitutionalGraphOwnerAccess` in PR #14. It requires an OwnerSessionAuthority, verifies every token, accepts only canonical FGT, derives ledger actor identity from the verified session, and exposes Owner-scoped graph node/edge writes and neighbor reads.
+- Added regression test proving FGT-derived ledger actor, rejection of invalid token and rejection of a valid legacy-owner session. Test not executed.
+- Agent graph access remains deliberately unavailable. AgentPrincipal currently provides departments/skills, which are not equivalent to data compartments; no department-to-compartment inference was introduced. Raw graph APIs remain internal and no Mission Control/RuntimeHost route was added.
+- PR #20 CAP-13/CAP-18 criteria were updated to require the FGT-only initial path and to block Agent graph traversal until trusted compartment grants and edge-plus-endpoint ACL tests exist. Statuses remain unchanged.
+- Added `WI_INSTITUTIONAL_GRAPH_FGT_ACCESS_FACADE_BATCH_31.md`. No test/CI execution, acceptance, merge/deployment, provider activation or Whetzy access.
+
+## 39. Audit state after Batch 31
+
+P04/P06 advanced for graph Owner authorization source and negative test coverage. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next graph dependency is canonical, revocable Agent data-compartment grants. Do not integrate graph into Mission Control or the Agent runtime until that contract and its negative tests exist.
