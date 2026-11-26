@@ -45,7 +45,7 @@ The additional `scripts/` tree entry is a directory, not an additional source fi
 
 ## 3. PR #14 codebase inventory
 
-PR #14 head: `04554478208b1ef76ea1ebb338fae092082c4ae6`. Its recursive tree contains 135 files under `src/wi/`, 142 test files, 126 documentation files, 51 configuration files and seven UI files.
+PR #14 head: `04554478208b1ef76ea1ebb338fae092082c4ae6`. Its recursive tree contains 135 files under `src/wi/`, 142 test files, 125 documentation files, 51 configuration files and seven UI files.
 
 ### 3.1 Source modules grouped by responsibility
 
@@ -101,7 +101,7 @@ Required follow-up per test file:
 
 ## 5. Documentation and configuration inventory
 
-PR #14 contains 126 documentation files, 51 configuration/schema files, 12 agent/roster files, 11 skill-system paths and seven UI files. Major documentation families include:
+PR #14 contains 125 documentation files, 51 configuration/schema files, 12 agent/roster files, 11 skill-system paths and seven UI files. Major documentation families include:
 - constitutional/architecture: `WI_*`, `ARCHITECTURE.md`, `MASTER_BLUEPRINT.md`, `IMPLEMENTATION_CONTRACT.md`;
 - governance and safety: `CLEARANCE_AND_COMPARTMENTAL_SECURITY.md`, `SECURITY_MODEL.md`, `AGENT_SOCIETY_GOVERNANCE.md`, `TRUSTED_REVIEWER_AND_AUTHORSHIP_AUTHORITIES.md`;
 - runtime: `AGENT_RUNTIME_EXECUTION_KERNEL.md`, `RUNTIME_SUPERVISION.md`, `WI_RUNTIME_SCHEDULER.md`, `JARVIS_EXECUTIVE_RUNTIME.md`;
