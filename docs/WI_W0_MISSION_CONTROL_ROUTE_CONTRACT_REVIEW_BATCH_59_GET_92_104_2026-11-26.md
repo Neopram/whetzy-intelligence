@@ -28,7 +28,7 @@
 ## 2. Route matrix and path corrections
 
 1. Row 94 must be parameterized as `/api/owner/coordination/thread/{correlation_id}`, not a bare trailing-slash endpoint.
-2. Row 96 is not a generic decisions prefix. The successful GET requires a docket identifier and the ` /journal` suffix: `/api/owner/governance/decisions/{docket_id}/journal`.
+2. Row 96 is not a generic decisions prefix. The successful GET requires a docket identifier and the `/journal` suffix: `/api/owner/governance/decisions/{docket_id}/journal`.
 3. Row 96's UI consumer calls the complete journal path; the matrix's current generic prefix loses the required suffix and parameter.
 4. Row 102 uses a route-specific durable Owner session check rather than the common normalized OWNER_PRE_GUARD. It has a direct test, but its security contract should be aligned/documented.
 5. The Owner mailbox outbox GET has a test but no UI consumer. The agent inbox has a UI consumer but its HTTP test only validates the recipient flow; neither route closes encryption-at-rest.
