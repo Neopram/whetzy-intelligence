@@ -4061,15 +4061,15 @@
       "legacy_title": "Separate Founder and AQIL Mission Control",
       "legacy_requirement": "Owner-only personal workspace and separately permissioned institutional AQIL workspace with explicit freshness and disabled-state reporting.",
       "legacy_status": "IN_PROGRESS",
-      "primary_capability": "CAP-12",
+      "primary_capability": "CAP-11",
       "primary_wave": "W10",
       "secondary_capabilities": [
-        "CAP-11",
+        "CAP-12",
         "CAP-02",
         "CAP-13"
       ],
       "mapping_confidence": "MEDIUM",
-      "mapping_rationale": "AQIL market data, research registry, backtest planning, paper portfolio and model-risk veto map to W10 Institutional Capital Intelligence.",
+      "mapping_rationale": "The dual Founder/AQIL Mission Control surface is primarily the Owner personal-portfolio workspace under CAP-11, with the AQIL institutional compartment and JARVIS/security dependencies cross-linked.",
       "review_state": "PROPOSED_NOT_INDEPENDENTLY_ACCEPTED"
     }
   ]
