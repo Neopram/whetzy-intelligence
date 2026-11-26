@@ -100,6 +100,15 @@ class AcademyTests(unittest.TestCase):
     def test_independent_assessment_and_owner_issued_certificate_do_not_grant_skills(self):
         result=self.enroll_and_assess()
         self.assertEqual(result["state"],"PASSED")
+        with sqlite3.connect(self.db) as db:
+            skill_projection=db.execute("SELECT COUNT(*) FROM skill_assessments WHERE assessment_id=?",
+                ("assessment-1",)).fetchone()[0]
+            linked_events=db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type IN ('academy.assessment.recorded','academy.skill_assessed')
+                AND (aggregate_id=? OR correlation_id=?)""",
+                ("assessment-1","assessment-1")).fetchone()[0]
+        self.assertEqual(skill_projection,1)
+        self.assertEqual(linked_events,2)
         cert=self.academy.issue_certificate(owner_token=self.owner_token,
             certificate_record_id="cert-1",assessment_id="assessment-1",approval_ref="fgt-approval:academy-1")
         self.assertEqual(cert["state"],"ISSUED")
