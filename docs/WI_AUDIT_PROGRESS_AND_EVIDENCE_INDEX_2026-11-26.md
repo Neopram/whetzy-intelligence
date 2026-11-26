@@ -928,3 +928,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Semantic assertion/caller review remains partial; tests were not executed; no CAP accepted.
 
 **Cumulative test inventory:** 26 / 142 test files; 330 method declarations across Batches 41–42. This is an inventory tranche, not the total repository test count and not a test-pass percentage.
+
+
+---
+
+## 68. Test-method inventory — Opportunity, Commerce, Economy, Finance and Token — Batch 43
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_OPPORTUNITY_FINANCE_TOKEN_BATCH_43_2026-11-26.md`.
+
+- Report commit: `b0005c56d5c2eb1ecc1ef5bf50bb71077c3f4aa3`.
+- 13 exact #14 test files fetched; 71 method declarations across 1,321 lines.
+- Domains: opportunity/venture, Business Studio, contribution/economy, accounting/recovery, token paper-market/readiness and Founder Wealth compartment/snapshots.
+- Tests indicate important default-deny and non-production boundaries. They do not prove external marketplace, reward payment, token launch, bank settlement, statutory accounting or connected personal portfolio operations.
+- CAP-07 remains NOT_STARTED; CAP-11 explicitly has no implemented personal data operations in the inspected test contract.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 39 / 142 test files; 401 method declarations across Batches 41–43. This is a partial static inventory, not test execution or coverage percentage.
