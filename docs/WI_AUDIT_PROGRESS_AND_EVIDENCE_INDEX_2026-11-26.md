@@ -49,6 +49,7 @@
 28. [Career, memory, merit and succession service boundary audit — Batch 20](WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md)
 29. [Institute configuration and schema audit — Batch 21](WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md)
 30. [Institute Mission Control route crosswalk — Batch 22](WI_INSTITUTE_MISSION_CONTROL_ROUTE_CROSSWALK_BATCH_22.md)
+31. [Legacy control to CAP/wave reconciliation — Batch 23](WI_LEGACY_CONTROL_TO_CAP_WAVE_RECONCILIATION_BATCH_23.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -262,3 +263,17 @@ P04/P06 advanced for selected institutional, coordination, Academy, memory, care
 ## 24. Audit state after Batch 22
 
 P07 advanced for Institute-facing route families but remains incomplete across all 198 unique method/path pairs and 85 POST patterns. P04/P06 remain selected-module scope. P08 remains partial across all 51 JSON files/schemas and consumers. P09 remains partial; the Institute-to-CAP mapping is complete at design level, but full 205 historical control reconciliation is pending. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
+
+
+## 25. Batch 23 — 205 legacy controls provisionally mapped
+
+- Created `config/legacy_control_to_capability_crosswalk.json` on PR #20's program branch, mapping all 205 legacy acceptance records to one primary canonical CAP/wave and explicit secondary CAP links.
+- Structural validation: 205 records, 205 unique record keys, 204 unique legacy control IDs, zero invalid primary CAP/wave references, and every record remains PROPOSED_NOT_INDEPENDENTLY_ACCEPTED.
+- Discovered duplicate source ID `G6-16`: one record is Venture and product decision governance; the other is External Provider Identity and Capability Dossiers. Both are preserved as `G6-16#1` and `G6-16#2` with collision flags. No source ID or evidence was silently changed.
+- Legacy phase labels do not map one-to-one to canonical waves; e.g. legacy G4 contains W8 accounting and W4 Academy/merit work, and G5 contains both W10 AQIL and W5 research governance.
+- Updated the PR #20 master transformation document and CAP-16 acceptance with the traceability bridge. Accepted capability count remains 0.
+- Added `WI_LEGACY_CONTROL_TO_CAP_WAVE_RECONCILIATION_BATCH_23.md`. P09 is provisionally mapped but still requires independent semantic review, evidence reconciliation, duplicate-ID migration decision and exact criterion-level links.
+
+## 26. Audit state after Batch 23
+
+P09 has a provisional record-level mapping for all 205 legacy records to the 18 CAPs and 12 waves, but is not accepted. P04/P06 remain selected-module audit rather than full module/method coverage. P07 remains partial across 198 route contracts. P08 remains partial across the 51 JSON/schema consumers. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
