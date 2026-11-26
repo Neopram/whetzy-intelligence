@@ -277,3 +277,9 @@ P07 advanced for Institute-facing route families but remains incomplete across a
 ## 26. Audit state after Batch 23
 
 P09 has a provisional record-level mapping for all 205 legacy records to the 18 CAPs and 12 waves, but is not accepted. P04/P06 remain selected-module audit rather than full module/method coverage. P07 remains partial across 198 route contracts. P08 remains partial across the 51 JSON/schema consumers. P10 remains not executed. No application source changes, tests, CI, merge, deployment, provider activation or Whetzy access occurred.
+
+
+### Batch 20 caller-trace refinement
+
+RuntimeHost constructs CareerService, MeritEngine and SuccessionRegistry and passes them to AcademyService. Inspected call sites show AcademyService authenticates Owner/Agent/assessor sessions and evidence before invoking those primitives. This is a positive trusted-façade boundary; the underlying services must not be exposed directly. Complete repository-wide caller inventory remains pending.
+
