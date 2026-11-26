@@ -897,3 +897,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - Criteria-to-symbol/test-method/route/schema mapping and test execution remain pending. No acceptance states changed.
 
 **Result:** CAP evidence gaps are documented; W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 66. High-priority test-method inventory — Batch 41 (2026-11-26)
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_AND_ACCEPTANCE_TRACEABILITY_BATCH_41_2026-11-26.md`.
+
+- Final corrected report commit: `89ce1f65a2ef42dd113be8bcd51f12751858caae`.
+- 13 high-priority test files fetched at current PR #14 HEAD `5b890722...`; 213 test method declarations inventoried across 3,773 source lines.
+- Domains: runtime/host, FGT Owner authentication, policy, scheduler, 198-route Mission Control surface, coordination, encrypted mailbox, Owner bridge, profiles, department controls and bootstrap.
+- Test names indicate substantial negative/security/transactional regression intent. Assertion-body semantics, caller mapping, test execution and CI remain unverified.
+- `tests/test_mission_control.py` alone has 76 methods across multiple CAP domains; it must be mapped route-by-route, not assigned to a single CAP.
+- No tests executed; no source or test code changed.
+
+**Result:** first test-method inventory tranche complete; task 10 remains PARTIAL. W0 remains IN_PROGRESS / NOT ACCEPTED.
