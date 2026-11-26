@@ -132,3 +132,16 @@ The OwnerCoordinationBridge is explicitly invoked by FGT for one message, genera
 - 24/7 external notifications: `NOT_CONNECTED`
 
 No secret, service, key, credential or notification channel was activated in this audit.
+
+## 8.1 COMM-04 — Same-compartment agents can read threads they did not participate in
+
+`CoordinationFabric.thread` builds an `allowed` set containing the caller, Owner and every agent the caller can reach through compartment overlap. It returns a message when both sender and recipient are in that allowed set. Therefore an agent can read a thread between two other agents if both are in a compartment reachable by the caller, even when the caller is neither sender nor recipient.
+
+The existing `test_thread_scoped_by_compartment` proves that a finance agent cannot read a core-only thread; it does not test a third core agent reading a thread between two other core agents.
+
+**Reality:** the implementation treats compartment membership as shared thread visibility, not merely permission to address/send to another agent. That may be intended for transparent departmental collaboration, but it is broader than participant-only need-to-know.
+
+**Closure:** FGT must choose and document one policy:
+- shared-compartment visibility, with explicit classification that all messages in the compartment are readable by every active member; or
+- participant-only visibility by default, with explicit Owner/Deputy or thread-level delegation for oversight.
+Add a three-agent same-compartment test, a cross-compartment test, and a test for a temporary compartment grant expiring/revoking. Do not rely on the current two-agent test as proof of need-to-know.
