@@ -44,6 +44,7 @@
 18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
 19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
 25. [Mission Control confidentiality and authorization audit — Batch 17](WI_MISSION_CONTROL_CONFIDENTIALITY_AUTHORIZATION_AUDIT_BATCH_17.md)
+26. [Source-confirmed P0/P1 findings and executable closure backlog — Batch 18](WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md)
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
@@ -190,3 +191,16 @@ These are implementation/integration gaps, not permission to enable tools. Keep 
 ## 14. Audit state after Batch 17
 
 The inventory phase remains complete; the semantic audit is not complete. P01/P02 and path inventories are complete; P04/P06/P07/P08 remain partial; P09 crosswalk pending; P10 test execution blocked; P11 implementation corrections not started; P12 independent acceptance and launch dossier not started. The PR remains Draft and no code/tests/production state were changed.
+
+## 15. Batch 18 — source-confirmed P0/P1 findings
+
+- Re-fetched the pinned PR #14 source, configs and tests. Confirmed sensitive Mission Control GET handlers return full event payloads, task errors, mission approval refs, profile metadata, presence and runtime identifiers before authentication branches.
+- Confirmed the existing `/api/agents` HTTP test explicitly codifies unauthenticated profile metadata access.
+- Confirmed the department registry has 22 departments and the control registry has 15 entries; eight departments have no control and `aqil` is an orphan top-level control ID. The exact-set test is statically expected to fail; not executed.
+- Confirmed the clean-roster bootstrap contract conflict: all 39 configured profiles are unassigned, ProfileStore.create rejects unassigned, and bootstrap's existing-profile path calls a disabled unauthenticated set_metadata method. The idempotency test is statically expected to fail; not executed.
+- Confirmed owner_auth.py defaults the bootstrap identity to `owner`, while OwnerSessionAuthority defaults to FGT and the runbook sets `owner`.
+- Added `WI_CODE_REALITY_DEEP_AUDIT_BATCH_18.md` with source evidence, priorities, exact closure requirements and a correction backlog. Only the audit branch documentation was modified; no application code or policy was changed.
+
+## 16. Audit state after Batch 18
+
+P01/P02 and path inventories remain complete. P04/P06/P07/P08 have advanced through direct source confirmation of selected P0/P1 paths, but the complete module/method/route/config audits remain partial. P09 remains pending. P10 remains blocked because no valid pinned-SHA test execution evidence exists. P11 corrections and P12 independent acceptance remain not started. Batch 18 itself is static inspection only; no tests or runtime reproductions were performed.
