@@ -312,3 +312,17 @@ Latest branch checkpoint after Batch 20/23 follow-ups:
 ## 29. Audit state after Batch 24
 
 P04/P06 advanced for graph, coordination and Academy transactional boundaries, plus the primitive/façade distinction for career, merit and succession. P07 remains partial across 198 routes; P08 remains partial across 51 JSON/schema consumers; P09 remains provisional pending semantic review of all 205 legacy controls. P10 remains not executed. The next safe step is a complete KnowledgeRegistry implementation and caller trace, followed by bounded implementation packages on the implementation branch only after the relevant contracts and tests are specified.
+
+
+## 30. Batch 25 — KnowledgeRegistry persistence and trust boundary
+
+- Reopened `src/wi/training.py` at the pinned PR #14 source SHA; inspected KnowledgeRegistry source registration, review, mentorship assignment and skill-assessment methods.
+- Confirmed `record_assessment` writes `skill_assessments` then appends `academy.skill_assessed` in a separate transaction; no in-class idempotent reconciliation path was found in the inspected method.
+- Confirmed `assign_mentor` and knowledge source registration/review use the same projection-then-ledger pattern and accept raw actor/reviewer IDs. Mentorship policy booleans are caller-supplied assertions, not independently verified evidence in the primitive.
+- Clarified that Academy is the canonical assessed-learning workflow and KnowledgeRegistry skill rows are derived projections; same SQLite file does not make separate commits atomic.
+- Added `WI_KNOWLEDGE_REGISTRY_PERSISTENCE_AND_TRUST_BOUNDARY_AUDIT_BATCH_25.md` with transaction/outbox options, idempotency, rebuild and fault-injection acceptance requirements.
+- No application source changes, tests, CI, runtime or migrations. No capability accepted; no merge/rebase/deployment/provider activation or Whetzy access.
+
+## 31. Audit state after Batch 25
+
+P04/P06 advanced for KnowledgeRegistry and its Academy call boundary. Remaining high-value audit work is complete caller tracing across RuntimeHost, Mission Control, workers, scripts and tests, then the full 198-route P07 matrix, all 51 config/schema consumers (P08), and semantic review of the 205-record crosswalk (P09). P10 remains not executed. Source corrections remain unstarted pending closure of these bounded contracts and branch reconciliation.
