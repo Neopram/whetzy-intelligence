@@ -17,7 +17,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
-from .owner_auth import verify_owner_token, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
+from .owner_auth import verify_owner_token, verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
@@ -3466,13 +3466,7 @@ def main():
         owner_id=owner_id)
         if len(session_secret)>=32 else None)
     def verify_principal(token):
-        if httpd.owner_sessions is not None:
-            try:
-                identity=httpd.owner_sessions.verify(token)
-                return {"actor_id":identity.owner_id,"role":"OWNER","compartments":["GLOBAL"]}
-            except OwnerAuthenticationError:
-                pass
-        return verify_owner_token(token)
+        return verify_mission_control_principal(token,httpd.owner_sessions)
     httpd.verify_principal=verify_principal
     httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=owner_id)
     httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
