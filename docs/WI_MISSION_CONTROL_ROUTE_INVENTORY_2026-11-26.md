@@ -340,66 +340,51 @@ This is not a statement that all 83 routes are untested: subsystem tests may exe
 
 Do not promote route coverage from this static comparison. Every route still needs auth, payload, response, persistence, error, replay and UI-consumer mapping.
 
-## 6. Confidentiality review — unauthenticated loopback GET projections
+## 6. Authorization review — current PR #14 head
 
-The following GET routes are handled before any Owner/Agent token verification. They are reachable only through the loopback-bound server and Host guard, but loopback is not equivalent to Owner authentication: other local processes can issue HTTP requests to the same port.
+**Revalidated against:** PR #14 head 7fcddc1e44982c465640d137125a5c16dd96548f; source src/wi/mission_control.py blob 306bb2a38862225f6edb1db6ff6d944d6665c2c8; test tests/test_mission_control.py blob 21344f2798189443a96cbd6c4f2a50b018c1dcd9.
 
-| Route | Current response characteristic | Review |
-|---|---|---|
-| `/api/whetzy/integration-status` | Whetzy autonomy/connectivity status | Likely low sensitivity; review exact projection |
-| `/api/whetzy/summary` | Local stewardship summary | Owner-gate if it contains private proposal counts/metadata |
-| `/api/whetzy/proposals` | Up to 100 proposal records | HIGH: review proposal content/evidence references; prefer FGT auth |
-| `/api/institution/roadmap` | Ten-leap status registry | Low-to-medium; may reveal internal roadmap |
-| `/api/institution/departments` | Department inventory | Review owner/control metadata |
-| `/api/operations/plans` | Internal plans | HIGH: business strategy and execution state |
-| `/api/ventures` | Opportunity/venture records | HIGH: commercial strategy |
-| `/api/research/summary` | Research summary | HIGH if it includes unpublished findings |
-| `/api/research/providers/status`, `/api/providers/status` | Provider readiness | Low-to-medium; no credentials should ever appear |
-| `/api/academy/competency-audit` | Agent competency audit | HIGH: performance/evaluation information |
-| `/api/wallet/readiness` | Wallet readiness projection | Low if strictly metadata; must never expose addresses/keys |
-| `/api/learning/summary` | Learning metrics | Review for personal or agent performance data |
-| `/api/coordination/summary` | Coordination totals | Low if aggregate only; verify no thread metadata |
-| `/api/runtime/resources`, `/api/runtime/status` | Host/resource/runtime state | Low-to-medium; no paths, secrets or process arguments |
-| `/api/runtime/runs` | Recent run metadata and artifact hashes | HIGH: consider Owner-only |
-| `/api/office-layout` | Office layout JSON | Low; configuration only |
-| `/api/agents/{id}/events` | Agent event metadata (no payload) | Review agent activity privacy |
-| `/api/presence` | Agent location/status/mission | HIGH: internal activity and mission disclosure |
-| `/api/events` | Last 100 events **including full event payloads** | CRITICAL: payloads may contain internal evidence, decisions, references or sensitive context; Owner-gate or expose a strict redacted projection |
-| `/api/agents` | Agent profile and full metadata JSON | HIGH: clearance/compartment/role metadata; Owner-gate or minimize |
-| `/api/tasks` | Task records including `last_error`, assignment and lease metadata | HIGH: raw errors may leak paths, provider details or internal state |
-| `/api/missions` | Mission records including `approval_ref` | HIGH: approval references and internal acceptance state |
+The broad unauthenticated-GET finding from the earlier Batch 17 snapshot is superseded for the current PR #14 head inspected here. The current handler builds an Owner-only route set and checks a verified principal with role OWNER before returning those routes. The guarded families include /api/whetzy/, /api/institution/, /api/operations/, /api/research/, /api/runtime/, the explicit set of sensitive paths including /api/events, /api/agents, /api/tasks, /api/missions, /api/presence, runtime status/resources/runs, provider status, wallet readiness, Academy competency audit, Learning summary and Coordination summary, plus /api/agents/{id}/events.
 
-**Confirmed highest-priority response issue:** `GET /api/events` serializes `e.payload` for each event without an Owner/Agent check. `GET /api/tasks` returns `last_error`; `GET /api/missions` returns `approval_ref`. The current test `test_agent_history_endpoint_returns_matching_events_without_payload` checks the per-agent history route, not the general `/api/events` route.
+For the guarded paths the current source returns:
+- HTTP 401 when Owner authentication is absent/invalid;
+- HTTP 403 when a valid principal is not an Owner;
+- route processing only after Owner authorization.
 
-**Closure recommendation:**
-1. Default all business, agent-performance, task, mission, presence, research and Whetzy data projections to FGT Owner authentication.
-2. Keep only health, static office layout and strictly non-sensitive aggregate readiness public-local.
-3. For any public-local event endpoint, return an allowlisted metadata projection; never return arbitrary event payload.
-4. Redact `last_error`, paths, tokens, evidence details and `approval_ref` from non-Owner projections.
-5. Add negative tests proving unauthenticated access is denied and cross-compartment data is not disclosed.
-6. Keep Host/loopback validation as a separate defense-in-depth layer, not a substitute for application authorization.
+tests/test_mission_control.py::test_sensitive_read_apis_require_owner_and_deny_agent_principals lists 23 sensitive paths and asserts the 401 anonymous / 403 Agent / 200 Owner contract. **The test is authored, not executed in this audit.** Do not mark this control PASS until it runs against the exact candidate SHA.
 
-## 7. POST origin handling note
+### Public-local health endpoint
 
-`do_POST` rejects a supplied Origin unless it is same-origin HTTP matching the Host header. The Origin header is optional in the current handler. Since POST actions also require bearer authentication, this is not by itself proof of a CSRF vulnerability; nevertheless, define whether browser-originated state changes must require a valid Origin and test absent, null, malformed and cross-origin cases. Do not rely on CORS alone as authorization.
+GET /api/health is outside the Owner-only set. The current response is a limited operational readiness projection: service identifier, controlled-local status, owner mutation policy, history-chain validity/event count, runtime not started and external connectors disabled. It should remain an allowlisted projection and must never expose task payloads, private event payloads, raw errors, approval references, secret-bearing paths or business/research records.
 
-## 8. HTTP authorization/error semantics
+### Superseded statements
 
-The handler currently uses inconsistent status mapping in parts of POST:
-- missing/invalid Owner bearer at the shared boundary returns **401**;
-- an authenticated request that fails a route/service permission check can be caught together with `ValueError` and returned as **400**;
-- selected Agent POST branches similarly catch `(ValueError, PermissionError)` and return **400**;
-- GET Agent routes distinguish missing bearer (**401**) from wrong role/permission (**403**).
+The previous text in this section that described /api/events, /api/tasks, /api/missions, /api/agents and other sensitive projections as unauthenticated is historical evidence from an earlier code snapshot. It is not a valid claim about the current PR #14 head cited above. Keep the historical record in git; do not repeat it as a current P0 without reproducing it on a fresh SHA.
 
-This makes API clients unable to reliably distinguish malformed input from authenticated-but-forbidden operations. It also makes security regression assertions less precise.
+## 7. POST Origin handling — current source
 
-**Closure:** centralize exception-to-HTTP mapping:
-- missing/invalid credentials → 401;
-- authenticated principal lacks role/scope/compartment → 403;
-- malformed schema/invalid domain value → 400 or 422;
-- missing record → 404;
-- unavailable optional service/provider → 503;
-- conflict/replay/idempotency conflict → 409;
-- unexpected internal exception → generic 500 with correlation ID; detailed exception remains in protected logs only.
+do_POST in the current PR #14 head:
+- rejects a Host not allowed by the local server;
+- requires an Origin header;
+- requires the Origin scheme to be http, its netloc to equal the Host header, and its path/query/fragment/userinfo/password fields to be empty;
+- rejects absent and cross-origin Origin before dispatch.
 
-Do not return raw exception text for sensitive policy/permission failures. Add a table-driven test for every route family and role.
+The previous statement that Origin is optional is superseded for this source SHA. Origin is a CSRF/browser-origin signal, **not authentication** and not a control against arbitrary local processes capable of creating their own HTTP request. Every POST route still requires an independent review of principal authentication, role/scope/compartment, payload schema, body limit, idempotency/replay, audit event, transaction boundary and error mapping.
+
+## 8. HTTP authorization/error semantics — route-level closure still pending
+
+The source contains multiple route-specific guards and error branches; this inventory does not yet prove a uniform mapping across all 85 POST patterns. The 23-route GET test covers the guarded read-list but does not establish whole-surface coverage.
+
+Before route inventory acceptance, map each of the 198 unique method/path patterns to:
+- authn principal class and 401 behavior;
+- role/capability/compartment denial and 403 behavior;
+- payload schema and invalid-value behavior (400/422);
+- missing record behavior (404);
+- duplicate/replay/state conflict behavior (409);
+- rate/quota behavior (429);
+- optional service/provider unavailable (503);
+- unexpected failure with opaque 500 and correlation ID;
+- audit/correlation/idempotency and transaction semantics;
+- one direct HTTP test or a documented and justified indirect service test.
+
+**Current status:** GET guard implementation present; 23-path authorization test authored but not executed; POST Origin enforcement present; complete 198-route contract matrix still OPEN.
