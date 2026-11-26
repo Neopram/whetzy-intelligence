@@ -359,9 +359,11 @@ This section supplements the wave plan with concrete discrepancies observed in t
 
 ### 9.1 Predicted test failures (static only)
 
-Two test contracts are predicted to fail at the inspected PR #14 SHA; neither was executed:
+Three test contracts are predicted to fail at the inspected PR #14 SHA; none was executed:
 1. `tests/test_department_controls.py::DepartmentControlTests.test_every_department_has_an_independent_audit_owner_and_backup`: the test asserts the control-department set equals the department set; current config sets differ.
 2. `tests/test_runtime_host.py::test_runtime_does_not_start_without_explicit_principals`: its fixture creates only `runtime_principals.json`, while the builder next reads `departments.json` and `skill_taxonomy.json`; with a valid runtime secret it can raise `FileNotFoundError` before the expected `RuntimeHostUnavailable`. The test must isolate the empty-manifest contract, not rely on missing unrelated files.
+
+3. `tests/test_bootstrap.py::BootstrapTests.test_bootstrap_is_idempotent_and_agents_are_not_claimed_running`: the fixture and actual `agents.json` use `runtime_version="unassigned"`, but `ProfileStore.create` rejects that value. Even if that is corrected, the second bootstrap call invokes the disabled legacy `ProfileStore.set_metadata`, which always raises `PermissionError`.
 
 These are static predictions, not reported test results.
 
