@@ -3,7 +3,7 @@
 **Date:** 2026-11-26  
 **Implementation PR:** #14 — `feature/master-continuation-execution-program`  
 **Implementation baseline before this batch:** `04554478208b1ef76ea1ebb338fae092082c4ae6`  
-**Implementation head after this batch:** `a09a762a42754654259d3848b5e22533efbbf592`  
+**Implementation head after this batch:** `99aeb4cf0ab68e1d2645a5bde73feab48f9491a7`  
 **Audit branch:** `audit/wi-code-reality-and-closure-plan`  
 **Mode:** source review and bounded code/test authoring. GitHub Actions lookup for the final head returned no workflow runs. No local test runner or runtime was available in this execution, so all tests remain authored but unexecuted.
 
@@ -43,12 +43,13 @@ Now:
 4. Academy writes its assessment attempt, enrollment event, primary ledger event, skill projection and secondary ledger event inside the same `BEGIN IMMEDIATE` transaction.
 5. The standalone trusted internal `KnowledgeRegistry.record_assessment` API remains available, but now wraps the shared helper in its own atomic transaction.
 
-Regression test added: inject a failure after the skill projection and its ledger event have been appended but before the Academy transaction exits; assert that Academy attempt, skill projection and both assessment ledger events all roll back.
+Regression tests added: the success path asserts exactly one skill projection and both assessment ledger events; the failure-injection path raises after the skill projection and its ledger event have been appended but before the Academy transaction exits, then asserts that Academy attempt, skill projection and both assessment ledger events all roll back.
 
 Commits:
 - KnowledgeRegistry transaction helper: `34bb618e3a1dfe347f600dae8dd4aa85c35a2c29`
 - Academy transaction integration: `c81ebbfdbebd3f4d4a053ec79c35550ecbbe172a`
 - failure-injection test and duplicate cleanup: `a09a762a42754654259d3848b5e22533efbbf592`
+- success-path projection and two-ledger-event assertions: `99aeb4cf0ab68e1d2645a5bde73feab48f9491a7`
 
 ## 2. Caller and application wiring trace
 
