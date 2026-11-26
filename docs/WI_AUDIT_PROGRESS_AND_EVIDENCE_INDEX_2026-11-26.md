@@ -992,3 +992,19 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - No payment, bank, distribution, customer, refund or external provider integration is enabled; tests not executed.
 
 **Cumulative test inventory:** 78 / 142 test files; 750 method declarations across Batches 41–46. Static inventory only; no test-pass percentage is claimed.
+
+
+---
+
+## 72. Test-method inventory — Accounting, treasury and Founder Wealth — Batch 47
+
+**Primary report:** `docs/WI_W0_TEST_METHOD_INVENTORY_ACCOUNTING_TREASURY_FOUNDER_WEALTH_BATCH_47_2026-11-26.md`.
+
+- Report commit: `93e1a8058baa11fe3fcc2bdad7ef195e36082c17`.
+- 13 unique #14 test files fetched; 53 method declarations across 1,119 lines.
+- Domains: chart templates, accounting controls/documents/period close/policy, cash-flow forecasts, treasury compartments, tax obligations, Founder Portfolio reconciliation/risk and personal-workspace HTTP/UI.
+- Test contracts preserve accounting/tax/bank evidence boundaries and personal/institutional compartment separation.
+- No statutory certification, tax determination, bank/brokerage connection, cash movement or live execution is established.
+- No tests executed; no acceptance state changed.
+
+**Cumulative test inventory:** 91 / 142 unique test files; 803 method declarations across Batches 41–47. Static inventory only; no test-pass percentage is claimed.
