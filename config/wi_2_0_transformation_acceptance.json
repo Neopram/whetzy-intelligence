@@ -477,7 +477,8 @@
         "Zero-cost local verification runner and Windows PowerShell guide synchronized into runtime PR #10: 88cf7d692b3a19d625054a4875cb1dc88d265aaa, c2eb225f9f9f533a785ec1587fd44d98f46f91fa",
         "Zero-cost local verification runner and guide synchronized into continuation PR #14: e3e517938fb0f2e16683b9e62c1db9ae306296ca, 799b67fb7d998c7534768be0c7757833d99af279",
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
-        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
       ],
       "acceptance": [
         "The complete local verification suite runs reproducibly without GitHub Actions or paid CI minutes; commit SHA, environment, command, timestamp, exit code and output summary are recorded.",
@@ -487,7 +488,8 @@
         "Institute production readiness is demonstrated on a pinned SHA with reproducible tests for event provenance, model-generation attribution, social graph access, memory ACL/retention, Academy assessment, experiment immutability, secure Observatory routes and backup/restore.",
         "JARVIS, Mission Control and Headquarters consume the same authenticated canonical read services; freshness, stale/unknown states, source IDs, evidence grade and uncertainty are visible and tested.",
         "Production operation is not inferred from documentation, UI mockups, authored-but-unrun tests, dormant agents, local prototypes or simulated experiments.",
-        "Production verification covers forged actor/evaluator/Owner identities, unauthorized CV/graph/thread reads, Academy-to-KnowledgeRegistry failure recovery, graph/event consistency and legacy-memory non-use/migration."
+        "Production verification covers forged actor/evaluator/Owner identities, unauthorized CV/graph/thread reads, Academy-to-KnowledgeRegistry failure recovery, graph/event consistency and legacy-memory non-use/migration.",
+        "Institute configuration validation checks every relevant schema and runtime consumer on a pinned SHA, including unknown fields, defaults, environment overrides, secret references, cross-file IDs and fail-closed behavior."
       ]
     },
     {
@@ -545,7 +547,8 @@
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.5 — additional institutional domains",
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §15.6 — controlled recursive institutional improvement",
         "Existing foundations: PR #14 VentureFoundry, AssetRegistry, AssetDevelopmentEngine, ProductLifecycle and runtime-host composition",
-        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md"
+        "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
       ],
       "acceptance": [
         "The institution has one canonical hierarchy: Founder/Owner, WI Core, executive coordination, logical engines, permanent departments, ventures/Venture Cells and registered assets; no parallel master organization is introduced.",
@@ -578,7 +581,9 @@
         "No capability is marked VERIFIED or PRODUCTION_READY from documentation, authored-but-unrun tests, mock data or proposed integrations alone.",
         "The Institute is a cross-wave scientific capability primarily owned by CAP-18/W4, not a thirteenth wave, separate application, parallel runtime or duplicate database.",
         "Agent identity, behavioral events, social graph, learning, decision provenance, experiments and human interaction map to existing canonical registries/services; any missing domain service is added only after source audit proves no compatible existing contract.",
-        "The institutional Digital Twin and Observatory are read-only, provenance-aware projections over canonical services and never become competing sources of truth or fabricate agent activity, relationships, competence or outcomes."
+        "The institutional Digital Twin and Observatory are read-only, provenance-aware projections over canonical services and never become competing sources of truth or fabricate agent activity, relationships, competence or outcomes.",
+        "The Institute is a capability/program under CAP-18 and does not create a parallel permanent department or control registry until canonical organization and independent audit ownership are resolved.",
+        "Virtual Headquarters office layout is declarative only; agent presence and room occupancy derive from authenticated runtime events, never configured profile/avatar records."
       ]
     },
     {
@@ -648,7 +653,8 @@
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §15 — Institutional Matrix Architecture",
         "docs/WI_2_0_MASTER_TRANSFORMATION.md §16.8–16.9 — Adaptive Workforce, Virtual Headquarters and Digital Twin",
         "docs/WI_AI_BEHAVIORAL_SCIENCE_INSTITUTE_ADAPTATION.md",
-        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md"
+        "docs/WI_CAREER_MEMORY_SUCCESSION_SERVICE_BOUNDARY_AUDIT_BATCH_20.md",
+        "docs/WI_INSTITUTE_CONFIGURATION_AND_SCHEMA_AUDIT_BATCH_21.md"
       ],
       "acceptance": [
         "Departments, roles, agent identities, teams and Venture Cells have canonical registries, lifecycle states, accountable owners and non-duplicated source-of-truth boundaries.",
@@ -682,7 +688,10 @@
         "Institute integrations use CareerService, MeritEngine and SuccessionRegistry only behind trusted principal verification; raw caller-supplied identity strings cannot establish actor, evaluator or Owner authority.",
         "AgentMemoryIndex plus ContextRegistry remain the canonical longitudinal memory path; legacy LearningMemory is not connected to Institute reads/writes unless independently hardened and migrated.",
         "Academy mentoring and assessments use actual runtime artifact ACLs and consistent Academy/KnowledgeRegistry persistence; independent assessors do not receive broad artifact or compartment access.",
-        "Institutional graph and coordination services provide only authenticated, participant/compartment-authorized relation evidence; unauthenticated service primitives are not exposed through Mission Control."
+        "Institutional graph and coordination services provide only authenticated, participant/compartment-authorized relation evidence; unauthenticated service primitives are not exposed through Mission Control.",
+        "Institutional Pulse remains disabled by default; Human Agency Preservation research is not collected until an Owner-approved, privacy/ethics-reviewed, purpose-limited opt-in design is implemented.",
+        "Agent declared operating styles remain separate from observed behavioral measures; all configured observed dimensions may remain UNKNOWN until minimum sample and confidence criteria are met.",
+        "Agent profiles, departments, Academy curricula, mentorship policy, skill taxonomy and office layout are validated at their actual runtime consumers with referential integrity and fail-closed behavior; configuration never grants runtime permission or proves agent activity."
       ]
     }
   ],
