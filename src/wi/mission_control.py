@@ -17,7 +17,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
-from .owner_auth import verify_owner_token, verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
+from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
