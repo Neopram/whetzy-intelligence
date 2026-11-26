@@ -414,3 +414,19 @@ Current priority is W1 authority reconciliation: route-by-route identity matrix,
 ## 37. Audit state after Batch 28
 
 W1 has a bounded server/UI authorization implementation and a 24-route test matrix, but remains unverified. Next: reconcile all GET and POST route policies, execute the exact-head Mission Control and Owner-auth suites, verify browser startup/session expiry, and reconcile FGT/legacy Owner identity before acceptance. No merge/deployment or capability acceptance.
+
+
+## 32. Batch 26 — current implementation reconciliation
+
+- Re-inspected the current PR #14 implementation branch through head `4668d7ae83bdd13e010b86d60549960da0a9be38`, rather than treating earlier Batch 24/25 snapshots as current.
+- Confirmed Academy assessment + KnowledgeRegistry skill projection now share one transaction; source registration/review and mentorship/skill projection paths use transaction-aware ledger appends and database identity checks. Regression tests have been authored for rollback/failure boundaries but were not executed.
+- Confirmed CoordinationFabric thread reads are now limited to direct participants, with a regression test authored. Shared-compartment reachability is no longer treated as thread participation.
+- Corrected the inconsistent default Owner identity on PR #14: shared `configured_owner_id()` defaults to FGT; bearer auth, Mission Control service construction, CoordinationFabric default and Owner activation runbook now align. Explicit WI_OWNER_ID overrides remain for controlled migration; no historical ledger actors/rows were rewritten. Regression tests authored, not executed.
+- InstitutionalGraph remains an unsafe internal primitive for future integration (caller-supplied actor IDs, no principal/compartment traversal policy, separate projection/ledger writes). No construction or route was found in the inspected RuntimeHost/Mission Control files; no active HTTP exposure is claimed.
+- Career/Merit/Succession caller inventory and SuccessionRegistry transactionality remain open. Coordination summary is aggregate-only and requires explicit local diagnostic/remote exposure classification.
+- Added `WI_CURRENT_IMPLEMENTATION_RECONCILIATION_BATCH_26.md`. This batch supersedes the earlier findings only for the exact inspected paths and current PR #14 head; earlier documents remain historical snapshots.
+- No tests or CI executed; no capability accepted; no merge/deployment/provider activation or Whetzy access.
+
+## 33. Audit state after Batch 26
+
+P04/P06 advanced by reconciling implementation deltas and test source for Academy, KnowledgeRegistry, CoordinationFabric and Founder identity. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next code-audit priority is InstitutionalGraph and complete Career/Merit/Succession callers plus succession transactionality, before any UI/API integration. Implementation changes on PR #14 are present but remain unverified until the agreed test phase.
