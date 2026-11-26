@@ -1,9 +1,11 @@
 """Regression tests for durable owner-session authentication."""
+import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority
+from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority, configured_owner_id, verify_owner_token
 
 
 class OwnerSessionAuthorityTests(unittest.TestCase):
@@ -15,6 +17,15 @@ class OwnerSessionAuthorityTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_founder_identity_defaults_to_fgt_and_is_shared_by_bearer_auth(self):
+        token = "x" * 40
+        with patch.dict(os.environ, {"WI_OWNER_ACCESS_TOKEN": token}, clear=True):
+            self.assertEqual(configured_owner_id(), "FGT")
+            self.assertEqual(verify_owner_token(token)["actor_id"], "FGT")
+        with patch.dict(os.environ, {"WI_OWNER_ACCESS_TOKEN": token, "WI_OWNER_ID": "legacy-owner"}, clear=True):
+            self.assertEqual(configured_owner_id(), "legacy-owner")
+            self.assertEqual(verify_owner_token(token)["actor_id"], "legacy-owner")
 
     def test_issue_verify_and_restart_persistence(self):
         token = self.auth.issue()
