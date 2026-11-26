@@ -103,10 +103,37 @@ class Handler(BaseHTTPRequestHandler):
             raise
         return token
 
+    def _owner_principal(self):
+        """Return a verified Owner principal; local loopback is not an identity."""
+        token=self._owner_token()
+        principal=self.server.verify_principal(token)
+        if not isinstance(principal,dict) or principal.get("role")!="OWNER":
+            raise PermissionError("Owner principal required")
+        return token,principal
+
     def do_GET(self):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         path=urlsplit(self.path).path
+        owner_only_paths={
+            "/api/institution/roadmap","/api/institution/departments",
+            "/api/operations/plans","/api/ventures","/api/research/summary",
+            "/api/research/providers/status","/api/providers/status",
+            "/api/academy/competency-audit","/api/wallet/readiness",
+            "/api/learning/summary","/api/coordination/summary",
+            "/api/runtime/resources","/api/runtime/status","/api/runtime/runs",
+            "/api/office-layout","/api/presence","/api/events","/api/agents",
+            "/api/tasks","/api/missions",
+        }
+        owner_only=(path.startswith("/api/whetzy/") or path in owner_only_paths
+            or (path.startswith("/api/agents/") and path.endswith("/events")))
+        if owner_only:
+            try:
+                self._owner_principal()
+            except PermissionError:
+                self._send(401 if not self.headers.get("Authorization","").startswith("Bearer ")
+                    else 403,"Owner authentication required","text/plain; charset=utf-8")
+                return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
             self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
