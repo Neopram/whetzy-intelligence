@@ -40,7 +40,7 @@
 - No account import, custodian statement parser, bank/broker/wallet connector or independent statement verification exists.
 - DERIVED records require a formula string, input record IDs and evidence digest, but the code does not execute the formula or recompute the output amount/quantity.
 - Derived inputs must exist in the same report and cannot self-reference, but there is no cycle detection for multi-record dependency graphs.
-- Unlike snapshot metadata, the reconciliation registry tables do not install immutable update/delete triggers; service methods are append-oriented, but DB-level immutability is not enforced.
+- Reconciliation metadata and reconciliation-event tables do install DB triggers preventing update/delete, matching the snapshot immutability boundary; this protects records but does not independently validate their contents.
 - Vault artifact write and reconciliation metadata/event inserts are not one atomic transaction; orphan artifact recovery is required.
 
 **Closure:** define a deterministic formula DSL and recomputation engine, enforce an acyclic derivation graph, independently reconcile source statements and balances, add immutable triggers and transactional outbox/orphan recovery. Keep UNKNOWN/DISPUTED amounts unvalued until evidence arrives.
@@ -78,7 +78,7 @@
 **Gaps:**
 - It is not a full historical backtest engine; it simulates individual paper orders against manually supplied snapshot prices.
 - No external market data or price feed is connected.
-- Portfolio order/fill/snapshot tables are append-oriented through the service API but lack the same explicit immutable update/delete triggers used by snapshots and experiment manifests.
+- Portfolio tables install immutable update/delete triggers; verify trigger coverage remains intact through future migrations and backup/restore.
 - The simulator does not establish liquidity, slippage, order-book depth, FX conversion, tax, corporate actions or broker settlement realism.
 
 **Closure:** add DB immutability and deterministic replay tests, richer market microstructure assumptions, source-bound snapshots and reconciliation. Preserve SIMULATION_ONLY and prohibit live order code in this wave.
@@ -92,7 +92,7 @@
 - The inspected experiment manifest lookup binds experiment ID/digest but does not prove reviewer independence from the experiment author/team by comparing an immutable research-team roster.
 - Owner recommendation only records `RECOMMENDED_NOT_PERFORMED`; it does not contact external counsel, auditors or security reviewers.
 - External legal clearance and external security audit remain NOT_PROVIDED.
-- Review/Owner-decision tables are not shown to have the same immutable update/delete triggers as experiment manifests.
+- Review and Owner-decision tables install immutable update/delete triggers; verify trigger coverage remains intact through future migrations and backup/restore.
 
 **Closure:** bind reviewer independence to an immutable experiment team/author registry, require signed conflict declarations, enforce immutable review/decision events and keep external legal/security assurance as separate evidence objects. Internal agent review must never be represented as an external audit.
 
@@ -109,7 +109,7 @@
 
 ## 11. Cross-cutting W10 integrity gaps
 
-1. Reconciliation, paper portfolio and risk-review records need DB-enforced immutability or explicit correction-event semantics.
+1. Reconciliation, paper portfolio and risk-review records already have DB-enforced update/delete immutability; preserve trigger coverage in migrations and define correction-event semantics rather than editing history.
 2. Vault artifacts and metadata rows are written in separate transactions; add outbox/reconciliation for orphan artifacts.
 3. Reconciliation derived formula strings are not evaluated and multi-record cycles are not rejected.
 4. Risk review agent identity is authenticated, but author/team conflict independence is not proven by a signed roster.
