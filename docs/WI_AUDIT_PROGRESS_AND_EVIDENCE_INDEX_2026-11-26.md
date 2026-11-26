@@ -293,3 +293,4 @@ Fresh PR metadata check after Batch 23:
 - PR #20 and PR #23 remain open Draft/unmerged. No rebase, merge, force-push or base change was performed. Reconcile this branch dependency only after W0 evidence and explicit Owner authorization.
 
 PR #20 contains the Institute adaptation and legacy crosswalk updates; PR #23 contains the audit batches. Their content must be reconciled before either branch is treated as an integrated mainline.
+KnowledgeRegistry caller trace: RuntimeHost constructs KnowledgeRegistry on the canonical WI database and injects it into AcademyService. The inspected assessment call is behind Academy's authenticated assessor/evidence checks, but KnowledgeRegistry itself accepts raw actor/evaluator IDs and writes the skill_assessments projection separately from the EventLedger append. The Academy assessment, KnowledgeRegistry row and ledger event need an atomic or idempotent recovery contract.
