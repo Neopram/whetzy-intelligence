@@ -8,7 +8,7 @@
 
 - Files inspected: 13 / 13.
 - Test function declarations: 213.
-- Source lines across files: 3,434.
+- Source lines across files: 3,773.
 - Blob SHAs pinned below.
 - Test methods are authored assertions, not execution evidence.
 
