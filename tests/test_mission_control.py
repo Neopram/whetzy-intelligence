@@ -785,6 +785,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn("/api/owner/runtime/supervise", script)
         self.assertIn("owner-supervisor-tick", script)
         self.assertIn("/api/runtime/resources", script)
+        self.assertIn('Authorization:"Bearer "+ownerToken', script)
+        self.assertIn("OWNER SESSION REQUIRED", script)
         self.assertIn("runtime-resource-line", script)
         with self.request("/style.css") as response:
             css = response.read().decode("utf-8")
