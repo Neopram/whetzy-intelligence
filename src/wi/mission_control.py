@@ -1631,10 +1631,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         origin=self.headers.get("Origin")
-        if origin:
-            parsed=urlsplit(origin)
-            if parsed.scheme!="http" or parsed.netloc.lower()!=self.headers.get("Host","").lower():
-                self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
+        if not origin:
+            self._send(403,"Origin header required","text/plain; charset=utf-8"); return
+        parsed=urlsplit(origin)
+        if (parsed.scheme!="http" or not parsed.netloc
+                or parsed.netloc.lower()!=self.headers.get("Host","").lower()
+                or parsed.path or parsed.query or parsed.fragment
+                or parsed.username or parsed.password):
+            self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
         if request_path=="/api/agent/aqil/risk-reviews":
             header=self.headers.get("Authorization","")
