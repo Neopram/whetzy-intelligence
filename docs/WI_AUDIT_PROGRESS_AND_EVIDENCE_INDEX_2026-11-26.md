@@ -1082,3 +1082,20 @@ The cumulative method totals previously printed in sections 71–75 were oversta
 The per-batch method counts and individual test-file inventories were correct. Only the cumulative arithmetic in those index lines was wrong. The final cumulative total is 1,037.
 
 **Result:** static file/method inventory is complete for current #14; semantic review and execution remain pending. W0 remains IN_PROGRESS / NOT ACCEPTED.
+
+
+---
+
+## 77. Mission Control route contract review — GET patterns 1–13 — Batch 52
+
+**Primary report:** `docs/WI_W0_MISSION_CONTROL_ROUTE_CONTRACT_REVIEW_BATCH_52_GET_01_13_2026-11-26.md`.
+
+- Report commit: `9bcd216cf025b96ef3e635c43f5c2ab86787a979`.
+- Revalidated current #14 source/test/UI blobs against the 198-route matrix; all three file blobs match, although the matrix header's implementation HEAD is historical.
+- Reviewed the first 13 GET patterns: health, Whetzy prefix/status/summary/proposals, institution roadmap/departments, operations plans, ventures, research summary/provider status, model-provider status and Academy competency audit.
+- Found one matrix classification issue: `/api/whetzy/` is a namespace guard/catch-all returning 404, not a successful endpoint. The 198 denominator must be reconciled against actual successful dispatch routes.
+- Found an IPv6 loopback Host parsing false-negative in `_host_allowed()` because splitting on colon breaks `[::1]`; test/correct without broadening network access.
+- Direct route contract tests are missing for roadmap fallback, provider-readiness payloads and competency-audit output. Shared auth assertions are not response-contract tests.
+- No source/test/UI changes or test execution.
+
+**Result:** first 13 GET patterns reviewed at exact source blob. W0 remains IN_PROGRESS / NOT ACCEPTED.
