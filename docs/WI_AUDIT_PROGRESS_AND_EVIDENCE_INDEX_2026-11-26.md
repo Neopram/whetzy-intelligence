@@ -356,3 +356,18 @@ P04/P06 advanced from source review into two bounded code changes with regressio
 ## 35. Audit state after Batch 27
 
 P04/P06 advanced for KnowledgeRegistry source registration/review transaction boundaries. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next bounded implementation is an atomic Academy mentorship coordinator, followed by Owner identity preflight and InstitutionalGraph authorization/wiring. No capability accepted and W0 remains open.
+
+
+## 36. Batch 28 — atomic Academy mentorship workflow
+
+- Implemented in PR #14: `KnowledgeRegistry.assign_mentor_in_transaction` writes the mentorship projection and ledger event on a caller-owned transaction.
+- Implemented in PR #14: `CareerService.record_in_transaction` validates and appends career events on a caller-owned transaction with active-transaction/database identity guards.
+- Implemented in PR #14: Academy mentorship assignment now writes KnowledgeRegistry, Academy mentorship projection/event and both learner/mentor Career events inside one `BEGIN IMMEDIATE` transaction.
+- Moved learner/mentor active assignment quota checks inside the write transaction to prevent check-then-write concurrency races.
+- Added success-path consistency assertions and a fault-injection rollback test. Existing Academy trust boundary remains Owner-gated; raw primitive APIs are still internal-only and do not constitute authenticated surfaces.
+- PR #14 head: `86fca893d36f2a84c0b6bba717131b3869720fbf`. GitHub Actions lookup returned no runs; tests were authored but not executed.
+- Added `WI_ATOMIC_MENTORSHIP_WORKFLOW_BATCH_28.md`.
+
+## 37. Audit state after Batch 28
+
+P04/P06 advanced for Academy assessment, source registration/review and mentorship transaction boundaries. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. W0 remains open. Next: reproducible pinned-SHA test execution, migration-safe FGT identity correction and InstitutionalGraph authorization/transaction design. No capability accepted.
