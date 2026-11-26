@@ -193,8 +193,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=="/api/agent/academy/certifications":result=service.list_certifications(agent_token=token)
                 else:result=service.my_progress(agent_token=token)
                 self._json(result); return
-            except (ValueError,PermissionError) as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/agent/memory":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
@@ -221,8 +223,10 @@ class Handler(BaseHTTPRequestHandler):
                     memory_types=types,limit=int(raw_limit),freshness_max_age_days=int(raw_age))
                 self._json({"items":result,"count":len(result),"trust":"UNTRUSTED_EVIDENCE",
                     "instruction_authority":False}); return
-            except (ValueError,PermissionError) as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue","/api/owner/memory/records",
                     "/api/owner/profiles","/api/owner/skill-candidates",
                     "/api/owner/reflections","/api/owner/evolution/evaluator",
@@ -1032,8 +1036,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Founder wealth boundary is not attached","text/plain; charset=utf-8"); return
             try:
                 self._json(service.snapshot(owner_session=token)); return
-            except (ValueError,PermissionError) as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/wealth/snapshots":
             try: token=self._owner_token()
             except PermissionError:
@@ -1455,7 +1461,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
             docket_id=unquote(path[len("/api/owner/governance/decisions/"):-len("/journal")].strip("/"))
             try: self._json(governance.list_decision_journal(owner_token=token,docket_id=docket_id))
-            except (ValueError,PermissionError,KeyError) as exc:
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except KeyError:
+                self._send(404,"Record not found","text/plain; charset=utf-8")
+            except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8")
             return
         if path=="/api/owner/executive/notifications/policy":
@@ -1741,8 +1751,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Risk review payload contains missing or unknown fields")
                 result=service.review(agent_token=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/aqil/risk-decisions":
@@ -1765,8 +1775,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Owner risk decision contains missing or unknown fields")
                 result=service.owner_decide(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path in {"/api/owner/aqil/paper-portfolios/create",
@@ -1800,8 +1810,8 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected: raise ValueError("Paper portfolio payload contains missing or unknown fields")
                 result=method(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/aqil/research-runs":
@@ -1825,8 +1835,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Research run plan contains missing or unknown fields")
                 result=service.prepare_run(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/aqil/experiments":
@@ -1851,8 +1861,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Experiment manifest contains missing or unknown fields")
                 result=service.preregister(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path in {"/api/owner/aqil/market-data/providers",
@@ -1891,8 +1901,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Catalog payload contains missing or unknown fields")
                 result=method(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/wealth/risk":
@@ -1916,8 +1926,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Risk-analysis payload contains missing or unknown fields")
                 result=service.analyze(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/wealth/reconciliations":
@@ -1941,8 +1951,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Reconciliation payload contains missing or unknown fields")
                 result=service.create_reconciliation(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
@@ -1968,8 +1978,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Founder snapshot payload contains missing or unknown fields")
                 result=service.create_snapshot(owner_session=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except RuntimeError as exc:
                 self._send(503,str(exc),"text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
@@ -1995,8 +2005,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Paper order payload contains missing or unknown fields")
                 result=service.submit_order(agent_token=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/token-readiness/participation":
@@ -2020,8 +2030,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Participation payload contains missing or unknown fields")
                 result=service.declare(agent_token=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/token-readiness/reviews":
@@ -2046,8 +2056,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Token review payload contains missing or unknown fields")
                 result=service.review(agent_token=token,**payload)
                 self._json(result); return
-            except PermissionError as exc:
-                self._send(403,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/session":
