@@ -404,3 +404,19 @@ A capability may be called **PRELAUNCH_READY** only after code-complete plus tar
 | AGT-07 | P1 | `runtime_host.py`, `ToolDefinition` | Define strict tool input/output schema, data class, required skill/department, adapter version and side-effect classification; reject unknown fields and unbounded payloads |
 
 The 36-phase GPT prompt protocol is an engineering workflow, not an already implemented production AgentRuntime loop. See `WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md`.
+
+### 9.3 Owner identity, key rotation and communication backlog (Batch 12)
+
+| ID | Priority | Evidence / files | Required closure |
+|---|---|---|---|
+| AUTH-01 | P0 | `owner_auth.py`, Mission Control, RuntimeHost, runbooks | Standardize FGT identity defaults; preflight every service's owner_id and migrate legacy `owner` databases explicitly |
+| AUTH-02 | P1 | `owner_auth.py`, `runtime_key_rotation.py` | Separate Owner signing-key/bootstrap rotation from Agent runtime-key rotation; add a safe Owner-key recovery path |
+| AUTH-03 | P1 | DPAPI, Windows/Linux process-manager adapters | Inject only trusted adapters; pin OS binary path, verify service identity/binary path and test on target Windows service |
+| AUTH-04 | P0 | `windows_dpapi.py`, tests | Execute actual DPAPI round-trip, key rotation and same-profile restore on target Windows; document non-portable recovery boundary |
+| COMM-01 | P1 | `owner_channel.py` | Mark legacy/unwired or integrate through authenticated façade; encrypt body, cap sizes, make ledger append atomic |
+| COMM-02 | P0 | `coordination.py`, `owner_coordination_bridge.py` | Encrypt message bodies/evidence at rest; enforce retention; add durable processing lease and retry-safe persisted generation |
+| COMM-03 | P1 | Owner coordination routes | Keep Owner-invoked only until external notification provider, delivery receipts, quiet hours, quotas and retry policy are explicitly authorized |
+| COMM-04 | P0 | `CoordinationFabric.thread`, `test_coordination.py` | FGT decides shared-compartment vs participant-only thread visibility; add three-agent same-compartment and revocation tests |
+| COMM-05 | P1 | `coordination.py`, `mission_control.py` | Keep public coordination summary aggregate-only; ensure detailed threads/inboxes remain authenticated and data-minimized |
+
+Owner HMAC sessions are implemented and short-lived, but are not MFA/SSO. Runtime key rotation is implemented behind optional secret/process adapters and remains disabled by default. OwnerChannel is a separate local primitive not wired to the app; the active coordination fabric is integrated but stores message bodies in plaintext and does not enforce its configured retention period.
