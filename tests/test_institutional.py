@@ -36,6 +36,38 @@ class InstitutionalGraphTests(unittest.TestCase):
             self.graph.add_edge(edge_id="bad", source_node="missing", target_node="missing",
                                 relation="related_to", compartment="CORE", source_ref="test:1")
 
+    def test_graph_projection_and_ledger_rollback_together(self):
+        original=self.ledger.append_in_transaction
+        def fail_append(*args,**kwargs):
+            raise RuntimeError("injected graph ledger failure")
+        self.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected graph ledger failure"):
+            self.graph.add_node(node_id="agent:rollback",node_type="agent",label="Rollback",
+                compartment="CORE",source_ref="roster:rollback")
+        self.ledger.append_in_transaction=original
+        with __import__("sqlite3").connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_nodes WHERE node_id='agent:rollback'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.node.created' AND aggregate_id='agent:rollback'").fetchone()[0],0)
+
+        self.graph.add_node(node_id="agent:edge-source",node_type="agent",label="Source",
+            compartment="CORE",source_ref="roster:source")
+        self.graph.add_node(node_id="skill:edge-target",node_type="skill",label="Target",
+            compartment="CORE",source_ref="taxonomy:target")
+        self.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected graph ledger failure"):
+            self.graph.add_edge(edge_id="edge:rollback",source_node="agent:edge-source",
+                target_node="skill:edge-target",relation="knows",compartment="CORE",
+                source_ref="evidence:rollback")
+        self.ledger.append_in_transaction=original
+        with __import__("sqlite3").connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_edges WHERE edge_id='edge:rollback'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.edge.created' AND aggregate_id='edge:rollback'").fetchone()[0],0)
+
+    def test_graph_requires_shared_ledger_database(self):
+        other=EventLedger(Path(self.temp.name)/"other.sqlite3")
+        with self.assertRaisesRegex(ValueError,"share one database"):
+            InstitutionalGraph(self.db,other)
+
     def test_graph_rejects_invalid_confidence(self):
         with self.assertRaises(ValueError):
             self.graph.add_node(node_id="x", node_type="fact", label="X",
