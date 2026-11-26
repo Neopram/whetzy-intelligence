@@ -35,6 +35,14 @@ def verify_owner_token(token: str) -> dict:
             "role": "OWNER", "compartments": ["GLOBAL"]}
 
 
+def verify_mission_control_principal(token: str, owner_sessions: "OwnerSessionAuthority | None") -> dict:
+    """Verify an Owner session strictly; bootstrap bearer is accepted only when sessions are absent."""
+    if owner_sessions is None:
+        return verify_owner_token(token)
+    identity = owner_sessions.verify(token)
+    return {"actor_id": identity.owner_id, "role": "OWNER", "compartments": ["GLOBAL"]}
+
+
 class OwnerAuthenticationError(PermissionError):
     """Owner session is invalid, expired, revoked, or signed by a stale key."""
 
