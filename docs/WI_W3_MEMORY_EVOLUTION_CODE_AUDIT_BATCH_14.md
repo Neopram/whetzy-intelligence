@@ -144,3 +144,9 @@ Mission Control exposes `GET /api/learning/summary` before Owner/Agent authentic
 | Cross-model continuity/restore | NOT_IMPLEMENTED_AS_FULL_CAPABILITY |
 
 No encryption provider, sandbox, model migration, backup/restore or autonomous memory promotion was activated in this audit.
+
+## 2.1 MEM-09 — Retrieval is exact-reference/recency based, not semantic vector retrieval
+
+The inspected AgentMemoryIndex/ContextRegistry path retrieves by exact context references, department, compartment, data class, allowlist, expiry and freshness. AgentMemoryIndex orders eligible records by creation time and ContextRegistry supports published/freshness ordering. No embedding model, vector index, semantic similarity search or automatic associative retrieval path is present in these modules.
+
+**Closure:** if semantic recall is required, add it as an optional derived index over already-approved encrypted context, preserve exact source refs and hashes, filter ACL/data class before ranking, treat results as untrusted evidence, and provide deterministic fallback to exact-reference retrieval. Do not send private context to an embedding provider unless separately authorized.
