@@ -243,3 +243,99 @@ For every route pattern, create a row with:
 10. browser consumer and user-visible failure state.
 
 Generate route contracts from code where practical; do not treat this static route extraction as security certification.
+
+## 5. Static route-string vs HTTP test-string comparison
+
+The `tests/test_mission_control.py` file contains 72 declared test methods and 135 distinct literal `/api/` path strings. Compared with the 198 unique method/path patterns extracted from the handler:
+- 115 patterns have a matching or prefix-related literal in the HTTP test file;
+- **83 patterns have no matching literal path in that test file** (35 GET and 48 POST).
+
+This is not a statement that all 83 routes are untested: subsystem tests may exercise their services, and dynamic route construction can evade literal matching. It is a requirement for an explicit route-to-test crosswalk. These patterns should receive either a direct HTTP test or a documented reason why a service-level test is sufficient:
+
+| Method | Source line | Route pattern |
+|---|---:|---|
+| GET | 126 | `/api/institution/roadmap` |
+| GET | 138 | `/api/research/providers/status` |
+| GET | 140 | `/api/providers/status` |
+| GET | 142 | `/api/academy/competency-audit` |
+| GET | 144 | `/api/wallet/readiness` |
+| GET | 162 | `/api/agent/academy/certifications` |
+| GET | 258 | `/api/owner/academy/curricula` |
+| GET | 260 | `/api/owner/academy/assessments` |
+| GET | 261 | `/api/owner/academy/certifications` |
+| GET | 262 | `/api/owner/academy/mentorships` |
+| GET | 263 | `/api/owner/academy/promotions` |
+| GET | 264 | `/api/owner/academy/succession-roles` |
+| GET | 271 | `/api/owner/evolution/evaluations` |
+| GET | 379 | `/api/owner/business-studio/channels` |
+| GET | 399 | `/api/owner/business-studio/offers` |
+| GET | 769 | `/api/owner/token-readiness/paper-markets` |
+| GET | 838 | `/api/owner/aqil/risk-governance` |
+| GET | 857 | `/api/owner/aqil/paper-portfolios` |
+| GET | 876 | `/api/owner/aqil/research-runs` |
+| GET | 895 | `/api/owner/aqil/experiments` |
+| GET | 914 | `/api/owner/aqil/market-data/catalog` |
+| GET | 933 | `/api/owner/wealth/boundary` |
+| GET | 948 | `/api/owner/wealth/snapshots` |
+| GET | 967 | `/api/owner/wealth/reconciliations` |
+| GET | 986 | `/api/owner/token-readiness/overview` |
+| GET | 1001 | `/api/owner/token-readiness/disclosures` |
+| GET | 1321 | `/api/owner/coordination/inbox` |
+| GET | 1332 | `/api/owner/runtime/supervisor/runs` |
+| GET | 1341 | `/api/owner/governance/decisions/` |
+| GET | 1354 | `/api/owner/executive/notifications/policy` |
+| GET | 1366 | `/api/owner/executive/briefing` |
+| GET | 1381 | `/api/owner/executive/alerts` |
+| GET | 1399 | `/api/owner/executive/telemetry` |
+| GET | 1411 | `/api/owner/jarvis/authority` |
+| GET | 1540 | `/api/events` |
+| POST | 1608 | `/api/agent/aqil/risk-reviews` |
+| POST | 1633 | `/api/owner/aqil/risk-decisions` |
+| POST | 1692 | `/api/owner/aqil/research-runs` |
+| POST | 1717 | `/api/owner/aqil/experiments` |
+| POST | 1783 | `/api/owner/wealth/risk` |
+| POST | 1808 | `/api/owner/wealth/reconciliations` |
+| POST | 1835 | `/api/owner/wealth/snapshots` |
+| POST | 1862 | `/api/agent/token-readiness/paper-orders` |
+| POST | 1995 | `/api/agent/finance/tax-obligations/review` |
+| POST | 2017 | `/api/agent/finance/treasury-compartments/review` |
+| POST | 2107 | `/api/agent/business-studio/assurance/review` |
+| POST | 2243 | `/api/agent/mailbox/claim` |
+| POST | 2245 | `/api/agent/mailbox/acknowledge` |
+| POST | 2285 | `/api/agent/skill-candidates/evaluation` |
+| POST | 2292 | `/api/agent/reflections/create` |
+| POST | 2332 | `/api/agent/academy/assess` |
+| POST | 2336 | `/api/agent/academy/promotion/propose` |
+| POST | 2340 | `/api/agent/academy/merit/assess` |
+| POST | 2382 | `/api/owner/token-readiness/disclosures` |
+| POST | 2396 | `/api/owner/token-readiness/disclosures/reviews` |
+| POST | 2409 | `/api/owner/token-readiness/paper-markets` |
+| POST | 2986 | `/api/owner/business-studio/releases/approve` |
+| POST | 3000 | `/api/owner/governance/decisions/context` |
+| POST | 3011 | `/api/owner/governance/decisions/outcome` |
+| POST | 3020 | `/api/owner/executive/briefing/generate` |
+| POST | 3027 | `/api/owner/executive/alerts/` |
+| POST | 3032 | `/api/owner/executive/alerts/acknowledge` |
+| POST | 3034 | `/api/owner/executive/alerts/assign` |
+| POST | 3036 | `/api/owner/executive/alerts/resolve` |
+| POST | 3038 | `/api/owner/executive/alerts/lifecycle` |
+| POST | 3070 | `/api/owner/runtime/retry-key-restart` |
+| POST | 3083 | `/api/owner/runtime/rotate-key` |
+| POST | 3096 | `/api/owner/runtime/reconcile` |
+| POST | 3115 | `/api/owner/academy/curricula/publish` |
+| POST | 3117 | `/api/owner/academy/certificates/issue` |
+| POST | 3121 | `/api/owner/academy/certificates/revoke` |
+| POST | 3124 | `/api/owner/academy/mentorship/assign` |
+| POST | 3129 | `/api/owner/academy/promotion/review` |
+| POST | 3132 | `/api/owner/academy/succession/roles/create` |
+| POST | 3136 | `/api/owner/academy/succession/candidates/add` |
+| POST | 3190 | `/api/owner/context/publish` |
+| POST | 3206 | `/api/owner/context/disable` |
+| POST | 3218 | `/api/owner/pilot/prepare` |
+| POST | 3280 | `/api/owner/mailbox/retention-sweep` |
+| POST | 3318 | `/api/owner/schedules/register` |
+| POST | 3332 | `/api/owner/schedules/materialize` |
+| POST | 3342 | `/api/owner/schedules/dispatch` |
+| POST | 3357 | `/api/owner/tasks/reconcile-expired` |
+
+Do not promote route coverage from this static comparison. Every route still needs auth, payload, response, persistence, error, replay and UI-consumer mapping.
