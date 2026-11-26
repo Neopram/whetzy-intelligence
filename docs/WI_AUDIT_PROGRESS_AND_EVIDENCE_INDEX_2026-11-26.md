@@ -714,3 +714,23 @@ No runtime code, tests, provider settings, deployments, payments, wallet/trading
 - HQ0–HQ10 sub-roadmap is documented; it does not add WI transformation waves or imply CAP acceptance.
 
 **No main writes, merges, rebases, force pushes, external activations, paid spend or Whetzy repository access.**
+
+
+---
+
+## 56. Headquarters implementation reality and security-documentation correction (2026-11-26)
+
+**Primary audit:** `docs/WI_HEADQUARTERS_IMPLEMENTATION_REALITY_AUDIT_2026-11-26.md`  
+**PR #14 documentation correction:** `docs/WI_HEADQUARTERS_GUIDE.md`, commit `5b8907227e884697a60d864754e4d059f3043b33`.
+
+- Static review confirms the existing office is an interactive SVG/2D projection with three configured divisions, room/desk/profile inspectors, ledger projections and limited event-backed travel animation. The perspective switch is CSS, not 3D.
+- The office layout and schema are declarative and non-authoritative. The 39 configured profiles are not 39 running agents.
+- Mission Control's office data GET endpoints are Owner-only. The wider Mission Control app also has Owner/Agent POST workflows; previous guide statements that there was no Owner authentication and all POST requests returned 405 were stale and have been corrected.
+- Origin/Host checks are not authentication. Mission Control must remain loopback-only.
+- PresenceService is a validating event producer primitive, not an auth mechanism. RuntimeHost source reviewed does not attach it; end-to-end authenticated runtime presence production remains unproven.
+- The office consumer filters known event types/statuses, actor/aggregate match, concrete runtime version, schema/session reference and configured floor/room. UI distinguishes fresh/stale/no presence/profile-not-running.
+- Tests exist for layout structure, presence producer and Mission Control route behavior, but none were executed. Browser, event replay/gap, revocation, compartment, accessibility, XSS and performance tests remain outstanding.
+- Three.js remains an optional later renderer after authenticated presence/projection hardening. No React migration, hosted office, new provider, or 3D package installation.
+- No runtime code changed; only the guide was corrected on PR #14. No tests run, no main writes, no merges or deployments.
+
+**Office status:** partially implemented 2D interactive projection; NOT accepted as production virtual office or 3D digital twin.
