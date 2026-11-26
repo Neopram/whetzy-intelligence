@@ -9,9 +9,9 @@
 
 | Snapshot | Ref / SHA | Tree entries | Source files under src/wi | Test files | Docs files | Config files |
 |---|---|---:|---:|---:|---:|---:|
-| Current default branch | `main` / `bb51d49097b9f0c00734f32b4b05570a9b5349ec` | 223 | 32 | 32 | 68 | 37 |
-| WI 2.0 candidate | `program/wi-2.0-master-transformation` / `7977412a1ddf4e96fea48ff9f205f5a9598a6889` | 226 | 31 | 33 | 69 | 37 |
-| Detailed continuation branch | `feature/master-continuation-execution-program` / `04554478208b1ef76ea1ebb338fae092082c4ae6` | 512 | 135 | 142 | 126 | 51 |
+| Current default branch | `main` / `bb51d49097b9f0c00734f32b4b05570a9b5349ec` | 223 | 32 | 32 | 67 | 37 |
+| WI 2.0 candidate | `program/wi-2.0-master-transformation` / `7977412a1ddf4e96fea48ff9f205f5a9598a6889` | 226 | 31 | 33 | 68 | 37 |
+| Detailed continuation branch | `feature/master-continuation-execution-program` / `04554478208b1ef76ea1ebb338fae092082c4ae6` | 512 | 135 | 142 | 125 | 51 |
 
 Tree counts are file-path counts for the named directories; they do not prove that every file contains production functionality. The 135 `src/wi` entries on PR #14 include package entry files as well as implementation modules.
 
