@@ -475,7 +475,8 @@
         "Agent/event/task/mission/presence/coordination/Academy/memory/behavioral routes enforce Owner or explicit Agent self/delegated scope; loopback Host validation is defense-in-depth only and never substitutes for authentication.",
         "InstitutionalGraph constructor enforces a shared database with EventLedger; node/edge projection writes and corresponding immutable ledger events commit in one transaction with injected-failure rollback tests.",
         "InstitutionalGraph mutations bind to a verified principal through a trusted façade; caller-supplied actor_id strings alone never establish identity or authority.",
-        "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers."
+        "InstitutionalGraph traversal applies principal compartment and need-to-know filtering to both edge and endpoint data; no raw graph query is exposed to agents or unauthenticated Mission Control callers.",
+        "The Owner graph façade verifies a durable OwnerSessionAuthority session, requires canonical FGT identity and derives ledger actor_id from the verified session; callers cannot supply actor identity."
       ]
     },
     {
@@ -712,7 +713,8 @@
         "Agent declared operating styles remain separate from observed behavioral measures; all configured observed dimensions may remain UNKNOWN until minimum sample and confidence criteria are met.",
         "Agent profiles, departments, Academy curricula, mentorship policy, skill taxonomy and office layout are validated at their actual runtime consumers with referential integrity and fail-closed behavior; configuration never grants runtime permission or proves agent activity.",
         "InstitutionalGraph remains an internal pre-integration primitive until a verified-principal façade, compartment-filtered traversal, atomic ledger persistence and negative access tests are complete; the Digital Twin/Observatory may consume only that hardened contract.",
-        "Succession and promotion state transitions preserve one transaction across canonical registry, append-only Academy projection and EventLedger; career/merit/succession identities are always derived from verified Owner/Agent sessions."
+        "Succession and promotion state transitions preserve one transaction across canonical registry, append-only Academy projection and EventLedger; career/merit/succession identities are always derived from verified Owner/Agent sessions.",
+        "The initial graph access path is FGT-only and authenticated; Agent graph traversal remains unavailable until a trusted compartment resolver and edge-plus-endpoint ACL tests are implemented."
       ]
     }
   ],
