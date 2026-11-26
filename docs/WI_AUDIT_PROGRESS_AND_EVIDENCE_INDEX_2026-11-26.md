@@ -526,3 +526,8 @@ P04/P06 advanced for Mission Control exception/status handling; P07 remains part
 ## 47. Audit state after Batch 35
 
 P04/P06 advanced for Mission Control internal failure responses and one negative authorization test. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next priority is full route-level validation of all POST auth/error branches and a redacted correlation-ID logging contract.
+
+
+## Addendum — authorization audit reconciliation
+
+- `WI_MISSION_CONTROL_AUTHORIZATION_AUDIT_ERRATA_2026-11-26.md`: reconciles Batch 17 against the pinned PR #14 source and test files. The reported unauthenticated sensitive-GET finding is not reproduced at the inspected SHA; 23 paths have an authored Owner/Agent/anonymous contract test. Execution evidence remains pending.
