@@ -545,3 +545,7 @@ The full source/test boundary review is recorded in PR #23 audit Batch 20. These
 - The Institute is a capability under CAP-18, not a new permanent department. Do not alter the canonical org/control registry before W0 resolves the 22-department/15-control discrepancy.
 
 See PR #23 audit Batch 21 for the detailed config-to-consumer matrix and P08 requirements.
+
+## 18. Trusted caller trace refinement
+
+RuntimeHost constructs CareerService, MeritEngine and SuccessionRegistry and passes them into AcademyService. The inspected AcademyService call sites wrap career mutations, merit assessment and succession mutations with Owner/Agent/assessor session verification and, where required, evidence and assessor-skill checks. This is the current trusted application façade. The underlying primitives remain unauthenticated and must not be exposed directly by future Institute APIs or scripts. A complete repository-wide call-site inventory remains part of P04. The Academy artifact ACL and multi-projection consistency issues remain unresolved.
