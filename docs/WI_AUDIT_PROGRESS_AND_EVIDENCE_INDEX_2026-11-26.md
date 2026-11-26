@@ -500,3 +500,16 @@ P04/P06 advanced for Owner authentication fallback. P07 remains partial; P08 rem
 ## 43. Audit state after Batch 33
 
 P04/P06 advanced for POST origin enforcement and regression-test source; P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification priority is a pinned-checkout runner plus browser-level Origin behavior, followed by a full POST route error-mapping and redaction audit.
+
+
+## 44. Batch 34 — Mission Control authorization error mapping
+
+- Split 56 combined ValueError/PermissionError handlers that had returned 400: authorization now returns 403 with generic text; validation remains 400.
+- Split three handlers that incorrectly returned 403 for both validation and permission failures. Corrected one combined ValueError/PermissionError/KeyError route to 400/403/404 respectively.
+- Sanitized 12 PermissionError handlers that returned raw exception text. Static follow-up scan found no remaining combined PermissionError tuples, raw PermissionError strings or PermissionError-to-400 mappings in Mission Control.
+- Full ValueError/RuntimeError redaction, correlation IDs and HTTP integration tests remain open. No tests were executed; Actions lookup for exact PR #14 head `4ba091814b27bba6f8f6f630306d78f7c41eb5e6` returned no workflow runs.
+- Extended PR #20 CAP-13 acceptance with error-classification and redaction requirements. Added `WI_MISSION_CONTROL_AUTHORIZATION_ERROR_MAPPING_BATCH_34.md`.
+
+## 45. Audit state after Batch 34
+
+P04/P06 advanced for Mission Control exception/status handling; P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. Next verification work is representative HTTP status tests and full ValueError/RuntimeError response redaction with correlation IDs.
