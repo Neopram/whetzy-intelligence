@@ -42,6 +42,7 @@
 16. [Institutional governance code reality — Batch 09](WI_GOVERNANCE_CODE_REALITY_AUDIT_BATCH_09.md)
 17. [Remaining architecture/ADR docs — Batch 10](WI_REMAINING_ARCHITECTURE_ADR_DOC_AUDIT_BATCH_10.md)
 18. [Mission Control route inventory and confidentiality review](WI_MISSION_CONTROL_ROUTE_INVENTORY_2026-11-26.md)
+19. [Agent runtime, policy and GPT loop audit — Batch 11](WI_AGENT_RUNTIME_POLICY_LOOP_AUDIT_BATCH_11.md)
 
 ## 3. Findings requiring P0/P1 attention
 
@@ -101,3 +102,15 @@
 7. Run the full suite on a trusted Windows/local environment and a working CI runner, then independent security and release review.
 
 **Completion standard:** the audit is complete only when every file, public method, route, config item, test method and acceptance control has a traceable disposition. The application is code-complete only when implementation, integration and tests are verified on a pinned SHA. Production launch readiness remains a separate human/legal/security decision.
+
+
+## 7. Batch 11 — agent runtime and policy loop findings
+
+- AgentRuntime currently performs one bounded model generation per task and submits one artifact for review; it does not implement a structured GPT tool-calling loop.
+- The 36-phase prompt protocol is an engineering workflow for GPT-assisted repository work, not the production WI runtime.
+- RuntimeHost starts with an empty tool registry and adds only optional Tavily if explicitly enabled; current Tavily/model configuration is disabled.
+- `execute_tool` exists but is not called by `execute_one` and is not exposed through Mission Control.
+- R3/R4 exact-action approval is implemented/tested in PolicyEngine but is not wired to an Owner route or to the runtime action method; `execute_tool` cannot pass approval nonce/target/scope.
+- Capability grants have no hard TTL/max-call cap or automatic lifecycle revocation; tool calls are not bound to a scheduler lease and lack cancellation protocol.
+
+These are implementation/integration gaps, not permission to enable tools. Keep the current empty/default-deny posture until the Owner approves a separate runtime tool-loop design.
