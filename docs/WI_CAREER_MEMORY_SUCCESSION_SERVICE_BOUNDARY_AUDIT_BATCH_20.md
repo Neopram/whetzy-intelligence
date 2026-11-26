@@ -135,3 +135,13 @@ A subsequent caller trace on the same pinned source confirms:
 - MeritEngine.assess is called through AcademyService after _agent(assessor_token), assessor-skill qualification and _verify_evidence().
 
 This is a positive architectural boundary: the current primary application path uses AcademyService as a trusted façade. The service primitives themselves remain unauthenticated and must not be exposed directly by new HTTP routes, plugins, scripts or future Institute APIs. P04 still needs a complete repository-wide call-site inventory to prove there are no other callers. The identified Academy multi-projection transaction and actual artifact ACL issues remain open.
+## 7.2 KnowledgeRegistry assessment persistence
+
+Source: src/wi/training.py::KnowledgeRegistry.record_assessment.
+
+- KnowledgeRegistry writes skill_assessments to its database, then appends the academy.skill_assessed EventLedger event separately.
+- It accepts evaluator_id and actor_id as caller-supplied strings and does not verify a trusted session itself.
+- RuntimeHost constructs KnowledgeRegistry on the canonical WI database and injects it into AcademyService; the inspected production call is from AcademyService after assessor session, skill-scope and runtime-artifact evidence verification.
+- AcademyService and KnowledgeRegistry both persist an assessment representation. The second write is not part of AcademyService's transaction, and the ledger append inside KnowledgeRegistry is a separate transaction from the skill_assessments row.
+
+Required closure: keep KnowledgeRegistry behind AcademyService; unify assessment persistence under one transaction or an idempotent outbox/reconciliation contract; bind both representations to the same immutable assessment ID, source evidence, assessor runtime generation and event ID; add failure injection/replay tests.
