@@ -430,3 +430,20 @@ W1 has a bounded server/UI authorization implementation and a 24-route test matr
 ## 33. Audit state after Batch 26
 
 P04/P06 advanced by reconciling implementation deltas and test source for Academy, KnowledgeRegistry, CoordinationFabric and Founder identity. P07 remains partial; P08 remains partial; P09 remains provisional; P10 remains not executed. The next code-audit priority is InstitutionalGraph and complete Career/Merit/Succession callers plus succession transactionality, before any UI/API integration. Implementation changes on PR #14 are present but remain unverified until the agreed test phase.
+
+
+## 34. Batch 29 — Career, Merit, Succession and InstitutionalGraph reconciliation
+
+- Inspected current PR #14 implementation at `e92577cc351419f8f9e942ccedbf6e6b75842e61`, including RuntimeHost composition, Academy service methods and Mission Control Academy routes.
+- Implemented transaction-aware SuccessionRegistry methods for role creation, candidate addition, readiness assessment and successor appointment. Each checks caller-owned active transaction and database identity; standalone wrappers use `BEGIN IMMEDIATE`; EventLedger writes share the same connection.
+- Academy now verifies that SuccessionRegistry and MeritEngine share its database. Its four succession operations now commit SuccessionRegistry state, ledger events and append-only Academy succession projection together.
+- Promotion approval now writes the CareerService state event inside the same transaction as the Academy review state and ledger event.
+- Added failure-injection tests in `tests/test_academy.py` for all four succession transitions and promotion/career rollback; added standalone wrapper rollback and transaction-boundary tests in `tests/test_succession.py`. Tests were not executed.
+- CareerService and MeritEngine are consumed through Academy in the inspected Mission Control route surface; their raw-actor methods remain internal primitives and must not be exposed directly. SuccessionRegistry is constructed in RuntimeHost and used by Academy; Mission Control routes delegate to Academy. Do not expose the registry directly.
+- InstitutionalGraph remains a pre-integration P0 blocker: caller-supplied actor IDs, no principal/compartment filtering, separate projection/ledger writes and no database identity check. No RuntimeHost/Mission Control construction or route was found in the inspected paths; repository-wide caller inventory remains pending. No active HTTP exposure is claimed.
+- Added `WI_CAREER_MERIT_SUCCESSION_AND_GRAPH_RECONCILIATION_BATCH_29.md`.
+- No tests/CI executed; no capability accepted; no merge/deployment/provider activation or Whetzy access.
+
+## 35. Audit state after Batch 29
+
+P04/P06 advanced for the inspected Career/Merit/Succession/Academy/InstitutionalGraph paths. P07 remains partial (all Academy route families inspected, full 198-route matrix still open). P09 remains provisional; P10 remains not executed. W4/W1 acceptance remains pending until targeted tests and full integration evidence are run on a pinned head. Next code priority: complete the repository-wide caller inventory, then InstitutionalGraph's safe pre-integration façade/transaction design, while preserving default-deny and no direct primitive exposure.
