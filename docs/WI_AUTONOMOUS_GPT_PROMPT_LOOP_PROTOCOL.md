@@ -231,3 +231,12 @@ Therefore:
 - Do not advertise it as an already running WI autonomous agent loop.
 - If a runtime agentic loop is later required, implement it as a separate capability with strict structured tool calls, task-lease binding, per-step policy checks, cancellation, bounded iterations, audit evidence and independent review.
 - Keep the existing one-shot task mode as the safe baseline until the new loop passes its own acceptance gates.
+
+
+## 10. Machine-readable prompt manifests
+
+See `WI_AUTONOMOUS_PROMPT_MANIFEST_AND_LOOP_SCHEMA.md` for the versioned JSON manifest template, validation rules, state machine, execution algorithm, parent/child orchestration, handoff schema and acceptance requirements. A manifest is a scoped instruction contract, not an authorization token; tool-side policy remains authoritative.
+
+## 11. Prompt-platform acceptance boundary
+
+The 36-phase protocol and manifest schema are documented engineering contracts. They do not prove that WI currently has a durable prompt registry, prompt queue, manifest validator, stateful loop controller, token/budget enforcement, automatic child-prompt orchestration or cross-session evidence store. Those require implementation and tests. The production AgentRuntime remains the one-shot task kernel described in Batch 11 until a separately approved multi-step runtime loop is implemented and accepted.
