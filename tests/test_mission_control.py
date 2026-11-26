@@ -347,7 +347,7 @@ class MissionControlHttpTests(unittest.TestCase):
         data=json.dumps(payload).encode('utf-8')
         request=Request(self.base+path,data=data,method=method,
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
-                     'Origin':self.base if method.upper()=="POST" else self.base})
+                     'Origin':self.base})
         return urlopen(request,timeout=3)
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
@@ -862,7 +862,7 @@ class MissionControlHttpTests(unittest.TestCase):
     def test_public_research_search_requires_owner_authentication(self) -> None:
         body=json.dumps({"query":"public research"}).encode()
         request=Request(self.base+"/api/owner/research/search",data=body,method="POST",
-            headers={"Content-Type":"application/json"})
+            headers={"Content-Type":"application/json","Origin":self.base})
         with self.assertRaises(HTTPError) as error:
             urlopen(request,timeout=3)
         self.assertEqual(error.exception.code,401)
