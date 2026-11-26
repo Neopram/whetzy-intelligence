@@ -43,7 +43,7 @@ let roomDefs={
  ]};
 function $(id){return document.getElementById(id)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function get(path){const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
+async function get(path){const headers=ownerToken?{Authorization:"Bearer "+ownerToken}:{};const r=await fetch(path,{cache:"no-store",headers});if(!r.ok)throw new Error(path+" · HTTP "+r.status);return r.json()}
 function shortId(s){return String(s||"").split(/[-_]/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase().slice(0,2)||"WI"}
 function agentRoom(agent,rooms){
  const presence=state.presence[agent.id];
@@ -1563,6 +1563,7 @@ $("owner-connect")?.addEventListener("click",async()=>{
   if(!session.access_token||session.token_type!=="Bearer")throw new Error("Invalid session response");
   ownerToken=session.access_token;
   $("owner-token").value="";
+  await refresh();
   await refreshOwnerExecutive();
   await refreshJarvisExecutive();
   await refreshMemoryEvolution();
@@ -1737,6 +1738,24 @@ async function refreshOperations(){
  $("ops-claims").textContent=research.claims??"—";
 }
 async function refresh(){
+ if(!ownerToken){
+  try{
+   state.health=await get("/api/health");
+   state.connectionStale=false;
+   updateHealth();
+   $("connection-label").textContent="OWNER SESSION REQUIRED";
+   $("health-title").textContent="Connect the Owner session";
+   $("health-subtitle").textContent="Internal operations, agent records and institutional telemetry are protected.";
+   return;
+  }catch(err){
+   state.connectionStale=true;
+   $("connection-dot").classList.add("offline");
+   $("connection-label").textContent="LOCAL CORE UNAVAILABLE";
+   $("health-title").textContent="Local API unavailable";
+   $("health-subtitle").textContent=err.message;
+   return;
+  }
+ }
  try{
   const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns,runtimeResources]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs"),get("/api/runtime/resources")]);
   state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.runtimeResources=runtimeResources;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
