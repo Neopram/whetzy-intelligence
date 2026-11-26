@@ -4,7 +4,6 @@ Career rank/position/skills are intentionally separate from clearance and permis
 The append-only ledger remains the source of historical truth.
 """
 from __future__ import annotations
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 from .ledger import EventLedger
@@ -27,11 +26,13 @@ class CareerService:
     @staticmethod
     def _required(data:dict[str,Any],*keys:str)->None:
         missing=[k for k in keys if not isinstance(data.get(k),str) or not data[k].strip()]
-        if missing:raise ValueError("Required fields missing    def _validate_record(self,*,agent_id:str,event_type:str,actor_id:str,actor_version:str,
+        if missing:raise ValueError("Required fields missing: "+", ".join(missing))
+
+    def _validate_record(self,*,agent_id:str,event_type:str,actor_id:str,actor_version:str,
                          department:str,payload:dict[str,Any])->None:
         self._required({"agent_id":agent_id,"actor_id":actor_id,
-            "actor_version":actor_version,"department":department},"agent_id","actor_id",
-            "actor_version","department")
+            "actor_version":actor_version,"department":department},
+            "agent_id","actor_id","actor_version","department")
         if event_type not in CAREER_EVENTS:raise ValueError("Unsupported career event")
         if not isinstance(payload,dict):raise ValueError("payload must be a dictionary")
         if event_type=="career.state.changed":
@@ -73,7 +74,6 @@ class CareerService:
         return self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version=actor_version,
             domain=department,event_type=event_type,aggregate_id=agent_id,
             correlation_id=agent_id,payload=payload)
-gent_id,payload=payload)
 
     def institutional_cv(self,agent_id:str)->dict[str,Any]:
         events=self.ledger.list_events(aggregate_id=agent_id,limit=10000)
@@ -98,7 +98,8 @@ gent_id,payload=payload)
                 if p.get("skill_id") in skills:skills[p["skill_id"]]["status"]="STALE"
             elif event.event_type=="career.skill.revalidated":
                 if p.get("skill_id") in skills:skills[p["skill_id"]]["status"]="VERIFIED"
-        latest_state=next((e.payload["state"] for e in reversed(events) if e.event_type=="career.state.changed"),"UNKNOWN")
+        latest_state=next((e.payload["state"] for e in reversed(events)
+            if e.event_type=="career.state.changed"),"UNKNOWN")
         return {"agent_id":agent_id,"career_state":latest_state,"event_count":len(events),
             "verified_skills":skills,"positions":positions,"runtime_generations":runtime_generations,
             "timeline":timeline,"source":"append_only_event_ledger",
