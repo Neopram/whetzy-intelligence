@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority, configured_owner_id, verify_owner_token
+from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority, configured_owner_id, verify_mission_control_principal, verify_owner_token
 
 
 class OwnerSessionAuthorityTests(unittest.TestCase):
@@ -26,6 +26,23 @@ class OwnerSessionAuthorityTests(unittest.TestCase):
         with patch.dict(os.environ, {"WI_OWNER_ACCESS_TOKEN": token, "WI_OWNER_ID": "legacy-owner"}, clear=True):
             self.assertEqual(configured_owner_id(), "legacy-owner")
             self.assertEqual(verify_owner_token(token)["actor_id"], "legacy-owner")
+
+    def test_mission_control_does_not_fallback_to_bootstrap_when_sessions_exist(self):
+        bootstrap = "bootstrap-credential-for-owner-session-tests"
+        with patch.dict(os.environ, {"WI_OWNER_ACCESS_TOKEN": bootstrap, "WI_OWNER_ID": "FGT"}, clear=True):
+            with self.assertRaises(OwnerAuthenticationError):
+                verify_mission_control_principal(bootstrap, self.auth)
+            session = self.auth.issue()
+            principal = verify_mission_control_principal(session, self.auth)
+            self.assertEqual(principal["actor_id"], "FGT")
+            self.assertEqual(principal["role"], "OWNER")
+
+    def test_bootstrap_bearer_is_only_a_fallback_without_session_authority(self):
+        bootstrap = "bootstrap-credential-for-owner-session-tests"
+        with patch.dict(os.environ, {"WI_OWNER_ACCESS_TOKEN": bootstrap, "WI_OWNER_ID": "FGT"}, clear=True):
+            principal = verify_mission_control_principal(bootstrap, None)
+            self.assertEqual(principal["actor_id"], "FGT")
+            self.assertEqual(principal["role"], "OWNER")
 
     def test_issue_verify_and_restart_persistence(self):
         token = self.auth.issue()
