@@ -46,6 +46,8 @@
 20. [Owner identity, key rotation and communication — Batch 12](WI_OWNER_IDENTITY_COMMUNICATION_AUDIT_BATCH_12.md)
 21. [W10 Founder Wealth and AQIL code reality — Batch 13](WI_W10_AQIL_CODE_REALITY_AUDIT_BATCH_13.md)
 22. [W3 Memory, reflection and evolution code reality — Batch 14](WI_W3_MEMORY_EVOLUTION_CODE_AUDIT_BATCH_14.md)
+23. [W4 Academy, profile bootstrap and runtime eligibility — Batch 15](WI_W4_ACADEMY_PROFILE_BOOTSTRAP_AUDIT_BATCH_15.md)
+24. [W2 JARVIS and executive intelligence — Batch 16](WI_W2_JARVIS_EXECUTIVE_CODE_AUDIT_BATCH_16.md)
 
 ## 3. Findings requiring P0/P1 attention
 
@@ -151,3 +153,18 @@ These are implementation/integration gaps, not permission to enable tools. Keep 
 - Reflections are evidence-bound and independently reviewed; not automatically promoted into memory.
 - Skill candidates remain proposal/evaluation records with no activation path; EvolutionEvaluator is blocked by sandbox_adapter=None.
 - Continuity currently checks ledger chain integrity, not encrypted backup/restore or full cross-model continuity.
+
+## 11. Batches 15–16 — Academy bootstrap and JARVIS findings
+
+### W4 Academy/profile
+- The roster bootstrap path is broken: all 39 configured profiles are `runtime_version=unassigned`, but ProfileStore.create rejects unassigned; the existing-profile path calls a disabled legacy set_metadata method. The sole bootstrap test is predicted to fail.
+- RuntimeAgent artifacts are created with ACL `allowed_agents=[author]`; Academy requires both learner and independent assessor in the artifact ACL. No artifact ACL-share method/route exists. Academy tests manually create a broader ACL, so they do not prove the real runtime→assessment path.
+- RuntimeHost only checks that `owner_approval_ref` is non-empty; it does not resolve the ref to a ratified governance decision.
+- Academy assessment writes primary assessment/ledger, then skill_assessments in a separate transaction; certificate/career and mentorship/career projections also span multiple transactions.
+
+### W2 JARVIS/executive
+- ExecutiveAuthority is exposed as an Owner snapshot but is not a universal enforcement point.
+- ExecutiveAlerts has management routes but no observed producer or background polling; external delivery disabled.
+- ExecutiveBriefing is deterministic, manually triggered and non-executing; not an LLM JARVIS agent.
+- PresenceService and InstitutionalPulse are not wired; /api/presence is only a read projection of ledger events.
+- Telemetry is local readiness aggregation, not full observability/live provider health.
