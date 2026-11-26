@@ -18,7 +18,7 @@ class CoordinationDenied(PermissionError):pass
 
 class CoordinationFabric:
     def __init__(self,database:str|Path,ledger:EventLedger,*,verify_token:Callable[[str],dict[str,Any]],
-                 agent_directory:Callable[[],dict[str,dict[str,Any]]],owner_id:str="owner",
+                 agent_directory:Callable[[],dict[str,dict[str,Any]]],owner_id:str="FGT",
                  max_body_chars:int=12000,retention_days:int=90):
         if not owner_id.strip() or not 256<=max_body_chars<=24000 or not 1<=retention_days<=3650:
             raise ValueError("Invalid coordination policy")
