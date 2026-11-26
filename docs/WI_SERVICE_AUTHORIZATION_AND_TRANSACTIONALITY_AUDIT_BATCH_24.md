@@ -143,3 +143,8 @@ The KnowledgeRegistry operation is therefore not atomic with the Academy assessm
 ## 6. Next audit action
 
 Before implementing any of these fixes, inspect the exact KnowledgeRegistry implementation and every caller/route for graph, coordination, career, merit and succession. Then create bounded implementation packages with regression tests on the implementation branch. Preserve the existing stacked PR dependency chain; do not merge or retarget PR #14/#20/#23 as part of this audit.
+
+
+## Supersession notice — Batch 26 (2026-11-26)
+
+This batch was authored against an earlier PR #14 source baseline. Its statements that CoordinationFabric thread ACL is compartment-wide and Academy assessment is split across commits are **superseded and incorrect for current PR #14 head**. Current source requires direct thread participation and uses one transaction for Academy + KnowledgeRegistry assessment writes; regression tests exist but have not been executed in this audit. See `WI_AUDIT_RECONCILIATION_AND_EVIDENCE_CORRECTION_BATCH_26.md` for current-head evidence. InstitutionalGraph's lack of principal/compartment filtering and split writes remain valid as a latent issue, but it is not constructed by the inspected RuntimeHost nor exposed by the inspected Mission Control routes. Do not treat the superseded findings as current exposed P0 defects.
