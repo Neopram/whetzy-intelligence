@@ -1,5 +1,7 @@
 # WI runtime and Mission Control integration assessment — 2026-11-27
 
+> **Historical source-assessment notice:** Sections 1–10 preserve earlier integration snapshots and recommendations. Sections 11–13 supersede their scheduler, action-recovery, budget and route-crosswalk observations where stated. The current PR verification gate is tracked in `docs/WI_CONTINUATION_STATUS_2026-11-27.md`.
+
 Inspected against `feature/master-continuation-execution-program` at the source snapshot used for this assessment. This is static code-path analysis; no runtime was started and no tests were executed.
 
 ## Executive finding
@@ -59,7 +61,7 @@ Next route acceptance should be generated from the actual GET/POST dispatch bran
 - idempotency and audit event
 - UI caller and expected response fields
 
-## 5. Production-readiness classification
+## 5. Production-readiness classification — historical baseline
 
 - **Implemented, statically verified:** task planning primitives; authenticated agent runtime; bounded owner tick; durable supervisor progress; worker-pool implementation; runtime lifecycle state machine; operations supervisor implementation; local Mission Control HTTP server; UI and backend literal route overlap.
 - **Constructed but dormant/conditional:** background worker pool; operations poller; external model adapters; protected artifact/context services; optional research provider tool.
