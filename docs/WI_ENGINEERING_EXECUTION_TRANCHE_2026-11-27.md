@@ -119,7 +119,7 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 | 6 | Worker pool and concurrency | Owner control surface implemented; pool remains opt-in | WorkerSupervisor requires READY host, self-registers before start, and Mission Control exposes bounded start/stop (1–3 tasks per agent); source tests authored, execution pending |
 | 7 | Job errors/retries | Existing bounded behavior; review pending | Supervisor records errors and durable progress; retries/reconciliation need a full policy-to-route review |
 | 8 | Planning-to-execution bridge | Partial foundation implemented | TaskScheduler now persists dependency graphs and will not lease dependent tasks until every prerequisite is COMPLETED; orchestration-to-mission approval and full end-to-end dispatch/provider roundtrip remain outstanding |
-| 9 | C0–C5 effective permissions | Not proven | Policy engine exists; effective permissions need cross-check against every tool adapter and route |
+| 9 | C0–C5 effective permissions + R3/R4 exact approvals | Implemented at source level; execution unverified | Tool execution checks clearance, exact capability, approval metadata/digest/nonce/limits, quota and budget before adapter; Owner approval endpoint added. Full test run and adapter/route inventory remain pending |
 | 10 | HTTP route contracts | Expanded, incomplete | Tests authored for READY gate, Owner host/worker/operations start-stop, incomplete drain, agent denial, and status; full API matrix and execution remain |
 | 11 | Headquarters-to-service integration | Partial | Mission Control exposes selected telemetry; interactive office actions are not evidence of full task execution |
 | 12 | Reproducible local verification | Blocked | No runner has executed tests; Python 3.12/Node 20 test run remains mandatory |
@@ -139,7 +139,7 @@ The worker pool can start only when the host is READY and `worker_execution_read
 
 The CI workflow now listens to pushes on `wi/**` and pull requests targeting any base branch; the previous configuration excluded this integration branch and PR base. The updated workflow did trigger runs, but the latest jobs completed with `runner_id=0`, empty runner name, zero steps and no logs. This is a runner allocation/environment blocker, not evidence that the source tests passed or failed. Repository Actions runner availability/permissions require owner-side GitHub settings or a functioning hosted runner; no billing or settings changes were made.
 
-The 13-item tranche is not yet fully verified. Plan-to-task dependency dispatch, the complete C0–C5 route/tool permission crosswalk, and end-to-end provider-backed acceptance remain outstanding.
+The tranche is not yet fully verified. Transactional plan dispatch and scheduler dependency gating are implemented at source level; C0–C5 enforcement and the R3/R4 approval path are now wired into tool execution and an Owner approval route. The complete route/tool permission inventory, Headquarters-to-service integration, local/CI test execution and provider-backed acceptance remain outstanding.
 
 
 ## 10. Dependency-aware durable dispatch foundation
