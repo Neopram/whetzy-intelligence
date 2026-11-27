@@ -97,3 +97,8 @@ The 2026-11-27 PR #24 branch now contains the lifecycle integration described ab
 - `tests/test_mission_control.py`
 
 The tests are authored but not executed. The current PR has no associated workflow runs for its latest head. Treat all implementation claims as source-reviewed, not runtime-verified.
+
+
+## 8. Worker lifecycle registration refinement
+
+The worker-pool constructor now accepts an optional host lifecycle. When present, both explicit `start()` and direct `run_until_stopped()` require a READY host and register the worker with lifecycle shutdown before execution. The lifecycle accepts a registered-but-dormant worker, so a shutdown between registration and thread start can mark it stopped rather than leave an untracked background process. Mission Control still does not start the pool; it remains dormant pending a separate Owner control and resource-budget acceptance.
