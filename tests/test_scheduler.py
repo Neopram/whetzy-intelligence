@@ -607,5 +607,20 @@ class TaskSchedulerTests(unittest.TestCase):
             self.scheduler.review_submission(task_id="t1",reviewer_session="any-session",
                 decision="ACCEPT",evidence_refs=["review:evidence"])
 
+    def test_reviewer_qualification_must_match_current_runtime_version(self):
+        from types import SimpleNamespace
+        class Sessions:
+            def verify(self, token):
+                return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
+                    departments=("whetzy",),skills=("audit","independent-review")))
+        self.scheduler.runtime_sessions=Sessions()
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:stale-review",
+            artifact_hash="d"*64,evidence_refs=["evidence:submission"])
+        with self.assertRaisesRegex(PermissionError,"version-mismatched"):
+            self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-v2-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+
 if __name__ == "__main__":
     unittest.main()
