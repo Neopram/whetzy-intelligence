@@ -44,3 +44,21 @@ The schema migrates existing SQLite task queues by adding the nullable lease-tok
 
 
 The runtime execution path now forwards the exact claim capability returned by `claim_next` into `submit_for_review` and failure transitions. This keeps the AgentRuntime adapter compatible with the fenced scheduler contract. The lease token is not written to artifacts or ledger payloads. This integration is source-verified only; local tests remain deferred.
+
+
+## Repository-wide call graph and integration review — 2026-11-27
+
+A static scan of all 137 Python modules under src/ at the reviewed PR head found these production construction and call paths:
+
+- RuntimeHost constructs the sole production TaskScheduler and injects it into AgentRuntime and ScheduleRegistry.
+- AgentRuntime calls claim_next, get, submit_for_review, fail and review_submission. The reviewer identity is verified from the live runtime session; caller-supplied labels do not establish reviewer authority.
+- ScheduleRegistry calls enqueue and get while dispatching scheduled occurrences. Its deterministic task ID makes a retry after an interrupted enqueue idempotent.
+- Mission Control calls owner_release_after_reconciliation through the Owner-only POST /api/owner/tasks/reconcile-expired route.
+- TaskScheduler.complete remains protected at its service boundary, but no production caller was found in the repository-wide scan. Do not treat it as the active acceptance path.
+
+Two adjacent paths must not be mistaken for TaskScheduler callers:
+
+- MissionPlanDispatcher inserts tasks directly into task_queue inside the same SQLite transaction as mission approval, mission transition and ledger events. This is a deliberate atomic-dispatch path, not a call to TaskScheduler.enqueue. Its plan validation, dependency ordering and assignment checks must remain covered by dedicated tests because it is a second task_queue writer.
+- Mission Control's marketplace deliverable review route calls MarketplaceDeliverableAssurance, not TaskScheduler.review_submission.
+
+The earlier "Required integration before production" checklist above is a historical baseline. The current runtime host injects authenticated sessions, policy, cancellation, protected artifacts/context and ResourceBudgetLedger. The latest continuation adds explicit Owner action and budget recovery endpoints; these are documented in WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md. All code and tests remain pending execution on the exact final SHA.
