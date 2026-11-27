@@ -32,6 +32,34 @@ class MissionPlanDispatcherTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_proposal_rejects_non_owner_identity(self):
+        with self.assertRaises(PermissionError):
+            self.dispatcher.propose(mission_id="mission-non-owner", objective="Build feature",
+                department="whetzy", tasks=self.tasks, actor_id="director")
+
+    def test_plan_rejects_duplicate_dependencies_and_unbounded_fields(self):
+        duplicate = [dict(task) for task in self.tasks]
+        duplicate[1]["depends_on"] = ["task-a", "task-a"]
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-duplicate-deps", objective="Build feature",
+                department="whetzy", tasks=duplicate, actor_id="owner")
+
+        malformed = [dict(task) for task in self.tasks]
+        malformed[0]["objective"] = 7
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-invalid-objective", objective="Build feature",
+                department="whetzy", tasks=malformed, actor_id="owner")
+
+        extra = [dict(task) for task in self.tasks]
+        extra[0]["unexpected"] = "not part of the plan schema"
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-extra-field", objective="Build feature",
+                department="whetzy", tasks=extra, actor_id="owner")
+
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id=7, objective="Build feature",
+                department="whetzy", tasks=self.tasks, actor_id="owner")
+
     def test_proposal_is_inert_and_digest_bound_dispatch_is_atomic(self):
         proposal = self.dispatcher.propose(mission_id="mission-1", objective="Build feature",
             department="whetzy", tasks=self.tasks, actor_id="owner")
@@ -57,7 +85,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
 
     def test_dependency_blocks_downstream_task_until_prerequisite_completed(self):
         proposal = self.dispatcher.propose(mission_id="mission-2", objective="Build feature",
-            department="whetzy", tasks=self.tasks, actor_id="director")
+            department="whetzy", tasks=self.tasks, actor_id="owner")
         self.dispatcher.approve_and_dispatch(mission_id="mission-2",
             plan_digest=proposal["plan_digest"], approval_ref="approval-2", owner_id="owner")
         first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
@@ -66,7 +94,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
 
     def test_dispatch_rolls_back_mission_approval_and_all_tasks_on_audit_failure(self):
         proposal = self.dispatcher.propose(mission_id="mission-3", objective="Build feature",
-            department="whetzy", tasks=self.tasks, actor_id="director")
+            department="whetzy", tasks=self.tasks, actor_id="owner")
         original = self.ledger.append_in_transaction
         def fail_task_event(db, **kwargs):
             if kwargs.get("event_type") == "task.queued" and kwargs.get("aggregate_id") == "task-b":
@@ -84,7 +112,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
 
     def test_missing_verified_principal_skill_prevents_dispatch_without_partial_queue(self):
         proposal = self.dispatcher.propose(mission_id="mission-4", objective="Build feature",
-            department="whetzy", tasks=self.tasks, actor_id="director")
+            department="whetzy", tasks=self.tasks, actor_id="owner")
         self.dispatcher.principals = {"agent-b": SimpleNamespace(agent_id="agent-b",
             departments=("whetzy",), skills=("python",))}
         with self.assertRaises(LookupError):
