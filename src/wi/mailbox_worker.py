@@ -99,7 +99,8 @@ class AgentMailboxProcessingSupervisor:
                 "error_count": self._error_count,
                 "last_error_code": self._last_error_code,
                 "last_activity_at": self._last_activity_at,
-                "model_calls_possible": True,\n                "external_actions_enabled": False,
+                "model_calls_possible": True,
+                "external_actions_enabled": False,
             }
 
     def start(self) -> dict[str, Any]:
