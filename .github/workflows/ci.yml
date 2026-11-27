@@ -1,9 +1,8 @@
 name: WI Core and Headquarters CI
 on:
   push:
-    branches: [main, 'bootstrap/**', 'architecture/**', 'feature/**', 'research/**']
+    branches: [main, 'bootstrap/**', 'architecture/**', 'feature/**', 'research/**', 'wi/**']
   pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
