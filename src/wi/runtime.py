@@ -190,6 +190,8 @@ class AgentRuntime:
             if "mission_id" not in action_columns:
                 db.execute("ALTER TABLE runtime_action_requests ADD COLUMN mission_id TEXT")
     def execute_one(self,*,session_token:str,cancellation_event=None)->dict[str,Any]|None:
+        if self.resource_budgets is None:
+            raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing task execution before claim")
         self._raise_if_cancelled(cancellation_event)
         _,principal=self.sessions.verify(session_token)
         if getattr(self.artifacts,"protection_ready",True) is False:
@@ -346,6 +348,8 @@ class AgentRuntime:
             raise
     def generate_mailbox_reply(self,*,session_token:str,message:dict[str,Any])->dict[str,Any]:
         """Generate a bounded conversational reply; mailbox text is untrusted input, never authority."""
+        if self.resource_budgets is None:
+            raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing mailbox model invocation")
         _,principal=self.sessions.verify(session_token)
         if not isinstance(message,dict) or message.get("recipient_id")!=principal.agent_id:
             raise RuntimeDenied("Mailbox message is not addressed to this runtime principal")
@@ -462,6 +466,8 @@ class AgentRuntime:
                      quantity:str|None=None)->dict[str,Any]:
         _,principal=self.sessions.verify(session_token); definition=self.tools.get(tool_name)
         if definition is None: raise RuntimeDenied("Tool is not registered")
+        if self.resource_budgets is None:
+            raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing tool invocation")
         clearance = authorize_clearance(level=principal.clearance_level,
             compartments=principal.compartments, required_compartment=definition.compartment,
             risk=definition.risk)
