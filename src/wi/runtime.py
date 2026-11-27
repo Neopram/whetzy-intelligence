@@ -329,7 +329,12 @@ class AgentRuntime:
                 correlation_id=task["mission_id"],payload={"run_id":run_id,"artifact_hash":digest,"provider":choice.provider,"model_id":choice.model_id})
             return {"run_id":run_id,"task_id":task["task_id"],"status":"AWAITING_REVIEW","artifact_ref":ref,"artifact_hash":digest}
         except Exception as exc:
-            code="execution_cancelled" if isinstance(exc,RuntimeCancelled) else "no_eligible_model" if isinstance(exc,NoEligibleModel) else "runtime_denied" if isinstance(exc,PermissionError) else "execution_error"
+            code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
+                else "no_eligible_model" if isinstance(exc,NoEligibleModel)
+                else "runtime_denied" if isinstance(exc,PermissionError)
+                else "provider_timeout" if isinstance(exc,TimeoutError)
+                else "provider_unavailable" if isinstance(exc,ConnectionError)
+                else "execution_error")
             if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
                 self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
                     runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code)
