@@ -480,7 +480,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("body",reply)
         with sqlite3.connect(self.db) as db:
             primary=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE task_id=?",
-                ("mailbox:mail-budget-001",)).fetchone()
+                ("mailbox",)).fetchone()
             compute=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE correlation_id=?",
                 ("mailbox:mail-budget-001",)).fetchone()
         self.assertEqual(primary[0],"SETTLED")
