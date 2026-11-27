@@ -118,6 +118,8 @@ class RuntimeHostLifecycle:
   self.worker_supervisors=[]
   self.managed_services=[]
   self.workers_drained=True
+  self.active_ticks=0
+  self.tick_condition=threading.Condition(self.shutdown_lock)
  def attach_worker_supervisor(self,worker):
   """Register an already-started worker pool for explicit bounded host shutdown."""
   if self.state!="READY":raise RuntimeHostUnavailable("Worker pools may be attached only to a ready host")
@@ -137,6 +139,30 @@ class RuntimeHostLifecycle:
   if service in self.managed_services:raise RuntimeHostUnavailable("Managed service is already attached")
   self.managed_services.append(service)
   return {"attached":True,"managed_services":len(self.managed_services)}
+ def begin_tick(self):
+  """Admit one synchronous task tick only while READY; shutdown closes admission."""
+  with self.shutdown_lock:
+   if self.state!="READY" or self.shutdown_event.is_set():
+    raise RuntimeHostUnavailable("Runtime lifecycle is not accepting task ticks")
+   self.active_ticks+=1
+   return {"admitted":True,"active_ticks":self.active_ticks}
+ def end_tick(self):
+  """Release a previously admitted tick and wake a waiting shutdown."""
+  with self.shutdown_lock:
+   if self.active_ticks<=0:raise RuntimeHostUnavailable("Runtime tick admission counter underflow")
+   self.active_ticks-=1
+   self.tick_condition.notify_all()
+   return {"active_ticks":self.active_ticks}
+ def wait_for_ticks(self,*,timeout_seconds):
+  if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
+   raise ValueError("timeout_seconds must be between 0 and 300")
+  deadline=time.monotonic()+timeout_seconds
+  with self.tick_condition:
+   while self.active_ticks:
+    remaining=deadline-time.monotonic()
+    if remaining<=0:return False
+    self.tick_condition.wait(remaining)
+   return True
  def _open_process_session(self):
   """Atomically detect abandoned host sessions and register this process; never replay work."""
   with sqlite3.connect(self.database,timeout=10) as db:
@@ -236,7 +262,7 @@ class RuntimeHostLifecycle:
    "shutdown_requested":self.shutdown_event.is_set(),
    "process_session_id":self.process_session_id,"recovery_status":self.recovery_status,
    "interrupted_sessions":list(self.interrupted_sessions),"automatic_replay":False,
-   "worker_supervisors":len(self.worker_supervisors),"managed_services":len(self.managed_services),"workers_drained":self.workers_drained}
+   "worker_supervisors":len(self.worker_supervisors),"managed_services":len(self.managed_services),"active_ticks":self.active_ticks,"workers_drained":self.workers_drained}
  def shutdown(self,*,timeout_seconds=30.0):
   if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
    raise ValueError("timeout_seconds must be between 0 and 300")
@@ -248,7 +274,10 @@ class RuntimeHostLifecycle:
    raise RuntimeHostUnavailable("Host lifecycle cannot shut down from its current state")
   self.state="STOPPING"
   deadline=time.monotonic()+timeout_seconds
-  drained=True
+  drained=self.wait_for_ticks(timeout_seconds=max(0.0,deadline-time.monotonic()))
+  if not drained:
+   self.workers_drained=False
+   return self.status()
   for service in self.managed_services:
    service.stop()
   for worker in self.worker_supervisors:
@@ -616,7 +645,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   "asset_review":asset_review,"release_readiness":release_readiness,"commercial_catalog":commercial_catalog,"commercial_orders":commercial_orders,"commercial_reconciliation":commercial_reconciliation,"commercial_workspace":commercial_workspace,"business_studio_workspace":business_studio_workspace,"token_readiness":token_readiness,"tokenomics_scenarios":tokenomics_scenarios,"token_contract_specs":token_contract_specs,"token_readiness_reviews":token_readiness_reviews,"token_participation":token_participation,"token_paper_market":token_paper_market,"token_disclosures":token_disclosures,"token_readiness_overview":token_readiness_overview,"accounting_book":accounting_book,"channel_governance":channel_governance,
   "subscription_operations":subscription_operations,"customer_success":customer_success,"external_provider_registry":external_provider_registry,"agent_contribution_projection":contribution_projection,"agent_reward_simulator":reward_simulator,"agent_economy_policy_registry":economy_policy_registry,"accounting_policy_registry":accounting_policy_registry,"accounting_chart_templates":accounting_chart_templates,"accounting_controls":accounting_controls,"accounting_documents":accounting_documents,"contribution_integrity":contribution_integrity,"marketplace_job_contracts":marketplace_job_contracts,"marketplace_deliverable_assurance":marketplace_deliverable_assurance,
   "revenue_assurance":revenue_assurance,"financial_operations_workspace":financial_operations_workspace,"treasury_compartments":treasury_compartments,"cash_flow_forecast":cash_flow_forecast,"tax_obligations":tax_obligations,"accounting_period_close":accounting_period_close,"financial_recovery":financial_recovery,"founder_wealth_boundary":founder_wealth_boundary,"founder_portfolio_snapshots":founder_portfolio_snapshots,"founder_portfolio_reconciliation":founder_portfolio_reconciliation,"founder_portfolio_risk":founder_portfolio_risk,"aqil_market_data":aqil_market_data,"aqil_experiments":aqil_experiments,"aqil_research_pipeline":aqil_research_pipeline,"aqil_paper_portfolio":aqil_paper_portfolio,"aqil_risk_governance":aqil_risk_governance,
-  "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],
+  "session_tokens":tokens,"agent_ids":[p.agent_id for p in principals],"owner_id":owner_id,
   "model_adapters":sorted(adapters),"tool_adapters":sorted(tools),"session_issuer":sessions.issue,"status":"PREPARED_NOT_STARTED"}
  if executive_telemetry is not None: executive_telemetry.runtime_host = host_result
  return host_result
