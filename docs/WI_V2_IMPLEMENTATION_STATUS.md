@@ -1,3 +1,5 @@
+> **Historical baseline:** This is the 2026-11-24 implementation snapshot for the original V2 baseline. It is not a live repository or pull-request status report. Current runtime integration, scheduler call graph, budget recovery and test-verification state are documented in the latest WI continuation/audit documents.
+
 # WI V2 Implementation Status — Evidence-Based Closure
 Historical baseline: 2026-11-24 · Original source branch: architecture/evolution-memory-control-room · PR #2 MERGED into main on 2026-11-24
 
