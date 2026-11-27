@@ -360,10 +360,18 @@ class AgentRuntime:
         if isinstance(correlation_id, str) and correlation_id.startswith("wi-task:"):
             task_id = correlation_id[len("wi-task:"):]
             task = self.scheduler.get(task_id)
-            if task.get("department") not in principal.departments:
-                raise RuntimeDenied("Task-linked mailbox context is outside this agent's department grant")
-            if principal.agent_id != task.get("assigned_agent_id") and not ({"audit", "independent-review"} & set(principal.skills)):
-                raise RuntimeDenied("Agent is not a participant in this task's coordination scope")
+            sender_principal = self.sessions._principals.get(sender)
+            if task.get("status") not in {"QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
+                raise RuntimeDenied("Task is no longer open for task-linked coordination")
+            if (task.get("department") not in principal.departments or sender_principal is None
+                    or not sender_principal.enabled or task.get("department") not in sender_principal.departments):
+                raise RuntimeDenied("Task-linked mailbox participants lack the task department grant")
+            reviewer_skills = {"audit", "independent-review"}
+            if (principal.agent_id != task.get("assigned_agent_id") and not reviewer_skills.intersection(principal.skills)):
+                raise RuntimeDenied("Receiving agent is not a participant in this task's coordination scope")
+            if (sender_principal.agent_id != task.get("assigned_agent_id")
+                    and not reviewer_skills.intersection(sender_principal.skills)):
+                raise RuntimeDenied("Message sender is not a participant in this task's coordination scope")
             task_context = (
                 f"\nValidated task context (read-only): task_id={task['task_id']}; "
                 f"mission_id={task['mission_id']}; title={task['title']}; "
