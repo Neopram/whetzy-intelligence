@@ -220,7 +220,7 @@ class AgentRuntime:
                 raise RuntimeDenied("Task compartment does not match the configured department compartment")
             clearance = authorize_clearance(level=principal.clearance_level,
                 compartments=principal.compartments, required_compartment=expected_compartment,
-                risk=payload.get("risk_level"))
+                risk=payload.get("risk_level"), data_class=payload.get("data_class"))
             if not clearance.allowed:
                 self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
                     domain="security", event_type="security.clearance.denied",
