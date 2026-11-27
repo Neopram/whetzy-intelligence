@@ -17,7 +17,7 @@ class RuntimeSupervisor:
     """
     def __init__(self, *, database: str | Path, ledger: EventLedger, runtime: Any,
                  session_issuer: Any, agent_ids: list[str], owner_id: str,
-                 shutdown_event: Any = None, shutdown_lock: Any = None):
+                 shutdown_event: Any = None, shutdown_lock: Any = None, lifecycle: Any = None):
         if not owner_id.strip() or not agent_ids or len(agent_ids) > 32:
             raise ValueError("Owner and 1–32 enabled agents are required")
         if len(set(agent_ids)) != len(agent_ids):
@@ -30,6 +30,7 @@ class RuntimeSupervisor:
         self.owner_id = owner_id
         self.shutdown_event = shutdown_event
         self.shutdown_lock = shutdown_lock
+        self.lifecycle = lifecycle
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_supervisor_runs(
@@ -52,6 +53,18 @@ class RuntimeSupervisor:
                 correlation_id=request_id,payload=event_payload)
 
     def run_once(self, *, owner_principal: dict[str, Any], request_id: str,
+                 max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
+        if self.lifecycle is not None:
+            self.lifecycle.begin_tick()
+            try:
+                return self._run_once_admitted(owner_principal=owner_principal,
+                    request_id=request_id,max_agents=max_agents,cancellation_event=cancellation_event)
+            finally:
+                self.lifecycle.end_tick()
+        return self._run_once_admitted(owner_principal=owner_principal,
+            request_id=request_id,max_agents=max_agents,cancellation_event=cancellation_event)
+
+    def _run_once_admitted(self, *, owner_principal: dict[str, Any], request_id: str,
                  max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
         if not isinstance(owner_principal, dict) or owner_principal.get("role") != "OWNER" or owner_principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only the authenticated configured Owner may invoke supervision")
