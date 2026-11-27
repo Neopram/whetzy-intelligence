@@ -390,3 +390,20 @@ La infraestructura de comunicación ya existente (AgentMailbox, cifrado en repos
 - Se añadieron pruebas HTTP para suplantación de identidad y bloqueo cuando el host no está READY.
 
 Límite deliberado: esto no equivale a una institución autónoma ya operativa. La ejecución continua, concurrencia de workers de mensajería, revisión independiente de respuestas y evidencia de ejecución real siguen siendo gates separados. No se afirma que las pruebas hayan pasado: CI/local verification siguen pendientes mientras GitHub no asigne un runner.
+
+
+## 17. Supervisor persistente de procesamiento de mensajería
+
+Se añadió `AgentMailboxProcessingSupervisor` como servicio administrado y separado del loop general de mantenimiento:
+
+- La construcción es inerte: no crea threads ni procesa mensajes.
+- Solo puede arrancar con lifecycle `READY` y después de registrarse en el shutdown manager.
+- El arranque/parada se expone mediante endpoints Owner-only `POST /api/owner/runtime/mailbox/start` y `/stop`.
+- Procesa secuencialmente, con fairness round-robin entre agentes, un máximo configurable de mensajes por ciclo (por defecto 1) y espera configurable entre ciclos (por defecto 5 segundos).
+- El apagado es cooperativo y `wait_stopped` informa si el thread realmente terminó; el host incluye el servicio en su drenaje de shutdown.
+- Los errores de un worker quedan reflejados en el estado del servicio y no provocan un reinicio ilimitado de la tarea en curso; la política de retry/defer sigue perteneciendo a AgentMailboxWorker y AgentMailbox.
+- El servicio solo se construye cuando el buzón cifrado y los requisitos de ejecución protegida están listos. No se inicia durante el bootstrap.
+
+La activación del servicio puede provocar generación de respuestas mediante el AgentRuntime configurado; por ello requiere una acción explícita del Owner y sigue sujeta a presupuestos, clearance, risk policy y disponibilidad de modelos. No activa proveedores externos por fuera de las políticas del runtime. Se añadieron pruebas unitarias de inercia, límite por ciclo, reparto entre workers, parada, lifecycle no READY y pruebas HTTP de controles Owner.
+
+La verificación de estas pruebas aún no se ha ejecutado. La implementación no se declara 100% verificada hasta disponer de una ejecución real de la suite y revisión de seguridad.
