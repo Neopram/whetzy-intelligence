@@ -1029,6 +1029,29 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["shutdown_complete"])
         self.assertEqual(result["status"]["state"],"STOPPING")
 
+    def test_runtime_start_rejects_agent_principal(self):
+        self.server.runtime_host={"lifecycle":object(),"owner_id":"owner"}
+        body=json.dumps({}).encode()
+        request=Request(self.base+"/api/owner/runtime/start",data=body,method="POST",
+            headers={"Authorization":"Bearer "+self.agent_tokens["research-agent"],
+                     "Content-Type":"application/json","Origin":self.base})
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request,timeout=3)
+        self.assertEqual(raised.exception.code,403)
+
+    def test_runtime_status_reports_prepared_host_as_not_executable(self):
+        class Lifecycle:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED","ready":False,"active_ticks":0}
+        self.server.runtime_host={"lifecycle":Lifecycle(),"supervisor":object(),
+            "model_adapters":[],"mailbox_workers":{}}
+        with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            status=json.loads(response.read())
+        self.assertEqual(status["lifecycle"]["state"],"PREPARED_NOT_STARTED")
+        self.assertFalse(status["can_accept_supervisor_ticks"])
+        self.assertFalse(status["execution_enabled"])
+        self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
