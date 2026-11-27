@@ -225,7 +225,7 @@
         <label>Accounted units (only for evidenced usage)<input id="runtime-budget-units" type="number" min="0" step="1"></label>
       </div>
       <div class="owner-actions"><button id="runtime-budget-reconcile" type="button" disabled>Record budget decision</button></div>
-      <div class="inspector-note"><span>i</span><p>For a tool action, use the action reconciliation route: it updates the action and its matching tool reservation in one SQLite transaction. Use budget reconciliation for primary provider reservations and other auxiliary reservations. Estimated settlements are visibly marked and may only be corrected with Owner evidence.</p></div>
+      <div class="inspector-note"><span>i</span><p>For a tool action, use the action reconciliation route: it updates the action and its matching tool reservation in one SQLite transaction. Use budget reconciliation for primary provider reservations and other auxiliary reservations. Estimated settlements are visibly marked. Evidence references are Owner-supplied pointers/attestations; Mission Control does not yet independently fetch or verify the external receipt or artifact.</p></div>
     </section>
 
 
