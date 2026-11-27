@@ -134,7 +134,7 @@ class ActionReconciler:
             elif decision == "CONFIRMED_NOT_EXECUTED":
                 next_status = "RECONCILED_NOT_EXECUTED"
             else:
-                next_status = action["status"]
+                next_status = "UNCERTAIN" if action["status"] == "IN_PROGRESS" else action["status"]
             budget_disposition = "NOT_APPLICABLE"
             if decision != "UNRESOLVED":
                 tables = {row[0] for row in db.execute(
