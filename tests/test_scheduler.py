@@ -439,5 +439,34 @@ class TaskSchedulerTests(unittest.TestCase):
                 decision="REQUEUE_AFTER_RECONCILIATION", evidence_refs=["review:1"])
         self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
 
+    def test_dependent_task_is_not_claimed_until_every_prerequisite_is_accepted(self):
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Write integration",
+            department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+            payload={"objective":"write integration"},depends_on=["t1"],
+            actor_id="owner",actor_version="owner")
+        first=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.assertEqual(first["task_id"],"t1")
+        self.assertEqual(self.scheduler.get("t2")["depends_on"],["t1"])
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1"))
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=first["lease_token"],artifact_ref="artifact:t1",artifact_hash="a"*64,
+            evidence_refs=["evidence:t1"])
+        self.scheduler.review_submission(task_id="t1",reviewer_id="independent-reviewer",
+            reviewer_version="reviewer:v1",decision="ACCEPT",evidence_refs=["review:t1"])
+        second=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.assertEqual(second["task_id"],"t2")
+
+    def test_enqueue_rejects_missing_or_cross_mission_dependencies(self):
+        with self.assertRaisesRegex(ValueError,"same mission"):
+            self.scheduler.enqueue(task_id="t-missing-dep",mission_id="m1",title="Invalid dependency",
+                department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+                payload={"objective":"invalid"},depends_on=["not-present"],
+                actor_id="owner",actor_version="owner")
+        with self.assertRaisesRegex(ValueError,"unique task IDs"):
+            self.scheduler.enqueue(task_id="t-duplicate-dep",mission_id="m1",title="Duplicate dependency",
+                department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+                payload={"objective":"invalid"},depends_on=["t1","t1"],
+                actor_id="owner",actor_version="owner")
+
 if __name__ == "__main__":
     unittest.main()
