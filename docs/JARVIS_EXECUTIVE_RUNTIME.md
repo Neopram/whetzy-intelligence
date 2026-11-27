@@ -1,3 +1,5 @@
+> **Historical W2 snapshot notice:** The verification statements below record the state at the time of the W2 work. They do not instruct the Owner to defer testing now. The current acceptance gate is the exact-live-PR-SHA verification in `docs/WI_CONTINUATION_STATUS_2026-11-27.md` and `docs/LOCAL_VERIFICATION.md`.
+
 # JARVIS Executive Runtime — Owner Channel
 
 Status: implemented in code, authored tests pending execution; not production-enabled.
@@ -39,7 +41,7 @@ All message bodies remain in the local coordination database. The append-only le
 - The executive summary reports persisted counts and ledger-chain inspection; it does not claim agents are online.
 - Owner actions remain subject to the coordination fabric's identity and compartment checks.
 - Token issuance is a local authenticated exchange; there is no unauthenticated token-minting endpoint.
-- Tests are authored but not executed under the current owner instruction to defer local verification until the implementation waves are complete.
+- Historical W2 verification: tests were authored but deferred at that stage. Current policy requires the complete exact-SHA verification gate; see the current continuation status and local verification runbook.
 - This is not a production security certification or a deployed JARVIS service.
 
 
