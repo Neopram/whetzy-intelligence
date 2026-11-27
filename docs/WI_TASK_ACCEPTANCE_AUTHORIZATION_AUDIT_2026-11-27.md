@@ -21,28 +21,25 @@ This is a focused security review of the task completion and exact-action execut
 6. R3/R4 policy authorization binds approval to mission, agent, resource, operation, payload digest, target, scope, amount/quantity limits, Owner session, expiry and one-time nonce.
 7. Unknown tool risk, R5 and FGT-reserved action markers are denied by the policy engine.
 
-## Acceptance-boundary finding — OPEN
+## Acceptance-boundary finding — REMEDIATION IMPLEMENTED; VERIFICATION PENDING
 
-The scheduler methods currently accept `reviewer_id` / `evaluator_id` as string arguments. In the inspected scheduler implementation, they enforce that the identifier differs from the submitting agent, but do not themselves prove that the identifier came from a verified runtime session or an independently qualified reviewer principal.
+The original defect was that scheduler methods accepted caller-supplied `reviewer_id` / `evaluator_id` labels. The implementation now resolves the reviewer/evaluator from a live `SessionAuthority.verify()` result whenever task acceptance is attempted. A missing runtime session authority is now a hard denial; there is no unauthenticated fallback in production or standalone scheduler mode.
 
-The Mission Control route inventory inspected in this pass did not locate a dedicated HTTP route invoking `TaskScheduler.review_submission` or `TaskScheduler.complete`. This is not proof that no other internal caller exists; a complete call-graph search and all-caller review are still required.
+Implemented on the PR branch:
+1. `TaskScheduler` now requires a signed reviewer session for both `review_submission` and `complete`; supplied identity/version values, if present, must match the verified principal.
+2. The principal must be different from the assigned task author, belong to the task department, and hold an `audit` or `independent-review` skill.
+3. The selected skill must have a current recorded assessment with score >= 0.8, sample size >= 3, and an evaluator other than the reviewer.
+4. The resolved principal/version, not caller labels, become the ledger actor. Qualification mode, skill, score, sample size and independent evaluator are included in the acceptance event payload.
+5. `RuntimeHost` injects the configured `SessionAuthority` into the scheduler; `AgentRuntime` also binds the same authority and forwards the original reviewer session token rather than re-asserting an ID.
+6. The test suite was extended for forged IDs, missing sessions, author self-review, unqualified reviewers, qualified acceptance, and rollback when the ledger append fails.
 
-Consequences:
-- A different string is not, by itself, proof of independent human/agent review.
-- A caller must not be allowed to self-assert reviewer identity at an API boundary.
-- The scheduler methods must not be treated as an externally safe review API until the caller identity and reviewer qualification are bound to verified runtime authority.
-- No task completion capability is certified by this audit.
+The inspected production call path is `AgentRuntime.review -> TaskScheduler.review_submission`, with the same `SessionAuthority` used for initial token verification and scheduler-level verification. The scheduler's completion method is now protected at the method boundary even though no production caller for `complete` was found in the focused inspection.
 
-## Required remediation design
-
-Before enabling task acceptance:
-1. Resolve reviewer identity from a verified Owner/Agent session, never from request JSON or an arbitrary method argument.
-2. Validate the reviewer against a runtime principal registry and a specific independent-review qualification / skill grant.
-3. Ensure the reviewer is not the task author and is not the only participant responsible for producing the submitted artifact.
-4. Bind the reviewer principal, qualification evidence, artifact hash, acceptance decision and evidence references into one atomic task transition and ledger event.
-5. Make the scheduler fail closed when no trusted reviewer-authorizer is configured.
-6. Add tests for forged reviewer IDs, author self-review, unqualified reviewers, disabled/stale principals, replay, concurrent review and successful qualified independent review.
-7. Trace every caller of `review_submission` and `complete`; remove or secure any bypass path.
+Remaining verification:
+- The full repository-wide call graph and every external/internal caller have not yet been exhaustively certified.
+- Test code has been added/updated, but it has not been executed in this environment. No passing CI run is claimed.
+- The current assessment schema has no explicit expiry/revocation timestamp; runtime principal disablement/revocation is enforced by session verification, but assessment freshness is currently represented by latest recorded assessment only.
+- Reviewer and evaluator independence is proven at principal/task-author level; broader separation-of-duties rules for all artifact contributors remain a separate control.
 
 ## Additional execution observation
 
@@ -50,7 +47,7 @@ In `AgentRuntime.execute_tool`, the policy decision (including consumption of an
 
 ## Disposition
 
-- Task acceptance authorization: **OPEN — not certified**.
+- Task acceptance authorization: **authenticated reviewer gate implemented; pending test execution and full call-graph verification**.
 - Exact-action authorization: **source-level controls observed; full end-to-end execution remains unverified**.
 - Tests: **not executed in this audit**.
 - Agent/provider activation: **not performed**.
@@ -59,4 +56,4 @@ In `AgentRuntime.execute_tool`, the policy decision (including consumption of an
 
 ## Next implementation gate
 
-Implement a trusted reviewer-authority boundary only after mapping all scheduler call sites and the existing runtime principal/session model. Then add focused negative/positive tests and execute the full verification script on the exact resulting commit.
+Execute the focused scheduler/runtime tests and the full verification script on the exact resulting commit; complete the repository-wide call-graph review; then address the separate approval-consumption/resource-budget ordering issue.
