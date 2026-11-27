@@ -7,6 +7,7 @@ from .missions import MissionStore
 from .scheduler import TaskScheduler
 from .mission_plan_dispatcher import MissionPlanDispatcher
 from .policy import PolicyEngine
+from .clearance import validate_clearance
 from .model_gateway import ModelGateway,NoEligibleModel
 from .runtime import AgentPrincipal,SessionAuthority,ArtifactStore,AgentRuntime,ToolDefinition,RuntimeDenied
 from .providers import configured_model_adapters,TavilyResearchTool,ProviderUnavailable
@@ -405,12 +406,16 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
     raise RuntimeHostUnavailable("Principal department/runtime version does not match the registered profile")
    if not isinstance(item.get("owner_approval_ref"),str) or not item["owner_approval_ref"].strip():
     raise RuntimeHostUnavailable("Each enabled principal requires an Owner approval reference")
+   try:
+    clearance_level,compartments=validate_clearance(item.get("clearance_level"),item.get("compartments",[]))
+   except (TypeError,ValueError,PermissionError) as exc:
+    raise RuntimeHostUnavailable("Runtime principal requires an Owner-approved C0-C4 clearance and explicit compartments: "+str(exc)) from exc
    for skill in skills:
     assessment=db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
       WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC LIMIT 1""",(agent,skill)).fetchone()
     if not assessment or assessment[0]<0.8 or assessment[1]<3 or assessment[2]==agent:
      raise RuntimeHostUnavailable("Every runtime skill needs independent assessment >=0.8 with sample size >=3")
-   principals.append(AgentPrincipal(agent,version,tuple(departments),tuple(skills),True))
+   principals.append(AgentPrincipal(agent,version,tuple(departments),tuple(skills),True,clearance_level,compartments))
  agent_execution_ready=bool(principals)
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
  provider_execution_ready=bool(adapters)
