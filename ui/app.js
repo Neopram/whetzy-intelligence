@@ -204,7 +204,17 @@ function renderRuntime(){
  const resources=state.runtimeResources||{};
  const gb=value=>value==null?"unavailable":(value/1073741824).toFixed(1)+" GB";
  $("runtime-resource-line").textContent="CPU cores: "+(resources.cpu?.logical_cores??"unavailable")+" (utilization not sampled) · RAM available: "+gb(resources.memory?.available_bytes)+" / "+gb(resources.memory?.total_bytes)+" · WI data disk free: "+gb(resources.disk?.free_bytes);
- $("owner-supervisor-tick").disabled=!ownerToken||!s.supervisor_available;
+ $("owner-supervisor-tick").disabled=!ownerToken||!s.supervisor_available||s.lifecycle?.state!=="READY";
+ const lifecycleState=s.lifecycle?.state||"NOT_ATTACHED";
+ const workerState=s.worker_pool?.supervisor||"NOT_CONFIGURED";
+ const operationsState=s.operations?.state||"NOT_CONFIGURED";
+ $("owner-runtime-start").disabled=!ownerToken||lifecycleState!=="PREPARED_NOT_STARTED";
+ $("owner-runtime-stop").disabled=!ownerToken||lifecycleState!=="READY";
+ $("owner-workers-start").disabled=!ownerToken||lifecycleState!=="READY"||workerState!=="READY_NOT_STARTED";
+ $("owner-workers-stop").disabled=!ownerToken||!["RUNNING","STOPPING"].includes(workerState);
+ $("owner-operations-start").disabled=!ownerToken||lifecycleState!=="READY"||operationsState!=="PREPARED_NOT_STARTED";
+ $("owner-operations-stop").disabled=!ownerToken||!["RUNNING","STOPPING","DEGRADED"].includes(operationsState);
+ $("runtime-control-state").textContent="Host: "+lifecycleState+" · Workers: "+workerState+" · Operations: "+operationsState;
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
@@ -1668,6 +1678,23 @@ $("owner-process-message")?.addEventListener("click",async()=>{
   $("owner-thread-state").textContent="No response generated · "+error.message;
  }finally{button.disabled=false;}
 });
+
+async function runtimeControl(path,payload={},label){
+ const node=$("runtime-control-state");
+ const buttons=["owner-runtime-start","owner-runtime-stop","owner-workers-start","owner-workers-stop","owner-operations-start","owner-operations-stop"];
+ buttons.forEach(id=>$(id).disabled=true);
+ try{
+  const result=await ownerRequest(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  node.textContent=label+" · "+(result.status?.state||result.status?.supervisor||"accepted");
+  await refresh();
+ }catch(error){node.textContent=label+" · "+error.message;await refresh();}
+}
+$("owner-runtime-start")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/start",{},"Runtime host start"));
+$("owner-runtime-stop")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/stop",{timeout_seconds:30},"Runtime host stop"));
+$("owner-workers-start")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/workers/start",{max_tasks_per_agent:1},"Worker pool start"));
+$("owner-workers-stop")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/workers/stop",{timeout_seconds:30},"Worker pool stop"));
+$("owner-operations-start")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/operations/start",{},"Operations loop start"));
+$("owner-operations-stop")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/operations/stop",{timeout_seconds:30},"Operations loop stop"));
 
 $("owner-supervisor-tick")?.addEventListener("click",async()=>{
  if(!ownerToken){$("supervisor-run-state").textContent="Authenticate as Owner first.";return;}
