@@ -31,7 +31,7 @@ class SchedulerCallGraphTests(unittest.TestCase):
             (root / "tests").mkdir()
             (root / "tests" / "test_aliases.py").write_text(
                 "from wi.scheduler import TaskScheduler as Queue\n"
-                "SQL = \\\"UPDATE task_queue SET status='QUEUED'\\\"\n"
+                "SQL = \"UPDATE task_queue SET status='QUEUED'\"\n",
                 "db.execute(SQL)\n"
                 "queue = Queue(db, ledger, missions, owner_id='FGT')\n",
                 encoding="utf-8")
