@@ -1,3 +1,5 @@
+> **Historical execution tranche notice:** This file preserves the staged implementation log and its earlier SHAs/PR snapshots. It is not the live branch status. Use docs/WI_CONTINUATION_STATUS_2026-11-27.md for the current PR head, CI state and acceptance blockers, and docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md for the repository-wide integration audit.
+
 # WI engineering execution tranche — 2026-11-27
 
 ## Scope and safety
