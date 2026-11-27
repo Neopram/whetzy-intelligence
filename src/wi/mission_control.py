@@ -2511,7 +2511,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -3210,6 +3210,30 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("message_id is required")
                 self._json(bridge.process_one(owner_token=token,message_id=message_id))
                 return
+            if request_path in {"/api/owner/runtime/start","/api/owner/runtime/stop"}:
+                host=getattr(self.server,"runtime_host",None)
+                lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
+                if lifecycle is None:
+                    self._send(503,"Runtime host lifecycle is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/start":
+                    if set(payload)-{"request_id"}:
+                        raise ValueError("Runtime start accepts only an optional request_id")
+                    result=lifecycle.start()
+                    self._json({"operation":"START","status":result,"workers_started":False,
+                        "operations_started":False,"providers_called":False}); return
+                allowed={"timeout_seconds","request_id"}
+                if not set(payload).issubset(allowed):
+                    raise ValueError("Runtime stop accepts only timeout_seconds and request_id")
+                timeout_seconds=payload.get("timeout_seconds",30)
+                result=lifecycle.shutdown(timeout_seconds=timeout_seconds)
+                if result.get("state")!="STOPPED":
+                    self._send(503,json.dumps({"operation":"STOP","status":result,
+                        "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                self._json({"operation":"STOP","status":result,"shutdown_complete":True}); return
             if request_path=="/api/owner/runtime/supervise":
                 host=getattr(self.server,"runtime_host",None)
                 lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
