@@ -147,26 +147,50 @@ class ActionReconciler:
                     if budget is not None:
                         if budget["actor_id"] != agent_id or budget["dimension"] != "tool":
                             raise ReconciliationError("Tool budget reservation does not match the action identity")
-                        if budget["status"] == "RESERVED":
-                            disposition = ("SETTLE_AT_RESERVED_ESTIMATE" if decision == "CONFIRMED_COMPLETED"
-                                           else "RELEASE_CONFIRMED_UNUSED")
-                            prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref
-                                FROM resource_budget_reconciliations
-                                WHERE reservation_type='AUXILIARY' AND request_id=?""",
-                                (budget_request_id,)).fetchone()
-                            if prior_budget is not None:
-                                if (prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
-                                        owner_id, disposition, evidence_ref.strip()):
-                                    raise ReconciliationError("Tool budget was already reconciled with different evidence")
-                                raise ReconciliationError("Tool budget reconciliation exists but reservation remains RESERVED")
-                            final_units = budget["reserved_units"] if disposition == "SETTLE_AT_RESERVED_ESTIMATE" else None
-                            estimate_flag = int(disposition == "SETTLE_AT_RESERVED_ESTIMATE")
-                            next_budget_status = "SETTLED" if final_units is not None else "RELEASED"
+                        previous_budget_status = budget["status"]
+                        previous_estimated = bool(budget["actual_is_estimate"])
+                        if decision == "CONFIRMED_COMPLETED":
+                            if previous_budget_status == "RELEASED":
+                                raise ReconciliationError("Completed action conflicts with a released tool budget")
+                            if previous_budget_status == "SETTLED" and not previous_estimated:
+                                disposition = "SETTLE_EVIDENCED_USAGE"
+                                final_units = budget["actual_units"]
+                                estimate_flag = 0
+                            else:
+                                disposition = "SETTLE_AT_RESERVED_ESTIMATE"
+                                final_units = (budget["actual_units"] if previous_budget_status == "SETTLED"
+                                               else budget["reserved_units"])
+                                estimate_flag = 1
+                            next_budget_status = "SETTLED"
+                        else:
+                            if previous_budget_status == "SETTLED" and not previous_estimated:
+                                raise ReconciliationError("Not-executed evidence conflicts with measured tool usage")
+                            disposition = "RELEASE_CONFIRMED_UNUSED"
+                            final_units = None
+                            estimate_flag = 0
+                            next_budget_status = "RELEASED"
+                        prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref
+                            FROM resource_budget_reconciliations
+                            WHERE reservation_type='AUXILIARY' AND request_id=?""",
+                            (budget_request_id,)).fetchone()
+                        if prior_budget is not None:
+                            if (prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
+                                    owner_id, disposition, evidence_ref.strip()):
+                                raise ReconciliationError("Tool budget was already reconciled with different evidence")
+                            if budget["status"] != next_budget_status:
+                                raise ReconciliationError("Tool budget reconciliation record and reservation state disagree")
+                            budget_disposition = budget["status"]
+                        else:
                             overrun = int(final_units is not None and final_units > budget["reserved_units"])
-                            db.execute("""UPDATE resource_dimension_reservations
-                                SET status=?,actual_units=?,overrun=?,actual_is_estimate=?,settled_at=?
-                                WHERE request_id=? AND status='RESERVED'""",
-                                (next_budget_status, final_units, overrun, estimate_flag, now, budget_request_id))
+                            if budget["status"] != next_budget_status or (
+                                    budget["status"] == "SETTLED" and previous_estimated and not estimate_flag):
+                                changed_budget = db.execute("""UPDATE resource_dimension_reservations
+                                    SET status=?,actual_units=?,overrun=?,actual_is_estimate=?,settled_at=?
+                                    WHERE request_id=? AND status=?""",
+                                    (next_budget_status, final_units, overrun, estimate_flag, now,
+                                     budget_request_id, previous_budget_status)).rowcount
+                                if changed_budget != 1:
+                                    raise ReconciliationError("Tool budget changed during action reconciliation")
                             db.execute("""INSERT INTO resource_budget_reconciliations
                                 (reservation_type,request_id,owner_id,disposition,evidence_ref,accounted_units,recorded_at)
                                 VALUES('AUXILIARY',?,?,?,?,?,?)""",
@@ -178,12 +202,10 @@ class ActionReconciler:
                                     aggregate_id=budget_request_id, correlation_id=action["mission_id"] or idempotency_key,
                                     payload={"reservation_type":"AUXILIARY","dimension":"tool",
                                         "disposition":disposition,"evidence_ref":evidence_ref.strip(),
-                                        "previous_status":"RESERVED","new_status":next_budget_status,
+                                        "previous_status":previous_budget_status,"new_status":next_budget_status,
                                         "reserved_units":budget["reserved_units"],"accounted_units":final_units,
                                         "accounted_units_are_estimated":bool(estimate_flag),
                                         "action_agent_id":agent_id,"action_idempotency_key":idempotency_key})
-                        else:
-                            budget_disposition = "ALREADY_" + str(budget["status"])
             db.execute("""INSERT INTO runtime_reconciliation_audit
                 (agent_id,idempotency_key,mission_id,decision,evidence_ref,owner_id,recorded_at)
                 VALUES(?,?,?,?,?,?,?)""",
