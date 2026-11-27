@@ -112,5 +112,25 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             self.assertEqual(self.scheduler.get(task_id)["status"],"QUEUED")
 
 
+    def test_duplicate_task_id_across_missions_rolls_back_second_dispatch(self):
+        first=self.dispatcher.propose(mission_id="mission-duplicate-a",objective="First",
+            department="whetzy",tasks=self.tasks,actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-duplicate-a",
+            plan_digest=first["plan_digest"],approval_ref="approval-duplicate-a",owner_id="owner")
+        second=self.dispatcher.propose(mission_id="mission-duplicate-b",objective="Second",
+            department="whetzy",tasks=self.tasks,actor_id="owner")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-duplicate-b",
+                plan_digest=second["plan_digest"],approval_ref="approval-duplicate-b",owner_id="owner")
+        self.assertEqual(self.missions.get("mission-duplicate-b").status,"AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-duplicate-b",)).fetchone()[0]
+            tasks=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-duplicate-b",)).fetchone()[0]
+        self.assertEqual(approvals,0)
+        self.assertEqual(tasks,0)
+
+
 if __name__ == "__main__":
     unittest.main()
