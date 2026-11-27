@@ -126,3 +126,17 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 | 13 | Wave acceptance matrix | Updated | This table separates implemented, dormant, partial, and unproven states |
 
 **Important:** items 1, 2, 4, and 5 are implementation-complete at source level, not verified complete. The test suite remains unexecuted. Items 3 and 6 now have pre-start lifecycle registration safeguards, but are intentionally held dormant rather than started by Mission Control. Items 7–9 and 11 remain evidence/reconciliation work, not assumed capabilities.
+
+
+## 9. Explicit runtime controls and CI trigger repair — 2026-11-27
+
+Mission Control now exposes Owner-only controls for:
+- starting/stopping the runtime host;
+- starting/stopping the bounded worker pool (start defaults to one task per agent; accepted maximum is three per agent);
+- starting/stopping the operations loop (watchdog, schedule poller and bounded retention maintenance).
+
+The worker pool can start only when the host is READY and `worker_execution_ready` is true. Its execution kernel still selects only eligible zero-cost model choices, requires a configured adapter, checks per-provider daily limits and reserves provider/compute resource budgets. No automatic startup occurs. The operations supervisor must be registered with lifecycle shutdown before its start method is invoked. Runtime telemetry now includes the operations supervisor state, and Headquarters exposes corresponding Owner controls.
+
+The CI workflow now listens to pushes on `wi/**` and pull requests targeting any base branch; the previous configuration excluded this integration branch and PR base. The updated workflow did trigger runs, but the latest jobs completed with `runner_id=0`, empty runner name, zero steps and no logs. This is a runner allocation/environment blocker, not evidence that the source tests passed or failed. Repository Actions runner availability/permissions require owner-side GitHub settings or a functioning hosted runner; no billing or settings changes were made.
+
+The 13-item tranche is not yet fully verified. Plan-to-task dependency dispatch, the complete C0–C5 route/tool permission crosswalk, and end-to-end provider-backed acceptance remain outstanding.
