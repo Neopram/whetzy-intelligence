@@ -39,5 +39,16 @@ This is the current manual configuration surface. Edit only declarative configur
 - Market coverage taxonomy does not imply live data coverage or permission to trade; every instrument and venue needs its own verified data and license record.
 - The Owner remains the only authority for reserved external, financial and venture-pilot decisions.
 
+## Runtime recovery and budget operations
+
+The Owner runtime console exposes evidence-referenced recovery controls. These are operational records, not ordinary declarative configuration:
+
+- GET /api/owner/runtime/actions/unresolved and POST /api/owner/runtime/actions/reconcile manage interrupted external tool actions without replay.
+- GET /api/owner/resource-budgets/outstanding and POST /api/owner/resource-budgets/reconcile list and resolve individual provider/compute/tool/storage reservations.
+- Each disposition requires a durable evidence reference. Estimated settlements are distinguished from measured usage; a measured settlement cannot be silently released.
+- Tool-action reconciliation and its matching tool reservation are updated in one SQLite transaction. Primary provider and non-tool auxiliary reservations use the separate budget route.
+
+These routes require a verified Owner session. A non-empty evidence reference is currently an Owner attestation/reference; the system does not independently fetch or validate a third-party provider receipt. Evidence artifact verification remains a separate acceptance gap.
+
 ## Future Owner Configuration Center
 A graphical editor will be added only after owner authentication and policy integration. It must provide schema validation, preview/diff, change history, rollback, confirmation for sensitive changes and server-side authorization. UI controls must never be treated as permission checks.
