@@ -5,8 +5,8 @@
 - Repository: Neopram/whetzy-intelligence
 - Branch: wi/engineering-engine-bootstrap-2026-11-26
 - PR #24: OPEN, DRAFT, unmerged; base `feature/master-continuation-execution-program`, not `main`.
-- Exact branch/PR head at this status snapshot: `1ebdc2736b01e1afc9a235bc05d6a6526a3bc0d2`.
-- PR comparison: 325 commits ahead, 0 behind its base.
+- Exact branch/PR head at this status snapshot: `3c65986a7a66e7d8a4e5225b6cb8584f1f04a70e`.
+- PR comparison: 327 commits ahead, 0 behind its base.
 - `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged by this work).
 - PR remains Draft. No merge, runtime activation, worker/provider activation, deployment, external action or financial operation was performed.
 
@@ -23,8 +23,8 @@
 ## Exact-head CI observation
 
 - Exact SHA: `1ebdc2736b01e1afc9a235bc05d6a6526a3bc0d2`.
-- GitHub Actions run: `46024084371` (push event), conclusion `failure`.
-- Job: `unit-tests`, job ID `140590839344`, `runner_id=0`, empty runner name and zero steps.
+- GitHub Actions run: `46024188441` (pull_request) and `46024179006` (push) (push event), conclusion `failure`.
+- Job: `unit-tests`, job IDs `140591211580` and `140591172966`, `runner_id=0`, empty runner name and zero steps.
 - The runner never exposed test-step evidence. This is not evidence that assertions passed or failed; no test pass is claimed.
 
 ## Remaining acceptance blockers
