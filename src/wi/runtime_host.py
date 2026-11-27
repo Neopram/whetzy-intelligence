@@ -134,7 +134,7 @@ class RuntimeHostLifecycle:
    self.workers_drained=False
    return {"attached":True,"worker_supervisors":len(self.worker_supervisors)}
  def attach_managed_service(self,service):
-  """Attach an explicitly-started background service to bounded host shutdown."""
+  """Register a managed service before start so host shutdown owns its full lifecycle."""
   if self.state!="READY":raise RuntimeHostUnavailable("Managed services may be attached only to a ready host")
   if not callable(getattr(service,"start",None)) or not callable(getattr(service,"stop",None)) or not callable(getattr(service,"wait_stopped",None)) or not callable(getattr(service,"status",None)):
    raise RuntimeHostUnavailable("Managed service must expose start(), stop(), wait_stopped() and status()")
