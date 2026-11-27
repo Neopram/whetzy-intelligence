@@ -61,6 +61,7 @@ class Inventory(ast.NodeVisitor):
             match = QUEUE_WRITE.search(query)
             if match:
                 self.queue_writers.append({"path": self.path, "line": node.lineno,
+                                           "scope": "production_source" if self.path.startswith("src/") else "non-production",
                                            "operation": match.group(0).strip()})
         self.generic_visit(node)
 
@@ -70,13 +71,15 @@ def scan(root: Path) -> dict[str, Any]:
     source_root = root / "src"
     if not source_root.is_dir():
         raise ValueError(f"Expected a src/ directory under {root}")
-    modules = sorted(path for path in source_root.rglob("*.py")
-                     if not any(part in EXCLUDED for part in path.relative_to(root).parts))
+    python_files = sorted(path for path in root.rglob("*.py")
+                          if not any(part in EXCLUDED for part in path.relative_to(root).parts))
+    modules = [path for path in python_files
+               if path.relative_to(root).as_posix().startswith("src/")]
     constructors: list[dict[str, Any]] = []
     calls: list[dict[str, Any]] = []
     writers: list[dict[str, Any]] = []
     parse_errors: list[dict[str, str]] = []
-    for path in modules:
+    for path in python_files:
         rel = path.relative_to(root).as_posix()
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
@@ -94,6 +97,7 @@ def scan(root: Path) -> dict[str, Any]:
         "mode": "READ_ONLY_STATIC_INVENTORY",
         "root": str(root),
         "summary": {
+            "python_files_scanned": len(python_files),
             "python_modules": len(modules),
             "scheduler_constructors": len(constructors),
             "scheduler_method_calls": len(calls),
