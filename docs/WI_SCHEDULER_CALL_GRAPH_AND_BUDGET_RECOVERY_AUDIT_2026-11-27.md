@@ -83,9 +83,10 @@ Until then, Owner reconciliation is authenticated and auditable, but the factual
 
 ## 5. Documentation inventory and review
 
-At the time of the documentation scan, the repository contained 131 existing Markdown documents under docs/ plus the root README (132 total); all 131 existing docs were scanned for scheduler, runtime, budget, reservation, reconciliation, CI, runner, SHA, PR and test-status references. This audit document was then added as the 132nd docs/ Markdown file, so the current total is 132 docs/ Markdown files plus the root README (133 total). The current operational documents were read in detail and updated where they described superseded behavior:
+At the time of the documentation scan, the repository contained 131 existing Markdown documents under docs/ plus the root README (132 total); all 131 existing docs were scanned for scheduler, runtime, budget, reservation, reconciliation, CI, runner, SHA, PR and test-status references. This audit document was then added as the 132nd docs/ Markdown file. The case-only duplicate stewardship file was subsequently consolidated and removed, and docs/INDEX.md was added as the curated navigation/authority guide; the current total is 132 docs/ Markdown files plus the root README (133 total). All current documents were included in the repository-wide scan. The current operational documents were read in detail and updated where they described superseded behavior:
 
 - README.md — current runtime status and links to this audit/runbook.
+- docs/INDEX.md — curated navigation, current authority hierarchy and historical-document guidance.
 - docs/LOCAL_VERIFICATION.md — exact PR branch, Python 3.12, Node 20 and exact-SHA acceptance gate.
 - docs/RESOURCE_AND_BUDGET_GOVERNANCE.md — measured/estimated usage, reservation recovery and Owner endpoints.
 - docs/WI_RUNTIME_SCHEDULER.md — complete caller map and MissionPlanDispatcher exception.
