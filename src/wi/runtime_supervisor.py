@@ -55,6 +55,9 @@ class RuntimeSupervisor:
     def run_once(self, *, owner_principal: dict[str, Any], request_id: str,
                  max_agents: int = 4, cancellation_event: Any = None) -> dict[str, Any]:
         if self.lifecycle is not None:
+            if (not isinstance(owner_principal,dict) or owner_principal.get("role")!="OWNER"
+                    or owner_principal.get("actor_id")!=self.owner_id):
+                raise PermissionError("Only the authenticated configured Owner may invoke supervision")
             self.lifecycle.begin_tick()
             try:
                 return self._run_once_admitted(owner_principal=owner_principal,
