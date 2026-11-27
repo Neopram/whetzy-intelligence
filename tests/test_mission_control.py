@@ -1029,6 +1029,57 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(result["shutdown_complete"])
         self.assertEqual(result["status"]["state"],"STOPPING")
 
+    def test_owner_can_explicitly_start_and_stop_bounded_worker_pool(self):
+        class Lifecycle:
+            managed_services=[]
+            def status(self): return {"state":"READY"}
+        class Worker:
+            def __init__(self): self.started=False; self.stopped=False
+            def start(self,*,max_tasks_per_agent):
+                self.started=True
+                return {"supervisor":"RUNNING","max_tasks_per_agent":max_tasks_per_agent}
+            def stop(self): self.stopped=True
+            def wait_stopped(self,*,timeout_seconds): return self.stopped
+            def status(self): return {"supervisor":"STOPPED" if self.stopped else "RUNNING","active_workers":0}
+        lifecycle=Lifecycle(); worker=Worker()
+        self.server.runtime_host={"lifecycle":lifecycle,"worker_supervisor":worker,
+            "worker_execution_ready":True,"owner_id":"owner"}
+        with self.request_json("/api/owner/runtime/workers/start",{"max_tasks_per_agent":2},
+            token=self.owner_session) as response:
+            started=json.loads(response.read())
+        self.assertTrue(worker.started)
+        self.assertEqual(started["max_tasks_per_agent"],2)
+        with self.request_json("/api/owner/runtime/workers/stop",{"timeout_seconds":1},
+            token=self.owner_session) as response:
+            stopped=json.loads(response.read())
+        self.assertTrue(worker.stopped)
+        self.assertTrue(stopped["shutdown_complete"])
+
+    def test_owner_operations_supervisor_is_registered_before_start(self):
+        class Lifecycle:
+            def __init__(self): self.managed_services=[]
+            def status(self): return {"state":"READY"}
+            def attach_managed_service(self,service): self.managed_services.append(service)
+        class Operations:
+            def __init__(self): self.started=False
+            def start(self):
+                self.started=True
+                return {"state":"RUNNING"}
+            def stop(self): return {"state":"STOPPED"}
+            def wait_stopped(self,*,timeout_seconds): return True
+            def status(self): return {"state":"STOPPED" if not self.started else "RUNNING"}
+        lifecycle=Lifecycle(); operations=Operations()
+        self.server.runtime_host={"lifecycle":lifecycle,"operations":operations,"owner_id":"owner"}
+        with self.request_json("/api/owner/runtime/operations/start",{},token=self.owner_session) as response:
+            started=json.loads(response.read())
+        self.assertEqual(lifecycle.managed_services,[operations])
+        self.assertTrue(operations.started)
+        self.assertEqual(started["operation"],"OPERATIONS_START")
+        with self.request_json("/api/owner/runtime/operations/stop",{"timeout_seconds":1},
+            token=self.owner_session) as response:
+            stopped=json.loads(response.read())
+        self.assertTrue(stopped["shutdown_complete"])
+
     def test_runtime_start_rejects_agent_principal(self):
         self.server.runtime_host={"lifecycle":object(),"owner_id":"owner"}
         body=json.dumps({}).encode()
