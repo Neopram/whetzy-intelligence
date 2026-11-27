@@ -864,6 +864,28 @@ class MissionControlHttpTests(unittest.TestCase):
             urlopen(request,timeout=3)
         self.assertEqual(error.exception.code,401)
 
+    def test_runtime_supervision_is_blocked_until_host_lifecycle_is_ready(self) -> None:
+        class PreparedLifecycle:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED"}
+
+        class NeverRunSupervisor:
+            def __init__(self):
+                self.calls=0
+            def run_once(self, **kwargs):
+                self.calls+=1
+                return {"status":"COMPLETED"}
+
+        supervisor=NeverRunSupervisor()
+        self.server.runtime_host["lifecycle"]=PreparedLifecycle()
+        self.server.runtime_host["supervisor"]=supervisor
+        with self.assertRaises(HTTPError) as blocked:
+            self.request_json("/api/owner/runtime/supervise",
+                {"request_id":"must-not-run-before-ready","max_agents":1},
+                token=self.memory_owner_token)
+        self.assertEqual(blocked.exception.code,503)
+        self.assertEqual(supervisor.calls,0)
+
     def test_runtime_status_is_explicitly_inactive_without_host_adapter(self) -> None:
         with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status = json.loads(response.read())
