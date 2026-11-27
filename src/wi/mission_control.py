@@ -3212,6 +3212,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if request_path=="/api/owner/runtime/supervise":
                 host=getattr(self.server,"runtime_host",None)
+                lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
+                lifecycle_status=lifecycle.status() if lifecycle is not None else {}
+                if lifecycle_status.get("state")!="READY":
+                    self._send(503,"Runtime host lifecycle must be READY before task execution","text/plain; charset=utf-8"); return
                 supervisor=host.get("supervisor") if host else None
                 if supervisor is None:
                     self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
