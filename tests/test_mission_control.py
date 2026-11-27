@@ -980,6 +980,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIn("/api/owner/runtime/supervise", script)
         self.assertIn("/api/owner/runtime/workers/start", script)
         self.assertIn("/api/owner/runtime/operations/start", script)
+        self.assertIn("/api/owner/runtime/mailbox/start", script)
+        self.assertIn("owner-mailbox-start", (Path(__file__).resolve().parents[1] / "ui" / "index.html").read_text(encoding="utf-8"))
         self.assertIn("owner-runtime-start", (Path(__file__).resolve().parents[1] / "ui" / "index.html").read_text(encoding="utf-8"))
         self.assertIn("owner-supervisor-tick", script)
         self.assertIn("/api/runtime/resources", script)
