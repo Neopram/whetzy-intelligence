@@ -3607,9 +3607,12 @@ class Handler(BaseHTTPRequestHandler):
                 expected={"agent_id","idempotency_key","decision","evidence_ref"}
                 if set(payload)!=expected:
                     raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
-                result=reconciler.resolve(agent_id=payload["agent_id"],
-                    idempotency_key=payload["idempotency_key"],decision=payload["decision"],
-                    evidence_ref=payload["evidence_ref"],owner_id=principal.get("actor_id"))
+                try:
+                    result=reconciler.resolve(agent_id=payload["agent_id"],
+                        idempotency_key=payload["idempotency_key"],decision=payload["decision"],
+                        evidence_ref=payload["evidence_ref"],owner_id=principal.get("actor_id"))
+                except KeyError:
+                    self._send(404,"Unknown action idempotency key","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/runtime/reconcile":
@@ -3818,10 +3821,13 @@ class Handler(BaseHTTPRequestHandler):
                 allowed={"reservation_type","request_id","disposition","evidence_ref","accounted_units"}
                 if not {"reservation_type","request_id","disposition","evidence_ref"}.issubset(payload) or not set(payload).issubset(allowed):
                     raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
-                result=budgets.reconcile_reservation(owner_id=principal.get("actor_id"),
-                    reservation_type=payload["reservation_type"],request_id=payload["request_id"],
-                    disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
-                    accounted_units=payload.get("accounted_units"))
+                try:
+                    result=budgets.reconcile_reservation(owner_id=principal.get("actor_id"),
+                        reservation_type=payload["reservation_type"],request_id=payload["request_id"],
+                        disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
+                        accounted_units=payload.get("accounted_units"))
+                except KeyError:
+                    self._send(404,"Unknown resource reservation","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/resource-budgets/alert-policy":
