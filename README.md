@@ -13,6 +13,11 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Wallets: owner-only custody; agents never receive private keys or signing authority.
 - Whetzy and Financial Intelligence are isolated security compartments.
 
+## Documentation
+- [Documentation index and authority guide](docs/INDEX.md)
+- [Current continuation status](docs/WI_CONTINUATION_STATUS_2026-11-27.md)
+- [Scheduler, budget recovery and documentation audit](docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md)
+
 ## Autonomous Operations & Research
 - [Autonomous Operations Layer](docs/AUTONOMOUS_OPERATIONS_LAYER.md)
 - Governed department inventory, cross-functional DAG plans, Venture Foundry stage gates, evidence-first source provenance and independent claim review.
