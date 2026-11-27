@@ -9,6 +9,7 @@ from .ledger import EventLedger,canonical_json,utc_now
 from .missions import MissionStore
 from .scheduler import TaskScheduler
 from .policy import Action,PolicyEngine
+from .clearance import authorize_clearance, validate_clearance
 from .model_gateway import ModelGateway,NoEligibleModel
 
 class RuntimeDenied(PermissionError): pass
@@ -21,6 +22,13 @@ class AgentPrincipal:
     departments:tuple[str,...]
     skills:tuple[str,...]
     enabled:bool=True
+    clearance_level:str="C0"
+    compartments:tuple[str,...]=()
+
+    def __post_init__(self):
+        level, compartments = validate_clearance(self.clearance_level, self.compartments)
+        object.__setattr__(self, "clearance_level", level)
+        object.__setattr__(self, "compartments", compartments)
 
 @dataclass(frozen=True)
 class ToolDefinition:
@@ -420,6 +428,18 @@ class AgentRuntime:
                      idempotency_key:str)->dict[str,Any]:
         _,principal=self.sessions.verify(session_token); definition=self.tools.get(tool_name)
         if definition is None: raise RuntimeDenied("Tool is not registered")
+        clearance = authorize_clearance(level=principal.clearance_level,
+            compartments=principal.compartments, required_compartment=definition.compartment,
+            risk=definition.risk)
+        if not clearance.allowed:
+            self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
+                domain="security", event_type="security.clearance.denied",
+                aggregate_id=f"{principal.agent_id}:{tool_name}", correlation_id=mission_id,
+                payload={"tool":tool_name,"compartment":definition.compartment,
+                    "risk":definition.risk,"reason":clearance.reason,
+                    "required_clearance":clearance.required_clearance,
+                    "effective_clearance":clearance.effective_clearance})
+            raise RuntimeDenied("Tool denied by C0-C5 clearance: " + clearance.reason)
         if (not isinstance(idempotency_key,str) or not 8<=len(idempotency_key)<=128 or
             any(ord(ch)<33 or ord(ch)>126 for ch in idempotency_key)):
             raise ValueError("A printable 8–128 character idempotency key is required")
