@@ -72,6 +72,17 @@ class ResourceBudgetLedger:
                 status TEXT NOT NULL CHECK(status IN ('RESERVED','SETTLED','RELEASED')),
                 overrun INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, settled_at TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_aux_budget_period ON resource_dimension_reservations(dimension,scope_id,period,status)")
+            primary_columns = {row[1] for row in db.execute("PRAGMA table_info(resource_budget_reservations)")}
+            if "actual_is_estimate" not in primary_columns:
+                db.execute("ALTER TABLE resource_budget_reservations ADD COLUMN actual_is_estimate INTEGER NOT NULL DEFAULT 0")
+            auxiliary_columns = {row[1] for row in db.execute("PRAGMA table_info(resource_dimension_reservations)")}
+            if "actual_is_estimate" not in auxiliary_columns:
+                db.execute("ALTER TABLE resource_dimension_reservations ADD COLUMN actual_is_estimate INTEGER NOT NULL DEFAULT 0")
+            db.execute("""CREATE TABLE IF NOT EXISTS resource_budget_reconciliations (
+                reservation_type TEXT NOT NULL CHECK(reservation_type IN ('PRIMARY','AUXILIARY')),
+                request_id TEXT NOT NULL, owner_id TEXT NOT NULL, disposition TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, accounted_units INTEGER, recorded_at TEXT NOT NULL,
+                PRIMARY KEY(reservation_type,request_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS provider_usage_calibration (
                 evidence_id TEXT PRIMARY KEY, provider TEXT NOT NULL, model_id TEXT NOT NULL,
                 evidence_ref TEXT NOT NULL, evidence_sha256 TEXT NOT NULL,
@@ -249,7 +260,7 @@ class ResourceBudgetLedger:
             overrun = int(actual_units > row["reserved_units"])
             now = utc_now()
             db.execute("""UPDATE resource_dimension_reservations SET status='SETTLED',
-                actual_units=?,overrun=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
+                actual_units=?,overrun=?,actual_is_estimate=0,settled_at=? WHERE request_id=? AND status='RESERVED'""",
                 (actual_units, overrun, now, request_id))
             event = self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="runtime",
                 domain="operations", event_type="resource_budget.auxiliary_settled",
@@ -300,6 +311,8 @@ class ResourceBudgetLedger:
                              (request_id,)).fetchone()
             if row is None:
                 raise KeyError(request_id)
+            if row["actor_id"] != actor_id:
+                raise ResourceBudgetDenied("Only the reserving actor may settle this reservation")
             if row["status"] == "SETTLED":
                 if row["actual_units"] != actual_units:
                     raise ResourceBudgetDenied("Settled usage is immutable")
@@ -309,7 +322,7 @@ class ResourceBudgetLedger:
             overrun = int(actual_units > row["reserved_units"])
             now = utc_now()
             db.execute("""UPDATE resource_budget_reservations SET status='SETTLED',
-                actual_units=?,overrun=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
+                actual_units=?,overrun=?,actual_is_estimate=0,settled_at=? WHERE request_id=? AND status='RESERVED'""",
                 (actual_units, overrun, now, request_id))
             event = self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="runtime",
                 domain=row["department"], event_type="resource_budget.settled",
@@ -503,6 +516,112 @@ class ResourceBudgetLedger:
                 "auxiliary_scopes": auxiliary_rows,
                 "scope_count": len(primary) + len(auxiliary)}
 
+
+
+    def list_outstanding(self, *, owner_id: str, period: str | None = None,
+                         limit: int = 500) -> dict[str, Any]:
+        """List individual unresolved reservations; aggregate summaries are not sufficient for recovery."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may inspect outstanding reservations")
+        if period is not None:
+            period = self._validate_period(period)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            primary_sql = """SELECT request_id,actor_id,task_id,agent_id,provider,department,
+                period,reserved_units,created_at FROM resource_budget_reservations
+                WHERE status='RESERVED'"""
+            auxiliary_sql = """SELECT request_id,actor_id,dimension,scope_id,correlation_id,
+                period,reserved_units,created_at FROM resource_dimension_reservations
+                WHERE status='RESERVED'"""
+            params = ()
+            if period is not None:
+                primary_sql += " AND period=?"
+                auxiliary_sql += " AND period=?"
+                params = (period,)
+            primary = [dict(row, reservation_type="PRIMARY") for row in db.execute(
+                primary_sql + " ORDER BY created_at,request_id LIMIT ?", (*params, limit)).fetchall()]
+            auxiliary = [dict(row, reservation_type="AUXILIARY") for row in db.execute(
+                auxiliary_sql + " ORDER BY created_at,request_id LIMIT ?", (*params, limit)).fetchall()]
+        items = sorted(primary + auxiliary, key=lambda row: (row["created_at"], row["request_id"], row["reservation_type"]))
+        return {"period": period, "count": len(items[:limit]), "truncated": len(items) > limit,
+                "reservations": items[:limit],
+                "policy": "No reservation is automatically released or replayed; every disposition requires Owner evidence."}
+
+    def reconcile_reservation(self, *, owner_id: str, reservation_type: str,
+                              request_id: str, disposition: str, evidence_ref: str,
+                              accounted_units: int | None = None) -> dict[str, Any]:
+        """Resolve an interrupted reservation with explicit Owner evidence and immutable disposition."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the canonical Owner may reconcile resource reservations")
+        if reservation_type not in {"PRIMARY", "AUXILIARY"}:
+            raise ValueError("reservation_type must be PRIMARY or AUXILIARY")
+        if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 160:
+            raise ValueError("A bounded request_id is required")
+        if (not isinstance(evidence_ref, str) or not evidence_ref.strip()
+                or len(evidence_ref) > 1024):
+            raise ValueError("A durable evidence_ref is required")
+        if disposition not in {"RELEASE_CONFIRMED_UNUSED", "SETTLE_AT_RESERVED_ESTIMATE",
+                               "SETTLE_EVIDENCED_USAGE"}:
+            raise ValueError("Unsupported reconciliation disposition")
+        if disposition == "SETTLE_EVIDENCED_USAGE":
+            if isinstance(accounted_units, bool) or not isinstance(accounted_units, int) or accounted_units < 0:
+                raise ValueError("Evidenced usage requires a non-negative integer accounted_units")
+        elif accounted_units is not None:
+            raise ValueError("accounted_units is accepted only for SETTLE_EVIDENCED_USAGE")
+
+        table = ("resource_budget_reservations" if reservation_type == "PRIMARY"
+                 else "resource_dimension_reservations")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute("""SELECT * FROM resource_budget_reconciliations
+                WHERE reservation_type=? AND request_id=?""", (reservation_type, request_id)).fetchone()
+            if prior:
+                expected = (owner_id, disposition, evidence_ref,
+                    (None if disposition == "RELEASE_CONFIRMED_UNUSED" else
+                     (accounted_units if disposition == "SETTLE_EVIDENCED_USAGE" else None)))
+                actual = (prior["owner_id"], prior["disposition"], prior["evidence_ref"],
+                          prior["accounted_units"])
+                if actual != expected:
+                    raise ResourceBudgetDenied("A reconciled reservation is immutable; evidence or disposition differs")
+                return dict(prior) | {"status": "RECONCILED"}
+            row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
+            if row is None:
+                raise KeyError(request_id)
+            if row["status"] != "RESERVED":
+                raise ResourceBudgetDenied("Only an unresolved RESERVED entry can be reconciled")
+            if disposition == "RELEASE_CONFIRMED_UNUSED":
+                status = "RELEASED"
+                final_units = None
+                estimate_flag = 0
+            else:
+                status = "SETTLED"
+                final_units = (row["reserved_units"] if disposition == "SETTLE_AT_RESERVED_ESTIMATE"
+                               else accounted_units)
+                estimate_flag = int(disposition == "SETTLE_AT_RESERVED_ESTIMATE")
+            overrun = int(final_units is not None and final_units > row["reserved_units"])
+            now = utc_now()
+            db.execute(f"""UPDATE {table} SET status=?,actual_units=?,overrun=?,
+                actual_is_estimate=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
+                (status, final_units, overrun, estimate_flag, now, request_id))
+            db.execute("""INSERT INTO resource_budget_reconciliations
+                (reservation_type,request_id,owner_id,disposition,evidence_ref,accounted_units,recorded_at)
+                VALUES(?,?,?,?,?,?,?)""",
+                (reservation_type, request_id, owner_id, disposition, evidence_ref, final_units, now))
+            event = self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain="operations", event_type="resource_budget.reservation_reconciled",
+                aggregate_id=request_id, correlation_id=row["task_id"] if reservation_type == "PRIMARY"
+                    else row["correlation_id"],
+                payload={"reservation_type": reservation_type, "disposition": disposition,
+                    "evidence_ref": evidence_ref, "previous_status": "RESERVED",
+                    "new_status": status, "reserved_units": row["reserved_units"],
+                    "accounted_units": final_units, "accounted_units_are_estimated": bool(estimate_flag)})
+        return {"reservation_type": reservation_type, "request_id": request_id,
+                "status": status, "disposition": disposition, "accounted_units": final_units,
+                "accounted_units_are_estimated": bool(estimate_flag), "event_id": event.event_id}
+
     def release(self, *, request_id: str, actor_id: str, reason_code: str) -> dict[str, Any]:
         if not isinstance(reason_code, str) or not reason_code.replace("_", "").isalnum() or len(reason_code) > 64:
             raise ValueError("A short sanitized reason code is required")
@@ -513,6 +632,8 @@ class ResourceBudgetLedger:
                              (request_id,)).fetchone()
             if row is None:
                 raise KeyError(request_id)
+            if row["actor_id"] != actor_id:
+                raise ResourceBudgetDenied("Only the reserving actor may release this reservation")
             if row["status"] == "RELEASED":
                 return dict(row)
             if row["status"] != "RESERVED":
