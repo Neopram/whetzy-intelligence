@@ -121,16 +121,18 @@ class RuntimeHostLifecycle:
   self.active_ticks=0
   self.tick_condition=threading.Condition(self.shutdown_lock)
  def attach_worker_supervisor(self,worker):
-  """Register an already-started worker pool for explicit bounded host shutdown."""
-  if self.state!="READY":raise RuntimeHostUnavailable("Worker pools may be attached only to a ready host")
-  if not callable(getattr(worker,"stop",None)) or not callable(getattr(worker,"wait_stopped",None)) or not callable(getattr(worker,"status",None)):
-   raise RuntimeHostUnavailable("Worker supervisor must expose stop(), wait_stopped() and status()")
-  state=worker.status().get("supervisor")
-  if state not in {"RUNNING","STOPPING"}:
-   raise RuntimeHostUnavailable("Only an already-running worker supervisor may be attached")
-  if worker not in self.worker_supervisors:self.worker_supervisors.append(worker)
-  self.workers_drained=False
-  return {"attached":True,"worker_supervisors":len(self.worker_supervisors)}
+  """Register a dormant or running worker before it can outlive host shutdown."""
+  with self.shutdown_lock:
+   if self.state!="READY" or self.shutdown_event.is_set():
+    raise RuntimeHostUnavailable("Worker pools may be attached only to a ready host accepting work")
+   if not callable(getattr(worker,"stop",None)) or not callable(getattr(worker,"wait_stopped",None)) or not callable(getattr(worker,"status",None)):
+    raise RuntimeHostUnavailable("Worker supervisor must expose stop(), wait_stopped() and status()")
+   state=worker.status().get("supervisor")
+   if state not in {"READY_NOT_STARTED","RUNNING","STOPPING"}:
+    raise RuntimeHostUnavailable("Worker supervisor is not in an attachable state")
+   if worker not in self.worker_supervisors:self.worker_supervisors.append(worker)
+   self.workers_drained=False
+   return {"attached":True,"worker_supervisors":len(self.worker_supervisors)}
  def attach_managed_service(self,service):
   """Attach an explicitly-started background service to bounded host shutdown."""
   if self.state!="READY":raise RuntimeHostUnavailable("Managed services may be attached only to a ready host")
@@ -626,7 +628,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   and context_registry.protection_ready)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  worker_pool=(WorkerSupervisor(runtime,workers={p.agent_id:tokens[p.agent_id] for p in principals},
-  max_workers=min(8,len(principals)),heartbeat=worker_heartbeat,session_issuer=sessions.issue)
+  max_workers=min(8,len(principals)),heartbeat=worker_heartbeat,session_issuer=sessions.issue,lifecycle=lifecycle)
   if worker_execution_ready and principals else None)
  schedule_registry=ScheduleRegistry(database=database,ledger=ledger,missions=missions,scheduler=scheduler)
  schedule_poller=SchedulePoller(schedule_registry,min_interval_seconds=15,max_lookback_days=366)
