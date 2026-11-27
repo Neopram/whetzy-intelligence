@@ -298,3 +298,12 @@ The scheduler previously requeued every failed task until its attempt budget was
 `tests/test_scheduler.py` now covers retry budget, delay enforcement, terminal failures, unknown-error reconciliation and bounded backoff. `tests/test_runtime.py` covers provider timeout classification and ensures the retry is not immediately claimable.
 
 Tests remain unexecuted pending runner allocation or local Windows verification.
+
+
+### Updated verification snapshot after retry tranche
+
+- PR #24 head: `9b82862959a0a4aa3a4eaf9da07b1b28a904b9f6`
+- 29 changed files; +2,076 / −85
+- PR remains open Draft and unmerged; GitHub reports mergeable, state `unstable`.
+- Latest Actions run `45983675860` for this exact head failed before runner allocation (`runner_id=0`, empty runner name, zero steps). No source test result exists.
+- Main remains unchanged at `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
