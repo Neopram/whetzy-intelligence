@@ -264,5 +264,80 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(self.budgets.DIMENSION_UNITS["storage"], "plaintext_bytes")
 
 
+    def test_primary_settlement_and_release_are_bound_to_reserving_actor(self):
+        self.configure()
+        self.reserve()
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.settle(request_id="request-1", actor_id="agent-2", actual_units=10)
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.release(request_id="request-1", actor_id="agent-2",
+                reason_code="not_owner")
+        self.assertEqual(self.budgets.summary(owner_id="FGT",period="2026-11-24")
+            ["primary_scopes"][0]["outstanding_units"],40)
+
+    def test_owner_can_list_and_reconcile_interrupted_primary_reservation_at_estimate(self):
+        self.configure()
+        self.reserve(request_id="interrupted-primary",units=37)
+        with self.assertRaises(PermissionError):
+            self.budgets.list_outstanding(owner_id="agent-1")
+        pending=self.budgets.list_outstanding(owner_id="FGT",period="2026-11-24")
+        self.assertEqual(pending["count"],1)
+        self.assertEqual(pending["reservations"][0]["request_id"],"interrupted-primary")
+        result=self.budgets.reconcile_reservation(owner_id="FGT",
+            reservation_type="PRIMARY",request_id="interrupted-primary",
+            disposition="SETTLE_AT_RESERVED_ESTIMATE",evidence_ref="incident:runtime-crash-01")
+        self.assertEqual(result["status"],"SETTLED")
+        self.assertTrue(result["accounted_units_are_estimated"])
+        self.assertEqual(result["accounted_units"],37)
+        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("interrupted-primary",)).fetchone()
+        self.assertEqual(row,("SETTLED",37,1))
+        repeated=self.budgets.reconcile_reservation(owner_id="FGT",
+            reservation_type="PRIMARY",request_id="interrupted-primary",
+            disposition="SETTLE_AT_RESERVED_ESTIMATE",evidence_ref="incident:runtime-crash-01")
+        self.assertEqual(repeated["status"],"RECONCILED")
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.reconcile_reservation(owner_id="FGT",
+                reservation_type="PRIMARY",request_id="interrupted-primary",
+                disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="incident:runtime-crash-01")
+
+    def test_owner_can_release_auxiliary_reservation_only_with_evidence(self):
+        self.budgets.set_limit(owner_id="FGT",dimension="tool",scope_id="browser",
+            period="2026-11-25",max_units=10)
+        self.budgets.reserve_auxiliary(request_id="interrupted-tool",actor_id="agent-1",
+            dimension="tool",scope_id="browser",correlation_id="mission-1",
+            period="2026-11-25",estimated_units=4)
+        with self.assertRaises(ValueError):
+            self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="AUXILIARY",
+                request_id="interrupted-tool",disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="")
+        result=self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="AUXILIARY",
+            request_id="interrupted-tool",disposition="RELEASE_CONFIRMED_UNUSED",
+            evidence_ref="provider-audit:request-never-dispatched")
+        self.assertEqual(result["status"],"RELEASED")
+        self.assertEqual(self.budgets.list_outstanding(owner_id="FGT")["count"],0)
+
+    def test_evidenced_usage_reconciliation_requires_units_and_is_immutable(self):
+        self.budgets.set_limit(owner_id="FGT",dimension="compute",scope_id="cpu",
+            period="2026-11-25",max_units=20)
+        self.budgets.reserve_auxiliary(request_id="compute-interrupted",actor_id="agent-1",
+            dimension="compute",scope_id="cpu",correlation_id="task-1",
+            period="2026-11-25",estimated_units=8)
+        with self.assertRaises(ValueError):
+            self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="AUXILIARY",
+                request_id="compute-interrupted",disposition="SETTLE_EVIDENCED_USAGE",
+                evidence_ref="provider-usage:77")
+        result=self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="AUXILIARY",
+            request_id="compute-interrupted",disposition="SETTLE_EVIDENCED_USAGE",
+            evidence_ref="provider-usage:77",accounted_units=6)
+        self.assertEqual(result["status"],"SETTLED")
+        self.assertFalse(result["accounted_units_are_estimated"])
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="AUXILIARY",
+                request_id="compute-interrupted",disposition="SETTLE_EVIDENCED_USAGE",
+                evidence_ref="provider-usage:77",accounted_units=7)
+
+
 if __name__ == "__main__":
     unittest.main()
