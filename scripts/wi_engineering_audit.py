@@ -58,6 +58,7 @@ def scan(root: Path) -> dict[str, Any]:
     categories: Counter[str] = Counter()
     suffixes: Counter[str] = Counter()
     invalid_json: list[dict[str, str]] = []
+    python_errors: list[dict[str, str]] = []
     python_modules: list[str] = []
     test_files: list[str] = []
     docs: list[str] = []
@@ -81,7 +82,9 @@ def scan(root: Path) -> dict[str, Any]:
                 ast.parse(source, filename=rel)
                 imports[rel] = sorted(set(a or b for a, b in PY_IMPORT.findall(source) if a or b))
             except (UnicodeDecodeError, SyntaxError) as exc:
-                record["python_parse_error"] = f"{type(exc).__name__}: {exc}"
+                message = f"{type(exc).__name__}: {exc}"
+                record["python_parse_error"] = message
+                python_errors.append({"path": rel, "error": message})
         elif path.suffix.lower() == ".json":
             try:
                 json.loads(path.read_text(encoding="utf-8"))
@@ -117,12 +120,14 @@ def scan(root: Path) -> dict[str, Any]:
             "paired_module_test_stems": len(paired_tests),
             "unpaired_module_stems": len(unpaired_modules),
             "invalid_json_files": len(invalid_json),
+            "python_syntax_errors": len(python_errors),
         },
         "python_modules": python_modules,
         "test_files": test_files,
         "paired_module_test_stems": paired_tests,
         "unpaired_module_stems": unpaired_modules,
         "invalid_json": invalid_json,
+        "python_syntax_errors": python_errors,
         "ui_api_literals": sorted(api_literals),
         "imports": imports,
         "files": file_records,
@@ -149,7 +154,7 @@ def main() -> int:
         args.output.write_text(rendered + "\n", encoding="utf-8")
     else:
         print(rendered)
-    return 1 if report["invalid_json"] else 0
+    return 1 if report["invalid_json"] or report["python_syntax_errors"] else 0
 
 
 if __name__ == "__main__":
