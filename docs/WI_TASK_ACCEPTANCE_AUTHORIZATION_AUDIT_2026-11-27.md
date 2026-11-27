@@ -65,3 +65,24 @@ This is a source-level ordering fix. The test has not been executed, and the bud
 ## Next implementation gate
 
 Execute the focused scheduler/runtime tests and the full verification script on the exact resulting commit; complete the repository-wide call-graph review; then address the separate approval-consumption/resource-budget ordering issue.
+
+
+## Superseding repository-wide call-graph and recovery review — 2026-11-27
+
+The earlier statement that only PR-changed files had been scanned is superseded. A static scan of all 137 Python modules under src/ at the continuation head identified the complete production TaskScheduler integration:
+
+- RuntimeHost constructs one production TaskScheduler.
+- AgentRuntime invokes claim_next, get, submit_for_review, fail and review_submission.
+- ScheduleRegistry invokes enqueue and get for scheduled occurrences.
+- Mission Control invokes owner_release_after_reconciliation through the authenticated Owner task-reconciliation route.
+- No production caller of TaskScheduler.complete was found. The method remains protected at its own boundary.
+- MissionPlanDispatcher is a separate task_queue writer: it inserts a complete approved plan's tasks in the same SQLite transaction as mission approval, queue transition and ledger events. It does not call TaskScheduler.enqueue. Its own validation/rollback tests are therefore a separate required gate.
+- MarketplaceDeliverableAssurance.review_submission is a different service and is not a TaskScheduler caller.
+
+The previously separate ActionReconciler is now constructed by RuntimeHost with the shared EventLedger and exposed through Owner-only Mission Control routes. The unresolved-action inventory lists IN_PROGRESS and UNCERTAIN operations. An Owner can record UNRESOLVED (which durably moves an interrupted IN_PROGRESS action to UNCERTAIN), CONFIRMED_COMPLETED, or CONFIRMED_NOT_EXECUTED. Confirmed outcomes are terminal and never replayed.
+
+For tool operations, ActionReconciler derives the matching auxiliary tool reservation from the authenticated agent and idempotency key and resolves the action plus budget entry in the same SQLite transaction. Confirmed completion settles a remaining reservation at an explicitly marked estimate; confirmed non-execution releases a RESERVED or previously estimated settlement; measured usage is not silently released. Primary provider and compute reservations remain available through the separate Owner budget inventory/reconciliation endpoints.
+
+AgentRuntime now fails closed if ResourceBudgetLedger is absent before task claim, tool invocation or mailbox model invocation. Mailbox model calls are included in primary provider and auxiliary compute budgets. Missing/malformed provider usage is recorded as estimated rather than falsely represented as measured.
+
+These changes are source-implemented and regression tests are authored. They have not been executed on the final SHA in this environment. The earlier acceptance findings about unverified tests, provider cost metering and separation-of-duties outside the reviewed reviewer/evaluator path remain open.
