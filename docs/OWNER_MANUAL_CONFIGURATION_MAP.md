@@ -46,7 +46,8 @@ The Owner runtime console exposes evidence-referenced recovery controls. These a
 - GET /api/owner/runtime/actions/unresolved and POST /api/owner/runtime/actions/reconcile manage interrupted external tool actions without replay.
 - GET /api/owner/resource-budgets/outstanding and POST /api/owner/resource-budgets/reconcile list and resolve individual provider/compute/tool/storage reservations.
 - Each disposition requires a durable evidence reference. Estimated settlements are distinguished from measured usage; a measured settlement cannot be silently released.
-- Tool-action reconciliation and its matching tool reservation are updated in one SQLite transaction. Primary provider and non-tool auxiliary reservations use the separate budget route.
+- Tool-action reconciliation and its matching tool reservation are updated in one SQLite transaction; the shared EventLedger is mandatory for every reconciliation write. Primary provider and non-tool auxiliary reservations use the separate budget route.
+- Idempotent budget-reconciliation retries verify that the current reservation row still matches the recorded status, units, estimate flag and overrun. State drift fails closed.
 
 These routes require a verified Owner session. A non-empty evidence reference is currently an Owner attestation/reference; the system does not independently fetch or validate a third-party provider receipt. Evidence artifact verification remains a separate acceptance gap.
 
