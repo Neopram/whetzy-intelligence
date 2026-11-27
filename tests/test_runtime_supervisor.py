@@ -354,5 +354,36 @@ class RuntimeSupervisorTests(unittest.TestCase):
             supervisor.run_once(owner_principal=self.owner,request_id="tick-before-ready",max_agents=1)
         self.assertEqual(self.runtime.calls,[])
 
+    def test_shutdown_waits_for_inflight_supervisor_tick_and_keeps_lease_until_drain(self):
+        import threading
+        entered=threading.Event()
+        release=threading.Event()
+        class BlockingRuntime:
+            def execute_one(self,*,session_token):
+                entered.set()
+                release.wait(2)
+                return None
+        lifecycle=__import__("wi.runtime_host",fromlist=["RuntimeHostLifecycle"]).RuntimeHostLifecycle(
+            database=self.database,ledger=self.ledger)
+        lifecycle.start()
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=BlockingRuntime(),session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a"],owner_id="owner",shutdown_event=lifecycle.shutdown_event,
+            shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
+        errors=[]
+        worker=threading.Thread(target=lambda: supervisor.run_once(
+            owner_principal=self.owner,request_id="tick-drain-test",max_agents=1))
+        worker.start()
+        self.assertTrue(entered.wait(1))
+        first=lifecycle.shutdown(timeout_seconds=0)
+        self.assertEqual(first["state"],"STOPPING")
+        self.assertEqual(first["active_ticks"],1)
+        release.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        second=lifecycle.shutdown(timeout_seconds=1)
+        self.assertEqual(second["state"],"STOPPED")
+        self.assertEqual(second["active_ticks"],0)
+
 if __name__=="__main__":
     unittest.main()
