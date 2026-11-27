@@ -3643,6 +3643,17 @@ def main():
     print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
-    finally: httpd.server_close()
+    finally:
+        runtime_host=getattr(httpd,"runtime_host",None)
+        lifecycle=runtime_host.get("lifecycle") if isinstance(runtime_host,dict) else None
+        if lifecycle is not None:
+            try:
+                shutdown_status=lifecycle.shutdown(timeout_seconds=30)
+                print("WI runtime lifecycle shutdown: "+json.dumps(shutdown_status,sort_keys=True))
+            except Exception as exc:
+                # A failed graceful drain must remain visible; the process lease is not
+                # force-closed here, so the next startup can classify it as interrupted.
+                print("WI runtime lifecycle shutdown incomplete: "+type(exc).__name__)
+        httpd.server_close()
 
 if __name__=="__main__": main()
