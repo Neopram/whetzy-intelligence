@@ -1,0 +1,92 @@
+# WI documentation index
+
+This index separates live operational guidance from architecture, domain specifications and historical snapshots. It is a navigation aid, not an authority override.
+
+## Current operational authority
+
+Read these first when reviewing the live implementation or deciding whether a change is safe:
+
+- [Current continuation status](WI_CONTINUATION_STATUS_2026-11-27.md) — current PR state, implementation summary, exact-SHA verification gate and remaining blockers.
+- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes, documentation review and acceptance gaps.
+- [Local verification runbook](LOCAL_VERIFICATION.md) — reproducible Python 3.12 / Node 20 verification commands and exact-SHA evidence requirements.
+- [Runtime and Mission Control integration assessment](WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md) — lifecycle, routes, runtime integration and historical-versus-current findings.
+- [Durable task scheduler contract](WI_RUNTIME_SCHEDULER.md) — queue, leases, acceptance and Owner reconciliation invariants.
+- [Resource and budget governance](RESOURCE_AND_BUDGET_GOVERNANCE.md) — admission, estimates, measured usage, reservations and recovery.
+- [Owner manual configuration map](OWNER_MANUAL_CONFIGURATION_MAP.md) — declarative settings and Owner-only operational controls.
+- [Task acceptance authorization audit](WI_TASK_ACCEPTANCE_AUTHORIZATION_AUDIT_2026-11-27.md) — independent reviewer/session requirements and source-level call paths.
+- [Headquarters guide](WI_HEADQUARTERS_GUIDE.md) — office projection, presence and Mission Control integration.
+
+**Authority rule:** current PR state and verification claims come from the live PR head, the continuation status and the local verification runbook. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
+
+## Architecture and governance
+
+- [Architecture](ARCHITECTURE.md)
+- [Master blueprint](MASTER_BLUEPRINT.md)
+- [WI system architecture V2](WI_SYSTEM_ARCHITECTURE_V2.md)
+- [Implementation contract](IMPLEMENTATION_CONTRACT.md)
+- [Enterprise operating model](ENTERPRISE_OPERATING_MODEL.md)
+- [Clearance and compartmental security](CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
+- [Founder-gated release readiness](FOUNDER_GATED_RELEASE_READINESS.md)
+- [Independent review and quality assurance](INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md)
+- [Architecture decision records](adr/) — numbered decisions that explain durable design constraints.
+
+## Runtime, agents and institutional services
+
+- [Agent runtime execution kernel](AGENT_RUNTIME_EXECUTION_KERNEL.md)
+- [Agent mailbox](AGENT_MAILBOX.md)
+- [Agent capability ecosystem](AGENT_CAPABILITY_ECOSYSTEM.md)
+- [Agent metrics and evaluation](AGENT_METRICS_AND_EVALUATION.md)
+- [Agent lifetime, career and CV](AGENT_LIFETIME_CAREER_AND_CV.md)
+- [Continuous intelligence coordination](CONTINUOUS_INTELLIGENCE_COORDINATION.md)
+- [Autonomous operations layer](AUTONOMOUS_OPERATIONS_LAYER.md)
+- [Connector registry](CONNECTOR_REGISTRY.md)
+- [External model adapters](EXTERNAL_MODEL_ADAPTERS.md)
+- [Historical memory and model continuity](HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md)
+
+## Whetzy integration
+
+- [Whetzy independent business unit](WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md)
+- [Whetzy product stewardship](WI_WHETZY_PRODUCT_STEWARDSHIP.md)
+- [Whetzy read-only integration inventory](WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md)
+- [Whetzy admin / WI gap audit](WHETZY_ADMIN_WI_GAP_AUDIT.md)
+
+Whetzy remains a separate product/security compartment. The integration inventory and stewardship rules do not grant permission for production writes.
+
+## Financial, commercial and venture domains
+
+- [Financial intelligence superdesk](FINANCIAL_INTELLIGENCE_SUPERDESK.md)
+- [Financial operations accounting core](FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md)
+- [Treasury and Owner communication](WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Venture Foundry and revenue discovery](WI_VENTURE_FOUNDRY_AND_REVENUE_DISCOVERY.md)
+- [Commercial evidence ledger](COMMERCIAL_EVIDENCE_LEDGER.md)
+- [Commercial channel governance](COMMERCIAL_CHANNEL_GOVERNANCE.md)
+- [Commercial orders and payment integrity](COMMERCIAL_ORDERS_PAYMENT_INTEGRITY.md)
+- [Zero-cost model strategy](ZERO_COST_MODEL_STRATEGY.md)
+- [Free and local provider setup](FREE_AND_LOCAL_PROVIDER_SETUP.md)
+
+These are specifications and control designs. They do not prove a provider is active, a business is live, or a financial operation is authorized.
+
+## Roadmaps and historical snapshots
+
+- [Roadmap](ROADMAP.md)
+- [Ten-leap status](TEN_LEAP_STATUS.md)
+- [WI ten-leap completion roadmap](WI_TEN_LEAP_COMPLETION_ROADMAP.md)
+- [WI V2 implementation status](WI_V2_IMPLEMENTATION_STATUS.md)
+- [Master continuation execution program](MASTER_CONTINUATION_EXECUTION_PROGRAM.md)
+- [Engineering execution tranche](WI_ENGINEERING_EXECUTION_TRANCHE_2026-11-27.md) — historical execution log; not live branch status.
+- [JARVIS executive runtime](JARVIS_EXECUTIVE_RUNTIME.md) — W2 baseline and historical test notes; current verification is controlled by the live continuation status.
+- [Runtime readiness guard](WI_RUNTIME_READINESS_GUARD_2026-11-27.md) — dated integration snapshot.
+- [W1 continuation packages](W1_CONTINUATION_PACKAGES_1_TO_6.md) — historical package plan.
+- Baseline audits and dated wave plans preserve the state and assumptions at their review dates. Do not copy their old SHAs, run IDs, completion claims or test results into a current acceptance report.
+
+## Review checklist
+
+Before declaring any branch complete:
+
+1. Verify the exact live commit SHA and PR base.
+2. Run the full local verification script on that exact SHA and preserve output, versions and exit code.
+3. Review authorization, data-class, risk, budget and audit behavior at the service and HTTP boundaries.
+4. Exercise crash recovery, concurrency, retries and idempotency; do not infer them from static source inspection.
+5. Keep evidence references distinct from independently verified external receipts.
+6. Keep financial, custody, production and irreversible actions behind explicit Owner approval.
+7. Update this index and the current continuation status when canonical documentation paths or release gates change.
