@@ -547,11 +547,11 @@ class ResourceBudgetLedger:
             primary_sql = """SELECT request_id,actor_id,task_id,agent_id,provider,department,
                 period,reserved_units,actual_units,actual_is_estimate,status,created_at
                 FROM resource_budget_reservations
-                WHERE status='RESERVED' OR (status='SETTLED' AND actual_is_estimate=1)"""
+                WHERE (status='RESERVED' OR (status='SETTLED' AND actual_is_estimate=1))"""
             auxiliary_sql = """SELECT request_id,actor_id,dimension,scope_id,correlation_id,
                 period,reserved_units,actual_units,actual_is_estimate,status,created_at
                 FROM resource_dimension_reservations
-                WHERE status='RESERVED' OR (status='SETTLED' AND actual_is_estimate=1)"""
+                WHERE (status='RESERVED' OR (status='SETTLED' AND actual_is_estimate=1))"""
             params = ()
             if period is not None:
                 primary_sql += " AND period=?"
