@@ -52,6 +52,8 @@ class MissionPlanDispatcher:
                 tasks: list[dict[str, Any]], actor_id: str) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Authenticated actor is required")
+        if actor_id != self.owner_id:
+            raise PermissionError("Only the configured Owner may create dispatchable mission plans")
         if not isinstance(department, str) or not department.strip() or len(department) > 128:
             raise ValueError("department must be a non-empty identifier of at most 128 characters")
         if len(mission_id) > 128 or len(objective) > 2048:
