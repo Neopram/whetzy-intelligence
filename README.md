@@ -3,7 +3,7 @@
 Local-first, zero-budget-first, controlled-autonomy corporate operating system for Whetzy and independently governed divisions.
 
 ## Status
-**Architecture and core prototype — in development.** The repository contains a first executable Python core, read-only Mission Control prototype, versioned agent roster and governance specifications. V2 adds design/configuration contracts for live knowledge ingestion, cross-domain mentorship, departmental chambers, Institutional Pulse, the global markets research desk and Whetzy read-only integration; these are not yet running production services. This is not yet a production autonomous company; agent runtimes, policy enforcement, integrations and notifications are still being built.
+**Executable core and governed runtime — in development, not production-verified.** The repository now contains an authenticated task runtime, dependency-aware scheduler, bounded worker/operations services, Owner lifecycle controls, protected artifacts/context, policy-gated tools, mailbox processing, and evidence-backed recovery for uncertain actions and budget reservations. The host remains PREPARED_NOT_STARTED by default; workers, operations polling and providers remain dormant until explicit Owner activation. This is not a production autonomous company: exact-SHA tests, provider cost/invoice metering, full operational round trips and deployment verification remain open.
 
 - Budget: EUR 0 initially; no paid fallback without owner approval.
 - Owner: final authority for reserved actions.
@@ -33,7 +33,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 ## Continuous Intelligence & Coordination
 - [Coordination layer](docs/CONTINUOUS_INTELLIGENCE_COORDINATION.md)
-- Authenticated, compartment-aware agent messaging, priority inboxes, handoffs, decision threads and metadata-only event ledger. Transport is not yet attached to Headquarters.
+- Authenticated, compartment-aware agent messaging, priority inboxes, handoffs, decision threads and metadata-only event ledger. The mailbox is attached to the prepared runtime host and has an explicitly Owner-started, bounded processing supervisor; it remains dormant by default.
 - [Bounded autonomy policy](config/autonomy_policy.json) and [delegated authority grant schema](config/delegated_authority.schema.json).
 - [Ten-leap completion roadmap](docs/WI_TEN_LEAP_COMPLETION_ROADMAP.md).
 
@@ -47,7 +47,10 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 ## Persistent runtime mailbox
 - [Authenticated agent mailbox contract](docs/AGENT_MAILBOX.md)
-- Runtime-host-provisioned durable agent inbox with short-lived session authentication, shared-department routing, idempotent send/reply, claim leases and expiry. Host remains explicitly prepared/not started; no agents are activated.
+- Runtime-host-provisioned durable agent inbox with short-lived session authentication, shared-department routing, idempotent send/reply, claim leases and expiry. Its bounded processing supervisor is attached but dormant until Owner activation; no agents are activated by default.
+
+- [Scheduler call graph and budget recovery audit](docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler caller inventory, interrupted action/budget recovery and current acceptance blockers.
+- [Local exact-SHA verification runbook](docs/LOCAL_VERIFICATION.md) — Python 3.12 + Node 20 full verification instructions.
 
 ## Executable Agent Runtime
 - [Agent Runtime Execution Kernel](docs/AGENT_RUNTIME_EXECUTION_KERNEL.md)
