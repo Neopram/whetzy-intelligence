@@ -33,7 +33,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
 
     def test_proposal_is_inert_and_digest_bound_dispatch_is_atomic(self):
         proposal = self.dispatcher.propose(mission_id="mission-1", objective="Build feature",
-            department="whetzy", tasks=self.tasks, actor_id="director")
+            department="whetzy", tasks=self.tasks, actor_id="owner")
         self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
         self.assertFalse(proposal["dispatched"])
         self.assertEqual(self.missions.get("mission-1").status, "AWAITING_APPROVAL")
