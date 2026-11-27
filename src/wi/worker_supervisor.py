@@ -77,9 +77,9 @@ class WorkerSupervisor:
   self.lifecycle.attach_worker_supervisor(self)
  def start(self,*,max_tasks_per_agent:int|None=None)->dict:
   """Explicitly start this pool on a managed background thread; construction stays dormant."""
-  self._register_with_lifecycle()
   if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or not isinstance(max_tasks_per_agent,int) or max_tasks_per_agent<1):
    raise ValueError("max_tasks_per_agent must be a positive integer")
+  self._register_with_lifecycle()
   with self._lock:
    if self._background_started or self._started or self._finished or self._stop.is_set():
     raise RuntimeError("WorkerSupervisor instances are single-use or already stopping")
@@ -165,9 +165,9 @@ class WorkerSupervisor:
    self._notify(agent_id,"ERROR_BACKOFF")
    return agent_id,False,True
  def run_until_stopped(self,*,max_tasks_per_agent:int|None=None)->list[dict]:
+  if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or not isinstance(max_tasks_per_agent,int) or max_tasks_per_agent<1):
+   raise ValueError("max_tasks_per_agent must be a positive integer")
   self._register_with_lifecycle()
-  if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or max_tasks_per_agent<1):
-   raise ValueError("max_tasks_per_agent must be positive")
   with self._lock:
    if self._started or self._finished or self._stop.is_set():
     raise RuntimeError("WorkerSupervisor instances are single-use; construct a new instance to restart")
