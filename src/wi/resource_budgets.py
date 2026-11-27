@@ -239,9 +239,11 @@ class ResourceBudgetLedger:
                 "dimension": dimension, "reserved_units": estimated_units, "event_id": event.event_id}
 
     def settle_auxiliary(self, *, request_id: str, actor_id: str,
-                         actual_units: int) -> dict[str, Any]:
+                         actual_units: int, estimated: bool = False) -> dict[str, Any]:
         if isinstance(actual_units, bool) or not isinstance(actual_units, int) or actual_units < 0:
             raise ValueError("actual_units must be a non-negative integer")
+        if not isinstance(estimated, bool):
+            raise ValueError("estimated must be a boolean")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -252,7 +254,7 @@ class ResourceBudgetLedger:
             if row["actor_id"] != actor_id:
                 raise ResourceBudgetDenied("Only the reserving actor may settle auxiliary usage")
             if row["status"] == "SETTLED":
-                if row["actual_units"] != actual_units:
+                if row["actual_units"] != actual_units or bool(row["actual_is_estimate"]) != estimated:
                     raise ResourceBudgetDenied("Auxiliary settlement is immutable")
                 return dict(row)
             if row["status"] != "RESERVED":
@@ -260,17 +262,19 @@ class ResourceBudgetLedger:
             overrun = int(actual_units > row["reserved_units"])
             now = utc_now()
             db.execute("""UPDATE resource_dimension_reservations SET status='SETTLED',
-                actual_units=?,overrun=?,actual_is_estimate=0,settled_at=? WHERE request_id=? AND status='RESERVED'""",
-                (actual_units, overrun, now, request_id))
+                actual_units=?,overrun=?,actual_is_estimate=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
+                (actual_units, overrun, int(estimated), now, request_id))
             event = self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="runtime",
                 domain="operations", event_type="resource_budget.auxiliary_settled",
                 aggregate_id=request_id, correlation_id=row["correlation_id"],
                 payload={"dimension": row["dimension"], "scope_id": row["scope_id"],
                          "reserved_units": row["reserved_units"], "actual_units": actual_units,
-                         "overrun": bool(overrun), "period": row["period"]})
+                         "overrun": bool(overrun), "period": row["period"],
+                         "actual_units_are_estimated": estimated})
         return {"request_id": request_id, "status": "SETTLED",
                 "dimension": row["dimension"], "reserved_units": row["reserved_units"],
-                "actual_units": actual_units, "overrun": bool(overrun), "event_id": event.event_id}
+                "actual_units": actual_units, "actual_units_are_estimated": estimated,
+                "overrun": bool(overrun), "event_id": event.event_id}
 
     def release_auxiliary(self, *, request_id: str, actor_id: str,
                           reason_code: str) -> dict[str, Any]:
@@ -301,9 +305,12 @@ class ResourceBudgetLedger:
         return {"request_id": request_id, "status": "RELEASED",
                 "dimension": row["dimension"], "event_id": event.event_id}
 
-    def settle(self, *, request_id: str, actor_id: str, actual_units: int) -> dict[str, Any]:
+    def settle(self, *, request_id: str, actor_id: str, actual_units: int,
+               estimated: bool = False) -> dict[str, Any]:
         if isinstance(actual_units, bool) or not isinstance(actual_units, int) or actual_units < 0:
             raise ValueError("actual_units must be a non-negative integer")
+        if not isinstance(estimated, bool):
+            raise ValueError("estimated must be a boolean")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
@@ -314,7 +321,7 @@ class ResourceBudgetLedger:
             if row["actor_id"] != actor_id:
                 raise ResourceBudgetDenied("Only the reserving actor may settle this reservation")
             if row["status"] == "SETTLED":
-                if row["actual_units"] != actual_units:
+                if row["actual_units"] != actual_units or bool(row["actual_is_estimate"]) != estimated:
                     raise ResourceBudgetDenied("Settled usage is immutable")
                 return dict(row)
             if row["status"] != "RESERVED":
@@ -322,15 +329,17 @@ class ResourceBudgetLedger:
             overrun = int(actual_units > row["reserved_units"])
             now = utc_now()
             db.execute("""UPDATE resource_budget_reservations SET status='SETTLED',
-                actual_units=?,overrun=?,actual_is_estimate=0,settled_at=? WHERE request_id=? AND status='RESERVED'""",
-                (actual_units, overrun, now, request_id))
+                actual_units=?,overrun=?,actual_is_estimate=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
+                (actual_units, overrun, int(estimated), now, request_id))
             event = self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="runtime",
                 domain=row["department"], event_type="resource_budget.settled",
                 aggregate_id=request_id, correlation_id=row["task_id"],
                 payload={"reserved_units": row["reserved_units"], "actual_units": actual_units,
-                         "overrun": bool(overrun), "period": row["period"]})
+                         "overrun": bool(overrun), "period": row["period"],
+                         "actual_units_are_estimated": estimated})
         return {"request_id": request_id, "status": "SETTLED",
                 "reserved_units": row["reserved_units"], "actual_units": actual_units,
+                "actual_units_are_estimated": estimated,
                 "overrun": bool(overrun), "event_id": event.event_id}
 
 
