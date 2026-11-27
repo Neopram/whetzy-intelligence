@@ -402,6 +402,31 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(action_count,0)
         self.assertEqual(reservation_count,0)
 
+    def test_policy_denial_releases_pre_reserved_tool_budget(self):
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        from wi.policy import PolicyEngine
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        budgets.set_limit(owner_id="owner",dimension="tool",scope_id="echo",
+            period=period,max_units=5)
+        tool=FakeTool()
+        policy=PolicyEngine(self.db,owner_id="owner",owner_sessions=self.owner_sessions,ledger=self.ledger)
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
+            resource_budgets=budgets)
+        with self.assertRaises(RuntimeDenied):
+            runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="policy-deny-budget-01")
+        self.assertEqual(tool.calls,0)
+        with sqlite3.connect(self.db) as db:
+            reservation=db.execute("SELECT status FROM resource_dimension_reservations WHERE correlation_id='m1' ORDER BY created_at DESC LIMIT 1").fetchone()
+            action=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='policy-deny-budget-01'").fetchone()[0]
+        self.assertEqual(reservation,("RELEASED",))
+        self.assertEqual(action,0)
+
     def test_tool_clearance_denial_happens_before_adapter_and_capability_consumption(self):
         tool=self.runtime.tools["echo"].adapter
         with sqlite3.connect(self.db) as db:
