@@ -23,7 +23,7 @@ Provide durable, authenticated, department-scoped communication between explicit
 
 ## Host integration
 
-When `build_runtime_host()` is explicitly called and the principal/model/provider activation checks pass, its returned host object includes `mailbox` and a dormant `mailbox_workers` mapping for each explicitly enabled principal. Each worker renews its short-lived session for every message and uses `AgentRuntime.generate_mailbox_reply()`; the response is generated through the existing zero-cost, terms-verified model gateway, consumes the provider's daily request budget, is stored as a content-addressed artifact, and is returned as an idempotent correlated mailbox response. This does not start the host or launch workers. The runtime host remains `PREPARED_NOT_STARTED`.
+When `build_runtime_host()` is explicitly called and the principal/model/provider activation checks pass, its returned host object includes `mailbox` and a dormant `mailbox_workers` mapping for each explicitly enabled principal. Each worker renews its short-lived session for every message and uses `AgentRuntime.generate_mailbox_reply()`; the response is generated through the existing zero-cost, terms-verified model gateway and consumes the provider daily-request limit plus primary provider-token and auxiliary compute budgets. Missing or malformed token usage is recorded as an explicitly labelled estimate. The response is stored as a content-addressed protected artifact and returned as an idempotent correlated mailbox response. This does not start the host or launch workers. The runtime host remains `PREPARED_NOT_STARTED`.
 
 ## API sketch
 
