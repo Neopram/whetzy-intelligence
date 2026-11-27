@@ -1,0 +1,45 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi_scheduler_call_graph import scan
+
+
+class SchedulerCallGraphTests(unittest.TestCase):
+    def test_inventory_finds_constructor_consumers_and_direct_queue_writer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            (root / "src" / "wi" / "host.py").write_text(
+                "scheduler = TaskScheduler(db, ledger, missions, owner_id='FGT')\n",
+                encoding="utf-8")
+            (root / "src" / "wi" / "runtime.py").write_text(
+                "class Runtime:\n"
+                "    def run(self):\n"
+                "        self.scheduler.claim_next(agent_id='a', runtime_version='v')\n"
+                "        self.scheduler.review_submission(task_id='t')\n",
+                encoding="utf-8")
+            (root / "src" / "wi" / "dispatcher.py").write_text(
+                "db.execute(\"INSERT INTO task_queue (task_id) VALUES (?)\", (task_id,))\n",
+                encoding="utf-8")
+            report = scan(root)
+            self.assertEqual(report["summary"]["python_modules"], 3)
+            self.assertEqual(report["summary"]["scheduler_constructors"], 1)
+            self.assertEqual(
+                {item["method"] for item in report["scheduler_calls"]},
+                {"claim_next", "review_submission"})
+            self.assertEqual(report["summary"]["task_queue_sql_writers"], 1)
+            self.assertEqual(report["python_parse_errors"], [])
+
+    def test_inventory_reports_parse_errors_without_silently_skipping_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            (root / "src" / "wi" / "broken.py").write_text("def broken(:\n", encoding="utf-8")
+            report = scan(root)
+            self.assertEqual(report["summary"]["python_parse_errors"], 1)
+            self.assertEqual(report["python_parse_errors"][0]["path"], "src/wi/broken.py")
+
+
+if __name__ == "__main__":
+    unittest.main()
