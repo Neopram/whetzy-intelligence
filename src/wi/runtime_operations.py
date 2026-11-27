@@ -156,8 +156,8 @@ class RuntimeOperationsSupervisor:
 
     def start(self) -> dict:
         with self._lock:
-            if self._started_once:
-                raise RuntimeOperationsError("Operations supervisor instances are single-use")
+            if self._started_once or self._stop.is_set():
+                raise RuntimeOperationsError("Operations supervisor instances are single-use or already stopped")
             if self.lifecycle.status().get("state") != "READY":
                 raise RuntimeOperationsError("Start requires a READY runtime host")
             if self not in getattr(self.lifecycle, "managed_services", []):
