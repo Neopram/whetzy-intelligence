@@ -507,12 +507,16 @@ class ResourceBudgetLedger:
                 SUM(CASE WHEN status='RESERVED' THEN reserved_units ELSE 0 END) AS outstanding_units,
                 SUM(CASE WHEN status='SETTLED' THEN actual_units ELSE 0 END) AS settled_units,
                 SUM(overrun) AS overrun_count,
+                SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=0 THEN actual_units ELSE 0 END) AS measured_settled_units,
+                SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=1 THEN actual_units ELSE 0 END) AS estimated_settled_units,
                 SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=1 THEN 1 ELSE 0 END) AS estimated_settlement_count
                 FROM resource_budget_reservations"""
             auxiliary_sql = """SELECT period,dimension,scope_id,COUNT(*) AS reservation_count,
                 SUM(CASE WHEN status='RESERVED' THEN reserved_units ELSE 0 END) AS outstanding_units,
                 SUM(CASE WHEN status='SETTLED' THEN actual_units ELSE 0 END) AS settled_units,
                 SUM(overrun) AS overrun_count,
+                SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=0 THEN actual_units ELSE 0 END) AS measured_settled_units,
+                SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=1 THEN actual_units ELSE 0 END) AS estimated_settled_units,
                 SUM(CASE WHEN status='SETTLED' AND actual_is_estimate=1 THEN 1 ELSE 0 END) AS estimated_settlement_count
                 FROM resource_dimension_reservations"""
             if period is None:
