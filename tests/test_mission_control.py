@@ -465,6 +465,42 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(dispatched["execution_started"])
         self.assertEqual(self.server.runtime_host["scheduler"].get("http-task-1")["status"], "QUEUED")
 
+    def test_owner_controls_bounded_mailbox_processing_lifecycle(self):
+        class Lifecycle:
+            def __init__(self):
+                self.managed_services=[]
+            def status(self):
+                return {"state":"READY"}
+            def attach_managed_service(self,service):
+                self.managed_services.append(service)
+        class MailboxService:
+            max_messages_per_cycle=1
+            def __init__(self):
+                self.started=0
+                self.stopped=0
+            def start(self):
+                self.started+=1
+                return {"state":"RUNNING"}
+            def stop(self):
+                self.stopped+=1
+            def wait_stopped(self,*,timeout_seconds):
+                return True
+            def status(self):
+                return {"state":"STOPPED"}
+        lifecycle=Lifecycle()
+        service=MailboxService()
+        self.server.runtime_host["lifecycle"]=lifecycle
+        self.server.runtime_host["mailbox_processing"]=service
+        with self.request_json("/api/owner/runtime/mailbox/start",{},token=self.owner_session) as response:
+            started=json.loads(response.read())
+        self.assertEqual("MAILBOX_PROCESSING_START",started["operation"])
+        self.assertEqual(1,service.started)
+        self.assertIn(service,lifecycle.managed_services)
+        with self.request_json("/api/owner/runtime/mailbox/stop",{},token=self.owner_session) as response:
+            stopped=json.loads(response.read())
+        self.assertTrue(stopped["shutdown_complete"])
+        self.assertEqual(1,service.stopped)
+
     def test_agent_mailbox_worker_process_one_is_identity_and_lifecycle_gated(self):
         class ReadyLifecycle:
             def status(self):
