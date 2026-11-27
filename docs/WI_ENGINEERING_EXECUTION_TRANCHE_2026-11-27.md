@@ -121,7 +121,7 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 | 8 | Planning-to-execution bridge | Partial foundation implemented | TaskScheduler now persists dependency graphs and will not lease dependent tasks until every prerequisite is COMPLETED; orchestration-to-mission approval and full end-to-end dispatch/provider roundtrip remain outstanding |
 | 9 | C0–C5 effective permissions + R3/R4 exact approvals | Implemented at source level; execution unverified | Tool execution checks clearance, exact capability, approval metadata/digest/nonce/limits, quota and budget before adapter; Owner approval endpoint added. Full test run and adapter/route inventory remain pending |
 | 10 | HTTP route contracts | Expanded, incomplete | Tests authored for READY gate, Owner host/worker/operations start-stop, incomplete drain, agent denial, and status; full API matrix and execution remain |
-| 11 | Headquarters-to-service integration | Partial | Mission Control exposes selected telemetry; interactive office actions are not evidence of full task execution |
+| 11 | Headquarters-to-service integration | Room inspector integrated at source level; broader HQ remains partial | Room inspector composes persisted profiles, fresh/stale presence, task queue, mission records and related ledger evidence. It remains observational; authenticated presence production, true 3D, drag/drop editing and room-scoped commands remain outstanding |
 | 12 | Reproducible local verification | Blocked | No runner has executed tests; Python 3.12/Node 20 test run remains mandatory |
 | 13 | Wave acceptance matrix | Updated | This table separates implemented, dormant, partial, and unproven states |
 
@@ -139,7 +139,7 @@ The worker pool can start only when the host is READY and `worker_execution_read
 
 The CI workflow now listens to pushes on `wi/**` and pull requests targeting any base branch; the previous configuration excluded this integration branch and PR base. The updated workflow did trigger runs, but the latest jobs completed with `runner_id=0`, empty runner name, zero steps and no logs. This is a runner allocation/environment blocker, not evidence that the source tests passed or failed. Repository Actions runner availability/permissions require owner-side GitHub settings or a functioning hosted runner; no billing or settings changes were made.
 
-The tranche is not yet fully verified. Transactional plan dispatch and scheduler dependency gating are implemented at source level; C0–C5 enforcement and the R3/R4 approval path are now wired into tool execution and an Owner approval route. The complete route/tool permission inventory, Headquarters-to-service integration, local/CI test execution and provider-backed acceptance remain outstanding.
+The tranche is not yet fully verified. Transactional plan dispatch and scheduler dependency gating are implemented at source level; C0–C5 enforcement and the R3/R4 approval path are now wired into tool execution and an Owner approval route. The complete route/tool permission inventory, broader Headquarters capabilities, local/CI test execution and provider-backed acceptance remain outstanding. Room-level read projections now consume the persisted task, mission, presence and event datasets.
 
 
 ## 10. Dependency-aware durable dispatch foundation
@@ -329,3 +329,18 @@ The previously separate R3/R4 approval primitive is now connected to the runtime
 - Regression tests were added for endpoint authentication, nonce/digest issuance and idempotency binding to approval metadata.
 
 This is source-level wiring only. It does not activate agents, create capability grants, authorize any reserved action, or execute a tool. Tests remain unexecuted pending a functioning GitHub runner or local Windows verification.
+
+
+## 13. Headquarters room-to-runtime projection — 2026-11-27
+
+The room inspector in `ui/app.js` now joins the authenticated Mission Control datasets already loaded by the Owner dashboard:
+
+- profile assignment by explicit room metadata or department mapping;
+- fresh versus stale explicit presence events for that room;
+- durable tasks by assigned agent or department;
+- mission records by linked task mission ID or department;
+- recent ledger events for associated agents.
+
+This is a read projection only. The room inspector adds no fetch/mutation calls, does not start execution, and does not infer occupancy from profile assignment. `tests/test_headquarters_runtime_projection.py` protects the data bindings and the no-command boundary. The updated guide documents what is and is not operational.
+
+Verification remains pending: tests have not executed because GitHub Actions has continued to fail before runner allocation, and local Windows verification has not yet been run.
