@@ -145,6 +145,8 @@ class ActionReconciler:
                 tables = {row[0] for row in db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")}
                 if "resource_dimension_reservations" in tables:
+                    if self.ledger is None:
+                        raise ReconciliationError("Shared EventLedger is required to reconcile a tool budget atomically")
                     budget_request_id = "tool:" + hashlib.sha256(
                         (agent_id + ":" + idempotency_key).encode("utf-8")).hexdigest()
                     budget = db.execute("""SELECT * FROM resource_dimension_reservations
