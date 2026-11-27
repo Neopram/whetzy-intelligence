@@ -465,6 +465,45 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(dispatched["execution_started"])
         self.assertEqual(self.server.runtime_host["scheduler"].get("http-task-1")["status"], "QUEUED")
 
+    def test_agent_mailbox_worker_process_one_is_identity_and_lifecycle_gated(self):
+        class ReadyLifecycle:
+            def status(self):
+                return {"state":"READY"}
+        class FakeWorker:
+            def __init__(self):
+                self.calls=0
+            def process_one(self):
+                self.calls+=1
+                return {"agent_id":"mail-recipient","status":"ANSWERED","message_id":"message:processed"}
+        worker=FakeWorker()
+        self.server.runtime_host["lifecycle"]=ReadyLifecycle()
+        self.server.runtime_host["agent_execution_ready"]=True
+        self.server.runtime_host["mailbox_workers"]={"mail-recipient":worker}
+        with self.assertRaises(HTTPError) as spoofed:
+            self.request_json("/api/agent/mailbox/process-one",{},token=self.agent_tokens["mail-sender"])
+        self.assertEqual(403,spoofed.exception.code)
+        self.assertEqual(0,worker.calls)
+        with self.request_json("/api/agent/mailbox/process-one",{},
+                               token=self.agent_tokens["mail-recipient"]) as response:
+            result=json.loads(response.read())
+        self.assertEqual("ANSWERED",result["status"])
+        self.assertEqual(1,worker.calls)
+
+    def test_agent_mailbox_worker_process_one_refuses_prepared_host(self):
+        class PreparedLifecycle:
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED"}
+        class FakeWorker:
+            def process_one(self):
+                raise AssertionError("worker must not run before host READY")
+        self.server.runtime_host["lifecycle"]=PreparedLifecycle()
+        self.server.runtime_host["agent_execution_ready"]=True
+        self.server.runtime_host["mailbox_workers"]={"mail-recipient":FakeWorker()}
+        with self.assertRaises(HTTPError) as blocked:
+            self.request_json("/api/agent/mailbox/process-one",{},
+                              token=self.agent_tokens["mail-recipient"])
+        self.assertEqual(503,blocked.exception.code)
+
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
             'recipient_id':'mail-recipient','subject':'HTTP review',
