@@ -125,6 +125,8 @@ class RuntimeTests(unittest.TestCase):
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Second public comparison",
             "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},
             actor_id="owner",actor_version="owner")
+        self.budgets.set_limit(owner_id="owner",dimension="task",scope_id="t2",
+            period=time.strftime("%Y-%m-%d",time.gmtime()),max_units=100000)
         with self.assertRaises(Exception):
             self.runtime.execute_one(session_token=self.worker)
         with sqlite3.connect(self.db) as db:
