@@ -504,7 +504,7 @@ class TaskSchedulerTests(unittest.TestCase):
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
                     runtime_version="reviewer:v1", departments=("whetzy",),
-                    skills=("engineering",)))
+                    skills=("audit","independent-review")))
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
@@ -513,7 +513,7 @@ class TaskSchedulerTests(unittest.TestCase):
                 sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
                 created_at TEXT NOT NULL)""")
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
-                ("assess-1","reviewer-b","engineering","owner","rubric:v1",0.95,5,
+                ("assess-1","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
@@ -553,7 +553,7 @@ class TaskSchedulerTests(unittest.TestCase):
                 sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
                 created_at TEXT NOT NULL)""")
             db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
-                ("assess-2","reviewer-b","engineering","owner","rubric:v1",0.95,5,
+                ("assess-2","reviewer-b","audit","owner","rubric:v1",0.95,5,
                  "evidence:independent-reviewer","reviewer:v1"))
         claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         with self.assertRaisesRegex(PermissionError,"author cannot"):
@@ -570,7 +570,7 @@ class TaskSchedulerTests(unittest.TestCase):
         class Sessions:
             def verify(self, token):
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                    departments=("whetzy",),skills=("engineering",)))
+                    departments=("whetzy",),skills=("audit","independent-review")))
         self.scheduler.runtime_sessions = Sessions()
         claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
