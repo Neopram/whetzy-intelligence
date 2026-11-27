@@ -344,3 +344,20 @@ The room inspector in `ui/app.js` now joins the authenticated Mission Control da
 This is a read projection only. The room inspector adds no fetch/mutation calls, does not start execution, and does not infer occupancy from profile assignment. `tests/test_headquarters_runtime_projection.py` protects the data bindings and the no-command boundary. The updated guide documents what is and is not operational.
 
 Verification remains pending: tests have not executed because GitHub Actions has continued to fail before runner allocation, and local Windows verification has not yet been run.
+
+
+
+## 14. Authenticated Headquarters presence producer — 2026-11-27
+
+The previously standalone `PresenceService` is now attached to the explicitly prepared runtime host and exposed through `POST /api/agent/presence`.
+
+- Requests require a verified internal AGENT session; Owner sessions and unauthenticated callers are not accepted.
+- The actor identity is derived from the verified principal, never from request data.
+- The principal must be present in the prepared runtime host manifest, and its runtime version must still match the registered profile.
+- The request accepts only floor, room, status and optional mission identifiers. Room/status validation remains in `PresenceService`.
+- The bearer token is never written to the ledger. A SHA-256 session reference is recorded instead.
+- Presence is appended as `agent.location.changed` to the existing hash-chained ledger. The existing `GET /api/presence` projection consumes that event.
+
+HTTP regression tests now cover unauthenticated denial, valid agent identity binding, runtime version binding, ledger evidence, read projection, and rejection of an authenticated agent that is not provisioned as a runtime principal.
+
+This is a producer endpoint, not a heartbeat daemon: it does not autonomously move agents, start workers, or imply that an agent is currently executing a task. Freshness still depends on explicit events and the configured TTL. Verification remains pending until the workflow or local Windows runner actually executes the suite.
