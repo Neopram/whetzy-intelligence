@@ -413,7 +413,7 @@ class AgentRuntime:
         compute_budget_request_id="mailbox-compute:"+hashlib.sha256(
             (principal.agent_id+":"+message_id+":"+choice.provider).encode("utf-8")).hexdigest()
         self.resource_budgets.reserve(request_id=budget_request_id,actor_id=principal.agent_id,
-            provider=choice.provider,task_id="mailbox:"+message_id,agent_id=principal.agent_id,
+            provider=choice.provider,task_id="mailbox",agent_id=principal.agent_id,
             department="coordination",period=budget_period,estimated_units=estimated_units)
         try:
             self.resource_budgets.reserve_auxiliary(request_id=compute_budget_request_id,
