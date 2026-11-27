@@ -5,9 +5,9 @@
 - Repository: `Neopram/whetzy-intelligence`
 - Pull request: #24 — Draft, open, unmerged
 - Working branch: `wi/engineering-engine-bootstrap-2026-11-26`
-- Code head immediately before this status refresh: `885da215331ce45cfc387066bfa331eac0adef3c`
+- Code head before this status refresh: `e90efc0969dd4ba70ae97319cae484994a479202`
 - PR base: `5b8907227e884697a60d864754e4d059f3043b33`
-- Comparison immediately before this status refresh: 194 commits ahead, 0 behind; compare status `ahead`
+- Comparison before this status refresh: 199 commits ahead, 0 behind; compare status `ahead`
 - `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged)
 
 This document is an implementation/verification snapshot, not an acceptance certificate. The PR remains Draft. No merge, rebase, force-push, production deployment, external provider activation, or agent activation is authorized by this snapshot.
@@ -64,10 +64,11 @@ The repository contains `scripts/verify_wi.ps1` for a trusted local run on Windo
 - `TaskScheduler.review_submission` and `TaskScheduler.complete` verify signed runtime sessions and derive actor identity/version from the principal.
 - Reviewers must be distinct from the task author, belong to the task department, hold `audit` or `independent-review`, and have a latest independent skill assessment with score >= 0.8 and sample size >= 3.
 - Reviewer qualification metadata is bound into the transactional ledger event.
+- Reviewer qualification must now match the authenticated principal's exact active runtime version; RuntimeHost enforces the same rule when enabling runtime principals. A regression test rejects version-mismatched qualification.
 - `AgentRuntime.review` forwards the verified session token; RuntimeHost and AgentRuntime bind the shared SessionAuthority to the scheduler.
 - Tests cover missing/forged sessions, self-review, insufficient qualification, positive review/completion and audit rollback.
 - Verification is still pending: no passing test result is claimed.
-- Latest observed Actions run before this status refresh: `46009109093`, job `unit-tests`, conclusion `failure`, `steps: null`, no logs. This is a runner/job initialization failure signal, not evidence that tests passed or failed assertions.
+- Latest observed Actions run before this status refresh: `46010279949`, job `140543727394` (`unit-tests`), conclusion `failure`, `steps: null`, `logs_url: null`. A manual rerun of the prior job was accepted but the next run also failed before any step/log was exposed. This does not establish a test assertion failure; the runner never exposed execution details.
 - Runtime tests were also migrated to authenticated `OwnerSessionAuthority` capability grants rather than the disabled legacy actor-ID grant API.
 - Exact-action budget tests now cover both pre-policy reservation failure and release of a reservation when capability policy denies the action.
 
