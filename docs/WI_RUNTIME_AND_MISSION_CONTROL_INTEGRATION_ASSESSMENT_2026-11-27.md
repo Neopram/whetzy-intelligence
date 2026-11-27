@@ -136,3 +136,8 @@ The scheduler call graph was scanned across all 137 Python modules under src/. R
 2. The current review is source-level. It does not certify real provider usage, euro cost, invoice reconciliation, multi-process race behavior, encrypted backup restoration or production deployment.
 3. The MissionPlanDispatcher direct task_queue insertion path needs its own invariant cross-check against TaskScheduler.enqueue, even though its plan dispatch is transactional and has dedicated validation.
 4. Historical documents in this repository retain earlier SHAs, run IDs and incomplete integration statements. The new WI scheduler/budget recovery audit is the authoritative current map; historical snapshots should be labelled or superseded rather than silently treated as current.
+
+
+## 13. UI/backend route crosswalk — 2026-11-27
+
+A fresh static comparison of ui/app.js against src/wi/mission_control.py found 150 normalized UI API path literals. Every UI literal was present in the backend source, including the new runtime-action and resource-budget recovery routes. The backend exposes additional routes not directly used by the UI, including Agent workflows and Owner operational endpoints. This is a source crosswalk, not live HTTP proof; exact-SHA tests are still required.
