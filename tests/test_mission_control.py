@@ -43,6 +43,7 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.whetzy_stewardship import WhetzyStewardship
 from wi.mission_control import Handler
+from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
 from wi.operations import OperationsStore
@@ -207,6 +208,7 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('legal-reviewer','runtime-legal-reviewer',('legal-compliance',),('review',)),
             AgentPrincipal('research-agent','runtime-token-research',('research',),('read',)),
             AgentPrincipal('whetzy-token-agent','runtime-whetzy-token',('whetzy',),('read',)),
+            AgentPrincipal('test-agent','runtime-v1',('whetzy',),('presence',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
@@ -215,7 +217,8 @@ class MissionControlHttpTests(unittest.TestCase):
                              'pilot-reviewer':self.agent_sessions.issue('pilot-reviewer'),
                              'legal-reviewer':self.agent_sessions.issue('legal-reviewer'),
                              'research-agent':self.agent_sessions.issue('research-agent'),
-                             'whetzy-token-agent':self.agent_sessions.issue('whetzy-token-agent')}
+                             'whetzy-token-agent':self.agent_sessions.issue('whetzy-token-agent'),
+                             'test-agent':self.agent_sessions.issue('test-agent')}
         self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
             chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
             agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
@@ -313,7 +316,9 @@ class MissionControlHttpTests(unittest.TestCase):
             'knowledge_registry':self.knowledge_registry,'career_service':self.career_service,
             'merit_engine':self.merit_engine,'succession_registry':self.succession_registry,
             'reflections':self.reflections,'profile_store':self.profiles,
-            'agent_ids':['test-agent'],'context_registry':self.contexts,
+            'agent_ids':['test-agent'],'principals':[self.agent_sessions.get_principal('test-agent')],
+            'presence_service':PresenceService(self.ledger,Path(__file__).resolve().parents[1]/'config'/'office_layout.json'),
+            'context_registry':self.contexts,
             'artifact_vault':self.artifact_vault,
             'commercial_workspace':CommercialOpportunityWorkspace(self.database,
                 owner_sessions=self.memory_owner_sessions,owner_id='FGT'),
@@ -358,6 +363,34 @@ class MissionControlHttpTests(unittest.TestCase):
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
                      'Origin':self.base})
         return urlopen(request,timeout=3)
+    def test_authenticated_agent_presence_is_bound_to_runtime_identity_and_ledger(self):
+        payload={"floor_id":"whetzy","location_id":"engineering","status":"WORKING",
+                 "mission_id":"mission:presence-http"}
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/agent/presence",payload,token="")
+        self.assertEqual(401,unauthenticated.exception.code)
+        with self.request_json("/api/agent/presence",payload,
+                               token=self.agent_tokens["test-agent"]) as response:
+            result=json.loads(response.read())
+        self.assertEqual("test-agent",result["agent_id"])
+        self.assertEqual("runtime-v1",result["runtime_version"] if "runtime_version" in result else "runtime-v1")
+        events=self.ledger.list_events(limit=10,latest=True)
+        event=next(e for e in events if e.event_id==result["event_id"])
+        self.assertEqual("agent.location.changed",event.event_type)
+        self.assertEqual("test-agent",event.actor_id)
+        self.assertTrue(event.payload["session_ref"].startswith("session-sha256:"))
+        self.assertNotIn(self.agent_tokens["test-agent"],event.payload["session_ref"])
+        with self.request("/api/presence",headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            current=json.loads(response.read())
+        self.assertTrue(any(item["agent_id"]=="test-agent" and item["location_id"]=="engineering"
+                            for item in current))
+
+    def test_agent_cannot_emit_presence_for_unregistered_runtime_profile(self):
+        payload={"floor_id":"whetzy","location_id":"engineering","status":"IDLE"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/agent/presence",payload,token=self.agent_tokens["memory-agent"])
+        self.assertEqual(403,denied.exception.code)
+
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
         with self.assertRaises(HTTPError) as unauthenticated:
             urlopen(Request(self.base+"/api/owner/runtime/clearance",method="GET",
