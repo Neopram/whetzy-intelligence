@@ -18,7 +18,7 @@ This module is the first executable bridge between the durable task scheduler, a
 - No credentials or raw prompts are stored in the event ledger.
 - Model catalog is disabled/empty by default. No eligible model means no execution.
 - HMAC signing secret must be injected by the host secret manager/environment and never committed.
-- Local artifact storage is a prototype; production needs encryption, artifact ACLs, retention, backups and host-level session revocation.
+- RuntimeHost injects EncryptedArtifactVault for runtime outputs. Provider-backed encryption must be configured; missing protected storage fails closed. Backup/restore drills, key rotation and target-host recovery remain operational gates.
 - This is an executable kernel with injectable adapters, not a live deployed multi-agent service. No model provider or agent has been activated.
 
 
