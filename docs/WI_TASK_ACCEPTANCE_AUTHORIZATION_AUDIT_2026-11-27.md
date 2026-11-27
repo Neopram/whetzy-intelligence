@@ -41,9 +41,11 @@ Remaining verification:
 - The current assessment schema has no explicit expiry/revocation timestamp; runtime principal disablement/revocation is enforced by session verification, but assessment freshness is currently represented by latest recorded assessment only.
 - Reviewer and evaluator independence is proven at principal/task-author level; broader separation-of-duties rules for all artifact contributors remain a separate control.
 
-## Additional execution observation
+## Exact-action approval / budget ordering — REMEDIATION IMPLEMENTED; VERIFICATION PENDING
 
-In `AgentRuntime.execute_tool`, the policy decision (including consumption of an R3/R4 approval and capability quota) occurs before auxiliary resource-budget reservation. If budget reservation then fails, the action is not sent to the adapter, but the one-time approval/capability quota may already be consumed. This is fail-closed from a safety perspective, but can strand an approval after a pre-execution budget failure. Treat this as a reliability/approval-lifecycle issue, not an authorization bypass. A future change should either reserve budget before consuming the approval in a coordinated transaction or provide an Owner-controlled, audited re-approval path; it must not automatically unconsume or replay an approval.
+`AgentRuntime.execute_tool` now reserves the auxiliary tool budget before calling `PolicyEngine.authorize`, which is the operation that may consume an R3/R4 one-time approval or capability quota. If reservation fails, the pending action row is removed and policy authorization is never called. If policy denies or raises before adapter invocation, the budget reservation is released. Once the adapter is invoked, an exception is treated as a potentially completed external side effect and the budget is settled conservatively rather than released or replayed. A focused regression test asserts that an R3 policy authorization is not invoked when the budget reservation cannot be made.
+
+This is a source-level ordering fix. The test has not been executed, and the budget ledger and policy approval are not one shared transaction; an interruption between successful budget reservation and policy authorization can leave a RESERVED budget entry for reconciliation. No approval is automatically unconsumed or replayed.
 
 ## Disposition
 
