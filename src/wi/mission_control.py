@@ -3651,6 +3651,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
         except PermissionError:
             self._send(403,"Permission denied","text/plain; charset=utf-8")
+        except RuntimeError:
+            self._send(503,"Runtime operation unavailable","text/plain; charset=utf-8")
         except ValueError as exc:
             self._send(400,str(exc),"text/plain; charset=utf-8")
         except Exception:
