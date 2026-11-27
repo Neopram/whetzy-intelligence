@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .clearance import RISK_ORDER
+from .clearance import DATA_CLASS_MINIMUM_CLEARANCE, RISK_ORDER
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,8 @@ def build_plan(*, mission_id: str, objective: str,
             raise ValueError("Every task needs bounded non-empty task_id, objective, required_skill, data_class and risk_level")
         if raw["risk_level"] not in RISK_ORDER or raw["risk_level"] == "R5":
             raise ValueError("Agent task risk_level must be R0-R4; R5 is prohibited")
+        if raw["data_class"] not in DATA_CLASS_MINIMUM_CLEARANCE:
+            raise ValueError("Agent task data_class must be PUBLIC, INTERNAL, CONFIDENTIAL or RESTRICTED")
         task_id = raw["task_id"]
         if task_id in parsed:
             raise ValueError(f"Duplicate task_id: {task_id}")
