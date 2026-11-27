@@ -178,6 +178,14 @@ class RuntimeOperationsSupervisorTests(unittest.TestCase):
         self.assertTrue(self.poller.stopped)
 
 
+    def test_operations_supervisor_cannot_restart_after_stop_before_start(self):
+        self.operations.stop()
+        self.assertTrue(self.operations.wait_stopped(timeout_seconds=0))
+        self.lifecycle.managed_services.append(self.operations)
+        with self.assertRaisesRegex(RuntimeOperationsError,"single-use"):
+            self.operations.start()
+        self.assertFalse(self.poller.started)
+
     def test_retention_preview_aggregates_without_mutating_stores(self):
         now=datetime(2026,11,25,12,0,tzinfo=timezone.utc)
         preview=self.operations.retention_preview(owner_id="FGT",now=now,limit=10)
