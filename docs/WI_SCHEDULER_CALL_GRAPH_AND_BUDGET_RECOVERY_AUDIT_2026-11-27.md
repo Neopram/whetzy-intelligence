@@ -20,7 +20,7 @@ A static scan covered all 137 Python modules under src/ at the reviewed continua
 Additional findings:
 
 - TaskScheduler.complete remains guarded at the service boundary, but no production caller was found in the repository-wide scan. The active acceptance path is AgentRuntime.review -> TaskScheduler.review_submission.
-- MissionPlanDispatcher is a separate task_queue writer. It inserts approved plan tasks directly inside the same SQLite transaction as mission approval, mission transition, dependency metadata and ledger events. It does not call TaskScheduler.enqueue. This is deliberate for atomic dispatch, but means its validation invariants must be tested against the scheduler enqueue contract.
+- MissionPlanDispatcher is a separate task_queue writer. It inserts approved plan tasks directly inside the same SQLite transaction as mission approval, mission transition, dependency metadata and ledger events. It does not call TaskScheduler.enqueue. This is deliberate for atomic dispatch. Regression tests now cover dependency ordering, assignment, audit-failure rollback, duplicate task IDs, payload validation and the 32 KiB scheduler payload limit; a full differential test of every enqueue edge case remains advisable.
 - Mission Control's marketplace deliverable review calls MarketplaceDeliverableAssurance, not TaskScheduler.review_submission.
 - The mailbox worker's claim_next is a mailbox operation, not a TaskScheduler call.
 - RuntimeSupervisor reconciliation is not the same as ActionReconciler or scheduler acceptance.
@@ -108,7 +108,7 @@ The remaining historical wave/baseline charters are requirements and dated snaps
 
 1. **Execute tests on exact final SHA.** Run scripts/verify_wi.ps1 on Windows with Python 3.12 and Node 20, or scripts/verify_local.py on a trusted host. Capture SHA, versions, command, full output, test count and exit code. This review environment could not clone the repository because outbound DNS/network access is unavailable; GitHub Actions has also not exposed a runner/test-step result for the latest head. No pass is claimed.
 2. **Verify evidence artifacts.** The current evidence_ref is a pointer/Owner attestation, not independently validated provider evidence.
-3. **Cross-check MissionPlanDispatcher.** Compare its direct task_queue insertion invariants against TaskScheduler.enqueue and add parity tests for dependency order, assignment, payload limits, max attempts, duplicate task IDs and rollback.
+3. **Cross-check MissionPlanDispatcher.** Review the remaining differential edge cases between its direct task_queue insertion and TaskScheduler.enqueue; the current tests cover dependency order, assignment, payload validation/size, duplicate IDs and rollback, but do not exhaust every malformed-input branch.
 4. **Fault-injection tests.** Exercise interruption after primary reservation, after auxiliary reservation, after policy approval consumption, after adapter invocation, between action and budget settlement, and during ledger append. Confirm no automatic replay and no silent capacity release.
 5. **Concurrency/multi-process tests.** Verify SQLite transaction ordering and idempotency with two competing Mission Control/runtime processes.
 6. **Provider cost boundary.** Token/operation units are not euro-cost or invoice metering. Provider free_quota_remaining is still an Owner-maintained snapshot and is not decremented automatically.
