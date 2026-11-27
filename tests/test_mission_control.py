@@ -373,11 +373,11 @@ class MissionControlHttpTests(unittest.TestCase):
                                token=self.agent_tokens["test-agent"]) as response:
             result=json.loads(response.read())
         self.assertEqual("test-agent",result["agent_id"])
-        self.assertEqual("runtime-v1",result["runtime_version"] if "runtime_version" in result else "runtime-v1")
         events=self.ledger.list_events(limit=10,latest=True)
         event=next(e for e in events if e.event_id==result["event_id"])
         self.assertEqual("agent.location.changed",event.event_type)
         self.assertEqual("test-agent",event.actor_id)
+        self.assertEqual("runtime-v1",event.actor_version)
         self.assertTrue(event.payload["session_ref"].startswith("session-sha256:"))
         self.assertNotIn(self.agent_tokens["test-agent"],event.payload["session_ref"])
         with self.request("/api/presence",headers={"Authorization":"Bearer "+self.owner_session}) as response:
