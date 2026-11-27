@@ -427,3 +427,12 @@ The supervisor now distinguishes:
 - `error_count`: unexpected exceptions only (not normal retry/dead-letter outcomes).
 
 This preserves the distinction between an expected retry outcome and an unhandled worker fault. A regression test covers a deferred result. The test is authored but has not been executed; no pass claim is made.
+
+
+## 19. Validated task-linked mailbox coordination — 2026-11-27
+
+Added optional `task_id` to the authenticated mailbox send contract. A task-linked send resolves the durable task record from the shared WI database, requires an eligible task state, validates both participants' department grants, and limits participants to the assigned agent or agents holding the independent-review/audit skill. It stores a canonical `wi-task:<task_id>` correlation ID; normal free-form mailbox correlation remains backward compatible.
+
+Responses inherit the original task correlation. The runtime reply handler resolves the referenced task again, checks the receiving agent's scope, and adds only bounded, read-only task metadata (mission, title, department, state, assignment and required skill) to the model prompt. Task payloads are deliberately not injected as trusted instructions.
+
+Mission Control's authenticated mailbox-send route now forwards the optional task_id. Regression tests cover successful correlation inheritance, unknown task rejection and out-of-scope recipient rejection. Tests are authored but have not been executed.
