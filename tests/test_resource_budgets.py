@@ -339,5 +339,38 @@ class ResourceBudgetTests(unittest.TestCase):
                 evidence_ref="provider-usage:77",accounted_units=7)
 
 
+    def test_owner_can_correct_only_estimated_settlements_after_provider_interruption(self):
+        self.configure()
+        self.reserve(request_id="provider-estimate-release",units=29)
+        self.budgets.settle(request_id="provider-estimate-release",actor_id="agent-1",
+            actual_units=29,estimated=True)
+        released=self.budgets.reconcile_reservation(owner_id="FGT",
+            reservation_type="PRIMARY",request_id="provider-estimate-release",
+            disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="provider-audit:no-request")
+        self.assertEqual(released["status"],"RELEASED")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("provider-estimate-release",)).fetchone()
+        self.assertEqual(row,("RELEASED",None,0))
+
+        self.budgets.set_limit(owner_id="FGT",dimension="compute",scope_id="provider",
+            period="2026-11-25",max_units=100)
+        self.budgets.reserve_auxiliary(request_id="provider-estimate-correct",actor_id="agent-1",
+            dimension="compute",scope_id="provider",correlation_id="task-estimate",
+            period="2026-11-25",estimated_units=40)
+        self.budgets.settle_auxiliary(request_id="provider-estimate-correct",actor_id="agent-1",
+            actual_units=40,estimated=True)
+        corrected=self.budgets.reconcile_reservation(owner_id="FGT",
+            reservation_type="AUXILIARY",request_id="provider-estimate-correct",
+            disposition="SETTLE_EVIDENCED_USAGE",evidence_ref="provider-usage:actual-17",
+            accounted_units=17)
+        self.assertEqual(corrected["status"],"SETTLED")
+        self.assertFalse(corrected["accounted_units_are_estimated"])
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                ("provider-estimate-correct",)).fetchone()
+        self.assertEqual(row,(17,0))
+
+
 if __name__ == "__main__":
     unittest.main()
