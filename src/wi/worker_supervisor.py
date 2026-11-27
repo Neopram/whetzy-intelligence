@@ -54,7 +54,7 @@ class DurableWorkerHeartbeat:
 class WorkerSupervisor:
  def __init__(self,runtime:Any,*,workers:dict[str,str],max_workers:int=8,
               idle_sleep_seconds:float=2.0,heartbeat:Callable[[str,str],None]|None=None,
-              session_issuer:Callable[[str],str]|None=None):
+              session_issuer:Callable[[str],str]|None=None,lifecycle:Any=None):
   if not isinstance(workers,dict) or not 1<=len(workers)<=32:raise ValueError("Provide 1–32 explicitly enabled worker sessions")
   if isinstance(max_workers,bool) or not 1<=max_workers<=8:raise ValueError("max_workers must be 1–8")
   if not 0.25<=idle_sleep_seconds<=60:raise ValueError("idle_sleep_seconds must be 0.25–60")
@@ -63,19 +63,26 @@ class WorkerSupervisor:
   self.runtime=runtime;self.workers=dict(workers);self.max_workers=min(max_workers,len(workers))
   if session_issuer is not None and not callable(session_issuer):raise ValueError("session_issuer must be callable")
   self.idle_sleep=idle_sleep_seconds;self.heartbeat=heartbeat or (lambda agent,status:None)
-  self.session_issuer=session_issuer
+  self.session_issuer=session_issuer;self.lifecycle=lifecycle
   self._stop=threading.Event();self._lock=threading.Lock();self._started=False;self._finished=False
   self._finished_event=threading.Event();self._started_event=threading.Event()
   self._thread=None;self._background_started=False;self._runner_error=None
   self._status={k:"REGISTERED_NOT_STARTED" for k in workers};self._counts={k:0 for k in workers};self._errors={k:0 for k in workers};self._cancellations={k:0 for k in workers}
   self._heartbeat_errors=0
+ def _register_with_lifecycle(self)->None:
+  if self.lifecycle is None:return
+  status=self.lifecycle.status()
+  if status.get("state")!="READY" or status.get("shutdown_requested"):
+   raise RuntimeError("Worker start requires a READY host accepting work")
+  self.lifecycle.attach_worker_supervisor(self)
  def start(self,*,max_tasks_per_agent:int|None=None)->dict:
   """Explicitly start this pool on a managed background thread; construction stays dormant."""
+  self._register_with_lifecycle()
   if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or not isinstance(max_tasks_per_agent,int) or max_tasks_per_agent<1):
    raise ValueError("max_tasks_per_agent must be a positive integer")
   with self._lock:
-   if self._background_started or self._started or self._finished:
-    raise RuntimeError("WorkerSupervisor instances are single-use")
+   if self._background_started or self._started or self._finished or self._stop.is_set():
+    raise RuntimeError("WorkerSupervisor instances are single-use or already stopping")
    self._background_started=True
    self._thread=threading.Thread(target=self._background_entry,
     kwargs={"max_tasks_per_agent":max_tasks_per_agent},name="wi-worker-supervisor",daemon=True)
@@ -92,7 +99,12 @@ class WorkerSupervisor:
    self._finished_event.set();self._started_event.set()
  def stop(self)->None:
   # Serialize stop with task-claiming: claimed calls are in-flight; queued calls skip.
-  with self._lock:self._stop.set()
+  with self._lock:
+   self._stop.set()
+   if not self._background_started and not self._started:
+    self._finished=True
+    for agent in self.workers:self._status[agent]="STOPPED"
+    self._finished_event.set();self._started_event.set()
  def wait_stopped(self,*,timeout_seconds:float=30.0)->bool:
   if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not 0<=timeout_seconds<=300:
    raise ValueError("timeout_seconds must be between 0 and 300")
@@ -153,10 +165,11 @@ class WorkerSupervisor:
    self._notify(agent_id,"ERROR_BACKOFF")
    return agent_id,False,True
  def run_until_stopped(self,*,max_tasks_per_agent:int|None=None)->list[dict]:
+  self._register_with_lifecycle()
   if max_tasks_per_agent is not None and (isinstance(max_tasks_per_agent,bool) or max_tasks_per_agent<1):
    raise ValueError("max_tasks_per_agent must be positive")
   with self._lock:
-   if self._started or self._finished:
+   if self._started or self._finished or self._stop.is_set():
     raise RuntimeError("WorkerSupervisor instances are single-use; construct a new instance to restart")
    self._started=True
    self._started_event.set()
