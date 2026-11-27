@@ -1589,6 +1589,8 @@ class Handler(BaseHTTPRequestHandler):
             worker_status=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
             worker_state=worker_status.get("supervisor")
             workers_started=worker_state in {"RUNNING","STOPPING"}
+            operations=attached.get("operations") if attached else None
+            operations_status=operations.status() if operations is not None else {"state":"NOT_CONFIGURED"}
             ready=lifecycle_status.get("state")=="READY"
             self._json({"kernel":"AVAILABLE_IN_CODE",
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
@@ -1598,6 +1600,7 @@ class Handler(BaseHTTPRequestHandler):
                 "active_agent_sessions":worker_status.get("active_workers",0),
                 "prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
                 "worker_pool":worker_status,
+                "operations":operations_status,
                 "supervisor_available":bool(supervisor),
                 "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if supervisor and ready else "BLOCKED_UNTIL_READY" if supervisor else "DISABLED",
                 "can_accept_supervisor_ticks":bool(supervisor and ready),
