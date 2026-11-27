@@ -1,0 +1,92 @@
+# WI engineering execution tranche — 2026-11-27
+
+## Scope and safety
+
+This report records a GitHub-side inspection of the current open pull requests and the CI job metadata. It is not a production-readiness certificate. The default branch `main` was not modified. No PR was merged, rebased, force-pushed, or retargeted.
+
+## 1. GitHub Actions runner diagnosis
+
+The CI workflow on `feature/master-continuation-execution-program` defines a job on `ubuntu-latest` with checkout, Python 3.12, Node 20, Python compile, JSON parsing, JavaScript syntax check, and `unittest discover`.
+
+For run `45828030664`, GitHub exposes one job (`unit-tests`) with:
+- conclusion: `failure`
+- runner label: `ubuntu-latest`
+- `runner_id: 0`, empty runner name
+- `steps: []`
+- start and completion timestamps one second apart
+
+The run is therefore not evidence of test failures: no steps are reported as executed. The exact platform/configuration cause is not established by this metadata. The Actions workflow-list endpoint was not available through the current GitHub read interface. Do not change workflow permissions, billing, runner settings, or enable self-hosted execution without owner review.
+
+## 2. Pull-request and branch reconciliation
+
+Current observed refs:
+- `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
+- PR #14 head: `5b8907227e884697a60d864754e4d059f3043b33`
+- PR #20 head: `916a6c7e887b3d1601d18f81725763cade89d07d`
+- PR #23 head: `8eedc927f85e2b1e23e1785ce55f6a2dd0cf260d`
+- PR #24 head after audit correction: branch `wi/engineering-engine-bootstrap-2026-11-26`
+
+All listed PRs remain open Draft at inspection time. PR #24 targets the PR #14 implementation branch, not main.
+
+### Stacked implementation line
+
+PR #11's declared base SHA is 42 commits behind PR #10's head. PRs #12 and #13 form a declared stack after #11 and #12 respectively, while PR #14 is based on PR #13's head. This means the #11 base is stale relative to #10; it is not safe to treat the stack as independently mergeable against main.
+
+Changed-path overlaps include:
+- #8/#10: 6 paths, including README, Mission Control, tests, and all three UI shell files
+- #10/#13: 9 paths, including owner auth, providers, Mission Control, tests, and UI
+- #13/#14: 17 paths, including model catalog, owner auth, profiles, providers, runtime host, Mission Control, tests, and UI
+- #12/#14: 9 paths, including coordination and Mission Control
+- #17/#18: 2 paths, exactly the token launch agent and its tests
+
+These overlaps require content-level reconciliation; path overlap alone does not establish conflict or safe ordering.
+
+### PR #14 scope
+
+PR #14 reports 298 changed files: 108 under `src/`, 114 under `tests/`, and 76 other paths. Its implementation is broad and cannot be accepted from file counts alone. The 114 test files are a concrete review inventory, not proof that all test cases execute or pass.
+
+### PR #15 and #16
+
+Both declare base SHA `668f17945ff281ea853a4c7cb75f42ce73c0ec92`, not PR #14's current head. Comparing that base with PR #14 head shows PR #14 is 1,999 commits ahead (297 changed paths in the compare response). Treat #15 and #16 as stale-base branches requiring ancestry and patch review; do not merge them as a simple continuation of #14.
+
+### PR #17 and #18
+
+#18 is the numeric-hardening follow-up to #17 and both touch the same two files. Review #18 as a patch layered over the exact #17 implementation, including its tests. Do not independently merge both into a different base without confirming ancestry.
+
+### PR #19, #20, and #23
+
+#19 and #20 both target main but are divergent: #20's head is 108 commits ahead and 2 behind #19's head in the comparison. They share `docs/WI_2_0_MASTER_TRANSFORMATION.md`; do not merge both without a content reconciliation.
+
+PR #23 targets the #20 program branch but its base SHA differs from the current #20 head. The #23 head and #20 head are divergent (22 commits in one direction and 211 in the other, per GitHub compare metadata). PR #23 is not a clean fast-forward continuation of current #20. Its 91 documentation files need selective reconciliation, not wholesale merge.
+
+## 3. PR #24 audit-tool correction
+
+The read-only inventory initially recorded Python parse errors in per-file records but returned success unless malformed JSON existed. This could produce a false-success exit code when Python syntax was invalid.
+
+The branch now records:
+- `python_syntax_errors` as a top-level list
+- `summary.python_syntax_errors`
+- non-zero CLI exit status for either invalid JSON or Python syntax errors
+
+The unit test now asserts the syntax-error count and path. These tests are authored; they have not been executed because the available Actions job has no assigned runner. No passing status is claimed.
+
+## 4. Eight workstreams — status
+
+| Workstream | Status | Evidence / next gate |
+|---|---|---|
+| 1. Actions runner | Diagnosed, unresolved | Job has runner_id 0 and zero steps; determine account/repository runner availability outside this read-only interface |
+| 2. PR #8–#18 reconciliation | Initial graph completed | Exact refs, bases, changed-file counts, and overlaps recorded above; semantic patch review remains |
+| 3. PR #14 exclusive scope | Inventory completed, semantic review pending | 108 source and 114 test paths; next inspect module behavior, dependencies, and route reachability |
+| 4. PR #14 tests/dependencies | Not yet verified | Need reproducible Python 3.12 + Node 20 execution and module-level test mapping |
+| 5. PR #15/#16 | Stale-base condition confirmed | Reconstruct their true merge bases and inspect their seven/five changed files before integration |
+| 6. PR #17/#18 | Sequential overlap confirmed | Review exact patch ordering and run the two-file test suite |
+| 7. PR #19/#20 | Divergence confirmed | Select canonical master-transformation document and reconcile the remaining 8 files |
+| 8. PR #23 divergence | Divergence confirmed | Selectively reconcile the 91 docs against the current program branch; do not bulk-merge |
+
+## 5. Explicit non-claims
+
+- No test suite has been proven to pass in this tranche.
+- No worker/super-agent runtime has been enabled.
+- No external connector has been activated.
+- No production deployment, financial operation, or Whetzy repository write has occurred.
+- A branch/PR marked mergeable by GitHub is not equivalent to semantic acceptance.
