@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from wi.clearance import (authorize_clearance, validate_clearance,
-    COMPARTMENT_MINIMUM_CLEARANCE)
+    COMPARTMENT_MINIMUM_CLEARANCE, DATA_CLASS_MINIMUM_CLEARANCE)
 
 
 class ClearanceTests(unittest.TestCase):
@@ -16,6 +16,24 @@ class ClearanceTests(unittest.TestCase):
         self.assertFalse(too_low_for_risk.allowed)
         self.assertEqual(too_low_for_risk.reason,
             "insufficient_clearance_for_compartment_or_risk")
+
+    def test_data_class_requires_its_minimum_clearance(self):
+        public = authorize_clearance(level="C0", compartments=("PUBLIC",),
+            required_compartment="PUBLIC", risk="R0", data_class="PUBLIC")
+        self.assertTrue(public.allowed)
+        internal_denied = authorize_clearance(level="C0", compartments=("PUBLIC",),
+            required_compartment="PUBLIC", risk="R0", data_class="INTERNAL")
+        self.assertFalse(internal_denied.allowed)
+        self.assertEqual(internal_denied.reason, "insufficient_clearance_for_data_class")
+        internal_allowed = authorize_clearance(level="C1", compartments=("PUBLIC",),
+            required_compartment="PUBLIC", risk="R0", data_class="INTERNAL")
+        self.assertTrue(internal_allowed.allowed)
+        restricted = authorize_clearance(level="C3", compartments=("PUBLIC",),
+            required_compartment="PUBLIC", risk="R0", data_class="RESTRICTED")
+        self.assertTrue(restricted.allowed)
+        unknown = authorize_clearance(level="C4", compartments=("PUBLIC",),
+            required_compartment="PUBLIC", risk="R0", data_class="SECRET")
+        self.assertFalse(unknown.allowed)
 
     def test_high_clearance_does_not_imply_compartment_access(self):
         decision = authorize_clearance(level="C4", compartments=("GLOBAL",),
