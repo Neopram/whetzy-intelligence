@@ -206,3 +206,56 @@ Latest observed PR #24 snapshot:
 - `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
 
 The Actions job for this exact head (`45977830922`) reports `runner_id=0`, empty runner name and zero steps. It did not execute checkout, compile, or tests. No tests have been executed and no passing result is claimed.
+
+
+## 11. Executable C0-C5 clearance crosswalk — 2026-11-27
+
+### Model separation
+
+Clearance and risk are independent dimensions:
+- **C0-C5** answers what classified compartments and information an identity may access.
+- **R0-R5** answers the inherent risk of the requested action.
+- A runtime tool action must pass both checks, plus its existing exact capability grant, quota, Owner approval (where required), resource budget and idempotency controls.
+- Rank, title, declared profile clearance and skill evidence do not grant permissions.
+- Agent principals may hold C0-C4 only. C5 and `OWNER-RESERVED` are non-delegable.
+
+### Compartment minimums
+
+| Compartment | Minimum |
+|---|---:|
+| PUBLIC | C0 |
+| KNOWLEDGE / KNOWLEDGE-SOURCE | C1 |
+| CORE, WHETZY, GROWTH, RESEARCH, FINANCIAL-RESEARCH, OPERATIONS, CREATIVE, DATA, ACADEMY | C2 |
+| GLOBAL, WHETZY-AUDIT, FINANCIAL-AUDIT, GLOBAL-AUDIT, TREASURY-READ, GLOBAL-COMPLIANCE, GLOBAL-SECURITY | C3 |
+| COUNCIL-SECRET | C4 |
+| OWNER-RESERVED | C5; Owner only, never an agent grant |
+
+### Action risk minimums
+
+| Action risk | Minimum clearance |
+|---|---:|
+| R0 | C0 |
+| R1 | C1 |
+| R2 | C2 |
+| R3 | C3 |
+| R4 | C4 |
+| R5 | C5 / prohibited to agents |
+
+The effective requirement is the higher of the compartment and action-risk minimums. A high clearance level does not imply access to a compartment: explicit membership is also required. Existing policy behavior remains in force: R3/R4 require one-time exact-action Owner approval; R5 and FGT-reserved financial, custody, production and authority actions remain denied to agents.
+
+### Runtime enforcement implemented
+
+- New `src/wi/clearance.py`: validated clearance levels, explicit compartment grants, independent risk crosswalk, unknown-compartment default deny and non-delegable C5.
+- `AgentPrincipal` now carries immutable `clearance_level` and explicit `compartments`; default is C0 with no compartments.
+- `runtime_principals.json` requires `clearance_level` and `compartments` for any enabled principal. The runtime host rejects missing, unknown, under-classified or C5 assignments. The current manifest remains empty; no agent has been activated by this change.
+- `AgentRuntime.execute_tool` evaluates clearance before idempotency reservation, capability authorization, budget reservation or adapter invocation. Denials are recorded as `security.clearance.denied` events in the append-only ledger.
+- New Owner-only `GET /api/owner/runtime/clearance` inventory reports the active principals, compartments, registered tool classifications and the two separate crosswalks. It does not expose credentials or grant permissions.
+- C5, unknown compartments and R5 are default-deny.
+
+### Regression coverage authored
+
+`tests/test_clearance.py` covers independent risk/clearance, compartment membership, unknown compartment, R5, C5 non-delegation and under-classified compartment rejection. `tests/test_runtime.py` covers denial before adapter invocation and ledger evidence. `tests/test_mission_control.py` covers the Owner-only inventory response.
+
+### Verification status
+
+Tests are authored but not executed. GitHub Actions still reports runner allocation failure before any steps start; local Windows verification has not yet been run. No runtime principal has been activated and no tool/provider operation was started.
