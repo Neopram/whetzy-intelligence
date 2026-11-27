@@ -3402,7 +3402,8 @@ class Handler(BaseHTTPRequestHandler):
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
                 self._json({"operation":"STOP","status":result,"shutdown_complete":True}); return
             if request_path in {"/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop",
-                    "/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop"}:
+                    "/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop",
+                    "/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop"}:
                 host=getattr(self.server,"runtime_host",None)
                 if not isinstance(host,dict):
                     self._send(503,"Runtime host is not attached","text/plain; charset=utf-8"); return
