@@ -1410,6 +1410,26 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
 
+        if path=="/api/owner/resource-budgets/outstanding":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            budgets=host.get("resource_budgets") if host else None
+            if budgets is None:
+                self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            period=query.get("period",[None])[0]
+            raw_limit=query.get("limit",["500"])[0]
+            try:
+                limit=int(raw_limit)
+                self._json(budgets.list_outstanding(owner_id=principal.get("actor_id"),
+                    period=period or None,limit=limit)); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/alerts":
             try: token=self._owner_token()
             except PermissionError:
@@ -3734,6 +3754,23 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
                 erased=mailbox.retention_sweep(limit=payload.get("limit",500))
                 self._json({"payloads_erased":erased,"retention_policy":"EXPIRED_PAYLOAD_ERASURE"})
+                return
+            if request_path=="/api/owner/resource-budgets/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                allowed={"reservation_type","request_id","disposition","evidence_ref","accounted_units"}
+                if not {"reservation_type","request_id","disposition","evidence_ref"}.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
+                result=budgets.reconcile_reservation(owner_id=principal.get("actor_id"),
+                    reservation_type=payload["reservation_type"],request_id=payload["request_id"],
+                    disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
+                    accounted_units=payload.get("accounted_units"))
+                self._json(result)
                 return
             if request_path=="/api/owner/resource-budgets/alert-policy":
                 host=getattr(self.server,"runtime_host",None)
