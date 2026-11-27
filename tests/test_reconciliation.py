@@ -1,10 +1,13 @@
 """Tests for owner-only, evidence-backed action reconciliation."""
+import hashlib
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
 from wi.reconciliation import ActionReconciler, ReconciliationError
+from wi.ledger import EventLedger
+from wi.resource_budgets import ResourceBudgetLedger
 
 
 class ActionReconciliationTests(unittest.TestCase):
@@ -22,7 +25,16 @@ class ActionReconciliationTests(unittest.TestCase):
             conn.execute("""INSERT INTO runtime_action_requests
                 (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
                 VALUES('agent-a','action-key-0002','hash-2','mission-a','IN_PROGRESS','now')""")
-        self.reconciler = ActionReconciler(self.db, owner_id="owner")
+        self.ledger = EventLedger(self.db)
+        self.budgets = ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        self.budgets.set_limit(owner_id="owner",dimension="tool",scope_id="test-tool",
+            period="2026-11-27",max_units=100)
+        for key in ("action-key-0001","action-key-0002"):
+            request_id="tool:"+hashlib.sha256(("agent-a:"+key).encode("utf-8")).hexdigest()
+            self.budgets.reserve_auxiliary(request_id=request_id,actor_id="agent-a",
+                dimension="tool",scope_id="test-tool",correlation_id="mission-a",
+                period="2026-11-27",estimated_units=5)
+        self.reconciler = ActionReconciler(self.db, owner_id="owner",ledger=self.ledger)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -56,7 +68,13 @@ class ActionReconciliationTests(unittest.TestCase):
         result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
             decision="CONFIRMED_COMPLETED", evidence_ref="provider:receipt-1", owner_id="owner")
         self.assertEqual(result["status"], "RECONCILED_COMPLETED")
+        self.assertEqual(result["budget_disposition"], "SETTLED")
         self.assertFalse(result["automatic_replay"])
+        request_id="tool:"+hashlib.sha256(b"agent-a:action-key-0001").hexdigest()
+        with sqlite3.connect(self.db) as db:
+            budget=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (request_id,)).fetchone()
+        self.assertEqual(budget,("SETTLED",5,1))
         with self.assertRaises(ReconciliationError):
             self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
                 decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:receipt-2", owner_id="owner")
@@ -65,7 +83,13 @@ class ActionReconciliationTests(unittest.TestCase):
         result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
             decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:status-not-found", owner_id="owner")
         self.assertEqual(result["status"], "RECONCILED_NOT_EXECUTED")
+        self.assertEqual(result["budget_disposition"], "RELEASED")
         self.assertFalse(result["automatic_replay"])
+        request_id="tool:"+hashlib.sha256(b"agent-a:action-key-0001").hexdigest()
+        with sqlite3.connect(self.db) as db:
+            budget=db.execute("SELECT status FROM resource_dimension_reservations WHERE request_id=?",
+                (request_id,)).fetchone()
+        self.assertEqual(budget,("RELEASED",))
 
     def test_in_progress_can_only_be_marked_unresolved(self):
         with self.assertRaises(ReconciliationError):
@@ -97,6 +121,14 @@ class ActionReconciliationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.reconciler.history(agent_id="agent-a", idempotency_key="action-key-0001",
                 owner_id="agent-a")
+
+
+    def test_owner_inventory_lists_only_in_progress_or_uncertain_actions(self):
+        rows=self.reconciler.list_unresolved(owner_id="owner")
+        self.assertEqual({row["idempotency_key"] for row in rows},
+            {"action-key-0001","action-key-0002"})
+        with self.assertRaises(PermissionError):
+            self.reconciler.list_unresolved(owner_id="agent-a")
 
 
 if __name__ == "__main__":
