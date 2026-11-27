@@ -436,3 +436,10 @@ Added optional `task_id` to the authenticated mailbox send contract. A task-link
 Responses inherit the original task correlation. The runtime reply handler resolves the referenced task again, checks the receiving agent's scope, and adds only bounded, read-only task metadata (mission, title, department, state, assignment and required skill) to the model prompt. Task payloads are deliberately not injected as trusted instructions.
 
 Mission Control's authenticated mailbox-send route now forwards the optional task_id. Regression tests cover successful correlation inheritance, unknown task rejection and out-of-scope recipient rejection. Tests are authored but have not been executed.
+
+
+### Task-linked coordination hardening follow-up
+
+The task participant and open-state checks are repeated inside the same SQLite `BEGIN IMMEDIATE` transaction that inserts the message. This closes the validation-to-insert race if a task is completed, cancelled or otherwise changes state after the initial lookup. The reserved `wi-task:` correlation namespace cannot be supplied without the validated `task_id` parameter, and the reply runtime independently revalidates both sender and receiver identities, department grants, task state and participant eligibility.
+
+The mailbox test fixture was also corrected to initialize `SessionAuthority` with its required durable database argument. Tests remain authored and unexecuted.
