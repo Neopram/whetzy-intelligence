@@ -1,0 +1,170 @@
+"""Owner-approved, atomic bridge from validated orchestration plans to durable tasks.
+
+Planning is inert. Proposal persists a digest-bound draft; dispatch occurs only after
+an authenticated Owner approves that exact digest. Mission, approval, tasks and ledger
+events share one SQLite transaction so a partial task batch cannot be exposed.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from typing import Any
+
+from .ledger import EventLedger, canonical_json, utc_now
+from .orchestration import build_plan
+
+
+class MissionPlanDispatcher:
+    def __init__(self, *, database: str, ledger: EventLedger, owner_id: str,
+                 principals: list[Any]):
+        if not owner_id.strip():
+            raise ValueError("owner_id is required")
+        self.database = str(database)
+        self.ledger = ledger
+        self.owner_id = owner_id
+        self.principals = {p.agent_id: p for p in principals}
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS mission_plans (
+                mission_id TEXT PRIMARY KEY, plan_json TEXT NOT NULL,
+                plan_digest TEXT NOT NULL, department TEXT NOT NULL,
+                status TEXT NOT NULL, created_by TEXT NOT NULL,
+                approval_ref TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
+
+    @staticmethod
+    def _plan_document(plan) -> dict[str, Any]:
+        return {
+            "schema_version": plan.schema_version,
+            "mission_id": plan.mission_id,
+            "objective": plan.objective,
+            "execution_order": list(plan.execution_order),
+            "tasks": [{
+                "task_id": t.task_id, "objective": t.objective,
+                "required_skill": t.required_skill, "depends_on": list(t.depends_on),
+                "data_class": t.data_class, "acceptance_criteria": list(t.acceptance_criteria),
+                "risk_level": t.risk_level,
+            } for t in plan.tasks],
+        }
+
+    def propose(self, *, mission_id: str, objective: str, department: str,
+                tasks: list[dict[str, Any]], actor_id: str) -> dict[str, Any]:
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise ValueError("Authenticated actor is required")
+        if not isinstance(department, str) or not department.strip():
+            raise ValueError("department is required")
+        plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
+        doc = self._plan_document(plan)
+        raw = canonical_json(doc)
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM missions WHERE mission_id=?", (mission_id,)).fetchone():
+                raise ValueError("Mission ID already exists")
+            db.execute("""INSERT INTO missions
+                (mission_id,title,department,status,acceptance_json,owner_approval_required,
+                 approval_ref,created_by,updated_at)
+                VALUES (?,?,?,'AWAITING_APPROVAL',?,1,NULL,?,?)""",
+                (mission_id, objective, department,
+                 canonical_json([objective]), actor_id, now))
+            db.execute("""INSERT INTO mission_plans
+                (mission_id,plan_json,plan_digest,department,status,created_by,approval_ref,created_at,updated_at)
+                VALUES (?,?,?,?,'AWAITING_APPROVAL',?,NULL,?,?)""",
+                (mission_id, raw, digest, department, actor_id, now, now))
+            self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="owner",
+                domain=department, event_type="mission.plan.proposed", aggregate_id=mission_id,
+                correlation_id=mission_id,
+                payload={"plan_digest": digest, "task_count": len(plan.tasks),
+                         "execution_order": list(plan.execution_order),
+                         "execution_started": False})
+        return {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
+                "plan_digest": digest, "task_count": len(plan.tasks),
+                "execution_order": list(plan.execution_order), "dispatched": False}
+
+    def approve_and_dispatch(self, *, mission_id: str, plan_digest: str,
+                             approval_ref: str, owner_id: str) -> dict[str, Any]:
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the configured Owner can approve and dispatch plans")
+        if any(not isinstance(v, str) or not v.strip()
+               for v in (mission_id, plan_digest, approval_ref)):
+            raise ValueError("mission_id, exact plan_digest and approval_ref are required")
+        now = utc_now()
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM mission_plans WHERE mission_id=?",
+                             (mission_id,)).fetchone()
+            if row is None:
+                raise KeyError(mission_id)
+            if row["plan_digest"] != plan_digest:
+                raise PermissionError("Approval digest does not match the stored plan")
+            if row["status"] == "DISPATCHED":
+                if row["approval_ref"] == approval_ref:
+                    count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                                       (mission_id,)).fetchone()[0]
+                    return {"mission_id": mission_id, "status": "QUEUED",
+                            "task_count": count, "dispatched": True, "idempotent_replay": True}
+                raise ValueError("Plan has already been dispatched under another approval")
+            if row["status"] != "AWAITING_APPROVAL":
+                raise ValueError("Plan is not awaiting approval")
+            doc = json.loads(row["plan_json"])
+            task_by_id = {t["task_id"]: t for t in doc["tasks"]}
+            # Resolve assignees exclusively from runtime principals constructed from
+            # verified profiles, independent skill assessments and department grants.
+            assignments = {}
+            for task_id in doc["execution_order"]:
+                task = task_by_id[task_id]
+                candidates = sorted(p.agent_id for p in self.principals.values()
+                    if row["department"] in p.departments and task["required_skill"] in p.skills)
+                if not candidates:
+                    raise LookupError("No provisioned runtime principal has the required department and skill")
+                assignments[task_id] = candidates[0]
+            # The runtime host and scheduler share this database. Confirm schema before
+            # entering the transaction; all inserts and state transitions below are atomic.
+            required_tables = {"task_queue", "missions", "mission_approvals"}
+            present = {x[0] for x in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if not required_tables.issubset(present):
+                raise RuntimeError("Runtime scheduler schema is not provisioned")
+            db.execute("""INSERT INTO mission_approvals
+                (approval_ref,mission_id,approved_by,action_digest,approved_at)
+                VALUES (?,?,?,?,?)""",
+                (approval_ref, mission_id, owner_id, plan_digest, now))
+            changed = db.execute("""UPDATE missions SET status='QUEUED',
+                approval_ref=?,updated_at=? WHERE mission_id=? AND status='AWAITING_APPROVAL'""",
+                (approval_ref, now, mission_id)).rowcount
+            if changed != 1:
+                raise ValueError("Mission state changed concurrently")
+            for task_id in doc["execution_order"]:
+                task = task_by_id[task_id]
+                payload = {"objective": task["objective"],
+                           "acceptance_criteria": task["acceptance_criteria"],
+                           "data_class": task["data_class"], "risk_level": task["risk_level"],
+                           "plan_digest": plan_digest}
+                db.execute("""INSERT INTO task_queue
+                    (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
+                     payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
+                     lease_owner,lease_expires_at,lease_token,evidence_refs_json,depends_on_json,
+                     last_error,created_at,updated_at)
+                    VALUES (?,?,?,?,?,?,'QUEUED',?,NULL,NULL,0,3,NULL,NULL,NULL,'[]',?,NULL,?,?)""",
+                    (task_id, mission_id, task["objective"], row["department"],
+                     assignments[task_id], task["required_skill"], canonical_json(payload),
+                     canonical_json(task["depends_on"]), now, now))
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain=row["department"], event_type="task.queued", aggregate_id=task_id,
+                    correlation_id=mission_id,
+                    payload={"mission_id": mission_id, "assigned_agent_id": assignments[task_id],
+                             "required_skill": task["required_skill"],
+                             "depends_on": task["depends_on"], "plan_digest": plan_digest})
+            db.execute("""UPDATE mission_plans SET status='DISPATCHED',approval_ref=?,updated_at=?
+                WHERE mission_id=? AND status='AWAITING_APPROVAL'""",
+                (approval_ref, now, mission_id))
+            self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                domain=row["department"], event_type="mission.plan.dispatched",
+                aggregate_id=mission_id, correlation_id=mission_id,
+                payload={"plan_digest": plan_digest, "approval_ref": approval_ref,
+                         "task_count": len(doc["tasks"]), "execution_started": False})
+        return {"mission_id": mission_id, "status": "QUEUED",
+                "task_count": len(doc["tasks"]), "dispatched": True,
+                "execution_started": False, "approval_ref": approval_ref}
