@@ -332,8 +332,8 @@ class MissionControlHttpTests(unittest.TestCase):
         dispatcher = MissionPlanDispatcher(database=str(self.database), ledger=self.ledger,
             owner_id="owner", principals=[AgentPrincipal("test-agent", "runtime-v1",
                 ("whetzy",), ("python",), True)])
-        self.server.runtime_host = {"plan_dispatcher": dispatcher, "owner_id": "owner",
-                                    "scheduler": scheduler, "missions": mission_store}
+        self.server.runtime_host.update({"plan_dispatcher": dispatcher, "owner_id": "owner",
+                                           "scheduler": scheduler, "missions": mission_store})
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
