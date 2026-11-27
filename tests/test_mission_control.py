@@ -355,7 +355,8 @@ class MissionControlHttpTests(unittest.TestCase):
         scheduler = TaskScheduler(self.database, self.ledger, mission_store, owner_id="owner")
         dispatcher = MissionPlanDispatcher(database=str(self.database), ledger=self.ledger,
             owner_id="owner", principals=[AgentPrincipal("test-agent", "runtime-v1",
-                ("whetzy",), ("python",), True)])
+                ("whetzy",), ("python",), True, "C2", ("WHETZY",))],
+            department_compartments={"whetzy":"WHETZY"})
         self.server.runtime_host.update({"plan_dispatcher": dispatcher, "owner_id": "owner",
                                            "scheduler": scheduler, "missions": mission_store})
         self.owner_session = self.server.owner_sessions.issue()
