@@ -149,8 +149,41 @@ function renderRoomInspector(room){
   const assigned=a.metadata?.office_room||a.office_room;
   return assigned?assigned===room.id:room.dept.includes(String(a.department||"").toLowerCase());
  });
+ const personIds=new Set(people.map(a=>a.id));
+ const roomPresence=Object.values(state.presence).filter(p=>
+  p.floor_id===state.floor&&p.location_id===room.id&&personIds.has(p.agent_id)
+ );
+ const livePresence=roomPresence.filter(p=>presenceFresh(p));
+ const assignedTasks=state.tasks.filter(t=>
+  personIds.has(t.assigned_agent_id)||room.dept.includes(String(t.department||"").toLowerCase())
+ );
+ const taskMissionIds=new Set(assignedTasks.map(t=>t.mission_id).filter(Boolean));
+ const missions=state.missions.filter(m=>
+  taskMissionIds.has(m.id)||room.dept.includes(String(m.department||"").toLowerCase())
+ );
+ const relatedEvents=state.events.filter(e=>personIds.has(e.actor)||personIds.has(e.aggregate)).slice(0,8);
+ const taskRows=assignedTasks.slice(0,8).map(t=>
+  '<div class="knowledge-row"><strong>'+esc(t.title)+'</strong><span>'+esc(t.assigned_agent_id||"Unassigned")+' · '+esc(t.required_skill||"No skill label")+'</span><em>'+esc(t.status)+'</em><small>'+esc(t.id)+' · '+esc(t.attempt_count)+'/'+esc(t.max_attempts)+' attempts</small></div>'
+ ).join("");
+ const missionRows=missions.slice(0,6).map(m=>
+  '<div class="knowledge-row"><strong>'+esc(m.title)+'</strong><span>'+esc(m.department)+' · '+esc(m.id)+'</span><em>'+esc(m.status)+'</em></div>'
+ ).join("");
+ const peopleRows=people.map(a=>{
+  const p=state.presence[a.id],fresh=p&&presenceFresh(p);
+  return '<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>'+esc(fresh?"LIVE":p?"STALE":"OFFLINE")+' ›</span></button>';
+ }).join("");
  $("inspector-kind").textContent="OFFICE / ROOM";$("inspector-title").textContent=room.name;
- $("inspector-content").innerHTML='<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div><div class="inspector-block"><small>ASSOCIATED PROFILES</small><strong>'+people.length+'</strong></div><div class="inspector-subhead">Assigned profiles</div>'+(people.length?people.map(a=>'<button class="person-row" data-person="'+esc(a.id)+'"><span class="mini-avatar">'+esc(shortId(a.name))+'</span><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small></span><span>›</span></button>').join(""):'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+'<div class="inspector-note"><span>i</span><p>Room occupancy and meetings are not inferred. A future runtime will populate these from explicit room-presence events.</p></div>';
+ $("inspector-content").innerHTML=
+  '<div class="room-preview"><span class="room-symbol">'+(room.kind==="meeting"?"▦":room.kind==="executive"?"◇":room.kind==="lab"?"⌘":"▤")+'</span><h4>'+esc(room.name)+'</h4><p>'+esc(room.sub)+'</p></div>'+
+  '<div class="inspector-block"><small>REGISTERED PROFILES · NOT OCCUPANCY</small><strong>'+people.length+'</strong></div>'+
+  '<div class="inspector-block"><small>EXPLICIT ROOM PRESENCE</small><strong>'+livePresence.length+' live · '+(roomPresence.length-livePresence.length)+' stale</strong><p>Only authenticated, fresh ledger presence events count as live.</p></div>'+
+  '<div class="inspector-block"><small>LINKED DURABLE WORK</small><strong>'+assignedTasks.length+' tasks · '+missions.length+' missions</strong></div>'+
+  '<div class="inspector-subhead">Assigned profiles</div>'+(peopleRows||'<p class="muted-copy">No registered profiles are assigned to this department area.</p>')+
+  '<div class="inspector-subhead">Mission records</div>'+(missionRows||'<p class="muted-copy">No matching persisted missions.</p>')+
+  '<div class="inspector-subhead">Task queue</div>'+(taskRows||'<p class="muted-copy">No matching durable tasks.</p>')+
+  '<div class="inspector-subhead">Recent agent evidence</div>'+
+  (relatedEvents.length?'<div class="mini-events">'+relatedEvents.map(e=>'<div><time>'+esc(e.time)+'</time><strong>'+esc(e.type)+'</strong><small>'+esc(e.actor)+' · '+esc(e.aggregate)+'</small></div>').join("")+'</div>':'<p class="muted-copy">No matching agent events in the current ledger window.</p>')+
+  '<div class="inspector-note"><span>i</span><p>Room assignments organize records; they do not prove physical occupancy, active execution or a meeting. Tasks, missions and evidence are read from persisted Mission Control projections. No room action starts work.</p></div>';
  $("inspector-content").querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>inspect("agent",b.dataset.person)));
 }
 async function openModal(a){
