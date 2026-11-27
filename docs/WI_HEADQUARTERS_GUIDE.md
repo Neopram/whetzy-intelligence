@@ -101,4 +101,6 @@ The room inspector now composes the existing authenticated Mission Control proje
 
 Regression contract: `tests/test_headquarters_runtime_projection.py` checks the task/mission/presence bindings, the occupancy distinction and the absence of room-level execution calls.
 
+Mission Control also includes an Owner-only runtime recovery panel. It inventories unresolved external actions and outstanding/estimated budget reservations, allows explicit evidence-reference decisions, and does not replay actions or auto-release capacity. The current evidence reference is an Owner-supplied pointer; external receipt verification is not yet automated.
+
 Remaining Headquarters work: the visual floor plan is still 2D with a CSS perspective treatment; there is no true 3D scene, drag-and-drop editor or room-scoped command workflow. Authenticated presence production and worker heartbeat projection are now source-integrated, but remain unverified until the exact-SHA test suite runs.
