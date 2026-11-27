@@ -309,5 +309,12 @@ class AgentMailboxTests(unittest.TestCase):
                 subject="Out of scope",body="No finance task grant.",idempotency_key="wrong-recipient",
                 task_id="task-2")
 
+
+    def test_reserved_task_correlation_cannot_be_forged_without_task_id(self):
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+                subject="Forged task scope",body="No validated task link.",
+                idempotency_key="forged-task-correlation",correlation_id="wi-task:task-1")
+
 if __name__ == "__main__":
     unittest.main()
