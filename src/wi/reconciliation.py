@@ -5,13 +5,14 @@ It never retries, replays, or executes an external action.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sqlite3
 from pathlib import Path
 from typing import Any
 
-from .ledger import utc_now
+from .ledger import EventLedger, utc_now
 
 
 _DECISIONS = {"CONFIRMED_COMPLETED", "CONFIRMED_NOT_EXECUTED", "UNRESOLVED"}
@@ -25,11 +26,14 @@ class ReconciliationError(RuntimeError):
 class ActionReconciler:
     """Record owner decisions for uncertain/in-flight idempotent tool actions."""
 
-    def __init__(self, database: str | Path, *, owner_id: str):
+    def __init__(self, database: str | Path, *, owner_id: str, ledger: EventLedger | None = None):
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id is required")
         self.database = str(database)
         self.owner_id = owner_id
+        self.ledger = ledger
+        if ledger is not None and Path(ledger.database).resolve() != Path(database).resolve():
+            raise ValueError("Action reconciliation and event ledger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             tables = {row[0] for row in db.execute(
@@ -61,6 +65,19 @@ class ActionReconciler:
             )""")
             db.execute("""CREATE INDEX IF NOT EXISTS idx_reconciliation_action
                 ON runtime_reconciliation_audit(agent_id,idempotency_key,audit_id)""")
+
+    def list_unresolved(self, *, owner_id: str, limit: int = 200) -> list[dict[str, Any]]:
+        """Owner-only inventory of actions whose external outcome is still uncertain."""
+        if owner_id != self.owner_id:
+            raise PermissionError("Only the configured owner may inspect unresolved external actions")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""SELECT agent_id,idempotency_key,mission_id,status,created_at
+                FROM runtime_action_requests WHERE status IN ('IN_PROGRESS','UNCERTAIN')
+                ORDER BY created_at,agent_id,idempotency_key LIMIT ?""", (limit,)).fetchall()
+        return [dict(row) for row in rows]
 
     def resolve_authenticated(self, *, owner_sessions: Any, owner_session: str,
                               agent_id: str, idempotency_key: str, decision: str,
@@ -113,6 +130,55 @@ class ActionReconciler:
                 next_status = "RECONCILED_NOT_EXECUTED"
             else:
                 next_status = action["status"]
+            budget_disposition = "NOT_APPLICABLE"
+            if decision != "UNRESOLVED":
+                tables = {row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                if "resource_dimension_reservations" in tables:
+                    budget_request_id = "tool:" + hashlib.sha256(
+                        (agent_id + ":" + idempotency_key).encode("utf-8")).hexdigest()
+                    budget = db.execute("""SELECT * FROM resource_dimension_reservations
+                        WHERE request_id=?""", (budget_request_id,)).fetchone()
+                    if budget is not None:
+                        if budget["actor_id"] != agent_id or budget["dimension"] != "tool":
+                            raise ReconciliationError("Tool budget reservation does not match the action identity")
+                        if budget["status"] == "RESERVED":
+                            disposition = ("SETTLE_AT_RESERVED_ESTIMATE" if decision == "CONFIRMED_COMPLETED"
+                                           else "RELEASE_CONFIRMED_UNUSED")
+                            prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref
+                                FROM resource_budget_reconciliations
+                                WHERE reservation_type='AUXILIARY' AND request_id=?""",
+                                (budget_request_id,)).fetchone()
+                            if prior_budget is not None:
+                                if (prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
+                                        owner_id, disposition, evidence_ref.strip()):
+                                    raise ReconciliationError("Tool budget was already reconciled with different evidence")
+                                raise ReconciliationError("Tool budget reconciliation exists but reservation remains RESERVED")
+                            final_units = budget["reserved_units"] if disposition == "SETTLE_AT_RESERVED_ESTIMATE" else None
+                            estimate_flag = int(disposition == "SETTLE_AT_RESERVED_ESTIMATE")
+                            next_budget_status = "SETTLED" if final_units is not None else "RELEASED"
+                            overrun = int(final_units is not None and final_units > budget["reserved_units"])
+                            db.execute("""UPDATE resource_dimension_reservations
+                                SET status=?,actual_units=?,overrun=?,actual_is_estimate=?,settled_at=?
+                                WHERE request_id=? AND status='RESERVED'""",
+                                (next_budget_status, final_units, overrun, estimate_flag, now, budget_request_id))
+                            db.execute("""INSERT INTO resource_budget_reconciliations
+                                (reservation_type,request_id,owner_id,disposition,evidence_ref,accounted_units,recorded_at)
+                                VALUES('AUXILIARY',?,?,?,?,?,?)""",
+                                (budget_request_id, owner_id, disposition, evidence_ref.strip(), final_units, now))
+                            budget_disposition = next_budget_status
+                            if self.ledger is not None:
+                                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                                    domain="operations", event_type="resource_budget.reservation_reconciled",
+                                    aggregate_id=budget_request_id, correlation_id=action["mission_id"] or idempotency_key,
+                                    payload={"reservation_type":"AUXILIARY","dimension":"tool",
+                                        "disposition":disposition,"evidence_ref":evidence_ref.strip(),
+                                        "previous_status":"RESERVED","new_status":next_budget_status,
+                                        "reserved_units":budget["reserved_units"],"accounted_units":final_units,
+                                        "accounted_units_are_estimated":bool(estimate_flag),
+                                        "action_agent_id":agent_id,"action_idempotency_key":idempotency_key})
+                        else:
+                            budget_disposition = "ALREADY_" + str(budget["status"])
             db.execute("""INSERT INTO runtime_reconciliation_audit
                 (agent_id,idempotency_key,mission_id,decision,evidence_ref,owner_id,recorded_at)
                 VALUES(?,?,?,?,?,?,?)""",
@@ -127,6 +193,14 @@ class ActionReconciler:
                      agent_id, idempotency_key)).rowcount
                 if changed != 1:
                     raise ReconciliationError("Action state changed during reconciliation")
+            if self.ledger is not None:
+                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                    domain="operations", event_type="runtime.action.reconciled",
+                    aggregate_id=agent_id + ":" + idempotency_key,
+                    correlation_id=action["mission_id"] or idempotency_key,
+                    payload={"agent_id":agent_id,"idempotency_key":idempotency_key,
+                        "decision":decision,"status":next_status,"evidence_ref":evidence_ref.strip(),
+                        "budget_disposition":budget_disposition,"automatic_replay":False})
         return {
             "agent_id": agent_id,
             "idempotency_key": idempotency_key,
@@ -138,6 +212,7 @@ class ActionReconciler:
             "reconciled_by": owner_id if decision != "UNRESOLVED" else None,
             "reconciled_at": now if decision != "UNRESOLVED" else None,
             "automatic_replay": False,
+            "budget_disposition": budget_disposition,
         }
 
     def history(self, *, agent_id: str, idempotency_key: str,
