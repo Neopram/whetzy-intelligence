@@ -113,10 +113,10 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 |---:|---|---|---|
 | 1 | Owner activation/deactivation | Implemented in branch | Explicit start/stop routes; still requires test execution |
 | 2 | Lifecycle admission in supervisor | Implemented in branch | Direct supervisor calls use lifecycle admission |
-| 3 | Register background services before start | Deliberately not activated | Worker and operations services remain dormant; define registration/start ordering before enabling |
+| 3 | Register background services before start | Foundation implemented | Operations service already requires attachment before start; worker supervisor now self-registers with lifecycle before background start; no service auto-started |
 | 4 | Bounded shutdown and in-flight drain | Implemented in branch | Active-tick counter, cooperative cancellation, timeout leaves lease open |
 | 5 | Runtime state in Mission Control | Implemented in branch | Status endpoint reports lifecycle READY and tick admission separately |
-| 6 | Worker pool and concurrency | Not enabled | Worker pool is constructed only when readiness conditions pass; start/stop registration and resource budgets remain to be verified |
+| 6 | Worker pool and concurrency | Lifecycle registration implemented; pool dormant | WorkerSupervisor requires READY host when lifecycle-injected and registers before start; bounded concurrency remains 1–8; Mission Control start route and resource-budget enforcement remain unverified |
 | 7 | Job errors/retries | Existing bounded behavior; review pending | Supervisor records errors and durable progress; retries/reconciliation need a full policy-to-route review |
 | 8 | Planning-to-execution bridge | Not proven | Orchestration planning is separate from AgentRuntime execution; no full end-to-end plan/task/provider roundtrip demonstrated |
 | 9 | C0–C5 effective permissions | Not proven | Policy engine exists; effective permissions need cross-check against every tool adapter and route |
@@ -125,4 +125,4 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 | 12 | Reproducible local verification | Blocked | No runner has executed tests; Python 3.12/Node 20 test run remains mandatory |
 | 13 | Wave acceptance matrix | Updated | This table separates implemented, dormant, partial, and unproven states |
 
-**Important:** items 1, 2, 4, and 5 are implementation-complete at source level, not verified complete. The test suite remains unexecuted. Items 3 and 6 are intentionally held dormant rather than started unsafely. Items 7–9 and 11 remain evidence/reconciliation work, not assumed capabilities.
+**Important:** items 1, 2, 4, and 5 are implementation-complete at source level, not verified complete. The test suite remains unexecuted. Items 3 and 6 now have pre-start lifecycle registration safeguards, but are intentionally held dormant rather than started by Mission Control. Items 7–9 and 11 remain evidence/reconciliation work, not assumed capabilities.
