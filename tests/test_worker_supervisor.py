@@ -1,12 +1,64 @@
 import threading,unittest,tempfile,sqlite3
 from pathlib import Path
 from wi.ledger import EventLedger
-from wi.worker_supervisor import WorkerSupervisor,DurableWorkerHeartbeat
+from wi.worker_supervisor import WorkerSupervisor,DurableWorkerHeartbeat,HeadquartersWorkerHeartbeat
+from wi.presence import PresenceService
 class FakeRuntime:
  def execute_one(self,*,session_token):
   if session_token=="stop":return None
   return {"status":"AWAITING_REVIEW"}
 class WorkerSupervisorTests(unittest.TestCase):
+
+ def test_headquarters_worker_heartbeat_atomically_projects_room_presence(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   layout=Path(__file__).resolve().parents[1]/"config"/"office_layout.json"
+   presence=PresenceService(ledger,layout)
+   heartbeat=HeadquartersWorkerHeartbeat(database=db,ledger=ledger,presence_service=presence,
+    assignments={"agent-a":{"floor_id":"whetzy","location_id":"engineering"}},
+    runtime_versions={"agent-a":"runtime-v1"})
+   heartbeat("agent-a","WORKING");heartbeat("agent-a","ERROR_BACKOFF")
+   events=ledger.list_events(limit=10,latest=True)
+   locations=[e for e in events if e.event_type=="agent.location.changed"]
+   self.assertEqual(len(locations),2)
+   self.assertEqual(locations[0].payload["status"],"BLOCKED")
+   self.assertEqual(locations[1].payload["status"],"WORKING")
+   self.assertEqual(locations[0].actor_version,"runtime-v1")
+   self.assertEqual(locations[0].payload["source"],"trusted-worker-supervisor")
+   self.assertTrue(locations[0].payload["session_ref"].startswith("worker-supervisor-sha256:"))
+   self.assertEqual(heartbeat.recent()[0]["status"],"ERROR_BACKOFF")
+
+ def test_headquarters_worker_heartbeat_requires_explicit_valid_room_and_version(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   presence=PresenceService(ledger,Path(__file__).resolve().parents[1]/"config"/"office_layout.json")
+   with self.assertRaises(ValueError):
+    HeadquartersWorkerHeartbeat(database=db,ledger=ledger,presence_service=presence,
+     assignments={"agent-a":{"floor_id":"whetzy","location_id":"not-a-room"}},
+     runtime_versions={"agent-a":"runtime-v1"})
+   with self.assertRaises(ValueError):
+    HeadquartersWorkerHeartbeat(database=db,ledger=ledger,presence_service=presence,
+     assignments={"agent-a":{"floor_id":"whetzy","location_id":"engineering"}},
+     runtime_versions={"agent-a":"unassigned"})
+
+ def test_headquarters_worker_heartbeat_rolls_back_both_events_and_state_on_ledger_failure(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   presence=PresenceService(ledger,Path(__file__).resolve().parents[1]/"config"/"office_layout.json")
+   heartbeat=HeadquartersWorkerHeartbeat(database=db,ledger=ledger,presence_service=presence,
+    assignments={"agent-a":{"floor_id":"whetzy","location_id":"engineering"}},
+    runtime_versions={"agent-a":"runtime-v1"})
+   original=ledger.append_in_transaction
+   def fail(conn,**kwargs):
+    if kwargs.get("event_type")=="agent.location.changed":raise OSError("ledger unavailable")
+    return original(conn,**kwargs)
+   ledger.append_in_transaction=fail
+   with self.assertRaises(OSError):heartbeat("agent-a","WORKING")
+   ledger.append_in_transaction=original
+   self.assertEqual(heartbeat.recent(),[])
+   self.assertEqual(ledger.list_events(limit=10,latest=True),[])
+
+
 
  def test_durable_heartbeat_persists_state_and_hash_chained_event(self):
   with tempfile.TemporaryDirectory() as tmp:
