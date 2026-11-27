@@ -102,3 +102,14 @@ The tests are authored but not executed. The current PR has no associated workfl
 ## 8. Worker lifecycle registration refinement
 
 The worker-pool constructor now accepts an optional host lifecycle. When present, both explicit `start()` and direct `run_until_stopped()` require a READY host and register the worker with lifecycle shutdown before execution. The lifecycle accepts a registered-but-dormant worker, so a shutdown between registration and thread start can mark it stopped rather than leave an untracked background process. Mission Control still does not start the pool; it remains dormant pending a separate Owner control and resource-budget acceptance.
+
+
+## 9. Explicit Mission Control control surface
+
+The Owner UI now has explicit controls for runtime host start/stop, worker pool start/stop, and operations-loop start/stop. The API enforces the configured Owner principal and READY lifecycle state. Worker start is rejected unless the host's protected artifact/context prerequisites are ready; it is bounded to one to three tasks per agent and remains subject to zero-cost model selection, adapter allowlists, daily request limits, and resource budgets. Operations are attached to lifecycle shutdown before starting.
+
+These are opt-in controls, not automatic activation. The runtime control surface does not grant tool permissions, approve financial actions, or authorize Whetzy production writes.
+
+## 10. CI runner diagnosis
+
+The CI trigger exclusion was fixed: WI branch pushes and pull requests to non-main integration branches are now included. The workflow launches, but current GitHub Actions job records report `runner_id=0`, empty `runner_name`, no steps, and no downloadable logs. The workflow has not reached Python/Node test execution. Owner-side Actions runner availability/permissions must be restored before CI can provide test evidence.
