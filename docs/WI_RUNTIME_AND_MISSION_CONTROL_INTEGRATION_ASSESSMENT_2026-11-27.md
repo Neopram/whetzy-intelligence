@@ -28,22 +28,22 @@ The factory constructs `RuntimeHostLifecycle`, `RuntimeSupervisor`, a conditiona
 - `operations.start()`
 - `worker_supervisor.start()`
 
-The HTTP `POST /api/owner/runtime/supervise` handler calls `RuntimeSupervisor.run_once()` directly. In the inspected implementation, `RuntimeSupervisor.run_once()` verifies the Owner principal, request ID, batch limit, shutdown event and admission lock, but it does not require the `RuntimeHostLifecycle` state to be `READY`. Therefore the HTTP route can attempt task execution while the host lifecycle remains `PREPARED_NOT_STARTED`, bypassing the DB/ledger/process-session readiness gate that `RuntimeHostLifecycle.start()` is designed to perform.
+The original READY-gate defect has been addressed in the PR #24 branch: the HTTP supervise route returns 503 unless lifecycle is READY, and `RuntimeSupervisor` itself now uses lifecycle tick admission when constructed by `build_runtime_host()`. The lower-level guard prevents direct callers from bypassing the HTTP check. The Owner start route calls only `lifecycle.start()`, which verifies database/ledger integrity and acquires the process lease; it does not start background workers or providers.
 
-**This is a release-blocking lifecycle integration defect.** Do not activate real provider-backed execution through Mission Control until the supervisor is gated on READY lifecycle state and shutdown is coordinated with in-flight ticks.
+The remaining release gate is test execution and review of the activation contract. The start/stop routes currently rely on idempotent lifecycle transitions and the process-session ledger events; a separate durable request-id record for lifecycle API commands has not been implemented. Do not equate this with full production readiness.
 
 ## 3. Shutdown and background-service wiring
 
-`RuntimeHostLifecycle.shutdown()` stops only worker supervisors and managed services that have been explicitly attached. The factory does not attach its constructed worker pool or operations supervisor. Mission Control's `finally` block currently calls `httpd.server_close()`; it does not request runtime-host shutdown. The current worker pool is therefore dormant through the inspected HTTP wiring, and the operations poller is also dormant.
+`RuntimeHostLifecycle.shutdown()` stops only worker supervisors and managed services that have been explicitly attached. The factory still constructs the worker pool and operations supervisor dormant; neither is started by the new Owner lifecycle activation endpoint. The lifecycle now tracks active synchronous supervisor ticks, closes admission during shutdown, signals cooperative cancellation, waits for bounded drain, and leaves the process lease open when drain times out. Mission Control's `finally` block now attempts a 30-second lifecycle shutdown before closing the HTTP server. The worker pool and operations poller remain dormant.
 
 The correct next implementation must:
-1. Define an explicit Owner-controlled host activation/deactivation contract.
-2. Require `lifecycle.state == READY` before any task execution route can invoke `run_once`.
-3. Ensure process lease acquisition and ledger integrity verification precede all execution.
-4. Register every started worker/service with lifecycle shutdown before it starts.
-5. Track synchronous in-flight supervisor ticks as managed work so shutdown waits for/cancels them cooperatively before closing the process lease.
-6. Ensure Mission Control server shutdown invokes bounded lifecycle shutdown and records incomplete drains.
-7. Keep background worker-pool start opt-in and separate from the existing one-tick Owner action until independently accepted.
+1. Execute and review the new Owner activation/deactivation route contracts; add durable idempotency records for lifecycle API commands.
+2. Keep the READY gate in both Mission Control and RuntimeSupervisor and verify it under concurrent HTTP requests.
+3. Preserve database, ledger and process-lease checks before task execution.
+4. Keep worker-pool and operations-supervisor start opt-in; attach each managed service before it starts.
+5. Verify in-flight tick cancellation and bounded drain under real threaded HTTP tests.
+6. Exercise graceful server shutdown and interrupted-process recovery with fault injection.
+7. Keep background worker-pool start separate from the one-tick Owner action until permissions, budgets, heartbeat and shutdown are accepted.
 
 ## 4. UI-to-backend route static crosswalk
 
@@ -64,7 +64,8 @@ Next route acceptance should be generated from the actual GET/POST dispatch bran
 - **Implemented, statically verified:** task planning primitives; authenticated agent runtime; bounded owner tick; durable supervisor progress; worker-pool implementation; runtime lifecycle state machine; operations supervisor implementation; local Mission Control HTTP server; UI and backend literal route overlap.
 - **Constructed but dormant/conditional:** background worker pool; operations poller; external model adapters; protected artifact/context services; optional research provider tool.
 - **Not demonstrated:** successful provider-backed model call in this environment; a full Mission Control-to-agent-task round trip; worker-pool start/stop through Mission Control; full route contract coverage; clean bounded shutdown during an in-flight HTTP supervisor tick; production deployment.
-- **Must fix before execution enablement:** lifecycle READY gate on `/api/owner/runtime/supervise`; lifecycle registration and bounded shutdown coordination for any activated background service.
+- **Implemented in PR #24, not yet test-verified:** READY gate on `/api/owner/runtime/supervise`, direct supervisor lifecycle admission, Owner start/stop routes, bounded tick drain, Mission Control status telemetry, and graceful server shutdown hook.
+- **Still required before broad execution enablement:** test execution, durable lifecycle-command idempotency records, worker-pool lifecycle registration/start route, operations-loop lifecycle activation, provider-backed roundtrip, complete route contracts and permission crosswalk.
 
 ## 6. Recommended next 13-task implementation batch
 
@@ -83,3 +84,16 @@ Next route acceptance should be generated from the actual GET/POST dispatch bran
 13. Run the full local verification script on Python 3.12 and Node 20; capture exact SHA, output and exit code before acceptance.
 
 No production execution was started by this assessment. No secrets, providers, financial actions, or external connectors were activated.
+
+
+## 7. PR #24 update — implementation state
+
+The 2026-11-27 PR #24 branch now contains the lifecycle integration described above. Source-level changes and regression tests are present in:
+- `src/wi/runtime_host.py`
+- `src/wi/runtime_supervisor.py`
+- `src/wi/mission_control.py`
+- `tests/test_runtime_host.py`
+- `tests/test_runtime_supervisor.py`
+- `tests/test_mission_control.py`
+
+The tests are authored but not executed. The current PR has no associated workflow runs for its latest head. Treat all implementation claims as source-reviewed, not runtime-verified.
