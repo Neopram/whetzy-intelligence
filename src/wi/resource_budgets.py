@@ -640,8 +640,8 @@ class ResourceBudgetLedger:
                 aggregate_id=request_id, correlation_id=row["task_id"] if reservation_type == "PRIMARY"
                     else row["correlation_id"],
                 payload={"reservation_type": reservation_type, "disposition": disposition,
-                    "evidence_ref": evidence_ref, "previous_status": "RESERVED",
-                    "new_status": status, "previous_status": previous_status, "reserved_units": row["reserved_units"],
+                    "evidence_ref": evidence_ref, "previous_status": previous_status,
+                    "new_status": status, "reserved_units": row["reserved_units"],
                     "accounted_units": final_units, "accounted_units_are_estimated": bool(estimate_flag)})
         return {"reservation_type": reservation_type, "request_id": request_id,
                 "status": status, "disposition": disposition, "accounted_units": final_units,
