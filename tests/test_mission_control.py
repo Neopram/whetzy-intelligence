@@ -996,6 +996,39 @@ class MissionControlHttpTests(unittest.TestCase):
             if old_owner is None: os.environ.pop("WI_OWNER_ID",None)
             else: os.environ["WI_OWNER_ID"]=old_owner
 
+    def test_runtime_start_endpoint_requires_attached_lifecycle_and_owner(self):
+        class Lifecycle:
+            def __init__(self): self.started=False
+            def start(self):
+                self.started=True
+                return {"state":"READY","ready":True}
+        lifecycle=Lifecycle()
+        self.server.runtime_host={"lifecycle":lifecycle,"owner_id":"owner"}
+        body=json.dumps({}).encode()
+        request=Request(self.base+"/api/owner/runtime/start",data=body,method="POST",
+            headers={"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json","Origin":self.base})
+        with urlopen(request,timeout=3) as response:
+            result=json.loads(response.read())
+        self.assertTrue(lifecycle.started)
+        self.assertEqual(result["operation"],"START")
+        self.assertFalse(result["workers_started"])
+        self.assertFalse(result["providers_called"])
+
+    def test_runtime_stop_endpoint_reports_incomplete_drain_as_503(self):
+        class Lifecycle:
+            def shutdown(self,*,timeout_seconds):
+                return {"state":"STOPPING","active_ticks":1,"shutdown_requested":True}
+        self.server.runtime_host={"lifecycle":Lifecycle(),"owner_id":"owner"}
+        body=json.dumps({"timeout_seconds":0}).encode()
+        request=Request(self.base+"/api/owner/runtime/stop",data=body,method="POST",
+            headers={"Authorization":"Bearer "+self.owner_session,"Content-Type":"application/json","Origin":self.base})
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request,timeout=3)
+        self.assertEqual(raised.exception.code,503)
+        result=json.loads(raised.exception.read())
+        self.assertFalse(result["shutdown_complete"])
+        self.assertEqual(result["status"]["state"],"STOPPING")
+
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
             self.request("/not-a-file")
