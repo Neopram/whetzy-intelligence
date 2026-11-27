@@ -1614,6 +1614,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshJarvisExecutive();
   await refreshMemoryEvolution();
   await refreshAcademy();
+  try{await refreshRuntimeRecovery();}
+  catch(recoveryError){$("runtime-recovery-status").textContent="Recovery inventory unavailable · "+recoveryError.message;}
   try{await refreshCommercialWorkspace();}
   catch(workspaceError){$("commercial-workspace-status").textContent="Workspace unavailable · "+workspaceError.message;}
   try{await refreshBusinessStudioWorkspace();}
@@ -1626,6 +1628,9 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-auth-status").classList.add("connected");
   $("owner-send-message").disabled=false;
   $("owner-process-message").disabled=false;
+  $("runtime-recovery-refresh").disabled=false;
+  $("runtime-action-reconcile").disabled=false;
+  $("runtime-budget-reconcile").disabled=false;
   $("owner-supervisor-tick").disabled=!state.runtimeStatus?.supervisor_available;
   $("owner-inbox-refresh").disabled=false;
   $("owner-exec-refresh").disabled=false;
@@ -1735,6 +1740,80 @@ $("owner-operations-start")?.addEventListener("click",()=>runtimeControl("/api/o
 $("owner-operations-stop")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/operations/stop",{timeout_seconds:30},"Operations loop stop"));
 $("owner-mailbox-start")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/mailbox/start",{},"Agent messaging start"));
 $("owner-mailbox-stop")?.addEventListener("click",()=>runtimeControl("/api/owner/runtime/mailbox/stop",{timeout_seconds:30},"Agent messaging stop"));
+
+async function refreshRuntimeRecovery(){
+ const status=$("runtime-recovery-status");
+ if(!ownerToken){status.textContent="Connect the Owner session first.";return;}
+ status.textContent="Loading unresolved records…";
+ try{
+  const [actions,budgets]=await Promise.all([
+   ownerRequest("/api/owner/runtime/actions/unresolved"),
+   ownerRequest("/api/owner/resource-budgets/outstanding")
+  ]);
+  $("runtime-action-unresolved-list").innerHTML=actions.length?actions.map(a=>
+   '<div class="knowledge-row"><strong>'+esc(a.agent_id)+' · '+esc(a.status)+'</strong><span>'+esc(a.mission_id||"No mission")+' · '+esc(a.created_at)+'</span><small>'+esc(a.idempotency_key)+'</small><button type="button" data-load-action-agent="'+esc(a.agent_id)+'" data-load-action-key="'+esc(a.idempotency_key)+'">Load action</button></div>'
+  ).join(""):'<div class="knowledge-empty">No unresolved external actions.</div>';
+  $("runtime-budget-outstanding-list").innerHTML=budgets.reservations.length?budgets.reservations.map(b=>
+   '<div class="knowledge-row"><strong>'+esc(b.reservation_type)+' · '+esc(b.dimension||b.provider||"provider")+'</strong><span>'+esc(b.request_id)+' · '+esc(b.reserved_units)+' reserved</span><small>'+esc(b.actor_id)+' · '+esc(b.period)+' · '+esc(b.created_at)+'</small><button type="button" data-load-budget-type="'+esc(b.reservation_type)+'" data-load-budget-request="'+esc(b.request_id)+'">Load reservation</button></div>'
+  ).join(""):'<div class="knowledge-empty">No outstanding resource reservations.</div>';
+  $("runtime-action-unresolved-list").querySelectorAll("[data-load-action-agent]").forEach(button=>button.addEventListener("click",()=>{
+   $("runtime-action-agent").value=button.dataset.loadActionAgent;
+   $("runtime-action-key").value=button.dataset.loadActionKey;
+  }));
+  $("runtime-budget-outstanding-list").querySelectorAll("[data-load-budget-type]").forEach(button=>button.addEventListener("click",()=>{
+   $("runtime-budget-type").value=button.dataset.loadBudgetType;
+   $("runtime-budget-request").value=button.dataset.loadBudgetRequest;
+  }));
+  status.textContent="Loaded · "+actions.length+" unresolved actions · "+budgets.count+" outstanding reservations"+
+   (budgets.truncated?" · inventory truncated":"");
+ }catch(error){status.textContent="Recovery inventory unavailable · "+error.message;}
+}
+$("runtime-recovery-refresh")?.addEventListener("click",refreshRuntimeRecovery);
+$("runtime-action-reconcile")?.addEventListener("click",async()=>{
+ const button=$("runtime-action-reconcile");
+ const payload={agent_id:$("runtime-action-agent").value.trim(),
+  idempotency_key:$("runtime-action-key").value.trim(),
+  decision:$("runtime-action-decision").value,
+  evidence_ref:$("runtime-action-evidence").value.trim()};
+ if(!payload.agent_id||!payload.idempotency_key||!payload.evidence_ref){
+  $("runtime-recovery-status").textContent="Agent ID, idempotency key and evidence reference are required.";return;
+ }
+ button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/runtime/actions/reconcile",{
+   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("runtime-recovery-status").textContent="Action "+result.status+" · matching tool budget "+result.budget_disposition+" · no replay";
+  await refreshRuntimeRecovery();
+ }catch(error){$("runtime-recovery-status").textContent="Action reconciliation denied · "+error.message;}
+ finally{button.disabled=false;}
+});
+$("runtime-budget-reconcile")?.addEventListener("click",async()=>{
+ const button=$("runtime-budget-reconcile");
+ const disposition=$("runtime-budget-disposition").value;
+ const payload={reservation_type:$("runtime-budget-type").value,
+  request_id:$("runtime-budget-request").value.trim(),disposition,
+  evidence_ref:$("runtime-budget-evidence").value.trim()};
+ if(!payload.request_id||!payload.evidence_ref){
+  $("runtime-recovery-status").textContent="Request ID and evidence reference are required.";return;
+ }
+ if(disposition==="SETTLE_EVIDENCED_USAGE"){
+  const raw=$("runtime-budget-units").value;
+  if(raw===""||!Number.isSafeInteger(Number(raw))||Number(raw)<0){
+   $("runtime-recovery-status").textContent="Evidenced usage requires a non-negative integer.";return;
+  }
+  payload.accounted_units=Number(raw);
+ }
+ button.disabled=true;
+ try{
+  const result=await ownerRequest("/api/owner/resource-budgets/reconcile",{
+   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("runtime-recovery-status").textContent="Reservation "+result.status+" · "+result.disposition+
+   (result.accounted_units_are_estimated?" · estimate":"");
+  await refreshRuntimeRecovery();
+ }catch(error){$("runtime-recovery-status").textContent="Budget reconciliation denied · "+error.message;}
+ finally{button.disabled=false;}
+});
+
 
 $("owner-supervisor-tick")?.addEventListener("click",async()=>{
  if(!ownerToken){$("supervisor-run-state").textContent="Authenticate as Owner first.";return;}
