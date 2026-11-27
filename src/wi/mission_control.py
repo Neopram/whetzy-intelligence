@@ -3232,12 +3232,12 @@ class Handler(BaseHTTPRequestHandler):
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
                     self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
                 if request_path=="/api/owner/runtime/start":
-                    if set(payload)-{"request_id"}:
-                        raise ValueError("Runtime start accepts only an optional request_id")
+                    if payload:
+                        raise ValueError("Runtime start accepts an empty JSON object")
                     result=lifecycle.start()
                     self._json({"operation":"START","status":result,"workers_started":False,
                         "operations_started":False,"providers_called":False}); return
-                allowed={"timeout_seconds","request_id"}
+                allowed={"timeout_seconds"}
                 if not set(payload).issubset(allowed):
                     raise ValueError("Runtime stop accepts only timeout_seconds and request_id")
                 timeout_seconds=payload.get("timeout_seconds",30)
