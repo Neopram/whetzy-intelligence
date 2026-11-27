@@ -26,13 +26,13 @@ class RuntimeTests(unittest.TestCase):
         self.missions.transition("m1","PLANNED",actor_id="owner"); self.missions.transition("m1","QUEUED",actor_id="owner")
         self.scheduler=TaskScheduler(self.db,self.ledger,self.missions,owner_id="owner")
         self.scheduler.enqueue(task_id="t1",mission_id="m1",title="Compare sources",department="research",
-            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
+            assigned_agent_id="researcher",required_skill="research",payload={"objective":"Compare public sources","task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1","required_capabilities":["reasoning"]},actor_id="owner",actor_version="owner")
         self.catalog=self.root/"models.json"
         self.catalog.write_text(json.dumps({"schema_version":"1.0.0","selection_policy":{"require_terms_verified":True,"no_paid_fallback":True},
             "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
             "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
             "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
-        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C1",("PUBLIC",)),
+        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
@@ -123,7 +123,7 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.execute_one(session_token=self.worker)
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Second task",department="research",
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Second public comparison",
-            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"]},
+            "task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1","required_capabilities":["reasoning"]},
             actor_id="owner",actor_version="owner")
         self.budgets.set_limit(owner_id="owner",dimension="task",scope_id="t2",
             period=time.strftime("%Y-%m-%d",time.gmtime()),max_units=100000)
@@ -134,7 +134,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(used,1)
     def test_invalid_model_request_is_rejected_before_provider_quota_reservation(self):
         with sqlite3.connect(self.db) as db:
-            payload=json.dumps({"prompt":"   ","task_category":"research","data_class":"PUBLIC",
+            payload=json.dumps({"prompt":"   ","task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1",
                 "required_capabilities":["reasoning"]})
             db.execute("UPDATE task_queue SET payload_json=? WHERE task_id='t1'",(payload,))
         with self.assertRaises(ValueError):
@@ -144,7 +144,7 @@ class RuntimeTests(unittest.TestCase):
             db.execute("UPDATE task_queue SET status='FAILED' WHERE task_id='t1'")
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Bad token limit",department="research",
             assigned_agent_id="researcher",required_skill="research",payload={"objective":"Valid prompt",
-            "task_category":"research","data_class":"PUBLIC","required_capabilities":["reasoning"],
+            "task_category":"research","data_class":"PUBLIC","compartment":"RESEARCH","risk_level":"R1","required_capabilities":["reasoning"],
             "max_output_tokens":0},actor_id="owner",actor_version="owner")
         with self.assertRaises(ValueError):
             self.runtime.execute_one(session_token=self.worker)
