@@ -407,3 +407,10 @@ Se añadió `AgentMailboxProcessingSupervisor` como servicio administrado y sepa
 La activación del servicio puede provocar generación de respuestas mediante el AgentRuntime configurado; por ello requiere una acción explícita del Owner y sigue sujeta a presupuestos, clearance, risk policy y disponibilidad de modelos. No activa proveedores externos por fuera de las políticas del runtime. Se añadieron pruebas unitarias de inercia, límite por ciclo, reparto entre workers, parada, lifecycle no READY y pruebas HTTP de controles Owner.
 
 La verificación de estas pruebas aún no se ha ejecutado. La implementación no se declara 100% verificada hasta disponer de una ejecución real de la suite y revisión de seguridad.
+
+
+### Mailbox supervisor hardening follow-up — 2026-11-27
+- Mailbox supervisor construction is additionally gated by `agent_execution_ready`, encrypted mailbox readiness, protected artifact storage and protected context storage.
+- Direct one-message processing now requires `worker_execution_ready`, not merely a registered agent session.
+- The per-cycle cap counts failed message attempts as well as successful responses, preventing an erroring first worker from causing unbounded attempts across the whole agent roster in one cycle.
+- Telemetry distinguishes successfully processed messages from attempted messages and explicitly reports that model calls are possible while external actions remain disabled.
