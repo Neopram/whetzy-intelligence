@@ -497,18 +497,10 @@ class AgentRuntime:
                 raise RuntimeDenied("A matching action is already running or has an uncertain outcome; automatic retry is blocked")
             db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,mission_id,status,result_json,created_at,completed_at) VALUES(?,?,?,?,'IN_PROGRESS',NULL,?,NULL)",
                 (principal.agent_id,idempotency_key,request_hash,mission_id,utc_now()))
+        budget_request_id=None
         try:
-            decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
-                compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
-                risk=definition.risk,payload=input,approval_ref=approval_ref,
-                approval_nonce=approval_nonce,target_id=target_id,scope=scope,
-                amount=amount,quantity=quantity))
-            if not decision.allowed:
-                with sqlite3.connect(self.database) as db:
-                    db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
-                        (principal.agent_id,idempotency_key))
-                raise RuntimeDenied("Tool denied: "+decision.reason)
-            budget_request_id=None
+            # Reserve the tool budget before policy authorization can consume a one-time
+            # R3/R4 approval or capability quota.
             if self.resource_budgets is not None:
                 budget_request_id="tool:"+hashlib.sha256(
                     (principal.agent_id+":"+idempotency_key).encode("utf-8")).hexdigest()
@@ -523,8 +515,29 @@ class AgentRuntime:
                             (principal.agent_id,idempotency_key))
                     raise
             try:
+                decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
+                    compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
+                    risk=definition.risk,payload=input,approval_ref=approval_ref,
+                    approval_nonce=approval_nonce,target_id=target_id,scope=scope,
+                    amount=amount,quantity=quantity))
+            except Exception:
+                if budget_request_id is not None:
+                    self.resource_budgets.release_auxiliary(request_id=budget_request_id,
+                        actor_id=principal.agent_id,reason_code="policy_authorization_error")
+                raise
+            if not decision.allowed:
+                if budget_request_id is not None:
+                    self.resource_budgets.release_auxiliary(request_id=budget_request_id,
+                        actor_id=principal.agent_id,reason_code="policy_denied")
+                with sqlite3.connect(self.database) as db:
+                    db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                        (principal.agent_id,idempotency_key))
+                raise RuntimeDenied("Tool denied: "+decision.reason)
+            try:
                 result=definition.adapter.execute(input=input)
             except Exception:
+                # The adapter may have performed an external side effect before failing.
+                # Settle conservatively; never release or replay a potentially used budget.
                 if budget_request_id is not None:
                     self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
                         actor_id=principal.agent_id,actual_units=definition.budget_units)
