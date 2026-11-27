@@ -1590,7 +1590,8 @@ class Handler(BaseHTTPRequestHandler):
             worker_state=worker_status.get("supervisor")
             workers_started=worker_state in {"RUNNING","STOPPING"}
             operations=attached.get("operations") if attached else None
-            operations_status=operations.status() if operations is not None else {"state":"NOT_CONFIGURED"}
+            operations_status=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
+                else {"state":"STATUS_UNAVAILABLE" if operations is not None else "NOT_CONFIGURED"})
             ready=lifecycle_status.get("state")=="READY"
             self._json({"kernel":"AVAILABLE_IN_CODE",
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
