@@ -110,6 +110,8 @@ class ActionReconciler:
         """Record a decision. Confirmed outcomes are terminal and never auto-replayed."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner may reconcile an external action")
+        if self.ledger is None:
+            raise ReconciliationError("Shared EventLedger is required for auditable action reconciliation")
         if not isinstance(agent_id, str) or not agent_id.strip():
             raise ValueError("agent_id is required")
         if not isinstance(idempotency_key, str) or not _KEY.fullmatch(idempotency_key):
@@ -182,14 +184,15 @@ class ActionReconciler:
                                 final_units = None
                                 estimate_flag = 0
                                 next_budget_status = "RELEASED"
-                        prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref
+                        prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref,accounted_units
                             FROM resource_budget_reconciliations
                             WHERE reservation_type='AUXILIARY' AND request_id=?""",
                             (budget_request_id,)).fetchone()
                         if prior_budget is not None:
-                            if (prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
-                                    owner_id, disposition, evidence_ref.strip()):
-                                raise ReconciliationError("Tool budget was already reconciled with different evidence")
+                            if ((prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
+                                    owner_id, disposition, evidence_ref.strip())
+                                    or prior_budget["accounted_units"] != final_units):
+                                raise ReconciliationError("Tool budget was already reconciled with different evidence or usage")
                             if (budget["status"] != next_budget_status
                                     or budget["actual_units"] != final_units
                                     or bool(budget["actual_is_estimate"]) != bool(estimate_flag)):
