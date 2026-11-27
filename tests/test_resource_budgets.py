@@ -303,6 +303,42 @@ class ResourceBudgetTests(unittest.TestCase):
                 reservation_type="PRIMARY",request_id="interrupted-primary",
                 disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="incident:runtime-crash-01")
 
+    def test_reconciliation_rolls_back_reservation_and_audit_on_ledger_failure(self):
+        self.configure()
+        self.reserve(request_id="reconcile-rollback",units=19)
+        original=self.ledger.append_in_transaction
+        def fail_reconciliation_event(db, **kwargs):
+            if kwargs.get("event_type") == "resource_budget.reservation_reconciled":
+                raise OSError("ledger unavailable")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction=fail_reconciliation_event
+        with self.assertRaises(OSError):
+            self.budgets.reconcile_reservation(owner_id="FGT",
+                reservation_type="PRIMARY",request_id="reconcile-rollback",
+                disposition="SETTLE_AT_RESERVED_ESTIMATE",evidence_ref="incident:rollback-test")
+        self.ledger.append_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            reservation=db.execute("SELECT status,actual_units FROM resource_budget_reservations WHERE request_id=?",
+                ("reconcile-rollback",)).fetchone()
+            reconciliations=db.execute("SELECT COUNT(*) FROM resource_budget_reconciliations WHERE request_id=?",
+                ("reconcile-rollback",)).fetchone()[0]
+        self.assertEqual(reservation,("RESERVED",None))
+        self.assertEqual(reconciliations,0)
+
+    def test_reconciliation_replay_rejects_reservation_state_drift(self):
+        self.configure()
+        self.reserve(request_id="reconcile-state-drift",units=23)
+        self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="PRIMARY",
+            request_id="reconcile-state-drift",disposition="SETTLE_AT_RESERVED_ESTIMATE",
+            evidence_ref="incident:state-drift")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE resource_budget_reservations SET actual_units=22 WHERE request_id=?",
+                ("reconcile-state-drift",))
+        with self.assertRaises(ResourceBudgetDenied):
+            self.budgets.reconcile_reservation(owner_id="FGT",reservation_type="PRIMARY",
+                request_id="reconcile-state-drift",disposition="SETTLE_AT_RESERVED_ESTIMATE",
+                evidence_ref="incident:state-drift")
+
     def test_owner_can_release_auxiliary_reservation_only_with_evidence(self):
         self.budgets.set_limit(owner_id="FGT",dimension="tool",scope_id="browser",
             period="2026-11-25",max_units=10)
