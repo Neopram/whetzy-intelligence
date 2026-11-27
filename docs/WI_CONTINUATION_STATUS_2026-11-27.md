@@ -5,9 +5,9 @@
 - Repository: `Neopram/whetzy-intelligence`
 - Pull request: #24 — Draft, open, unmerged
 - Working branch: `wi/engineering-engine-bootstrap-2026-11-26`
-- Observed head before this snapshot: `987c2392baae9a968239796076dba041c835d0d3`
+- Observed head at this snapshot: `f989c15e240df0a10187263395ec12aa09178126`
 - PR base: `5b8907227e884697a60d864754e4d059f3043b33`
-- Comparison: 169 commits ahead, 0 behind; compare status `ahead`
+- Comparison: 185 commits ahead, 0 behind; compare status `ahead`
 - `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged)
 
 This document is an implementation/verification snapshot, not an acceptance certificate. The PR remains Draft. No merge, rebase, force-push, production deployment, external provider activation, or agent activation is authorized by this snapshot.
@@ -53,10 +53,20 @@ The repository contains `scripts/verify_wi.ps1` for a trusted local run on Windo
 1. **Run verification on the exact branch head.** Execute `scripts/verify_wi.ps1` on Windows with Python 3.12 and Node 20+, or restore a functioning hosted runner. Record SHA, versions, commands, complete output and exit code. Fix failures; rerun after every code change.
 2. **Complete route and adapter authorization inventory.** Enumerate every Mission Control route, agent route, runtime tool and adapter; map actor, session type, clearance, compartment, risk, exact capability, approval requirement, budget and audit event. Test both allowed and denied paths.
 3. **Complete Headquarters presence provisioning.** Keep the assignment manifest empty until explicit room assignments are reviewed. Add one assignment per enabled principal; verify exact set equality, version binding and WORKING → IDLE/BLOCKED/OFFLINE transitions.
-4. **Complete independent task acceptance.** Verify that a task cannot become COMPLETED through the executing agent's own assertion; acceptance must be performed by an independently authorized reviewer, with immutable evidence and transactional state transition.
+4. **Verify independent task acceptance remediation.** Implemented: scheduler requires a live signed runtime session; identity/version are derived from the verified principal; principal must be in the task department, hold audit/independent-review skill, and have an independent assessment >=0.8 with sample size >=3. Author self-review and missing session authority are denied. Qualification details are included in the ledger event. RuntimeHost and AgentRuntime inject/use the same SessionAuthority. Tests were added/updated for spoofed IDs, missing sessions, author self-review, unqualified reviewers, successful acceptance and rollback. Remaining: execute tests and finish exhaustive call-graph review.
 5. **Exercise managed-service lifecycle under faults.** Verify mailbox/worker/operations start races, model timeouts, database errors, stop during in-flight work, bounded drain, restart refusal and retained process lease after incomplete shutdown.
 6. **Reconcile the stacked PR graph and perform semantic review.** PR #24 is based on the PR #14 implementation branch and is 169 commits ahead of its base. Do not treat GitHub's mergeable flag as semantic acceptance. Review overlapping paths and the intended stack before any merge.
 7. **Only then prepare an Owner review package.** Keep PR #24 Draft until all required evidence exists. No agent/provider activation or merge is implied by completion of these source changes.
+
+
+### Authenticated independent task acceptance (2026-11-27)
+- Removed unauthenticated scheduler fallback: when no runtime session authority is configured, review/completion fail closed.
+- `TaskScheduler.review_submission` and `TaskScheduler.complete` verify signed runtime sessions and derive actor identity/version from the principal.
+- Reviewers must be distinct from the task author, belong to the task department, hold `audit` or `independent-review`, and have a latest independent skill assessment with score >= 0.8 and sample size >= 3.
+- Reviewer qualification metadata is bound into the transactional ledger event.
+- `AgentRuntime.review` forwards the verified session token; RuntimeHost and AgentRuntime bind the shared SessionAuthority to the scheduler.
+- Tests cover missing/forged sessions, self-review, insufficient qualification, positive review/completion and audit rollback.
+- Verification is still pending: no passing test result is claimed.
 
 ## Non-claims
 
