@@ -3,6 +3,7 @@ from __future__ import annotations
 import errno,json,os,sqlite3,threading,signal,uuid,time
 from pathlib import Path
 from .ledger import EventLedger,utc_now
+from .presence import PresenceService
 from .missions import MissionStore
 from .scheduler import TaskScheduler
 from .mission_plan_dispatcher import MissionPlanDispatcher
@@ -644,7 +645,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
- host_result={"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ presence_service=PresenceService(ledger,root/"config"/"office_layout.json")
+ host_result={"presence_service":presence_service,"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"academy":academy,
   "knowledge_registry":knowledge_registry,"career_service":career_service,
