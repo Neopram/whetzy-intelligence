@@ -38,17 +38,38 @@ def _string_fragments(node: ast.AST) -> str:
 
 
 class Inventory(ast.NodeVisitor):
-    def __init__(self, path: str):
+    def __init__(self, path: str, tree: ast.AST):
         self.path = path
+        self.constructor_names = {"TaskScheduler"}
+        self.module_aliases: set[str] = set()
+        self.sql_bindings: dict[str, str] = {}
+        for item in ast.walk(tree):
+            if isinstance(item, ast.ImportFrom) and item.module and item.module.endswith("scheduler"):
+                for alias in item.names:
+                    if alias.name == "TaskScheduler":
+                        self.constructor_names.add(alias.asname or alias.name)
+            elif isinstance(item, ast.Import):
+                for alias in item.names:
+                    if alias.name.endswith(".scheduler"):
+                        self.module_aliases.add(alias.asname or alias.name.split(".")[0])
+            if isinstance(item, (ast.Assign, ast.AnnAssign)) and item.value is not None:
+                query = _string_fragments(item.value)
+                if QUEUE_WRITE.search(query):
+                    targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+                    for target in targets:
+                        if isinstance(target, ast.Name):
+                            self.sql_bindings[target.id] = query
         self.constructors: list[dict[str, Any]] = []
         self.calls: list[dict[str, Any]] = []
         self.queue_writers: list[dict[str, Any]] = []
 
     def visit_Call(self, node: ast.Call) -> None:
         fn = node.func
-        if isinstance(fn, ast.Name) and fn.id == "TaskScheduler":
+        if ((isinstance(fn, ast.Name) and fn.id in self.constructor_names)
+                or (isinstance(fn, ast.Attribute) and fn.attr == "TaskScheduler"
+                    and _receiver_name(fn.value) in self.module_aliases)):
             self.constructors.append({"path": self.path, "line": node.lineno,
-                                      "call": "TaskScheduler"})
+                                      "call": _receiver_name(fn)})
         elif isinstance(fn, ast.Attribute):
             method = fn.attr
             receiver = _receiver_name(fn.value)
@@ -57,7 +78,9 @@ class Inventory(ast.NodeVisitor):
                                    "method": method, "receiver": receiver,
                                    "receiver_mentions_scheduler": "scheduler" in receiver.lower()})
         if node.args:
-            query = _string_fragments(node.args[0])
+            first_arg = node.args[0]
+            query = (self.sql_bindings.get(first_arg.id, "") if isinstance(first_arg, ast.Name)
+                     else _string_fragments(first_arg))
             match = QUEUE_WRITE.search(query)
             if match:
                 self.queue_writers.append({"path": self.path, "line": node.lineno,
@@ -86,7 +109,7 @@ def scan(root: Path) -> dict[str, Any]:
         except (UnicodeDecodeError, SyntaxError) as exc:
             parse_errors.append({"path": rel, "error": f"{type(exc).__name__}: {exc}"})
             continue
-        inventory = Inventory(rel)
+        inventory = Inventory(rel, tree)
         inventory.visit(tree)
         constructors.extend(inventory.constructors)
         calls.extend(inventory.calls)
@@ -112,7 +135,7 @@ def scan(root: Path) -> dict[str, Any]:
             "Static AST inventory; it does not prove runtime reachability or call ordering.",
             "Dynamic getattr, reflection, generated SQL, external plugins and non-Python writers may be missed.",
             "Method names are reported even when the receiver is not named scheduler; inspect each receiver.",
-            "SQL detection requires task_queue to appear in a string literal passed as the first call argument.",
+            "SQL detection handles literal first arguments and simple string-constant variables; complex query construction may be missed.",
             "Review the full source and database schema before treating this report as a complete security proof."
         ],
     }
