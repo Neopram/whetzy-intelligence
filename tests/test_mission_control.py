@@ -359,6 +359,10 @@ class MissionControlHttpTests(unittest.TestCase):
                      'Origin':self.base})
         return urlopen(request,timeout=3)
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
+        with self.assertRaises(HTTPError) as unauthenticated:
+            urlopen(Request(self.base+"/api/owner/runtime/clearance",method="GET",
+                headers={"Origin":self.base}),timeout=3)
+        self.assertEqual(unauthenticated.exception.code,401)
         request=Request(self.base+"/api/owner/runtime/clearance",method="GET",
             headers={"Authorization":"Bearer "+self.owner_session,"Origin":self.base})
         with urlopen(request,timeout=3) as response:
