@@ -28,7 +28,7 @@ class AgentMailboxTests(unittest.TestCase):
             AgentPrincipal("reviewer", "v1", ("research",), ("review", "independent-review")),
             AgentPrincipal("finance", "v1", ("finance",), ("accounting",)),
         ]
-        self.sessions = SessionAuthority(b"m" * 32, principals)
+        self.sessions = SessionAuthority(b"m" * 32, principals, database=self.database)
         self.tokens = {p.agent_id: self.sessions.issue(p.agent_id) for p in principals}
         self.mailbox = AgentMailbox(self.database, self.sessions, encryption_provider=TestCipher(), owner_id="FGT")
 
