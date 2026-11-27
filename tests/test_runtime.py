@@ -32,7 +32,7 @@ class RuntimeTests(unittest.TestCase):
             "models":[{"provider":"fake","model_id":"test-model","enabled":True,"available":True,"price_per_million_tokens_eur":0,
             "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
             "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
-        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",)),
+        self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C1",("PUBLIC",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
         self.policy=PolicyEngine(self.db,owner_id="owner")
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
@@ -333,6 +333,25 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='tool-budget-denied-01'").fetchone()[0]
         self.assertEqual(row,0)
+
+    def test_tool_clearance_denial_happens_before_adapter_and_capability_consumption(self):
+        tool=self.runtime.tools["echo"].adapter
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE runtime_sessions SET revoked_at='revoked' WHERE agent_id='researcher'")
+        low_clearance_sessions=SessionAuthority(b"x"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",),True,"C0",())
+        ],database=self.root/"low-clearance.db")
+        low_token=low_clearance_sessions.issue("researcher")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools=self.runtime.tools)
+        with self.assertRaises(RuntimeDenied):
+            runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="clearance-deny-01")
+        self.assertEqual(tool.calls,0)
+        events=self.ledger.list_events(limit=20,latest=True)
+        self.assertTrue(any(e.event_type=="security.clearance.denied" for e in events))
 
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
