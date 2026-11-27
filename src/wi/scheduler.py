@@ -68,6 +68,9 @@ class TaskScheduler:
         self.ledger = ledger
         self.missions = missions
         self.owner_id = owner_id
+        # Production hosts inject the authenticated runtime authority after constructing
+        # the scheduler. When present, raw reviewer/evaluator IDs are never trusted.
+        self.runtime_sessions = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue (
@@ -277,16 +280,56 @@ class TaskScheduler:
                 payload={"artifact_hash":artifact_hash,"evidence_refs":evidence_refs})
         return self.get(task_id) | {"event_id": event.event_id}
 
-    def review_submission(self, *, task_id: str, reviewer_id: str, reviewer_version: str,
+    def _resolve_independent_reviewer(self, *, task: dict[str, Any], session_token: str | None,
+                                     supplied_id: str | None, supplied_version: str | None,
+                                     purpose: str) -> tuple[str, str]:
+        """Resolve a reviewer from a live signed session, never from caller-supplied labels."""
+        if self.runtime_sessions is None:
+            # Isolated unit/legacy scheduler mode only. RuntimeHost always injects sessions.
+            if not isinstance(supplied_id, str) or not supplied_id.strip() or not isinstance(supplied_version, str) or not supplied_version.strip():
+                raise PermissionError("Independent reviewer identity is unavailable")
+            reviewer_id, reviewer_version = supplied_id, supplied_version
+        else:
+            if not isinstance(session_token, str) or not session_token:
+                raise PermissionError("A live authenticated reviewer session is required")
+            _, principal = self.runtime_sessions.verify(session_token)
+            reviewer_id = principal.agent_id
+            reviewer_version = principal.runtime_version
+            if supplied_id is not None and supplied_id != reviewer_id:
+                raise PermissionError("Caller-supplied reviewer identity does not match the authenticated session")
+            if supplied_version is not None and supplied_version != reviewer_version:
+                raise PermissionError("Caller-supplied reviewer version does not match the authenticated session")
+            if reviewer_id == task.get("assigned_agent_id"):
+                raise PermissionError("Task author cannot independently review the submission")
+            if task.get("department") not in principal.departments:
+                raise PermissionError("Reviewer is not authorized for this task department")
+            required_skill = task.get("required_skill")
+            if not required_skill or required_skill not in principal.skills:
+                raise PermissionError("Reviewer lacks the task's independently assessed skill grant")
+            with sqlite3.connect(self.database) as db:
+                assessment = db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
+                    WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC LIMIT 1""",
+                    (reviewer_id, required_skill)).fetchone()
+            if not assessment or assessment[0] < 0.8 or assessment[1] < 3 or assessment[2] == reviewer_id:
+                raise PermissionError("Reviewer qualification is missing, stale or not independently assessed")
+        if reviewer_id == task.get("assigned_agent_id"):
+            raise PermissionError("Task author cannot independently review the submission")
+        return reviewer_id, reviewer_version
+
+    def review_submission(self, *, task_id: str, reviewer_id: str | None = None,
+                          reviewer_version: str | None = None, reviewer_session: str | None = None,
                           decision: str, evidence_refs: list[str]) -> dict[str, Any]:
-        """Only a different reviewer may accept/reject a submitted result."""
-        if not reviewer_id.strip() or decision not in {"ACCEPT", "REJECT"}:
-            raise ValueError("Reviewer and ACCEPT/REJECT decision required")
+        """Accept/reject only through a live, qualified, independent runtime principal."""
+        if decision not in {"ACCEPT", "REJECT"}:
+            raise ValueError("ACCEPT/REJECT decision required")
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Independent review evidence required")
         task = self.get(task_id)
         if task["status"] != "AWAITING_REVIEW":
             raise ValueError("Task is not awaiting review")
+        reviewer_id, reviewer_version = self._resolve_independent_reviewer(
+            task=task, session_token=reviewer_session, supplied_id=reviewer_id,
+            supplied_version=reviewer_version, purpose="submission_review")
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT agent_id,artifact_ref,artifact_hash,review_status FROM task_submissions WHERE task_id=? AND attempt_count=?",
@@ -311,16 +354,20 @@ class TaskScheduler:
         return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
 
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
-                 lease_token: str, evaluator_id: str, evaluator_version: str,
+                 lease_token: str, evaluator_id: str | None = None, evaluator_version: str | None = None,
+                 evaluator_session: str | None = None,
                  evidence_refs: list[str], acceptance_passed: bool) -> dict[str, Any]:
-        """Complete only with independent acceptance evidence and the active lease."""
+        """Complete only with a live qualified evaluator, independent of the task author."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
+        evaluator_id, evaluator_version = self._resolve_independent_reviewer(
+            task=task, session_token=evaluator_session, supplied_id=evaluator_id,
+            supplied_version=evaluator_version, purpose="task_acceptance")
         if evaluator_id == agent_id:
-            raise ValueError("Task completion requires an independent evaluator")
+            raise PermissionError("Task completion requires an independent evaluator")
         if not isinstance(acceptance_passed, bool) or acceptance_passed is not True:
             raise ValueError("Acceptance criteria must pass before completion")
         if not evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in evidence_refs):
