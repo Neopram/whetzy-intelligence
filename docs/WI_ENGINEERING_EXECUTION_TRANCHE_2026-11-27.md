@@ -90,3 +90,18 @@ The unit test now asserts the syntax-error count and path. These tests are autho
 - No external connector has been activated.
 - No production deployment, financial operation, or Whetzy repository write has occurred.
 - A branch/PR marked mergeable by GitHub is not equivalent to semantic acceptance.
+
+
+## 6. Runtime activation and shutdown tranche — 2026-11-27
+
+The implementation now adds an explicit Owner-controlled lifecycle boundary on the PR #24 branch:
+
+- `POST /api/owner/runtime/start` invokes only `RuntimeHostLifecycle.start()`. It verifies database availability and event-ledger integrity and acquires the process session lease. It does not start the worker pool, periodic operations supervisor, provider calls, or mailbox polling.
+- `POST /api/owner/runtime/stop` requests shutdown with a bounded timeout. An incomplete drain returns HTTP 503 with the current `STOPPING` state rather than claiming success.
+- `RuntimeSupervisor` is bound directly to the host lifecycle. Direct callers cannot bypass the READY gate.
+- The lifecycle tracks admitted synchronous supervisor ticks. Shutdown closes admission, signals cooperative cancellation, waits for admitted ticks, and only then closes the process session. If the drain deadline expires, the lease remains RUNNING and the lifecycle remains STOPPING for a later retry.
+- `GET /api/runtime/status` now reports the actual lifecycle state and whether a bounded supervisor tick can be admitted; a merely attached PREPARED host is no longer represented as execution-enabled.
+
+The worker pool and operations supervisor remain dormant and are not attached as active managed services. This is intentional: no background execution is enabled until their start/stop registration, resource controls, and route contracts are verified.
+
+Tests added/updated for lifecycle admission, direct supervisor gating, Owner start/stop HTTP contracts, incomplete shutdown drain, and process-lease retention. **These tests are authored but not executed**; GitHub Actions previously returned runner_id 0 and zero executed steps. No test-pass claim is made.
