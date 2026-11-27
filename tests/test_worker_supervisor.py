@@ -191,8 +191,9 @@ class WorkerSupervisorTests(unittest.TestCase):
   with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=301)
   with self.assertRaises(ValueError):supervisor.wait_stopped(timeout_seconds=True)
   supervisor.stop()
-  supervisor.run_until_stopped()
   self.assertTrue(supervisor.wait_stopped(timeout_seconds=0))
+  with self.assertRaisesRegex(RuntimeError,"single-use"):
+   supervisor.run_until_stopped()
 
  def test_runtime_cancellation_is_normal_shutdown_not_worker_error(self):
   from wi.runtime import RuntimeCancelled
