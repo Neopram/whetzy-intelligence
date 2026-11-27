@@ -2523,7 +2523,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
             except RuntimeError:
                 self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
-        if request_path not in {"/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
+        if request_path not in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch","/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
             "/api/owner/academy/certificates/issue","/api/owner/academy/certificates/revoke",
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
@@ -2551,6 +2551,31 @@ class Handler(BaseHTTPRequestHandler):
             if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
             payload=json.loads(self.rfile.read(length))
             if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch"}:
+                host=getattr(self.server,"runtime_host",None)
+                dispatcher=host.get("plan_dispatcher") if isinstance(host,dict) else None
+                if dispatcher is None:
+                    self._send(503,"Prepared mission plan dispatcher is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                try:
+                    if request_path.endswith("/propose"):
+                        expected={"mission_id","objective","department","tasks"}
+                        if set(payload)!=expected:
+                            raise ValueError("Plan proposal requires exactly mission_id, objective, department and tasks")
+                        result=dispatcher.propose(**payload,actor_id=principal["actor_id"])
+                        self._json(result); return
+                    expected={"mission_id","plan_digest","approval_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Plan dispatch requires exactly mission_id, plan_digest and approval_ref")
+                    result=dispatcher.approve_and_dispatch(**payload,owner_id=principal["actor_id"])
+                    self._json(result); return
+                except LookupError as exc:
+                    self._send(409,str(exc),"text/plain; charset=utf-8"); return
+                except KeyError:
+                    self._send(404,"Mission plan not found","text/plain; charset=utf-8"); return
             if request_path=="/api/owner/token-readiness/disclosures":
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
