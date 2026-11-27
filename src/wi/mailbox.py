@@ -296,6 +296,8 @@ class AgentMailbox:
                 raise RuntimeDenied("Task-linked messages are limited to the assigned agent and qualified reviewers")
             correlation = "wi-task:" + task_id
         else:
+            if isinstance(correlation_id, str) and correlation_id.startswith("wi-task:"):
+                raise MailboxError("Reserved task correlation requires a validated task_id")
             correlation = correlation_id or str(uuid.uuid4())
         if not isinstance(correlation, str) or not correlation.strip() or len(correlation) > 160:
             raise MailboxError("Correlation ID must be a bounded non-empty string")
