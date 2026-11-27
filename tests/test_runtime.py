@@ -44,7 +44,11 @@ class RuntimeTests(unittest.TestCase):
                 db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                     ("reviewer-"+skill,"auditor",skill,"owner","rubric:v1",0.95,5,
                      "evidence:"+skill,"audit:1"))
-        self.policy=PolicyEngine(self.db,owner_id="owner")
+        from wi.owner_auth import OwnerSessionAuthority
+        self.owner_sessions=OwnerSessionAuthority(b"runtime-test-owner-secret-32bytes",self.db,
+            owner_id="owner",ttl_seconds=300)
+        self.owner_token=self.owner_sessions.issue()
+        self.policy=PolicyEngine(self.db,owner_id="owner",owner_sessions=self.owner_sessions,ledger=self.ledger)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
             artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
@@ -197,9 +201,9 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(Exception): self.runtime.execute_one(session_token=self.worker)
         self.assertIn(self.scheduler.get("t1")["status"],{"QUEUED","FAILED"})
     def test_tool_idempotency_returns_same_result_without_second_execution(self):
-        self.policy.grant(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
         first=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="idempotent-call-01")
         second=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -226,9 +230,9 @@ class RuntimeTests(unittest.TestCase):
                 raise RuntimeError("simulated adapter interruption")
         failing=FailingTool()
         self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
-        self.policy.grant(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.policy.grant_authenticated(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
         with self.assertRaises(RuntimeError):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="uncertain-call-01")
@@ -329,9 +333,9 @@ class RuntimeTests(unittest.TestCase):
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
             resource_budgets=budgets)
-        self.policy.grant(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
+        self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
             compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
-            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
         result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="tool-budget-call-01")
         self.assertTrue(result["ok"])
@@ -351,9 +355,9 @@ class RuntimeTests(unittest.TestCase):
             sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
             resource_budgets=budgets)
-        self.policy.grant(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
+        self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
             compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
-            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="tool-budget-denied-01")
@@ -420,9 +424,9 @@ class RuntimeTests(unittest.TestCase):
     def test_tool_requires_owner_granted_exact_scope(self):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
-        self.policy.grant(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
+        self.policy.grant_authenticated(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=1,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner")
+            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
         result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="authorized-call-0001")
         self.assertTrue(result["ok"])
