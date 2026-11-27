@@ -376,3 +376,17 @@ Added `HeadquartersWorkerHeartbeat` as a trusted host-side adapter for the exist
 - Added regression tests for status projection, room/version validation and atomic rollback.
 
 This does not activate workers. The runtime principal manifest remains the authority for agent enablement, and the worker pool remains dormant until Owner-controlled lifecycle activation. Test execution is still pending.
+
+
+## 16. Ejecución explícita y gobernada de mensajes de agentes
+
+La infraestructura de comunicación ya existente (AgentMailbox, cifrado en reposo, routing por departamento, idempotencia, leases, expiración, respuestas, retención y auditoría) queda conectada a un punto de ejecución de un solo mensaje:
+
+- POST /api/agent/mailbox/process-one resuelve el actor exclusivamente desde una sesión AGENT verificada; el cliente no puede seleccionar el ID del worker.
+- El worker se selecciona por la identidad verificada y procesa como máximo un mensaje.
+- El endpoint exige host en estado READY y agent_execution_ready=true; un host preparado pero no iniciado devuelve 503 sin invocar el worker.
+- La sesión de ejecución se emite desde el host de confianza. El token presentado por el cliente no se reenvía al handler del modelo.
+- No se crea un bucle de polling ni se inicia ningún worker automáticamente. La ejecución es explícita, individual y permanece sujeta a la autorización de arranque del runtime.
+- Se añadieron pruebas HTTP para suplantación de identidad y bloqueo cuando el host no está READY.
+
+Límite deliberado: esto no equivale a una institución autónoma ya operativa. La ejecución continua, concurrencia de workers de mensajería, revisión independiente de respuestas y evidencia de ejecución real siguen siendo gates separados. No se afirma que las pruebas hayan pasado: CI/local verification siguen pendientes mientras GitHub no asigne un runner.
