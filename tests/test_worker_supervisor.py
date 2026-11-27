@@ -218,3 +218,34 @@ class WorkerSupervisorTests(unittest.TestCase):
   self.assertEqual(supervisor.status()["workers"][0]["cancelled_runs"],1)
   self.assertIn("STOPPED",heartbeats)
   self.assertNotIn("ERROR_BACKOFF",heartbeats)
+
+ def test_worker_start_registers_with_ready_host_before_execution(self):
+  from wi.runtime_host import RuntimeHostLifecycle
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token):return {"status":"AWAITING_REVIEW"}
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   lifecycle=RuntimeHostLifecycle(database=db,ledger=ledger)
+   lifecycle.start()
+   supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"agent-a":"token"},
+    max_workers=1,idle_sleep_seconds=.25,lifecycle=lifecycle)
+   started=supervisor.start(max_tasks_per_agent=1)
+   self.assertIn(started["supervisor"],{"RUNNING","STOPPED"})
+   self.assertEqual(lifecycle.status()["worker_supervisors"],1)
+   stopped=lifecycle.shutdown(timeout_seconds=5)
+   self.assertEqual(stopped["state"],"STOPPED")
+   self.assertTrue(stopped["workers_drained"])
+
+ def test_worker_start_is_blocked_when_host_is_not_ready(self):
+  from wi.runtime_host import RuntimeHostLifecycle
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token):return None
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   lifecycle=RuntimeHostLifecycle(database=db,ledger=ledger)
+   supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"agent-a":"token"},
+    max_workers=1,idle_sleep_seconds=.25,lifecycle=lifecycle)
+   with self.assertRaisesRegex(RuntimeError,"READY host"):
+    supervisor.start(max_tasks_per_agent=1)
+   self.assertFalse(supervisor.status()["background_thread_alive"])
+
