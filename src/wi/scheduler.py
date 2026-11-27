@@ -21,6 +21,10 @@ from .missions import MissionStore
 _SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token",
                    "password", "secret", "client_secret", "private_key",
                    "authorization", "cookie", "set_cookie"}
+_RETRYABLE_ERROR_CODES = {"transient", "transient_error", "provider_timeout",
+                          "provider_unavailable", "rate_limited", "transient_io"}
+_TERMINAL_ERROR_CODES = {"runtime_denied", "no_eligible_model", "execution_cancelled",
+                         "invalid_task_payload", "policy_denied"}
 
 
 def _validate_task_payload(value: Any, path: str = "payload") -> None:
@@ -73,12 +77,15 @@ class TaskScheduler:
                 checkpoint_hash TEXT, attempt_count INTEGER NOT NULL, max_attempts INTEGER NOT NULL,
                 lease_owner TEXT, lease_expires_at TEXT, lease_token TEXT, evidence_refs_json TEXT NOT NULL,
                 depends_on_json TEXT NOT NULL DEFAULT '[]',
+                next_attempt_at TEXT,
                 last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
             columns = {row[1] for row in db.execute("PRAGMA table_info(task_queue)")}
             if "lease_token" not in columns:
                 db.execute("ALTER TABLE task_queue ADD COLUMN lease_token TEXT")
             if "depends_on_json" not in columns:
                 db.execute("ALTER TABLE task_queue ADD COLUMN depends_on_json TEXT NOT NULL DEFAULT '[]'")
+            if "next_attempt_at" not in columns:
+                db.execute("ALTER TABLE task_queue ADD COLUMN next_attempt_at TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
@@ -152,7 +159,8 @@ class TaskScheduler:
             db.execute("BEGIN IMMEDIATE")
             candidates = db.execute("""SELECT task_id, mission_id, department, attempt_count, depends_on_json
                 FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
-                ORDER BY created_at, task_id""", (agent_id,)).fetchall()
+                AND (next_attempt_at IS NULL OR next_attempt_at<=?)
+                ORDER BY created_at, task_id""", (agent_id, now)).fetchall()
             row = None
             for candidate in candidates:
                 dependencies=json.loads(candidate[4] or "[]")
@@ -169,7 +177,8 @@ class TaskScheduler:
             if row is None:
                 return None
             changed = db.execute("""UPDATE task_queue SET status='RUNNING', lease_owner=?,
-                lease_expires_at=?, lease_token=?, attempt_count=attempt_count+1, updated_at=?
+                lease_expires_at=?, lease_token=?, next_attempt_at=NULL,
+                attempt_count=attempt_count+1, updated_at=?
                 WHERE task_id=? AND status='QUEUED'""",
                 (agent_id, expires, lease_token, now, row[0])).rowcount
             if not changed:
@@ -340,19 +349,37 @@ class TaskScheduler:
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
         error_code = _safe_code(error_code, "error_code")
-        next_status = "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED"
-        transition_at = utc_now()
+        transition_dt = datetime.now(timezone.utc)
+        transition_at = transition_dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        next_attempt_at = None
+        if error_code in _RETRYABLE_ERROR_CODES:
+            if task["attempt_count"] < task["max_attempts"]:
+                delay_seconds = min(300, 5 * (2 ** max(0, task["attempt_count"] - 1)))
+                next_status = "QUEUED"
+                next_attempt_at = (transition_dt + timedelta(seconds=delay_seconds)).isoformat(
+                    timespec="microseconds").replace("+00:00", "Z")
+            else:
+                next_status = "FAILED"
+        elif error_code in _TERMINAL_ERROR_CODES:
+            next_status = "FAILED"
+        else:
+            # Unknown failure modes are not retried blindly. Owner must reconcile.
+            next_status = "BLOCKED_RECONCILIATION"
         def mutate(db):
             changed = db.execute("""UPDATE task_queue SET status=?, lease_owner=NULL, lease_expires_at=NULL,
-                lease_token=NULL, last_error=?, updated_at=?
+                lease_token=NULL, next_attempt_at=?, last_error=?, updated_at=?
                 WHERE task_id=? AND status='RUNNING' AND lease_owner=? AND lease_token=? AND lease_expires_at>=?""",
-                (next_status, error_code, transition_at, task_id, agent_id, lease_token, transition_at)).rowcount
+                (next_status, next_attempt_at, error_code, transition_at, task_id, agent_id,
+                 lease_token, transition_at)).rowcount
             if changed != 1:
                 raise PermissionError("Task lease expired or was superseded before failure transition")
         event = self._atomic_transition(
             event_kwargs={"actor_id":agent_id,"actor_version":runtime_version,"domain":task["department"],
                 "event_type":"task.failed","aggregate_id":task_id,"correlation_id":task["mission_id"],
-                "payload":{"error_code":error_code,"next_status":next_status,"attempt_count":task["attempt_count"]}},
+                "payload":{"error_code":error_code,"next_status":next_status,
+                           "attempt_count":task["attempt_count"],"next_attempt_at":next_attempt_at,
+                           "retry_disposition":"BACKOFF_RETRY" if next_status=="QUEUED" else
+                               "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
             mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
@@ -499,7 +526,8 @@ class TaskScheduler:
             existing_refs = json.loads(task["evidence_refs_json"])
             merged_refs = list(dict.fromkeys(existing_refs + evidence_refs))
             changed = db.execute("""UPDATE task_queue SET status=?,lease_owner=NULL,
-                lease_expires_at=NULL,lease_token=NULL,last_error=?,evidence_refs_json=?,updated_at=?
+                lease_expires_at=NULL,lease_token=NULL,next_attempt_at=NULL,
+                last_error=?,evidence_refs_json=?,updated_at=?
                 WHERE task_id=? AND status='BLOCKED_RECONCILIATION'""",
                 (next_status, "owner_reconciliation_" + decision.lower(),
                  canonical_json(merged_refs), now, task_id)).rowcount
