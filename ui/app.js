@@ -241,13 +241,16 @@ function renderRuntime(){
  const lifecycleState=s.lifecycle?.state||"NOT_ATTACHED";
  const workerState=s.worker_pool?.supervisor||"NOT_CONFIGURED";
  const operationsState=s.operations?.state||"NOT_CONFIGURED";
+ const mailboxState=s.mailbox_processing?.state||"NOT_CONFIGURED";
  $("owner-runtime-start").disabled=!ownerToken||lifecycleState!=="PREPARED_NOT_STARTED";
  $("owner-runtime-stop").disabled=!ownerToken||lifecycleState!=="READY";
  $("owner-workers-start").disabled=!ownerToken||lifecycleState!=="READY"||workerState!=="READY_NOT_STARTED";
  $("owner-workers-stop").disabled=!ownerToken||!["RUNNING","STOPPING"].includes(workerState);
  $("owner-operations-start").disabled=!ownerToken||lifecycleState!=="READY"||operationsState!=="PREPARED_NOT_STARTED";
  $("owner-operations-stop").disabled=!ownerToken||!["RUNNING","STOPPING","DEGRADED"].includes(operationsState);
- $("runtime-control-state").textContent="Host: "+lifecycleState+" · Workers: "+workerState+" · Operations: "+operationsState;
+ $("owner-mailbox-start").disabled=!ownerToken||lifecycleState!=="READY"||mailboxState!=="PREPARED_NOT_STARTED";
+ $("owner-mailbox-stop").disabled=!ownerToken||!["RUNNING","STOPPING","DEGRADED"].includes(mailboxState);
+ $("runtime-control-state").textContent="Host: "+lifecycleState+" · Workers: "+workerState+" · Operations: "+operationsState+" · Agent messaging: "+mailboxState;
  const rows=state.runtimeRuns.map(r=>'<div class="knowledge-row"><strong>'+esc(r.task_id)+'</strong><span>'+esc(r.agent_id)+' · '+esc(r.provider)+' / '+esc(r.model_id)+'</span><em>'+esc(r.status)+'</em><span>SHA-256 · '+esc(r.artifact_hash.slice(0,16))+'…</span></div>').join("");
  $("runtime-run-list").innerHTML=rows||'<div class="knowledge-empty">No execution records yet. No workers are active.</div>';
 }
