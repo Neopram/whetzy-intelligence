@@ -102,7 +102,7 @@ The implementation now adds an explicit Owner-controlled lifecycle boundary on t
 - The lifecycle tracks admitted synchronous supervisor ticks. Shutdown closes admission, signals cooperative cancellation, waits for admitted ticks, and only then closes the process session. If the drain deadline expires, the lease remains RUNNING and the lifecycle remains STOPPING for a later retry.
 - `GET /api/runtime/status` now reports the actual lifecycle state and whether a bounded supervisor tick can be admitted; a merely attached PREPARED host is no longer represented as execution-enabled.
 
-The worker pool and operations supervisor remain dormant and are not attached as active managed services. This is intentional: no background execution is enabled until their start/stop registration, resource controls, and route contracts are verified.
+The worker pool and operations supervisor remain dormant by default but now have explicit Owner start/stop controls. WorkerSupervisor self-registers with lifecycle before starting; RuntimeOperationsSupervisor must be attached before start. Both remain opt-in, and no background execution begins during host activation.
 
 Tests added/updated for lifecycle admission, direct supervisor gating, Owner start/stop HTTP contracts, incomplete shutdown drain, and process-lease retention. **These tests are authored but not executed**; GitHub Actions previously returned runner_id 0 and zero executed steps. No test-pass claim is made.
 
@@ -116,11 +116,11 @@ Tests added/updated for lifecycle admission, direct supervisor gating, Owner sta
 | 3 | Register background services before start | Foundation implemented | Operations service already requires attachment before start; worker supervisor now self-registers with lifecycle before background start; no service auto-started |
 | 4 | Bounded shutdown and in-flight drain | Implemented in branch | Active-tick counter, cooperative cancellation, timeout leaves lease open |
 | 5 | Runtime state in Mission Control | Implemented in branch | Status endpoint reports lifecycle READY and tick admission separately |
-| 6 | Worker pool and concurrency | Lifecycle registration implemented; pool dormant | WorkerSupervisor requires READY host when lifecycle-injected and registers before start; bounded concurrency remains 1–8; Mission Control start route and resource-budget enforcement remain unverified |
+| 6 | Worker pool and concurrency | Owner control surface implemented; pool remains opt-in | WorkerSupervisor requires READY host, self-registers before start, and Mission Control exposes bounded start/stop (1–3 tasks per agent); source tests authored, execution pending |
 | 7 | Job errors/retries | Existing bounded behavior; review pending | Supervisor records errors and durable progress; retries/reconciliation need a full policy-to-route review |
-| 8 | Planning-to-execution bridge | Not proven | Orchestration planning is separate from AgentRuntime execution; no full end-to-end plan/task/provider roundtrip demonstrated |
+| 8 | Planning-to-execution bridge | Partial foundation implemented | TaskScheduler now persists dependency graphs and will not lease dependent tasks until every prerequisite is COMPLETED; orchestration-to-mission approval and full end-to-end dispatch/provider roundtrip remain outstanding |
 | 9 | C0–C5 effective permissions | Not proven | Policy engine exists; effective permissions need cross-check against every tool adapter and route |
-| 10 | HTTP route contracts | Expanded, incomplete | Tests cover READY gate, Owner start/stop, incomplete drain, agent denial, and status; full API matrix remains |
+| 10 | HTTP route contracts | Expanded, incomplete | Tests authored for READY gate, Owner host/worker/operations start-stop, incomplete drain, agent denial, and status; full API matrix and execution remain |
 | 11 | Headquarters-to-service integration | Partial | Mission Control exposes selected telemetry; interactive office actions are not evidence of full task execution |
 | 12 | Reproducible local verification | Blocked | No runner has executed tests; Python 3.12/Node 20 test run remains mandatory |
 | 13 | Wave acceptance matrix | Updated | This table separates implemented, dormant, partial, and unproven states |
@@ -140,3 +140,8 @@ The worker pool can start only when the host is READY and `worker_execution_read
 The CI workflow now listens to pushes on `wi/**` and pull requests targeting any base branch; the previous configuration excluded this integration branch and PR base. The updated workflow did trigger runs, but the latest jobs completed with `runner_id=0`, empty runner name, zero steps and no logs. This is a runner allocation/environment blocker, not evidence that the source tests passed or failed. Repository Actions runner availability/permissions require owner-side GitHub settings or a functioning hosted runner; no billing or settings changes were made.
 
 The 13-item tranche is not yet fully verified. Plan-to-task dependency dispatch, the complete C0–C5 route/tool permission crosswalk, and end-to-end provider-backed acceptance remain outstanding.
+
+
+## 10. Dependency-aware durable dispatch foundation
+
+The task queue now persists `depends_on_json` (with an in-place migration for existing databases). Enqueue validates that dependencies are unique, already exist, and belong to the same mission; plans must be inserted in topological order. `claim_next()` scans queued tasks and leases only tasks whose full prerequisite set is in `COMPLETED`. Mission Control's task inventory exposes the dependency list. This closes the scheduler-level dependency bypass; the orchestration service still needs a transactional, Owner-approved plan-to-task dispatch adapter.
