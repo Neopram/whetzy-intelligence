@@ -149,7 +149,8 @@ class MissionPlanDispatcher:
                         continue
                     decision = authorize_clearance(level=principal.clearance_level,
                         compartments=principal.compartments,
-                        required_compartment=doc["compartment"], risk=task["risk_level"])
+                        required_compartment=doc["compartment"], risk=task["risk_level"],
+                        data_class=task["data_class"])
                     if decision.allowed:
                         candidates.append(principal.agent_id)
                 candidates.sort()
