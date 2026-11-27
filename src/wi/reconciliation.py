@@ -70,6 +70,11 @@ class ActionReconciler:
                 request_id TEXT NOT NULL, owner_id TEXT NOT NULL, disposition TEXT NOT NULL,
                 evidence_ref TEXT NOT NULL, accounted_units INTEGER, recorded_at TEXT NOT NULL,
                 PRIMARY KEY(reservation_type,request_id))""")
+            if "resource_dimension_reservations" in tables:
+                budget_columns = {row[1] for row in db.execute(
+                    "PRAGMA table_info(resource_dimension_reservations)")}
+                if "actual_is_estimate" not in budget_columns:
+                    db.execute("ALTER TABLE resource_dimension_reservations ADD COLUMN actual_is_estimate INTEGER NOT NULL DEFAULT 0")
 
     def list_unresolved(self, *, owner_id: str, limit: int = 200) -> list[dict[str, Any]]:
         """Owner-only inventory of actions whose external outcome is still uncertain."""
