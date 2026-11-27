@@ -26,6 +26,7 @@ from .providers import TavilySearchAdapter, ProviderUnavailable
 from .resource_telemetry import resource_snapshot
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
+from .policy import Action
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -1780,6 +1781,39 @@ class Handler(BaseHTTPRequestHandler):
                 or parsed.username or parsed.password):
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/owner/runtime/action-approvals":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            host=getattr(self.server,"runtime_host",None)
+            expected_owner=(host.get("owner_id") if isinstance(host,dict) else None) or configured_owner_id()
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+            policy=host.get("policy") if isinstance(host,dict) else None
+            if policy is None:
+                self._send(503,"Runtime policy engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"approval_ref","expires_at","action","max_amount","max_quantity"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Approval payload must contain exactly approval_ref, expires_at, action, max_amount and max_quantity")
+                action_data=payload["action"]
+                action_fields={"agent_id","mission_id","compartment","resource","operation",
+                    "risk","payload","target_id","scope","amount","quantity"}
+                if not isinstance(action_data,dict) or set(action_data)!=action_fields:
+                    raise ValueError("Action must contain the complete exact-action identity and scope")
+                action=Action(**action_data)
+                result=policy.approve_action_authenticated(approval_ref=payload["approval_ref"],
+                    action=action,expires_at=payload["expires_at"],owner_token=token,
+                    max_amount=payload["max_amount"],max_quantity=payload["max_quantity"])
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Exact-action approval denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError,KeyError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/agent/aqil/risk-reviews":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
