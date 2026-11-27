@@ -2498,7 +2498,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404,"Review case not found","text/plain; charset=utf-8"); return
             except RuntimeError:
                 self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
-        if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond"}:
+        if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond","/api/agent/mailbox/process-one"}:
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
@@ -2512,7 +2512,21 @@ class Handler(BaseHTTPRequestHandler):
                 payload=json.loads(self.rfile.read(length))
                 if not isinstance(payload,dict): raise ValueError("JSON object required")
                 token=header[7:]
-                if request_path=="/api/agent/mailbox/send":
+                if request_path=="/api/agent/mailbox/process-one":
+                    identity=self.server.verify_principal(token)
+                    if identity.get("role")!="AGENT":
+                        self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                    lifecycle=host.get("lifecycle")
+                    if lifecycle is None or lifecycle.status().get("state")!="READY":
+                        self._send(503,"Runtime host must be READY before mailbox processing","text/plain; charset=utf-8"); return
+                    workers=host.get("mailbox_workers") or {}
+                    worker=workers.get(identity.get("actor_id"))
+                    if worker is None:
+                        self._send(403,"No mailbox worker is provisioned for this principal","text/plain; charset=utf-8"); return
+                    if not host.get("agent_execution_ready",False):
+                        self._send(503,"Agent execution prerequisites are not ready","text/plain; charset=utf-8"); return
+                    result=worker.process_one()
+                elif request_path=="/api/agent/mailbox/send":
                     result=mailbox.send(sender_token=token,recipient_id=payload.get("recipient_id"),
                         subject=payload.get("subject"),body=payload.get("body"),
                         idempotency_key=payload.get("idempotency_key"),
