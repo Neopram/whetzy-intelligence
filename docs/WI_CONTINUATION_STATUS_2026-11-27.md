@@ -1,0 +1,67 @@
+# WI continuation status — 2026-11-27
+
+## Repository snapshot
+
+- Repository: `Neopram/whetzy-intelligence`
+- Pull request: #24 — Draft, open, unmerged
+- Working branch: `wi/engineering-engine-bootstrap-2026-11-26`
+- Observed head before this snapshot: `987c2392baae9a968239796076dba041c835d0d3`
+- PR base: `5b8907227e884697a60d864754e4d059f3043b33`
+- Comparison: 169 commits ahead, 0 behind; compare status `ahead`
+- `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged)
+
+This document is an implementation/verification snapshot, not an acceptance certificate. The PR remains Draft. No merge, rebase, force-push, production deployment, external provider activation, or agent activation is authorized by this snapshot.
+
+## Current implementation represented in PR #24
+
+### Runtime and governance
+- Owner-only runtime host start/stop controls with READY admission checks and bounded shutdown.
+- Direct runtime supervisor calls are gated by lifecycle state.
+- Managed services must register with lifecycle shutdown before they start.
+- Worker pool and operations loop have separate Owner-only controls and remain dormant by default.
+- C0–C5 clearance is independent of R0–R5 action risk; compartment membership is explicit and unknown compartments/R5/C5 agent grants fail closed.
+- R3/R4 approvals are bound to exact action digest, target, scope, limits, Owner identity, expiry and one-time nonce; approval context is included in idempotency.
+
+### Durable planning and task execution
+- Mission proposals are persisted as canonical immutable plans with SHA-256 digests.
+- Owner dispatch revalidates eligible principals/skills and transactionally persists mission approval, tasks, dependencies and ledger events.
+- Scheduler claims dependent tasks only after prerequisites reach COMPLETED.
+- Retry classification distinguishes transient, terminal and unknown outcomes; unknown outcomes require Owner reconciliation.
+
+### Headquarters and communications
+- Headquarters room inspector projects profiles, explicit presence, missions, durable tasks and related ledger evidence.
+- Authenticated `POST /api/agent/presence` binds actor identity to a verified AGENT session and runtime principal; bearer tokens are not written to the ledger.
+- Worker heartbeat and room presence are projected atomically. The room-assignment manifest is intentionally empty, so Headquarters presence readiness remains false until every enabled principal has an explicit floor/room assignment.
+- Agent mailbox processing is a separately Owner-started, bounded, round-robin managed service. Construction is dormant; READY lifecycle and protected execution prerequisites are required.
+- Mailbox outcomes distinguish attempted, answered, deferred/failed and unexpected errors.
+- Task-linked mailbox messages validate participant eligibility and task state, use a reserved canonical correlation ID, and repeat validation inside the insert transaction. Replies revalidate scope and receive only bounded read-only task metadata.
+
+## Verification: exact-head retry
+
+GitHub Actions run `45994385489` was associated with head `987c2392baae9a968239796076dba041c835d0d3`.
+
+- The original `unit-tests` job completed as failure with no step summaries.
+- I requested a rerun of the failed job.
+- The rerun job `140527066341` again completed as failure with `steps: null`.
+- Therefore checkout, Python compile, JSON validation, JavaScript syntax validation and unittest discovery are not evidenced as having run.
+- This is not a test assertion failure and is not a passing test result. Root cause of runner/job initialization remains unconfirmed.
+
+The repository contains `scripts/verify_wi.ps1` for a trusted local run on Windows with Python 3.12 and Node 20+. It has not yet been executed in this session. Until an actual local or hosted run produces command output and exit code, the test suite remains UNVERIFIED.
+
+## Remaining acceptance gates — ordered
+
+1. **Run verification on the exact branch head.** Execute `scripts/verify_wi.ps1` on Windows with Python 3.12 and Node 20+, or restore a functioning hosted runner. Record SHA, versions, commands, complete output and exit code. Fix failures; rerun after every code change.
+2. **Complete route and adapter authorization inventory.** Enumerate every Mission Control route, agent route, runtime tool and adapter; map actor, session type, clearance, compartment, risk, exact capability, approval requirement, budget and audit event. Test both allowed and denied paths.
+3. **Complete Headquarters presence provisioning.** Keep the assignment manifest empty until explicit room assignments are reviewed. Add one assignment per enabled principal; verify exact set equality, version binding and WORKING → IDLE/BLOCKED/OFFLINE transitions.
+4. **Complete independent task acceptance.** Verify that a task cannot become COMPLETED through the executing agent's own assertion; acceptance must be performed by an independently authorized reviewer, with immutable evidence and transactional state transition.
+5. **Exercise managed-service lifecycle under faults.** Verify mailbox/worker/operations start races, model timeouts, database errors, stop during in-flight work, bounded drain, restart refusal and retained process lease after incomplete shutdown.
+6. **Reconcile the stacked PR graph and perform semantic review.** PR #24 is based on the PR #14 implementation branch and is 169 commits ahead of its base. Do not treat GitHub's mergeable flag as semantic acceptance. Review overlapping paths and the intended stack before any merge.
+7. **Only then prepare an Owner review package.** Keep PR #24 Draft until all required evidence exists. No agent/provider activation or merge is implied by completion of these source changes.
+
+## Non-claims
+
+- No passing CI or local test result is claimed.
+- No production readiness is claimed.
+- No agent, mailbox supervisor, worker pool, provider, connector or operations loop is activated automatically.
+- No financial, custody, production or authority action is delegated.
+- No Whetzy repository write or live deployment has occurred.
