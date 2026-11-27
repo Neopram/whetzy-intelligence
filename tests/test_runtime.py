@@ -362,6 +362,38 @@ class RuntimeTests(unittest.TestCase):
             row=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='tool-budget-denied-01'").fetchone()[0]
         self.assertEqual(row,0)
 
+    def test_tool_budget_is_reserved_before_policy_can_consume_one_time_approval(self):
+        from wi.resource_budgets import ResourceBudgetLedger
+        class PolicySpy:
+            def __init__(self): self.calls=0
+            def authorize(self, action):
+                self.calls+=1
+                from wi.policy import Decision
+                return Decision(True,"allowed")
+        class CountingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input): self.calls+=1; return {"ok":True}
+        budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        policy=PolicySpy()
+        tool=CountingTool()
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
+            resource_budgets=budgets)
+        with self.assertRaises(Exception):
+            runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="budget-before-policy-01",
+                approval_ref="approval:one",approval_nonce="nonce:one",
+                target_id="target:one",scope="scope:one")
+        self.assertEqual(policy.calls,0)
+        self.assertEqual(tool.calls,0)
+        with sqlite3.connect(self.db) as db:
+            action_count=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='budget-before-policy-01'").fetchone()[0]
+            reservation_count=db.execute("SELECT COUNT(*) FROM resource_dimension_reservations WHERE correlation_id='m1'").fetchone()[0]
+        self.assertEqual(action_count,0)
+        self.assertEqual(reservation_count,0)
+
     def test_tool_clearance_denial_happens_before_adapter_and_capability_consumption(self):
         tool=self.runtime.tools["echo"].adapter
         with sqlite3.connect(self.db) as db:
