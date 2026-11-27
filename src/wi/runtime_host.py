@@ -412,10 +412,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    except (TypeError,ValueError,PermissionError) as exc:
     raise RuntimeHostUnavailable("Runtime principal requires an Owner-approved C0-C4 clearance and explicit compartments: "+str(exc)) from exc
    for skill in skills:
-    assessment=db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
-      WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC LIMIT 1""",(agent,skill)).fetchone()
-    if not assessment or assessment[0]<0.8 or assessment[1]<3 or assessment[2]==agent:
-     raise RuntimeHostUnavailable("Every runtime skill needs independent assessment >=0.8 with sample size >=3")
+    assessment=db.execute("""SELECT score,sample_size,evaluator_id,runtime_version FROM skill_assessments
+      WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",(agent,skill)).fetchone()
+    if (not assessment or assessment[0]<0.8 or assessment[1]<3 or assessment[2]==agent or
+        assessment[3]!=version):
+     raise RuntimeHostUnavailable("Every runtime skill needs an independent assessment >=0.8, sample size >=3 and a matching runtime version")
    principals.append(AgentPrincipal(agent,version,tuple(departments),tuple(skills),True,clearance_level,compartments))
  agent_execution_ready=bool(principals)
  adapters=configured_model_adapters(str(root/"config"/"model_catalog.json"))
