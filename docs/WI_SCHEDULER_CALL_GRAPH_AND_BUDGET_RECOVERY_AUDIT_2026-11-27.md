@@ -147,3 +147,7 @@ The current repository tree contains 132 Markdown files under `docs/`. The curat
 ## 10. Current exact-head verification observation
 
 The branch source snapshot reviewed before adding the repeatable inventory is `ecbe9e41fdc1d7f88ec305dcb2ec44d132219b55`. GitHub Actions run `46023267827` was created for that exact SHA and concluded `failure`; its only `unit-tests` job exposed `steps: null`. No test assertion result or runner execution can be inferred from that response. The inventory-tool commits that follow this source snapshot require their own exact-head verification. PR #24 remains Draft and unmerged.
+
+### Repeatable scanner scope refinement
+
+The scanner now traverses **all repository Python files**, not only `src/`: production modules, tests and scripts are included in the report, with SQL writers classified as production-source or non-production. It recognizes direct and aliased `TaskScheduler` imports and simple SQL string constants passed to database execution calls. Current tree inventory: 137 Python modules under `src/`, 147 Python test files, and 132 Markdown files under `docs/`. The scanner's fixture tests cover direct construction, aliased imports, scheduler calls, direct SQL and SQL-variable writers, plus parse-error reporting. These tests remain authored, not executed; dynamic reflection, complex query construction and non-Python writers remain explicit limitations.
