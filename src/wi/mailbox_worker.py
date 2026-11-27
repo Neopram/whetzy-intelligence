@@ -123,6 +123,8 @@ class AgentMailboxProcessingSupervisor:
             while not self._stop.is_set() and not self.lifecycle.shutdown_event.is_set():
                 processed_this_cycle = 0
                 worker_ids = list(self.workers)
+                with self._lock:
+                    self._last_error_code = None
                 for offset in range(len(worker_ids)):
                     if self._stop.is_set() or self.lifecycle.shutdown_event.is_set():
                         break
@@ -169,4 +171,4 @@ class AgentMailboxProcessingSupervisor:
             return self._state == "STOPPED"
         deadline = time.monotonic() + timeout_seconds
         thread.join(timeout_seconds)
-        return not thread.is_alive() and time.monotonic() <= deadline
+        return not thread.is_alive()
