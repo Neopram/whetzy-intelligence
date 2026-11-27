@@ -3242,7 +3242,7 @@ class Handler(BaseHTTPRequestHandler):
                         "operations_started":False,"providers_called":False}); return
                 allowed={"timeout_seconds"}
                 if not set(payload).issubset(allowed):
-                    raise ValueError("Runtime stop accepts only timeout_seconds and request_id")
+                    raise ValueError("Runtime stop accepts only timeout_seconds")
                 timeout_seconds=payload.get("timeout_seconds",30)
                 result=lifecycle.shutdown(timeout_seconds=timeout_seconds)
                 if result.get("state")!="STOPPED":
