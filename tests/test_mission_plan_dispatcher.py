@@ -1,0 +1,96 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wi.ledger import EventLedger
+from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+from wi.mission_plan_dispatcher import MissionPlanDispatcher
+
+
+class MissionPlanDispatcherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
+        self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
+        principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
+                                    skills=("python", "testing"))
+        self.dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
+            owner_id="owner", principals=[principal])
+        self.tasks = [
+            {"task_id":"task-a","objective":"Implement module","required_skill":"python",
+             "data_class":"INTERNAL","risk_level":"R1","acceptance_criteria":["module exists"]},
+            {"task_id":"task-b","objective":"Test module","required_skill":"testing",
+             "data_class":"INTERNAL","risk_level":"R1","depends_on":["task-a"],
+             "acceptance_criteria":["tests pass"]},
+        ]
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_proposal_is_inert_and_digest_bound_dispatch_is_atomic(self):
+        proposal = self.dispatcher.propose(mission_id="mission-1", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="director")
+        self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
+        self.assertFalse(proposal["dispatched"])
+        self.assertEqual(self.missions.get("mission-1").status, "AWAITING_APPROVAL")
+        with self.assertRaises(PermissionError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="agent-a")
+        with self.assertRaises(PermissionError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+                plan_digest="0"*64, approval_ref="approval-1", owner_id="owner")
+        result = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="owner")
+        self.assertTrue(result["dispatched"])
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(self.missions.get("mission-1").status, "QUEUED")
+        self.assertEqual(self.scheduler.get("task-a")["status"], "QUEUED")
+        self.assertEqual(self.scheduler.get("task-b")["depends_on"], ["task-a"])
+        replay = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="owner")
+        self.assertTrue(replay["idempotent_replay"])
+
+    def test_dependency_blocks_downstream_task_until_prerequisite_completed(self):
+        proposal = self.dispatcher.propose(mission_id="mission-2", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="director")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-2",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-2", owner_id="owner")
+        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
+        self.assertEqual(first["task_id"], "task-a")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1"))
+
+    def test_dispatch_rolls_back_mission_approval_and_all_tasks_on_audit_failure(self):
+        proposal = self.dispatcher.propose(mission_id="mission-3", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="director")
+        original = self.ledger.append_in_transaction
+        def fail_task_event(db, **kwargs):
+            if kwargs.get("event_type") == "task.queued" and kwargs.get("aggregate_id") == "task-b":
+                raise OSError("audit unavailable")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_task_event
+        with self.assertRaises(OSError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-3",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-3", owner_id="owner")
+        self.assertEqual(self.missions.get("mission-3").status, "AWAITING_APPROVAL")
+        with self.assertRaises(KeyError):
+            self.scheduler.get("task-a")
+        with self.assertRaises(KeyError):
+            self.scheduler.get("task-b")
+
+    def test_missing_verified_principal_skill_prevents_dispatch_without_partial_queue(self):
+        proposal = self.dispatcher.propose(mission_id="mission-4", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="director")
+        self.dispatcher.principals = {"agent-b": SimpleNamespace(agent_id="agent-b",
+            departments=("whetzy",), skills=("python",))}
+        with self.assertRaises(LookupError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-4",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-4", owner_id="owner")
+        self.assertEqual(self.missions.get("mission-4").status, "AWAITING_APPROVAL")
+
+
+if __name__ == "__main__":
+    unittest.main()
