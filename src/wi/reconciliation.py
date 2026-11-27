@@ -169,11 +169,17 @@ class ActionReconciler:
                             next_budget_status = "SETTLED"
                         else:
                             if previous_budget_status == "SETTLED" and not previous_estimated:
-                                raise ReconciliationError("Not-executed evidence conflicts with measured tool usage")
-                            disposition = "RELEASE_CONFIRMED_UNUSED"
-                            final_units = None
-                            estimate_flag = 0
-                            next_budget_status = "RELEASED"
+                                # The external side effect may be absent even though the tool invocation
+                                # consumed measured resources. Preserve measured usage; resolve action state separately.
+                                disposition = "SETTLE_EVIDENCED_USAGE"
+                                final_units = budget["actual_units"]
+                                estimate_flag = 0
+                                next_budget_status = "SETTLED"
+                            else:
+                                disposition = "RELEASE_CONFIRMED_UNUSED"
+                                final_units = None
+                                estimate_flag = 0
+                                next_budget_status = "RELEASED"
                         prior_budget = db.execute("""SELECT owner_id,disposition,evidence_ref
                             FROM resource_budget_reconciliations
                             WHERE reservation_type='AUXILIARY' AND request_id=?""",
