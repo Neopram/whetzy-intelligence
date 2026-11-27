@@ -9,7 +9,7 @@ from .ledger import EventLedger,canonical_json,utc_now
 from .missions import MissionStore
 from .scheduler import TaskScheduler
 from .policy import Action,PolicyEngine
-from .clearance import authorize_clearance, validate_clearance
+from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, authorize_clearance, validate_clearance
 from .model_gateway import ModelGateway,NoEligibleModel
 
 class RuntimeDenied(PermissionError): pass
@@ -208,15 +208,8 @@ class AgentRuntime:
             expected_compartment = self.department_compartments.get(task["department"])
             if expected_compartment is None:
                 candidate_compartment = task["department"].upper()
-                expected_compartment = candidate_compartment if candidate_compartment in {
-                    "PUBLIC", "KNOWLEDGE", "KNOWLEDGE-SOURCE", "CORE", "WHETZY", "GROWTH",
-                    "RESEARCH", "FINANCIAL-RESEARCH", "VENTURES", "CORE-RESEARCH",
-                    "MARKET-RESEARCH", "MISSION-METADATA", "RISK-METADATA",
-                    "SECURITY-METADATA", "OPERATIONS", "CREATIVE", "DATA", "ACADEMY",
-                    "GLOBAL", "AUDIT", "WHETZY-AUDIT", "FINANCIAL-AUDIT",
-                    "GLOBAL-AUDIT", "TREASURY-READ", "GLOBAL-COMPLIANCE",
-                    "GLOBAL-SECURITY", "COUNCIL-SECRET"
-                } else None
+                expected_compartment = (candidate_compartment
+                    if candidate_compartment in COMPARTMENT_MINIMUM_CLEARANCE else None)
             if not expected_compartment or payload.get("compartment") != expected_compartment:
                 self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
                     domain="security", event_type="security.clearance.denied",
