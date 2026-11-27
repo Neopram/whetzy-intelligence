@@ -203,7 +203,7 @@ class RuntimeTests(unittest.TestCase):
     def test_tool_idempotency_returns_same_result_without_second_execution(self):
         self.policy.grant_authenticated(grant_id="g-idem",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         first=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="idempotent-call-01")
         second=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
@@ -232,7 +232,7 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",failing)
         self.policy.grant_authenticated(grant_id="g-fail",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=3,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(RuntimeError):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="uncertain-call-01")
@@ -335,7 +335,7 @@ class RuntimeTests(unittest.TestCase):
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
             compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
-            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         result=runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="tool-budget-call-01")
         self.assertTrue(result["ok"])
@@ -357,7 +357,7 @@ class RuntimeTests(unittest.TestCase):
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
             compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",
-            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
+            max_calls=1,expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         with self.assertRaises(Exception):
             runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="tool-budget-denied-01")
@@ -426,7 +426,7 @@ class RuntimeTests(unittest.TestCase):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",input={"x":1},idempotency_key="tool-call-0001")
         self.policy.grant_authenticated(grant_id="g1",agent_id="researcher",mission_id="m1",compartment="PUBLIC",
             resource="local:echo",operation="execute",risk="R0",max_calls=1,
-            expires_at="2099-01-01T00:00:00+00:00",actor_id="owner",owner_token=self.owner_token)
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
         result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="authorized-call-0001")
         self.assertTrue(result["ok"])
