@@ -139,5 +139,22 @@ class ActionReconciliationTests(unittest.TestCase):
             self.reconciler.list_unresolved(owner_id="agent-a")
 
 
+    def test_confirmed_non_execution_preserves_measured_tool_resource_usage(self):
+        request_id="tool:"+hashlib.sha256(b"agent-a:action-key-0002").hexdigest()
+        self.budgets.settle_auxiliary(request_id=request_id,actor_id="agent-a",
+            actual_units=3,estimated=False)
+        self.reconciler.resolve(agent_id="agent-a",idempotency_key="action-key-0002",
+            decision="UNRESOLVED",evidence_ref="investigation:started",owner_id="owner")
+        result=self.reconciler.resolve(agent_id="agent-a",idempotency_key="action-key-0002",
+            decision="CONFIRMED_NOT_EXECUTED",evidence_ref="provider-audit:no-side-effect",
+            owner_id="owner")
+        self.assertEqual(result["status"],"RECONCILED_NOT_EXECUTED")
+        self.assertEqual(result["budget_disposition"],"SETTLED")
+        with sqlite3.connect(self.db) as db:
+            budget=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (request_id,)).fetchone()
+        self.assertEqual(budget,("SETTLED",3,0))
+
+
 if __name__ == "__main__":
     unittest.main()
