@@ -437,6 +437,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
    tools["public-web-research"]=ToolDefinition("public_web_research","search","R1","KNOWLEDGE-SOURCE",search)
  except (ProviderUnavailable,OSError,json.JSONDecodeError):pass
  sessions=SessionAuthority(secret_bytes,principals,database=database)
+ # Task acceptance must resolve the reviewer from this live runtime authority.
+ scheduler.runtime_sessions=sessions
  contribution_projection=(AgentContributionProjection(ledger=ledger,owner_sessions=owner_sessions,agent_ids=[p.agent_id for p in principals],owner_id=owner_id)
   if owner_sessions is not None and owner_id=="FGT" else None)
  economy_policy_registry=(AgentEconomyPolicyRegistry(database,owner_sessions=owner_sessions,owner_id=owner_id)
