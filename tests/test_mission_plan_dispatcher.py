@@ -18,9 +18,11 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
         self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
         principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
-                                    skills=("python", "testing"))
+                                    skills=("python", "testing"), clearance_level="C2",
+                                    compartments=("WHETZY",))
         self.dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
-            owner_id="owner", principals=[principal])
+            owner_id="owner", principals=[principal],
+            department_compartments={"whetzy":"WHETZY"})
         self.tasks = [
             {"task_id":"task-a","objective":"Implement module","required_skill":"python",
              "data_class":"INTERNAL","risk_level":"R1","acceptance_criteria":["module exists"]},
@@ -82,6 +84,30 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         replay = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
             plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="owner")
         self.assertTrue(replay["idempotent_replay"])
+
+    def test_dispatch_requires_clearance_for_task_risk(self):
+        high_risk = [dict(task) for task in self.tasks]
+        high_risk[0]["risk_level"] = "R3"
+        proposal = self.dispatcher.propose(mission_id="mission-clearance-risk",
+            objective="Build feature", department="whetzy", tasks=high_risk, actor_id="owner")
+        with self.assertRaises(LookupError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-clearance-risk",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-clearance-risk",
+                owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM missions WHERE mission_id=?",
+                ("mission-clearance-risk",)).fetchone()[0]
+            count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-clearance-risk",)).fetchone()[0]
+        self.assertEqual(status, "AWAITING_APPROVAL")
+        self.assertEqual(count, 0)
+
+    def test_r5_task_plan_is_rejected_before_proposal(self):
+        prohibited = [dict(task) for task in self.tasks]
+        prohibited[0]["risk_level"] = "R5"
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-risk-five",
+                objective="Build feature", department="whetzy", tasks=prohibited, actor_id="owner")
 
     def test_dependency_blocks_downstream_task_until_prerequisite_completed(self):
         proposal = self.dispatcher.propose(mission_id="mission-2", objective="Build feature",
