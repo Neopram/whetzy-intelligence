@@ -290,14 +290,16 @@ class RuntimeTests(unittest.TestCase):
         result=runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
         with sqlite3.connect(self.db) as db:
-            row=db.execute("SELECT status,reserved_units,actual_units FROM resource_budget_reservations").fetchone()
+            row=db.execute("SELECT status,reserved_units,actual_units,actual_is_estimate FROM resource_budget_reservations").fetchone()
         self.assertEqual(row[0],"SETTLED")
         self.assertGreater(row[1],0)
         self.assertEqual(row[1],row[2])
+        self.assertEqual(row[3],1)
         with sqlite3.connect(self.db) as db:
-            compute=db.execute("SELECT status,reserved_units,actual_units FROM resource_dimension_reservations WHERE dimension='compute'").fetchone()
+            compute=db.execute("SELECT status,reserved_units,actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE dimension='compute'").fetchone()
         self.assertEqual(compute[0],"SETTLED")
         self.assertEqual(compute[1],compute[2])
+        self.assertEqual(compute[3],1)
 
     def test_unencrypted_artifact_vault_blocks_before_task_claim(self):
         from wi.artifact_vault import EncryptedArtifactVault
@@ -477,14 +479,16 @@ class RuntimeTests(unittest.TestCase):
         })
         self.assertIn("body",reply)
         with sqlite3.connect(self.db) as db:
-            primary=db.execute("SELECT status,actual_units FROM resource_budget_reservations WHERE task_id=?",
+            primary=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_budget_reservations WHERE task_id=?",
                 ("mailbox:mail-budget-001",)).fetchone()
-            compute=db.execute("SELECT status,actual_units FROM resource_dimension_reservations WHERE correlation_id=?",
+            compute=db.execute("SELECT status,actual_units,actual_is_estimate FROM resource_dimension_reservations WHERE correlation_id=?",
                 ("mailbox:mail-budget-001",)).fetchone()
         self.assertEqual(primary[0],"SETTLED")
         self.assertGreater(primary[1],0)
+        self.assertEqual(primary[2],1)
         self.assertEqual(compute[0],"SETTLED")
         self.assertEqual(compute[1],primary[1])
+        self.assertEqual(compute[2],1)
 
 
 if __name__=="__main__": unittest.main()
