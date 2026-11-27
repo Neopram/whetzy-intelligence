@@ -263,12 +263,40 @@ class TaskSchedulerTests(unittest.TestCase):
                                      runtime_version="model:v1", lease_token=first_claim["lease_token"],
                                      error_code="transient_error")
         self.assertEqual(first["status"], "QUEUED")
+        self.assertIsNotNone(first["next_attempt_at"])
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET next_attempt_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
         second_claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2")
         second = self.scheduler.fail(task_id="t1", agent_id="agent-a",
                                       runtime_version="model:v2", lease_token=second_claim["lease_token"],
-                                      error_code="repeat_error")
+                                      error_code="transient_error")
         self.assertEqual(second["status"], "FAILED")
         self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v2"))
+
+    def test_non_retryable_errors_fail_and_unknown_errors_require_owner_reconciliation(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        failed=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],error_code="runtime_denied")
+        self.assertEqual(failed["status"],"FAILED")
+        self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Unknown failure",
+            department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+            payload={"objective":"test unknown failure"},actor_id="owner",actor_version="owner")
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],error_code="unclassified_error")
+        self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(blocked["next_attempt_at"],None)
+
+    def test_retry_backoff_is_capped_and_claims_resume_only_after_due_time(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],error_code="provider_timeout")
+        self.assertEqual(retried["status"],"QUEUED")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE task_queue SET next_attempt_at='2000-01-01T00:00:00Z' WHERE task_id='t1'")
+        self.assertIsNotNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
 
     def test_expired_lease_is_recovered_and_attempt_limit_applies(self):
         self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
