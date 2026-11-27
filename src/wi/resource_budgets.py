@@ -602,22 +602,29 @@ class ResourceBudgetLedger:
             row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
             if row is None:
                 raise KeyError(request_id)
-            if row["status"] != "RESERVED":
-                raise ResourceBudgetDenied("Only an unresolved RESERVED entry can be reconciled")
+            previous_status = row["status"]
+            previous_estimated = bool(row["actual_is_estimate"])
+            if previous_status not in {"RESERVED", "SETTLED"} or (
+                    previous_status == "SETTLED" and not previous_estimated):
+                raise ResourceBudgetDenied("Only a RESERVED or estimated SETTLED entry can be reconciled")
             if disposition == "RELEASE_CONFIRMED_UNUSED":
                 status = "RELEASED"
                 final_units = None
                 estimate_flag = 0
             else:
                 status = "SETTLED"
-                final_units = (row["reserved_units"] if disposition == "SETTLE_AT_RESERVED_ESTIMATE"
+                final_units = (row["actual_units"] if previous_status == "SETTLED"
+                               and disposition == "SETTLE_AT_RESERVED_ESTIMATE"
+                               else row["reserved_units"] if disposition == "SETTLE_AT_RESERVED_ESTIMATE"
                                else accounted_units)
                 estimate_flag = int(disposition == "SETTLE_AT_RESERVED_ESTIMATE")
             overrun = int(final_units is not None and final_units > row["reserved_units"])
             now = utc_now()
-            db.execute(f"""UPDATE {table} SET status=?,actual_units=?,overrun=?,
-                actual_is_estimate=?,settled_at=? WHERE request_id=? AND status='RESERVED'""",
-                (status, final_units, overrun, estimate_flag, now, request_id))
+            changed = db.execute(f"""UPDATE {table} SET status=?,actual_units=?,overrun=?,
+                actual_is_estimate=?,settled_at=? WHERE request_id=? AND status=?""",
+                (status, final_units, overrun, estimate_flag, now, request_id, previous_status)).rowcount
+            if changed != 1:
+                raise ResourceBudgetDenied("Reservation state changed during reconciliation")
             db.execute("""INSERT INTO resource_budget_reconciliations
                 (reservation_type,request_id,owner_id,disposition,evidence_ref,accounted_units,recorded_at)
                 VALUES(?,?,?,?,?,?,?)""",
@@ -628,7 +635,7 @@ class ResourceBudgetLedger:
                     else row["correlation_id"],
                 payload={"reservation_type": reservation_type, "disposition": disposition,
                     "evidence_ref": evidence_ref, "previous_status": "RESERVED",
-                    "new_status": status, "reserved_units": row["reserved_units"],
+                    "new_status": status, "previous_status": previous_status, "reserved_units": row["reserved_units"],
                     "accounted_units": final_units, "accounted_units_are_estimated": bool(estimate_flag)})
         return {"reservation_type": reservation_type, "request_id": request_id,
                 "status": status, "disposition": disposition, "accounted_units": final_units,
