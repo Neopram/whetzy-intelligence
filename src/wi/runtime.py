@@ -430,7 +430,10 @@ class AgentRuntime:
                 ("COMPLETED" if decision=="ACCEPT" else result["status"],task_id))
         return result
     def execute_tool(self,*,session_token:str,mission_id:str,tool_name:str,input:dict[str,Any],
-                     idempotency_key:str)->dict[str,Any]:
+                     idempotency_key:str,approval_ref:str|None=None,
+                     approval_nonce:str|None=None,target_id:str|None=None,
+                     scope:str|None=None,amount:str|None=None,
+                     quantity:str|None=None)->dict[str,Any]:
         _,principal=self.sessions.verify(session_token); definition=self.tools.get(tool_name)
         if definition is None: raise RuntimeDenied("Tool is not registered")
         clearance = authorize_clearance(level=principal.clearance_level,
@@ -449,8 +452,13 @@ class AgentRuntime:
             any(ord(ch)<33 or ord(ch)>126 for ch in idempotency_key)):
             raise ValueError("A printable 8–128 character idempotency key is required")
         if not isinstance(input,dict): raise ValueError("Tool input must be an object")
+        approval_context={"approval_ref":approval_ref,"approval_nonce":approval_nonce,
+            "target_id":target_id,"scope":scope,"amount":amount,"quantity":quantity}
+        if any(value is not None and (not isinstance(value,str) or not value.strip())
+               for value in approval_context.values()):
+            raise ValueError("Exact-action approval metadata must be non-empty strings when supplied")
         request_hash=hashlib.sha256(canonical_json({"mission_id":mission_id,"tool_name":tool_name,
-            "input":input}).encode()).hexdigest()
+            "input":input,"approval_context":approval_context}).encode()).hexdigest()
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
             prior=db.execute("SELECT request_hash,status,result_json FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
@@ -466,7 +474,9 @@ class AgentRuntime:
         try:
             decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
                 compartment=definition.compartment,resource=definition.resource,operation=definition.operation,
-                risk=definition.risk,payload=input))
+                risk=definition.risk,payload=input,approval_ref=approval_ref,
+                approval_nonce=approval_nonce,target_id=target_id,scope=scope,
+                amount=amount,quantity=quantity))
             if not decision.allowed:
                 with sqlite3.connect(self.database) as db:
                     db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
