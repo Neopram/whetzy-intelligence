@@ -199,10 +199,10 @@ The dispatcher now also enforces Owner identity inside the service boundary for 
 The Mission Control fixture test now extends the existing runtime-host service dictionary rather than replacing it, preserving the other service fixtures used by the existing HTTP suite.
 
 Latest observed PR #24 snapshot:
-- head: `1f784778d59b2733c85b3df7380ebff71b354a2c`
+- head: `981f60e9b9fd0b5dfc06329bb56470af34b347a4`
 - base: `5b8907227e884697a60d864754e4d059f3043b33`
-- 24 changed files; +1,621 / −61
+- 24 changed files; +1,640 / −61
 - open Draft; GitHub reports mergeable, state `unstable`
 - `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
 
-The latest Actions job for the preceding head again reports `runner_id=0`, empty runner name and zero steps. The newest source commit still needs its corresponding workflow run inspected. No tests have been executed and no passing result is claimed.
+The Actions job for this exact head (`45977830922`) reports `runner_id=0`, empty runner name and zero steps. It did not execute checkout, compile, or tests. No tests have been executed and no passing result is claimed.
