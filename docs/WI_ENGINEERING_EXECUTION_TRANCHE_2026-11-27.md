@@ -189,3 +189,20 @@ These tests have not been executed. The GitHub Actions runner allocation issue r
 ### HTTP integration coverage update
 
 A Mission Control HTTP contract test now exercises unauthenticated rejection, Owner proposal, digest-tampering rejection, and successful digest-bound dispatch against the attached dispatcher. The existing comprehensive Mission Control runtime fixture is preserved; the new test extends its runtime-host dictionary rather than replacing other test services. These tests remain authored but unexecuted pending a GitHub runner or local verification.
+
+
+
+### Final source-snapshot correction — 2026-11-27
+
+The dispatcher now also enforces Owner identity inside the service boundary for plan proposals (the HTTP layer independently verifies the Owner principal). Proposal and dispatch inputs are bounded; the approval endpoint accepts only a 64-character lowercase SHA-256 digest and bounded mission/approval identifiers.
+
+The Mission Control fixture test now extends the existing runtime-host service dictionary rather than replacing it, preserving the other service fixtures used by the existing HTTP suite.
+
+Latest observed PR #24 snapshot:
+- head: `1f784778d59b2733c85b3df7380ebff71b354a2c`
+- base: `5b8907227e884697a60d864754e4d059f3043b33`
+- 24 changed files; +1,621 / −61
+- open Draft; GitHub reports mergeable, state `unstable`
+- `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
+
+The latest Actions job for the preceding head again reports `runner_id=0`, empty runner name and zero steps. The newest source commit still needs its corresponding workflow run inspected. No tests have been executed and no passing result is claimed.
