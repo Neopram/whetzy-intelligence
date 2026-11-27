@@ -284,7 +284,7 @@ class AgentMailboxTests(unittest.TestCase):
         scheduler=TaskScheduler(self.database,ledger,missions,owner_id="FGT")
         return scheduler.enqueue(task_id=task_id,mission_id="m-task",title="Verify evidence",
             department="research",assigned_agent_id="researcher",required_skill="research",
-            payload={"objective":"Verify the source"},actor_id="FGT",actor_version="owner")
+            payload={"objective":"Verify the source","compartment":"RESEARCH","risk_level":"R1","data_class":"PUBLIC"},actor_id="FGT",actor_version="owner")
 
     def test_task_linked_message_validates_durable_task_and_correlates_reply(self):
         self._create_task()
