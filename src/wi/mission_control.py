@@ -2528,8 +2528,8 @@ class Handler(BaseHTTPRequestHandler):
                     worker=workers.get(identity.get("actor_id"))
                     if worker is None:
                         self._send(403,"No mailbox worker is provisioned for this principal","text/plain; charset=utf-8"); return
-                    if not host.get("agent_execution_ready",False):
-                        self._send(503,"Agent execution prerequisites are not ready","text/plain; charset=utf-8"); return
+                    if not host.get("worker_execution_ready",False):
+                        self._send(503,"Protected worker execution prerequisites are not ready","text/plain; charset=utf-8"); return
                     result=worker.process_one()
                 elif request_path=="/api/agent/mailbox/send":
                     result=mailbox.send(sender_token=token,recipient_id=payload.get("recipient_id"),
