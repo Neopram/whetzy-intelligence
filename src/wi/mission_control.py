@@ -1,6 +1,7 @@
 """Loopback WI Mission Control with read-only telemetry and Owner-authenticated local actions."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -1781,6 +1782,49 @@ class Handler(BaseHTTPRequestHandler):
                 or parsed.username or parsed.password):
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        if request_path=="/api/agent/presence":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("presence_service") if isinstance(host,dict) else None
+            if service is None:
+                self._send(503,"Runtime presence service is not attached","text/plain; charset=utf-8"); return
+            agent_id=principal.get("actor_id")
+            runtime_principal=next((p for p in host.get("principals",[])
+                if getattr(p,"agent_id",None)==agent_id),None)
+            if runtime_principal is None:
+                self._send(403,"Agent is not an active runtime principal","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"floor_id","location_id","status"}
+                allowed=required|{"mission_id"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Presence payload must contain floor_id, location_id, status and optional mission_id")
+                profile=host["profile_store"].get(agent_id)
+                if profile.runtime_version!=runtime_principal.runtime_version:
+                    self._send(403,"Agent runtime version no longer matches its registered profile","text/plain; charset=utf-8"); return
+                result=service.record(agent_id=agent_id,
+                    runtime_version=runtime_principal.runtime_version,
+                    session_ref="session-sha256:"+hashlib.sha256(token.encode("utf-8")).hexdigest(),
+                    floor_id=payload["floor_id"],location_id=payload["location_id"],
+                    status=payload["status"],mission_id=payload.get("mission_id"))
+                self._json(result); return
+            except KeyError:
+                self._send(403,"Agent profile is not registered","text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Presence authorization denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/runtime/action-approvals":
             try: token=self._owner_token()
             except PermissionError:
