@@ -34,6 +34,16 @@ class RuntimeTests(unittest.TestCase):
             "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C1",("PUBLIC",)),
             AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
+                assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
+                evaluator_id TEXT NOT NULL, rubric_version TEXT NOT NULL, score REAL NOT NULL,
+                sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            for skill in ("audit","independent-review"):
+                db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
+                    ("reviewer-"+skill,"auditor",skill,"owner","rubric:v1",0.95,5,
+                     "evidence:"+skill,"audit:1"))
         self.policy=PolicyEngine(self.db,owner_id="owner")
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
