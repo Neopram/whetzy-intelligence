@@ -1,6 +1,9 @@
+import json
 import unittest
+from pathlib import Path
 
-from wi.clearance import authorize_clearance, validate_clearance
+from wi.clearance import (authorize_clearance, validate_clearance,
+    COMPARTMENT_MINIMUM_CLEARANCE)
 
 
 class ClearanceTests(unittest.TestCase):
@@ -31,6 +34,15 @@ class ClearanceTests(unittest.TestCase):
             validate_clearance("C5", ())
         with self.assertRaises(PermissionError):
             validate_clearance("C4", ("OWNER-RESERVED",))
+
+    def test_every_declared_department_and_agent_compartment_has_a_policy_classification(self):
+        root=Path(__file__).resolve().parents[1]
+        departments=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
+        agents=json.loads((root/"config"/"agents.json").read_text(encoding="utf-8"))
+        declared={item["compartment"] for item in departments["departments"] if item.get("compartment")}
+        for agent in agents:
+            declared.update(agent.get("clearance",{}).get("compartments",[]))
+        self.assertEqual(declared-set(COMPARTMENT_MINIMUM_CLEARANCE),set())
 
     def test_clearance_cannot_be_assigned_below_compartment_classification(self):
         with self.assertRaises(ValueError):
