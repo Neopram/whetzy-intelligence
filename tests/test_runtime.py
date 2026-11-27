@@ -118,6 +118,31 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(accepted["status"],"COMPLETED")
 
 
+    def test_task_clearance_denial_happens_before_model_provider(self):
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run","citations":[]}
+        low_sessions=SessionAuthority(b"x"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",),
+                True,"C2",("PUBLIC",))
+        ],database=self.root/"low-task-clearance.db")
+        low_token=low_sessions.issue("researcher")
+        model=CountingModel()
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=low_sessions,model_adapters={"fake":model},
+            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+        with self.assertRaises(RuntimeDenied):
+            runtime.execute_one(session_token=low_token)
+        self.assertEqual(model.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        events=self.ledger.list_events(limit=30,latest=True)
+        self.assertTrue(any(e.event_type=="security.clearance.denied" for e in events))
+
     def test_provider_daily_quota_is_persisted_and_fails_closed(self):
         self.runtime.adapters["fake"].daily_request_limit=1
         self.runtime.execute_one(session_token=self.worker)
