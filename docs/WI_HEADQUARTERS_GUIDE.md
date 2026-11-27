@@ -82,7 +82,7 @@ This section supersedes earlier statements in this guide that the prototype has 
 - The office data routes `/api/office-layout`, `/api/presence`, `/api/agents`, `/api/missions`, `/api/tasks`, `/api/events` and per-agent event history are included in the Owner-only GET set and require a verified Owner principal.
 - Static assets and `/api/health` have separate local behavior; keep the server bound to loopback.
 - Mission Control as a whole contains separate POST workflows. The handler's same-origin Origin/Host validation is not authentication; each endpoint must validate the appropriate Owner or Agent session and any additional approval/scope requirements.
-- PresenceService validates an event payload but is not itself an authentication mechanism. Its caller must establish authenticated runtime identity before calling it. The reviewed RuntimeHost file does not show PresenceService attached as a service; runtime producer integration must be verified before describing live agent movement as operational.
+- PresenceService validates an event payload but is not itself an authentication mechanism. RuntimeHost attaches it to the prepared host, and POST /api/agent/presence resolves identity from a verified AGENT session and the registered runtime principal. WorkerSupervisor can project trusted worker states through HeadquartersWorkerHeartbeat. This is source-integrated; exact-SHA tests remain unexecuted.
 - The existing 2D perspective toggle is a CSS transform, not a 3D engine. Presence events can animate a transition in the SVG map, but the UI is not a full 3D scene.
 - The 39 configured profiles are not 39 running agents. Presence status is event-backed and freshness-limited; absent, stale or unknown telemetry must never be shown as live.
 
@@ -101,4 +101,4 @@ The room inspector now composes the existing authenticated Mission Control proje
 
 Regression contract: `tests/test_headquarters_runtime_projection.py` checks the task/mission/presence bindings, the occupancy distinction and the absence of room-level execution calls.
 
-Remaining Headquarters work: the visual floor plan is still 2D with a CSS perspective treatment; there is no true 3D scene, drag-and-drop editor, authenticated presence producer wired into the runtime host, or room-scoped command workflow. Those are not represented as complete by this integration.
+Remaining Headquarters work: the visual floor plan is still 2D with a CSS perspective treatment; there is no true 3D scene, drag-and-drop editor or room-scoped command workflow. Authenticated presence production and worker heartbeat projection are now source-integrated, but remain unverified until the exact-SHA test suite runs.
