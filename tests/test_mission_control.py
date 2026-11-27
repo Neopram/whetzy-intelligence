@@ -372,6 +372,34 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(inventory["default"],"DENY")
         self.assertFalse(inventory["rank_grants_permissions"])
 
+    def test_owner_exact_action_approval_endpoint_returns_one_time_nonce(self):
+        from wi.policy import PolicyEngine
+        policy=PolicyEngine(self.database,owner_id="owner",
+            owner_sessions=self.server.owner_sessions,ledger=self.ledger)
+        self.server.runtime_host={"owner_id":"owner","policy":policy}
+        payload={
+            "approval_ref":"http-exact-approval-1",
+            "expires_at":"2099-01-01T00:00:00+00:00",
+            "max_amount":"12.50","max_quantity":None,
+            "action":{
+                "agent_id":"research-agent","mission_id":"mission-exact-1",
+                "compartment":"RESEARCH","resource":"research:document",
+                "operation":"prepare","risk":"R3","payload":{"document_id":"doc-1"},
+                "target_id":"doc-1","scope":"single-document-review",
+                "amount":"10.00","quantity":None
+            }
+        }
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/owner/runtime/action-approvals",payload,token="")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/owner/runtime/action-approvals",payload,
+                               token=self.owner_session) as response:
+            approved=json.loads(response.read())
+        self.assertEqual(approved["approval_ref"],"http-exact-approval-1")
+        self.assertTrue(approved["nonce"])
+        self.assertTrue(approved["action_digest"])
+        self.assertEqual(approved["approver_id"],"owner")
+
     def test_owner_http_plan_proposal_and_digest_bound_dispatch(self):
         proposal_payload = {
             "mission_id": "http-plan-1", "objective": "Build an HTTP feature",
