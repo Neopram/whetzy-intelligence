@@ -159,3 +159,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_wi.ps1
 ```
 
 It performs Python compile, JSON validation, JavaScript syntax validation, and the complete standard-library unit/HTTP test suite. It preserves the caller's existing `PYTHONPATH`. No local verification result is claimed until the command is actually run.
+
+
+
+## 10. Transactional orchestration-to-runtime dispatch — 2026-11-27
+
+PR #24 now adds `src/wi/mission_plan_dispatcher.py` and wires it into the prepared runtime host.
+
+### Implemented source behavior
+
+- `POST /api/owner/missions/plan/propose` accepts a validated mission objective, department and task graph. It persists an immutable canonical plan document and SHA-256 digest in `mission_plans`, with mission status `AWAITING_APPROVAL`. Proposal does not enqueue tasks or start execution.
+- `POST /api/owner/missions/plan/dispatch` requires the configured Owner principal and the exact stored plan digest plus a unique approval reference.
+- Agent assignment is resolved from the runtime principals already provisioned by the runtime host. A candidate must hold both the mission department grant and the task's required skill grant. Caller-supplied eligibility booleans are not trusted.
+- Mission approval, mission transition to `QUEUED`, all task inserts, dependency metadata, plan dispatch state and ledger events share one SQLite transaction. If any insert or audit append fails, the whole dispatch rolls back.
+- Tasks are inserted in deterministic topological order and retain `depends_on` metadata. The existing scheduler leases downstream tasks only after all prerequisite tasks reach `COMPLETED`.
+- Repeating the same dispatch with the same approval reference is idempotent. A different approval reference cannot redispatch an already-dispatched plan.
+- Dispatch only enqueues durable tasks. It does not start the runtime host, workers, provider calls, or task execution.
+
+### New regression tests authored
+
+`tests/test_mission_plan_dispatcher.py` covers inert proposal/digest binding, Owner-only approval, successful dispatch, idempotent replay, dependency blocking, missing principal skill, and rollback of approval plus all tasks when a ledger append fails.
+
+### Verification status and limitations
+
+These tests have not been executed. The GitHub Actions runner allocation issue remains unresolved, and the local PowerShell verification script has not yet been run. The API routes are source-integrated but still require HTTP contract tests with an attached prepared runtime host. This is not a claim of end-to-end operational readiness or production execution.
