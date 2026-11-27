@@ -255,7 +255,7 @@ class AgentMailbox:
     def send(
         self, *, sender_token: str, recipient_id: str, subject: str, body: str,
         idempotency_key: str, correlation_id: str | None = None,
-        ttl_seconds: int = 86400,
+        task_id: str | None = None, ttl_seconds: int = 86400,
     ) -> dict[str, Any]:
         self._require_protection()
         sender = self._principal(sender_token)
@@ -274,7 +274,29 @@ class AgentMailbox:
             raise MailboxError("A bounded idempotency key is required")
         if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, int) or not 60 <= ttl_seconds <= 604800:
             raise MailboxError("Message TTL must be between 60 seconds and 7 days")
-        correlation = correlation_id or str(uuid.uuid4())
+        if task_id is not None:
+            if (not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", task_id)
+                    or correlation_id not in (None, "wi-task:" + task_id)):
+                raise MailboxError("Task-linked messages require a valid task_id and its canonical correlation")
+            with self._connect() as db:
+                task = db.execute(
+                    "SELECT mission_id,department,assigned_agent_id,status FROM task_queue WHERE task_id=?",
+                    (task_id,),
+                ).fetchone()
+            if task is None:
+                raise MailboxError("Task-linked message must reference an existing durable task")
+            if task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
+                raise MailboxError("Task is not in a state that accepts coordination messages")
+            if task["department"] not in sender.departments or task["department"] not in recipient.departments:
+                raise RuntimeDenied("Both mailbox participants need the task department grant")
+            reviewer_skills = {"audit", "independent-review"}
+            sender_is_participant = sender.agent_id == task["assigned_agent_id"] or bool(reviewer_skills.intersection(sender.skills))
+            recipient_is_participant = recipient.agent_id == task["assigned_agent_id"] or bool(reviewer_skills.intersection(recipient.skills))
+            if not sender_is_participant or not recipient_is_participant:
+                raise RuntimeDenied("Task-linked messages are limited to the assigned agent and qualified reviewers")
+            correlation = "wi-task:" + task_id
+        else:
+            correlation = correlation_id or str(uuid.uuid4())
         if not isinstance(correlation, str) or not correlation.strip() or len(correlation) > 160:
             raise MailboxError("Correlation ID must be a bounded non-empty string")
         created = _utc_now()
