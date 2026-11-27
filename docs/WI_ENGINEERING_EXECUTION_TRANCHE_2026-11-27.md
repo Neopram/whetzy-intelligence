@@ -361,3 +361,18 @@ The previously standalone `PresenceService` is now attached to the explicitly pr
 HTTP regression tests now cover unauthenticated denial, valid agent identity binding, runtime version binding, ledger evidence, read projection, and rejection of an authenticated agent that is not provisioned as a runtime principal.
 
 This is a producer endpoint, not a heartbeat daemon: it does not autonomously move agents, start workers, or imply that an agent is currently executing a task. Freshness still depends on explicit events and the configured TTL. Verification remains pending until the workflow or local Windows runner actually executes the suite.
+
+
+## 15. Atomic worker-to-Headquarters presence projection — 2026-11-27
+
+Added `HeadquartersWorkerHeartbeat` as a trusted host-side adapter for the existing `WorkerSupervisor`.
+
+- Worker status and room-presence events are appended in one SQLite transaction. If either ledger append fails, the worker heartbeat row and both events roll back.
+- Status mapping is explicit: WORKING → WORKING, WORKED/IDLE → IDLE, ERROR_BACKOFF → BLOCKED, STOPPED → OFFLINE.
+- Each location must be explicitly assigned to a configured floor and room; no department-based or UI-derived room inference is performed.
+- Runtime versions are bound from the already-validated runtime principal manifest.
+- The ledger records a one-way session reference, never a bearer token.
+- Added `config/headquarters_presence_assignments.json`. Its assignments are intentionally empty. The runtime enables the Headquarters adapter only when the assignment keys exactly cover the enabled runtime principals; otherwise it retains the durable worker heartbeat adapter and reports `headquarters_presence_ready=false`.
+- Added regression tests for status projection, room/version validation and atomic rollback.
+
+This does not activate workers. The runtime principal manifest remains the authority for agent enablement, and the worker pool remains dormant until Owner-controlled lifecycle activation. Test execution is still pending.
