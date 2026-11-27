@@ -344,6 +344,10 @@ class ResourceBudgetTests(unittest.TestCase):
         self.reserve(request_id="provider-estimate-release",units=29)
         self.budgets.settle(request_id="provider-estimate-release",actor_id="agent-1",
             actual_units=29,estimated=True)
+        recoverable=self.budgets.list_outstanding(owner_id="FGT",period="2026-11-24")
+        self.assertEqual(recoverable["count"],1)
+        self.assertEqual(recoverable["reservations"][0]["status"],"SETTLED")
+        self.assertTrue(recoverable["reservations"][0]["actual_is_estimate"])
         released=self.budgets.reconcile_reservation(owner_id="FGT",
             reservation_type="PRIMARY",request_id="provider-estimate-release",
             disposition="RELEASE_CONFIRMED_UNUSED",evidence_ref="provider-audit:no-request")
