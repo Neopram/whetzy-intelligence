@@ -131,6 +131,25 @@ class ActionReconciliationTests(unittest.TestCase):
                 owner_id="agent-a")
 
 
+    def test_action_resolution_fails_closed_without_shared_event_ledger(self):
+        reconciler=ActionReconciler(self.db,owner_id="owner",ledger=None)
+        with self.assertRaises(ReconciliationError):
+            reconciler.resolve(agent_id="agent-a",idempotency_key="action-key-0001",
+                decision="CONFIRMED_COMPLETED",evidence_ref="provider:receipt",
+                owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            action=db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("action-key-0001",)).fetchone()
+            budget_id="tool:"+hashlib.sha256(b"agent-a:action-key-0001").hexdigest()
+            budget=db.execute("SELECT status FROM resource_dimension_reservations WHERE request_id=?",
+                (budget_id,)).fetchone()
+            audit=db.execute("SELECT COUNT(*) FROM runtime_reconciliation_audit WHERE idempotency_key=?",
+                ("action-key-0001",)).fetchone()[0]
+        self.assertEqual(action,("UNCERTAIN",))
+        self.assertEqual(budget,("RESERVED",))
+        self.assertEqual(audit,0)
+
+
     def test_owner_inventory_lists_only_in_progress_or_uncertain_actions(self):
         rows=self.reconciler.list_unresolved(owner_id="owner")
         self.assertEqual({row["idempotency_key"] for row in rows},
