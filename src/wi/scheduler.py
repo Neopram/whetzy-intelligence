@@ -285,11 +285,7 @@ class TaskScheduler:
                                      purpose: str) -> tuple[str, str, dict[str, Any]]:
         """Resolve a reviewer from a live signed session, never from caller-supplied labels."""
         if self.runtime_sessions is None:
-            # Isolated unit/legacy scheduler mode only. RuntimeHost always injects sessions.
-            if not isinstance(supplied_id, str) or not supplied_id.strip() or not isinstance(supplied_version, str) or not supplied_version.strip():
-                raise PermissionError("Independent reviewer identity is unavailable")
-            reviewer_id, reviewer_version = supplied_id, supplied_version
-            qualification = {"mode":"LEGACY_UNVERIFIED"}
+            raise PermissionError("Task acceptance is disabled until a runtime session authority is configured")
         else:
             if not isinstance(session_token, str) or not session_token:
                 raise PermissionError("A live authenticated reviewer session is required")
