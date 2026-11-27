@@ -101,10 +101,10 @@ class TaskScheduler:
             raise ValueError("Task payload must be an object")
         _validate_task_payload(payload)
         dependencies=[] if depends_on is None else depends_on
-        if (not isinstance(dependencies,list) or len(dependencies)!=len(set(dependencies))
-                or any(not isinstance(item,str) or not item.strip() for item in dependencies)
-                or task_id in dependencies):
-            raise ValueError("depends_on must contain unique, non-empty task IDs and cannot include the task itself")
+        if not isinstance(dependencies,list) or any(not isinstance(item,str) or not item.strip() for item in dependencies):
+            raise ValueError("depends_on must be a list of non-empty task IDs")
+        if len(dependencies)!=len(set(dependencies)) or task_id in dependencies:
+            raise ValueError("depends_on must contain unique task IDs and cannot include the task itself")
         payload_json = canonical_json(payload)
         if len(payload_json.encode("utf-8")) > 32768:
             raise ValueError("Task payload exceeds the 32 KiB metadata limit")
