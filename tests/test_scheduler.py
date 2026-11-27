@@ -543,7 +543,7 @@ class TaskSchedulerTests(unittest.TestCase):
                         departments=("whetzy",),skills=("engineering",)))
                 if token == "reviewer-session":
                     return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("engineering",)))
+                        departments=("whetzy",),skills=("audit","independent-review")))
                 raise PermissionError("invalid session")
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
