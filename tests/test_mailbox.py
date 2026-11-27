@@ -25,7 +25,7 @@ class AgentMailboxTests(unittest.TestCase):
         self.database = Path(self.temp.name) / "wi.sqlite3"
         principals = [
             AgentPrincipal("researcher", "v1", ("research",), ("research",)),
-            AgentPrincipal("reviewer", "v1", ("research",), ("review",)),
+            AgentPrincipal("reviewer", "v1", ("research",), ("review", "independent-review")),
             AgentPrincipal("finance", "v1", ("finance",), ("accounting",)),
         ]
         self.sessions = SessionAuthority(b"m" * 32, principals)
@@ -270,6 +270,44 @@ class AgentMailboxTests(unittest.TestCase):
         self.assertIsNone(row[1])
         with self.assertRaises(PermissionError):
             self.mailbox.retention_preview(owner_id="not-owner")
+
+    def _create_task(self, task_id="task-1"):
+        from wi.ledger import EventLedger
+        from wi.missions import MissionStore
+        from wi.scheduler import TaskScheduler
+        ledger=EventLedger(self.database)
+        missions=MissionStore(self.database,ledger,owner_id="FGT")
+        missions.create(mission_id="m-task",title="Research task",department="research",
+            acceptance=["primary source"],owner_approval_required=False,created_by="FGT")
+        missions.transition("m-task","PLANNED",actor_id="FGT")
+        missions.transition("m-task","QUEUED",actor_id="FGT")
+        scheduler=TaskScheduler(self.database,ledger,missions,owner_id="FGT")
+        return scheduler.enqueue(task_id=task_id,mission_id="m-task",title="Verify evidence",
+            department="research",assigned_agent_id="researcher",required_skill="research",
+            payload={"objective":"Verify the source"},actor_id="FGT",actor_version="owner")
+
+    def test_task_linked_message_validates_durable_task_and_correlates_reply(self):
+        self._create_task()
+        message=self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+            subject="Task review",body="Please inspect the evidence.",idempotency_key="task-message-1",
+            task_id="task-1")
+        self.assertEqual(message["correlation_id"],"wi-task:task-1")
+        claimed=self.mailbox.claim_next(recipient_token=self.tokens["reviewer"])
+        response=self.mailbox.respond(recipient_token=self.tokens["reviewer"],
+            message_id=claimed["message_id"],subject="Review findings",body="Evidence checked.",
+            idempotency_key="task-reply-1")
+        self.assertEqual(response["correlation_id"],"wi-task:task-1")
+
+    def test_task_linked_message_rejects_unknown_task_and_unqualified_recipient(self):
+        with self.assertRaises(MailboxError):
+            self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
+                subject="Unknown task",body="No task record.",idempotency_key="unknown-task",
+                task_id="missing-task")
+        self._create_task("task-2")
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="finance",
+                subject="Out of scope",body="No finance task grant.",idempotency_key="wrong-recipient",
+                task_id="task-2")
 
 if __name__ == "__main__":
     unittest.main()
