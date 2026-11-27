@@ -49,9 +49,18 @@ class RuntimeTests(unittest.TestCase):
             owner_id="owner",ttl_seconds=300)
         self.owner_token=self.owner_sessions.issue()
         self.policy=PolicyEngine(self.db,owner_id="owner",owner_sessions=self.owner_sessions,ledger=self.ledger)
+        import time
+        from wi.resource_budgets import ResourceBudgetLedger
+        self.budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"provider":"fake","task":"t1","agent":"researcher",
+            "department":"research","tool":"echo","compute":"fake"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
-            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
+            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
+            resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
     def test_provider_timeout_uses_bounded_retry_backoff(self):
@@ -296,7 +305,7 @@ class RuntimeTests(unittest.TestCase):
             self.ledger,owner_id="owner",encryption_provider=None)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
-            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault)
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault,resource_budgets=self.budgets)
         with self.assertRaises(Exception):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
@@ -438,7 +447,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
-            tools=self.runtime.tools)
+            tools=self.runtime.tools,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="clearance-deny-01")
@@ -455,5 +464,22 @@ class RuntimeTests(unittest.TestCase):
         result=self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
             input={"x":1},idempotency_key="authorized-call-0001")
         self.assertTrue(result["ok"])
+
+    def test_mailbox_model_reply_reserves_and_settles_provider_and_compute_budgets(self):
+        reply=self.runtime.generate_mailbox_reply(session_token=self.worker,message={
+            "message_id":"mail-budget-001","sender_id":"auditor","recipient_id":"researcher",
+            "subject":"Review request","body":"Please review the source evidence."
+        })
+        self.assertIn("body",reply)
+        with sqlite3.connect(self.db) as db:
+            primary=db.execute("SELECT status,actual_units FROM resource_budget_reservations WHERE task_id=?",
+                ("mailbox:mail-budget-001",)).fetchone()
+            compute=db.execute("SELECT status,actual_units FROM resource_dimension_reservations WHERE correlation_id=?",
+                ("mailbox:mail-budget-001",)).fetchone()
+        self.assertEqual(primary[0],"SETTLED")
+        self.assertGreater(primary[1],0)
+        self.assertEqual(compute[0],"SETTLED")
+        self.assertEqual(compute[1],primary[1])
+
 
 if __name__=="__main__": unittest.main()
