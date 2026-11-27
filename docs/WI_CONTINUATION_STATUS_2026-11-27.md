@@ -1,41 +1,40 @@
 # Current continuation status — 2026-11-27
 
-> **This section supersedes the historical snapshots below.** The PR head SHA is the source of truth; this document update itself advances the branch, so always read the live head from PR #24 before accepting test evidence.
+> **This section supersedes the historical snapshots below.** This document update advances the branch. Always read the live head from PR #24 before accepting test evidence.
 
 - Repository: Neopram/whetzy-intelligence
 - Branch: wi/engineering-engine-bootstrap-2026-11-26
 - PR #24: OPEN, DRAFT, mergeable=true, unmerged; base is feature/master-continuation-execution-program, not main.
-- At the last full comparison before this status refresh: head c8755794f927bb800af25771583b8e0501113b6c; base 5b8907227e884697a60d864754e4d059f3043b33; 275 commits ahead, 0 behind; 54 changed files, 4,811 additions, 252 deletions.
-- main remains bb51d49097b9f0c00734f32b4b05570a9b5349ec; no merge or main mutation occurred.
+- Last full source comparison before this status refresh: head `cbd88d72e3ed745ef69cda37aa12a511a52e7dde`; base `5b8907227e884697a60d864754e4d059f3043b33`; 288 commits ahead, 0 behind; 58 changed files, 4,945 additions, 300 deletions.
+- `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`; no merge or main mutation occurred.
 - The PR remains Draft. Do not merge or mark ready.
 
 ## Completed source/documentation work in this continuation
 
-1. **Scheduler caller inventory:** static scan of all 137 Python modules under src/. RuntimeHost is the sole production TaskScheduler constructor; AgentRuntime uses claim_next/get/submit_for_review/fail/review_submission; ScheduleRegistry uses enqueue/get; Mission Control uses owner_release_after_reconciliation. TaskScheduler.complete has no production caller. MissionPlanDispatcher is the only separate task_queue writer; it uses a transactional direct insert and now has payload/size, duplicate-ID, assignment, dependency and rollback regression coverage.
+1. **Scheduler caller inventory:** static scan of all 137 Python modules under `src/`. RuntimeHost is the sole production TaskScheduler constructor; AgentRuntime uses claim_next/get/submit_for_review/fail/review_submission; ScheduleRegistry uses enqueue/get; Mission Control uses owner_release_after_reconciliation. TaskScheduler.complete has no production caller. MissionPlanDispatcher is the separate task_queue writer; its plan validator now rejects malformed field types, unsupported keys, duplicate dependencies and out-of-bound payload fields. Tests cover assignment, dependency ordering, rollback, duplicate task IDs and scheduler payload/size parity.
 2. **Budget lifecycle:** provider and compute budgets are reserved for task execution and mailbox model calls; tool budgets are reserved before policy authorization. Missing ResourceBudgetLedger fails closed. Measured usage and estimated usage are distinguished; adapter failures are conservatively settled as estimates.
-3. **Interrupted action recovery:** ActionReconciler is now constructed by RuntimeHost with the shared EventLedger and exposed through Owner-only inventory/history/reconcile routes. IN_PROGRESS can be marked UNCERTAIN, then resolved as completed or not executed. No automatic replay.
-4. **Budget recovery:** Owner-only inventory includes RESERVED and estimated SETTLED entries. Owner can release confirmed-unused reservations, settle at estimate, or replace an estimate with evidenced usage. Measured usage is not silently released. Tool-action and matching tool-budget reconciliation are one SQLite transaction.
-5. **Mission Control UI:** Owner recovery panel lists unresolved actions and budget reservations and submits explicit Owner decisions.
-6. **Documentation:** 131 existing docs/ Markdown files plus README were scanned for scheduler/runtime/budget/reconciliation/CI/SHA/PR/test-status references. Current operational docs were updated; historical snapshots were labelled. The audit added afterward is now the 132nd docs/ Markdown file (133 total with README).
-7. **UI/backend route crosswalk:** 150 normalized UI API path literals; every literal was found in Mission Control source. This is static, not live HTTP proof.
+3. **Interrupted action recovery:** ActionReconciler is constructed by RuntimeHost with the shared EventLedger and exposed through Owner-only inventory/history/reconcile routes. Every write now fails closed if the shared EventLedger is absent. IN_PROGRESS can be marked UNCERTAIN, then resolved as completed or not executed. No automatic replay.
+4. **Budget recovery:** Owner-only inventory includes RESERVED and estimated SETTLED entries. Owner can release confirmed-unused reservations, settle at estimate, or replace an estimate with evidenced usage. Reconciliation replay checks the stored decision against current reservation status, amount, estimate flag and overrun; state drift fails closed. Budget row, reconciliation record and ledger append share one SQLite transaction.
+5. **Fault coverage added:** tests cover budget reconciliation rollback when ledger append fails, rejection of a replay after reservation-state drift, and action-reconciliation denial without a shared EventLedger. MissionPlanDispatcher tests now use the configured Owner identity for authorized proposals and separately test non-Owner denial.
+6. **Mission Control UI:** Owner recovery panel lists unresolved actions and budget reservations and submits explicit Owner decisions. The UI explicitly warns that evidence references are Owner-supplied pointers/attestations, not independently verified receipts.
+7. **Documentation:** 131 Markdown files under `docs/` plus the root README (132 total) were reviewed. The case-only duplicate Whetzy stewardship filename was consolidated and removed to avoid Windows checkout collisions. Historical JARVIS verification-defer language and earlier integration snapshots are now labelled as historical.
+8. **UI/backend route crosswalk:** 150 normalized UI API path literals; every literal was found in Mission Control source. This is static, not live HTTP proof.
 
 ## Remaining acceptance blockers
 
-- **Tests are not verified.** Tests were added, but the complete suite has not executed on the final PR SHA. Latest Actions run 46019430997 on head c8755794f927bb800af25771583b8e0501113b6c failed on attempt 2 before exposing any steps or logs (steps=null; log download 404). The job result is not a test assertion failure and cannot be treated as a pass. The local clone attempt failed because the execution environment could not resolve github.com.
-- **Evidence content is not independently verified.** The APIs store a non-empty Owner-provided evidence_ref; they do not fetch or validate the referenced external receipt/artifact. This is an authenticated Owner attestation pointer, not independently verified external evidence.
-- **MissionPlanDispatcher parity:** regression tests cover core queue invariants, but a full differential test of every malformed-input branch against TaskScheduler.enqueue remains advisable.
-- **Fault injection and multi-process races:** interruption points and competing runtime/Mission Control processes still need exact-SHA execution.
-- **Financial boundary:** token/operation units are not euro-cost or invoice metering; free_quota_remaining remains an Owner-maintained snapshot.
+- **Tests are not verified.** The complete suite has not executed on the final PR SHA. Latest Actions run `46020668150` on source head `cbd88d72e3ed745ef69cda37aa12a511a52e7dde` ended before runner assignment: job `140579181385`, `runner_id=0`, empty runner name and no steps. A second run on the same SHA behaved the same. This is not a test assertion failure and is not a passing result. The local clone attempt failed because this execution environment could not resolve `github.com`.
+- **Evidence content is not independently verified.** APIs store a non-empty Owner-provided `evidence_ref`; they do not fetch or validate the referenced external receipt/artifact. This is an authenticated Owner attestation pointer, not independently verified external evidence.
+- **MissionPlanDispatcher parity:** core validation and queue invariants have been strengthened, but a full differential test of every malformed-input branch against TaskScheduler.enqueue remains advisable.
+- **Fault injection and multi-process races:** interruption points and competing runtime/Mission Control processes still need exact-SHA execution. The new rollback/state-drift cases are authored, not executed.
+- **Financial boundary:** token/operation units are not euro-cost or invoice metering; `free_quota_remaining` remains an Owner-maintained snapshot.
 
 ## Exact-SHA verification gate
 
-On the exact live PR head, run .\scripts\verify_wi.ps1 from Windows PowerShell with Python 3.12 and Node 20, or python scripts/verify_local.py on a trusted host. Capture SHA, versions, command, full output, test count and exit code. If the branch advances, rerun. See docs/LOCAL_VERIFICATION.md.
+On the exact live PR head, run `.\\scripts\\verify_wi.ps1` from Windows PowerShell with Python 3.12 and Node 20, or `python scripts/verify_local.py` on a trusted host. Capture SHA, versions, command, full output, test count and exit code. If the branch advances, rerun. See `docs/LOCAL_VERIFICATION.md`.
 
 ## Authoritative current audit
 
-See docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md. The earlier sections below preserve dated historical snapshots only.
-
----
+See `docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md`. The earlier sections below preserve dated historical snapshots only.
 
 # WI continuation status — 2026-11-27
 
