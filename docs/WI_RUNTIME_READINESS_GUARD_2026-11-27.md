@@ -1,3 +1,5 @@
+> **Historical snapshot notice — 2026-11-27:** This document records the initial READY-gate fix only. Owner start/stop controls, bounded lifecycle drain, ActionReconciler routes, budget recovery routes and the Mission Control recovery panel were added later. For current integration status, use docs/WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md and docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md. The test claims below remain authored, not executed.
+
 # Runtime readiness guard implementation — 2026-11-27
 
 ## Change
