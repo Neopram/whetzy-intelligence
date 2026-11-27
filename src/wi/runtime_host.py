@@ -388,7 +388,11 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  entries=manifest.get("principals",[])
  if not isinstance(entries,list):raise RuntimeHostUnavailable("Runtime principals manifest must contain a list")
  department_catalog=json.loads((root/"config"/"departments.json").read_text(encoding="utf-8"))
- known_departments={item["id"] for item in department_catalog.get("departments",[])}
+ department_entries=department_catalog.get("departments",[])
+ known_departments={item["id"] for item in department_entries}
+ department_compartments={item["id"]:item.get("compartment") for item in department_entries}
+ if set(department_compartments)!=known_departments or any(not isinstance(v,str) or not v.strip() for v in department_compartments.values()):
+  raise RuntimeHostUnavailable("Every runtime department must map to an explicit security compartment")
  skill_catalog=json.loads((root/"config"/"skill_taxonomy.json").read_text(encoding="utf-8"))
  known_skills={skill for domain in skill_catalog.get("domains",[]) for skill in domain.get("skills",[])}
  ledger=EventLedger(database);profile_store=ProfileStore(database,ledger,owner_sessions=owner_sessions)
@@ -428,7 +432,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  succession_registry=SuccessionRegistry(database,ledger,owner_id=owner_id)
  missions=MissionStore(database,ledger,owner_id=owner_id)
  scheduler=TaskScheduler(database,ledger,missions,owner_id=owner_id)
- plan_dispatcher=MissionPlanDispatcher(database=str(database),ledger=ledger,owner_id=owner_id,principals=principals)
+ plan_dispatcher=MissionPlanDispatcher(database=str(database),ledger=ledger,owner_id=owner_id,
+  principals=principals,department_compartments=department_compartments)
  policy=PolicyEngine(database,owner_id=owner_id,owner_sessions=owner_sessions,ledger=ledger)
  tools={}
  try:
@@ -556,7 +561,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  read_only_pilot=ReadOnlyPilot(database=database,ledger=ledger,owner_id=owner_id,owner_sessions=owner_sessions,runtime_sessions=sessions,registered_agent_ids=[p.agent_id for p in principals])
  runtime=AgentRuntime(database=database,ledger=ledger,missions=missions,scheduler=scheduler,
   policy=policy,gateway=ModelGateway(root/"config"/"model_catalog.json",evidence_verifier=model_evidence_archive.verify_reference),sessions=sessions,
-  model_adapters=adapters,artifacts=artifact_vault,tools=tools,resource_budgets=resource_budgets,context_registry=context_registry)
+  model_adapters=adapters,artifacts=artifact_vault,tools=tools,resource_budgets=resource_budgets,
+  context_registry=context_registry,department_compartments=department_compartments)
  action_reconciler=ActionReconciler(database,owner_id=owner_id,ledger=ledger)
  release_readiness=(ReleaseReadinessService(database,product_lifecycle=product_lifecycle,
   asset_review=asset_review,owner_sessions=owner_sessions,owner_id=owner_id,
