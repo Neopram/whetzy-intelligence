@@ -14,17 +14,23 @@ from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
 from .orchestration import build_plan
+from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, authorize_clearance
 
 
 class MissionPlanDispatcher:
     def __init__(self, *, database: str, ledger: EventLedger, owner_id: str,
-                 principals: list[Any]):
+                 principals: list[Any], department_compartments: dict[str, str] | None = None):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
         self.principals = {p.agent_id: p for p in principals}
+        self.department_compartments = dict(department_compartments or {})
+        if any(not isinstance(k, str) or not k.strip() or not isinstance(v, str)
+               or v not in COMPARTMENT_MINIMUM_CLEARANCE
+               for k, v in self.department_compartments.items()):
+            raise ValueError("Department-to-compartment mapping contains an invalid entry")
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS mission_plans (
                 mission_id TEXT PRIMARY KEY, plan_json TEXT NOT NULL,
@@ -34,10 +40,12 @@ class MissionPlanDispatcher:
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
 
     @staticmethod
-    def _plan_document(plan) -> dict[str, Any]:
+    def _plan_document(plan, *, department: str, compartment: str) -> dict[str, Any]:
         return {
             "schema_version": plan.schema_version,
             "mission_id": plan.mission_id,
+            "department": department,
+            "compartment": compartment,
             "objective": plan.objective,
             "execution_order": list(plan.execution_order),
             "tasks": [{
@@ -59,10 +67,13 @@ class MissionPlanDispatcher:
         if (not isinstance(mission_id, str) or not mission_id.strip() or len(mission_id) > 128
                 or not isinstance(objective, str) or not objective.strip() or len(objective) > 2048):
             raise ValueError("Mission identity and objective must be non-empty bounded strings")
+        compartment = self.department_compartments.get(department)
+        if compartment not in COMPARTMENT_MINIMUM_CLEARANCE:
+            raise ValueError("Mission department has no approved clearance compartment mapping")
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
             raise ValueError("A mission plan must contain between 1 and 100 tasks")
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
-        doc = self._plan_document(plan)
+        doc = self._plan_document(plan, department=department, compartment=compartment)
         raw = canonical_json(doc)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         now = utc_now()
@@ -121,15 +132,29 @@ class MissionPlanDispatcher:
                 raise ValueError("Plan is not awaiting approval")
             doc = json.loads(row["plan_json"])
             task_by_id = {t["task_id"]: t for t in doc["tasks"]}
-            # Resolve assignees exclusively from runtime principals constructed from
-            # verified profiles, independent skill assessments and department grants.
+            current_compartment = self.department_compartments.get(row["department"])
+            if (doc.get("department") != row["department"]
+                    or doc.get("compartment") != current_compartment
+                    or current_compartment not in COMPARTMENT_MINIMUM_CLEARANCE):
+                raise PermissionError("Mission department/compartment policy changed after proposal; create a new plan")
+            # Resolve assignees exclusively from verified principals, skill evidence,
+            # department grants and the C0-C4/R0-R4 clearance policy.
             assignments = {}
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
-                candidates = sorted(p.agent_id for p in self.principals.values()
-                    if row["department"] in p.departments and task["required_skill"] in p.skills)
+                candidates = []
+                for principal in self.principals.values():
+                    if (row["department"] not in principal.departments
+                            or task["required_skill"] not in principal.skills):
+                        continue
+                    decision = authorize_clearance(level=principal.clearance_level,
+                        compartments=principal.compartments,
+                        required_compartment=doc["compartment"], risk=task["risk_level"])
+                    if decision.allowed:
+                        candidates.append(principal.agent_id)
+                candidates.sort()
                 if not candidates:
-                    raise LookupError("No provisioned runtime principal has the required department and skill")
+                    raise LookupError("No provisioned runtime principal satisfies department, skill, compartment and risk clearance")
                 assignments[task_id] = candidates[0]
             # The runtime host and scheduler share this database. Confirm schema before
             # entering the transaction; all inserts and state transitions below are atomic.
@@ -151,6 +176,7 @@ class MissionPlanDispatcher:
                 task = task_by_id[task_id]
                 payload = {"objective": task["objective"],
                            "acceptance_criteria": task["acceptance_criteria"],
+                           "compartment": doc["compartment"],
                            "data_class": task["data_class"], "risk_level": task["risk_level"],
                            "plan_digest": plan_digest}
                 db.execute("""INSERT INTO task_queue
