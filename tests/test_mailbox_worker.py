@@ -131,5 +131,37 @@ class AgentMailboxWorkerTests(unittest.TestCase):
         self.assertEqual(inbox[0]["status"],"CLAIMED")
 
 
+    def test_supervisor_distinguishes_answered_messages_from_deferred_failures(self):
+        import threading
+        import time
+        class Lifecycle:
+            def __init__(self):
+                self.managed_services=[]
+                self.shutdown_event=threading.Event()
+            def status(self):
+                return {"state":"READY"}
+            def attach_managed_service(self,service):
+                self.managed_services.append(service)
+        class DeferredWorker(AgentMailboxWorker):
+            def __init__(self):
+                self.agent_id="reviewer"
+            def process_one(self):
+                return {"status":"RETRY_SCHEDULED"}
+        lifecycle=Lifecycle()
+        service=AgentMailboxProcessingSupervisor({"reviewer":DeferredWorker()},
+            lifecycle=lifecycle,poll_interval_seconds=1,max_messages_per_cycle=1)
+        lifecycle.attach_managed_service(service)
+        service.start()
+        deadline=time.monotonic()+2
+        while service.status()["attempted_messages"]<1 and time.monotonic()<deadline:
+            time.sleep(0.01)
+        service.stop()
+        self.assertTrue(service.wait_stopped(timeout_seconds=2))
+        status=service.status()
+        self.assertEqual(status["attempted_messages"],1)
+        self.assertEqual(status["processed_messages"],0)
+        self.assertEqual(status["failed_messages"],1)
+        self.assertEqual(status["error_count"],0)
+
 if __name__=="__main__":
     unittest.main()
