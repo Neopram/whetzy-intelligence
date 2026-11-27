@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from typing import Any
 
@@ -51,8 +52,12 @@ class MissionPlanDispatcher:
                 tasks: list[dict[str, Any]], actor_id: str) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Authenticated actor is required")
-        if not isinstance(department, str) or not department.strip():
-            raise ValueError("department is required")
+        if not isinstance(department, str) or not department.strip() or len(department) > 128:
+            raise ValueError("department must be a non-empty identifier of at most 128 characters")
+        if len(mission_id) > 128 or len(objective) > 2048:
+            raise ValueError("Mission identity or objective exceeds its size limit")
+        if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
+            raise ValueError("A mission plan must contain between 1 and 100 tasks")
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
         doc = self._plan_document(plan)
         raw = canonical_json(doc)
@@ -89,6 +94,9 @@ class MissionPlanDispatcher:
         if any(not isinstance(v, str) or not v.strip()
                for v in (mission_id, plan_digest, approval_ref)):
             raise ValueError("mission_id, exact plan_digest and approval_ref are required")
+        if (len(mission_id) > 128 or len(approval_ref) > 128
+                or not re.fullmatch(r"[a-f0-9]{64}", plan_digest)):
+            raise ValueError("mission_id/approval_ref length or SHA-256 digest format is invalid")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
