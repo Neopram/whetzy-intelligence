@@ -225,8 +225,8 @@ Clearance and risk are independent dimensions:
 |---|---:|
 | PUBLIC | C0 |
 | KNOWLEDGE / KNOWLEDGE-SOURCE | C1 |
-| CORE, WHETZY, GROWTH, RESEARCH, FINANCIAL-RESEARCH, OPERATIONS, CREATIVE, DATA, ACADEMY | C2 |
-| GLOBAL, WHETZY-AUDIT, FINANCIAL-AUDIT, GLOBAL-AUDIT, TREASURY-READ, GLOBAL-COMPLIANCE, GLOBAL-SECURITY | C3 |
+| CORE, WHETZY, GROWTH, RESEARCH, FINANCIAL-RESEARCH, VENTURES, CORE-RESEARCH, MARKET-RESEARCH, MISSION-METADATA, RISK-METADATA, SECURITY-METADATA, OPERATIONS, CREATIVE, DATA, ACADEMY | C2 |
+| GLOBAL, AUDIT, WHETZY-AUDIT, FINANCIAL-AUDIT, GLOBAL-AUDIT, TREASURY-READ, GLOBAL-COMPLIANCE, GLOBAL-SECURITY | C3 |
 | COUNCIL-SECRET | C4 |
 | OWNER-RESERVED | C5; Owner only, never an agent grant |
 
@@ -259,3 +259,8 @@ The effective requirement is the higher of the compartment and action-risk minim
 ### Verification status
 
 Tests are authored but not executed. GitHub Actions still reports runner allocation failure before any steps start; local Windows verification has not yet been run. No runtime principal has been activated and no tool/provider operation was started.
+
+
+### Compartment catalog reconciliation
+
+The executable compartment catalog was cross-checked against every `compartment` in `config/departments.json` and every declared `clearance.compartments` entry in `config/agents.json`. All 25 distinct declared identifiers now have an explicit classification; unknown identifiers remain default-deny. A regression test guards this catalog coverage so new departments or proposed profile compartments cannot silently bypass classification.
