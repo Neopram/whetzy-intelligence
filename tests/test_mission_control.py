@@ -1043,13 +1043,18 @@ class MissionControlHttpTests(unittest.TestCase):
         class Lifecycle:
             def status(self):
                 return {"state":"PREPARED_NOT_STARTED","ready":False,"active_ticks":0}
+        class WorkerPool:
+            def status(self):
+                return {"supervisor":"READY_NOT_STARTED","active_workers":0}
         self.server.runtime_host={"lifecycle":Lifecycle(),"supervisor":object(),
-            "model_adapters":[],"mailbox_workers":{}}
+            "worker_supervisor":WorkerPool(),"model_adapters":[],"mailbox_workers":{}}
         with self.request("/api/runtime/status",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             status=json.loads(response.read())
         self.assertEqual(status["lifecycle"]["state"],"PREPARED_NOT_STARTED")
         self.assertFalse(status["can_accept_supervisor_ticks"])
         self.assertFalse(status["execution_enabled"])
+        self.assertFalse(status["workers_started"])
+        self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
         self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
 
     def test_unknown_path_is_not_served(self) -> None:
