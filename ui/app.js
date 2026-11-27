@@ -1618,6 +1618,8 @@ $("owner-connect")?.addEventListener("click",async()=>{
   $("owner-send-message").disabled=true;
   $("owner-process-message").disabled=true;
   $("owner-supervisor-tick").disabled=true;
+  ["owner-runtime-start","owner-runtime-stop","owner-workers-start","owner-workers-stop",
+   "owner-operations-start","owner-operations-stop"].forEach(id=>{const control=$(id);if(control)control.disabled=true;});
   $("owner-inbox-refresh").disabled=true;
   $("owner-exec-refresh").disabled=true;
   $("owner-exec-generate-briefing").disabled=true;
