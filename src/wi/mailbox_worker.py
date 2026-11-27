@@ -141,7 +141,10 @@ class AgentMailboxProcessingSupervisor:
                                 self._processed += 1
                                 self._last_activity_at = time.time()
                     except Exception as exc:
+                        processed_this_cycle += 1
                         with self._lock:
+                            self._processed += 1
+                            self._last_activity_at = time.time()
                             self._error_count += 1
                             self._last_error_code = type(exc).__name__[:64]
                 self._next_worker = (self._next_worker + 1) % len(worker_ids)
