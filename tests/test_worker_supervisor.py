@@ -28,6 +28,24 @@ class WorkerSupervisorTests(unittest.TestCase):
    self.assertTrue(locations[0].payload["session_ref"].startswith("worker-supervisor-sha256:"))
    self.assertEqual(heartbeat.recent()[0]["status"],"ERROR_BACKOFF")
 
+ def test_worker_supervisor_projects_execution_start_and_completion_to_headquarters(self):
+  class OneTaskRuntime:
+   def execute_one(self,*,session_token):return {"status":"AWAITING_REVIEW"}
+  with tempfile.TemporaryDirectory() as tmp:
+   db=Path(tmp)/"wi.db";ledger=EventLedger(db)
+   presence=PresenceService(ledger,Path(__file__).resolve().parents[1]/"config"/"office_layout.json")
+   heartbeat=HeadquartersWorkerHeartbeat(database=db,ledger=ledger,presence_service=presence,
+    assignments={"agent-a":{"floor_id":"whetzy","location_id":"engineering"}},
+    runtime_versions={"agent-a":"runtime-v1"})
+   supervisor=WorkerSupervisor(OneTaskRuntime(),workers={"agent-a":"token"},
+    max_workers=1,idle_sleep_seconds=.25,heartbeat=heartbeat)
+   result=supervisor.run_until_stopped(max_tasks_per_agent=1)
+   self.assertEqual(result[0]["completed_runs"],1)
+   locations=[e for e in ledger.list_events(limit=20)
+    if e.event_type=="agent.location.changed"]
+   self.assertEqual([e.payload["status"] for e in locations],["WORKING","IDLE"])
+   self.assertTrue(all(e.payload["location_id"]=="engineering" for e in locations))
+
  def test_headquarters_worker_heartbeat_requires_explicit_valid_room_and_version(self):
   with tempfile.TemporaryDirectory() as tmp:
    db=Path(tmp)/"wi.db";ledger=EventLedger(db)
