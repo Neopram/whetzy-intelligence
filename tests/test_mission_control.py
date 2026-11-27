@@ -54,6 +54,7 @@ from wi.learning_memory import LearningMemory
 from wi.mailbox import AgentMailbox
 from wi.model_probes import ModelEvidenceArchive
 from wi.resource_budgets import ResourceBudgetLedger
+from wi.reconciliation import ActionReconciler
 from wi.read_only_pilot import ReadOnlyPilot
 from wi.commercial_workspace import CommercialOpportunityWorkspace
 from wi.business_studio import BusinessStudioWorkspace
@@ -227,6 +228,23 @@ class MissionControlHttpTests(unittest.TestCase):
             encryption_provider=HttpMailboxCipher(),owner_id='owner')
         self.model_evidence_archive = ModelEvidenceArchive(self.database,self.ledger,owner_id='owner')
         self.resource_budgets = ResourceBudgetLedger(self.database,self.ledger,owner_id='owner')
+        with sqlite3.connect(self.database) as db:
+            db.execute("""CREATE TABLE runtime_action_requests(
+                agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+                mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,
+                completed_at TEXT,PRIMARY KEY(agent_id,idempotency_key))""")
+            db.execute("""INSERT INTO runtime_action_requests
+                (agent_id,idempotency_key,request_hash,mission_id,status,created_at)
+                VALUES('mail-sender','http-action-key-001','hash','mission-http','UNCERTAIN','now')""")
+        self.action_reconciler = ActionReconciler(self.database,owner_id='owner',ledger=self.ledger)
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        self.resource_budgets.set_limit(owner_id='owner',dimension='tool',scope_id='http-tool',
+            period=period,max_units=10)
+        action_budget_id="tool:"+hashlib.sha256(b"mail-sender:http-action-key-001").hexdigest()
+        self.resource_budgets.reserve_auxiliary(request_id=action_budget_id,actor_id='mail-sender',
+            dimension='tool',scope_id='http-tool',correlation_id='mission-http',
+            period=period,estimated_units=4)
         self.contexts = ContextRegistry(self.database,self.ledger,owner_id='FGT',
             encryption_provider=HttpMailboxCipher())
         self.artifact_vault = EncryptedArtifactVault(self.database,self.root/'protected-artifacts',
@@ -306,6 +324,7 @@ class MissionControlHttpTests(unittest.TestCase):
             'model_probes':{'openrouter_public_catalog':HttpModelProbe()},
             'model_evidence_archive':self.model_evidence_archive,
             'resource_budgets':self.resource_budgets,
+            'action_reconciler':self.action_reconciler,
             'read_only_pilot':ReadOnlyPilot(self.database,self.ledger,owner_id='owner',
                 owner_sessions=self.server.owner_sessions,runtime_sessions=self.agent_sessions,
                 registered_agent_ids=['mail-sender','mail-recipient','memory-agent','academy-assessor','pilot-reviewer']),
@@ -2013,6 +2032,33 @@ class MissionControlHttpTests(unittest.TestCase):
             headers={"Authorization":"Bearer "+self.owner_session}) as response:
             after=json.loads(response.read())
         self.assertEqual(after["count"],0)
+
+
+    def test_owner_http_action_reconciliation_resolves_tool_budget_and_never_replays(self):
+        headers={"Authorization":"Bearer "+self.owner_session}
+        with self.request("/api/owner/runtime/actions/unresolved",headers=headers) as response:
+            pending=json.loads(response.read())
+        self.assertEqual(len(pending),1)
+        self.assertEqual(pending[0]["idempotency_key"],"http-action-key-001")
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/runtime/actions/unresolved")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/owner/runtime/actions/reconcile",{
+            "agent_id":"mail-sender","idempotency_key":"http-action-key-001",
+            "decision":"CONFIRMED_NOT_EXECUTED","evidence_ref":"provider-audit:no-request"
+        },token=self.owner_session) as response:
+            result=json.loads(response.read())
+        self.assertEqual(result["status"],"RECONCILED_NOT_EXECUTED")
+        self.assertEqual(result["budget_disposition"],"RELEASED")
+        action_budget_id="tool:"+hashlib.sha256(b"mail-sender:http-action-key-001").hexdigest()
+        with sqlite3.connect(self.database) as db:
+            budget=db.execute("SELECT status FROM resource_dimension_reservations WHERE request_id=?",
+                (action_budget_id,)).fetchone()
+        self.assertEqual(budget,("RELEASED",))
+        with self.request("/api/owner/runtime/actions/history?agent_id=mail-sender&idempotency_key=http-action-key-001",
+            headers=headers) as response:
+            history=json.loads(response.read())
+        self.assertEqual(history[0]["decision"],"CONFIRMED_NOT_EXECUTED")
 
 
 if __name__ == "__main__":
