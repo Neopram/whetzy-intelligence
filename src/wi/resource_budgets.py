@@ -579,13 +579,14 @@ class ResourceBudgetLedger:
             prior = db.execute("""SELECT * FROM resource_budget_reconciliations
                 WHERE reservation_type=? AND request_id=?""", (reservation_type, request_id)).fetchone()
             if prior:
-                expected = (owner_id, disposition, evidence_ref,
-                    (None if disposition == "RELEASE_CONFIRMED_UNUSED" else
-                     (accounted_units if disposition == "SETTLE_EVIDENCED_USAGE" else None)))
-                actual = (prior["owner_id"], prior["disposition"], prior["evidence_ref"],
-                          prior["accounted_units"])
-                if actual != expected:
+                expected_prefix = (owner_id, disposition, evidence_ref)
+                actual_prefix = (prior["owner_id"], prior["disposition"], prior["evidence_ref"])
+                if actual_prefix != expected_prefix:
                     raise ResourceBudgetDenied("A reconciled reservation is immutable; evidence or disposition differs")
+                if disposition == "RELEASE_CONFIRMED_UNUSED" and prior["accounted_units"] is not None:
+                    raise ResourceBudgetDenied("Stored reconciliation evidence is inconsistent")
+                if disposition == "SETTLE_EVIDENCED_USAGE" and prior["accounted_units"] != accounted_units:
+                    raise ResourceBudgetDenied("A reconciled reservation is immutable; accounted usage differs")
                 return dict(prior) | {"status": "RECONCILED"}
             row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
             if row is None:
