@@ -290,23 +290,25 @@ class AgentRuntime:
             except Exception:
                 if self.resource_budgets is not None:
                     self.resource_budgets.settle(request_id=budget_request_id,
-                        actor_id=principal.agent_id,actual_units=estimated_units)
+                        actor_id=principal.agent_id,actual_units=estimated_units,estimated=True)
                     self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
-                        actor_id=principal.agent_id,actual_units=estimated_units)
+                        actor_id=principal.agent_id,actual_units=estimated_units,estimated=True)
                 if cancellation_event is not None and cancellation_event.is_set():
                     raise RuntimeCancelled("Provider transport aborted after runtime cancellation") from None
                 raise
             if self.resource_budgets is not None:
-                usage=result.get("usage",{}) if isinstance(result,dict) else {}
-                actual_units=(usage.get("prompt_tokens",0)+usage.get("completion_tokens",0)
-                    if isinstance(usage,dict) and isinstance(usage.get("prompt_tokens",0),int)
-                    and isinstance(usage.get("completion_tokens",0),int) else estimated_units)
-                if isinstance(actual_units,bool) or actual_units<0:
-                    actual_units=estimated_units
+                usage=result.get("usage") if isinstance(result,dict) else None
+                usage_is_estimated=not (isinstance(usage,dict)
+                    and isinstance(usage.get("prompt_tokens"),int) and not isinstance(usage.get("prompt_tokens"),bool)
+                    and usage.get("prompt_tokens")>=0
+                    and isinstance(usage.get("completion_tokens"),int) and not isinstance(usage.get("completion_tokens"),bool)
+                    and usage.get("completion_tokens")>=0)
+                actual_units=(estimated_units if usage_is_estimated else
+                    usage["prompt_tokens"]+usage["completion_tokens"])
                 self.resource_budgets.settle(request_id=budget_request_id,
-                    actor_id=principal.agent_id,actual_units=actual_units)
+                    actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
                 self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
-                    actor_id=principal.agent_id,actual_units=actual_units)
+                    actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
             self._raise_if_cancelled(cancellation_event)
             if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
                 raise ValueError("Model adapter returned invalid output")
@@ -447,22 +449,22 @@ class AgentRuntime:
         except Exception:
             # Once the adapter is invoked, the provider may have consumed tokens even if transport fails.
             self.resource_budgets.settle(request_id=budget_request_id,actor_id=principal.agent_id,
-                actual_units=estimated_units)
+                actual_units=estimated_units,estimated=True)
             self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
-                actor_id=principal.agent_id,actual_units=estimated_units)
+                actor_id=principal.agent_id,actual_units=estimated_units,estimated=True)
             raise
-        usage=result.get("usage",{}) if isinstance(result,dict) else {}
-        actual_units=(usage.get("prompt_tokens",0)+usage.get("completion_tokens",0)
-            if isinstance(usage,dict) and isinstance(usage.get("prompt_tokens",0),int)
-            and not isinstance(usage.get("prompt_tokens",0),bool)
-            and isinstance(usage.get("completion_tokens",0),int)
-            and not isinstance(usage.get("completion_tokens",0),bool) else estimated_units)
-        if actual_units<0:
-            actual_units=estimated_units
+        usage=result.get("usage") if isinstance(result,dict) else None
+        usage_is_estimated=not (isinstance(usage,dict)
+            and isinstance(usage.get("prompt_tokens"),int) and not isinstance(usage.get("prompt_tokens"),bool)
+            and usage.get("prompt_tokens")>=0
+            and isinstance(usage.get("completion_tokens"),int) and not isinstance(usage.get("completion_tokens"),bool)
+            and usage.get("completion_tokens")>=0)
+        actual_units=(estimated_units if usage_is_estimated else
+            usage["prompt_tokens"]+usage["completion_tokens"])
         self.resource_budgets.settle(request_id=budget_request_id,actor_id=principal.agent_id,
-            actual_units=actual_units)
+            actual_units=actual_units,estimated=usage_is_estimated)
         self.resource_budgets.settle_auxiliary(request_id=compute_budget_request_id,
-            actor_id=principal.agent_id,actual_units=actual_units)
+            actor_id=principal.agent_id,actual_units=actual_units,estimated=usage_is_estimated)
         if not isinstance(result,dict) or not isinstance(result.get("text"),str) or not result["text"].strip():
             raise ValueError("Mailbox model adapter returned invalid output")
         reply=result["text"].strip()
