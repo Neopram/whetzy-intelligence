@@ -307,3 +307,11 @@ Tests remain unexecuted pending runner allocation or local Windows verification.
 - PR remains open Draft and unmerged; GitHub reports mergeable, state `unstable`.
 - Latest Actions run `45983675860` for this exact head failed before runner allocation (`runner_id=0`, empty runner name, zero steps). No source test result exists.
 - Main remains unchanged at `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+
+
+### Final observed head for this continuation
+
+- Head: `d6d21ff8179af48bd34b4d03005b0343ae68e172`
+- PR #24: 29 changed files; +2,085 / −85; open Draft; mergeable=true, mergeable_state=`unstable`.
+- `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged).
+- Actions runs `45983726542` and `45983719792` for this head both report runner_id=0, no runner name and zero steps. Tests have not executed.
