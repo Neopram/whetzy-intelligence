@@ -1,3 +1,5 @@
+> **Historical tranche notice:** The NOT EXECUTED statements below describe the 2026-11-25 tranche snapshot. They remain valid as historical evidence, but do not describe the current exact-SHA verification request. The current suite is still not verified until a full run is captured on the exact PR head; see docs/LOCAL_VERIFICATION.md.
+
 # W1 continuation packages 1–6 — implementation evidence
 
 Status: implementation scope closed for sequencing on 2026-11-25. The G1 controls remain IN_PROGRESS; residual target-host, evidence, independent-review and operational gates are carried forward and are not waived. Authored tests are NOT EXECUTED; no host service, worker, provider, key store, pilot, deployment or financial integration is activated. See `docs/W1_IMPLEMENTATION_SCOPE_CLOSURE.md`.
