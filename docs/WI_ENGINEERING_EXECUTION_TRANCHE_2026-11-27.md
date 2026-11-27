@@ -414,3 +414,16 @@ La verificación de estas pruebas aún no se ha ejecutado. La implementación no
 - Direct one-message processing now requires `worker_execution_ready`, not merely a registered agent session.
 - The per-cycle cap counts failed message attempts as well as successful responses, preventing an erroring first worker from causing unbounded attempts across the whole agent roster in one cycle.
 - Telemetry distinguishes successfully processed messages from attempted messages and explicitly reports that model calls are possible while external actions remain disabled.
+
+
+## 18. Mailbox outcome telemetry semantics — 2026-11-27
+
+A source review found that the bounded mailbox supervisor previously incremented `processed_messages` for every non-empty worker result, including a handled `RETRY_SCHEDULED` or `DEAD_LETTERED` result. That made the success counter overstate completed replies.
+
+The supervisor now distinguishes:
+- `attempted_messages`: every message attempt that produced a worker result, plus unexpected worker exceptions;
+- `processed_messages`: only results with status `ANSWERED`;
+- `failed_messages`: worker-level deferrals/dead letters and unexpected worker exceptions;
+- `error_count`: unexpected exceptions only (not normal retry/dead-letter outcomes).
+
+This preserves the distinction between an expected retry outcome and an unhandled worker fault. A regression test covers a deferred result. The test is authored but has not been executed; no pass claim is made.
