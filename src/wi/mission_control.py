@@ -25,6 +25,7 @@ from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
 from .resource_telemetry import resource_snapshot
 from .whetzy_integration_status import whetzy_integration_status
+from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
@@ -389,6 +390,37 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
             except Exception:
                 self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
+        if path == "/api/owner/runtime/clearance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!=configured_owner_id():
+                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            if not isinstance(host,dict):
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            principals=host.get("principals",[])
+            tools=host.get("tools",{})
+            self._json({
+                "model":"C0-C5 clearance is an identity ceiling; R0-R5 is independent action risk",
+                "clearance_levels":{"C0":"public","C1":"knowledge","C2":"division-confidential","C3":"restricted-audit-and-treasury-read","C4":"council-secret","C5":"constitutional-Owner-only"},
+                "risk_minimum_clearance":RISK_MINIMUM_CLEARANCE,
+                "compartment_minimum_clearance":COMPARTMENT_MINIMUM_CLEARANCE,
+                "agent_clearance":[{"agent_id":p.agent_id,"clearance_level":p.clearance_level,
+                    "compartments":list(p.compartments),"enabled":p.enabled}
+                    for p in principals],
+                "registered_tool_requirements":[{"tool_name":name,"resource":definition.resource,
+                    "operation":definition.operation,"risk":definition.risk,
+                    "compartment":definition.compartment,
+                    "minimum_clearance":max(
+                        (int(RISK_MINIMUM_CLEARANCE[definition.risk][1:]),
+                         int(COMPARTMENT_MINIMUM_CLEARANCE.get(definition.compartment,"C5")[1:]))
+                    )}
+                    for name,definition in sorted(tools.items())],
+                "default":"DENY","owner_reserved_actions":"NON_DELEGABLE",
+                "rank_grants_permissions":False,"profile_declarations_are_authority":False
+            }); return
         if path in {"/api/owner/business-studio/orders","/api/owner/business-studio/quotes"}:
             try: token=self._owner_token()
             except PermissionError:
