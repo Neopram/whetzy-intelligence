@@ -87,3 +87,18 @@ This section supersedes earlier statements in this guide that the prototype has 
 - The 39 configured profiles are not 39 running agents. Presence status is event-backed and freshness-limited; absent, stale or unknown telemetry must never be shown as live.
 
 Verified against PR #14 source SHA `92ebebbc5a0a4a8bf793e68b3c3eedd0f150b3c4`, including `src/wi/mission_control.py`, `src/wi/presence.py`, `src/wi/runtime_host.py`, `ui/app.js`, `tests/test_mission_control.py`, `tests/test_presence.py` and `tests/test_office_layout.py`. This was a static source review; tests were not executed as part of this correction.
+
+
+## Runtime-backed room inspector integration — 2026-11-27
+
+The room inspector now composes the existing authenticated Mission Control projections into a department-level operational view:
+
+- Registered profiles assigned to the room/department are shown separately from occupancy.
+- Explicit room presence is counted only when a valid presence projection matches the room and passes the configured freshness window. Stale presence is counted separately.
+- Persisted task rows are associated by assigned agent or matching department; mission records are associated through those task mission IDs or the room's department mapping.
+- Recent ledger events for associated agents are displayed as evidence.
+- The room view remains observational. It makes no fetch or mutation request of its own, does not create meetings, does not start workers, and does not infer that a profile is currently working.
+
+Regression contract: `tests/test_headquarters_runtime_projection.py` checks the task/mission/presence bindings, the occupancy distinction and the absence of room-level execution calls.
+
+Remaining Headquarters work: the visual floor plan is still 2D with a CSS perspective treatment; there is no true 3D scene, drag-and-drop editor, authenticated presence producer wired into the runtime host, or room-scoped command workflow. Those are not represented as complete by this integration.
