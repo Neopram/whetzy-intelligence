@@ -496,5 +496,89 @@ class TaskSchedulerTests(unittest.TestCase):
                 payload={"objective":"invalid"},depends_on=["t1","t1"],
                 actor_id="owner",actor_version="owner")
 
+    def test_production_review_rejects_spoofed_identity_and_requires_live_qualified_session(self):
+        from types import SimpleNamespace
+        class Sessions:
+            def verify(self, token):
+                if token != "signed-reviewer-session":
+                    raise PermissionError("invalid session")
+                return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
+                    runtime_version="reviewer:v1", departments=("whetzy",),
+                    skills=("engineering",)))
+        self.scheduler.runtime_sessions = Sessions()
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
+                assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
+                evaluator_id TEXT NOT NULL, rubric_version TEXT NOT NULL, score REAL NOT NULL,
+                sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
+                ("assess-1","reviewer-b","engineering","owner","rubric:v1",0.95,5,
+                 "evidence:independent-reviewer","reviewer:v1"))
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:review",artifact_hash="b"*64,
+            evidence_refs=["evidence:submission"])
+        with self.assertRaisesRegex(PermissionError,"live authenticated"):
+            self.scheduler.review_submission(task_id="t1",reviewer_id="reviewer-b",
+                reviewer_version="reviewer:v1",decision="ACCEPT",evidence_refs=["review:evidence"])
+        with self.assertRaisesRegex(PermissionError,"does not match"):
+            self.scheduler.review_submission(task_id="t1",reviewer_id="spoofed",
+                reviewer_version="reviewer:v1",reviewer_session="signed-reviewer-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+        result = self.scheduler.review_submission(task_id="t1",reviewer_session="signed-reviewer-session",
+            decision="ACCEPT",evidence_refs=["review:evidence"])
+        self.assertEqual(result["status"],"COMPLETED")
+        with sqlite3.connect(self.db) as db:
+            event = db.execute("""SELECT actor_id,actor_version FROM ledger_events
+                WHERE event_type='task.independent_review.accept' AND aggregate_id='t1'""").fetchone()
+        self.assertEqual(event,("reviewer-b","reviewer:v1"))
+
+    def test_production_completion_requires_qualified_session_and_rejects_author(self):
+        from types import SimpleNamespace
+        class Sessions:
+            def verify(self, token):
+                if token == "author-session":
+                    return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
+                        departments=("whetzy",),skills=("engineering",)))
+                if token == "reviewer-session":
+                    return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("engineering",)))
+                raise PermissionError("invalid session")
+        self.scheduler.runtime_sessions = Sessions()
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
+                assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
+                evaluator_id TEXT NOT NULL, rubric_version TEXT NOT NULL, score REAL NOT NULL,
+                sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
+                ("assess-2","reviewer-b","engineering","owner","rubric:v1",0.95,5,
+                 "evidence:independent-reviewer","reviewer:v1"))
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
+        with self.assertRaisesRegex(PermissionError,"author cannot"):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+                lease_token=claim["lease_token"],evaluator_session="author-session",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        result = self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+            lease_token=claim["lease_token"],evaluator_session="reviewer-session",
+            evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        self.assertEqual(result["status"],"COMPLETED")
+
+    def test_production_review_rejects_unqualified_reviewer(self):
+        from types import SimpleNamespace
+        class Sessions:
+            def verify(self, token):
+                return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
+                    departments=("whetzy",),skills=("engineering",)))
+        self.scheduler.runtime_sessions = Sessions()
+        claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:unqualified",artifact_hash="c"*64,
+            evidence_refs=["evidence:submission"])
+        with self.assertRaisesRegex(PermissionError,"qualification is missing"):
+            self.scheduler.review_submission(task_id="t1",reviewer_session="any-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+
 if __name__ == "__main__":
     unittest.main()
