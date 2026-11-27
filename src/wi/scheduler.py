@@ -282,13 +282,14 @@ class TaskScheduler:
 
     def _resolve_independent_reviewer(self, *, task: dict[str, Any], session_token: str | None,
                                      supplied_id: str | None, supplied_version: str | None,
-                                     purpose: str) -> tuple[str, str]:
+                                     purpose: str) -> tuple[str, str, dict[str, Any]]:
         """Resolve a reviewer from a live signed session, never from caller-supplied labels."""
         if self.runtime_sessions is None:
             # Isolated unit/legacy scheduler mode only. RuntimeHost always injects sessions.
             if not isinstance(supplied_id, str) or not supplied_id.strip() or not isinstance(supplied_version, str) or not supplied_version.strip():
                 raise PermissionError("Independent reviewer identity is unavailable")
             reviewer_id, reviewer_version = supplied_id, supplied_version
+            qualification = {"mode":"LEGACY_UNVERIFIED"}
         else:
             if not isinstance(session_token, str) or not session_token:
                 raise PermissionError("A live authenticated reviewer session is required")
@@ -314,9 +315,11 @@ class TaskScheduler:
                     (reviewer_id, *sorted(review_skills))).fetchone()
             if not assessment or assessment[0] < 0.8 or assessment[1] < 3 or assessment[2] == reviewer_id:
                 raise PermissionError("Reviewer qualification is missing, stale or not independently assessed")
+            qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":sorted(review_skills)[0],
+                "score":assessment[0],"sample_size":assessment[1],"evaluator_id":assessment[2]}
         if reviewer_id == task.get("assigned_agent_id"):
             raise PermissionError("Task author cannot independently review the submission")
-        return reviewer_id, reviewer_version
+        return reviewer_id, reviewer_version, qualification
 
     def review_submission(self, *, task_id: str, reviewer_id: str | None = None,
                           reviewer_version: str | None = None, reviewer_session: str | None = None,
@@ -329,7 +332,7 @@ class TaskScheduler:
         task = self.get(task_id)
         if task["status"] != "AWAITING_REVIEW":
             raise ValueError("Task is not awaiting review")
-        reviewer_id, reviewer_version = self._resolve_independent_reviewer(
+        reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
             task=task, session_token=reviewer_session, supplied_id=reviewer_id,
             supplied_version=reviewer_version, purpose="submission_review")
         with sqlite3.connect(self.database) as db:
@@ -352,7 +355,7 @@ class TaskScheduler:
                 domain=task["department"],event_type="task.independent_review."+decision.lower(),
                 aggregate_id=task_id,correlation_id=task["mission_id"],
                 payload={"author_agent_id":row[0],"artifact_hash":row[2],"evidence_refs":evidence_refs,
-                         "resulting_status":status})
+                         "reviewer_qualification":reviewer_qualification,"resulting_status":status})
         return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
 
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
@@ -365,7 +368,7 @@ class TaskScheduler:
             raise PermissionError("Agent does not own the current fenced task lease")
         if task["lease_expires_at"] and task["lease_expires_at"] < utc_now():
             raise PermissionError("Task lease has expired")
-        evaluator_id, evaluator_version = self._resolve_independent_reviewer(
+        evaluator_id, evaluator_version, evaluator_qualification = self._resolve_independent_reviewer(
             task=task, session_token=evaluator_session, supplied_id=evaluator_id,
             supplied_version=evaluator_version, purpose="task_acceptance")
         if evaluator_id == agent_id:
@@ -386,7 +389,8 @@ class TaskScheduler:
             event_kwargs={"actor_id":evaluator_id,"actor_version":evaluator_version,"domain":task["department"],
                 "event_type":"task.accepted","aggregate_id":task_id,"correlation_id":task["mission_id"],
                 "payload":{"agent_id":agent_id,"evidence_refs":evidence_refs,"acceptance_passed":True,
-                           "agent_runtime_version":runtime_version}},mutate=mutate)
+                           "agent_runtime_version":runtime_version,
+                           "evaluator_qualification":evaluator_qualification}},mutate=mutate)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
