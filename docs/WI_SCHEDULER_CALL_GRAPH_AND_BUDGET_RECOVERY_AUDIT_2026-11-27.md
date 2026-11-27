@@ -117,3 +117,10 @@ The remaining historical wave/baseline charters are requirements and dated snaps
 ## 7. Acceptance statement
 
 Scheduler callers are mapped across the full Python source tree. Budget reservations are individually visible and can be resolved by Owner disposition without replay; tool-action and matching tool-budget reconciliation are transactional. The implementation is not yet merge-ready: tests have not executed on the final SHA, external evidence content is not independently verified, and the MissionPlanDispatcher parallel task-queue writer still needs parity review.
+
+
+## 8. UI-to-Mission-Control route crosswalk
+
+A static route-literal crosswalk of the current UI bundle found 150 normalized UI API path literals. Every one of those literal paths is present in src/wi/mission_control.py; this includes the new action inventory/reconcile and budget inventory/reconcile routes. The backend contains additional routes not directly called by the UI, including Agent-to-Agent workflows and Owner-only operational APIs. Exact string comparison alone reports false mismatches for query strings, dynamic path suffixes and prefix handlers, so the crosswalk used normalized paths and then verified that each UI literal occurs in the backend source.
+
+This is static integration evidence only. It does not prove that every route returns the correct HTTP status, that each UI payload matches its handler schema, or that browser interactions pass. Exact-SHA HTTP tests remain part of the unexecuted verification gate.
