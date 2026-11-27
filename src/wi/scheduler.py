@@ -135,7 +135,7 @@ class TaskScheduler:
             event = self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version=actor_version,
                 domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
                 payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
-                         "required_skill":required_skill,"max_attempts":max_attempts})
+                         "required_skill":required_skill,"max_attempts":max_attempts,"depends_on":dependencies})
         return self.get(task_id) | {"event_id": event.event_id}
 
     def claim_next(self, *, agent_id: str, runtime_version: str, lease_seconds: int = 60) -> dict[str, Any] | None:
