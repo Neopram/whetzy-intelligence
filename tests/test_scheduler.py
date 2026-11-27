@@ -288,7 +288,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(blocked["next_attempt_at"],None)
 
-    def test_retry_backoff_is_capped_and_claims_resume_only_after_due_time(self):
+    def test_retry_backoff_blocks_claims_until_due_time(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
         retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],error_code="provider_timeout")
