@@ -1988,5 +1988,32 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(alert["level"],"NORMAL")
         self.assertTrue(report["read_only"])
 
+    def test_owner_can_inspect_and_evidence_reconcile_outstanding_resource_reservations(self):
+        self.resource_budgets.set_limit(owner_id="owner",dimension="tool",
+            scope_id="browser",period="2026-11-25",max_units=20)
+        self.resource_budgets.reserve_auxiliary(request_id="interrupted-http-budget",
+            actor_id="mail-sender",dimension="tool",scope_id="browser",
+            correlation_id="mission-http",period="2026-11-25",estimated_units=7)
+        with self.request("/api/owner/resource-budgets/outstanding?period=2026-11-25",
+            headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            pending=json.loads(response.read())
+        self.assertEqual(pending["count"],1)
+        self.assertEqual(pending["reservations"][0]["request_id"],"interrupted-http-budget")
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request("/api/owner/resource-budgets/outstanding")
+        self.assertEqual(unauthenticated.exception.code,401)
+        with self.request_json("/api/owner/resource-budgets/reconcile",{
+            "reservation_type":"AUXILIARY","request_id":"interrupted-http-budget",
+            "disposition":"RELEASE_CONFIRMED_UNUSED",
+            "evidence_ref":"provider-audit:request-never-sent"
+        },token=self.owner_session) as response:
+            reconciled=json.loads(response.read())
+        self.assertEqual(reconciled["status"],"RELEASED")
+        with self.request("/api/owner/resource-budgets/outstanding",
+            headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            after=json.loads(response.read())
+        self.assertEqual(after["count"],0)
+
+
 if __name__ == "__main__":
     unittest.main()
