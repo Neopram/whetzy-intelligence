@@ -56,8 +56,9 @@ class MissionPlanDispatcher:
             raise PermissionError("Only the configured Owner may create dispatchable mission plans")
         if not isinstance(department, str) or not department.strip() or len(department) > 128:
             raise ValueError("department must be a non-empty identifier of at most 128 characters")
-        if len(mission_id) > 128 or len(objective) > 2048:
-            raise ValueError("Mission identity or objective exceeds its size limit")
+        if (not isinstance(mission_id, str) or not mission_id.strip() or len(mission_id) > 128
+                or not isinstance(objective, str) or not objective.strip() or len(objective) > 2048):
+            raise ValueError("Mission identity and objective must be non-empty bounded strings")
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
             raise ValueError("A mission plan must contain between 1 and 100 tasks")
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
