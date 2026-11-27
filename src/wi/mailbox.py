@@ -312,6 +312,22 @@ class AgentMailbox:
         message_id = str(uuid.uuid4())
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if task_id is not None:
+                # Revalidate under the same write transaction as message insertion;
+                # a task cannot close or change scope between validation and enqueue.
+                task = db.execute(
+                    "SELECT department,assigned_agent_id,status FROM task_queue WHERE task_id=?",
+                    (task_id,),
+                ).fetchone()
+                if task is None or task["status"] not in {"QUEUED", "RUNNING", "AWAITING_REVIEW", "BLOCKED_RECONCILIATION"}:
+                    raise MailboxError("Task changed or closed before the message could be committed")
+                if task["department"] not in sender.departments or task["department"] not in recipient.departments:
+                    raise RuntimeDenied("Both mailbox participants need the task department grant")
+                reviewer_skills = {"audit", "independent-review"}
+                if not (sender.agent_id == task["assigned_agent_id"] or reviewer_skills.intersection(sender.skills)):
+                    raise RuntimeDenied("Sender is no longer an authorized task participant")
+                if not (recipient.agent_id == task["assigned_agent_id"] or reviewer_skills.intersection(recipient.skills)):
+                    raise RuntimeDenied("Recipient is no longer an authorized task participant")
             prior = db.execute(
                 "SELECT message_id,payload_sha256 FROM agent_messages WHERE sender_id=? AND idempotency_key=?",
                 (sender.agent_id, idempotency_key),
