@@ -125,3 +125,25 @@ Scheduler callers are mapped across the full Python source tree. Budget reservat
 A static route-literal crosswalk of the current UI bundle found 150 normalized UI API path literals. Every one of those literal paths is present in src/wi/mission_control.py; this includes the new action inventory/reconcile and budget inventory/reconcile routes. The backend contains additional routes not directly called by the UI, including Agent-to-Agent workflows and Owner-only operational APIs. Exact string comparison alone reports false mismatches for query strings, dynamic path suffixes and prefix handlers, so the crosswalk used normalized paths and then verified that each UI literal occurs in the backend source.
 
 This is static integration evidence only. It does not prove that every route returns the correct HTTP status, that each UI payload matches its handler schema, or that browser interactions pass. Exact-SHA HTTP tests remain part of the unexecuted verification gate.
+
+## 9. Repeatable call-graph inventory and documentation cross-check
+
+A dedicated read-only AST inventory has now been added at `scripts/wi_scheduler_call_graph.py`, with focused fixtures in `tests/test_wi_scheduler_call_graph.py`. It separately reports:
+- `TaskScheduler` constructor expressions;
+- calls to the scheduler's public queue/lease/acceptance/reconciliation methods, including receiver expressions;
+- SQL statements passed as first arguments to calls that write `task_queue`;
+- Python parse failures, which cause a non-zero exit.
+
+Run it from the repository root with:
+
+```powershell
+python scripts/wi_scheduler_call_graph.py --pretty --output .wi-audit/scheduler-call-graph.json
+```
+
+This makes the inventory repeatable and reviewable rather than relying only on a narrative claim. It is deliberately conservative: AST inspection cannot prove reachability, resolve every dynamic alias, detect every generated SQL statement or discover writers in non-Python components. The generated report must be reviewed alongside the source and schema. **The new scanner and its tests are authored but have not yet been executed on the current branch head.** Therefore no new scan output or test pass is claimed.
+
+The current repository tree contains 132 Markdown files under `docs/`. The curated index contains 50 local Markdown/file/directory links; the `docs/adr/` directory and its eight numbered decision records are present. This is a tree/link existence check, not a semantic review of every historical claim. The earlier 132-document content review remains the documented manual review; historical snapshots are not live operational evidence.
+
+## 10. Current exact-head verification observation
+
+The branch source snapshot reviewed before adding the repeatable inventory is `ecbe9e41fdc1d7f88ec305dcb2ec44d132219b55`. GitHub Actions run `46023267827` was created for that exact SHA and concluded `failure`; its only `unit-tests` job exposed `steps: null`. No test assertion result or runner execution can be inferred from that response. The inventory-tool commits that follow this source snapshot require their own exact-head verification. PR #24 remains Draft and unmerged.
