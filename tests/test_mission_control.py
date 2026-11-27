@@ -69,6 +69,8 @@ from wi.agent_memory import AgentMemoryIndex
 from wi.skill_candidates import SkillCandidateRegistry
 from wi.reflections import ReflectionJournal
 from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+from wi.mission_plan_dispatcher import MissionPlanDispatcher
 from wi.evolution_evaluator import EvolutionEvaluator
 from wi.academy import AcademyService
 from wi.training import KnowledgeRegistry
@@ -325,6 +327,13 @@ class MissionControlHttpTests(unittest.TestCase):
             'venture_studio':self.venture_studio,'customer_success':self.customer_success,'external_provider_registry':self.external_provider_registry,'marketplace_job_contracts':self.marketplace_job_contracts,'marketplace_deliverable_assurance':self.marketplace_deliverable_assurance,'agent_contribution_projection':self.agent_contribution_projection,'agent_reward_simulator':self.agent_reward_simulator,'agent_economy_policy_registry':self.agent_economy_policy_registry,'accounting_policy_registry':self.accounting_policy_registry,'accounting_chart_templates':self.accounting_chart_templates,'accounting_documents':self.accounting_documents,'accounting_controls':self.accounting_controls,'accounting_period_close':self.accounting_period_close,'financial_recovery':self.financial_recovery,'commercial_orders':self.commercial_orders,'financial_operations_workspace':self.financial_operations_workspace,'treasury_compartments':self.treasury_compartments,'cash_flow_forecast':self.cash_flow_forecast,'tax_obligations':self.tax_obligations,'institutional_governance':self.institutional_governance,'contribution_integrity':self.contribution_integrity,
             'asset_development':self.asset_development,'product_lifecycle':self.product_lifecycle}
         self.coordination.verify_token = verify_principal
+        mission_store = MissionStore(self.database, self.ledger, owner_id="owner")
+        scheduler = TaskScheduler(self.database, self.ledger, mission_store, owner_id="owner")
+        dispatcher = MissionPlanDispatcher(database=str(self.database), ledger=self.ledger,
+            owner_id="owner", principals=[AgentPrincipal("test-agent", "runtime-v1",
+                ("whetzy",), ("python",), True)])
+        self.server.runtime_host = {"plan_dispatcher": dispatcher, "owner_id": "owner",
+                                    "scheduler": scheduler, "missions": mission_store}
         self.owner_session = self.server.owner_sessions.issue()
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -349,6 +358,38 @@ class MissionControlHttpTests(unittest.TestCase):
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
                      'Origin':self.base})
         return urlopen(request,timeout=3)
+    def test_owner_http_plan_proposal_and_digest_bound_dispatch(self):
+        proposal_payload = {
+            "mission_id": "http-plan-1", "objective": "Build an HTTP feature",
+            "department": "whetzy",
+            "tasks": [{
+                "task_id": "http-task-1", "objective": "Implement feature",
+                "required_skill": "python", "data_class": "INTERNAL",
+                "risk_level": "R1", "acceptance_criteria": ["implementation exists"]
+            }]
+        }
+        with self.assertRaises(HTTPError) as unauthenticated:
+            self.request_json("/api/owner/missions/plan/propose", proposal_payload, token="")
+        self.assertEqual(unauthenticated.exception.code, 401)
+        with self.request_json("/api/owner/missions/plan/propose", proposal_payload,
+                               token=self.owner_session) as response:
+            proposal = json.loads(response.read())
+        self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
+        with self.assertRaises(HTTPError) as tampered:
+            self.request_json("/api/owner/missions/plan/dispatch", {
+                "mission_id": "http-plan-1", "plan_digest": "0" * 64,
+                "approval_ref": "http-approval-1"
+            }, token=self.owner_session)
+        self.assertEqual(tampered.exception.code, 403)
+        with self.request_json("/api/owner/missions/plan/dispatch", {
+            "mission_id": "http-plan-1", "plan_digest": proposal["plan_digest"],
+            "approval_ref": "http-approval-1"
+        }, token=self.owner_session) as response:
+            dispatched = json.loads(response.read())
+        self.assertTrue(dispatched["dispatched"])
+        self.assertFalse(dispatched["execution_started"])
+        self.assertEqual(self.server.runtime_host["scheduler"].get("http-task-1")["status"], "QUEUED")
+
     def test_agent_mailbox_http_send_inbox_outbox_and_owner_oversight(self):
         with self.request_json('/api/agent/mailbox/send',{
             'recipient_id':'mail-recipient','subject':'HTTP review',
