@@ -188,7 +188,9 @@ class ActionReconciler:
                             if (prior_budget["owner_id"], prior_budget["disposition"], prior_budget["evidence_ref"]) != (
                                     owner_id, disposition, evidence_ref.strip()):
                                 raise ReconciliationError("Tool budget was already reconciled with different evidence")
-                            if budget["status"] != next_budget_status:
+                            if (budget["status"] != next_budget_status
+                                    or budget["actual_units"] != final_units
+                                    or bool(budget["actual_is_estimate"]) != bool(estimate_flag)):
                                 raise ReconciliationError("Tool budget reconciliation record and reservation state disagree")
                             budget_disposition = budget["status"]
                         else:
