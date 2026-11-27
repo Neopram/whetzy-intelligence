@@ -156,5 +156,32 @@ class ActionReconciliationTests(unittest.TestCase):
         self.assertEqual(budget,("SETTLED",3,0))
 
 
+    def test_action_and_tool_budget_reconciliation_roll_back_together_on_ledger_failure(self):
+        original=self.ledger.append_in_transaction
+        def fail_reconciliation_event(db,**kwargs):
+            if kwargs.get("event_type") in {"runtime.action.reconciled","resource_budget.reservation_reconciled"}:
+                raise OSError("ledger unavailable")
+            return original(db,**kwargs)
+        self.ledger.append_in_transaction=fail_reconciliation_event
+        with self.assertRaises(OSError):
+            self.reconciler.resolve(agent_id="agent-a",idempotency_key="action-key-0001",
+                decision="CONFIRMED_COMPLETED",evidence_ref="provider:receipt-rollback",
+                owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            action=db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key=?",
+                ("action-key-0001",)).fetchone()
+            budget_id="tool:"+hashlib.sha256(b"agent-a:action-key-0001").hexdigest()
+            budget=db.execute("SELECT status FROM resource_dimension_reservations WHERE request_id=?",
+                (budget_id,)).fetchone()
+            audit=db.execute("SELECT COUNT(*) FROM runtime_reconciliation_audit WHERE idempotency_key=?",
+                ("action-key-0001",)).fetchone()[0]
+            reconciliations=db.execute("SELECT COUNT(*) FROM resource_budget_reconciliations WHERE request_id=?",
+                (budget_id,)).fetchone()[0]
+        self.assertEqual(action,("UNCERTAIN",))
+        self.assertEqual(budget,("RESERVED",))
+        self.assertEqual(audit,0)
+        self.assertEqual(reconciliations,0)
+
+
 if __name__ == "__main__":
     unittest.main()
