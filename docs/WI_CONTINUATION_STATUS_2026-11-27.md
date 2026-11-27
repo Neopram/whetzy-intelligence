@@ -1,3 +1,42 @@
+# Current continuation status — 2026-11-27
+
+> **This section supersedes the historical snapshots below.** The PR head SHA is the source of truth; this document update itself advances the branch, so always read the live head from PR #24 before accepting test evidence.
+
+- Repository: Neopram/whetzy-intelligence
+- Branch: wi/engineering-engine-bootstrap-2026-11-26
+- PR #24: OPEN, DRAFT, mergeable=true, unmerged; base is feature/master-continuation-execution-program, not main.
+- At the last full comparison before this status refresh: head 852da50314e2c6b3b6b441384fb5e020e9147655; base 5b8907227e884697a60d864754e4d059f3043b33; 273 commits ahead, 0 behind; 54 changed files, 4,770 additions, 252 deletions.
+- main remains bb51d49097b9f0c00734f32b4b05570a9b5349ec; no merge or main mutation occurred.
+- The PR remains Draft. Do not merge or mark ready.
+
+## Completed source/documentation work in this continuation
+
+1. **Scheduler caller inventory:** static scan of all 137 Python modules under src/. RuntimeHost is the sole production TaskScheduler constructor; AgentRuntime uses claim_next/get/submit_for_review/fail/review_submission; ScheduleRegistry uses enqueue/get; Mission Control uses owner_release_after_reconciliation. TaskScheduler.complete has no production caller. MissionPlanDispatcher is the only separate task_queue writer; it uses a transactional direct insert and now has payload/size, duplicate-ID, assignment, dependency and rollback regression coverage.
+2. **Budget lifecycle:** provider and compute budgets are reserved for task execution and mailbox model calls; tool budgets are reserved before policy authorization. Missing ResourceBudgetLedger fails closed. Measured usage and estimated usage are distinguished; adapter failures are conservatively settled as estimates.
+3. **Interrupted action recovery:** ActionReconciler is now constructed by RuntimeHost with the shared EventLedger and exposed through Owner-only inventory/history/reconcile routes. IN_PROGRESS can be marked UNCERTAIN, then resolved as completed or not executed. No automatic replay.
+4. **Budget recovery:** Owner-only inventory includes RESERVED and estimated SETTLED entries. Owner can release confirmed-unused reservations, settle at estimate, or replace an estimate with evidenced usage. Measured usage is not silently released. Tool-action and matching tool-budget reconciliation are one SQLite transaction.
+5. **Mission Control UI:** Owner recovery panel lists unresolved actions and budget reservations and submits explicit Owner decisions.
+6. **Documentation:** 131 existing docs/ Markdown files plus README were scanned for scheduler/runtime/budget/reconciliation/CI/SHA/PR/test-status references. Current operational docs were updated; historical snapshots were labelled. The audit added afterward is now the 132nd docs/ Markdown file (133 total with README).
+7. **UI/backend route crosswalk:** 150 normalized UI API path literals; every literal was found in Mission Control source. This is static, not live HTTP proof.
+
+## Remaining acceptance blockers
+
+- **Tests are not verified.** Tests were added, but the complete suite has not executed on the final PR SHA. Latest Actions run 46018850656 on the previous audit head failed before exposing any steps or logs; a rerun also failed with steps/logs unavailable. The job result is not a test assertion failure and cannot be treated as a pass. The local clone attempt failed because the execution environment could not resolve github.com.
+- **Evidence content is not independently verified.** The APIs store a non-empty Owner-provided evidence_ref; they do not fetch or validate the referenced external receipt/artifact. This is an authenticated Owner attestation pointer, not independently verified external evidence.
+- **MissionPlanDispatcher parity:** regression tests cover core queue invariants, but a full differential test of every malformed-input branch against TaskScheduler.enqueue remains advisable.
+- **Fault injection and multi-process races:** interruption points and competing runtime/Mission Control processes still need exact-SHA execution.
+- **Financial boundary:** token/operation units are not euro-cost or invoice metering; free_quota_remaining remains an Owner-maintained snapshot.
+
+## Exact-SHA verification gate
+
+On the exact live PR head, run .\scripts\verify_wi.ps1 from Windows PowerShell with Python 3.12 and Node 20, or python scripts/verify_local.py on a trusted host. Capture SHA, versions, command, full output, test count and exit code. If the branch advances, rerun. See docs/LOCAL_VERIFICATION.md.
+
+## Authoritative current audit
+
+See docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md. The earlier sections below preserve dated historical snapshots only.
+
+---
+
 # WI continuation status — 2026-11-27
 
 ## Repository snapshot
