@@ -5,7 +5,7 @@
 - Repository: Neopram/whetzy-intelligence
 - Branch: wi/engineering-engine-bootstrap-2026-11-26
 - PR #24: OPEN, DRAFT, mergeable=true, unmerged; base is feature/master-continuation-execution-program, not main.
-- Last full source comparison before this status refresh: head `b9f485fe45a13e71e38680e9a2a7305b6a2b117b`; base `5b8907227e884697a60d864754e4d059f3043b33`; 293 commits ahead, 0 behind; 58 changed files, 4,948 additions, 300 deletions.
+- Last full source comparison before this status refresh: head `2cecaa89fb6d18661434d3751083731aeb4b63a4`; base `5b8907227e884697a60d864754e4d059f3043b33`; 297 commits ahead, 0 behind; 59 changed files, 5,047 additions, 300 deletions.
 - `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`; no merge or main mutation occurred.
 - The PR remains Draft. Do not merge or mark ready.
 
@@ -18,12 +18,12 @@
 5. **Budget recovery:** Owner-only inventory includes RESERVED and estimated SETTLED entries. Owner can release confirmed-unused reservations, settle at estimate, or replace an estimate with evidenced usage. Reconciliation replay checks the stored decision against current reservation status, amount, estimate flag and overrun; state drift fails closed. Budget row, reconciliation record and ledger append share one SQLite transaction.
 6. **Fault coverage added:** tests cover budget reconciliation rollback when ledger append fails, rejection of replay after reservation-state drift, and action-reconciliation denial without a shared EventLedger. These tests are authored, not executed.
 7. **Mission Control UI:** Owner recovery panel lists unresolved actions and budget reservations and submits explicit Owner decisions. The UI explicitly warns that evidence references are Owner-supplied pointers/attestations, not independently verified receipts.
-8. **Documentation:** 131 Markdown files under `docs/` plus the root README (132 total) were reviewed. The case-only duplicate Whetzy stewardship filename was consolidated and removed to avoid Windows checkout collisions. Historical JARVIS verification-defer language and earlier integration snapshots are now labelled as historical.
+8. **Documentation:** 132 Markdown files under `docs/` plus the root README (133 total) were reviewed. A curated `docs/INDEX.md` was added and linked from README; its 49 internal Markdown links were checked against the repository tree. The case-only duplicate Whetzy stewardship filename was consolidated and removed; no case-insensitive path collisions remain. Historical JARVIS verification-defer language and earlier integration snapshots are now labelled as historical.
 9. **UI/backend route crosswalk:** 150 normalized UI API path literals; every literal was found in Mission Control source. This is static, not live HTTP proof.
 
 ## Remaining acceptance blockers
 
-- **Tests are not verified.** The complete suite has not executed on the final PR SHA. Latest Actions run `46020999789` on source head `b9f485fe45a13e71e38680e9a2a7305b6a2b117b` ended before runner assignment: job `140580312504`, `runner_id=0`, empty runner name and no steps. A second run on the same SHA behaved the same. This is not a test assertion failure and is not a passing result. The local clone attempt failed because this execution environment could not resolve `github.com`.
+- **Tests are not verified.** The complete suite has not executed on the final PR SHA. Latest Actions run `46021493655` on source head `2cecaa89fb6d18661434d3751083731aeb4b63a4` ended before runner assignment: job `140581986878`, `runner_id=0`, empty runner name and no steps. A second run on the same SHA behaved the same. This is not a test assertion failure and is not a passing result. The local clone attempt failed because this execution environment could not resolve `github.com`.
 - **Evidence content is not independently verified.** APIs store a non-empty Owner-provided `evidence_ref`; they do not fetch or validate the referenced external receipt/artifact. This is an authenticated Owner attestation pointer, not independently verified external evidence.
 - **MissionPlanDispatcher parity:** core validation and queue invariants have been strengthened, but a full differential test of every malformed-input branch against TaskScheduler.enqueue remains advisable.
 - **Fault injection and multi-process races:** interruption points and competing runtime/Mission Control processes still need exact-SHA execution. The new rollback/state-drift cases are authored, not executed.
