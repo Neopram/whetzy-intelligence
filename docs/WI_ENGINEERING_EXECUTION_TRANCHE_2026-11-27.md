@@ -264,3 +264,13 @@ Tests are authored but not executed. GitHub Actions still reports runner allocat
 ### Compartment catalog reconciliation
 
 The executable compartment catalog was cross-checked against every `compartment` in `config/departments.json` and every declared `clearance.compartments` entry in `config/agents.json`. All 25 distinct declared identifiers now have an explicit classification; unknown identifiers remain default-deny. A regression test guards this catalog coverage so new departments or proposed profile compartments cannot silently bypass classification.
+
+
+### PR snapshot after clearance tranche
+
+- PR #24 head: `115f001ec90f74de40740e236a8294ff6470a347`
+- Base: `5b8907227e884697a60d864754e4d059f3043b33`
+- 29 changed files; +1,957 / −76
+- Open Draft; GitHub reports mergeable, state `unstable`.
+- `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- Latest Actions runs for this head (`45983201927`, `45983193421`) both failed before allocating a runner: `runner_id=0`, empty runner name, zero steps. This is not a test assertion failure, but it means no tests have run.
