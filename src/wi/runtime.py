@@ -168,10 +168,12 @@ class AgentRuntime:
             raise RuntimeCancelled("Execution cancelled cooperatively at a safe boundary")
     def __init__(self,*,database:str|Path,ledger:EventLedger,missions:MissionStore,scheduler:TaskScheduler,
                  policy:PolicyEngine,gateway:ModelGateway,sessions:SessionAuthority,
-                 model_adapters:dict[str,ModelAdapter],artifacts:ArtifactStore,tools:dict[str,ToolDefinition]|None=None,resource_budgets=None,context_registry=None):
+                 model_adapters:dict[str,ModelAdapter],artifacts:ArtifactStore,tools:dict[str,ToolDefinition]|None=None,resource_budgets=None,context_registry=None,
+                 department_compartments:dict[str,str]|None=None):
         self.database=str(database); self.ledger=ledger; self.missions=missions; self.scheduler=scheduler
         self.policy=policy; self.gateway=gateway; self.sessions=sessions; self.adapters=model_adapters
         self.artifacts=artifacts; self.tools=tools or {}; self.resource_budgets=resource_budgets; self.context_registry=context_registry
+        self.department_compartments=dict(department_compartments or {})
         # The scheduler and runtime must share the same live session verifier.
         self.scheduler.runtime_sessions=self.sessions
         with sqlite3.connect(self.database) as db:
@@ -203,6 +205,38 @@ class AgentRuntime:
                 raise RuntimeDenied("Agent is not assigned to this department or task skill")
             self._raise_if_cancelled(cancellation_event)
             payload=task["payload"]
+            expected_compartment = self.department_compartments.get(task["department"])
+            if expected_compartment is None:
+                candidate_compartment = task["department"].upper()
+                expected_compartment = candidate_compartment if candidate_compartment in {
+                    "PUBLIC", "KNOWLEDGE", "KNOWLEDGE-SOURCE", "CORE", "WHETZY", "GROWTH",
+                    "RESEARCH", "FINANCIAL-RESEARCH", "VENTURES", "CORE-RESEARCH",
+                    "MARKET-RESEARCH", "MISSION-METADATA", "RISK-METADATA",
+                    "SECURITY-METADATA", "OPERATIONS", "CREATIVE", "DATA", "ACADEMY",
+                    "GLOBAL", "AUDIT", "WHETZY-AUDIT", "FINANCIAL-AUDIT",
+                    "GLOBAL-AUDIT", "TREASURY-READ", "GLOBAL-COMPLIANCE",
+                    "GLOBAL-SECURITY", "COUNCIL-SECRET"
+                } else None
+            if not expected_compartment or payload.get("compartment") != expected_compartment:
+                self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
+                    domain="security", event_type="security.clearance.denied",
+                    aggregate_id=task["task_id"], correlation_id=task["mission_id"],
+                    payload={"department":task["department"],"required_compartment":expected_compartment,
+                        "supplied_compartment":payload.get("compartment"),"risk":payload.get("risk_level"),
+                        "reason":"task_compartment_mismatch"})
+                raise RuntimeDenied("Task compartment does not match the configured department compartment")
+            clearance = authorize_clearance(level=principal.clearance_level,
+                compartments=principal.compartments, required_compartment=expected_compartment,
+                risk=payload.get("risk_level"))
+            if not clearance.allowed:
+                self.ledger.append(actor_id=principal.agent_id, actor_version=principal.runtime_version,
+                    domain="security", event_type="security.clearance.denied",
+                    aggregate_id=task["task_id"], correlation_id=task["mission_id"],
+                    payload={"department":task["department"],"compartment":expected_compartment,
+                        "risk":payload.get("risk_level"),"reason":clearance.reason,
+                        "required_clearance":clearance.required_clearance,
+                        "effective_clearance":clearance.effective_clearance})
+                raise RuntimeDenied("Task denied by C0-C5 clearance: " + clearance.reason)
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
