@@ -26,6 +26,33 @@ class TaskSchedulerTests(unittest.TestCase):
                                department="whetzy", assigned_agent_id="agent-a",
                                required_skill="engineering", payload={"objective": "write module"},
                                max_attempts=2, actor_id="owner", actor_version="owner")
+        from types import SimpleNamespace
+        class Sessions:
+            def verify(inner_self, token):
+                principals = {
+                    "reviewer-session": SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("audit","independent-review")),
+                    "auditor-session": SimpleNamespace(agent_id="auditor",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("audit","independent-review")),
+                    "independent-reviewer-session": SimpleNamespace(agent_id="independent-reviewer",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("audit","independent-review")),
+                    "author-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
+                        departments=("whetzy",),skills=("engineering",)),
+                }
+                if token not in principals:
+                    raise PermissionError("invalid test session")
+                return ({},principals[token])
+        self.scheduler.runtime_sessions = Sessions()
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
+                assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
+                evaluator_id TEXT NOT NULL, rubric_version TEXT NOT NULL, score REAL NOT NULL,
+                sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
+                created_at TEXT NOT NULL)""")
+            for learner in ("reviewer","auditor","independent-reviewer"):
+                db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
+                    ("assessment-"+learner,learner,"audit","owner","rubric:v1",0.95,5,
+                     "evidence:qualification","reviewer:v1"))
 
     def tearDown(self):
         self.temp.cleanup()
@@ -149,7 +176,7 @@ class TaskSchedulerTests(unittest.TestCase):
             evidence_refs=["evidence:one"])
         original = self._fail_atomic_ledger_event("task.independent_review.accept")
         with self.assertRaises(OSError):
-            self.scheduler.review_submission(task_id="t1",reviewer_id="reviewer",reviewer_version="reviewer:v1",
+            self.scheduler.review_submission(task_id="t1",reviewer_id="reviewer",reviewer_version="reviewer:v1",reviewer_session="reviewer-session",
                 decision="ACCEPT",evidence_refs=["review:evidence"])
         self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
         with sqlite3.connect(self.db) as db:
@@ -161,7 +188,7 @@ class TaskSchedulerTests(unittest.TestCase):
         original = self._fail_atomic_ledger_event("task.accepted")
         with self.assertRaises(OSError):
             self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
-                lease_token=claim["lease_token"],evaluator_id="reviewer",evaluator_version="reviewer:v1",
+                lease_token=claim["lease_token"],evaluator_id="reviewer",evaluator_version="reviewer:v1",evaluator_session="reviewer-session",
                 evidence_refs=["acceptance:evidence"],acceptance_passed=True)
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
@@ -245,14 +272,14 @@ class TaskSchedulerTests(unittest.TestCase):
                                            runtime_version="model:v1", lease_token=task["lease_token"],
                                            lease_seconds=90)
         self.assertEqual(renewed["lease_owner"], "agent-a")
-        with self.assertRaises(ValueError):
+        with self.assertRaises(PermissionError):
             self.scheduler.complete(task_id="t1", agent_id="agent-a",
                                     runtime_version="model:v1", lease_token=task["lease_token"], evaluator_id="agent-a",
-                                    evaluator_version="model:v1", evidence_refs=["test:1"],
-                                    acceptance_passed=True)
+                                    evaluator_version="model:v1", evaluator_session="author-session",
+                                    evidence_refs=["test:1"], acceptance_passed=True)
         completed = self.scheduler.complete(task_id="t1", agent_id="agent-a",
                                             runtime_version="model:v1", lease_token=task["lease_token"], evaluator_id="auditor",
-                                            evaluator_version="reviewer:v1", evidence_refs=["test:1"],
+                                            evaluator_version="reviewer:v1", evaluator_session="auditor-session", evidence_refs=["test:1"],
                                             acceptance_passed=True)
         self.assertEqual(completed["status"], "COMPLETED")
         self.assertIsNone(completed["lease_owner"])
@@ -480,7 +507,7 @@ class TaskSchedulerTests(unittest.TestCase):
             lease_token=first["lease_token"],artifact_ref="artifact:t1",artifact_hash="a"*64,
             evidence_refs=["evidence:t1"])
         self.scheduler.review_submission(task_id="t1",reviewer_id="independent-reviewer",
-            reviewer_version="reviewer:v1",decision="ACCEPT",evidence_refs=["review:t1"])
+            reviewer_version="reviewer:v1",reviewer_session="independent-reviewer-session",decision="ACCEPT",evidence_refs=["review:t1"])
         second=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
         self.assertEqual(second["task_id"],"t2")
 
