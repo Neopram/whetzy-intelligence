@@ -40,6 +40,21 @@ class RuntimeTests(unittest.TestCase):
             artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())})
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def test_provider_timeout_uses_bounded_retry_backoff(self):
+        class TimeoutModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def generate(self,**kwargs):
+                raise TimeoutError("provider timed out")
+        self.runtime.adapters["fake"]=TimeoutModel()
+        with self.assertRaises(TimeoutError):
+            self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(task["status"],"QUEUED")
+        self.assertEqual(task["last_error"],"provider_timeout")
+        self.assertIsNotNone(task["next_attempt_at"])
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
+
     def test_cooperative_cancellation_after_claim_fails_task_before_provider_quota(self):
         import threading
         from types import SimpleNamespace
