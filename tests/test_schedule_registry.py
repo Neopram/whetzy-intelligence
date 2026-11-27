@@ -67,7 +67,7 @@ class ScheduleRegistryTests(unittest.TestCase):
             now=datetime(2026, 11, 24, 10, 0, tzinfo=timezone.utc))[0]
         kwargs = dict(owner_id="FGT", occurrence_id=occurrence["occurrence_id"],
             mission_id="mission-1", title="Scheduled task", assigned_agent_id="agent-a",
-            required_skill="operations", payload={"objective":"perform approved work"})
+            required_skill="operations", payload={"objective":"perform approved work","compartment":"OPERATIONS","risk_level":"R1"})
         first = registry.dispatch_occurrence(**kwargs)
         second = registry.dispatch_occurrence(**kwargs)
         self.assertEqual(first["task_id"], second["task_id"])
