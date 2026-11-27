@@ -615,6 +615,10 @@ class ResourceBudgetLedger:
                     expected_status, expected_units, expected_estimate = "SETTLED", accounted_units, 0
                     if prior["accounted_units"] != accounted_units:
                         raise ResourceBudgetDenied("A reconciled reservation is immutable; accounted usage differs")
+                if expected_status == "SETTLED" and (
+                        isinstance(expected_units, bool) or not isinstance(expected_units, int)
+                        or expected_units < 0):
+                    raise ResourceBudgetDenied("Stored reconciliation usage is invalid")
                 expected_overrun = int(expected_units is not None and expected_units > row["reserved_units"])
                 if (row["status"] != expected_status or row["actual_units"] != expected_units
                         or bool(row["actual_is_estimate"]) != bool(expected_estimate)
