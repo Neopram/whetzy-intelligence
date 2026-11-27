@@ -183,3 +183,9 @@ PR #24 now adds `src/wi/mission_plan_dispatcher.py` and wires it into the prepar
 ### Verification status and limitations
 
 These tests have not been executed. The GitHub Actions runner allocation issue remains unresolved, and the local PowerShell verification script has not yet been run. The API routes are source-integrated but still require HTTP contract tests with an attached prepared runtime host. This is not a claim of end-to-end operational readiness or production execution.
+
+
+
+### HTTP integration coverage update
+
+A Mission Control HTTP contract test now exercises unauthenticated rejection, Owner proposal, digest-tampering rejection, and successful digest-bound dispatch against the attached dispatcher. The existing comprehensive Mission Control runtime fixture is preserved; the new test extends its runtime-host dictionary rather than replacing other test services. These tests remain authored but unexecuted pending a GitHub runner or local verification.
