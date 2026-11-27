@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from wi.mailbox import AgentMailbox
-from wi.mailbox_worker import AgentMailboxWorker
+from wi.mailbox_worker import AgentMailboxWorker, AgentMailboxProcessingSupervisor
 from wi.runtime import AgentPrincipal, SessionAuthority
 
 
@@ -31,6 +31,60 @@ class AgentMailboxWorkerTests(unittest.TestCase):
         self.mailbox.send(sender_token=self.tokens["researcher"],recipient_id="reviewer",
             subject="Independent review",body="Check the cited primary sources.",
             idempotency_key="request-1",correlation_id="mission-42")
+
+    def test_processing_supervisor_is_dormant_bounded_and_stoppable(self):
+        import threading
+        import time
+        class Lifecycle:
+            def __init__(self):
+                self.state="READY"
+                self.managed_services=[]
+                self.shutdown_event=threading.Event()
+            def status(self):
+                return {"state":self.state,"shutdown_requested":self.shutdown_event.is_set()}
+            def attach_managed_service(self,service):
+                self.managed_services.append(service)
+        class CountingWorker(AgentMailboxWorker):
+            def __init__(self,agent_id):
+                self.agent_id=agent_id
+                self.calls=0
+            def process_one(self):
+                self.calls+=1
+                return {"status":"ANSWERED"}
+        lifecycle=Lifecycle()
+        first=CountingWorker("first")
+        second=CountingWorker("second")
+        service=AgentMailboxProcessingSupervisor(
+            {"first":first,"second":second},lifecycle=lifecycle,
+            poll_interval_seconds=1,max_messages_per_cycle=1)
+        self.assertEqual(service.status()["state"],"PREPARED_NOT_STARTED")
+        with self.assertRaisesRegex(RuntimeError,"attached"):
+            service.start()
+        lifecycle.attach_managed_service(service)
+        started=service.start()
+        self.assertIn(started["state"],{"STARTING","RUNNING"})
+        deadline=time.monotonic()+3
+        while service.status()["processed_messages"]<2 and time.monotonic()<deadline:
+            time.sleep(0.02)
+        status=service.status()
+        self.assertGreaterEqual(status["processed_messages"],2)
+        self.assertEqual(first.calls+second.calls,status["processed_messages"])
+        service.stop()
+        self.assertTrue(service.wait_stopped(timeout_seconds=2))
+        self.assertEqual(service.status()["state"],"STOPPED")
+
+    def test_processing_supervisor_rejects_non_ready_lifecycle(self):
+        import threading
+        class Lifecycle:
+            managed_services=[]
+            shutdown_event=threading.Event()
+            def status(self):
+                return {"state":"PREPARED_NOT_STARTED"}
+        worker=AgentMailboxWorker(self.mailbox,agent_id="reviewer",
+            session_issuer=self.sessions.issue,response_handler=lambda **_kwargs:{"subject":"ok","body":"ok"})
+        service=AgentMailboxProcessingSupervisor({"reviewer":worker},lifecycle=Lifecycle())
+        with self.assertRaisesRegex(RuntimeError,"READY"):
+            service.start()
 
     def test_worker_claims_generates_and_persists_correlated_reply(self):
         issued=[]
