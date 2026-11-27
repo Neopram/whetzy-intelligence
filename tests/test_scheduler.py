@@ -24,7 +24,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
         self.scheduler.enqueue(task_id="t1", mission_id="m1", title="Implement module",
                                department="whetzy", assigned_agent_id="agent-a",
-                               required_skill="engineering", payload={"compartment":"PUBLIC","risk_level":"R0","objective": "write module"},
+                               required_skill="engineering", payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective": "write module"},
                                max_attempts=2, actor_id="owner", actor_version="owner")
         from types import SimpleNamespace
         class Sessions:
@@ -79,7 +79,7 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaises(OSError):
             self.scheduler.enqueue(task_id="t-audit", mission_id="m1", title="Audit failure",
                 department="whetzy", assigned_agent_id="agent-a", required_skill="engineering",
-                payload={"compartment":"PUBLIC","risk_level":"R0","objective":"must not queue"}, actor_id="owner", actor_version="owner")
+                payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"must not queue"}, actor_id="owner", actor_version="owner")
         self.assertFalse(self._task_exists("t-audit"))
         self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
 
@@ -308,7 +308,7 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(failed["status"],"FAILED")
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Unknown failure",
             department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
-            payload={"compartment":"PUBLIC","risk_level":"R0","objective":"test unknown failure"},actor_id="owner",actor_version="owner")
+            payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test unknown failure"},actor_id="owner",actor_version="owner")
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
         blocked=self.scheduler.fail(task_id="t2",agent_id="agent-a",runtime_version="model:v1",
             lease_token=claim["lease_token"],error_code="unclassified_error")
@@ -434,7 +434,7 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.scheduler.enqueue(task_id="t2", mission_id="m2", title="Should not queue",
                                    department="whetzy", assigned_agent_id="agent-a",
-                                   required_skill="engineering", payload={"compartment":"PUBLIC","risk_level":"R0"},
+                                   required_skill="engineering", payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC"},
                                    actor_id="owner", actor_version="owner")
 
     def test_stale_worker_lease_token_is_fenced_after_reclaim(self):
@@ -497,7 +497,7 @@ class TaskSchedulerTests(unittest.TestCase):
     def test_dependent_task_is_not_claimed_until_every_prerequisite_is_accepted(self):
         self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Write integration",
             department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
-            payload={"compartment":"PUBLIC","risk_level":"R0","objective":"write integration"},depends_on=["t1"],
+            payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"write integration"},depends_on=["t1"],
             actor_id="owner",actor_version="owner")
         first=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
         self.assertEqual(first["task_id"],"t1")
@@ -515,12 +515,12 @@ class TaskSchedulerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"same mission"):
             self.scheduler.enqueue(task_id="t-missing-dep",mission_id="m1",title="Invalid dependency",
                 department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
-                payload={"compartment":"PUBLIC","risk_level":"R0","objective":"invalid"},depends_on=["not-present"],
+                payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"invalid"},depends_on=["not-present"],
                 actor_id="owner",actor_version="owner")
         with self.assertRaisesRegex(ValueError,"unique task IDs"):
             self.scheduler.enqueue(task_id="t-duplicate-dep",mission_id="m1",title="Duplicate dependency",
                 department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
-                payload={"compartment":"PUBLIC","risk_level":"R0","objective":"invalid"},depends_on=["t1","t1"],
+                payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"invalid"},depends_on=["t1","t1"],
                 actor_id="owner",actor_version="owner")
 
     def test_production_review_rejects_spoofed_identity_and_requires_live_qualified_session(self):
