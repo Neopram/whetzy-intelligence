@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,25 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             self.dispatcher.approve_and_dispatch(mission_id="mission-4",
                 plan_digest=proposal["plan_digest"], approval_ref="approval-4", owner_id="owner")
         self.assertEqual(self.missions.get("mission-4").status, "AWAITING_APPROVAL")
+
+
+    def test_direct_dispatch_payloads_match_scheduler_payload_and_size_contract(self):
+        from wi.scheduler import _validate_task_payload
+        import json
+        proposal=self.dispatcher.propose(mission_id="mission-payload-contract",
+            objective="Build feature",department="whetzy",tasks=self.tasks,actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-payload-contract",
+            plan_digest=proposal["plan_digest"],approval_ref="approval-payload-contract",owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            rows=db.execute("SELECT task_id,payload_json,max_attempts FROM task_queue WHERE mission_id=?",
+                ("mission-payload-contract",)).fetchall()
+        self.assertEqual(len(rows),2)
+        for task_id,payload_json,max_attempts in rows:
+            payload=json.loads(payload_json)
+            _validate_task_payload(payload)
+            self.assertLessEqual(len(payload_json.encode("utf-8")),32768)
+            self.assertEqual(max_attempts,3)
+            self.assertEqual(self.scheduler.get(task_id)["status"],"QUEUED")
 
 
 if __name__ == "__main__":
