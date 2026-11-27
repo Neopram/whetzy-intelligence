@@ -28,14 +28,21 @@ class SchedulerCallGraphTests(unittest.TestCase):
             (root / "src" / "wi" / "dispatcher.py").write_text(
                 "db.execute(\"INSERT INTO task_queue (task_id) VALUES (?)\", (task_id,))\n",
                 encoding="utf-8")
+            (root / "tests").mkdir()
+            (root / "tests" / "test_aliases.py").write_text(
+                "from wi.scheduler import TaskScheduler as Queue\n"
+                "SQL = \\\"UPDATE task_queue SET status='QUEUED'\\\"\n"
+                "db.execute(SQL)\n"
+                "queue = Queue(db, ledger, missions, owner_id='FGT')\n",
+                encoding="utf-8")
             report = scan(root)
             self.assertEqual(report["summary"]["python_modules"], 3)
-            self.assertEqual(report["summary"]["python_files_scanned"], 3)
-            self.assertEqual(report["summary"]["scheduler_constructors"], 1)
+            self.assertEqual(report["summary"]["python_files_scanned"], 4)
+            self.assertEqual(report["summary"]["scheduler_constructors"], 2)
             self.assertEqual(
                 {item["method"] for item in report["scheduler_calls"]},
                 {"claim_next", "review_submission"})
-            self.assertEqual(report["summary"]["task_queue_sql_writers"], 1)
+            self.assertEqual(report["summary"]["task_queue_sql_writers"], 2)
             self.assertEqual(report["python_parse_errors"], [])
 
     def test_inventory_reports_parse_errors_without_silently_skipping_them(self):
