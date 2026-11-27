@@ -513,7 +513,7 @@ class MissionControlHttpTests(unittest.TestCase):
                 return {"agent_id":"mail-recipient","status":"ANSWERED","message_id":"message:processed"}
         worker=FakeWorker()
         self.server.runtime_host["lifecycle"]=ReadyLifecycle()
-        self.server.runtime_host["agent_execution_ready"]=True
+        self.server.runtime_host["worker_execution_ready"]=True
         self.server.runtime_host["mailbox_workers"]={"mail-recipient":worker}
         with self.assertRaises(HTTPError) as spoofed:
             self.request_json("/api/agent/mailbox/process-one",{},token=self.agent_tokens["mail-sender"])
@@ -533,7 +533,7 @@ class MissionControlHttpTests(unittest.TestCase):
             def process_one(self):
                 raise AssertionError("worker must not run before host READY")
         self.server.runtime_host["lifecycle"]=PreparedLifecycle()
-        self.server.runtime_host["agent_execution_ready"]=True
+        self.server.runtime_host["worker_execution_ready"]=True
         self.server.runtime_host["mailbox_workers"]={"mail-recipient":FakeWorker()}
         with self.assertRaises(HTTPError) as blocked:
             self.request_json("/api/agent/mailbox/process-one",{},
