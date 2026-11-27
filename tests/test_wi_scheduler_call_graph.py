@@ -30,6 +30,7 @@ class SchedulerCallGraphTests(unittest.TestCase):
                 encoding="utf-8")
             report = scan(root)
             self.assertEqual(report["summary"]["python_modules"], 3)
+            self.assertEqual(report["summary"]["python_files_scanned"], 3)
             self.assertEqual(report["summary"]["scheduler_constructors"], 1)
             self.assertEqual(
                 {item["method"] for item in report["scheduler_calls"]},
@@ -44,6 +45,7 @@ class SchedulerCallGraphTests(unittest.TestCase):
             (root / "src" / "wi" / "broken.py").write_text("def broken(:\n", encoding="utf-8")
             report = scan(root)
             self.assertEqual(report["summary"]["python_parse_errors"], 1)
+            self.assertEqual(report["summary"]["python_files_scanned"], 1)
             self.assertEqual(report["python_parse_errors"][0]["path"], "src/wi/broken.py")
 
 
