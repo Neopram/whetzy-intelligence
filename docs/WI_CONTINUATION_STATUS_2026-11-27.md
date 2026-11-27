@@ -5,7 +5,7 @@
 - Repository: Neopram/whetzy-intelligence
 - Branch: wi/engineering-engine-bootstrap-2026-11-26
 - PR #24: OPEN, DRAFT, mergeable=true, unmerged; base is feature/master-continuation-execution-program, not main.
-- At the last full comparison before this status refresh: head 852da50314e2c6b3b6b441384fb5e020e9147655; base 5b8907227e884697a60d864754e4d059f3043b33; 273 commits ahead, 0 behind; 54 changed files, 4,770 additions, 252 deletions.
+- At the last full comparison before this status refresh: head c8755794f927bb800af25771583b8e0501113b6c; base 5b8907227e884697a60d864754e4d059f3043b33; 275 commits ahead, 0 behind; 54 changed files, 4,811 additions, 252 deletions.
 - main remains bb51d49097b9f0c00734f32b4b05570a9b5349ec; no merge or main mutation occurred.
 - The PR remains Draft. Do not merge or mark ready.
 
@@ -21,7 +21,7 @@
 
 ## Remaining acceptance blockers
 
-- **Tests are not verified.** Tests were added, but the complete suite has not executed on the final PR SHA. Latest Actions run 46018850656 on the previous audit head failed before exposing any steps or logs; a rerun also failed with steps/logs unavailable. The job result is not a test assertion failure and cannot be treated as a pass. The local clone attempt failed because the execution environment could not resolve github.com.
+- **Tests are not verified.** Tests were added, but the complete suite has not executed on the final PR SHA. Latest Actions run 46019430997 on head c8755794f927bb800af25771583b8e0501113b6c failed on attempt 2 before exposing any steps or logs (steps=null; log download 404). The job result is not a test assertion failure and cannot be treated as a pass. The local clone attempt failed because the execution environment could not resolve github.com.
 - **Evidence content is not independently verified.** The APIs store a non-empty Owner-provided evidence_ref; they do not fetch or validate the referenced external receipt/artifact. This is an authenticated Owner attestation pointer, not independently verified external evidence.
 - **MissionPlanDispatcher parity:** regression tests cover core queue invariants, but a full differential test of every malformed-input branch against TaskScheduler.enqueue remains advisable.
 - **Fault injection and multi-process races:** interruption points and competing runtime/Mission Control processes still need exact-SHA execution.
