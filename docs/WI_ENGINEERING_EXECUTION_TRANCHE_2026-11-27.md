@@ -274,3 +274,27 @@ The executable compartment catalog was cross-checked against every `compartment`
 - Open Draft; GitHub reports mergeable, state `unstable`.
 - `main` remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
 - Latest Actions runs for this head (`45983201927`, `45983193421`) both failed before allocating a runner: `runner_id=0`, empty runner name, zero steps. This is not a test assertion failure, but it means no tests have run.
+
+
+## 12. Classified task retries and bounded backoff — 2026-11-27
+
+### Previous risk
+
+The scheduler previously requeued every failed task until its attempt budget was exhausted, regardless of whether the failure was transient, a permanent policy denial, or an unknown outcome. It also made requeued work immediately claimable, allowing hot retry loops.
+
+### Implemented behavior
+
+- `task_queue.next_attempt_at` is added with an in-place migration for existing databases.
+- Claiming only considers queued tasks whose `next_attempt_at` is null or due; claiming clears the timestamp.
+- Explicit transient codes (`transient`, `transient_error`, `provider_timeout`, `provider_unavailable`, `rate_limited`, `transient_io`) receive exponential backoff: 5, 10, 20, 40… seconds, capped at 300 seconds, and bounded by the existing maximum attempt count.
+- Known terminal errors (`runtime_denied`, `no_eligible_model`, `execution_cancelled`, `invalid_task_payload`, `policy_denied`) become `FAILED` immediately.
+- Unknown error codes are not blindly retried; they transition to `BLOCKED_RECONCILIATION` for explicit Owner review.
+- Provider `TimeoutError` and `ConnectionError` exceptions are mapped to the retryable provider classes. Unclassified exceptions remain reconciliation-required.
+- The append-only task failure event records the disposition and next eligible attempt time.
+- Owner reconciliation clears stale backoff metadata; it never triggers execution automatically.
+
+### Regression coverage authored
+
+`tests/test_scheduler.py` now covers retry budget, delay enforcement, terminal failures, unknown-error reconciliation and bounded backoff. `tests/test_runtime.py` covers provider timeout classification and ensures the retry is not immediately claimable.
+
+Tests remain unexecuted pending runner allocation or local Windows verification.
