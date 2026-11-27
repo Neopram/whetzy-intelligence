@@ -385,5 +385,20 @@ class RuntimeSupervisorTests(unittest.TestCase):
         self.assertEqual(second["state"],"STOPPED")
         self.assertEqual(second["active_ticks"],0)
 
+    def test_non_owner_is_rejected_before_lifecycle_tick_admission(self):
+        class Lifecycle:
+            def __init__(self): self.admissions=0
+            def begin_tick(self): self.admissions+=1
+            def end_tick(self): pass
+        lifecycle=Lifecycle()
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a"],owner_id="owner",lifecycle=lifecycle)
+        with self.assertRaises(PermissionError):
+            supervisor.run_once(owner_principal={"actor_id":"agent-a","role":"AGENT"},
+                request_id="tick-denied-before-admission",max_agents=1)
+        self.assertEqual(lifecycle.admissions,0)
+        self.assertEqual(self.runtime.calls,[])
+
 if __name__=="__main__":
     unittest.main()
