@@ -172,6 +172,8 @@ class AgentRuntime:
         self.database=str(database); self.ledger=ledger; self.missions=missions; self.scheduler=scheduler
         self.policy=policy; self.gateway=gateway; self.sessions=sessions; self.adapters=model_adapters
         self.artifacts=artifacts; self.tools=tools or {}; self.resource_budgets=resource_budgets; self.context_registry=context_registry
+        # The scheduler and runtime must share the same live session verifier.
+        self.scheduler.runtime_sessions=self.sessions
         with sqlite3.connect(self.database) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
                 run_id TEXT PRIMARY KEY,task_id TEXT NOT NULL,agent_id TEXT NOT NULL,provider TEXT NOT NULL,
@@ -447,8 +449,8 @@ class AgentRuntime:
     def review(self,*,reviewer_token:str,task_id:str,decision:str,evidence_refs:list[str])->dict[str,Any]:
         _,reviewer=self.sessions.verify(reviewer_token)
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
-        result=self.scheduler.review_submission(task_id=task_id,reviewer_id=reviewer.agent_id,
-            reviewer_version=reviewer.runtime_version,decision=decision,evidence_refs=evidence_refs)
+        result=self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
+            decision=decision,evidence_refs=evidence_refs)
         with sqlite3.connect(self.database) as db:
             db.execute("UPDATE runtime_runs SET status=? WHERE task_id=?",
                 ("COMPLETED" if decision=="ACCEPT" else result["status"],task_id))
