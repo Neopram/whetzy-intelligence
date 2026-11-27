@@ -230,16 +230,20 @@ class RuntimeHostTests(unittest.TestCase):
     status=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session,)).fetchone()[0]
    self.assertEqual(status,"STOPPED")
 
- def test_host_cannot_attach_worker_pool_that_has_not_started(self):
+ def test_host_can_register_dormant_worker_before_start_and_drain_it_on_shutdown(self):
   class UnstartedWorker:
+   def __init__(self):self.stopped=0
    def status(self):return {"supervisor":"READY_NOT_STARTED"}
-   def stop(self):pass
+   def stop(self):self.stopped+=1
    def wait_stopped(self,*,timeout_seconds):return True
   with tempfile.TemporaryDirectory() as td:
    database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
    host=RuntimeHostLifecycle(database=database,ledger=ledger);host.start()
-   with self.assertRaisesRegex(RuntimeHostUnavailable,"already-running"):host.attach_worker_supervisor(UnstartedWorker())
-   host.shutdown()
+   worker=UnstartedWorker()
+   self.assertTrue(host.attach_worker_supervisor(worker)["attached"])
+   stopped=host.shutdown(timeout_seconds=1)
+   self.assertEqual(stopped["state"],"STOPPED")
+   self.assertEqual(worker.stopped,1)
 
  def test_host_shutdown_drains_attached_operations_service(self):
   class FakeManagedService:
