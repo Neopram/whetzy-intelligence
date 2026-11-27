@@ -20,7 +20,7 @@ A static scan covered all 137 Python modules under src/ at the reviewed continua
 Additional findings:
 
 - TaskScheduler.complete remains guarded at the service boundary, but no production caller was found in the repository-wide scan. The active acceptance path is AgentRuntime.review -> TaskScheduler.review_submission.
-- MissionPlanDispatcher is a separate task_queue writer. It inserts approved plan tasks directly inside the same SQLite transaction as mission approval, mission transition, dependency metadata and ledger events. It does not call TaskScheduler.enqueue. This is deliberate for atomic dispatch. Regression tests now cover dependency ordering, assignment, audit-failure rollback, duplicate task IDs, payload validation and the 32 KiB scheduler payload limit; a full differential test of every enqueue edge case remains advisable.
+- MissionPlanDispatcher is a separate task_queue writer. It inserts approved plan tasks directly inside the same SQLite transaction as mission approval, mission transition, dependency metadata and ledger events. It does not call TaskScheduler.enqueue. This is deliberate for atomic dispatch. Plan validation now enforces bounded field types/lengths, allowed keys, unique dependencies and bounded acceptance criteria. Regression tests cover dependency ordering, assignment, audit-failure rollback, duplicate task IDs, non-Owner rejection, malformed fields, payload validation and the 32 KiB scheduler payload limit; a full differential test of every enqueue edge case remains advisable.
 - Mission Control's marketplace deliverable review calls MarketplaceDeliverableAssurance, not TaskScheduler.review_submission.
 - The mailbox worker's claim_next is a mailbox operation, not a TaskScheduler call.
 - RuntimeSupervisor reconciliation is not the same as ActionReconciler or scheduler acceptance.
@@ -64,7 +64,7 @@ Budget dispositions are:
 - SETTLE_AT_RESERVED_ESTIMATE — preserve the reserved amount and mark it as an estimate.
 - SETTLE_EVIDENCED_USAGE — replace an estimate or unresolved reservation with a measured amount.
 
-A previously settled estimate can be corrected to evidenced usage or released when non-execution is confirmed. A measured settlement is not silently released. ActionReconciler derives the matching auxiliary tool reservation from the agent ID and idempotency key and updates the action, budget row and ledger in one SQLite transaction. Primary provider and non-tool auxiliary reservations use the separate budget route.
+A previously settled estimate can be corrected to evidenced usage or released when non-execution is confirmed. A measured settlement is not silently released. ActionReconciler derives the matching auxiliary tool reservation from the agent ID and idempotency key and updates the action, budget row and ledger in one SQLite transaction. Action reconciliation fails closed without the shared EventLedger. Reconciliation retries verify that the persisted decision, accounted units, estimate flag and current reservation state still agree; drift is rejected. Primary provider and non-tool auxiliary reservations use the separate budget route.
 
 No automatic cleanup, approval restoration or replay is performed. This is intentional: an interrupted operation may already have caused an external effect.
 
@@ -108,7 +108,7 @@ The remaining historical wave/baseline charters are requirements and dated snaps
 
 1. **Execute tests on exact final SHA.** Run scripts/verify_wi.ps1 on Windows with Python 3.12 and Node 20, or scripts/verify_local.py on a trusted host. Capture SHA, versions, command, full output, test count and exit code. This review environment could not clone the repository because outbound DNS/network access is unavailable; GitHub Actions has also not exposed a runner/test-step result for the latest head. No pass is claimed.
 2. **Verify evidence artifacts.** The current evidence_ref is a pointer/Owner attestation, not independently validated provider evidence.
-3. **Cross-check MissionPlanDispatcher.** Review the remaining differential edge cases between its direct task_queue insertion and TaskScheduler.enqueue; the current tests cover dependency order, assignment, payload validation/size, duplicate IDs and rollback, but do not exhaust every malformed-input branch.
+3. **Cross-check MissionPlanDispatcher.** Review the remaining differential edge cases between its direct task_queue insertion and TaskScheduler.enqueue; validation now rejects malformed types, duplicate dependencies, unsupported keys and unbounded fields, but a full differential test of every malformed-input branch remains advisable.
 4. **Fault-injection tests.** Exercise interruption after primary reservation, after auxiliary reservation, after policy approval consumption, after adapter invocation, between action and budget settlement, and during ledger append. Confirm no automatic replay and no silent capacity release.
 5. **Concurrency/multi-process tests.** Verify SQLite transaction ordering and idempotency with two competing Mission Control/runtime processes.
 6. **Provider cost boundary.** Token/operation units are not euro-cost or invoice metering. Provider free_quota_remaining is still an Owner-maintained snapshot and is not decremented automatically.
