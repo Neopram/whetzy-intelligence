@@ -80,6 +80,7 @@ class AgentMailboxProcessingSupervisor:
         self._started_once = False
         self._state = "PREPARED_NOT_STARTED"
         self._processed = 0
+        self._failed_messages = 0
         self._attempted = 0
         self._empty_cycles = 0
         self._error_count = 0
@@ -96,6 +97,7 @@ class AgentMailboxProcessingSupervisor:
                 "poll_interval_seconds": self.poll_interval_seconds,
                 "max_messages_per_cycle": self.max_messages_per_cycle,
                 "processed_messages": self._processed,
+                "failed_messages": self._failed_messages,
                 "attempted_messages": self._attempted,
                 "empty_cycles": self._empty_cycles,
                 "error_count": self._error_count,
@@ -139,14 +141,21 @@ class AgentMailboxProcessingSupervisor:
                         result = worker.process_one()
                         if result is not None:
                             attempted_this_cycle += 1
+                            status = result.get("status") if isinstance(result, dict) else None
                             with self._lock:
-                                self._processed += 1
                                 self._attempted += 1
+                                if status == "ANSWERED":
+                                    self._processed += 1
+                                else:
+                                    # Worker-level deferrals/dead letters are handled
+                                    # outcomes, but not successful message processing.
+                                    self._failed_messages += 1
                                 self._last_activity_at = time.time()
                     except Exception as exc:
                         attempted_this_cycle += 1
                         with self._lock:
                             self._attempted += 1
+                            self._failed_messages += 1
                             self._last_activity_at = time.time()
                             self._error_count += 1
                             self._last_error_code = type(exc).__name__[:64]
