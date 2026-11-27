@@ -2535,7 +2535,8 @@ class Handler(BaseHTTPRequestHandler):
                     result=mailbox.send(sender_token=token,recipient_id=payload.get("recipient_id"),
                         subject=payload.get("subject"),body=payload.get("body"),
                         idempotency_key=payload.get("idempotency_key"),
-                        correlation_id=payload.get("correlation_id"),ttl_seconds=payload.get("ttl_seconds",86400))
+                        correlation_id=payload.get("correlation_id"),task_id=payload.get("task_id"),
+                        ttl_seconds=payload.get("ttl_seconds",86400))
                 elif request_path=="/api/agent/mailbox/claim":
                     result=mailbox.claim_next(recipient_token=token,lease_seconds=payload.get("lease_seconds",120))
                 elif request_path=="/api/agent/mailbox/acknowledge":
