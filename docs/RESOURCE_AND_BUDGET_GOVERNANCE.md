@@ -40,4 +40,7 @@ Supported budget dispositions:
 
 An Owner may correct a previously settled estimate when evidence proves non-execution or supplies measured usage. A measured settlement is not silently released. Tool-action reconciliation and its matching auxiliary tool reservation share one SQLite transaction and the same append-only event ledger. IN_PROGRESS actions are first moved to UNCERTAIN when the Owner records an unresolved decision; subsequent evidence may resolve them to a terminal state. No decision triggers automatic replay.
 
+
+Reconciliation integrity: the budget service records the disposition, evidence pointer and accounted units in the same SQLite transaction as the reservation state and append-only EventLedger event. An idempotent retry verifies that the current reservation status, units, estimate flag and overrun still match the stored reconciliation; drift fails closed. Action reconciliation requires the shared EventLedger and rolls back action and matching tool-budget changes together if the ledger append fails.
+
 A crash can still leave a reservation in RESERVED between two separate budget/policy operations. It remains visible in the Owner inventory and requires evidence-backed reconciliation; no automatic cleanup or approval restoration occurs. These controls are source-implemented but remain unverified until the complete local test suite runs on the exact final SHA.
