@@ -3,6 +3,7 @@ param()
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$previousPythonPath = $env:PYTHONPATH
 Push-Location $repoRoot
 try {
     Write-Host "WI verification | $repoRoot" -ForegroundColor Cyan
@@ -41,6 +42,7 @@ catch {
     exit 1
 }
 finally {
-    Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+    if ($null -eq $previousPythonPath) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+    else { $env:PYTHONPATH = $previousPythonPath }
     Pop-Location
 }
