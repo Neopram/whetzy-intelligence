@@ -163,12 +163,10 @@ class AgentMailboxProcessingSupervisor:
         return self.status()
 
     def wait_stopped(self, *, timeout_seconds: float = 30.0) -> bool:
-        import time
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not 0 <= timeout_seconds <= 300:
             raise ValueError("timeout_seconds must be between 0 and 300")
         thread = self._thread
         if thread is None:
             return self._state == "STOPPED"
-        deadline = time.monotonic() + timeout_seconds
         thread.join(timeout_seconds)
         return not thread.is_alive()
