@@ -98,7 +98,7 @@ The 2026-11-27 PR #24 branch now contains the lifecycle integration described ab
 - `tests/test_runtime_supervisor.py`
 - `tests/test_mission_control.py`
 
-The tests are authored but not executed. The current PR has no associated workflow runs for its latest head. Treat all implementation claims as source-reviewed, not runtime-verified.
+The tests were authored but not executed at the time of this assessment. The statement that no workflow run was associated with the latest head is a historical snapshot and is superseded by `docs/WI_CONTINUATION_STATUS_2026-11-27.md`, which records the live PR head and latest exact-SHA Actions result. Treat implementation claims as source-reviewed, not runtime-verified, until the exact-SHA local suite passes.
 
 
 ## 8. Worker lifecycle registration refinement
