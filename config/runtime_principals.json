@@ -1,14 +1,20 @@
 {
- "schema_version":"1.0.0",
- "principals":[],
- "activation_policy":{
-  "default_enabled":false,
-  "require_registered_profile":true,
-  "require_assigned_runtime_version":true,
-  "require_independent_skill_assessment":true,
-  "minimum_skill_score":0.8,
-  "minimum_sample_size":3,
-  "self_assessment_allowed":false,
-  "notes":"Add only explicitly approved agent principals after their skill evidence is recorded. Permissions remain separate and default-deny."
- }
+  "schema_version": "1.0.0",
+  "principals": [],
+  "activation_policy": {
+    "default_enabled": false,
+    "require_registered_profile": true,
+    "require_assigned_runtime_version": true,
+    "require_independent_skill_assessment": true,
+    "minimum_skill_score": 0.8,
+    "minimum_sample_size": 3,
+    "self_assessment_allowed": false,
+    "notes": "Add only explicitly approved agent principals after their skill evidence is recorded. Permissions remain separate and default-deny.",
+    "required_clearance_fields": [
+      "clearance_level",
+      "compartments"
+    ],
+    "clearance_policy": "C0-C4 only; C5 is Owner-reserved and is never assignable to agent principals",
+    "risk_policy": "R0-R5 remains an independent action-risk scale; R5 is prohibited and each tool action must satisfy both risk and clearance checks"
+  }
 }
