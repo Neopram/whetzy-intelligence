@@ -72,10 +72,13 @@ class TaskScheduler:
                 status TEXT NOT NULL, payload_json TEXT NOT NULL, checkpoint_ref TEXT,
                 checkpoint_hash TEXT, attempt_count INTEGER NOT NULL, max_attempts INTEGER NOT NULL,
                 lease_owner TEXT, lease_expires_at TEXT, lease_token TEXT, evidence_refs_json TEXT NOT NULL,
+                depends_on_json TEXT NOT NULL DEFAULT '[]',
                 last_error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
             columns = {row[1] for row in db.execute("PRAGMA table_info(task_queue)")}
             if "lease_token" not in columns:
                 db.execute("ALTER TABLE task_queue ADD COLUMN lease_token TEXT")
+            if "depends_on_json" not in columns:
+                db.execute("ALTER TABLE task_queue ADD COLUMN depends_on_json TEXT NOT NULL DEFAULT '[]'")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
@@ -88,7 +91,8 @@ class TaskScheduler:
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
-                max_attempts: int = 3, actor_id: str, actor_version: str) -> dict[str, Any]:
+                max_attempts: int = 3, depends_on: list[str] | None = None,
+                actor_id: str, actor_version: str) -> dict[str, Any]:
         """Queue a task only after its parent mission has reached QUEUED."""
         fields = (task_id, mission_id, title, department, assigned_agent_id, required_skill, actor_id)
         if any(not isinstance(value, str) or not value.strip() for value in fields):
@@ -96,6 +100,11 @@ class TaskScheduler:
         if not isinstance(payload, dict):
             raise ValueError("Task payload must be an object")
         _validate_task_payload(payload)
+        dependencies=[] if depends_on is None else depends_on
+        if (not isinstance(dependencies,list) or len(dependencies)!=len(set(dependencies))
+                or any(not isinstance(item,str) or not item.strip() for item in dependencies)
+                or task_id in dependencies):
+            raise ValueError("depends_on must contain unique, non-empty task IDs and cannot include the task itself")
         payload_json = canonical_json(payload)
         if len(payload_json.encode("utf-8")) > 32768:
             raise ValueError("Task payload exceeds the 32 KiB metadata limit")
@@ -104,17 +113,25 @@ class TaskScheduler:
         mission = self.missions.get(mission_id)
         if mission.status != "QUEUED":
             raise PermissionError("Parent mission must be queued with all required approvals")
+        if dependencies:
+            with sqlite3.connect(self.database) as db:
+                placeholders=",".join("?" for _ in dependencies)
+                rows=db.execute(f"SELECT task_id,mission_id FROM task_queue WHERE task_id IN ({placeholders})",
+                    tuple(dependencies)).fetchall()
+            found={row[0] for row in rows if row[1]==mission_id}
+            if found!=set(dependencies):
+                raise ValueError("Every dependency must already exist in the same mission; enqueue plans in topological order")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO task_queue
                 (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
                  payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
-                 lease_owner,lease_expires_at,lease_token,evidence_refs_json,last_error,created_at,updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 lease_owner,lease_expires_at,lease_token,evidence_refs_json,depends_on_json,last_error,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (task_id, mission_id, title, department, assigned_agent_id, required_skill,
                  "QUEUED", payload_json, None, None, 0, max_attempts,
-                 None, None, None, "[]", None, now, now))
+                 None, None, None, "[]", canonical_json(dependencies), None, now, now))
             event = self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version=actor_version,
                 domain=department,event_type="task.queued",aggregate_id=task_id,correlation_id=mission_id,
                 payload={"mission_id":mission_id,"assigned_agent_id":assigned_agent_id,
@@ -133,9 +150,22 @@ class TaskScheduler:
         lease_token = secrets.token_urlsafe(32)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT task_id, mission_id, department, attempt_count
+            candidates = db.execute("""SELECT task_id, mission_id, department, attempt_count, depends_on_json
                 FROM task_queue WHERE status='QUEUED' AND assigned_agent_id=?
-                ORDER BY created_at, task_id LIMIT 1""", (agent_id,)).fetchone()
+                ORDER BY created_at, task_id""", (agent_id,)).fetchall()
+            row = None
+            for candidate in candidates:
+                dependencies=json.loads(candidate[4] or "[]")
+                if dependencies:
+                    placeholders=",".join("?" for _ in dependencies)
+                    dependency_rows=db.execute(
+                        f"SELECT task_id,status FROM task_queue WHERE mission_id=? AND task_id IN ({placeholders})",
+                        (candidate[1],*dependencies)).fetchall()
+                    states={item[0]:item[1] for item in dependency_rows}
+                    if len(states)!=len(dependencies) or any(states.get(dep)!="COMPLETED" for dep in dependencies):
+                        continue
+                row=candidate
+                break
             if row is None:
                 return None
             changed = db.execute("""UPDATE task_queue SET status='RUNNING', lease_owner=?,
@@ -498,6 +528,7 @@ class TaskScheduler:
             result["lease_token"] = token
         result["payload"] = json.loads(result.pop("payload_json"))
         result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
+        result["depends_on"] = json.loads(result.pop("depends_on_json", "[]"))
         return result
 
     def get(self, task_id: str) -> dict[str, Any]:
