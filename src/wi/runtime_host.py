@@ -30,7 +30,7 @@ from .commercial_evidence import CommercialEvidenceLedger
 from .commercial_service import CommercialEvidenceService
 from .opportunity_registry import OpportunityRegistry
 from .runtime_supervisor import RuntimeSupervisor
-from .worker_supervisor import DurableWorkerHeartbeat, WorkerSupervisor
+from .worker_supervisor import DurableWorkerHeartbeat, HeadquartersWorkerHeartbeat, WorkerSupervisor
 from .schedule_registry import ScheduleRegistry, SchedulePoller
 from .resource_budgets import ResourceBudgetLedger
 from .context_registry import ContextRegistry
@@ -636,7 +636,19 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
   shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
  worker_execution_ready=bool(agent_execution_ready and artifact_vault.protection_ready
   and context_registry.protection_ready)
- worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
+ presence_service=PresenceService(ledger,root/"config"/"office_layout.json")
+ assignment_manifest=json.loads((root/"config"/"headquarters_presence_assignments.json").read_text(encoding="utf-8"))
+ if assignment_manifest.get("schema_version")!="1.0.0" or not isinstance(assignment_manifest.get("assignments"),dict):
+  raise RuntimeHostUnavailable("Headquarters presence assignment manifest is invalid")
+ office_assignments=assignment_manifest["assignments"]
+ principal_ids={p.agent_id for p in principals}
+ headquarters_presence_ready=bool(principals) and set(office_assignments)==principal_ids
+ if headquarters_presence_ready:
+  worker_heartbeat=HeadquartersWorkerHeartbeat(database=database,ledger=ledger,
+   presence_service=presence_service,assignments=office_assignments,
+   runtime_versions={p.agent_id:p.runtime_version for p in principals})
+ else:
+  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
  worker_pool=(WorkerSupervisor(runtime,workers={p.agent_id:tokens[p.agent_id] for p in principals},
   max_workers=min(8,len(principals)),heartbeat=worker_heartbeat,session_issuer=sessions.issue,lifecycle=lifecycle)
   if worker_execution_ready and principals else None)
@@ -645,8 +657,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  operations=RuntimeOperationsSupervisor(database=database,ledger=ledger,lifecycle=lifecycle,
   watchdog=watchdog,schedule_poller=schedule_poller,mailbox=mailbox,
   artifact_vault=artifact_vault,context_registry=context_registry,owner_id=owner_id)
- presence_service=PresenceService(ledger,root/"config"/"office_layout.json")
- host_result={"presence_service":presence_service,"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
+ host_result={"presence_service":presence_service,"headquarters_presence_ready":headquarters_presence_ready,"lifecycle":lifecycle,"operations":operations,"watchdog":watchdog,"key_rotation":key_rotation,"process_manager":process_manager_adapter,"model_probes":model_probes,"model_evidence_archive":model_evidence_archive,"provider_execution_ready":provider_execution_ready,"agent_execution_ready":agent_execution_ready,"worker_execution_ready":worker_execution_ready,"runtime":runtime,"sessions":sessions,"profile_store":profile_store,"scheduler":scheduler,"missions":missions,"plan_dispatcher":plan_dispatcher,"owner_id":owner_id,"runtime_administration":runtime_administration,"whetzy_governance_gateway":whetzy_governance_gateway,"whetzy_github_reader":whetzy_github_reader,
   "institutional_governance":institutional_governance,"executive_authority":executive_authority,"executive_telemetry":executive_telemetry,"executive_alerts":executive_alerts,"executive_briefing":executive_briefing,"external_notifications":external_notifications,"mailbox":mailbox,"mailbox_workers":mailbox_workers,
   "supervisor":supervisor,"worker_heartbeat":worker_heartbeat,"worker_supervisor":worker_pool,"schedule_registry":schedule_registry,"schedule_poller":schedule_poller,"resource_budgets":resource_budgets,"context_registry":context_registry,"agent_memory":agent_memory,"skill_candidates":skill_candidates,"artifact_vault":artifact_vault,"reflections":reflections,"evolution_evaluator":evolution_evaluator,"academy":academy,
   "knowledge_registry":knowledge_registry,"career_service":career_service,
