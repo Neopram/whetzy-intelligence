@@ -80,6 +80,9 @@ class ActionReconciliationTests(unittest.TestCase):
                 decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:receipt-2", owner_id="owner")
 
     def test_confirmed_not_executed_does_not_queue_or_replay(self):
+        request_id="tool:"+hashlib.sha256(b"agent-a:action-key-0001").hexdigest()
+        self.budgets.settle_auxiliary(request_id=request_id,actor_id="agent-a",
+            actual_units=5,estimated=True)
         result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
             decision="CONFIRMED_NOT_EXECUTED", evidence_ref="provider:status-not-found", owner_id="owner")
         self.assertEqual(result["status"], "RECONCILED_NOT_EXECUTED")
