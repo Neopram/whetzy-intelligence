@@ -10,6 +10,11 @@ from dataclasses import dataclass
 CLEARANCE_ORDER = {f"C{i}": i for i in range(6)}
 RISK_ORDER = {f"R{i}": i for i in range(6)}
 RISK_MINIMUM_CLEARANCE = {"R0": "C0", "R1": "C1", "R2": "C2", "R3": "C3", "R4": "C4", "R5": "C5"}
+# Align ArtifactVault's PUBLIC/INTERNAL/CONFIDENTIAL/RESTRICTED classes
+# with the WI C0-C3 information-classification ladder.
+DATA_CLASS_MINIMUM_CLEARANCE = {
+    "PUBLIC": "C0", "INTERNAL": "C1", "CONFIDENTIAL": "C2", "RESTRICTED": "C3",
+}
 COMPARTMENT_MINIMUM_CLEARANCE = {
     "PUBLIC": "C0",
     "KNOWLEDGE": "C1",
@@ -73,19 +78,25 @@ def validate_clearance(level: str, compartments: tuple[str, ...] | list[str]) ->
 
 
 def authorize_clearance(*, level: str, compartments: tuple[str, ...] | list[str],
-                        required_compartment: str, risk: str) -> ClearanceDecision:
+                        required_compartment: str, risk: str,
+                        data_class: str = "PUBLIC") -> ClearanceDecision:
     if level not in CLEARANCE_ORDER or level == "C5":
         return ClearanceDecision(False, "invalid_or_owner_only_clearance", "C5", str(level))
     if risk not in RISK_ORDER or risk == "R5":
         return ClearanceDecision(False, "unknown_or_prohibited_risk", "C5", level)
     if required_compartment not in COMPARTMENT_MINIMUM_CLEARANCE:
         return ClearanceDecision(False, "unknown_compartment_default_deny", "C5", level)
-    required = max(
-        CLEARANCE_ORDER[COMPARTMENT_MINIMUM_CLEARANCE[required_compartment]],
-        CLEARANCE_ORDER[RISK_MINIMUM_CLEARANCE[risk]],
-    )
+    if data_class not in DATA_CLASS_MINIMUM_CLEARANCE:
+        return ClearanceDecision(False, "unknown_data_class_default_deny", "C5", level)
+    compartment_required = CLEARANCE_ORDER[COMPARTMENT_MINIMUM_CLEARANCE[required_compartment]]
+    risk_required = CLEARANCE_ORDER[RISK_MINIMUM_CLEARANCE[risk]]
+    data_required = CLEARANCE_ORDER[DATA_CLASS_MINIMUM_CLEARANCE[data_class]]
+    required = max(compartment_required, risk_required, data_required)
     if required_compartment not in compartments:
         return ClearanceDecision(False, "compartment_not_granted", "C"+str(required), level)
     if CLEARANCE_ORDER[level] < required:
-        return ClearanceDecision(False, "insufficient_clearance_for_compartment_or_risk", "C"+str(required), level)
+        reason = ("insufficient_clearance_for_data_class"
+                  if data_required > max(compartment_required, risk_required)
+                  else "insufficient_clearance_for_compartment_or_risk")
+        return ClearanceDecision(False, reason, "C"+str(required), level)
     return ClearanceDecision(True, "clearance_and_compartment_satisfied", "C"+str(required), level)
