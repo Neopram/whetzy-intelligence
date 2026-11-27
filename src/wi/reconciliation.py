@@ -65,6 +65,11 @@ class ActionReconciler:
             )""")
             db.execute("""CREATE INDEX IF NOT EXISTS idx_reconciliation_action
                 ON runtime_reconciliation_audit(agent_id,idempotency_key,audit_id)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS resource_budget_reconciliations (
+                reservation_type TEXT NOT NULL CHECK(reservation_type IN ('PRIMARY','AUXILIARY')),
+                request_id TEXT NOT NULL, owner_id TEXT NOT NULL, disposition TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, accounted_units INTEGER, recorded_at TEXT NOT NULL,
+                PRIMARY KEY(reservation_type,request_id))""")
 
     def list_unresolved(self, *, owner_id: str, limit: int = 200) -> list[dict[str, Any]]:
         """Owner-only inventory of actions whose external outcome is still uncertain."""
@@ -193,6 +198,12 @@ class ActionReconciler:
                      agent_id, idempotency_key)).rowcount
                 if changed != 1:
                     raise ReconciliationError("Action state changed during reconciliation")
+            elif action["status"] == "IN_PROGRESS":
+                changed = db.execute("""UPDATE runtime_action_requests SET status='UNCERTAIN'
+                    WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'""",
+                    (agent_id,idempotency_key)).rowcount
+                if changed != 1:
+                    raise ReconciliationError("Action state changed while marking its outcome uncertain")
             if self.ledger is not None:
                 self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                     domain="operations", event_type="runtime.action.reconciled",
