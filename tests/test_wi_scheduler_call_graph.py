@@ -1,8 +1,14 @@
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-from wi_scheduler_call_graph import scan
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "wi_scheduler_call_graph.py"
+SPEC = importlib.util.spec_from_file_location("wi_scheduler_call_graph", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+scan = MODULE.scan
 
 
 class SchedulerCallGraphTests(unittest.TestCase):
