@@ -395,9 +395,10 @@ class Handler(BaseHTTPRequestHandler):
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
             principal=self.server.verify_principal(token)
-            if principal.get("role")!="OWNER" or principal.get("actor_id")!=configured_owner_id():
-                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
+            expected_owner=(host.get("owner_id") if isinstance(host,dict) else None) or configured_owner_id()
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
             if not isinstance(host,dict):
                 self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
             principals=host.get("principals",[])
@@ -413,10 +414,10 @@ class Handler(BaseHTTPRequestHandler):
                 "registered_tool_requirements":[{"tool_name":name,"resource":definition.resource,
                     "operation":definition.operation,"risk":definition.risk,
                     "compartment":definition.compartment,
-                    "minimum_clearance":max(
-                        (int(RISK_MINIMUM_CLEARANCE[definition.risk][1:]),
+                    "minimum_clearance":"C"+str(max(
+                        (int(RISK_MINIMUM_CLEARANCE.get(definition.risk,"C5")[1:]),
                          int(COMPARTMENT_MINIMUM_CLEARANCE.get(definition.compartment,"C5")[1:]))
-                    )}
+                    ))}
                     for name,definition in sorted(tools.items())],
                 "default":"DENY","owner_reserved_actions":"NON_DELEGABLE",
                 "rank_grants_permissions":False,"profile_declarations_are_authority":False
