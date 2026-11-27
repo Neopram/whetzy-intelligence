@@ -1,3 +1,5 @@
+> **Historical branch-topology notice:** This document contains detailed GitHub PR/branch snapshots from 2026-11-24/25. Its PR numbers, SHAs, base relationships and mergeability observations are historical and must not be used as current GitHub state. Re-fetch the live PRs before any integration decision. Current PR #24 execution/recovery status is maintained in docs/WI_CONTINUATION_STATUS_2026-11-27.md and docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md.
+
 # WI Institutional Governance — Unified Integration Blueprint
 
 **Architecture:** WI 2.0 — Autonomous Institutional Intelligence & Venture Ecosystem  
