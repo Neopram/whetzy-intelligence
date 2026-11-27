@@ -2653,7 +2653,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -3441,6 +3441,34 @@ class Handler(BaseHTTPRequestHandler):
                         self._send(503,json.dumps({"operation":"WORKERS_STOP","status":status,
                             "shutdown_complete":False}),"application/json; charset=utf-8"); return
                     self._json({"operation":"WORKERS_STOP","status":status,"shutdown_complete":True}); return
+                mailbox_processing=host.get("mailbox_processing")
+                if request_path=="/api/owner/runtime/mailbox/start":
+                    if payload:
+                        raise ValueError("Mailbox start accepts an empty JSON object")
+                    if mailbox_processing is None:
+                        self._send(503,"Mailbox processing prerequisites are not ready","text/plain; charset=utf-8"); return
+                    if mailbox_processing not in getattr(lifecycle,"managed_services",[]):
+                        lifecycle.attach_managed_service(mailbox_processing)
+                    self._json({"operation":"MAILBOX_PROCESSING_START",
+                        "status":mailbox_processing.start(),
+                        "max_messages_per_cycle":mailbox_processing.max_messages_per_cycle,
+                        "note":"Starts bounded internal agent message processing. Model calls may occur under the configured AgentRuntime policy."}); return
+                if request_path=="/api/owner/runtime/mailbox/stop":
+                    if set(payload)-{"timeout_seconds"}:
+                        raise ValueError("Mailbox stop accepts only timeout_seconds")
+                    timeout=payload.get("timeout_seconds",30)
+                    if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                        raise ValueError("timeout_seconds must be between 0 and 300")
+                    if mailbox_processing is None:
+                        self._send(503,"Mailbox processing supervisor is not attached","text/plain; charset=utf-8"); return
+                    mailbox_processing.stop()
+                    stopped=mailbox_processing.wait_stopped(timeout_seconds=timeout)
+                    status=mailbox_processing.status()
+                    if not stopped:
+                        self._send(503,json.dumps({"operation":"MAILBOX_PROCESSING_STOP",
+                            "status":status,"shutdown_complete":False}),"application/json; charset=utf-8"); return
+                    self._json({"operation":"MAILBOX_PROCESSING_STOP","status":status,
+                        "shutdown_complete":True}); return
                 operations=host.get("operations")
                 if operations is None:
                     self._send(503,"Runtime operations supervisor is not attached","text/plain; charset=utf-8"); return
