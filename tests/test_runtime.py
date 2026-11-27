@@ -376,13 +376,17 @@ class RuntimeTests(unittest.TestCase):
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         policy=PolicySpy()
         tool=CountingTool()
+        high_clearance_sessions=SessionAuthority(b"x"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",),True,"C4",("PUBLIC",))
+        ],database=self.db)
+        high_clearance_token=high_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
             tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
             resource_budgets=budgets)
         with self.assertRaises(Exception):
-            runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+            runtime.execute_tool(session_token=high_clearance_token,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="budget-before-policy-01",
                 approval_ref="approval:one",approval_nonce="nonce:one",
                 target_id="target:one",scope="scope:one")
