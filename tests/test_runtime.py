@@ -204,6 +204,9 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":2},idempotency_key="idempotent-call-01")
+        with self.assertRaises(PermissionError):
+            self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                input={"x":1},idempotency_key="idempotent-call-01",target_id="different-target")
 
     def test_uncertain_tool_outcome_blocks_automatic_replay(self):
         class FailingTool:
