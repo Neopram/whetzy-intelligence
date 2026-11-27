@@ -315,3 +315,17 @@ Tests remain unexecuted pending runner allocation or local Windows verification.
 - PR #24: 29 changed files; +2,085 / −85; open Draft; mergeable=true, mergeable_state=`unstable`.
 - `main`: `bb51d49097b9f0c00734f32b4b05570a9b5349ec` (unchanged).
 - Actions runs `45983726542` and `45983719792` for this head both report runner_id=0, no runner name and zero steps. Tests have not executed.
+
+
+## 12. End-to-end exact-action approval wiring — 2026-11-27
+
+The previously separate R3/R4 approval primitive is now connected to the runtime invocation contract:
+
+- AgentRuntime.execute_tool() accepts optional exact-action metadata: approval reference, one-time nonce, canonical target, scope, amount and quantity.
+- All approval metadata is included in the idempotency request hash. Reusing an idempotency key with altered approval context is rejected as a different request.
+- The runtime constructs the policy Action with that exact metadata. R3/R4 authorization therefore verifies the same canonical action digest, target, scope, limits, Owner approval, expiry, nonce and one-time consumption before adapter invocation.
+- The prepared runtime host now exposes its policy engine to Mission Control.
+- New Owner-authenticated POST /api/owner/runtime/action-approvals accepts a strict action schema and invokes approve_action_authenticated. It returns the one-time nonce and digest to the authenticated Owner. The route checks configured Owner identity; policy validation still blocks reserved financial, custody, production and authority actions.
+- Regression tests were added for endpoint authentication, nonce/digest issuance and idempotency binding to approval metadata.
+
+This is source-level wiring only. It does not activate agents, create capability grants, authorize any reserved action, or execute a tool. Tests remain unexecuted pending a functioning GitHub runner or local Windows verification.
