@@ -2523,7 +2523,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -3246,6 +3246,68 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(503,json.dumps({"operation":"STOP","status":result,
                         "shutdown_complete":False}),"application/json; charset=utf-8"); return
                 self._json({"operation":"STOP","status":result,"shutdown_complete":True}); return
+            if request_path in {"/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop",
+                    "/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop"}:
+                host=getattr(self.server,"runtime_host",None)
+                if not isinstance(host,dict):
+                    self._send(503,"Runtime host is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                lifecycle=host.get("lifecycle")
+                if lifecycle is None or lifecycle.status().get("state")!="READY":
+                    self._send(503,"Runtime lifecycle must be READY","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/workers/start":
+                    if set(payload)-{"max_tasks_per_agent"}:
+                        raise ValueError("Worker start accepts only max_tasks_per_agent")
+                    worker=host.get("worker_supervisor")
+                    if worker is None or not host.get("worker_execution_ready",False):
+                        self._send(503,"Worker execution prerequisites are not ready","text/plain; charset=utf-8"); return
+                    limit=payload.get("max_tasks_per_agent",1)
+                    if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=3:
+                        raise ValueError("max_tasks_per_agent must be between 1 and 3")
+                    self._json({"operation":"WORKERS_START","status":worker.start(max_tasks_per_agent=limit),
+                        "max_tasks_per_agent":limit,"provider_calls_possible":True,
+                        "note":"Only eligible zero-cost models and configured resource budgets can be selected by AgentRuntime."}); return
+                if request_path=="/api/owner/runtime/workers/stop":
+                    if set(payload)-{"timeout_seconds"}:
+                        raise ValueError("Worker stop accepts only timeout_seconds")
+                    timeout=payload.get("timeout_seconds",30)
+                    if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                        raise ValueError("timeout_seconds must be between 0 and 300")
+                    worker=host.get("worker_supervisor")
+                    if worker is None:
+                        self._send(503,"Worker supervisor is not attached","text/plain; charset=utf-8"); return
+                    worker.stop()
+                    stopped=worker.wait_stopped(timeout_seconds=timeout)
+                    status=worker.status()
+                    if not stopped:
+                        self._send(503,json.dumps({"operation":"WORKERS_STOP","status":status,
+                            "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                    self._json({"operation":"WORKERS_STOP","status":status,"shutdown_complete":True}); return
+                operations=host.get("operations")
+                if operations is None:
+                    self._send(503,"Runtime operations supervisor is not attached","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/operations/start":
+                    if payload:
+                        raise ValueError("Operations start accepts an empty JSON object")
+                    if operations not in getattr(lifecycle,"managed_services",[]):
+                        lifecycle.attach_managed_service(operations)
+                    self._json({"operation":"OPERATIONS_START","status":operations.start(),
+                        "automatic_provider_calls":False,"note":"Starts watchdog, schedule polling and bounded retention maintenance."}); return
+                if set(payload)-{"timeout_seconds"}:
+                    raise ValueError("Operations stop accepts only timeout_seconds")
+                timeout=payload.get("timeout_seconds",30)
+                if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                    raise ValueError("timeout_seconds must be between 0 and 300")
+                operations.stop()
+                stopped=operations.wait_stopped(timeout_seconds=timeout)
+                status=operations.status()
+                if not stopped:
+                    self._send(503,json.dumps({"operation":"OPERATIONS_STOP","status":status,
+                        "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                self._json({"operation":"OPERATIONS_STOP","status":status,"shutdown_complete":True}); return
             if request_path=="/api/owner/runtime/supervise":
                 host=getattr(self.server,"runtime_host",None)
                 lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
