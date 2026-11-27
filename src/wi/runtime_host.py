@@ -632,7 +632,8 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  lifecycle=RuntimeHostLifecycle(database=database,ledger=ledger)
  mailbox_processing=(AgentMailboxProcessingSupervisor(mailbox_workers,lifecycle=lifecycle,
   poll_interval_seconds=5,max_messages_per_cycle=1)
-  if mailbox.protection_ready and artifact_vault.protection_ready\n  and context_registry.protection_ready and principals else None)
+  if mailbox.protection_ready and artifact_vault.protection_ready
+  and context_registry.protection_ready and principals else None)
  watchdog=RuntimeWatchdog(database=database,ledger=ledger,lifecycle=lifecycle)
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
