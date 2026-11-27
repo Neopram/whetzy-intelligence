@@ -51,6 +51,73 @@ class DurableWorkerHeartbeat:
     "ORDER BY updated_at DESC LIMIT ?",(limit,)).fetchall()
   return [{"agent_id":r[0],"status":r[1],"updated_at":r[2],"sequence":r[3]} for r in rows]
 
+
+class HeadquartersWorkerHeartbeat:
+ """Atomically project trusted worker heartbeats into the Headquarters presence ledger."""
+ required=True
+ STATUS_MAP={"WORKING":"WORKING","WORKED":"IDLE","IDLE":"IDLE",
+             "ERROR_BACKOFF":"BLOCKED","STOPPED":"OFFLINE"}
+ def __init__(self,*,database:str|Path,ledger:EventLedger,presence_service:Any,
+              assignments:dict[str,dict[str,str]],runtime_versions:dict[str,str]):
+  self.database=str(database);self.ledger=ledger;self.presence_service=presence_service
+  if Path(self.ledger.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("Headquarters heartbeat store and ledger must share one database")
+  if not isinstance(assignments,dict) or not assignments:
+   raise ValueError("Explicit Headquarters room assignments are required")
+  if not isinstance(runtime_versions,dict) or set(assignments)!=set(runtime_versions):
+   raise ValueError("Every explicitly assigned worker must have one runtime version")
+  layout=presence_service._layout()
+  for agent,location in assignments.items():
+   if not isinstance(agent,str) or not agent.strip() or not isinstance(location,dict):
+    raise ValueError("Invalid Headquarters agent assignment")
+   floor_id=location.get("floor_id");room_id=location.get("location_id")
+   floor=layout["floors"].get(floor_id) if isinstance(floor_id,str) else None
+   if floor is None or room_id not in {room["id"] for room in floor.get("rooms",[])}:
+    raise ValueError("Headquarters assignment must reference a configured room")
+   version=runtime_versions[agent]
+   if not isinstance(version,str) or not version.strip() or version.lower() in {"unknown","unassigned"}:
+    raise ValueError("Concrete runtime versions are required for Headquarters assignments")
+  self.assignments={k:dict(v) for k,v in assignments.items()}
+  self.runtime_versions=dict(runtime_versions)
+  Path(self.database).parent.mkdir(parents=True,exist_ok=True)
+  with sqlite3.connect(self.database) as db:
+   db.execute("""CREATE TABLE IF NOT EXISTS worker_heartbeats(
+    agent_id TEXT PRIMARY KEY,status TEXT NOT NULL,updated_at TEXT NOT NULL,
+    sequence INTEGER NOT NULL)""")
+ def __call__(self,agent_id:str,status:str)->None:
+  if agent_id not in self.assignments:raise PermissionError("Worker has no explicit Headquarters room assignment")
+  if status not in self.STATUS_MAP:raise ValueError("Unsupported worker heartbeat status")
+  location=self.assignments[agent_id];presence_status=self.STATUS_MAP[status]
+  timestamp=utc_now()
+  version=self.runtime_versions[agent_id]
+  import hashlib
+  session_ref="worker-supervisor-sha256:"+hashlib.sha256(
+   (agent_id+":"+version+":headquarters-worker").encode("utf-8")).hexdigest()
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
+   row=db.execute("SELECT sequence FROM worker_heartbeats WHERE agent_id=?",(agent_id,)).fetchone()
+   sequence=1 if row is None else row[0]+1
+   db.execute("""INSERT INTO worker_heartbeats(agent_id,status,updated_at,sequence)
+    VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET
+    status=excluded.status,updated_at=excluded.updated_at,sequence=excluded.sequence""",
+    (agent_id,status,timestamp,sequence))
+   self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="worker-supervisor",
+    domain="operations",event_type="runtime.worker.heartbeat",aggregate_id=agent_id,
+    correlation_id=f"worker:{agent_id}",
+    payload={"status":status,"sequence":sequence,"timestamp_utc":timestamp})
+   self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=version,
+    domain=location["floor_id"],event_type="agent.location.changed",aggregate_id=agent_id,
+    correlation_id=agent_id,payload={"schema_version":"1.0.0",
+     "floor_id":location["floor_id"],"location_id":location["location_id"],
+     "status":presence_status,"mission_id":None,"session_ref":session_ref,
+     "source":"trusted-worker-supervisor","worker_status":status})
+ def recent(self,*,limit:int=32)->list[dict]:
+  if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=128:
+   raise ValueError("limit must be 1–128")
+  with sqlite3.connect(self.database) as db:
+   rows=db.execute("SELECT agent_id,status,updated_at,sequence FROM worker_heartbeats ORDER BY updated_at DESC LIMIT ?",(limit,)).fetchall()
+  return [{"agent_id":r[0],"status":r[1],"updated_at":r[2],"sequence":r[3]} for r in rows]
+
 class WorkerSupervisor:
  def __init__(self,runtime:Any,*,workers:dict[str,str],max_workers:int=8,
               idle_sleep_seconds:float=2.0,heartbeat:Callable[[str,str],None]|None=None,
