@@ -82,11 +82,11 @@ def authorize_clearance(*, level: str, compartments: tuple[str, ...] | list[str]
                         data_class: str = "PUBLIC") -> ClearanceDecision:
     if level not in CLEARANCE_ORDER or level == "C5":
         return ClearanceDecision(False, "invalid_or_owner_only_clearance", "C5", str(level))
-    if risk not in RISK_ORDER or risk == "R5":
+    if not isinstance(risk, str) or risk not in RISK_ORDER or risk == "R5":
         return ClearanceDecision(False, "unknown_or_prohibited_risk", "C5", level)
-    if required_compartment not in COMPARTMENT_MINIMUM_CLEARANCE:
+    if not isinstance(required_compartment, str) or required_compartment not in COMPARTMENT_MINIMUM_CLEARANCE:
         return ClearanceDecision(False, "unknown_compartment_default_deny", "C5", level)
-    if data_class not in DATA_CLASS_MINIMUM_CLEARANCE:
+    if not isinstance(data_class, str) or data_class not in DATA_CLASS_MINIMUM_CLEARANCE:
         return ClearanceDecision(False, "unknown_data_class_default_deny", "C5", level)
     compartment_required = CLEARANCE_ORDER[COMPARTMENT_MINIMUM_CLEARANCE[required_compartment]]
     risk_required = CLEARANCE_ORDER[RISK_MINIMUM_CLEARANCE[risk]]
