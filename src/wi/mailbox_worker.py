@@ -80,6 +80,7 @@ class AgentMailboxProcessingSupervisor:
         self._started_once = False
         self._state = "PREPARED_NOT_STARTED"
         self._processed = 0
+        self._attempted = 0
         self._empty_cycles = 0
         self._error_count = 0
         self._last_error_code = None
@@ -95,6 +96,7 @@ class AgentMailboxProcessingSupervisor:
                 "poll_interval_seconds": self.poll_interval_seconds,
                 "max_messages_per_cycle": self.max_messages_per_cycle,
                 "processed_messages": self._processed,
+                "attempted_messages": self._attempted,
                 "empty_cycles": self._empty_cycles,
                 "error_count": self._error_count,
                 "last_error_code": self._last_error_code,
@@ -122,34 +124,35 @@ class AgentMailboxProcessingSupervisor:
         import time
         try:
             while not self._stop.is_set() and not self.lifecycle.shutdown_event.is_set():
-                processed_this_cycle = 0
+                attempted_this_cycle = 0
                 worker_ids = list(self.workers)
                 with self._lock:
                     self._last_error_code = None
                 for offset in range(len(worker_ids)):
                     if self._stop.is_set() or self.lifecycle.shutdown_event.is_set():
                         break
-                    if processed_this_cycle >= self.max_messages_per_cycle:
+                    if attempted_this_cycle >= self.max_messages_per_cycle:
                         break
                     index = (self._next_worker + offset) % len(worker_ids)
                     worker = self.workers[worker_ids[index]]
                     try:
                         result = worker.process_one()
                         if result is not None:
-                            processed_this_cycle += 1
+                            attempted_this_cycle += 1
                             with self._lock:
                                 self._processed += 1
+                                self._attempted += 1
                                 self._last_activity_at = time.time()
                     except Exception as exc:
-                        processed_this_cycle += 1
+                        attempted_this_cycle += 1
                         with self._lock:
-                            self._processed += 1
+                            self._attempted += 1
                             self._last_activity_at = time.time()
                             self._error_count += 1
                             self._last_error_code = type(exc).__name__[:64]
                 self._next_worker = (self._next_worker + 1) % len(worker_ids)
                 with self._lock:
-                    if processed_this_cycle == 0:
+                    if attempted_this_cycle == 0:
                         self._empty_cycles += 1
                     self._state = "DEGRADED" if self._last_error_code else "RUNNING"
                 self._stop.wait(self.poll_interval_seconds)
