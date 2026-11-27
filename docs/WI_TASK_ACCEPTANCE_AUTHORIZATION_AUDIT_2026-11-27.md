@@ -33,10 +33,16 @@ Implemented on the PR branch:
 5. `RuntimeHost` injects the configured `SessionAuthority` into the scheduler; `AgentRuntime` also binds the same authority and forwards the original reviewer session token rather than re-asserting an ID.
 6. The test suite was extended for forged IDs, missing sessions, author self-review, unqualified reviewers, qualified acceptance, and rollback when the ledger append fails.
 
+Reviewer qualification was further tightened in the current continuation:
+- The latest `skill_assessments.runtime_version` must exactly match the authenticated principal's active `runtime_version`.
+- RuntimeHost applies the same version-match condition when enabling a principal, preventing an old assessment from authorizing a newer runtime build.
+- The acceptance event now includes the assessment runtime version.
+- A regression test rejects a reviewer whose authenticated runtime version differs from the assessed version.
+
 The inspected production call path is `AgentRuntime.review -> TaskScheduler.review_submission`, with the same `SessionAuthority` used for initial token verification and scheduler-level verification. The scheduler's completion method is now protected at the method boundary even though no production caller for `complete` was found in the focused inspection.
 
 Remaining verification:
-- The full repository-wide call graph and every external/internal caller have not yet been exhaustively certified.
+- The PR's changed Python files were scanned for scheduler construction/review/completion calls: the production path found is RuntimeHost -> TaskScheduler and AgentRuntime.review -> TaskScheduler.review_submission. Mission Control's other review route calls MarketplaceDeliverableAssurance, not TaskScheduler. A repository-wide scan of every unchanged file has not yet been exhaustively certified.
 - Test code has been added/updated, but it has not been executed in this environment. No passing CI run is claimed.
 - The current assessment schema has no explicit expiry/revocation timestamp; runtime principal disablement/revocation is enforced by session verification, but assessment freshness is currently represented by latest recorded assessment only.
 - Reviewer and evaluator independence is proven at principal/task-author level; broader separation-of-duties rules for all artifact contributors remain a separate control.
