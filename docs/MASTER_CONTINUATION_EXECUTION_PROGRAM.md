@@ -1,3 +1,5 @@
+> **Program baseline notice:** This document is the 2026-11-24 master execution plan and contains historical PR topology and verification snapshots. It is a requirements/roadmap artifact, not a live implementation-status source. For current code state and acceptance blockers, consult docs/WI_CONTINUATION_STATUS_2026-11-27.md and docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md.
+
 # WI Master Continuation — Execution Program and Acceptance Standard
 
 **Status:** execution baseline established; implementation program is versioned on a dedicated branch.  
