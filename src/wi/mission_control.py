@@ -1582,17 +1582,23 @@ class Handler(BaseHTTPRequestHandler):
                     runs=db.execute("SELECT COUNT(*) FROM runtime_runs").fetchone()[0]
                     pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
             attached=getattr(self.server,"runtime_host",None)
+            lifecycle=attached.get("lifecycle") if isinstance(attached,dict) else None
+            lifecycle_status=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            supervisor=attached.get("supervisor") if attached else None
+            ready=lifecycle_status.get("state")=="READY"
             self._json({"kernel":"AVAILABLE_IN_CODE",
                 "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
+                "lifecycle":lifecycle_status,
                 "provider_candidates_enabled":len(enabled),
                 "live_model_adapters":len(attached.get("model_adapters",[])) if attached else 0,
                 "active_agent_sessions":0,"prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
-                "supervisor_available":bool(attached and attached.get("supervisor")),
-                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
+                "supervisor_available":bool(supervisor),
+                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if supervisor and ready else "BLOCKED_UNTIL_READY" if supervisor else "DISABLED",
+                "can_accept_supervisor_ticks":bool(supervisor and ready),
                 "recorded_runs":runs,"awaiting_review":pending,
-                "execution_enabled":"OWNER_INVOKED_BOUNDED_TICK_AND_SINGLE_MESSAGE" if attached else False,
+                "execution_enabled":bool(supervisor and ready),
                 "workers_started":False,
-                "note":"Prepared host is dormant. Owner can request one bounded batch or one message; no polling loop or background worker is started." if attached else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
+                "note":"Host is prepared but dormant until Owner activation. Activation does not start background workers, periodic operations, or provider calls." if attached and not ready else "Host lifecycle is READY; bounded Owner-invoked ticks are available. Background workers remain stopped." if ready else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
             return
         if path=="/api/runtime/runs":
             with sqlite3.connect(self.server.database) as db:
