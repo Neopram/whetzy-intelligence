@@ -358,6 +358,16 @@ class MissionControlHttpTests(unittest.TestCase):
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
                      'Origin':self.base})
         return urlopen(request,timeout=3)
+    def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
+        request=Request(self.base+"/api/owner/runtime/clearance",method="GET",
+            headers={"Authorization":"Bearer "+self.owner_session,"Origin":self.base})
+        with urlopen(request,timeout=3) as response:
+            inventory=json.loads(response.read())
+        self.assertIn("C0-C5 clearance is an identity ceiling",inventory["model"])
+        self.assertIn("R0",inventory["risk_minimum_clearance"])
+        self.assertEqual(inventory["default"],"DENY")
+        self.assertFalse(inventory["rank_grants_permissions"])
+
     def test_owner_http_plan_proposal_and_digest_bound_dispatch(self):
         proposal_payload = {
             "mission_id": "http-plan-1", "objective": "Build an HTTP feature",
