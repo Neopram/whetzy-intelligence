@@ -1410,6 +1410,42 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
 
+        if path=="/api/owner/runtime/actions/unresolved":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            reconciler=host.get("action_reconciler") if host else None
+            if reconciler is None:
+                self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            try:
+                limit=int(query.get("limit",["200"])[0])
+                self._json(reconciler.list_unresolved(owner_id=principal.get("actor_id"),limit=limit)); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/owner/runtime/actions/history":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            reconciler=host.get("action_reconciler") if host else None
+            if reconciler is None:
+                self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            agent_id=query.get("agent_id",[""])[0]
+            idempotency_key=query.get("idempotency_key",[""])[0]
+            try:
+                self._json(reconciler.history(agent_id=agent_id,idempotency_key=idempotency_key,
+                    owner_id=principal.get("actor_id"))); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/outstanding":
             try: token=self._owner_token()
             except PermissionError:
@@ -2679,7 +2715,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -3558,6 +3594,22 @@ class Handler(BaseHTTPRequestHandler):
                 result=coordinator.rotate(owner_session=token,
                     operation_id=payload.get("operation_id"),
                     timeout_seconds=payload.get("timeout_seconds",120))
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/actions/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                reconciler=host.get("action_reconciler") if host else None
+                if reconciler is None:
+                    self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                expected={"agent_id","idempotency_key","decision","evidence_ref"}
+                if set(payload)!=expected:
+                    raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
+                result=reconciler.resolve(agent_id=payload["agent_id"],
+                    idempotency_key=payload["idempotency_key"],decision=payload["decision"],
+                    evidence_ref=payload["evidence_ref"],owner_id=principal.get("actor_id"))
                 self._json(result)
                 return
             if request_path=="/api/owner/runtime/reconcile":
