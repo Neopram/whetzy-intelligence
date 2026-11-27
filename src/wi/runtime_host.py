@@ -621,7 +621,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  watchdog=RuntimeWatchdog(database=database,ledger=ledger,lifecycle=lifecycle)
  supervisor=RuntimeSupervisor(database=database,ledger=ledger,runtime=runtime,
   session_issuer=sessions.issue,agent_ids=[p.agent_id for p in principals],owner_id=owner_id,
-  shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock)
+  shutdown_event=lifecycle.shutdown_event,shutdown_lock=lifecycle.shutdown_lock,lifecycle=lifecycle)
  worker_execution_ready=bool(agent_execution_ready and artifact_vault.protection_ready
   and context_registry.protection_ready)
  worker_heartbeat=DurableWorkerHeartbeat(database=database,ledger=ledger)
