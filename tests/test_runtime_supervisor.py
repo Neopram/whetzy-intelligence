@@ -340,5 +340,19 @@ class RuntimeSupervisorTests(unittest.TestCase):
             ).fetchone()[0],0)
         self.assertEqual(self.runtime.calls,[])
 
+    def test_lifecycle_guard_blocks_direct_supervisor_execution(self):
+        class Lifecycle:
+            state="PREPARED_NOT_STARTED"
+            def begin_tick(self):
+                raise RuntimeError("Runtime lifecycle is not accepting task ticks")
+            def end_tick(self):
+                raise AssertionError("end_tick must not run when admission fails")
+        supervisor=RuntimeSupervisor(database=self.database,ledger=self.ledger,
+            runtime=self.runtime,session_issuer=lambda agent:"token-"+agent,
+            agent_ids=["agent-a"],owner_id="owner",lifecycle=Lifecycle())
+        with self.assertRaisesRegex(RuntimeError,"not accepting"):
+            supervisor.run_once(owner_principal=self.owner,request_id="tick-before-ready",max_agents=1)
+        self.assertEqual(self.runtime.calls,[])
+
 if __name__=="__main__":
     unittest.main()
