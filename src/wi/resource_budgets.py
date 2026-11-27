@@ -593,6 +593,9 @@ class ResourceBudgetLedger:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
+            if row is None:
+                raise KeyError(request_id)
             prior = db.execute("""SELECT * FROM resource_budget_reconciliations
                 WHERE reservation_type=? AND request_id=?""", (reservation_type, request_id)).fetchone()
             if prior:
@@ -600,14 +603,24 @@ class ResourceBudgetLedger:
                 actual_prefix = (prior["owner_id"], prior["disposition"], prior["evidence_ref"])
                 if actual_prefix != expected_prefix:
                     raise ResourceBudgetDenied("A reconciled reservation is immutable; evidence or disposition differs")
-                if disposition == "RELEASE_CONFIRMED_UNUSED" and prior["accounted_units"] is not None:
-                    raise ResourceBudgetDenied("Stored reconciliation evidence is inconsistent")
-                if disposition == "SETTLE_EVIDENCED_USAGE" and prior["accounted_units"] != accounted_units:
-                    raise ResourceBudgetDenied("A reconciled reservation is immutable; accounted usage differs")
+                if disposition == "RELEASE_CONFIRMED_UNUSED":
+                    expected_status, expected_units, expected_estimate = "RELEASED", None, 0
+                    if prior["accounted_units"] is not None or accounted_units is not None:
+                        raise ResourceBudgetDenied("Stored release reconciliation evidence is inconsistent")
+                elif disposition == "SETTLE_AT_RESERVED_ESTIMATE":
+                    expected_status, expected_units, expected_estimate = "SETTLED", prior["accounted_units"], 1
+                    if accounted_units is not None:
+                        raise ResourceBudgetDenied("An estimate cannot accept measured units")
+                else:
+                    expected_status, expected_units, expected_estimate = "SETTLED", accounted_units, 0
+                    if prior["accounted_units"] != accounted_units:
+                        raise ResourceBudgetDenied("A reconciled reservation is immutable; accounted usage differs")
+                expected_overrun = int(expected_units is not None and expected_units > row["reserved_units"])
+                if (row["status"] != expected_status or row["actual_units"] != expected_units
+                        or bool(row["actual_is_estimate"]) != bool(expected_estimate)
+                        or row["overrun"] != expected_overrun):
+                    raise ResourceBudgetDenied("Reconciliation record and reservation state disagree")
                 return dict(prior) | {"status": "RECONCILED"}
-            row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
-            if row is None:
-                raise KeyError(request_id)
             previous_status = row["status"]
             previous_estimated = bool(row["actual_is_estimate"])
             if previous_status not in {"RESERVED", "SETTLED"} or (
