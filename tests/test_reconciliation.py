@@ -97,7 +97,7 @@ class ActionReconciliationTests(unittest.TestCase):
                 decision="CONFIRMED_COMPLETED", evidence_ref="evidence:1", owner_id="owner")
         result = self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0002",
             decision="UNRESOLVED", evidence_ref="investigation:open", owner_id="owner")
-        self.assertEqual(result["status"], "IN_PROGRESS")
+        self.assertEqual(result["status"], "UNCERTAIN")
 
     def test_unresolved_history_is_append_only_and_can_later_be_resolved(self):
         self.reconciler.resolve(agent_id="agent-a", idempotency_key="action-key-0001",
