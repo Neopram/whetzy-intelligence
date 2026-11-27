@@ -466,6 +466,11 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(result["ok"])
 
     def test_mailbox_model_reply_reserves_and_settles_provider_and_compute_budgets(self):
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"task":"mailbox:mail-budget-001","department":"coordination"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
         reply=self.runtime.generate_mailbox_reply(session_token=self.worker,message={
             "message_id":"mail-budget-001","sender_id":"auditor","recipient_id":"researcher",
             "subject":"Review request","body":"Please review the source evidence."
