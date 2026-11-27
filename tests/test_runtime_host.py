@@ -282,3 +282,36 @@ class RuntimeHostTests(unittest.TestCase):
    load_runtime_session_secret(SecretManager("not-bytes"))
   with self.assertRaises(RuntimeHostUnavailable):
    load_runtime_session_secret(SecretManager(b"short"))
+
+  def test_host_shutdown_waits_for_admitted_supervisor_tick_before_closing_lease(self):
+   import sqlite3
+   with tempfile.TemporaryDirectory() as td:
+    database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+    host=RuntimeHostLifecycle(database=database,ledger=ledger)
+    session=host.start()["process_session_id"]
+    host.begin_tick()
+    first=host.shutdown(timeout_seconds=0)
+    self.assertEqual(first["state"],"STOPPING")
+    self.assertEqual(first["active_ticks"],1)
+    with sqlite3.connect(database) as db:
+     status=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session,)).fetchone()[0]
+    self.assertEqual(status,"RUNNING")
+    host.end_tick()
+    second=host.shutdown(timeout_seconds=1)
+    self.assertEqual(second["state"],"STOPPED")
+    self.assertEqual(second["active_ticks"],0)
+    with sqlite3.connect(database) as db:
+     status=db.execute("SELECT status FROM runtime_host_sessions WHERE session_id=?",(session,)).fetchone()[0]
+    self.assertEqual(status,"STOPPED")
+
+  def test_host_rejects_new_tick_after_shutdown_admission_closes(self):
+   with tempfile.TemporaryDirectory() as td:
+    database=Path(td)/"wi.sqlite3";ledger=__import__("wi.ledger",fromlist=["EventLedger"]).EventLedger(database)
+    host=RuntimeHostLifecycle(database=database,ledger=ledger)
+    host.start()
+    host.request_shutdown()
+    with self.assertRaisesRegex(RuntimeHostUnavailable,"not accepting"):
+     host.begin_tick()
+    stopped=host.shutdown(timeout_seconds=1)
+    self.assertEqual(stopped["state"],"STOPPED")
+
