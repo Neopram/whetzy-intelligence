@@ -28,7 +28,7 @@ Provider token usage is recorded when the adapter returns non-negative integer p
 
 Owner-only Mission Control routes expose the recovery queue:
 
-- GET /api/owner/resource-budgets/outstanding lists individual RESERVED entries from both primary and auxiliary ledgers.
+- GET /api/owner/resource-budgets/outstanding lists individual RESERVED entries and estimated SETTLED entries from both primary and auxiliary ledgers.
 - POST /api/owner/resource-budgets/reconcile resolves one reservation using reservation_type, request_id, disposition and a durable evidence_ref.
 - GET /api/owner/runtime/actions/unresolved lists IN_PROGRESS and UNCERTAIN external actions.
 - POST /api/owner/runtime/actions/reconcile records an Owner decision for one action. It never retries or replays that action.
