@@ -113,3 +113,26 @@ These are opt-in controls, not automatic activation. The runtime control surface
 ## 10. CI runner diagnosis
 
 The CI trigger exclusion was fixed: WI branch pushes and pull requests to non-main integration branches are now included. The workflow launches, but current GitHub Actions job records report `runner_id=0`, empty `runner_name`, no steps, and no downloadable logs. The workflow has not reached Python/Node test execution. Owner-side Actions runner availability/permissions must be restored before CI can provide test evidence.
+
+
+## 11. Superseding integration review — scheduler, action recovery and budgets
+
+This section supersedes earlier observations that the worker pool or action reconciler were not attached to Mission Control. Historical sections above describe the source snapshot at the time and must not be used as the current integration map.
+
+- RuntimeHost constructs and exposes ActionReconciler with the same SQLite database and EventLedger used by AgentRuntime and ResourceBudgetLedger.
+- GET /api/owner/runtime/actions/unresolved and GET /api/owner/runtime/actions/history are Owner-only.
+- POST /api/owner/runtime/actions/reconcile records an evidence-backed action outcome. It never replays an action. An interrupted IN_PROGRESS record can first be marked UNRESOLVED, transitioning it to UNCERTAIN, then resolved after further evidence.
+- Tool-action reconciliation and its matching auxiliary tool reservation are updated in one SQLite transaction with append-only audit events.
+- GET /api/owner/resource-budgets/outstanding and POST /api/owner/resource-budgets/reconcile expose individual primary/auxiliary reservations and explicit Owner dispositions.
+- An estimated settlement can be corrected to evidenced usage or released when evidence proves non-execution. A measured settlement is not silently released.
+- AgentRuntime refuses task execution, tool execution and mailbox model invocation when ResourceBudgetLedger is absent. Mailbox model calls now reserve provider and compute budgets.
+- Mission Control includes a recovery panel for unresolved actions and budget reservations. The Owner must choose the disposition and provide an evidence reference; there is no automatic release or replay.
+
+The scheduler call graph was scanned across all 137 Python modules under src/. RuntimeHost is the only production constructor; AgentRuntime uses claim_next/get/submit_for_review/fail/review_submission; ScheduleRegistry uses enqueue/get; Mission Control uses owner_release_after_reconciliation. TaskScheduler.complete has no production caller. MissionPlanDispatcher is a separate transactional task_queue writer, not a scheduler caller, and remains a distinct invariant/test surface.
+
+## 12. Current acceptance blockers
+
+1. The new and existing tests are authored but have not run on the exact final SHA. GitHub Actions has not exposed a functioning runner/test-step result for this branch. The local Windows runbook now targets the exact PR branch and SHA.
+2. The current review is source-level. It does not certify real provider usage, euro cost, invoice reconciliation, multi-process race behavior, encrypted backup restoration or production deployment.
+3. The MissionPlanDispatcher direct task_queue insertion path needs its own invariant cross-check against TaskScheduler.enqueue, even though its plan dispatch is transactional and has dedicated validation.
+4. Historical documents in this repository retain earlier SHAs, run IDs and incomplete integration statements. The new WI scheduler/budget recovery audit is the authoritative current map; historical snapshots should be labelled or superseded rather than silently treated as current.
