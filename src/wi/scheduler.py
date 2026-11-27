@@ -16,6 +16,7 @@ from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
 from .missions import MissionStore
+from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, RISK_ORDER
 
 
 _SENSITIVE_KEYS = {"api_key", "apikey", "access_token", "refresh_token", "token",
@@ -110,6 +111,12 @@ class TaskScheduler:
         if not isinstance(payload, dict):
             raise ValueError("Task payload must be an object")
         _validate_task_payload(payload)
+        compartment = payload.get("compartment")
+        risk_level = payload.get("risk_level")
+        if not isinstance(compartment, str) or compartment not in COMPARTMENT_MINIMUM_CLEARANCE:
+            raise ValueError("Task payload requires a recognized security compartment")
+        if not isinstance(risk_level, str) or risk_level not in RISK_ORDER or risk_level == "R5":
+            raise ValueError("Agent task payload requires a permitted R0-R4 risk level")
         dependencies=[] if depends_on is None else depends_on
         if not isinstance(dependencies,list) or any(not isinstance(item,str) or not item.strip() for item in dependencies):
             raise ValueError("depends_on must be a list of non-empty task IDs")
