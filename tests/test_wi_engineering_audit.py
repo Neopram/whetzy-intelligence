@@ -51,6 +51,8 @@ class EngineeringAuditTests(unittest.TestCase):
             (root / "src" / "broken.py").write_text("def nope(:\n", encoding="utf-8")
             report = MODULE.scan(root)
             self.assertIn("python_parse_error", report["files"][0])
+            self.assertEqual(report["summary"]["python_syntax_errors"], 1)
+            self.assertEqual(report["python_syntax_errors"][0]["path"], "src/broken.py")
 
 
 if __name__ == "__main__":
