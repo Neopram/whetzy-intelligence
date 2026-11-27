@@ -307,15 +307,14 @@ class TaskScheduler:
             review_skills = {"audit", "independent-review"} & set(principal.skills)
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
-            placeholders = ",".join("?" for _ in review_skills)
+            review_skill = sorted(review_skills)[0]
             with sqlite3.connect(self.database) as db:
-                assessment = db.execute(f"""SELECT score,sample_size,evaluator_id FROM skill_assessments
-                    WHERE learner_id=? AND skill_id IN ({placeholders})
-                    ORDER BY created_at DESC LIMIT 1""",
-                    (reviewer_id, *sorted(review_skills))).fetchone()
+                assessment = db.execute("""SELECT score,sample_size,evaluator_id FROM skill_assessments
+                    WHERE learner_id=? AND skill_id=? ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
+                    (reviewer_id, review_skill)).fetchone()
             if not assessment or assessment[0] < 0.8 or assessment[1] < 3 or assessment[2] == reviewer_id:
                 raise PermissionError("Reviewer qualification is missing, stale or not independently assessed")
-            qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":sorted(review_skills)[0],
+            qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":review_skill,
                 "score":assessment[0],"sample_size":assessment[1],"evaluator_id":assessment[2]}
         if reviewer_id == task.get("assigned_agent_id"):
             raise PermissionError("Task author cannot independently review the submission")
