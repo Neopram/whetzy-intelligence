@@ -68,6 +68,13 @@ The repository contains `scripts/verify_wi.ps1` for a trusted local run on Windo
 - Tests cover missing/forged sessions, self-review, insufficient qualification, positive review/completion and audit rollback.
 - Verification is still pending: no passing test result is claimed.
 
+### Exact-action approval and tool-budget ordering (2026-11-27)
+- `AgentRuntime.execute_tool` now reserves the auxiliary tool budget before `PolicyEngine.authorize` can consume a one-time R3/R4 approval or capability quota.
+- A failed reservation prevents policy authorization and adapter invocation; the pending action row is removed.
+- Policy denial/exception releases the pre-execution reservation. Once the adapter is invoked, errors are treated as potentially side-effecting and the budget is settled conservatively.
+- Added a regression test asserting that an R3 authorization path is not invoked when tool-budget reservation fails.
+- This is not a shared transaction across the budget ledger and policy approval; interruption after reservation can leave a RESERVED budget entry for reconciliation. Tests remain unexecuted.
+
 ## Non-claims
 
 - No passing CI or local test result is claimed.
