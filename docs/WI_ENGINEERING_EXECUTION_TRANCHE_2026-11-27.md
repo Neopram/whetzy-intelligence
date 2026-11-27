@@ -145,3 +145,17 @@ The 13-item tranche is not yet fully verified. Plan-to-task dependency dispatch,
 ## 10. Dependency-aware durable dispatch foundation
 
 The task queue now persists `depends_on_json` (with an in-place migration for existing databases). Enqueue validates that dependencies are unique, already exist, and belong to the same mission; plans must be inserted in topological order. `claim_next()` scans queued tasks and leases only tasks whose full prerequisite set is in `COMPLETED`. Mission Control's task inventory exposes the dependency list. This closes the scheduler-level dependency bypass; the orchestration service still needs a transactional, Owner-approved plan-to-task dispatch adapter.
+
+
+## 11. Reproducible local verification
+
+Because GitHub Actions currently allocates no runner (`runner_id=0`, no steps/logs), a repository PowerShell runner is now available at `scripts/verify_wi.ps1`. From the repository root on Windows with Python 3.12 and Node 20+ installed, run:
+
+```powershell
+git fetch origin
+git checkout wi/engineering-engine-bootstrap-2026-11-26
+git pull --ff-only
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_wi.ps1
+```
+
+It performs Python compile, JSON validation, JavaScript syntax validation, and the complete standard-library unit/HTTP test suite. It preserves the caller's existing `PYTHONPATH`. No local verification result is claimed until the command is actually run.
