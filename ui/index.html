@@ -192,6 +192,42 @@
       <div class="inspector-note"><span>i</span><p>Results remain pending until a different authenticated reviewer accepts them. No Whetzy production changes, paid fallback or external actions are enabled.</p></div>
     </section>
 
+    <section class="surface-card runtime-card" id="runtime-recovery">
+      <div class="card-heading"><div><div class="eyebrow">RUNTIME RECOVERY</div><h3>Unresolved actions & budget reservations</h3><p>Inspect interrupted operations. Every release or settlement requires explicit Owner evidence; nothing is replayed automatically.</p></div><span class="subtle-tag">OWNER EVIDENCE REQUIRED</span></div>
+      <div class="owner-actions">
+        <button id="runtime-recovery-refresh" type="button" disabled>Refresh recovery inventory</button>
+        <span id="runtime-recovery-status" aria-live="polite">Connect the Owner session to inspect unresolved records.</span>
+      </div>
+      <div class="ops-template-grid">
+        <article>
+          <strong>Unresolved external actions</strong>
+          <div id="runtime-action-unresolved-list" class="knowledge-list"><div class="knowledge-empty">Not loaded.</div></div>
+        </article>
+        <article>
+          <strong>Outstanding resource reservations</strong>
+          <div id="runtime-budget-outstanding-list" class="knowledge-list"><div class="knowledge-empty">Not loaded.</div></div>
+        </article>
+      </div>
+      <div class="owner-thread-head"><div><small class="eyebrow">ACTION RECONCILIATION</small><strong>Resolve one uncertain external action</strong></div><span class="subtle-tag">NO REPLAY</span></div>
+      <div class="ops-template-grid">
+        <label>Agent ID<input id="runtime-action-agent" autocomplete="off"></label>
+        <label>Idempotency key<input id="runtime-action-key" autocomplete="off"></label>
+        <label>Decision<select id="runtime-action-decision"><option value="UNRESOLVED">Keep unresolved</option><option value="CONFIRMED_COMPLETED">Confirmed completed</option><option value="CONFIRMED_NOT_EXECUTED">Confirmed not executed</option></select></label>
+        <label>Evidence reference<input id="runtime-action-evidence" autocomplete="off" placeholder="provider receipt / audit reference"></label>
+      </div>
+      <div class="owner-actions"><button id="runtime-action-reconcile" type="button" disabled>Record action decision</button></div>
+      <div class="owner-thread-head"><div><small class="eyebrow">BUDGET RECONCILIATION</small><strong>Resolve one outstanding reservation</strong></div><span class="subtle-tag">NO AUTO-RELEASE</span></div>
+      <div class="ops-template-grid">
+        <label>Reservation type<select id="runtime-budget-type"><option value="PRIMARY">Primary provider reservation</option><option value="AUXILIARY">Auxiliary reservation</option></select></label>
+        <label>Request ID<input id="runtime-budget-request" autocomplete="off"></label>
+        <label>Disposition<select id="runtime-budget-disposition"><option value="RELEASE_CONFIRMED_UNUSED">Release — confirmed unused</option><option value="SETTLE_AT_RESERVED_ESTIMATE">Settle at reserved estimate</option><option value="SETTLE_EVIDENCED_USAGE">Settle at evidenced usage</option></select></label>
+        <label>Evidence reference<input id="runtime-budget-evidence" autocomplete="off" placeholder="provider audit / usage record"></label>
+        <label>Accounted units (only for evidenced usage)<input id="runtime-budget-units" type="number" min="0" step="1"></label>
+      </div>
+      <div class="owner-actions"><button id="runtime-budget-reconcile" type="button" disabled>Record budget decision</button></div>
+      <div class="inspector-note"><span>i</span><p>For a tool action, use the action reconciliation route: it updates the action and its matching tool reservation in one SQLite transaction. Use budget reconciliation for primary provider reservations and other auxiliary reservations. Estimated settlements are visibly marked and may only be corrected with Owner evidence.</p></div>
+    </section>
+
 
     <section class="surface-card runtime-card" id="operations-layer">
       <div class="card-heading"><div><div class="eyebrow">INSTITUTIONAL OPERATIONS</div><h3>Autonomous Operations & Venture Foundry</h3><p>Governed cross-department plans, evidence-led research and venture stage gates.</p></div><span class="subtle-tag">OWNER-GATED</span></div>
