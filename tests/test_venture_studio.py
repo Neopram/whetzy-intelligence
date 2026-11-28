@@ -10,6 +10,18 @@ from wi.venture_asset_intake import VentureAssetIntake
 from wi.venture_studio import VentureStudioDenied, VentureStudioService
 
 
+class FakeGovernance:
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id):
+        if owner_token != "owner-session" or docket_id not in {
+            "ratified:venture-owner-decision", "ratified:venture-pilot"
+        }:
+            raise PermissionError("A ratified FGT governance docket is required")
+        import hashlib
+        return {"docket_id":docket_id,
+                "decision_digest":hashlib.sha256(docket_id.encode()).hexdigest(),
+                "owner_decision":"RATIFY","resolution_status":"RATIFIED"}
+
+
 class VentureStudioTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -24,9 +36,10 @@ class VentureStudioTests(unittest.TestCase):
             foundry=self.foundry, registry=self.registry,
             owner_sessions=self.sessions, owner_id="FGT",
         )
+        self.governance = FakeGovernance()
         self.service = VentureStudioService(
             foundry=self.foundry, asset_intake=self.intake,
-            owner_sessions=self.sessions, owner_id="FGT",
+            owner_sessions=self.sessions, governance=self.governance, owner_id="FGT",
         )
 
     def test_only_verified_fgt_session_can_create_and_advance_venture(self):
@@ -54,6 +67,7 @@ class VentureStudioTests(unittest.TestCase):
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"EVIDENCE_DOSSIER","evidence_ref":None,
+            "governance_docket_id":None,
         })
         self.service.execute(owner_token=self.token, action="ATTACH_VALIDATION", payload={
             "venture_id":"venture-02","validation_plan":"Falsifiable zero-cost validation",
@@ -61,21 +75,26 @@ class VentureStudioTests(unittest.TestCase):
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"VALIDATION_DESIGNED","evidence_ref":None,
+            "governance_docket_id":None,
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"SANDBOX_PROTOTYPE","evidence_ref":None,
+            "governance_docket_id":None,
         })
         self.service.execute(owner_token=self.token, action="ATTACH_PROTOTYPE", payload={
             "venture_id":"venture-02","prototype_ref":"artifact:prototype:sha256:abc","cost_eur":0,
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"INDEPENDENT_REVIEW","evidence_ref":None,
+            "governance_docket_id":None,
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"OWNER_DECISION","evidence_ref":"audit:independent:1",
+            "governance_docket_id":"ratified:venture-owner-decision",
         })
         self.service.execute(owner_token=self.token, action="TRANSITION", payload={
             "venture_id":"venture-02","target":"APPROVED_PILOT","evidence_ref":"approval:fgt:1",
+            "governance_docket_id":"ratified:venture-pilot",
         })
         asset = self.service.execute(owner_token=self.token, action="REGISTER_APPROVED_ASSET", payload={
             "venture_id":"venture-02","asset_id":"asset-venture-02","name":"Local tool",
