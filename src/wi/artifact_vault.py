@@ -40,6 +40,10 @@ class EncryptedArtifactVault:
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Artifact vault and event ledger must share one database")
+        for authority_name, authority in (("OwnerSessionAuthority",owner_sessions),
+                ("SessionAuthority",runtime_sessions)):
+            if authority is not None and Path(authority.database).resolve()!=Path(database).resolve():
+                raise ValueError(f"Artifact vault and {authority_name} must share one database")
         self.database = str(database)
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
