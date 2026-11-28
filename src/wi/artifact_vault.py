@@ -285,7 +285,7 @@ class EncryptedArtifactVault:
                   ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
                     WHERE e2.grant_id=g.grant_id)
                 WHERE g.digest=? AND g.learner_id=? AND g.assessor_id=? AND g.department=?
-                  AND g.review_case_id=? ORDER BY g.granted_at DESC LIMIT 1""",
+                  AND g.review_case_id=? ORDER BY g.rowid DESC LIMIT 1""",
                 (digest,learner_id,assessor_id,department,review_case_id)).fetchone()
             if existing and existing[2]=="GRANTED" and existing[1]>now.isoformat(timespec="seconds"):
                 raise ArtifactAccessDenied("An active grant already exists for this exact review")
@@ -354,7 +354,7 @@ class EncryptedArtifactVault:
                   ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
                     WHERE e2.grant_id=g.grant_id)
                 WHERE g.digest=? AND g.assessor_id=? AND g.learner_id=? AND g.department=?
-                  AND g.review_case_id=? ORDER BY g.granted_at DESC""",
+                  AND g.review_case_id=? ORDER BY g.rowid DESC""",
                 (digest,assessor_id,learner_id,department,review_case_id)).fetchall()
         # Only the newest grant governs this exact scope. A revoked newest grant
         # must not fall back to an older grant record.
