@@ -114,3 +114,27 @@ This snapshot is not yet a complete repository-wide disposition: PRs #1–#7 and
 ### Important disposition
 
 No branches were merged, rebased, force-pushed, retargeted or deployed. No test suite was run. PR #24 remains Draft. The new documents define the target and procedure; they do not prove the commercial division is implemented or the repository is ready for a single release. Preserve the Owner approval gate for final merge and deployment.
+
+
+## Single-release integration execution handoff — 2026-11-28
+
+A separate candidate branch has been created and populated:
+- `integration/wi-single-release-2026-11-28`
+- Base main SHA: `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
+- It contains the #24 engineering/runtime base plus accepted/reconciled portions of PRs #8, #15–#20, #22–#23 and the previously stranded #3/#4 Headquarters changes.
+- Exact current HEAD must be fetched from GitHub before continuing.
+
+Key integrations:
+- WI 2.0 canonical baseline from #20; #19 conflicting wave registry/document archived, with W8 Financial Operations and W9 Token Readiness authoritative.
+- Knowledge engine #8 manually adapted to current Mission Control owner-authenticated read-only routes, current UI, and regression tests.
+- Model orchestration #15 with acceptance controls G1-11 through G1-18.
+- Founder economy #16, paper token agent #17/#18, and multichain design-only specification #22.
+- Isometric Headquarters renderer from #3 integrated into current UI with 2D fallback, camera controls and Node renderer test. #4's 100% completion program is archived as historical, not treated as active proof.
+- Business Ventures & Revenue institutional structure and source PR provenance ledger.
+
+Read next:
+1. `docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md`
+2. `docs/WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md`
+3. `docs/WI_VIRTUAL_HEADQUARTERS_ROADMAP.md`
+
+The integration branch has not had a test suite executed. CI remains manual-only and no run was triggered. All source PRs remain in their original states. `main` remains unchanged. No runtime, workers, providers, wallet, live trading, Whetzy writes or deployment were activated. Keep the candidate Draft until exact-SHA verification, independent reviews and FGT release approval are complete.
