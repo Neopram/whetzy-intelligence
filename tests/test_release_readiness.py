@@ -35,13 +35,21 @@ class FakeArtifacts:
         return {}
 
 
+class FakeGovernance:
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id):
+        if owner_token != "owner" or docket_id != "ratified:release-1":
+            raise PermissionError("Unratified governance decision")
+        return {"docket_id":docket_id,"decision_digest":"d"*64,
+                "owner_decision":"RATIFY","resolution_status":"RATIFIED"}
+
+
 class ReleaseReadinessTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.db=str(Path(self.tmp.name)/"wi.sqlite")
         self.service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
             asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
-            artifact_store=FakeArtifacts())
+            artifact_store=FakeArtifacts(),governance=FakeGovernance())
         self.manifest={"distribution_unit":"product:1","package_ref":"package:1",
             "package_sha256":"b"*64,"dependency_manifest_sha256":"c"*64,
             "build_provenance_ref":"build:1","rollback_ref":"rollback:1",
@@ -52,7 +60,8 @@ class ReleaseReadinessTests(unittest.TestCase):
 
     def test_owner_approval_is_not_publication(self):
         result=self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
-            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+            governance_docket_id="ratified:release-1")
         self.assertEqual("OWNER_RELEASE_APPROVED_NOT_PUBLISHED",result["status"])
 
     def test_invalid_owner_is_rejected(self):
@@ -63,13 +72,15 @@ class ReleaseReadinessTests(unittest.TestCase):
     def test_missing_rights_evidence_is_rejected(self):
         with self.assertRaises(ReleaseReadinessError):
             self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
-                review_case_id="ar-1",rights_evidence_refs=[],release_manifest=self.manifest)
+                review_case_id="ar-1",rights_evidence_refs=[],release_manifest=self.manifest,
+                governance_docket_id="ratified:release-1")
 
     def test_manifest_hash_is_required(self):
         bad=dict(self.manifest);bad["package_sha256"]="not-a-hash"
         with self.assertRaises(ReleaseReadinessError):
             self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
-                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=bad)
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=bad,
+                governance_docket_id="ratified:release-1")
 
     def test_qa_must_be_complete(self):
         class PendingReview(FakeReview):
@@ -77,14 +88,15 @@ class ReleaseReadinessTests(unittest.TestCase):
                 return {"status":"PENDING_REVIEW"}
         service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
             asset_review=PendingReview(),owner_sessions=FakeOwner(),owner_id="FGT",
-            artifact_store=FakeArtifacts())
+            artifact_store=FakeArtifacts(),governance=FakeGovernance())
         with self.assertRaises(ReleaseReadinessError):
             service.approve(owner_session="owner",version_id="pv-"+"1"*32,
                 review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
 
     def test_approval_records_are_append_only(self):
         self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
-            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+            review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+            governance_docket_id="ratified:release-1")
         with sqlite3.connect(self.db) as db:
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM owner_release_approvals")
