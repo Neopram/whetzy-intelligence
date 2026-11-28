@@ -334,3 +334,17 @@ If the ledger append fails, RuntimeAdministration commits the revocation plus a 
 Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`. This is not a guarantee under filesystem/disk-full failure; operational fault drills remain open. No worker or automatic reconciliation process was activated.
 
 G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
+
+
+## 31. Exact continuation snapshot — 2026-11-28
+
+- Branch: `integration/wi-single-release-2026-11-28`.
+- Candidate HEAD before this snapshot note: `f853a44acfbe36f16ace637d753fbfe0051fd5c9`.
+- Base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`; live compare: 3037 commits ahead / 0 behind at this metadata snapshot.
+- PR #25: OPEN / DRAFT / unmerged / reported mergeable; 530 changed files; +97,973 / -1,378; 3,037 commits.
+- Exact-HEAD workflow runs: 0; PR reviews: 0.
+- No tests or scripts were executed. All newly added regressions are AUTHORED, NOT EXECUTED.
+- Work in this continuation: private-memory audit and guards; ResearchIntelligence (6), OperationsStore (3), PublicWebResearch result/audit, InstitutionalGovernance (7), Whetzy grant/authorization transaction boundaries, and RuntimeAdministration revocation outbox.
+- G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No change to main, merge, deployment, runtime/worker/provider activation, paid spend, Whetzy connector activity, external publication or financial action.
+
+This snapshot supersedes older metadata counts in this handoff and PR description. The exact final HEAD will advance once this snapshot note is committed.
