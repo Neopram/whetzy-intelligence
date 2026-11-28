@@ -112,3 +112,14 @@ Not verified: no Python tests, migration run, concurrency/rollback test, HTTP/br
 A further check/use race was found and addressed. The governance proof verifier can now read from a caller-owned SQLite transaction. VentureFoundry validates Owner session and fresh docket proof under BEGIN IMMEDIATE before committing the venture stage and EventLedger event. ReleaseReadiness performs its proof check and approval insert under the same transaction. The VentureStudio façade requires and binds the exact decision evidence reference, then passes the authenticated Owner token to the persistence service, which independently revalidates venture ID, stage and evidence binding. RuntimeHost injects the same governance engine and OwnerSessionAuthority.
 
 This serializes new invalidation against in-flight consumption when both operations use the canonical shared WI database. Already committed approvals are not retroactively revoked. Regression fakes assert that proof checks occur inside the consuming transaction; tests NOT EXECUTED. Real SQLite concurrency and rollback evidence remains open.
+
+## 10. Candidate snapshot after GOV-13 hardening — 2026-11-28
+
+- Canonical PR: #25, OPEN / DRAFT / unmerged; branch integration/wi-single-release-2026-11-28.
+- Candidate HEAD at this snapshot: 2f7e637ef2da9c7edc4185f8083dac0332782199; base main: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Acceptance registry: 214 controls, 214 unique IDs; PASS 4, IN_PROGRESS 141, NOT_STARTED 67, BLOCKED 2, WAIVED 0. GOV-13 remains IN_PROGRESS.
+- Project test suites, real migrations, HTTP/browser flows, concurrency and recovery tests were not executed. No Actions run was triggered.
+- One isolated in-memory SQLite trigger smoke was executed: a first valid Owner ratification update was accepted; later update and deletion were rejected. This is not a project test or migration verification.
+- main remains unchanged; no merge, deployment, paid service, worker/provider activation or external/financial action occurred.
+
+Re-fetch the PR head and acceptance registry before relying on this snapshot; subsequent commits supersede it.
