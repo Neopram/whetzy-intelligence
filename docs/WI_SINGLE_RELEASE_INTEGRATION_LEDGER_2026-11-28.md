@@ -395,3 +395,8 @@ Source review found that `MissionStore.create()`, `record_owner_approval()` and 
 ## 2026-11-28 — MissionStore atomicity remediation
 
 MissionStore now enforces a same-file contract with EventLedger and OwnerSessionAuthority; mission create/approval/transition and audit append share one `BEGIN IMMEDIATE` transaction. Authenticated Owner verification is performed on that transaction's connection. RuntimeHost already uses one database for these services. Added failure-injection and Owner-revocation-boundary regressions in `tests/test_missions.py` (12 methods), AUTHORED, NOT EXECUTED. G1-05 remains IN_PROGRESS.
+
+
+### MissionStore concurrency regressions — 2026-11-28
+
+Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
