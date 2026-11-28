@@ -296,3 +296,19 @@ Canonical audit: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.m
 Further open writer candidates are listed in the audit: PublicWebResearch, InstitutionalGovernance, WhetzyGovernanceGateway, RuntimeAdministration, Runtime and ArtifactVault. They must be classified method by method; external side effects must not be wrapped in long-running SQLite transactions. Whetzy remains read-only and isolated.
 
 G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests or Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
+
+
+## 28. InstitutionalGovernance and PublicWebResearch transaction continuation — 2026-11-28
+
+Further writer review found seven InstitutionalGovernance domain writes and one PublicWebResearch result/audit split.
+
+Implemented:
+- InstitutionalGovernance constructor now enforces the same resolved database as EventLedger. `appoint_seat`, `revoke_seat`, `create_docket`, `convene`, `attend`, `suspend_docket` and `submit_amendment` now use `BEGIN IMMEDIATE` and `append_in_transaction()` on the same connection. State reads/checks are under the write lock. Source re-fetch: 17 transaction-bound ledger appends, zero legacy `ledger.append()` calls in the module.
+- PublicWebResearch constructor now enforces the EventLedger database contract. Durable result-row insertion and `research.web_search.completed` are atomic. The quota reservation remains a separate durable transaction before the external adapter call, intentionally preserving budget consumption when the adapter fails; no external call is held inside a database transaction.
+- Added injected audit-failure rollback and split-database regressions. InstitutionalGovernance test module: 29 methods; PublicWebResearch: 4 methods. All AUTHORED, NOT EXECUTED.
+
+Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`.
+
+Remaining writer review: WhetzyGovernanceGateway, RuntimeAdministration, Runtime and ArtifactVault. Keep Whetzy strictly read-only; do not activate connectors. Do not wrap model/provider/network calls in SQLite transactions. Classify read-audit and external side-effect paths separately from domain state writes.
+
+G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
