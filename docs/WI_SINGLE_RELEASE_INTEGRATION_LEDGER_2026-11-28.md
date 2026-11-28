@@ -332,3 +332,15 @@ Added POST /api/owner/academy/artifact-review-grants and POST /api/owner/academy
 Parsed current config/master_continuation_acceptance.json: 213 unique controls; PASS 4 (G0-01, G0-02, G0-04, G0-06), IN_PROGRESS 140, NOT_STARTED 67, BLOCKED 2 (G1-16, G1-17), WAIVED 0. No tests were executed and no statuses were promoted in this continuation. W0 remains open; W0–W10 are IN_PROGRESS and W11 BLOCKED. Twelve legacy waves remain unclosed; eleven remain after W0 closure.
 
 W4-02 follow-up hardening: exact payload keys enforced on both Owner endpoints, duplicate active grants rejected, newest grant event authoritative, and no fallback to older grants after revocation. Regression tests added; not executed.
+
+
+## Scheduler recovery hardening — 2026-11-28
+
+The single-release candidate now closes two recovery gaps found during the repository-wide scheduler continuation:
+
+1. `TaskScheduler.owner_release_after_reconciliation` rejects requeue while any primary reservation for the task or auxiliary reservation correlated to the task/mission remains `RESERVED`. The checks and queue transition share one `BEGIN IMMEDIATE` transaction.
+2. `OwnerSessionAuthority.verify` supports a caller-owned SQLite connection. The authenticated release path verifies the session, current signing-key fingerprint, nonce and revocation state inside the same transaction that changes the task state, eliminating the check/revoke race.
+
+Added regression coverage in `tests/test_scheduler.py` and `tests/test_owner_auth.py` for primary and auxiliary reservation gates, successful release after settlement, transaction-bound session verification and revoked-session denial. All three new test methods are authored but NOT EXECUTED.
+
+Acceptance controls G1-05 and G1-07 were updated with evidence; both remain IN_PROGRESS. Registry totals remain 214 unique controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED. No Actions run, test suite, real migration, crash/restart test, two-process contention test, HTTP/browser E2E or independent review was performed. No merge, deployment, runtime/provider/worker activation, paid spend or financial action occurred.
