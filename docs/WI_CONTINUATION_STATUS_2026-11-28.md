@@ -437,3 +437,12 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 ### MissionStore transaction-boundary finding — 2026-11-28
 
 Source review found that `MissionStore.create()`, `record_owner_approval()` and `transition()` append to EventLedger and mutate mission rows in separate operations. The constructor permits distinct mission and ledger SQLite paths (also reflected in `tests/test_missions.py`), so no shared SQLite atomicity can be claimed. Authenticated mission approval verifies its Owner session before the write path, leaving concurrent revocation semantics unproven. This was documented as an open G1-05 gap in `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`; no behavior or constructor contract was silently changed. Remediation requires either a same-database contract and caller migration or a durable cross-database outbox/reconciliation design, plus transaction-consistent Owner auth.
+
+
+### MissionStore atomic transaction remediation — 2026-11-28
+
+- `src/wi/missions.py` now enforces that MissionStore and EventLedger resolve to the same SQLite file. Authenticated approvals additionally require OwnerSessionAuthority to use that same file.
+- `create()`, `record_owner_approval()` and `transition()` now acquire `BEGIN IMMEDIATE` and append their hash-chained event with `EventLedger.append_in_transaction()` on the same connection. Domain state and audit commit/rollback together.
+- Authenticated Owner verification now runs with `owner_sessions.verify(token, _connection=db)` inside the same write transaction, fencing revocation races. RuntimeHost already supplies the shared host database to these components.
+- `tests/test_missions.py` adds injected failure rollback checks for create/approval/transition, transaction-bound Owner verification, revoked-session and database-mismatch checks. 12 test methods in this file. All authored, NOT EXECUTED.
+- G1-05 remains IN_PROGRESS pending execution, broader process-level stress, production migration verification and independent review.
