@@ -172,8 +172,18 @@ def main() -> int:
         code, output = _run([node, "--check", "ui/app.js"])
         stages.append(_stage("Headquarters JavaScript syntax",
                              "PASS" if code == 0 else "FAIL", exit_code=code))
+        code, output = _run([node, "--check", "ui/office-3d.js"])
+        stages.append(_stage("Isometric Headquarters JavaScript syntax",
+                             "PASS" if code == 0 else "FAIL", exit_code=code))
+        code, output = _run([node, "tests/test_office_renderer.js"])
+        stages.append(_stage("Isometric renderer projection contract",
+                             "PASS" if code == 0 else "FAIL", exit_code=code))
     else:
         stages.append(_stage("Headquarters JavaScript syntax", "BLOCKED",
+                             error="Node.js is unavailable"))
+        stages.append(_stage("Isometric Headquarters JavaScript syntax", "BLOCKED",
+                             error="Node.js is unavailable"))
+        stages.append(_stage("Isometric renderer projection contract", "BLOCKED",
                              error="Node.js is unavailable"))
 
     stages.append(_inventory("wi_engineering_audit.py",
