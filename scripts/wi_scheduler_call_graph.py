@@ -51,7 +51,7 @@ class Inventory(ast.NodeVisitor):
             elif isinstance(item, ast.Import):
                 for alias in item.names:
                     if alias.name.endswith(".scheduler"):
-                        self.module_aliases.add(alias.asname or alias.name.split(".")[0])
+                        self.module_aliases.add(alias.asname or alias.name)
             if isinstance(item, (ast.Assign, ast.AnnAssign)) and item.value is not None:
                 query = _string_fragments(item.value)
                 if QUEUE_WRITE.search(query):
