@@ -1601,6 +1601,45 @@ $("owner-journal-load")?.addEventListener("click",async()=>{
    '<div class="knowledge-empty">No supplemental journal entries recorded for this docket.</div>';
  }catch(error){$("owner-jarvis-journal").textContent=error.message;}
 });
+
+async function loadInstitutionalDocket(docketId){
+ const result=await ownerRequest("/api/owner/governance/dockets/"+encodeURIComponent(docketId));
+ const docket=result.docket||{};
+ $("owner-governance-docket-id").value=docket.docket_id||docketId;
+ $("owner-governance-docket-detail").innerHTML=
+  '<article class="knowledge-row"><strong>'+esc(docket.title||docket.docket_id)+'</strong><span>'+esc(docket.status)+' · '+esc(docket.impact)+'</span><small>'+esc(docket.body_name||docket.body_id)+' · author '+esc(docket.author_id)+' · Owner ratification '+(docket.requires_owner?"REQUIRED":"NOT REQUIRED")+'</small><p>'+esc(docket.question||"")+'</p></article>'+
+  '<article class="knowledge-row"><strong>Recorded attendance · '+esc(result.attendance.length)+'</strong><small>'+(result.attendance.length?result.attendance.map(x=>esc(x.agent_id)+" · "+esc(x.attended_at)).join(" · "):"No attendance events recorded")+'</small></article>'+
+  (result.motions||[]).map(m=>'<article class="knowledge-row"><strong>Motion · '+esc(m.motion_id)+'</strong><span>'+esc(m.agent_id)+'</span><p>'+esc(m.text)+'</p><small>'+esc(m.votes.length)+' recorded votes · '+esc(m.amendments.length)+' amendments</small><div>'+(m.votes||[]).map(v=>'<span>'+esc(v.agent_id)+': '+esc(v.choice)+' · '+esc(v.created_at)+'</span>').join("<br>")+'</div></article>').join("")+
+  '<article class="knowledge-row"><strong>Recusals · '+esc(result.recusals.length)+'</strong><small>'+(result.recusals.length?result.recusals.map(x=>esc(x.declared_by)+" · "+esc(x.reason_ref)).join(" · "):"No recusal events recorded")+'</small></article>'+
+  '<article class="knowledge-row"><strong>Canonical resolution</strong><span>'+esc(result.resolution?.outcome||"NOT RESOLVED")+'</span><small>Owner decision: '+esc(result.resolution?.owner_decision||"PENDING / NOT REQUIRED")+' · journal entries '+esc(result.journal_entry_count)+'</small></article>'+
+  '<div class="inspector-note"><span>i</span><p>Read-only projection from persisted governance records. It does not create attendance, vote, approve a decision or grant permissions.</p></div>';
+}
+async function refreshInstitutionalGovernanceDockets(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/governance/dockets?limit=100");
+ const target=$("owner-governance-dockets");
+ target.innerHTML=(result.dockets||[]).map(d=>'<article class="knowledge-row"><strong>'+esc(d.title)+'</strong><span>'+esc(d.status)+' · '+esc(d.impact)+'</span><small>'+esc(d.body_name)+' · '+esc(d.attendance_count)+' attendance · '+esc(d.motion_count)+' motions · '+esc(d.vote_count)+' votes · '+esc(d.resolution_outcome||"NO RESOLUTION")+'</small><button type="button" data-governance-docket="'+esc(d.docket_id)+'">Inspect canonical record</button></article>').join("")||
+  '<div class="knowledge-empty">No governance dockets are recorded. No meeting or attendance is inferred.</div>';
+ target.querySelectorAll("[data-governance-docket]").forEach(button=>button.addEventListener("click",async()=>{
+  try{await loadInstitutionalDocket(button.getAttribute("data-governance-docket"));}
+  catch(error){$("owner-governance-docket-detail").textContent=error.message;}
+ }));
+ $("owner-governance-dockets-refresh").disabled=false;
+ $("owner-governance-docket-load").disabled=false;
+}
+$("owner-governance-dockets-refresh")?.addEventListener("click",async()=>{
+ const button=$("owner-governance-dockets-refresh");button.disabled=true;
+ try{await refreshInstitutionalGovernanceDockets();}
+ catch(error){$("owner-governance-dockets").textContent="Governance docket inventory unavailable · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("owner-governance-docket-load")?.addEventListener("click",async()=>{
+ const id=$("owner-governance-docket-id").value.trim();
+ if(!id){$("owner-governance-docket-detail").textContent="Enter a docket ID.";return;}
+ try{await loadInstitutionalDocket(id);}
+ catch(error){$("owner-governance-docket-detail").textContent=error.message;}
+});
+
 $("owner-connect")?.addEventListener("click",async()=>{
  const bootstrap=$("owner-token").value.trim();
  if(!bootstrap){$("owner-auth-status").textContent="Enter the local bootstrap credential.";return;}
@@ -1615,6 +1654,10 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refresh();
   await refreshOwnerExecutive();
   await refreshJarvisExecutive();
+  $("owner-governance-dockets-refresh").disabled=false;
+  $("owner-governance-docket-load").disabled=false;
+  try{await refreshInstitutionalGovernanceDockets();}
+  catch(governanceError){$("owner-governance-dockets").textContent="Governance inventory unavailable · "+governanceError.message;}
   await refreshMemoryEvolution();
   await refreshAcademy();
   try{await refreshRuntimeRecovery();}
