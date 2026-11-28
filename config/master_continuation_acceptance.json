@@ -1948,26 +1948,6 @@
       "waiver": null
     },
     {
-      "id": "G6-16",
-      "phase": "G6",
-      "title": "External Provider Identity and Capability Dossiers",
-      "requirement": "External provider identity is separate from internal agents and customers; legal/accountable-person/jurisdiction/tax/terms/privacy evidence is independently verified; capabilities are versioned, scoped, expiring, conflict-reviewed and revocable; no provider receives runtime/job/payment authority by dossier approval alone.",
-      "status": "IN_PROGRESS",
-      "owner": "WI program lead (to be assigned)",
-      "independent_reviewer": null,
-      "blocker": "Candidate provider dossiers, versioned capability allowlists, Agent-session independent review, conflict declarations, FGT approval boundary and revocation cascade are implemented. Provider identity/legal/tax verification, external authentication, independent due diligence and integrated verification remain open; tests NOT EXECUTED.",
-      "evidence": [
-        "src/wi/external_provider_registry.py: separate external provider dossiers, versioned capability allowlists, expiry, immutable reviews/events, conflict declarations, FGT approval boundary and revocation cascade.",
-        "src/wi/runtime_host.py: registry provisioned only with FGT Owner and runtime-session authorities.",
-        "src/wi/mission_control.py: FGT-only provider/capability routes and Agent-authenticated independent capability review.",
-        "ui/index.html and ui/app.js: Business Studio provider and capability dossier controls.",
-        "tests/test_external_provider_registry.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
-      ],
-      "last_verified": "2026-11-25",
-      "review_due": null,
-      "waiver": null
-    },
-    {
       "id": "G6-17",
       "phase": "G6",
       "title": "Scoped External Job Contracts and Work Authorization",
@@ -2020,6 +2000,26 @@
         "src/wi/mission_control.py: existing FGT-only Business Studio workspace endpoint exposes the integrated projection.",
         "ui/app.js: Business Studio reports provider/capability/job/submission/dispute counts and labels shared W5 settlement evidence separately.",
         "tests/test_business_studio.py and tests/test_mission_control.py: projection and disabled-boundary regressions authored; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-25",
+      "review_due": null,
+      "waiver": null
+    },
+    {
+      "id": "G6-20",
+      "phase": "G6",
+      "title": "External Provider Identity and Capability Dossiers",
+      "requirement": "External provider identity is separate from internal agents and customers; legal/accountable-person/jurisdiction/tax/terms/privacy evidence is independently verified; capabilities are versioned, scoped, expiring, conflict-reviewed and revocable; no provider receives runtime/job/payment authority by dossier approval alone.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (to be assigned)",
+      "independent_reviewer": null,
+      "blocker": "Candidate provider dossiers, versioned capability allowlists, Agent-session independent review, conflict declarations, FGT approval boundary and revocation cascade are implemented. Provider identity/legal/tax verification, external authentication, independent due diligence and integrated verification remain open; tests NOT EXECUTED.",
+      "evidence": [
+        "src/wi/external_provider_registry.py: separate external provider dossiers, versioned capability allowlists, expiry, immutable reviews/events, conflict declarations, FGT approval boundary and revocation cascade.",
+        "src/wi/runtime_host.py: registry provisioned only with FGT Owner and runtime-session authorities.",
+        "src/wi/mission_control.py: FGT-only provider/capability routes and Agent-authenticated independent capability review.",
+        "ui/index.html and ui/app.js: Business Studio provider and capability dossier controls.",
+        "tests/test_external_provider_registry.py and tests/test_mission_control.py: regression cases authored; NOT EXECUTED."
       ],
       "last_verified": "2026-11-25",
       "review_due": null,
