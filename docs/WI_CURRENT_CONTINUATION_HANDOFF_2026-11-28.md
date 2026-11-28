@@ -164,3 +164,13 @@ Remaining before this tranche can be considered verified: execute exact final SH
 
 
 **Acceptance note — G9-07:** concurrency and SQLite WAL backup/restore regression coverage is now indexed as authored evidence, but G9-07 remains NOT_STARTED. No load-test, multi-process, process-kill or operational restore-drill result is claimed.
+
+
+## 14. Multi-process SQLite and audit-failure tranche — 2026-11-28
+
+The next continuation added two tests to `tests/test_resource_budgets.py`:
+
+- A spawn-based six-process budget race against a shared 100-unit limit. It expects exactly three 30-unit reservations and three denials, checks durable rows/events and the ledger chain, and bounds child-process joins/cleanup. Unexpected child exceptions are reported separately.
+- A deterministic ledger-append failure injection proving the reservation row and corresponding audit event roll back together.
+
+Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. Both tests are authored, NOT EXECUTED. G1-07 remains IN_PROGRESS and G9-07 remains NOT_STARTED. This tranche is not a load test, disk-full test, hard process-kill recovery proof, multi-host test or operational backup/restore drill. Keep PR #25 Draft; do not run Actions or merge/deploy without FGT approval.
