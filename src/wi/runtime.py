@@ -599,7 +599,7 @@ class AgentRuntime:
                     raise RuntimeDenied("Idempotency key was already used for a different request")
                 if prior[1]=="COMPLETED" and prior[2] is not None:
                     return json.loads(prior[2])
-                raise RuntimeDenied("A matching action is already running or has an uncertain outcome; automatic retry is blocked")
+                raise RuntimeDenied("This idempotency key is already claimed; automatic replay is blocked until explicit reconciliation")
             db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,mission_id,status,result_json,created_at,completed_at) VALUES(?,?,?,?,'IN_PROGRESS',NULL,?,NULL)",
                 (principal.agent_id,idempotency_key,request_hash,mission_id,utc_now()))
             self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
