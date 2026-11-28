@@ -179,26 +179,30 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         self.gateway.revoke_read_grant(owner_token=self.owner_token,grant_id="grant-1",reason_ref="owner:revoke-1")
         with self.assertRaises(WhetzyAccessDenied): self._authorize(request_id="request-3")
 
-    def test_revocation_remains_fail_closed_when_audit_append_fails(self):
+    def test_revocation_remains_fail_closed_and_reconciles_audit_outbox(self):
         self._grant()
-        def fail_audit(**kwargs):
+        original=self.ledger.append_in_transaction
+        def fail_audit(*args,**kwargs):
             raise OSError("ledger unavailable")
-        self.ledger.append = fail_audit
-        with self.assertRaises(OSError):
-            self.gateway.revoke_read_grant(
-                owner_token=self.owner_token, grant_id="grant-1",
-                reason_ref="owner:emergency-revoke"
-            )
+        with patch.object(self.ledger,"append_in_transaction",side_effect=fail_audit):
+            with self.assertRaises(OSError):
+                self.gateway.revoke_read_grant(
+                    owner_token=self.owner_token,grant_id="grant-1",
+                    reason_ref="owner:emergency-revoke")
         with sqlite3.connect(self.db) as db:
-            row = db.execute(
-                "SELECT enabled,revoked_at,revocation_ref FROM whetzy_access_grants WHERE grant_id=?",
-                ("grant-1",)
-            ).fetchone()
-        self.assertEqual(row[0], 0)
+            row=db.execute("SELECT enabled,revoked_at,revocation_ref FROM whetzy_access_grants WHERE grant_id=?",
+                ("grant-1",)).fetchone()
+            pending=db.execute("SELECT COUNT(*) FROM whetzy_access_audit_outbox WHERE status='PENDING'").fetchone()[0]
+        self.assertEqual(row[0],0)
         self.assertIsNotNone(row[1])
-        self.assertEqual(row[2], "owner:emergency-revoke")
+        self.assertEqual(row[2],"owner:emergency-revoke")
+        self.assertEqual(pending,1)
         with self.assertRaises(WhetzyAccessDenied):
             self._authorize()
+        self.assertEqual({"reconciled":1,"pending":0},
+            self.gateway.reconcile_audit_outbox(owner_token=self.owner_token))
+        self.assertTrue(self.ledger.verify_chain()[0])
+
 
     def test_expired_grant_is_rejected(self):
         expired=(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat()
