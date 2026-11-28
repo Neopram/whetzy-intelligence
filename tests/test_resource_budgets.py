@@ -3,6 +3,7 @@ import sqlite3
 import unittest
 import threading
 import multiprocessing
+import os
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.resource_budgets import ResourceBudgetDenied, ResourceBudgetLedger
@@ -24,6 +25,27 @@ def _reserve_budget_in_process(database, barrier, result_queue, index):
     except BaseException as exc:
         result_queue.put(("ERROR", index, repr(exc)))
 
+
+def _crash_during_budget_reservation(database, request_id, crash_point):
+    """Terminate without Python cleanup at a selected point inside reserve()."""
+    ledger = EventLedger(database)
+    budgets = ResourceBudgetLedger(database, ledger, owner_id="FGT")
+    original = ledger.append_in_transaction
+
+    def terminate_at_boundary(db, **kwargs):
+        if kwargs.get("event_type") == "resource_budget.reserved":
+            if crash_point == "before_audit_append":
+                os._exit(73)
+            original(db, **kwargs)
+            if crash_point == "after_audit_append_before_commit":
+                os._exit(74)
+        else:
+            original(db, **kwargs)
+
+    ledger.append_in_transaction = terminate_at_boundary
+    budgets.reserve(request_id=request_id, actor_id="agent-1",
+        provider="local-model", task_id="task-1", agent_id="agent-1",
+        department="research", period="2026-11-24", estimated_units=30)
 
 class ResourceBudgetTests(unittest.TestCase):
     def setUp(self):
@@ -313,6 +335,35 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertEqual(row, (3, 90))
         self.assertEqual(events, 3)
         self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_process_termination_recovers_budget_transaction_at_audit_boundaries(self):
+        self.configure(limit=100)
+        context = multiprocessing.get_context("spawn")
+        crash_points = (("before_audit_append", 73),
+                        ("after_audit_append_before_commit", 74))
+        for crash_point, expected_exit in crash_points:
+            request_id = "crash-" + crash_point
+            process = context.Process(target=_crash_during_budget_reservation,
+                args=(str(self.db), request_id, crash_point))
+            process.start()
+            process.join(timeout=20)
+            if process.is_alive():
+                process.terminate()
+                process.join(timeout=5)
+                self.fail(f"crash-injection child did not terminate at {crash_point}")
+            self.assertEqual(process.exitcode, expected_exit, crash_point)
+            # Reopening forces SQLite WAL/journal recovery after abrupt process exit.
+            with sqlite3.connect(self.db, timeout=10) as db:
+                integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+                reservation_count = db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                    WHERE request_id=?""", (request_id,)).fetchone()[0]
+                event_count = db.execute("""SELECT COUNT(*) FROM ledger_events
+                    WHERE event_type='resource_budget.reserved' AND aggregate_id=?""",
+                    (request_id,)).fetchone()[0]
+            self.assertEqual(integrity, "ok", crash_point)
+            self.assertEqual(reservation_count, 0, crash_point)
+            self.assertEqual(event_count, 0, crash_point)
+            self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_reservation_and_ledger_event_roll_back_together_when_audit_append_fails(self):
         self.configure(limit=100)
