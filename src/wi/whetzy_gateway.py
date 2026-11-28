@@ -26,7 +26,9 @@ class WhetzyGovernanceGateway:
             raise ValueError("Trusted Owner/runtime sessions and ledger are required")
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("Owner identity is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("WhetzyGovernanceGateway and EventLedger must share one database")
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.ledger, self.owner_id = ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -60,8 +62,8 @@ class WhetzyGovernanceGateway:
             raise ValueError("Timestamp must include timezone")
         return parsed.astimezone(timezone.utc)
 
-    def _owner(self, token: str) -> str:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None) -> str:
+        identity = self.owner_sessions.verify(token, _connection=_connection) if _connection is not None else self.owner_sessions.verify(token)
         if identity.owner_id != self.owner_id:
             raise WhetzyAccessDenied("Only FGT may administer Whetzy grants")
         return identity.owner_id
@@ -71,7 +73,6 @@ class WhetzyGovernanceGateway:
                           environment: str, purpose: str, data_class: str,
                           expires_at: str, max_calls: int,
                           reason_ref: str) -> None:
-        actor = self._owner(owner_token)
         required = (grant_id, agent_id, resource, target_repository, target_ref, environment, purpose, data_class, reason_ref)
         if any(not isinstance(v, str) or not v.strip() for v in required):
             raise ValueError("All grant identity, scope, purpose and evidence fields required")
@@ -93,6 +94,7 @@ class WhetzyGovernanceGateway:
             raise ValueError("Grant expiry must be within the next 24 hours")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             db.execute("""INSERT INTO whetzy_access_grants
                 (grant_id,business_unit_id,agent_id,target_repository,target_ref,resource,operation,
                  environment,purpose,data_class,max_calls,calls_used,expires_at,enabled,
@@ -101,35 +103,29 @@ class WhetzyGovernanceGateway:
                 (grant_id,self.BUSINESS_UNIT,agent_id,target_repository,target_ref,resource,"read",
                  environment,purpose,data_class,max_calls,expiry.isoformat(),actor,utc_now(),
                  reason_ref.strip(),self.POLICY_VERSION))
-        try:
-            self.ledger.append(actor_id=actor, actor_version="owner-session", domain="whetzy-access",
-                event_type="whetzy.read_grant_created", aggregate_id=grant_id, correlation_id=grant_id,
+            self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",domain="whetzy-access",
+                event_type="whetzy.read_grant_created",aggregate_id=grant_id,correlation_id=grant_id,
                 payload={"business_unit_id":self.BUSINESS_UNIT,"agent_id":agent_id,
                     "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
                     "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
                     "max_calls":max_calls,"expires_at":expiry.isoformat(),"approval_ref":reason_ref.strip(),
                     "policy_version":self.POLICY_VERSION})
-        except Exception:
-            # A grant without its append-only creation event must never remain active.
-            with sqlite3.connect(self.database, timeout=10) as db:
-                db.execute("""UPDATE whetzy_access_grants SET enabled=0,revoked_at=?,
-                    revocation_ref=? WHERE grant_id=? AND enabled=1""",
-                    (utc_now(),"audit_append_failed",grant_id))
-            raise
 
     def revoke_read_grant(self, *, owner_token: str, grant_id: str, reason_ref: str) -> None:
-        actor = self._owner(owner_token)
         if not isinstance(grant_id,str) or not grant_id.strip() or not isinstance(reason_ref,str) or not reason_ref.strip():
             raise ValueError("Grant ID and revocation evidence are required")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             changed = db.execute("""UPDATE whetzy_access_grants
                 SET enabled=0,revoked_at=?,revocation_ref=?
                 WHERE grant_id=? AND enabled=1 AND revoked_at IS NULL""",
                 (now,reason_ref.strip(),grant_id)).rowcount
         if changed != 1:
             raise WhetzyAccessDenied("Grant unknown, revoked or inactive")
+        # Emergency revocation deliberately commits before the audit append. If the
+        # ledger is unavailable, the grant remains disabled (fail-closed behavior).
         self.ledger.append(actor_id=actor,actor_version="owner-session",domain="whetzy-access",
             event_type="whetzy.read_grant_revoked",aggregate_id=grant_id,correlation_id=grant_id,
             payload={"reason_ref":reason_ref.strip(),"policy_version":self.POLICY_VERSION})
@@ -178,14 +174,13 @@ class WhetzyGovernanceGateway:
                 (grant_id,)).rowcount
             if changed != 1:
                 raise WhetzyAccessDenied("Grant quota exhausted or revoked concurrently")
+            self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                domain="whetzy-access",event_type="whetzy.read_authorized",aggregate_id=grant_id,
+                correlation_id=request_id,payload={"business_unit_id":self.BUSINESS_UNIT,"target_repository":target_repository,
+                    "target_ref":target_ref,"resource":resource,"operation":"read","environment":environment,
+                    "purpose":purpose,"data_class":data_class,"request_id":request_id,
+                    "runtime_nonce":claims["nonce"],"policy_version":self.POLICY_VERSION})
         # Authorization only: no connector or data retrieval is performed here.
-        self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
-            domain="whetzy-access",event_type="whetzy.read_authorized",aggregate_id=grant_id,
-            correlation_id=request_id,payload={"business_unit_id":self.BUSINESS_UNIT,"target_repository":target_repository,
-                "target_ref":target_ref,"resource":resource,
-            "operation":"read","environment":environment,"purpose":purpose,
-                "data_class":data_class,"request_id":request_id,"runtime_nonce":claims["nonce"],
-                "policy_version":self.POLICY_VERSION})
         return {"authorized":True,"business_unit_id":self.BUSINESS_UNIT,
             "principal_id":principal.agent_id,"grant_id":grant_id,"request_id":request_id,
             "target_repository":target_repository,"target_ref":target_ref,"resource":resource,"operation":"read","environment":environment,"purpose":purpose,
