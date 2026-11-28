@@ -169,6 +169,20 @@ class AcademyService:
                     aggregate_id=course["curriculum_id"],correlation_id=str(course["version"]),
                     payload={"definition_hash":digest,"permissions_changed":False})
 
+    def grant_assessor_artifact_access(self,*,owner_token:str,grant_id_hint:str|None=None,
+            artifact_ref:str,learner_id:str,assessor_id:str,department:str,
+            review_case_id:str,reason_ref:str)->dict[str,Any]:
+        self._owner(owner_token)
+        return self.artifact_vault.grant_review_access(owner_token=owner_token,
+            artifact_ref=artifact_ref,learner_id=learner_id,assessor_id=assessor_id,
+            department=department,review_case_id=review_case_id,reason_ref=reason_ref)
+
+    def revoke_assessor_artifact_access(self,*,owner_token:str,grant_id:str,
+                                        reason_ref:str)->dict[str,Any]:
+        self._owner(owner_token)
+        return self.artifact_vault.revoke_review_access(owner_token=owner_token,
+            grant_id=grant_id,reason_ref=reason_ref)
+
     def publish_curriculum(self,*,owner_token:str,course:dict[str,Any])->dict[str,Any]:
         owner=self._owner(owner_token);self._validate_course(course)
         encoded=canonical_json(course);digest=hashlib.sha256(encoded.encode()).hexdigest();now=utc_now()
@@ -233,7 +247,7 @@ class AcademyService:
 
     def _verify_evidence(self,*,learner_id:str,assessor_id:str,department:str,
                          evidence_refs:list[str],minimum_samples:int,
-                         review_case_id:str)->list[dict[str,Any]]:
+                         review_case_id:str|None=None)->list[dict[str,Any]]:
         if isinstance(minimum_samples,bool) or not isinstance(minimum_samples,int) or minimum_samples<1:
             raise AcademyEvidenceDenied("Minimum evidence sample count must be positive")
         if not isinstance(evidence_refs,list) or len(evidence_refs)>200:
@@ -283,6 +297,8 @@ class AcademyService:
             if assessor_id in allowed:
                 value=self.artifact_vault.get(run[3],agent_id=assessor_id,department=department,max_data_class="INTERNAL")
             else:
+                if not review_case_id:
+                    raise AcademyEvidenceDenied("An exact review-case identifier is required for delegated artifact access")
                 get_for_review=getattr(self.artifact_vault,"get_for_review",None)
                 if not callable(get_for_review):
                     raise AcademyEvidenceDenied("An Owner-authorized, review-case-bound artifact grant is required")
@@ -549,7 +565,8 @@ class AcademyService:
         if not isinstance(rationale,str) or not rationale.strip() or len(rationale)>2000:
             raise ValueError("Promotion rationale is required and bounded")
         verified=self._verify_evidence(learner_id=agent.agent_id,assessor_id=agent.agent_id,
-            department=department,evidence_refs=evidence_refs,minimum_samples=1)
+            department=department,evidence_refs=evidence_refs,minimum_samples=1,
+            review_case_id=proposal_id)
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -629,7 +646,8 @@ class AcademyService:
             raise AcademyDenied("Assessor is outside role department")
         self.runtime_sessions.get_principal(candidate_agent_id)
         verified=self._verify_evidence(learner_id=candidate_agent_id,assessor_id=assessor.agent_id,
-            department=role["department"],evidence_refs=evidence_refs,minimum_samples=1)
+            department=role["department"],evidence_refs=evidence_refs,minimum_samples=1,
+            review_case_id=f"succession:{role_id}:{candidate_agent_id}")
         sample_size=len(verified)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -667,13 +685,15 @@ class AcademyService:
 
     def assess_merit(self,*,assessor_token:str,agent_id:str,department:str,
                      evidence_refs:list[str],dimensions:dict[str,float],
-                     integrity_flags:list[str]|None=None)->dict[str,Any]:
+                     integrity_flags:list[str]|None=None,
+                     review_case_id:str|None=None)->dict[str,Any]:
         _,assessor=self._agent(assessor_token)
         if not (self.ASSESSOR_SKILLS & set(assessor.skills)) or assessor.agent_id==agent_id:
             raise AcademyDenied("Independent qualified merit assessor required")
         if department not in assessor.departments:raise AcademyDenied("Assessor is outside merit department")
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor.agent_id,
-            department=department,evidence_refs=evidence_refs,minimum_samples=1)
+            department=department,evidence_refs=evidence_refs,minimum_samples=1,
+            review_case_id=review_case_id)
         sample_size=len(verified)
         return self.merit_engine.assess(agent_id=agent_id,evaluator_id=assessor.agent_id,
             actor_version=assessor.runtime_version,department=department,evidence_refs=evidence_refs,
