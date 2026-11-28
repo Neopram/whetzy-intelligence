@@ -228,3 +228,8 @@ The candidate contains one GitHub Actions workflow: `.github/workflows/ci.yml`. 
 `docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md` is now indexed. It defines one staged deployment from the merged PR #25 SHA, exact-SHA verification, backup/migration, smoke/E2E, one Owner-approved promotion, source-PR closure only after traceability, and rollback.
 
 A deployment topology blocker is explicit: Mission Control currently binds to loopback only and rejects non-loopback hosts. No public deployment target is assumed. Do not expose the prototype directly to the internet or remove the loopback guard. Remote deployment requires a separately reviewed private network/reverse-proxy design, TLS, trusted-origin/CSRF controls, session-secret management and threat-model approval.
+
+
+## 15. One-commit release strategy
+
+Repository metadata confirms `allow_squash_merge=true`. Since the goal is one unified release commit on `main`, the recommended final operation is Squash and merge of PR #25 after all gates pass. This consolidates the 2,600+ candidate/source commits into one mainline commit while preserving the original PRs, branch refs and this provenance ledger for audit. This is a recommendation only; no merge was performed.
