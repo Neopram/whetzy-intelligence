@@ -29,7 +29,7 @@ VENTURE_STAGES = {
 class VentureFoundry:
     """Track venture hypotheses through evidence, sandbox validation and owner decision."""
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,\n                 owner_sessions: Any = None, governance: Any = None):
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
@@ -120,7 +120,8 @@ class VentureFoundry:
     def transition(self, venture_id: str, target: str, *, actor_id: str,
                    evidence_ref: str | None = None,
                    governance_docket_id: str | None = None,
-                   governance_decision_digest: str | None = None) -> dict[str, Any]:
+                   governance_decision_digest: str | None = None,
+                   owner_token: str | None = None) -> dict[str, Any]:
         """Advance one stage; commercial decision stages require a persisted FGT ratification proof."""
         if not isinstance(target, str) or target not in VENTURE_STAGES:
             raise ValueError("Unknown venture stage")
@@ -128,21 +129,47 @@ class VentureFoundry:
         if target in decision_stages:
             if not isinstance(governance_docket_id, str) or not governance_docket_id.strip():
                 raise ValueError("A ratified institutional governance docket is required for this venture decision")
-            if (not isinstance(governance_decision_digest, str) or len(governance_decision_digest) != 64
-                    or any(char not in "0123456789abcdef" for char in governance_decision_digest)):
-                raise ValueError("A verified ratification decision digest is required")
+            if governance_decision_digest is not None and (
+                not isinstance(governance_decision_digest, str) or len(governance_decision_digest) != 64
+                or any(char not in "0123456789abcdef" for char in governance_decision_digest)
+            ):
+                raise ValueError("A supplied ratification digest must be a canonical SHA-256 value")
             if not isinstance(evidence_ref, str) or not evidence_ref.strip():
                 raise ValueError("Decision evidence reference is required")
-        elif governance_docket_id is not None or governance_decision_digest is not None:
-            raise ValueError("Governance decision proof is only accepted for decision stages")
-        if target == "APPROVED_PILOT" and actor_id != self.owner_id:
-            raise PermissionError("Only the owner can approve a venture pilot")
+            if self.owner_sessions is None or self.governance is None:
+                raise PermissionError("Authenticated Owner sessions and institutional governance are required")
+            if not isinstance(owner_token, str) or not owner_token:
+                raise PermissionError("A verified FGT Owner session is required for venture decision stages")
+        elif governance_docket_id is not None or governance_decision_digest is not None or owner_token is not None:
+            raise ValueError("Governance proof and Owner session are only accepted for decision stages")
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Venture transition actor is required")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if target in decision_stages:
+                try:
+                    owner_identity = self.owner_sessions.verify(owner_token)
+                except Exception as exc:
+                    raise PermissionError("A verified FGT Owner session is required") from exc
+                if getattr(owner_identity, "owner_id", None) != self.owner_id:
+                    raise PermissionError("Only the configured constitutional Owner may decide venture stages")
+                actor_id = owner_identity.owner_id
+                proof = self.governance.require_owner_ratified_resolution(
+                    owner_token=owner_token,
+                    docket_id=governance_docket_id.strip(),
+                    required_evidence_refs=[f"venture:{venture_id}", f"venture-stage:{target}"],
+                    _connection=db,
+                )
+                if (proof.get("resolution_status") != "RATIFIED"
+                        or proof.get("owner_decision") != "RATIFY"
+                        or proof.get("docket_id") != governance_docket_id.strip()
+                        or (governance_decision_digest is not None
+                            and governance_decision_digest != proof.get("decision_digest"))):
+                    raise PermissionError("Venture transition requires a current FGT ratification bound to this exact venture and stage")
+                governance_docket_id = proof["docket_id"]
+                governance_decision_digest = proof["decision_digest"]
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
                 raise KeyError(venture_id)
