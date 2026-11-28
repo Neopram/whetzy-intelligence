@@ -961,6 +961,79 @@ class InstitutionalGovernanceEngine:
                 "payload":json.loads(row["payload_json"]),"payload_digest":row["payload_digest"]}
                 for row in rows]}
 
+    def list_agent_seats(self, *, agent_token: str) -> dict[str, Any]:
+        """List only the authenticated agent's currently active governance seats."""
+        actor = self._agent(agent_token)
+        now = utc_now()
+        with self._connect() as db:
+            rows = db.execute("""SELECT s.seat_id,s.body_id,b.name AS body_name,
+                s.seat_type,s.voting,s.scope_json,s.appointment_ref,s.starts_at,s.ends_at
+                FROM governance_seats s JOIN governance_bodies b ON b.body_id=s.body_id
+                WHERE s.agent_id=? AND s.active=1 AND s.starts_at<=?
+                AND (s.ends_at IS NULL OR s.ends_at>?)
+                ORDER BY s.body_id,s.created_at,s.seat_id""", (actor, now, now)).fetchall()
+        return {
+            "agent_id": actor,
+            "seats": [
+                {
+                    "seat_id": row["seat_id"],
+                    "body_id": row["body_id"],
+                    "body_name": row["body_name"],
+                    "seat_type": row["seat_type"],
+                    "voting": bool(row["voting"]),
+                    "scope": json.loads(row["scope_json"]),
+                    "appointment_ref": row["appointment_ref"],
+                    "starts_at": row["starts_at"],
+                    "ends_at": row["ends_at"],
+                }
+                for row in rows
+            ],
+            "read_only": True,
+            "decision_authority": "FGT_RESERVED",
+        }
+
+    def list_agent_dockets(self, *, agent_token: str, body_id: str,
+                           limit: int = 100) -> dict[str, Any]:
+        """List dockets only for a body where the authenticated agent has an active seat."""
+        actor = self._agent(agent_token)
+        if not isinstance(body_id, str) or not body_id.strip():
+            raise ValueError("Body identity is required")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("Docket limit must be an integer between 1 and 200")
+        now = utc_now()
+        with self._connect() as db:
+            self._seat(db, body_id=body_id.strip(), agent_id=actor)
+            rows = db.execute("""SELECT d.docket_id,d.body_id,d.title,d.question,d.impact,
+                d.author_id,d.status,d.requires_owner,d.created_at,d.updated_at,
+                (SELECT COUNT(*) FROM governance_motions m WHERE m.docket_id=d.docket_id) AS motion_count
+                FROM governance_dockets d WHERE d.body_id=?
+                ORDER BY d.updated_at DESC,d.docket_id DESC LIMIT ?""",
+                (body_id.strip(), limit)).fetchall()
+        return {
+            "agent_id": actor,
+            "body_id": body_id.strip(),
+            "dockets": [
+                {
+                    "docket_id": row["docket_id"],
+                    "body_id": row["body_id"],
+                    "title": row["title"],
+                    "question": row["question"],
+                    "impact": row["impact"],
+                    "author_id": row["author_id"],
+                    "status": row["status"],
+                    "requires_owner": bool(row["requires_owner"]),
+                    "created_at": row["created_at"],
+                    "updated_at": row["updated_at"],
+                    "motion_count": row["motion_count"],
+                }
+                for row in rows
+            ],
+            "limit": limit,
+            "as_of": now,
+            "read_only": True,
+            "decision_authority": "FGT_RESERVED",
+        }
+
     def list_dockets(self, *, owner_token: str, limit: int = 100) -> dict[str, Any]:
         """Return a bounded FGT-only projection of real governance docket records."""
         self._owner(owner_token)
