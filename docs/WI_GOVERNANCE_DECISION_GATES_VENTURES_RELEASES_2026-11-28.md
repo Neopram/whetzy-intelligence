@@ -99,3 +99,17 @@ Required evidence references:
 - Product release: `release-version:<version_id>` and `release-manifest-sha256:<manifest_sha256>`.
 
 The Venture Foundry decision table has unique venture/stage and docket constraints plus append-only triggers. The Release Readiness approval table adds a partial unique index on non-null governance docket IDs. A generic ratified docket cannot be reused unless it explicitly binds the exact target evidence required by the service; each release docket can be consumed only once in the release approval registry.
+
+
+## Release-readiness target binding correction — 2026-11-28
+
+A source review found that ReleaseReadinessService verified that a docket was ratified but did not pass the exact release version and computed manifest digest into the governance verifier. This contradicted the documented G6-16 contract and the existing fake governance test contract.
+
+Correction on the canonical integration branch:
+- Compute the canonical manifest digest before governance verification.
+- Require exact evidence bindings release-version:<version_id> and release-manifest-sha256:<manifest_sha256>.
+- Validate the returned proof's docket ID, RATIFIED/RATIFY decision, exact sorted binding set and SHA-256 decision digest before persisting.
+- Retain the unique docket index and unique release-version constraint; translate duplicate consumption into ReleaseReadinessError while retaining append-only rows.
+- Strengthen fake governance tests to reject missing/incorrect target binding and add a negative test for a mismatched version/manifest proof.
+
+Tests are authored but deliberately not executed in this session. This change is part of PR #25 and is not release acceptance.
