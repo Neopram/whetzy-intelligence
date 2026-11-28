@@ -36,7 +36,7 @@ class FakeArtifacts:
 
 
 class FakeGovernance:
-    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if owner_token != "owner" or docket_id != "ratified:release-1":
             raise PermissionError("Unratified governance decision")
         refs=set(required_evidence_refs or [])
