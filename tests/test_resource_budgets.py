@@ -2,9 +2,27 @@ import tempfile
 import sqlite3
 import unittest
 import threading
+import multiprocessing
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.resource_budgets import ResourceBudgetDenied, ResourceBudgetLedger
+
+
+def _reserve_budget_in_process(database, barrier, result_queue, index):
+    """Spawn-safe worker used to exercise SQLite locking across OS processes."""
+    try:
+        ledger = EventLedger(database)
+        budgets = ResourceBudgetLedger(database, ledger, owner_id="FGT")
+        barrier.wait(timeout=20)
+        result = budgets.reserve(
+            request_id=f"process-reservation-{index}", actor_id="agent-1",
+            provider="local-model", task_id="task-1", agent_id="agent-1",
+            department="research", period="2026-11-24", estimated_units=30)
+        result_queue.put(("RESERVED", index, result["request_id"]))
+    except ResourceBudgetDenied:
+        result_queue.put(("DENIED", index, None))
+    except BaseException as exc:
+        result_queue.put(("ERROR", index, repr(exc)))
 
 
 class ResourceBudgetTests(unittest.TestCase):
@@ -253,6 +271,70 @@ class ResourceBudgetTests(unittest.TestCase):
                 WHERE event_type='resource_budget.reserved'""").fetchone()[0]
         self.assertEqual(rows, (3, 90))
         self.assertEqual(events, 3)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_multiprocess_reservations_cannot_oversubscribe_shared_budget(self):
+        self.configure(limit=100)
+        context = multiprocessing.get_context("spawn")
+        process_count = 6
+        barrier = context.Barrier(process_count)
+        results = context.Queue()
+        processes = [context.Process(target=_reserve_budget_in_process,
+            args=(str(self.db), barrier, results, index)) for index in range(process_count)]
+        try:
+            for process in processes:
+                process.start()
+            for process in processes:
+                process.join(timeout=30)
+            alive = [process for process in processes if process.is_alive()]
+            for process in alive:
+                process.terminate()
+            for process in alive:
+                process.join(timeout=5)
+            self.assertEqual(alive, [], "a reservation process did not terminate")
+            self.assertEqual([process.exitcode for process in processes], [0] * process_count)
+            outcomes = [results.get(timeout=5) for _ in range(process_count)]
+        finally:
+            for process in processes:
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=5)
+            results.close()
+            results.join_thread()
+        self.assertFalse(any(item[0] == "ERROR" for item in outcomes), outcomes)
+        self.assertEqual(sum(item[0] == "RESERVED" for item in outcomes), 3, outcomes)
+        self.assertEqual(sum(item[0] == "DENIED" for item in outcomes), 3, outcomes)
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("""SELECT COUNT(*), SUM(reserved_units)
+                FROM resource_budget_reservations WHERE period='2026-11-24'
+                AND status='RESERVED'""").fetchone()
+            events = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='resource_budget.reserved'""").fetchone()[0]
+        self.assertEqual(row, (3, 90))
+        self.assertEqual(events, 3)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_reservation_and_ledger_event_roll_back_together_when_audit_append_fails(self):
+        self.configure(limit=100)
+        original = self.ledger.append_in_transaction
+
+        def fail_reservation_event(db, **kwargs):
+            if kwargs.get("event_type") == "resource_budget.reserved":
+                raise OSError("injected ledger write failure")
+            return original(db, **kwargs)
+
+        self.ledger.append_in_transaction = fail_reservation_event
+        with self.assertRaisesRegex(OSError, "injected ledger write failure"):
+            self.reserve(request_id="audit-failure-reservation", units=30)
+        self.ledger.append_in_transaction = original
+        with sqlite3.connect(self.db) as db:
+            reservation_count = db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE request_id='audit-failure-reservation'""").fetchone()[0]
+            event_count = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='resource_budget.reserved'
+                AND aggregate_id='audit-failure-reservation'""").fetchone()[0]
+        self.assertEqual(reservation_count, 0)
+        self.assertEqual(event_count, 0)
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_concurrent_same_idempotency_key_creates_one_reservation_and_one_event(self):
