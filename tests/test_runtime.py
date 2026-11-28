@@ -255,6 +255,11 @@ class RuntimeTests(unittest.TestCase):
                 "SELECT mission_id FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
                 ("researcher","idempotent-call-01")).fetchone()[0]
         self.assertEqual(stored_mission,"m1")
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:idempotent-call-01")]
+        self.assertEqual(events.count("runtime.tool.action.started"),1)
+        self.assertEqual(events.count("runtime.tool.action.completed"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
         with self.assertRaises(PermissionError):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":2},idempotency_key="idempotent-call-01")
@@ -280,6 +285,13 @@ class RuntimeTests(unittest.TestCase):
             self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="uncertain-call-01")
         self.assertEqual(failing.calls,1)
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key='uncertain-call-01'").fetchone()[0]
+        self.assertEqual(status,"UNCERTAIN")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="researcher:uncertain-call-01")]
+        self.assertEqual(events.count("runtime.tool.action.started"),1)
+        self.assertEqual(events.count("runtime.tool.action.uncertain"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_runtime_action_schema_migrates_legacy_table(self):
         legacy_db=self.root/"legacy-runtime.db"
@@ -593,6 +605,41 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("task.failed", events)
         self.assertNotIn("runtime.execution.failed", events)
         self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+
+
+    def test_tool_completion_audit_failure_marks_external_outcome_uncertain(self):
+        class CountingTool:
+            def __init__(self): self.calls=0
+            def execute(self,*,input):
+                self.calls+=1
+                return {"ok":True}
+        tool=CountingTool()
+        self.runtime.tools["echo"]=ToolDefinition("local:echo","execute","R0","PUBLIC",tool)
+        self.policy.grant_authenticated(grant_id="g-audit-fail",agent_id="researcher",mission_id="m1",
+            compartment="PUBLIC",resource="local:echo",operation="execute",risk="R0",max_calls=3,
+            expires_at="2099-01-01T00:00:00+00:00",owner_token=self.owner_token)
+        original=self.ledger.append_in_transaction
+        def fail_completed(db,**kwargs):
+            if kwargs.get("event_type")=="runtime.tool.action.completed":
+                raise RuntimeError("injected tool completion audit failure")
+            return original(db,**kwargs)
+        self.ledger.append_in_transaction=fail_completed
+        try:
+            with self.assertRaises(RuntimeError):
+                self.runtime.execute_tool(session_token=self.worker,mission_id="m1",tool_name="echo",
+                    input={"x":1},idempotency_key="tool-audit-fail-01")
+        finally:
+            self.ledger.append_in_transaction=original
+        self.assertEqual(tool.calls,1)
+        with sqlite3.connect(self.db) as db:
+            status=db.execute("SELECT status FROM runtime_action_requests WHERE idempotency_key='tool-audit-fail-01'").fetchone()[0]
+        self.assertEqual(status,"UNCERTAIN")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="researcher:tool-audit-fail-01")]
+        self.assertEqual(events.count("runtime.tool.action.started"),1)
+        self.assertEqual(events.count("runtime.tool.action.completed"),0)
+        self.assertEqual(events.count("runtime.tool.action.uncertain"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
 
 if __name__=="__main__": unittest.main()
