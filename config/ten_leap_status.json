@@ -175,26 +175,26 @@
     "production_ready": false
   },
   "current_release_candidate": {
-    "snapshot_kind": "Latest PR metadata observed immediately before this corrected status-registry write",
+    "snapshot_kind": "PR metadata snapshot immediately before the status-registry commit",
     "pull_request": 25,
     "status": "OPEN_DRAFT_UNMERGED",
     "branch": "integration/wi-single-release-2026-11-28",
-    "head_sha": "58ac6c4e3054de4dfdf5b68cefcbe7698d5ab973",
+    "head_sha": "12f78de4fd47c1280444ea86b6d98232fd46900e",
     "base_branch": "main",
     "base_sha": "bb51d49097b9f0c00734f32b4b05570a9b5349ec",
-    "commits_ahead_of_main": 2611,
+    "commits_ahead_of_main": 2731,
     "commits_behind_main": 0,
-    "changed_files": 507,
-    "additions": 90750,
-    "deletions": 1151,
+    "changed_files": 518,
+    "additions": 93599,
+    "deletions": 1196,
     "github_mergeable_signal": true,
     "mergeability_note": "Mergeability is only a conflict signal, not test, security, acceptance or deployment approval.",
     "open_pr_count": 16,
     "open_source_pr_count": 15,
-    "exact_head_test_execution": "NOT_EXECUTED",
+    "exact_head_test_execution": "NOT_EXECUTED_BY_REQUEST_PENDING_FINAL_LOCAL_VERIFICATION",
     "exact_head_workflow_runs": "NO_PULL_REQUEST_WORKFLOW_RUN_RETURNED",
     "main_modified": false,
-    "note": "Counts are a snapshot. The registry write advances the branch HEAD. Re-fetch the live PR head before testing."
+    "note": "Snapshot will be one commit behind the status-registry write. Re-fetch the live head before the final local checkout."
   },
   "pr_provenance": {
     "merged_into_main": [
@@ -250,9 +250,9 @@
     "records": 213,
     "unique_ids": 213,
     "statuses": {
-      "PASS": 3,
-      "IN_PROGRESS": 135,
-      "NOT_STARTED": 73,
+      "PASS": 4,
+      "IN_PROGRESS": 140,
+      "NOT_STARTED": 67,
       "BLOCKED": 2,
       "WAIVED": 0
     },
@@ -264,13 +264,17 @@
     }
   },
   "business_ventures_revenue": {
-    "status": "DIVISION_AND_STUDIO_BLUEPRINT_INTEGRATED_NOT_OPERATIONAL",
+    "status": "DIVISION_STUDIOS_AND_DRAFT_MISSION_CATALOG_INTEGRATED_NOT_OPERATIONAL",
     "studios": 6,
     "candidate_profile_references": 23,
+    "draft_mission_templates": 6,
     "commercial_director": "VACANT",
     "studio_leads": "VACANT",
     "active_assignments": 0,
     "default_budget_eur": 0,
+    "customer_contact_enabled": false,
+    "paid_spend_enabled": false,
+    "production_deployment_enabled": false,
     "whetzy": "SEPARATE_PORTFOLIO_BUSINESS_COMPARTMENT",
     "agent_profiles": 39,
     "academy_curricula": 46,
@@ -279,9 +283,29 @@
     "qualifications_verified": 0
   },
   "config_validation": {
-    "json_files_checked": 67,
-    "valid_json_files": 67,
+    "json_files_checked": 69,
+    "valid_json_files": 69,
     "parse_failures": 0,
-    "validation_scope": "Remote contents parsed individually at the integration branch; JSON syntax only, not full JSON Schema validation or runtime behavior."
+    "validation_scope": "Previous 67-file config parse sweep plus individually parsed new venture mission template config/schema and refreshed acceptance/status registries. Full schema-instance validation remains a local final gate."
+  },
+  "governance_decision_gates": {
+    "g6_16": "IN_PROGRESS",
+    "venture_sensitive_stages": [
+      "OWNER_DECISION",
+      "APPROVED_PILOT",
+      "REJECTED",
+      "PARKED"
+    ],
+    "venture_required_refs": [
+      "venture:<venture_id>",
+      "venture-stage:<target>"
+    ],
+    "release_required_refs": [
+      "release-version:<version_id>",
+      "release-manifest-sha256:<manifest_sha256>"
+    ],
+    "single_use_docket_per_venture_transition": true,
+    "single_use_docket_per_release_approval": true,
+    "tests": "AUTHORED_NOT_EXECUTED"
   }
 }
