@@ -509,3 +509,13 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - A follow-up inspection found the nine KnowledgeStore rollback regressions and split-database constructor regression had been appended after the module-level `if __name__ == "__main__": unittest.main()` block. They were therefore not methods of `KnowledgeStoreTests` during normal unittest discovery. The earlier statement that 20 test methods represented discoverable coverage was inaccurate.
 - Moved the helper and all 10 regression methods back inside `KnowledgeStoreTests`, and moved the module entrypoint to the end of the file. Static source re-fetch now confirms 20 `test_*` methods and two helper methods in the class, with the entrypoint after them.
 - This is a source-structure correction only. The module has NOT been imported or executed, so syntax, discovery and behavior still require exact-SHA local verification. Do not count the regressions as passing.
+
+
+### Exact candidate snapshot after SQLite and test-discovery corrections — 2026-11-28
+
+- PR #25 branch: `integration/wi-single-release-2026-11-28`; exact HEAD before this status append: `1ab6bad9d6e76203a51433cffeeaa061c4ac5d2b`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR remains OPEN / DRAFT / unmerged. Latest metadata: 3,008 commits, 528 changed files, +97,315 / -1,359. GitHub PR fetch reports mergeable; no merge performed.
+- Exact-HEAD PR workflow runs: 0; submitted reviews: 0.
+- Structural re-fetch confirms test-method counts: KnowledgeStore 20, EventLedger 8, LearningMemory 8. These are source inventories only; tests have NOT been executed and unittest discovery has not been run.
+- G1-05 remains IN_PROGRESS. The full SQLite connection/path/migration inventory, direct `:memory:` call-site sweep, multi-process domain races, recovery/migration matrix, exact-SHA verifier and independent review remain open.
+- No Actions, local test execution, merge, deployment, runtime/worker/provider activation, paid spend or financial operation was triggered.
