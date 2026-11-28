@@ -7,7 +7,8 @@ This index separates live operational guidance from architecture, domain specifi
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
 - [Current continuation status](WI_CONTINUATION_STATUS_2026-11-27.md) — current PR state, implementation summary, exact-SHA verification gate and remaining blockers.
-- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes, documentation review and acceptance gaps.\n- [Repeatable scheduler inventory](../scripts/wi_scheduler_call_graph.py) — read-only AST inventory of scheduler calls and direct task_queue SQL writers; output must be reviewed and is not runtime proof.
+- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes, documentation review and acceptance gaps.
+- [Repeatable scheduler inventory](../scripts/wi_scheduler_call_graph.py) — read-only AST inventory of scheduler calls and direct task_queue SQL writers; output must be reviewed and is not runtime proof.
 - [Local verification runbook](LOCAL_VERIFICATION.md) — reproducible Python 3.12 / Node 20 verification commands and exact-SHA evidence requirements.
 - [Runtime and Mission Control integration assessment](WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md) — lifecycle, routes, runtime integration and historical-versus-current findings.
 - [Durable task scheduler contract](WI_RUNTIME_SCHEDULER.md) — queue, leases, acceptance and Owner reconciliation invariants.
