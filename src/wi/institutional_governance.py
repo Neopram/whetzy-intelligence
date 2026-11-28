@@ -58,6 +58,9 @@ class InstitutionalGovernanceEngine:
             raise ValueError("owner_ratification policy must be an object")
         self.ratification_max_age_seconds = ratification_policy.get("max_age_seconds", 2592000)
         self.ratification_future_skew_seconds = ratification_policy.get("max_future_skew_seconds", 60)
+        self.ratification_expiry_boundary_inclusive = ratification_policy.get("expiry_boundary_inclusive", True)
+        if type(self.ratification_expiry_boundary_inclusive) is not bool:
+            raise ValueError("owner ratification expiry_boundary_inclusive must be boolean")
         if type(self.ratification_max_age_seconds) is not int or self.ratification_max_age_seconds <= 0:
             raise ValueError("owner ratification max_age_seconds must be a positive integer")
         if type(self.ratification_future_skew_seconds) is not int or self.ratification_future_skew_seconds < 0:
@@ -629,7 +632,10 @@ class InstitutionalGovernanceEngine:
         age_seconds = (current_time - ratified_time).total_seconds()
         if age_seconds < -self.ratification_future_skew_seconds:
             raise PermissionError("Owner ratification timestamp is in the future")
-        if age_seconds > self.ratification_max_age_seconds:
+        expired = (age_seconds > self.ratification_max_age_seconds
+                   if self.ratification_expiry_boundary_inclusive
+                   else age_seconds >= self.ratification_max_age_seconds)
+        if expired:
             raise PermissionError("Owner ratification has expired; a fresh FGT decision is required")
         digest = resolution.get("decision_digest")
         if not isinstance(digest, str) or len(digest) != 64:
