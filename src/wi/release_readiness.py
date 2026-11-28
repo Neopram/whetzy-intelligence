@@ -74,8 +74,6 @@ class ReleaseReadinessService:
             raise PermissionError("Only the configured authenticated Owner may approve release readiness")
         if not isinstance(governance_docket_id, str) or not governance_docket_id.strip():
             raise ReleaseReadinessError("A FGT-ratified institutional governance docket is required")
-        governance_proof = self.governance.require_owner_ratified_resolution(
-            owner_token=owner_session,docket_id=governance_docket_id.strip())
         if not isinstance(rights_evidence_refs, list) or not rights_evidence_refs:
             raise ReleaseReadinessError("Explicit rights and chain-of-title evidence is required")
         if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 500 for ref in rights_evidence_refs):
@@ -115,10 +113,30 @@ class ReleaseReadinessService:
             raise ReleaseReadinessError("Registered artifact is unavailable or failed integrity verification") from exc
         manifest_json = _canonical(release_manifest)
         manifest_hash = hashlib.sha256(manifest_json.encode()).hexdigest()
+        required_governance_refs = [
+            f"release-version:{version_id}",
+            f"release-manifest-sha256:{manifest_hash}",
+        ]
+        governance_proof = self.governance.require_owner_ratified_resolution(
+            owner_token=owner_session,
+            docket_id=governance_docket_id.strip(),
+            required_evidence_refs=required_governance_refs,
+        )
+        if (not isinstance(governance_proof, dict)
+                or governance_proof.get("docket_id") != governance_docket_id.strip()
+                or governance_proof.get("resolution_status") != "RATIFIED"
+                or governance_proof.get("owner_decision") != "RATIFY"
+                or governance_proof.get("bound_evidence_refs") != sorted(required_governance_refs)
+                or not isinstance(governance_proof.get("decision_digest"), str)
+                or len(governance_proof["decision_digest"]) != 64
+                or any(c not in "0123456789abcdef" for c in governance_proof["decision_digest"])):
+            raise PermissionError("Governance proof is not validly bound to this exact release version and manifest")
         approval_id = "ra-" + uuid.uuid4().hex
         approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with sqlite3.connect(self.database) as db:
-            db.execute("""INSERT INTO owner_release_approvals
+        try:
+            with sqlite3.connect(self.database) as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""INSERT INTO owner_release_approvals
                 (approval_id,asset_id,version_id,artifact_ref,artifact_sha256,review_case_id,
                  rights_evidence_json,release_manifest_json,release_manifest_sha256,owner_id,
                  owner_session_nonce,approved_at,status,governance_docket_id,governance_decision_digest)
@@ -128,6 +146,10 @@ class ReleaseReadinessService:
                  manifest_json, manifest_hash, self.owner_id, identity.nonce, approved_at,
                  "OWNER_RELEASE_APPROVED_NOT_PUBLISHED", governance_proof["docket_id"],
                  governance_proof["decision_digest"]))
+        except sqlite3.IntegrityError as exc:
+            raise ReleaseReadinessError(
+                "This release version or governance docket has already been consumed"
+            ) from exc
         return {"approval_id": approval_id, "asset_id": version["asset_id"],
                 "version_id": version_id, "artifact_sha256": version["artifact_sha256"],
                 "review_case_id": review_case_id, "release_manifest_sha256": manifest_hash,
