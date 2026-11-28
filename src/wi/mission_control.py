@@ -36,7 +36,7 @@ OFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
 _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
-ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 def attach_runtime_host(server, runtime_host):
     """Attach a prepared host explicitly; never called by Mission Control startup."""
