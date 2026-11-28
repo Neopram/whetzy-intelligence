@@ -47,7 +47,8 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 - [Agent runtime execution kernel](AGENT_RUNTIME_EXECUTION_KERNEL.md)
 - [Agent institution, Academy and venture staffing — 2026-11-28](WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md)
-- [Institutional governance docket Mission Control integration — 2026-11-28](WI_GOVERNANCE_DOCKET_MISSION_CONTROL_INTEGRATION_2026-11-28.md) — FGT-only docket register/detail, recorded events and frontend asset delivery correction. — 39-profile roster, 46 curricula, six commercial studios and activation blockers.
+- [Institutional governance docket Mission Control integration — 2026-11-28](WI_GOVERNANCE_DOCKET_MISSION_CONTROL_INTEGRATION_2026-11-28.md)
+- [Business Ventures & Revenue Mission Control integration — 2026-11-28](WI_BUSINESS_VENTURES_MISSION_CONTROL_INTEGRATION_2026-11-28.md) — FGT-only division projection, six studios and non-fabricating staffing/revenue state. — FGT-only docket register/detail, recorded events and frontend asset delivery correction. — 39-profile roster, 46 curricula, six commercial studios and activation blockers.
 - [Agent qualification and controlled activation runbook](WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md) — evidence, principal grants, shadow activation and kill switch.
 - [Agent mailbox](AGENT_MAILBOX.md)
 - [Agent capability ecosystem](AGENT_CAPABILITY_ECOSYSTEM.md)
