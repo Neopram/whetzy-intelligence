@@ -3910,11 +3910,15 @@ class Handler(BaseHTTPRequestHandler):
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
                 if request_path=="/api/owner/academy/artifact-review-grants":
+                    if set(payload)!={"artifact_ref","learner_id","assessor_id","department","review_case_id","reason_ref"}:
+                        raise ValueError("Artifact review grant payload has missing or unknown fields")
                     result=service.grant_assessor_artifact_access(owner_token=token,
                         artifact_ref=payload.get("artifact_ref"),learner_id=payload.get("learner_id"),
                         assessor_id=payload.get("assessor_id"),department=payload.get("department"),
                         review_case_id=payload.get("review_case_id"),reason_ref=payload.get("reason_ref"))
                 elif request_path=="/api/owner/academy/artifact-review-grants/revoke":
+                    if set(payload)!={"grant_id","reason_ref"}:
+                        raise ValueError("Artifact review revocation payload has missing or unknown fields")
                     result=service.revoke_assessor_artifact_access(owner_token=token,
                         grant_id=payload.get("grant_id"),reason_ref=payload.get("reason_ref"))
                 elif request_path=="/api/owner/academy/curricula/publish":
