@@ -229,3 +229,13 @@ RuntimeHost source inspection confirms three distinct SQLite boundaries: WI oper
 Applied defensive canonical-path consistency hardening in five constructors: schema initialization now uses the same `self.database` attribute as subsequent operations. The source review does not prove a CWD-change divergence defect because schema initialization occurs during construction. Do not count this as a confirmed production bug fix. The affected Founder reconciliation and four AQIL services are listed in the canonical contract audit.
 
 This correction is not yet backed by a regression test or execution. Remaining: inspect every remaining SQLite connection and indirect factory, prove cross-store reads are one-way and non-mutating, reconcile historical schemas/triggers, add CWD-change tests, then run the full verifier on the exact frozen SHA in the approved local environment. G1-05 remains IN_PROGRESS. No Actions, runtime, worker/provider activation, merge or deployment.
+
+## 21. LearningMemory and EventLedger transaction continuation — 2026-11-28
+
+Source review found that LearningMemory proposal creation, review and Owner promotion committed domain state separately from their EventLedger event, and its constructor did not enforce a shared database. Remediated by enforcing the same resolved SQLite file, wrapping each operation in BEGIN IMMEDIATE, and appending audit events through append_in_transaction() on the same connection. Review state and promotion version are now read/calculated within the write transaction.
+
+EventLedger now pins file-backed database paths to an absolute path at construction (while preserving the :memory: sentinel), and RuntimeHost resolves its primary database before service wiring.
+
+Added four authored LearningMemory regressions for database mismatch and rollback at the proposal/review/promotion audit boundaries, plus a relative-path/CWD EventLedger regression. All are AUTHORED, NOT EXECUTED.
+
+A new open issue remains in KnowledgeRegistry: nine domain-write paths append ledger events in separate transactions, and its constructor does not enforce same-database use. This is the next remediation target. G1-05 remains IN_PROGRESS; no acceptance PASS inferred.
