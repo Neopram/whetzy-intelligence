@@ -595,7 +595,7 @@ class InstitutionalGovernanceEngine:
         with self._connect() as db:
             row = db.execute("""SELECT d.docket_id,d.body_id,d.title,d.status,
                 r.motion_id,r.outcome,r.tally_json,r.decision_digest,r.owner_decision,
-                r.owner_rationale_ref,r.resolved_at
+                r.owner_rationale_ref,r.resolved_at,r.owner_ratified_at
                 FROM governance_dockets d LEFT JOIN governance_resolutions r USING(docket_id)
                 WHERE d.docket_id=?""", (docket_id,)).fetchone()
         if row is None:
