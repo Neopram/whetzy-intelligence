@@ -41,6 +41,7 @@ from wi.accounting_document_registry import AccountingDocumentRegistry
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.continuity import inspect_history
 from wi.ledger import EventLedger
+from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
 from wi.mission_control import Handler
 from wi.presence import PresenceService
@@ -166,6 +167,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.server.ledger = self.ledger
+        self.server.knowledge = KnowledgeStore(self.database, self.ledger, owner_id='owner')
         self.server.whetzy_stewardship = self.whetzy_stewardship
         self.server.operations = self.operations
         self.server.research_intelligence = self.research_intelligence
@@ -1323,6 +1325,19 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(status["workers_started"])
         self.assertEqual(status["worker_pool"]["supervisor"],"READY_NOT_STARTED")
         self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
+
+    def test_knowledge_observatory_endpoints_are_owner_authenticated_read_only_and_empty_by_default(self) -> None:
+        with self.request("/api/knowledge/summary") as response:
+            summary = json.loads(response.read())
+        self.assertEqual(summary["sources"], 0)
+        self.assertEqual(summary["enabled_sources"], 0)
+        self.assertEqual(summary["quarantined_documents"], 0)
+        for endpoint in ("/api/knowledge/sources", "/api/knowledge/documents", "/api/knowledge/claims"):
+            with self.request(endpoint) as response:
+                self.assertEqual(json.loads(response.read()), [])
+        with self.assertRaises(HTTPError) as raised:
+            self.request("/api/knowledge/summary", headers={})
+        self.assertEqual(raised.exception.code, 401)
 
     def test_unknown_path_is_not_served(self) -> None:
         with self.assertRaises(HTTPError) as raised:
