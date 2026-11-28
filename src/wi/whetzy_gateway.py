@@ -31,6 +31,10 @@ class WhetzyGovernanceGateway:
         self.database = str(Path(database).resolve())
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("WhetzyGovernanceGateway and EventLedger must share one database")
+        for authority_name, authority in (("OwnerSessionAuthority",owner_sessions),
+                ("SessionAuthority",runtime_sessions)):
+            if Path(authority.database).resolve()!=Path(self.database).resolve():
+                raise ValueError(f"WhetzyGovernanceGateway and {authority_name} must share one database")
         self.owner_sessions, self.runtime_sessions = owner_sessions, runtime_sessions
         self.ledger, self.owner_id = ledger, owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
@@ -185,10 +189,12 @@ class WhetzyGovernanceGateway:
             raise WhetzyAccessDenied("Only github_read_only environment is enabled")
         if not isinstance(purpose,str) or not purpose.strip() or len(purpose) > 240:
             raise ValueError("Declared purpose of at most 240 characters required")
-        claims, principal = self.runtime_sessions.verify(runtime_token)
         now = datetime.now(timezone.utc)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            # Verify against the same locked database snapshot as the grant/quota write;
+            # concurrent session revocation cannot race past this authorization.
+            claims, principal = self.runtime_sessions.verify(runtime_token,_connection=db)
             row = db.execute("""SELECT agent_id,target_repository,target_ref,resource,operation,environment,purpose,data_class,
                 max_calls,calls_used,expires_at,enabled,revoked_at,policy_version,approval_ref
                 FROM whetzy_access_grants WHERE grant_id=? AND business_unit_id=?""",
