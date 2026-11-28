@@ -36,11 +36,12 @@ class FakeArtifacts:
 
 
 class FakeGovernance:
-    def require_owner_ratified_resolution(self, *, owner_token, docket_id):
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
         if owner_token != "owner" or docket_id != "ratified:release-1":
             raise PermissionError("Unratified governance decision")
         return {"docket_id":docket_id,"decision_digest":"d"*64,
-                "owner_decision":"RATIFY","resolution_status":"RATIFIED"}
+                "owner_decision":"RATIFY","resolution_status":"RATIFIED",
+                "bound_evidence_refs":sorted(required_evidence_refs or [])}
 
 
 class ReleaseReadinessTests(unittest.TestCase):
