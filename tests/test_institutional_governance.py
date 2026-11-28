@@ -3,6 +3,8 @@ import json
 import hashlib
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.institutional_governance import InstitutionalGovernanceEngine
@@ -119,6 +121,68 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         self.assertEqual(journal["journal"][0]["payload"]["dissent_refs"],["dissent:minority"])
         self.assertEqual(journal["journal"][1]["payload"]["outcome_refs"],["outcome:evidence:1"])
         self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_owner_ratification_is_valid_at_expiry_boundary_and_expires_afterward(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="vote:expiry")
+        self.engine.close_docket(agent_token=self.tokens["chair"], docket_id="docket-1",
+            motion_id="motion-1")
+        ratified_at = "2026-11-01T00:00:00.000000Z"
+        with patch("wi.institutional_governance.utc_now", return_value=ratified_at):
+            self.engine.ratify_resolution(owner_token=self.owner_token, docket_id="docket-1",
+                decision="RATIFY", rationale_ref="owner:expiry")
+        ratified = datetime.fromisoformat(ratified_at.replace("Z", "+00:00"))
+        expiry = ratified + timedelta(seconds=self.engine.ratification_max_age_seconds)
+        at_boundary = expiry.isoformat(timespec="microseconds").replace("+00:00", "Z")
+        with patch("wi.institutional_governance.utc_now", return_value=at_boundary):
+            proof = self.engine.require_owner_ratified_resolution(
+                owner_token=self.owner_token, docket_id="docket-1")
+            self.assertEqual(proof["owner_decision"], "RATIFY")
+        after_expiry = (expiry + timedelta(microseconds=1)).isoformat(
+            timespec="microseconds").replace("+00:00", "Z")
+        with patch("wi.institutional_governance.utc_now", return_value=after_expiry):
+            with self.assertRaisesRegex(PermissionError, "expired"):
+                self.engine.require_owner_ratified_resolution(
+                    owner_token=self.owner_token, docket_id="docket-1")
+
+    def test_owner_ratification_rejects_future_timestamp_and_missing_timestamp(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="vote:future")
+        self.engine.close_docket(agent_token=self.tokens["chair"], docket_id="docket-1",
+            motion_id="motion-1")
+        with patch("wi.institutional_governance.utc_now", return_value="2026-11-28T00:00:00.000000Z"):
+            self.engine.ratify_resolution(owner_token=self.owner_token, docket_id="docket-1",
+                decision="RATIFY", rationale_ref="owner:future")
+        with patch("wi.institutional_governance.utc_now", return_value="2026-10-01T00:00:00.000000Z"):
+            with self.assertRaisesRegex(PermissionError, "future"):
+                self.engine.require_owner_ratified_resolution(
+                    owner_token=self.owner_token, docket_id="docket-1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE governance_resolutions SET owner_ratified_at=NULL WHERE docket_id='docket-1'")
+        with self.assertRaisesRegex(Exception, "timestamp"):
+            self.engine.require_owner_ratified_resolution(
+                owner_token=self.owner_token, docket_id="docket-1")
+
+    def test_owner_can_permanently_invalidate_ratification(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="vote:invalidate")
+        self.engine.close_docket(agent_token=self.tokens["chair"], docket_id="docket-1",
+            motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token, docket_id="docket-1",
+            decision="RATIFY", rationale_ref="owner:invalidate")
+        self.engine.invalidate_owner_ratification(owner_token=self.owner_token,
+            docket_id="docket-1", evidence_ref="evidence:revocation",
+            reason="Scope withdrawn by FGT")
+        with self.assertRaisesRegex(PermissionError, "invalidated"):
+            self.engine.require_owner_ratified_resolution(
+                owner_token=self.owner_token, docket_id="docket-1")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_ratification_invalidations SET reason='rewritten' WHERE docket_id='docket-1'")
+
     def _ratified_docket_with_context(self):
         self._open_docket()
         self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
