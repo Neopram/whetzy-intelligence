@@ -280,3 +280,19 @@ The review also confirmed that AccountingControlService and AccountingChartTempl
 The two new tests are AUTHORED, NOT EXECUTED. PR #25 remains OPEN / DRAFT / unmerged; no Actions, tests, migration scripts, runtime, workers, providers, paid operations, merge or deployment were run. G1-05 remains IN_PROGRESS; no acceptance PASS is inferred.
 
 Next: continue the raw-path constructor sweep and all independent domain-writer transaction review, then expand historical migration fixtures. Only run `scripts/verify_wi.py` on a frozen SHA in the approved local environment.
+
+
+## 27. ResearchIntelligence and OperationsStore atomic audit tranche — 2026-11-28
+
+Source review identified six ResearchIntelligence writers and three OperationsStore writers that committed domain rows separately from EventLedger events. Both constructors also lacked an explicit shared-file contract.
+
+Remediated on this branch:
+- ResearchIntelligence now enforces the same resolved database as EventLedger. `register_source`, `create_claim`, `add_evidence`, `review_evidence`, `assess_claim` and `promote_claim` use `BEGIN IMMEDIATE` plus `append_in_transaction()` on the same connection. Claim/source existence, pending review state, accepted evidence assessment and promotion eligibility are rechecked under the relevant write transaction.
+- OperationsStore now enforces the same resolved database as EventLedger. `create_plan`, `record_opportunity` and `advance_opportunity` use one write transaction for domain and ledger state. Venture stage is re-read and conditionally updated under the write lock to reject stale transitions.
+- Added split-database and injected ledger-failure rollback regressions in both test modules.
+
+Canonical audit: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`. Structural re-fetch: ResearchIntelligence has six transaction-bound ledger appends and zero legacy `ledger.append()` calls; OperationsStore has three transaction-bound appends and zero legacy calls. Test inventories: six ResearchIntelligence methods and five OperationsStore methods; all AUTHORED, NOT EXECUTED.
+
+Further open writer candidates are listed in the audit: PublicWebResearch, InstitutionalGovernance, WhetzyGovernanceGateway, RuntimeAdministration, Runtime and ArtifactVault. They must be classified method by method; external side effects must not be wrapped in long-running SQLite transactions. Whetzy remains read-only and isolated.
+
+G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests or Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
