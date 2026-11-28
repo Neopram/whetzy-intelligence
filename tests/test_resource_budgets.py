@@ -331,6 +331,36 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertIn("actual_is_estimate", primary)
         self.assertIn("actual_is_estimate", auxiliary)
 
+    def test_sqlite_wal_backup_restore_preserves_budget_state_and_ledger_chain(self):
+        self.configure(limit=100)
+        self.reserve(request_id="backup-reservation", units=37)
+        backup_path = Path(self.tmp.name) / "wi-backup.sqlite3"
+        restored_path = Path(self.tmp.name) / "wi-restored.sqlite3"
+
+        # sqlite3.Connection.backup includes committed pages from the live WAL.
+        with sqlite3.connect(self.db) as source, sqlite3.connect(backup_path) as backup:
+            source.backup(backup)
+        with sqlite3.connect(backup_path) as backup, sqlite3.connect(restored_path) as restored:
+            backup.backup(restored)
+
+        restored_ledger = EventLedger(restored_path)
+        self.assertEqual(restored_ledger.verify_chain(), (True, None))
+        with sqlite3.connect(restored_path) as db:
+            integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+            reservation = db.execute("""SELECT status,reserved_units,actual_units
+                FROM resource_budget_reservations WHERE request_id=?""",
+                ("backup-reservation",)).fetchone()
+            event_count = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE aggregate_id='backup-reservation'
+                AND event_type='resource_budget.reserved'""").fetchone()[0]
+        self.assertEqual(integrity, "ok")
+        self.assertEqual(reservation, ("RESERVED", 37, None))
+        self.assertEqual(event_count, 1)
+        restored_budgets = ResourceBudgetLedger(restored_path, restored_ledger, owner_id="FGT")
+        outstanding = restored_budgets.list_outstanding(owner_id="FGT")
+        self.assertEqual(outstanding["count"], 1)
+        self.assertEqual(outstanding["reservations"][0]["request_id"], "backup-reservation")
+
     def test_owner_configured_budget_alert_thresholds_evaluate_utilization(self):
         self.configure(limit=100)
         self.budgets.set_alert_policy(owner_id="FGT",dimension="provider",
