@@ -289,3 +289,12 @@ GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendme
 - Canonical roadmap remains 12 waves W0–W11: W0–W10 IN_PROGRESS and W11 BLOCKED. All 12 waves remain unclosed under the full definition of done; 11 waves remain after W0 closes.
 - PR #25 remains the only canonical release PR to main and must stay OPEN / DRAFT until final local verification and FGT approval.
 - No agents, providers, paid operations, customer outreach, Whetzy writes, wallet, live trading, merge or deployment were activated.
+
+
+## Canonical roadmap and WI-only master chain reconciliation — 2026-11-28
+
+- Ported the documentation-only source changes from PR #26 into the canonical PR #25 candidate: docs/ROADMAP.md now defines the institutional roadmap through phase 20, including Venture Foundry & External Revenue Operations; root WI_ROADMAP.md is a compatibility pointer to the canonical document.
+- Added docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md, extracting WI-specific requirements, excluding Whetzy product implementation, mapping legacy W0–W11 to canonical phases 00–20, and resuming the interrupted governance/runtime/Academy/HQ/venture/finance work.
+- PR #26 remains open as provenance; its changes have been ported, not merged. PR #25 remains the sole WI release candidate.
+- Baseline: PR #25 HEAD 06371c99703f54ee88235e2c7402cdb05494b007, base main bb51d49097b9f0c00734f32b4b05570a9b5349ec, 2,738 commits ahead / 0 behind, 518 changed files. Refresh before subsequent writes or verification.
+- Documentation reconciliation only. No tests executed, no acceptance status promoted, no runtime/provider/agent/financial action activated, no merge/deployment and no Whetzy repository modification.
