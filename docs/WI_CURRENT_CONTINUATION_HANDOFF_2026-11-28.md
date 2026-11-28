@@ -374,3 +374,12 @@ No tests, scripts, Actions, runtime, workers or providers executed. G1-05 remain
 - G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed; no merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
 
 Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request persistence, adapter side-effect boundary, idempotent result recording and crash recovery. Then close mailbox audit recovery and perform the full SQLite writer/caller audit before freezing the exact candidate SHA.
+
+
+## 34. AgentRuntime tool-action lifecycle audit — 2026-11-28
+
+- Tool request registration now re-verifies SessionAuthority on the same BEGIN IMMEDIATE connection as the durable idempotency claim and appends runtime.tool.action.started.
+- Tool adapter invocation remains outside SQLite transactions. Successful result persistence and runtime.tool.action.completed are atomic. Adapter/result uncertainty persists UNCERTAIN with runtime.tool.action.uncertain; pre-adapter failures are marked FAILED. Automatic replay remains blocked for IN_PROGRESS/UNCERTAIN requests.
+- Added completion-audit failure injection after an adapter side effect and strengthened idempotency/uncertain-outcome event assertions. Runtime test source inventory: 34 methods; AUTHORED, NOT EXECUTED.
+- Limitation: revocation after pre-dispatch authorization cannot undo an external side effect already dispatched. If uncertainty-event persistence also fails, the request remains IN_PROGRESS and must be reconciled conservatively.
+- G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed. No merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
