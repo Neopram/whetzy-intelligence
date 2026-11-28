@@ -392,3 +392,11 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Added assertions for both event pairs and hash-chain integrity. Runtime test module source inventory remains 34 methods; AUTHORED, NOT EXECUTED.
 - Tool lifecycle states now have explicit start, completion, denial, reservation-failure, pre-dispatch failure and uncertain-outcome events. External adapter execution remains outside SQLite transactions. IN_PROGRESS requests remain non-replayable until reconciliation.
 - G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed; no merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
+
+
+## Exact source snapshot after tool lifecycle continuation — 2026-11-28
+
+- Source HEAD: 2d50314475db00aa06b5832523bdbb0b6f9443fe.
+- Tool idempotency error messaging now accurately states that any already-claimed key is non-replayable pending explicit reconciliation, including FAILED terminal states.
+- Runtime test inventory remains 34 authored methods; NOT EXECUTED. No acceptance state is promoted.
+- This source snapshot is not locally verified. PR metadata must be refreshed after this handoff commit; PR remains Draft and unmerged.
