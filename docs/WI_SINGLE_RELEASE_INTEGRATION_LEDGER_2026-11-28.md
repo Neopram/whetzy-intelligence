@@ -204,3 +204,15 @@ Static inspection of the integrated configuration confirmed:
 - Whetzy integration keeps WI ownership/custody/equity claims false, read-only repository access, disabled product/business intelligence sources pending privacy/provider review, separate ledgers/accounts and no money movement. Production writes and customer-impacting actions remain Founder-reserved.
 
 These are configuration inspections only; negative runtime tests and external security review remain required.
+
+
+## 12. PR #10 focused test-intent reconciliation
+
+The current candidate's test files were compared against the #10 source branch for owner authentication, policy, runtime, scheduler and reconciliation:
+- Owner authentication: all six source test intents remain represented; the tampered/wrong-owner case is retained under a clearer name, and the implementation explicitly validates the `wi-owner` audience.
+- Policy: all seven source tests remain; exact-action approval is strengthened with authenticated session binding, target/scope/nonce binding, Decimal amount limits, reserved-action denial and revoked-session tests.
+- Runtime: all 17 source tests remain; the candidate expands coverage for bounded retries, cancellation before provider invocation, clearance checks, resource-budget reservation/settlement, artifact-vault fail-closed behavior and mailbox budgets.
+- Scheduler: all 11 source tests remain; the candidate adds rollback-on-audit-failure cases for each durable transition, concurrent claimant exclusion, fenced leases, idempotent reconciliation, dependency gating and qualified-reviewer checks.
+- Reconciliation: all nine source tests remain; the candidate adds shared-ledger fail-closed behavior, in-progress/uncertain action inventory and atomic tool-budget reconciliation.
+
+This supports treating #10's 42 divergent commits as superseded by the later integrated tree, rather than replaying older implementations over newer runtime contracts. It remains source-level comparison only; the candidate's tests have not been executed.
