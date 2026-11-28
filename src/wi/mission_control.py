@@ -2847,7 +2847,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
             "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
             "/api/owner/academy/succession/appoint",
-            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome",
+            "/api/owner/governance/seats/appoint","/api/owner/governance/seats/revoke",
+            "/api/owner/governance/resolutions/ratify","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -3513,6 +3515,48 @@ class Handler(BaseHTTPRequestHandler):
                     review_case_id=payload["review_case_id"],rights_evidence_refs=payload["rights_evidence_refs"],
                     release_manifest=payload["release_manifest"])
                 self._json(result); return
+            if request_path in {"/api/owner/governance/seats/appoint",
+                                 "/api/owner/governance/seats/revoke",
+                                 "/api/owner/governance/resolutions/ratify"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                governance=host.get("institutional_governance") if host else None
+                if governance is None:
+                    self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+                try:
+                    if request_path=="/api/owner/governance/seats/appoint":
+                        required={"seat_id","body_id","agent_id","seat_type","voting","appointment_ref"}
+                        allowed=required|{"scope","starts_at","ends_at"}
+                        if not required.issubset(payload) or not set(payload).issubset(allowed):
+                            raise ValueError("Seat appointment contains missing or unknown fields")
+                        governance.appoint_seat(owner_token=token,seat_id=payload["seat_id"],
+                            body_id=payload["body_id"],agent_id=payload["agent_id"],
+                            seat_type=payload["seat_type"],voting=payload["voting"],
+                            appointment_ref=payload["appointment_ref"],scope=payload.get("scope"),
+                            starts_at=payload.get("starts_at"),ends_at=payload.get("ends_at"))
+                        self._json({"status":"SEAT_APPOINTED","seat_id":payload["seat_id"]}); return
+                    if request_path=="/api/owner/governance/seats/revoke":
+                        if set(payload)!={"seat_id","reason_ref"}:
+                            raise ValueError("Seat revocation requires exactly seat_id and reason_ref")
+                        governance.revoke_seat(owner_token=token,seat_id=payload["seat_id"],
+                            reason_ref=payload["reason_ref"])
+                        self._json({"status":"SEAT_REVOKED","seat_id":payload["seat_id"]}); return
+                    if set(payload)!={"docket_id","decision","rationale_ref"}:
+                        raise ValueError("Resolution ratification requires exactly docket_id, decision and rationale_ref")
+                    governance.ratify_resolution(owner_token=token,docket_id=payload["docket_id"],
+                        decision=payload["decision"],rationale_ref=payload["rationale_ref"])
+                    self._json({"status":"OWNER_DECISION_RECORDED","docket_id":payload["docket_id"],
+                        "decision":payload["decision"]}); return
+                except PermissionError:
+                    self._send(403,"Governance Owner action denied","text/plain; charset=utf-8"); return
+                except KeyError:
+                    self._send(404,"Governance record not found","text/plain; charset=utf-8"); return
+                except RuntimeError as exc:
+                    self._send(409,str(exc),"text/plain; charset=utf-8"); return
+                except (ValueError,TypeError) as exc:
+                    self._send(400,str(exc),"text/plain; charset=utf-8"); return
             if request_path=="/api/owner/governance/decisions/context":
                 host=getattr(self.server,"runtime_host",None)
                 governance=host.get("institutional_governance") if host else None
