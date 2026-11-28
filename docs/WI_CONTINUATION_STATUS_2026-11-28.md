@@ -451,3 +451,13 @@ Source review found that `MissionStore.create()`, `record_owner_approval()` and 
 ### MissionStore concurrency regressions — 2026-11-28
 
 Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
+
+
+### MissionStore consumer database-contract follow-up — 2026-11-28
+
+- Source audit confirmed RuntimeHost wires EventLedger, MissionStore, TaskScheduler, MissionPlanDispatcher and OwnerSessionAuthority to the same host SQLite file.
+- Found two constructor-level holes outside the primary host wiring: TaskScheduler did not enforce equality with MissionStore/EventLedger; MissionPlanDispatcher did not enforce equality with EventLedger.
+- Fixed both contracts using resolved filesystem paths. TaskScheduler now rejects either scheduler/mission or scheduler/ledger mismatch. MissionPlanDispatcher rejects dispatcher/ledger mismatch before dispatch.
+- Added one regression method to each consumer test module. Current inventories: 14 MissionStore tests, 39 scheduler tests, 12 dispatcher tests. All are AUTHORED, NOT EXECUTED.
+- Canonical audit: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`. This closes only the two identified constructor-contract gaps; repository-wide SQLite path/schema inventory, broader dispatcher/scheduler parity, multi-process mission/dispatch tests and exact-SHA execution remain open.
+- G1-05 remains IN_PROGRESS. No acceptance PASS promoted; no Actions, runtime, worker, provider, merge or deployment activated.
