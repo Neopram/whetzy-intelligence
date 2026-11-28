@@ -213,6 +213,8 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('whetzy-token-agent','runtime-whetzy-token',('whetzy',),('read',)),
             AgentPrincipal('test-agent','runtime-v1',('whetzy',),('presence',)),
             AgentPrincipal('mission-orchestrator','runtime-governance',('core',),('governance',)),
+            AgentPrincipal('system-improver','runtime-governance',('core',),('governance',)),
+            AgentPrincipal('security-guardian','runtime-governance',('core',),('governance',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
@@ -223,7 +225,9 @@ class MissionControlHttpTests(unittest.TestCase):
                              'research-agent':self.agent_sessions.issue('research-agent'),
                              'whetzy-token-agent':self.agent_sessions.issue('whetzy-token-agent'),
                              'test-agent':self.agent_sessions.issue('test-agent'),
-                             'mission-orchestrator':self.agent_sessions.issue('mission-orchestrator')}
+                             'mission-orchestrator':self.agent_sessions.issue('mission-orchestrator'),
+                             'system-improver':self.agent_sessions.issue('system-improver'),
+                             'security-guardian':self.agent_sessions.issue('security-guardian')}
         self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
             chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
             agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
@@ -439,12 +443,103 @@ class MissionControlHttpTests(unittest.TestCase):
             detail=json.loads(response.read())
         self.assertEqual(detail["docket"]["evidence_refs"],["test:evidence"])
         self.assertEqual(detail["attendance"],[])
-        with self.request("/api/owner/governance/dockets",
-                          headers={"Authorization":"Bearer "+self.owner_session}) as response:
-            self.assertEqual(response.status,403)
-        with self.request("/api/owner/governance/dockets",
-                          headers={"Authorization":"Bearer "+self.agent_tokens["mission-orchestrator"]}) as response:
-            self.assertEqual(response.status,403)
+        with self.assertRaises(HTTPError) as non_fgt_owner:
+            self.request("/api/owner/governance/dockets",
+                headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(non_fgt_owner.exception.code,403)
+        with self.assertRaises(HTTPError) as agent_denied:
+            self.request("/api/owner/governance/dockets",
+                headers={"Authorization":"Bearer "+self.agent_tokens["mission-orchestrator"]})
+        self.assertEqual(agent_denied.exception.code,403)
+
+    def test_governance_lifecycle_is_session_bound_and_fgt_ratified_over_http(self):
+        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+
+        appointments=[
+            ("http-gov-author","mission-orchestrator","member"),
+            ("http-gov-chair","system-improver","chair"),
+            ("http-gov-voter","security-guardian","member"),
+        ]
+        for seat_id,agent_id,seat_type in appointments:
+            with self.request_json("/api/owner/governance/seats/appoint",{
+                "seat_id":seat_id,"body_id":body_id,"agent_id":agent_id,
+                "seat_type":seat_type,"voting":True,
+                "appointment_ref":"test:owner-approved-seat"
+            },token=self.memory_owner_token) as response:
+                self.assertEqual(json.loads(response.read())["status"],"SEAT_APPOINTED")
+
+        with self.request("/api/agent/governance/seats",
+                          headers={"Authorization":"Bearer "+self.agent_tokens["system-improver"]}) as response:
+            seats=json.loads(response.read())
+        self.assertTrue(any(x["seat_id"]=="http-gov-chair" for x in seats["seats"]))
+
+        with self.request_json("/api/agent/governance/dockets",{
+            "docket_id":"http-gov-lifecycle","body_id":body_id,
+            "title":"HTTP governance lifecycle","question":"Should this test proposal be ratified?",
+            "evidence_refs":["test:docket-evidence"],"impact":"ORDINARY","requires_owner":True
+        },token=self.agent_tokens["mission-orchestrator"]) as response:
+            self.assertEqual(json.loads(response.read())["status"],"DRAFT_CREATED")
+
+        with self.request("/api/agent/governance/dockets?body_id="+body_id,
+                          headers={"Authorization":"Bearer "+self.agent_tokens["security-guardian"]}) as response:
+            visible=json.loads(response.read())
+        self.assertTrue(any(x["docket_id"]=="http-gov-lifecycle" for x in visible["dockets"]))
+
+        with self.request_json("/api/agent/governance/dockets/convene",{
+            "docket_id":"http-gov-lifecycle"
+        },token=self.agent_tokens["system-improver"]) as response:
+            self.assertEqual(json.loads(response.read())["status"],"CONVENED")
+
+        for agent_id in ("mission-orchestrator","system-improver","security-guardian"):
+            with self.request_json("/api/agent/governance/dockets/attend",{
+                "docket_id":"http-gov-lifecycle"
+            },token=self.agent_tokens[agent_id]) as response:
+                self.assertEqual(json.loads(response.read())["status"],"ATTENDANCE_RECORDED")
+
+        with self.request_json("/api/agent/governance/motions",{
+            "docket_id":"http-gov-lifecycle","motion_id":"http-gov-motion",
+            "text":"Approve the bounded test proposal","evidence_refs":["test:motion-evidence"]
+        },token=self.agent_tokens["system-improver"]) as response:
+            self.assertEqual(json.loads(response.read())["status"],"MOTION_RECORDED")
+
+        with self.assertRaises(HTTPError) as author_vote:
+            self.request_json("/api/agent/governance/votes",{
+                "docket_id":"http-gov-lifecycle","motion_id":"http-gov-motion",
+                "choice":"FOR","rationale_ref":"test:author-attempt"
+            },token=self.agent_tokens["mission-orchestrator"])
+        self.assertEqual(author_vote.exception.code,403)
+
+        with self.request_json("/api/agent/governance/votes",{
+            "docket_id":"http-gov-lifecycle","motion_id":"http-gov-motion",
+            "choice":"FOR","rationale_ref":"test:voter-rationale"
+        },token=self.agent_tokens["security-guardian"]) as response:
+            self.assertEqual(json.loads(response.read())["status"],"VOTE_RECORDED")
+
+        with self.request_json("/api/agent/governance/dockets/close",{
+            "docket_id":"http-gov-lifecycle","motion_id":"http-gov-motion"
+        },token=self.agent_tokens["system-improver"]) as response:
+            closure=json.loads(response.read())
+        self.assertEqual(closure["outcome"],"APPROVED_PENDING_OWNER")
+
+        with self.request_json("/api/owner/governance/resolutions/ratify",{
+            "docket_id":"http-gov-lifecycle","decision":"RATIFY",
+            "rationale_ref":"test:FGT-ratification"
+        },token=self.memory_owner_token) as response:
+            self.assertEqual(json.loads(response.read())["status"],"OWNER_DECISION_RECORDED")
+
+        with self.request("/api/owner/governance/dockets/http-gov-lifecycle",
+                          headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            final=json.loads(response.read())
+        self.assertEqual(final["resolution"]["outcome"],"RATIFIED")
+        self.assertEqual(len(final["attendance"]),3)
+        self.assertEqual(final["motions"][0]["votes"][0]["choice"],"FOR")
+
+        with self.assertRaises(HTTPError) as non_fgt_ratification:
+            self.request_json("/api/owner/governance/resolutions/ratify",{
+                "docket_id":"http-gov-lifecycle","decision":"RATIFY",
+                "rationale_ref":"test:wrong-owner"
+            },token=self.owner_session)
+        self.assertEqual(non_fgt_ratification.exception.code,403)
 
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
         with self.assertRaises(HTTPError) as unauthenticated:
