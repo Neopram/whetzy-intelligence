@@ -57,6 +57,14 @@ class TaskSchedulerTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_scheduler_rejects_split_database_contracts(self):
+        other_db = Path(self.temp.name) / "other.sqlite3"
+        other_ledger = EventLedger(other_db)
+        with self.assertRaisesRegex(ValueError, "same SQLite database"):
+            TaskScheduler(other_db, self.ledger, self.missions, owner_id="owner")
+        with self.assertRaisesRegex(ValueError, "same SQLite database"):
+            TaskScheduler(self.db, other_ledger, self.missions, owner_id="owner")
+
     def test_authenticated_owner_session_can_release_reconciliation_blocked_task(self):
         from wi.owner_auth import OwnerSessionAuthority
         auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
