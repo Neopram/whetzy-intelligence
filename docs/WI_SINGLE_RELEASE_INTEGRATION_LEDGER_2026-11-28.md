@@ -110,3 +110,21 @@ The branch may become the one final PR only after:
 9. Exact SHA release manifest and explicit FGT merge/deployment approval.
 
 A Draft PR is a review vehicle, not permission to merge or deploy. The final release must be one PR to main and one Owner-approved deployment, with the deployed SHA matching the approved candidate.
+
+## 7. Agent institution, Academy and Business Ventures staffing batch — 2026-11-28
+
+The following artifacts are now part of the candidate branch:
+
+- Institutional division overlay for WI Institutional Operations and WI Business Ventures & Revenue; Whetzy stays a separate portfolio business.
+- Six Business Ventures studios with 23 candidate-pool references, all roles unassigned/vacant and current assignments empty.
+- Academy curriculum expansion from 4 to 46 records (42 additions).
+- Learning-path manifest covering all 39 registered profiles with home-department courses and proposed mentor IDs.
+- Read-only integrity audit script, corresponding unit tests and unified-verifier integration.
+- Agent institution/Academy implementation document and controlled-activation runbook.
+- W4 Academy plan, documentation index, master continuation execution program and single-release plan updated.
+
+Static remote-content reconciliation was performed against the branch registries: 39/39 profiles are represented; all curriculum, skill, prerequisite, department, mentor, studio candidate and room references resolve; no new agent or department identity was created.
+
+The staffing pools are non-binding capability candidates only. No person/agent has been appointed to the new division; the Commercial Director and studio leads remain vacant. The 39 learning paths are NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY. Runtime principals, Headquarters presence assignments and enabled models remain zero.
+
+The new Python audit and its unit tests are authored but not executed. This batch does not authorize runtime, worker, provider, financial, customer-facing, Whetzy-write or deployment activity.
