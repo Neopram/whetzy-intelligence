@@ -1094,3 +1094,13 @@ Acceptance items advanced to IN_PROGRESS: G2-10, GOV-04, GOV-06 and G11-04. The 
 Added GET /api/owner/business-ventures/division, an FGT-only read projection joining the institutional_divisions, venture_studio_staffing, agent roster and Academy learning-path registries. It returns the division mandate, six studios, candidate profiles with real enrollment/qualification states, vacant Director/studio-lead posts, zero active assignments, EUR 0 default budget and independent portfolio boundaries. It explicitly does not claim collected revenue and reports customer-contact/spend/Whetzy-write flags as disabled.
 
 The existing W6 Business Studio workspace now renders this division projection after FGT authentication. This is an organization and staffing view only; it creates no appointments, principals, assignments or permissions. Regression coverage is authored but not executed.
+
+
+
+## G6-16 — Institutional decision proof consumed by Ventures and product releases — 2026-11-28
+
+The existing InstitutionalGovernanceEngine now exposes an FGT-authenticated ratification proof. VentureStudioService verifies that proof before OWNER_DECISION, APPROVED_PILOT, REJECTED or PARKED transitions; VentureFoundry stores the docket ID and digest in an append-only venture_governance_decisions table. RuntimeHost injects the same governance engine into VentureStudioService.
+
+ReleaseReadinessService also requires a ratified FGT docket for new release approvals and persists its ID/digest beside artifact and manifest hashes. Existing approval databases are migrated additively without dropping historical records. Mission Control Venture Studio and product-release forms now collect the docket ID; the backend independently verifies the resolution.
+
+G6-16 is IN_PROGRESS. Unit/HTTP tests are authored but not executed; migration recovery, concurrency, independent security review and browser E2E remain open. See docs/WI_GOVERNANCE_DECISION_GATES_VENTURES_RELEASES_2026-11-28.md.
