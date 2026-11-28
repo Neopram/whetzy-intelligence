@@ -584,6 +584,24 @@
           <div id="owner-governance-dockets" class="owner-exec-record-list">Authenticate as FGT to inspect canonical governance records.</div>
           <div class="owner-journal-controls"><input id="owner-governance-docket-id" maxlength="128" placeholder="Enter docket ID"><button id="owner-governance-docket-load" type="button" disabled>Load docket detail</button></div>
           <div id="owner-governance-docket-detail" class="owner-exec-record-list">Docket attendance, motions, amendments, recusals, votes and ratification appear from persisted records only.</div>
+          <div class="owner-thread-head"><strong>FGT reserved governance actions</strong><span>Owner session required · audited</span></div>
+          <div class="owner-form-grid">
+            <label>Body ID<input id="owner-governance-seat-body" maxlength="128" placeholder="Council/body ID"></label>
+            <label>Seat ID<input id="owner-governance-seat-id" maxlength="128" placeholder="Unique seat ID"></label>
+            <label>Agent ID<input id="owner-governance-seat-agent" maxlength="128" placeholder="Registered agent ID"></label>
+            <label>Seat type<select id="owner-governance-seat-type"><option value="member">Member</option><option value="chair">Chair</option><option value="presiding">Presiding</option><option value="secretary">Secretary</option></select></label>
+            <label>Voting authority<select id="owner-governance-seat-voting"><option value="true">Voting seat</option><option value="false">Non-voting seat</option></select></label>
+            <label>Appointment evidence<input id="owner-governance-seat-evidence" maxlength="512" placeholder="Evidence reference"></label>
+            <button id="owner-governance-seat-appoint" type="button" disabled>Appoint seat · FGT</button>
+            <label>Seat to revoke<input id="owner-governance-seat-revoke-id" maxlength="128" placeholder="Existing seat ID"></label>
+            <label>Revocation evidence<input id="owner-governance-seat-revoke-evidence" maxlength="512" placeholder="Reason/evidence reference"></label>
+            <button id="owner-governance-seat-revoke" type="button" disabled>Revoke seat · FGT</button>
+            <label>Resolution docket ID<input id="owner-governance-ratify-docket" maxlength="128" placeholder="Closed docket ID"></label>
+            <label>FGT decision<select id="owner-governance-ratify-decision"><option value="RATIFY">Ratify</option><option value="REJECT">Reject</option><option value="REQUEST_REASSESSMENT">Request reassessment</option></select></label>
+            <label>Decision rationale evidence<input id="owner-governance-ratify-evidence" maxlength="512" placeholder="FGT decision evidence"></label>
+            <button id="owner-governance-ratify" type="button" disabled>Record FGT resolution</button>
+          </div>
+          <div id="owner-governance-action-status" class="inspector-note">Reserved actions remain Owner-only. No action is taken automatically.</div>
         </div>
         <div class="owner-exec-workspace-section"><div class="owner-thread-head"><strong>Decision journal</strong><span>Canonical governance docket</span></div><div class="owner-journal-controls"><input id="owner-journal-docket" maxlength="128" placeholder="Enter docket ID"><button id="owner-journal-load" type="button" disabled>Load journal</button></div><div id="owner-jarvis-journal" class="owner-exec-record-list">Enter a docket ID to inspect its immutable decision history.</div></div>
         <div class="inspector-note"><span>i</span><p>Every executive projection is Owner-authenticated and source-labelled. Stale, missing and unavailable data is not treated as verified. Institutional votes do not grant permissions. External notifications remain disabled.</p></div>
