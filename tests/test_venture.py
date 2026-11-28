@@ -30,13 +30,21 @@ class VentureFoundryTests(unittest.TestCase):
         self.foundry.attach_prototype(venture_id="v1", prototype_ref="artifact:prototype-1",
                                       actor_id="engineer", cost_eur=0)
         self.foundry.transition("v1", "INDEPENDENT_REVIEW", actor_id="auditor")
+        with self.assertRaises(ValueError):
+            self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
+                                    evidence_ref="audit:passed")
         self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
-                                evidence_ref="audit:passed")
+            evidence_ref="audit:passed",governance_docket_id="docket-owner",
+            governance_decision_digest="a"*64)
         with self.assertRaises(PermissionError):
             self.foundry.transition("v1", "APPROVED_PILOT", actor_id="director",
-                                    evidence_ref="approval:1")
+                evidence_ref="approval:1",governance_docket_id="docket-pilot",
+                governance_decision_digest="b"*64)
         approved = self.foundry.transition("v1", "APPROVED_PILOT", actor_id="owner",
-                                           evidence_ref="approval:1")
+            evidence_ref="approval:1",governance_docket_id="docket-pilot",
+            governance_decision_digest="b"*64)
+        self.assertEqual(len(approved["governance_decisions"]),2)
+        self.assertEqual(approved["governance_decisions"][-1]["governance_docket_id"],"docket-pilot")
         self.assertEqual(approved["stage"], "APPROVED_PILOT")
         self.assertEqual(approved["cost_ceiling_eur"], 0)
 
