@@ -5,7 +5,7 @@
 **PR:** #24 — OPEN, DRAFT, unmerged.  
 **Base:** `feature/master-continuation-execution-program` (base SHA observed: `5b8907227e884697a60d864754e4d059f3043b33`).  
 **Code snapshot audited before this session's verifier/docs changes:** `6f72ddea671ed4f3319015b7219e77462fe7a953`.  
-**Latest commit immediately before this handoff note:** `5dbe299d1f8f7a94119c13bbe0edd7fe77a406e6`. Always obtain the live PR head before running tests; documentation commits may advance it.
+**Source and verification baseline audited:** `6f72ddea671ed4f3319015b7219e77462fe7a953`. **Latest branch head immediately before this handoff refresh:** `65bef6d3e54521c2f9208c0d26c32665e46eabe4`. This status-note refresh itself advances the branch; always obtain the live PR head before running tests.
 
 ## 1. Session result
 
@@ -19,10 +19,13 @@ This session investigated local test execution, reviewed the PR branch's code, t
 - `.wi-verification/` is ignored so local evidence does not pollute the working tree (commit `ff9cb2df858c855cd8a77da1c88eab51624c425d`).
 - GitHub Actions `.github/workflows/ci.yml` calls the same runner, so local and hosted validation share one test entry point (commit `315f2dd207947a7ab6b8783fcebbc563e269c7dd`).
 - Added `docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md` (commit `5dbe299d1f8f7a94119c13bbe0edd7fe77a406e6`).
+- Updated `docs/LOCAL_VERIFICATION.md` to document the single runner, exact-SHA flow, exit codes and explicit browser E2E gap (commit `51c628ffb2379a52069301f46cfccc4334c513d5`).
+- Updated `docs/INDEX.md` and `README.md` to point to the current audit/runbook/handoff (commits `661cf2e47f78c6d9a9bbc62cb08348f4b329d3d3` and `8e7b4cddf4f82ff9adf2c5fc60bf7e298d8c622e`).
+- Refined the verifier to suppress large static-inventory JSON dumps while retaining report summaries (commit `65bef6d3e54521c2f9208c0d26c32665e46eabe4`).
 
 The runner performs Python 3.12+ and Node 20+ checks, Python compilation, config JSON validation, Headquarters JavaScript syntax validation, both read-only source inventories and full Python `unittest` discovery. It writes a summary to `.wi-verification/latest.json`, including exact HEAD, branch, dirty-tree state, environment versions, stage results and test count. It does not write raw test logs, credentials or provider data.
 
-The runner detects browser E2E configuration but does not install packages or browsers. Until a Playwright dependency, config and browser test files are added, it reports `CORE_PASS_BROWSER_E2E_GAP`; `--require-browser-e2e` returns non-zero while that gap remains. A dirty working tree also prevents an exact-SHA result from being accepted.
+The runner detects browser E2E configuration but does not install packages or browsers. Until a Playwright dependency, config and browser test files are added, it reports `CORE_PASS_BROWSER_E2E_GAP`; `--require-browser-e2e` returns non-zero while that gap remains. A dirty working tree also prevents an exact-SHA result from being accepted. Static inventory JSON is captured internally and summarized, rather than dumped to the console.
 
 ## 2. Source audit findings
 
