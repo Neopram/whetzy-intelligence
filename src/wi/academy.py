@@ -169,7 +169,7 @@ class AcademyService:
                     aggregate_id=course["curriculum_id"],correlation_id=str(course["version"]),
                     payload={"definition_hash":digest,"permissions_changed":False})
 
-    def grant_assessor_artifact_access(self,*,owner_token:str,grant_id_hint:str|None=None,
+    def grant_assessor_artifact_access(self,*,owner_token:str,
             artifact_ref:str,learner_id:str,assessor_id:str,department:str,
             review_case_id:str,reason_ref:str)->dict[str,Any]:
         self._owner(owner_token)
