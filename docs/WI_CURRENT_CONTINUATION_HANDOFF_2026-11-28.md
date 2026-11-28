@@ -363,3 +363,14 @@ Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026
 Remaining Runtime work is substantial: transaction/outbox treatment for execution success/failure, security clearance denials, mailbox replies and tool action result uncertainty. Keep all model/provider/tool calls outside SQLite transactions. ArtifactVault backup/restore and retention filesystem side effects still need crash-recovery drills; read outbox itself is not a substitute for backup durability. Whetzy remains strictly read-only; no connector is activated.
 
 No tests, scripts, Actions, runtime, workers or providers executed. G1-05 remains IN_PROGRESS. No acceptance PASS, merge, deployment, external publication or financial action.
+
+
+## 33. AgentRuntime result/failure transaction continuation — 2026-11-28
+
+- Successful result persistence is now atomic: TaskScheduler submission, task status transition, runtime_runs row, task.submitted_for_review and runtime.result.persisted commit or roll back together in one BEGIN IMMEDIATE transaction. Provider/model execution and filesystem artifact creation remain outside the transaction.
+- Runtime failure state transition, task.failed and runtime.execution.failed now commit together. Audit failure rolls back the task transition, leaving the lease RUNNING for expiry/reconciliation instead of persisting an unaudited failure state.
+- Added regression methods for result commit parity, result audit rollback and failure audit rollback; strengthened provider-timeout event/hash-chain assertions. Runtime test module source inventory: 34 methods. AUTHORED, NOT EXECUTED.
+- The artifact may remain orphaned if the final SQLite result transaction fails. Filesystem retention/reconciliation is still required. Mailbox reply audit recovery, tool-action outcome uncertainty, clearance-denial fault behavior and crash drills remain open.
+- G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed; no merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
+
+Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request persistence, adapter side-effect boundary, idempotent result recording and crash recovery. Then close mailbox audit recovery and perform the full SQLite writer/caller audit before freezing the exact candidate SHA.
