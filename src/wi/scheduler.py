@@ -133,17 +133,22 @@ class TaskScheduler:
         mission = self.missions.get(mission_id)
         if mission.status != "QUEUED":
             raise PermissionError("Parent mission must be queued with all required approvals")
-        if dependencies:
-            with sqlite3.connect(self.database) as db:
-                placeholders=",".join("?" for _ in dependencies)
-                rows=db.execute(f"SELECT task_id,mission_id FROM task_queue WHERE task_id IN ({placeholders})",
-                    tuple(dependencies)).fetchall()
-            found={row[0] for row in rows if row[1]==mission_id}
-            if found!=set(dependencies):
-                raise ValueError("Every dependency must already exist in the same mission; enqueue plans in topological order")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            # The earlier MissionStore read is only a fast precheck. Revalidate the
+            # persisted parent mission and dependencies under the queue write lock.
+            mission_row = db.execute("SELECT status,department FROM missions WHERE mission_id=?",
+                (mission_id,)).fetchone()
+            if mission_row is None or mission_row[0] != "QUEUED" or mission_row[1] != department:
+                raise PermissionError("Parent mission must still be QUEUED in the matching department")
+            if dependencies:
+                placeholders=",".join("?" for _ in dependencies)
+                rows=db.execute(f"SELECT task_id,mission_id FROM task_queue WHERE task_id IN ({placeholders})",
+                    tuple(dependencies)).fetchall()
+                found={row[0] for row in rows if row[1]==mission_id}
+                if found!=set(dependencies):
+                    raise ValueError("Every dependency must already exist in the same mission; enqueue plans in topological order")
             db.execute("""INSERT INTO task_queue
                 (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
                  payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
