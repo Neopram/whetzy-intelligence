@@ -380,3 +380,12 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Structural re-fetch confirmed the current source contains persisted parent-state/dependency revalidation under the write lock, the direct dispatcher payload validator and size cap, and the Owner transaction-bound verification. Acceptance JSON parses with 214 unique IDs and counts 4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED / 0 WAIVED.
 - Current test inventory in the touched files: 37 scheduler test methods, 11 MissionPlanDispatcher test methods and 10 Owner auth test methods. This is a source inventory only; none were executed in this tranche.
 - The documentation commit that appends this snapshot will supersede the code HEAD above; re-fetch the branch HEAD before any final verification.
+
+
+## SQLite concurrency and migration tranche — 2026-11-28
+
+- Schema initialization and additive migration are now serialized under `BEGIN IMMEDIATE` in EventLedger, TaskScheduler, MissionPlanDispatcher, ResourceBudgetLedger and ActionReconciler.
+- Owner-authenticated action reconciliation now verifies the live session on the same transaction used for action status, budget reconciliation and ledger events.
+- Added five regression methods: concurrent budget cap contention, concurrent idempotent reservation, concurrent legacy budget schema upgrade, competing task lease claims and transaction-bound reconciliation Owner auth.
+- Acceptance registry: 214 unique controls; G1-05 and G1-07 remain IN_PROGRESS. No acceptance control was promoted.
+- Tests are authored, NOT EXECUTED. No Actions run was triggered. Process-kill, multi-process, WAL backup/restore, disk-full and full historical migration matrix remain open.
