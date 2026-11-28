@@ -369,16 +369,12 @@ class AgentRuntime:
             else:
                 ref,digest=self.artifacts.put(artifact)
             self._raise_if_cancelled(cancellation_event)
+            run_id=secrets.token_hex(16)
             self.scheduler.submit_for_review(task_id=task["task_id"],agent_id=principal.agent_id,
                 runtime_version=principal.runtime_version,lease_token=task["lease_token"],
-                artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest])
-            run_id=secrets.token_hex(16)
-            with sqlite3.connect(self.database) as db:
-                db.execute("INSERT INTO runtime_runs VALUES (?,?,?,?,?,?,?,?,?)",
-                    (run_id,task["task_id"],principal.agent_id,choice.provider,choice.model_id,"AWAITING_REVIEW",ref,digest,utc_now()))
-            self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
-                domain=task["department"],event_type="runtime.result.persisted",aggregate_id=task["task_id"],
-                correlation_id=task["mission_id"],payload={"run_id":run_id,"artifact_hash":digest,"provider":choice.provider,"model_id":choice.model_id})
+                artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest],
+                runtime_run={"run_id":run_id,"provider":choice.provider,"model_id":choice.model_id,
+                    "status":"AWAITING_REVIEW","created_at":utc_now()})
             return {"run_id":run_id,"task_id":task["task_id"],"status":"AWAITING_REVIEW","artifact_ref":ref,"artifact_hash":digest}
         except Exception as exc:
             code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
