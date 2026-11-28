@@ -130,7 +130,7 @@ class VentureFoundry:
             raise ValueError("Unknown venture stage")
         decision_stages = {"OWNER_DECISION", "APPROVED_PILOT", "REJECTED", "PARKED"}
         if target in decision_stages:
-            if not isinstance(governance_docket_id, str) or not governance_docket_id.strip():
+            if not isinstance(governance_docket_id, str) or not governance_docket_id.strip() or len(governance_docket_id) > 256:
                 raise ValueError("A ratified institutional governance docket is required for this venture decision")
             if governance_decision_digest is not None and (
                 not isinstance(governance_decision_digest, str) or len(governance_decision_digest) != 64
