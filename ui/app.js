@@ -455,6 +455,9 @@ async function refreshBusinessVenturesDivision(){
  $("ventures-division-studios").innerHTML=(result.studios||[]).map(s=>
   '<article class="knowledge-row"><strong>'+esc(s.name)+'</strong><span>'+esc(s.staffing_state)+' · '+esc(s.lead_state)+'</span><p>'+esc(s.mission)+'</p><small>Lead role: '+esc(s.lead_position)+' · active assignments '+esc(s.active_assignment_count)+' · Academy '+esc(s.academy_curriculum_id)+'</small><div><b>Talent pool (not assigned)</b><small>'+(s.talent_pool||[]).map(a=>esc(a.display_name)+" · "+esc(a.home_department)+" · "+esc(a.qualification_state)+" / "+esc(a.enrollment_state)).join(" · ")+'</small></div></article>'
  ).join("")||'<div class="knowledge-empty">No studio registry entries.</div>';
+ $("ventures-division-missions").innerHTML=(result.mission_templates||[]).map(m=>
+  '<article class="knowledge-row"><strong>'+esc(m.name)+'</strong><span>'+esc(m.status)+' · EUR '+esc(m.budget_eur)+'</span><p>'+esc(m.problem_hypothesis)+'</p><small>Customer hypothesis: '+esc(m.customer_hypothesis)+'</small><small>Deliverables: '+(m.deliverables||[]).map(esc).join(" · ")+'</small><small>Acceptance: '+(m.acceptance_criteria||[]).map(esc).join(" · ")+'</small><small>Metrics: '+(m.success_metrics||[]).map(esc).join(" · ")+'</small></article>'
+ ).join("")||'<div class="knowledge-empty">No draft mission templates loaded.</div>';
  $("ventures-division-status").textContent="FGT-authenticated · read-only organizational projection · "+esc(result.as_of||"current static config");
 }
 $("owner-ventures-division-refresh")?.addEventListener("click",async()=>{
