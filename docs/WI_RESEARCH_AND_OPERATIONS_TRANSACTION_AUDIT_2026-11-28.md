@@ -81,3 +81,35 @@ These are audit leads, not all confirmed defects. The full review must classify 
 - No acceptance PASS is inferred from source inspection or authored tests.
 - PR #25 remains OPEN / DRAFT / unmerged.
 - No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
+
+
+## PublicWebResearch — result/audit transaction remediated
+
+The constructor now enforces the same resolved database as EventLedger. After the external adapter returns and results are normalized, insertion of `web_research_runs` and the `research.web_search.completed` ledger event now share one `BEGIN IMMEDIATE` transaction through `append_in_transaction()`.
+
+The daily quota reservation remains a separate committed transaction before the external adapter call. This is intentional: an adapter failure still consumes the reserved daily request and cannot bypass the configured budget through retries. The adapter call is not held inside a SQLite transaction. Regression coverage verifies split-database rejection and that result persistence rolls back if the completion audit append fails. Four test methods total; AUTHORED, NOT EXECUTED.
+
+## InstitutionalGovernance — seven writer paths remediated
+
+The constructor now enforces the same resolved database as EventLedger. Seven previously split-write methods now acquire `BEGIN IMMEDIATE`, perform authorization/state checks and domain writes, then append the corresponding ledger event on the same connection:
+1. `appoint_seat`
+2. `revoke_seat`
+3. `create_docket`
+4. `convene`
+5. `attend`
+6. `suspend_docket`
+7. `submit_amendment`
+
+This also moves the relevant state reads under the write lock, so the transition is based on current persisted state rather than a stale pre-read. Structural source re-fetch reports 17 total `BEGIN IMMEDIATE` and 17 `append_in_transaction` sites across the module, with zero legacy `ledger.append()` calls.
+
+Added a split-database regression and one injected-failure rollback test covering all seven operations. The governance test module now contains 29 methods; all remain AUTHORED, NOT EXECUTED.
+
+## Updated remaining independent-writer findings
+
+Still open for dedicated analysis:
+- `WhetzyGovernanceGateway`: creation compensation, revocation and authorization quota/request persistence versus audit event. Preserve strict read-only Whetzy access and never activate the connector.
+- `RuntimeAdministration`: session/agent revocation and ledger event must be reviewed against shared RuntimeHost storage and revocation semantics.
+- `Runtime`: separate security-denial events, runtime result persistence, mailbox replies and external provider execution; do not hold database transactions across model/provider calls.
+- `ArtifactVault`: read-audit behavior is a separate security event and needs an explicit fail-closed/read-availability decision, not a mechanical domain-write conversion.
+
+The previous sections for ResearchIntelligence and OperationsStore remain applicable. G1-05 remains IN_PROGRESS; all newly added regressions are AUTHORED, NOT EXECUTED.
