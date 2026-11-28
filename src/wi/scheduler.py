@@ -65,7 +65,11 @@ class TaskScheduler:
                  missions: MissionStore, *, owner_id: str):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        ledger_database = str(Path(ledger.database).resolve())
+        mission_database = str(Path(missions.database).resolve())
+        if self.database != ledger_database or self.database != mission_database:
+            raise ValueError("TaskScheduler, MissionStore and EventLedger must use the same SQLite database")
         self.ledger = ledger
         self.missions = missions
         self.owner_id = owner_id
