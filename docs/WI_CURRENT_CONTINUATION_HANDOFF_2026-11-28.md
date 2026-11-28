@@ -348,3 +348,18 @@ G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, ru
 - G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No change to main, merge, deployment, runtime/worker/provider activation, paid spend, Whetzy connector activity, external publication or financial action.
 
 This snapshot supersedes older metadata counts in this handoff and PR description. The exact final HEAD will advance once this snapshot note is committed.
+
+
+## 32. Runtime, Whetzy and ArtifactVault continuation — 2026-11-28
+
+Implemented additional persistence boundaries:
+- WhetzyGovernanceGateway now has a durable audit outbox for emergency revocation. Grant disablement and PENDING audit intent commit together if the ledger append fails; Owner-authenticated reconciliation retries atomically. Owner/runtime authorities and ledger are fenced to one resolved database. Runtime-session verification now uses the same write-transaction connection as grant quota/request/audit persistence.
+- AgentRuntime constructor rejects split SQLite files across EventLedger, MissionStore, TaskScheduler and SessionAuthority.
+- ArtifactVault enforces shared database paths for optional Owner/Runtime authorities. Encrypted read audit is transaction-bound; on ledger failure it stores a PENDING outbox event, denies returning plaintext, and requires Owner-authenticated reconciliation.
+- Added regression methods: Runtime test module 30; ArtifactVault 12; Whetzy gateway 21. All AUTHORED, NOT EXECUTED; all newly inserted methods verified to appear before the module entrypoint.
+
+Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`.
+
+Remaining Runtime work is substantial: transaction/outbox treatment for execution success/failure, security clearance denials, mailbox replies and tool action result uncertainty. Keep all model/provider/tool calls outside SQLite transactions. ArtifactVault backup/restore and retention filesystem side effects still need crash-recovery drills; read outbox itself is not a substitute for backup durability. Whetzy remains strictly read-only; no connector is activated.
+
+No tests, scripts, Actions, runtime, workers or providers executed. G1-05 remains IN_PROGRESS. No acceptance PASS, merge, deployment, external publication or financial action.
