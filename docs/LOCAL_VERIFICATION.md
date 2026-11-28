@@ -119,3 +119,6 @@ Until browser E2E is implemented and run, do not report the application as fully
 `.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. It is intentionally `workflow_dispatch`-only: pushes and PR updates do not automatically allocate hosted runners. Trigger it manually only when the Owner chooses to use hosted minutes. This prevents automatic usage and keeps the local script as the default path. It does not repair GitHub runner allocation or logs infrastructure. The observed PR #24 runs failed without usable step summaries or logs; that is not evidence that test assertions passed or failed.
 
 Keep PR #24 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
+
+
+The unified verifier also checks `ui/office-3d.js` syntax and runs `tests/test_office_renderer.js` to validate isometric projection, room labels, agent selection markup and camera yaw. The GitHub Actions workflow invokes the same verifier; do not duplicate this test as a separate workflow step.
