@@ -126,6 +126,8 @@ class VentureStudioService:
             decision_stages={"OWNER_DECISION","APPROVED_PILOT","REJECTED","PARKED"}
             proof=None
             if target in decision_stages:
+                if evidence_ref is None:
+                    raise ValueError("A decision evidence reference is required for sensitive venture stages")
                 governance_docket_id=self._identifier(governance_docket_id,"governance_docket_id")
                 proof=self.governance.require_owner_ratified_resolution(
                     owner_token=owner_token,docket_id=governance_docket_id,
