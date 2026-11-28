@@ -199,3 +199,17 @@ The prior MissionStore/EventLedger split-write and pre-transaction Owner verific
 ### MissionStore concurrency regressions — 2026-11-28
 
 Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
+
+
+## 18. MissionStore consumer database-contract continuation — 2026-11-28
+
+The primary RuntimeHost wiring uses one shared SQLite file for EventLedger, MissionStore, TaskScheduler, MissionPlanDispatcher and OwnerSessionAuthority. A source audit nevertheless found that TaskScheduler and MissionPlanDispatcher did not independently enforce that contract when constructed outside RuntimeHost.
+
+Implemented on the canonical branch:
+- TaskScheduler normalizes and checks its database path against both EventLedger and MissionStore; split configurations fail during construction.
+- MissionPlanDispatcher normalizes and checks its database path against EventLedger; split configurations fail during construction.
+- Added constructor-rejection regressions in `tests/test_scheduler.py` and `tests/test_mission_plan_dispatcher.py`.
+
+Current authored test inventories: MissionStore 14; TaskScheduler 39; MissionPlanDispatcher 12. None have been executed. Full audit and next steps: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`.
+
+Next: complete repository-wide SQLite path/DDL/migration inventory; trace every MissionStore consumer and all independent writers; expand historical fixtures; test multi-process mission approval/revocation/transition and dispatch; compare scheduler/dispatcher semantics; inject audit and storage failures; then verify the exact frozen SHA locally. G1-05 remains IN_PROGRESS. Keep PR #25 Draft and unmerged; no Actions, runtime, workers, providers, paid operations or deployment.
