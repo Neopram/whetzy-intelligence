@@ -55,7 +55,7 @@ class FounderPortfolioReconciliationRegistry:
    raise ValueError("Reconciliation must use the dedicated Founder personal database and vault")
   self.database=personal_path;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
   self.vault=artifact_vault;self.owner_id=owner_id
-  with sqlite3.connect(database) as db:
+  with sqlite3.connect(self.database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS founder_portfolio_reconciliations(
     reconciliation_id TEXT PRIMARY KEY,snapshot_id TEXT NOT NULL REFERENCES founder_portfolio_snapshots(snapshot_id),
