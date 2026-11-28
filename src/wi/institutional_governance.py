@@ -577,6 +577,27 @@ class InstitutionalGovernanceEngine:
             raise KeyError(docket_id)
         return dict(row) | {"tally": json.loads(row["tally_json"]) if row["tally_json"] else None}
 
+    def require_owner_ratified_resolution(self, *, owner_token: str,
+                                          docket_id: str) -> dict[str, Any]:
+        """Return a verified FGT ratification proof or fail closed."""
+        self._owner(owner_token)
+        if not isinstance(docket_id, str) or not docket_id.strip():
+            raise ValueError("Governance docket ID is required")
+        resolution = self.get_resolution(docket_id.strip())
+        if resolution.get("outcome") != "RATIFIED" or resolution.get("owner_decision") != "RATIFY":
+            raise PermissionError("A closed, FGT-ratified resolution is required")
+        digest = resolution.get("decision_digest")
+        if not isinstance(digest, str) or len(digest) != 64:
+            raise InstitutionalGovernanceError("Ratified governance decision has no canonical digest")
+        return {
+            "docket_id": resolution["docket_id"],
+            "decision_digest": digest,
+            "owner_decision": resolution["owner_decision"],
+            "owner_rationale_ref": resolution.get("owner_rationale_ref"),
+            "resolved_at": resolution.get("resolved_at"),
+            "resolution_status": resolution["outcome"],
+        }
+
     @staticmethod
     def _journal_refs(values: list[str], field: str, *, required: bool = False) -> list[str]:
         if not isinstance(values,list) or (required and not values) or len(values)>50 or any(
