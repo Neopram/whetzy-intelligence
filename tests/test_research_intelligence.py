@@ -1,5 +1,6 @@
 """Tests for source provenance, perspective comparison and claim verification."""
-import hashlib,tempfile,unittest
+import hashlib,sqlite3,tempfile,unittest
+from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.research_intelligence import ResearchIntelligence
@@ -37,3 +38,62 @@ class ResearchIntelligenceTests(unittest.TestCase):
   with self.assertRaises(ValueError):
    self.r.register_source(source_id="bad-source",url="http://example.org",title="T",publisher="P",
     content_hash="a"*64,source_group="g",registered_by="analyst")
+ def test_rejects_split_ledger_database(self):
+  other=Path(self.tmp.name)/"other.db"
+  with self.assertRaisesRegex(ValueError,"share one database"):
+   ResearchIntelligence(other,self.ledger,owner_id="owner")
+
+ def test_domain_writes_roll_back_when_audit_append_fails(self):
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.r.register_source(source_id="rollback-source",url="https://example.org/rollback",
+     title="Rollback",publisher="Rollback",content_hash="a"*64,source_group="rollback",
+     registered_by="analyst")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_sources WHERE source_id='rollback-source'").fetchone()[0])
+
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.r.create_claim(claim_id="rollback-claim",statement="Rollback claim",domain="test",created_by="analyst")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_claims WHERE claim_id='rollback-claim'").fetchone()[0])
+
+  self.source("rollback-evidence-source","group-a")
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.r.add_evidence(evidence_id="rollback-evidence",claim_id="claim-1",source_id="rollback-evidence-source",
+     relation="SUPPORTS",excerpt="Evidence",locator="p1",reviewer_id="analyst")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM claim_evidence WHERE evidence_id='rollback-evidence'").fetchone()[0])
+
+  self.r.add_evidence(evidence_id="review-rollback",claim_id="claim-1",source_id="rollback-evidence-source",
+   relation="SUPPORTS",excerpt="Evidence",locator="p2",reviewer_id="analyst")
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.r.review_evidence(evidence_id="review-rollback",reviewer_id="independent",accept=True)
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual("PENDING",db.execute("SELECT review_status FROM claim_evidence WHERE evidence_id='review-rollback'").fetchone()[0])
+
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.r.assess_claim("claim-1")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual("UNVERIFIED",db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone()[0])
+
+ def test_promotion_row_rolls_back_when_promotion_audit_fails(self):
+  self.source("promotion-a","group-a");self.source("promotion-b","group-b")
+  self.evidence("promotion-e1","promotion-a","SUPPORTS")
+  self.evidence("promotion-e2","promotion-b","SUPPORTS")
+  self.assertEqual("CORROBORATED",self.r.assess_claim("claim-1")["status"])
+  original=self.ledger.append_in_transaction
+  calls={"count":0}
+  def fail_second(db,**kwargs):
+   calls["count"]+=1
+   if calls["count"]==2:raise RuntimeError("promotion ledger failure")
+   return original(db,**kwargs)
+  with patch.object(self.ledger,"append_in_transaction",side_effect=fail_second):
+   with self.assertRaisesRegex(RuntimeError,"promotion ledger failure"):
+    self.r.promote_claim(claim_id="claim-1",owner_id="owner",independent_reviewer_id="reviewer",knowledge_ref="kb:claim-1")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
+
