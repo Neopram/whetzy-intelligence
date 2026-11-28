@@ -29,7 +29,7 @@ class AQILPaperPortfolio:
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  with sqlite3.connect(database) as db:
+  with sqlite3.connect(self.database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS aqil_paper_portfolios(
     portfolio_id TEXT PRIMARY KEY,name TEXT NOT NULL,base_currency TEXT NOT NULL,
