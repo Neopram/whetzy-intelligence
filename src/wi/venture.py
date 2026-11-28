@@ -34,6 +34,8 @@ class VentureFoundry:
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
+        self.owner_sessions = owner_sessions
+        self.governance = governance
         if not owner_id.strip():
             raise ValueError("owner_id is required")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
