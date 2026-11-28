@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""Read-only release contract audit for configuration, routes and shipped UI assets."""
+"""Read-only static release-contract audit for WI configuration, routes and UI assets."""
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
-
-ALLOWED_STATUSES = {"NOT_STARTED", "IN_PROGRESS", "BLOCKED", "FAILED", "PASS", "WAIVED"}
-SCRIPT_RE = re.compile(r"<script\b[^>]*\bsrc\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE)
-STYLE_RE = re.compile(r"<link\b(?=[^>]*\brel\s*=\s*['\"]stylesheet['\"])[^>]*\bhref\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE)
+from urllib.parse import urlparse
 
 
-def _read_json(path: Path, errors: list[str]) -> Any:
+def _load_json(path: Path, errors: list[str]) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -23,174 +19,172 @@ def _read_json(path: Path, errors: list[str]) -> Any:
         return None
 
 
-def _walk_refs(value: Any, source: str, root: Path, errors: list[str]) -> None:
+def _schema_refs(value: Any):
     if isinstance(value, dict):
         ref = value.get("$ref")
-        if isinstance(ref, str) and ref and not ref.startswith("#") and "://" not in ref:
-            target_part = ref.split("#", 1)[0]
-            target = (root / source).parent / target_part
-            try:
-                target.resolve().relative_to(root.resolve())
-            except ValueError:
-                errors.append(f"{source}: schema $ref escapes repository root: {ref}")
-            else:
-                if not target.is_file():
-                    errors.append(f"{source}: unresolved local schema $ref: {ref}")
+        if isinstance(ref, str):
+            yield ref
         for child in value.values():
-            _walk_refs(child, source, root, errors)
+            yield from _schema_refs(child)
     elif isinstance(value, list):
         for child in value:
-            _walk_refs(child, source, root, errors)
+            yield from _schema_refs(child)
 
 
-def _acceptance_errors(root: Path, errors: list[str]) -> dict[str, Any]:
-    path = root / "config" / "master_continuation_acceptance.json"
-    registry = _read_json(path, errors)
-    if not isinstance(registry, dict):
-        return {"records": 0, "unique_ids": 0, "statuses": {}}
-    items = registry.get("items")
-    if not isinstance(items, list):
-        errors.append("config/master_continuation_acceptance.json: items must be an array")
-        return {"records": 0, "unique_ids": 0, "statuses": {}}
-    identifiers: list[str] = []
-    statuses: dict[str, int] = {}
-    for index, item in enumerate(items):
-        if not isinstance(item, dict):
-            errors.append(f"Acceptance record {index} must be an object")
-            continue
-        identity = item.get("id")
-        if not isinstance(identity, str) or not identity.strip():
-            errors.append(f"Acceptance record {index} has no non-empty ID")
-        else:
-            identifiers.append(identity)
-        status = item.get("status")
-        if status not in ALLOWED_STATUSES:
-            errors.append(f"Acceptance {identity!r} has unsupported status {status!r}")
-        else:
-            statuses[status] = statuses.get(status, 0) + 1
-        if status == "PASS" and not item.get("evidence"):
-            errors.append(f"Acceptance {identity!r} is PASS without evidence")
-        if status == "WAIVED" and not isinstance(item.get("waiver"), dict):
-            errors.append(f"Acceptance {identity!r} is WAIVED without waiver record")
-    duplicates = sorted({value for value in identifiers if identifiers.count(value) > 1})
+def _resolve_schema_ref(source: Path, ref: str, root: Path) -> bool:
+    parsed = urlparse(ref)
+    if parsed.scheme in {"http", "https"} or ref.startswith("#"):
+        return True
+    target = parsed.path.split("#", 1)[0]
+    if not target:
+        return True
+    candidates = [
+        (source.parent / target).resolve(),
+        (root / target).resolve(),
+        (root / "config" / target).resolve(),
+    ]
+    return any(path.is_file() for path in candidates)
+
+
+def validate_acceptance_registry(registry: Any, errors: list[str], warnings: list[str]) -> dict[str, int]:
+    if not isinstance(registry, dict) or not isinstance(registry.get("items"), list):
+        errors.append("config/master_continuation_acceptance.json must contain an items array")
+        return {"items": 0, "unique_ids": 0}
+    items = registry["items"]
+    ids = [item.get("id") for item in items if isinstance(item, dict)]
+    if len(ids) != len(items) or any(not isinstance(value, str) or not value.strip() for value in ids):
+        errors.append("Acceptance records must all have non-empty string IDs")
+    duplicates = sorted(key for key, count in Counter(ids).items() if count > 1)
     if duplicates:
         errors.append(f"Duplicate acceptance IDs: {duplicates}")
-    return {"records": len(items), "unique_ids": len(set(identifiers)), "statuses": statuses,
-            "duplicate_ids": duplicates}
-
-
-def _asset_allowlist(root: Path, errors: list[str]) -> set[str]:
-    path = root / "src" / "wi" / "mission_control.py"
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    except (OSError, UnicodeDecodeError, SyntaxError) as exc:
-        errors.append(f"{path.relative_to(root)}: cannot parse static asset allowlist: {exc}")
-        return set()
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "ASSETS"
-                                                 for target in node.targets):
-            if not isinstance(node.value, ast.Dict):
-                errors.append("Mission Control ASSETS must be a literal dictionary")
-                return set()
-            names = []
-            for key in node.value.keys:
-                if isinstance(key, ast.Constant) and isinstance(key.value, str):
-                    names.append(key.value)
-                else:
-                    errors.append("Mission Control ASSETS contains a non-literal key")
-            duplicates = sorted({name for name in names if names.count(name) > 1})
-            if duplicates:
-                errors.append(f"Mission Control ASSETS contains duplicate keys: {duplicates}")
-            return set(names)
-    errors.append("Mission Control ASSETS dictionary was not found")
-    return set()
-
-
-def _local_asset_paths(root: Path, ui_html: str) -> list[str]:
-    values = SCRIPT_RE.findall(ui_html) + STYLE_RE.findall(ui_html)
-    local: list[str] = []
-    for value in values:
-        parts = urlsplit(value)
-        if parts.scheme or parts.netloc:
+    allowed = set(registry.get("allowed_statuses", []))
+    for item in items:
+        if not isinstance(item, dict):
+            errors.append("Acceptance record must be an object")
             continue
-        path = parts.path.lstrip("/")
-        if path:
-            local.append(path)
-    return local
+        if item.get("status") not in allowed:
+            errors.append(f"{item.get('id')}: unsupported acceptance status")
+        if item.get("status") == "PASS" and not item.get("evidence"):
+            errors.append(f"{item.get('id')}: PASS requires evidence references")
+        if item.get("status") == "WAIVED":
+            waiver = item.get("waiver")
+            if not isinstance(waiver, dict) or not all(waiver.get(k) for k in ("owner", "rationale", "scope", "expiry")):
+                errors.append(f"{item.get('id')}: WAIVED requires owner, rationale, scope and expiry")
+        if item.get("status") == "BLOCKED" and not item.get("blocker"):
+            errors.append(f"{item.get('id')}: BLOCKED requires a blocker description")
+    controls = registry.get("global_controls", {})
+    reserved = ("whetzy_repository_writes", "production_deployments", "live_trading",
+                "wallet_signing", "money_movement", "paid_fallback", "private_keys_in_models")
+    for key in reserved:
+        if controls.get(key) is not False:
+            errors.append(f"Global reserved control {key} must remain false in the release candidate")
+    return {"items": len(items), "unique_ids": len(set(ids))}
 
 
-def _route_inventory(root: Path, errors: list[str]) -> dict[str, Any]:
-    path = root / "src" / "wi" / "mission_control.py"
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    except (OSError, UnicodeDecodeError, SyntaxError) as exc:
-        errors.append(f"{path.relative_to(root)}: cannot parse route inventory: {exc}")
-        return {}
-    result: dict[str, Any] = {}
-    for class_node in (node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Handler"):
-        for method in (node for node in class_node.body if isinstance(node, ast.FunctionDef)
-                       and node.name in {"do_GET", "do_POST", "do_PUT", "do_DELETE", "do_PATCH"}):
-            locations: dict[str, list[int]] = {}
-            for node in ast.walk(method):
-                if not isinstance(node, ast.Compare) or not isinstance(node.left, ast.Name):
-                    continue
-                if node.left.id not in {"path", "request_path"} or not node.comparators:
-                    continue
-                candidates: list[ast.AST] = []
-                if isinstance(node.ops[0], ast.Eq):
-                    candidates = [node.comparators[0]]
-                elif isinstance(node.ops[0], (ast.In, ast.NotIn)) and isinstance(node.comparators[0], (ast.Set, ast.Tuple, ast.List)):
-                    candidates = list(node.comparators[0].elts)
-                for candidate in candidates:
-                    if isinstance(candidate, ast.Constant) and isinstance(candidate.value, str) and candidate.value.startswith("/api/"):
-                        locations.setdefault(candidate.value, []).append(getattr(node, "lineno", 0))
-            duplicates = {route: sorted(lines) for route, lines in locations.items() if len(lines) > 1}
-            result[method.name] = {
-                "literal_route_count": len(locations),
-                "duplicate_literal_routes": duplicates,
-            }
-    return result
+def audit_schema_refs(root: Path, config_files: list[Path], errors: list[str]) -> int:
+    checked = 0
+    for path in config_files:
+        value = _load_json(path, errors)
+        if value is None:
+            continue
+        for ref in _schema_refs(value):
+            checked += 1
+            if not _resolve_schema_ref(path, ref, root):
+                errors.append(f"{path.relative_to(root).as_posix()}: unresolved local $ref {ref}")
+    return checked
+
+
+def audit_index_links(root: Path, errors: list[str]) -> int:
+    index = root / "docs" / "INDEX.md"
+    if not index.is_file():
+        errors.append("docs/INDEX.md is missing")
+        return 0
+    content = index.read_text(encoding="utf-8")
+    checked = 0
+    for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", content):
+        target = target.strip()
+        parsed = urlparse(target)
+        if parsed.scheme or target.startswith("#") or target.startswith("mailto:"):
+            continue
+        local = (index.parent / parsed.path).resolve()
+        checked += 1
+        if not local.is_file():
+            errors.append(f"docs/INDEX.md has a broken local link: {target}")
+    return checked
+
+
+def audit_routes_and_assets(root: Path, errors: list[str], warnings: list[str]) -> dict[str, int]:
+    source_path = root / "src" / "wi" / "mission_control.py"
+    html_path = root / "ui" / "index.html"
+    if not source_path.is_file() or not html_path.is_file():
+        errors.append("Mission Control source or ui/index.html is missing")
+        return {"api_routes": 0, "assets": 0}
+    source = source_path.read_text(encoding="utf-8")
+    html = html_path.read_text(encoding="utf-8")
+
+    get_start = source.find("def do_GET")
+    post_start = source.find("def do_POST")
+    get_end = post_start if post_start > get_start >= 0 else len(source)
+    handler_spans = {
+        "GET": source[get_start:get_end] if get_start >= 0 else "",
+        "POST": source[post_start:] if post_start >= 0 else "",
+    }
+    route_count = 0
+    for method, block in handler_spans.items():
+        literals = re.findall(r'(?:path|request_path)\s*==\s*["\'](/api/[^"\']+)["\']', block)
+        route_count += len(literals)
+        repeated = sorted(path for path, count in Counter(literals).items() if count > 1)
+        for route in repeated:
+            warnings.append(f"Repeated {method} literal route requires manual branch review: {route}")
+
+    # Parse local script and stylesheet URLs declared in index.html.
+    refs = re.findall(r'(?:src|href)\s*=\s*["\']([^"\']+)["\']', html, flags=re.IGNORECASE)
+    checked_assets = 0
+    for ref in refs:
+        parsed = urlparse(ref)
+        if parsed.scheme or ref.startswith("//") or ref.startswith("data:") or ref.startswith("#"):
+            continue
+        path = parsed.path
+        if not path or path.endswith("/"):
+            continue
+        rel = path.lstrip("/")
+        if not (rel.endswith(".js") or rel.endswith(".css") or rel.endswith(".mjs")):
+            continue
+        checked_assets += 1
+        local = root / "ui" / rel
+        if not local.is_file():
+            errors.append(f"ui/index.html references missing local asset: {path}")
+            continue
+        served_literal = f'"/{rel}"' in source or f"'{path}'" in source
+        if not served_literal:
+            errors.append(f"ui/index.html local asset is not explicitly present in Mission Control asset map: {path}")
+    return {"api_routes": route_count, "assets": checked_assets}
 
 
 def audit(root: Path) -> dict[str, Any]:
     root = root.resolve()
     errors: list[str] = []
     warnings: list[str] = []
+    config_dir = root / "config"
+    config_files = sorted(config_dir.rglob("*.json")) if config_dir.is_dir() else []
+    if not config_files:
+        errors.append("No config/*.json files were found")
 
-    config_files = sorted((root / "config").rglob("*.json"))
+    parsed = 0
+    loaded: dict[str, Any] = {}
     for path in config_files:
-        _read_json(path, errors)
+        value = _load_json(path, errors)
+        if value is not None:
+            parsed += 1
+            loaded[path.relative_to(root).as_posix()] = value
 
-    schema_files = [path for path in config_files if path.name.endswith(".schema.json")]
-    for path in schema_files:
-        schema = _read_json(path, errors)
-        if schema is not None:
-            _walk_refs(schema, path.relative_to(root).as_posix(), root, errors)
-
-    acceptance = _acceptance_errors(root, errors)
-    assets = _asset_allowlist(root, errors)
-    html_path = root / "ui" / "index.html"
-    try:
-        html = html_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        errors.append(f"ui/index.html: {type(exc).__name__}: {exc}")
-        html = ""
-    local_assets = _local_asset_paths(root, html)
-    for asset in local_assets:
-        if asset not in assets:
-            errors.append(f"ui/index.html references {asset!r}, but Mission Control ASSETS does not allow it")
-        if not (root / "ui" / asset).is_file():
-            errors.append(f"ui/index.html references missing local asset {asset!r}")
-
-    for asset in assets:
-        if not (root / "ui" / asset).is_file():
-            errors.append(f"Mission Control ASSETS allows missing UI asset {asset!r}")
-
-    routes = _route_inventory(root, errors)
-    for method, payload in routes.items():
-        duplicates = payload.get("duplicate_literal_routes", {})
-        if duplicates:
-            warnings.append(f"{method} has repeated literal route conditions; review manually: {duplicates}")
+    acceptance = loaded.get("config/master_continuation_acceptance.json")
+    acceptance_summary = validate_acceptance_registry(acceptance, errors, warnings) if acceptance is not None else {
+        "items": 0, "unique_ids": 0
+    }
+    ref_count = audit_schema_refs(root, config_files, errors)
+    index_links = audit_index_links(root, errors)
+    route_asset_summary = audit_routes_and_assets(root, errors, warnings)
 
     return {
         "schema_version": "1.0.0",
@@ -198,33 +192,28 @@ def audit(root: Path) -> dict[str, Any]:
         "mode": "READ_ONLY",
         "summary": {
             "config_json_files": len(config_files),
-            "schema_files": len(schema_files),
-            "ui_local_assets": len(local_assets),
-            "mission_control_assets": len(assets),
-            "acceptance_records": acceptance["records"],
-            "unique_acceptance_ids": acceptance["unique_ids"],
-            "route_methods": len(routes),
+            "valid_json_files": parsed,
+            "schema_refs_checked": ref_count,
+            "acceptance_items": acceptance_summary["items"],
+            "unique_acceptance_ids": acceptance_summary["unique_ids"],
+            "index_links_checked": index_links,
+            **route_asset_summary,
             "errors": len(errors),
             "warnings": len(warnings),
         },
-        "acceptance": acceptance,
-        "ui_local_assets": local_assets,
-        "mission_control_assets": sorted(assets),
-        "routes": routes,
         "errors": errors,
         "warnings": warnings,
         "limitations": [
-            "Local schema $ref existence is checked; this is not full JSON Schema instance validation.",
-            "Literal route repetitions are emitted as review warnings; dynamic branches and method semantics require human review.",
-            "A clean static audit does not replace HTTP, browser, security, migration or concurrency tests.",
-            "No route is invoked and no external service or provider is contacted.",
+            "This is static contract validation; it does not execute application code or validate all schemas.",
+            "Repeated route literals are warnings for manual branch review, not automatic deletion.",
+            "A clean report does not replace unit/HTTP, browser E2E, recovery/concurrency or security testing.",
         ],
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--pretty", action="store_true")
     args = parser.parse_args()
     report = audit(args.root)
