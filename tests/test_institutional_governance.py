@@ -3,11 +3,11 @@ import json
 import hashlib
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from pathlib import Path
 
-from wi.institutional_governance import InstitutionalGovernanceEngine
+from wi.institutional_governance import InstitutionalGovernanceEngine, InstitutionalGovernanceError
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, SessionAuthority
@@ -161,9 +161,26 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                     owner_token=self.owner_token, docket_id="docket-1")
         with sqlite3.connect(self.db) as db:
             db.execute("UPDATE governance_resolutions SET owner_ratified_at=NULL WHERE docket_id='docket-1'")
-        with self.assertRaisesRegex(Exception, "timestamp"):
+        with self.assertRaisesRegex(InstitutionalGovernanceError, "timestamp"):
             self.engine.require_owner_ratified_resolution(
                 owner_token=self.owner_token, docket_id="docket-1")
+
+    def test_legacy_resolution_schema_gets_additive_ratification_timestamp_column(self):
+        legacy_db = self.root / "legacy-governance.sqlite"
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE governance_resolutions(
+                docket_id TEXT PRIMARY KEY, motion_id TEXT NOT NULL, outcome TEXT NOT NULL,
+                tally_json TEXT NOT NULL, decision_digest TEXT NOT NULL, owner_decision TEXT,
+                owner_rationale_ref TEXT, resolved_at TEXT NOT NULL)""")
+        migrated = InstitutionalGovernanceEngine(
+            legacy_db, EventLedger(legacy_db), chamber_config=self.chambers,
+            agent_config=self.agents, owner_sessions=self.owner,
+            runtime_sessions=self.runtime, owner_id="FGT",
+        )
+        with sqlite3.connect(legacy_db) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(governance_resolutions)")}
+        self.assertIn("owner_ratified_at", columns)
+        self.assertEqual(migrated.ratification_max_age_seconds, 2592000)
 
     def test_owner_can_permanently_invalidate_ratification(self):
         self._open_docket()
