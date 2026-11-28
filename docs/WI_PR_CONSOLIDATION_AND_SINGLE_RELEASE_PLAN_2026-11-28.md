@@ -203,3 +203,19 @@ This is static configuration reconciliation only. The new Python audit, its unit
 5. Keep commercial roles vacant until qualification and FGT ratification; do not use profile candidate pools as permissions or work assignments.
 
 The batch is part of the single-release candidate and must be carried into the one final PR. It is not a standalone production release.
+
+
+## 10. Single release PR opened
+
+Draft PR #25 now targets `main` from `integration/wi-single-release-2026-11-28`:
+https://github.com/Neopram/whetzy-intelligence/pull/25
+
+The PR is the sole final integration/release vehicle. It remains Draft. The original source PRs remain unchanged. The PR's current mergeability metadata must be refreshed before any future operation; mergeable status does not establish test or release readiness.
+
+Static validation completed after integration:
+- all 67 `config/*.json` files parsed successfully;
+- the 213-record master acceptance registry has unique identifiers;
+- the external-provider dossier control formerly duplicated as G6-16 is now G6-20;
+- the canonical institutional division/studio registries and their schemas are present.
+
+No Python, Node, browser, concurrency, recovery, security or production tests have been executed. No CI run was triggered. Do not mark PR #25 ready, merge it or deploy until the exact candidate SHA has full evidence and FGT approves.
