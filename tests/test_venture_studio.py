@@ -20,8 +20,10 @@ class FakeGovernance:
         }:
             raise PermissionError("A ratified FGT governance docket is required")
         refs=set(required_evidence_refs or [])
-        if not any(x.startswith("venture:") for x in refs) or not any(x.startswith("venture-stage:") for x in refs):
-            raise PermissionError("Venture decision is not bound to exact venture and stage")
+        if (not any(x.startswith("venture:") for x in refs)
+                or not any(x.startswith("venture-stage:") for x in refs)
+                or not any(x.startswith("venture-decision-evidence:") for x in refs)):
+            raise PermissionError("Venture decision is not bound to exact venture, stage and decision evidence")
         import hashlib
         return {"docket_id":docket_id,
                 "decision_digest":hashlib.sha256(docket_id.encode()).hexdigest(),
