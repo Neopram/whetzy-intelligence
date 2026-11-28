@@ -379,12 +379,16 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Review migrations, duplicate schemas, route collisions and config drift",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "The read-only release-contract audit is authored and wired into verify_wi.py. Execute on a clean exact-SHA checkout, review every repeated literal route warning and complete any remaining source/schema/route crosswalk before acceptance.",
+      "evidence": [
+        "scripts/wi_release_contract_audit.py checks all config JSON syntax, local JSON Schema $ref existence, acceptance ID/status/evidence contracts, Mission Control literal route inventory and all local script/stylesheet references from ui/index.html against the static asset allowlist and actual files.",
+        "tests/test_wi_release_contract_audit.py covers missing local schema refs, duplicate acceptance IDs, repeated literal route detection by HTTP method and external-vs-local UI asset parsing. Tests NOT EXECUTED.",
+        "scripts/verify_wi.py invokes the release-contract audit as a core stage. Route repetitions remain review warnings until manually resolved; no automatic PASS is assigned."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
