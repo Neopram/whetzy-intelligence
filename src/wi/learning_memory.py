@@ -9,6 +9,7 @@ _HASH=re.compile(r"^[a-f0-9]{64}$")
 class LearningMemory:
  def __init__(self,database:str|Path,ledger:EventLedger,*,owner_id:str):
   if not isinstance(owner_id,str) or not owner_id.strip():raise ValueError("owner_id is required")
+  if str(database)==":memory:":raise ValueError("LearningMemory requires a file-backed SQLite database")
   self.database=str(Path(database).resolve());self.ledger=ledger;self.owner_id=owner_id
   if Path(ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("LearningMemory and EventLedger must share one database")
