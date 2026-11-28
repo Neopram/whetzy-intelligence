@@ -24,3 +24,21 @@ This status file is deliberately conservative. It describes code evidence and re
 - No production readiness is claimed.
 
 The final integration must follow PR dependency order and must not bypass CI.
+
+
+## Release candidate and institutional division update — 2026-11-28
+
+The previous statement “No PR is merged” was stale. The current repository state is:
+- 5 PRs merged into main: #2, #5, #6, #7 and #9.
+- #3 and #4 merged into the separate architecture/evolution-memory-control-room branch; their selected unique work has been ported into the release candidate.
+- #1 is closed unmerged and superseded.
+- 15 source PRs remain open; #25 is the single canonical integration PR to main.
+- PR #25 remains OPEN / DRAFT / unmerged. At the 2026-11-28 snapshot it contained 507 files and 2,603 commits ahead of main; GitHub reported 0 commits behind and mergeable=true. This is not a test or release pass.
+
+WI Business Ventures & Revenue is now represented as a non-authorizing division overlay with six studios and 23 non-binding candidate references. The Commercial Director and studio leads remain vacant; active staffing assignments are empty; EUR 0 is the default budget. Whetzy remains a separately compartmentalized portfolio business.
+
+The 39 agent profiles now have 39 home-department learning paths and the Academy manifest has 46 curricula. All paths remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY. There are still 0 runtime principals, 0 Headquarters presence assignments and 0 enabled/available model candidates.
+
+The canonical WI 2.1 roadmap has 12 waves (W0–W11). Current status is W0–W10 IN_PROGRESS and W11 BLOCKED. All 12 waves remain unclosed under the full definition of done; 11 waves remain after W0 consolidation is accepted.
+
+No PR merge, agent activation, provider activation, wallet connection, live trading, customer outreach or production deployment is implied by this status update.
