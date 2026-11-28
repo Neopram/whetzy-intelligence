@@ -429,5 +429,34 @@ class InstitutionalGovernanceTests(unittest.TestCase):
             self.engine.get_docket(owner_token=self.owner_token,docket_id="missing-docket")
 
 
+    def test_agent_discovery_is_limited_to_its_active_governance_seats(self):
+        self._open_docket()
+        seats=self.engine.list_agent_seats(agent_token=self.tokens["voter"])
+        self.assertEqual(seats["agent_id"],"voter")
+        self.assertEqual([x["seat_id"] for x in seats["seats"]],["seat-voter"])
+        dockets=self.engine.list_agent_dockets(agent_token=self.tokens["voter"],body_id="global")
+        self.assertTrue(any(x["docket_id"]=="docket-1" for x in dockets["dockets"]))
+        with self.assertRaises(PermissionError):
+            self.engine.list_agent_dockets(agent_token=self.tokens["reviewer"],body_id="global")
+        with self.assertRaises(ValueError):
+            self.engine.list_agent_dockets(agent_token=self.tokens["voter"],body_id="global",limit=True)
+
+    def test_governance_rejects_malformed_owner_only_and_transition_fields(self):
+        with self.assertRaises(ValueError):
+            self.engine.create_docket(agent_token=self.tokens["author"],docket_id="bad-owner-flag",
+                body_id="global",title="Bad flag",question="Must reject nonboolean",
+                evidence_refs=["evidence:bad"],requires_owner="false")
+        with self.assertRaises(ValueError):
+            self.engine.suspend_docket(agent_token=self.tokens["chair"],
+                docket_id="missing",reason_ref={"not":"text"})
+        with self.assertRaises(ValueError):
+            self.engine.revoke_seat(owner_token=self.owner_token,
+                seat_id="seat-author",reason_ref={"not":"text"})
+        with self.assertRaises(ValueError):
+            self.engine.appoint_seat(owner_token=self.owner_token,seat_id="bad-scope",
+                body_id="global",agent_id="author",seat_type="member",voting=True,
+                appointment_ref="appointment:evidence",scope=[])
+
+
 if __name__ == "__main__":
     unittest.main()
