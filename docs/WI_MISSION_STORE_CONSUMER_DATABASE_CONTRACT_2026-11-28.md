@@ -71,11 +71,11 @@ A source-level pass through `build_runtime_host()` confirms three intentionally 
 
 Founder portfolio risk analytics is a read/projection service over the Founder reconciliation registry; it does not open a separate SQLite database in the inspected implementation.
 
-### Canonical-path initialization defect found and fixed
+### Canonical-path consistency hardening
 
-Five constructors normalized their effective database path into `self.database` but initialized their schema using the original constructor argument. Their later operations used `self.database`. For relative paths, changing the process working directory after construction could make schema initialization and subsequent reads/writes resolve to different files.
+Five constructors already normalized or validated the effective database path and used `self.database` for later operations. Their schema initialization statements were made consistent by also using `self.database`. Source review does **not** establish a reproducible path-divergence defect from a later working-directory change: initialization occurs during construction, before such a later change. Treat this as defensive consistency hardening, not a proven production bug.
 
-Fixed schema initialization to use the canonical `self.database` in:
+Aligned schema initialization to use the canonical `self.database` in:
 - `src/wi/founder_portfolio_reconciliation.py`
 - `src/wi/aqil_experiment_registry.py`
 - `src/wi/aqil_research_pipeline.py`
