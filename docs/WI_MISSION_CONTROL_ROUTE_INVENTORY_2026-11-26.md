@@ -388,3 +388,14 @@ Before route inventory acceptance, map each of the 198 unique method/path patter
 - one direct HTTP test or a documented and justified indirect service test.
 
 **Current status:** GET guard implementation present; 23-path authorization test authored but not executed; POST Origin enforcement present; complete 198-route contract matrix still OPEN.
+
+
+## Current PR #25 route addendum — Academy artifact review grants — 2026-11-28
+
+Two new authenticated POST method/path patterns are now implemented in the current integration branch:
+- POST /api/owner/academy/artifact-review-grants — Owner-only grant of a time-bounded, exact artifact/learner/assessor/department/review-case access record.
+- POST /api/owner/academy/artifact-review-grants/revoke — Owner-only append-only revocation.
+
+The route family uses the existing global POST Origin/Host check, Owner bearer/session verification, AcademyService Owner façade, EncryptedArtifactVault OwnerSessionAuthority validation, enabled assessor principal and department/skill checks. The route has a direct HTTP regression test for Owner success, Agent denial, grant use and revocation.
+
+This addendum adds two route patterns to the historical 198-pattern inventory. It does not claim the full current route surface has been recounted; the 2026-11-28 exact method/path matrix must be regenerated before P07/W0 acceptance. Test authored, not executed.
