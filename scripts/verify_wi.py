@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""One zero-cost WI verifier shared by Windows, local Python and GitHub Actions.
+
+Core checks use only the Python standard library and an installed Node.js.
+Browser E2E is run only when a Playwright package, config and test directory exist;
+the verifier never downloads dependencies or browsers automatically.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT_DEFAULT = ROOT / ".wi-verification" / "latest.json"
+
+
+def _run(command: list[str], *, env: dict[str, str] | None = None) -> tuple[int, str]:
+    completed = subprocess.run(
+        command, cwd=ROOT, env=env, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+        shell=(os.name == "nt" and command[0].lower().endswith(".cmd")),
+    )
+    output = completed.stdout or ""
+    if output:
+        print(output, end="" if output.endswith("\n") else "\n")
+    return completed.returncode, output
+
+
+def _stage(name: str, status: str, **details: Any) -> dict[str, Any]:
+    result = {"name": name, "status": status, **details}
+    print(f"[{status}] {name}")
+    return result
+
+
+def _git_snapshot() -> dict[str, Any]:
+    git = shutil.which("git")
+    if not git:
+        return {"available": False, "sha": None, "branch": None, "clean": False}
+    sha_code, sha_output = _run([git, "rev-parse", "HEAD"])
+    branch_code, branch_output = _run([git, "branch", "--show-current"])
+    status_code, status_output = _run([git, "status", "--porcelain"])
+    return {
+        "available": True,
+        "sha": sha_output.strip() if sha_code == 0 else None,
+        "branch": branch_output.strip() if branch_code == 0 else None,
+        "clean": status_code == 0 and not status_output.strip(),
+    }
+
+
+def _validate_json() -> tuple[bool, int, list[str]]:
+    files = sorted((ROOT / "config").rglob("*.json"))
+    errors: list[str] = []
+    for path in files:
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{path.relative_to(ROOT).as_posix()}: {type(exc).__name__}: {exc}")
+    return not errors, len(files), errors
+
+
+def _inventory(script: str, label: str, error_field: str) -> dict[str, Any]:
+    code, output = _run([sys.executable, str(ROOT / "scripts" / script),
+                         "--root", str(ROOT), "--pretty"])
+    try:
+        payload = json.loads(output)
+    except json.JSONDecodeError as exc:
+        return _stage(label, "FAIL", exit_code=code,
+                      error=f"Inventory did not emit valid JSON: {exc}")
+    summary = payload.get("summary", {})
+    errors = payload.get(error_field, [])
+    okay = code == 0 and not errors
+    return _stage(label, "PASS" if okay else "FAIL",
+                  exit_code=code, summary=summary,
+                  error_count=len(errors) if isinstance(errors, list) else None)
+
+
+def _browser_e2e_configuration() -> tuple[bool, str]:
+    package_paths = [ROOT / "package.json", ROOT / "ui" / "package.json"]
+    has_playwright = False
+    for package_path in package_paths:
+        if not package_path.is_file():
+            continue
+        try:
+            package = json.loads(package_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        deps = {}
+        deps.update(package.get("dependencies", {}))
+        deps.update(package.get("devDependencies", {}))
+        if "@playwright/test" in deps or "playwright" in deps:
+            has_playwright = True
+    configs = [
+        ROOT / "playwright.config.ts", ROOT / "playwright.config.js",
+        ROOT / "playwright.config.mjs", ROOT / "playwright.config.cjs",
+    ]
+    test_roots = [ROOT / "tests" / "e2e", ROOT / "e2e"]
+    has_config = any(path.is_file() for path in configs)
+    has_tests = any(
+        path.is_file() and (
+            path.name.endswith(".spec.ts") or path.name.endswith(".spec.js")
+            or path.name.endswith(".test.ts") or path.name.endswith(".test.js")
+        )
+        for test_root in test_roots if test_root.is_dir()
+        for path in test_root.rglob("*")
+    )
+    configured = has_playwright and has_config and has_tests
+    reason = "Playwright dependency, config and browser test files are present" if configured else (
+        "Browser E2E is not configured: requires a Playwright dependency, "
+        "playwright.config.* and tests/e2e or e2e test files"
+    )
+    return configured, reason
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, default=REPORT_DEFAULT,
+                        help="JSON evidence report path (default: .wi-verification/latest.json)")
+    parser.add_argument("--require-browser-e2e", action="store_true",
+                        help="Return non-zero when browser E2E is not configured or does not pass")
+    args = parser.parse_args()
+
+    print(f"WI local verification | {ROOT}")
+    stages: list[dict[str, Any]] = []
+    git = _git_snapshot()
+    python_version = platform.python_version()
+    stages.append(_stage(
+        "Environment: Python 3.12+",
+        "PASS" if sys.version_info >= (3, 12) else "FAIL",
+        version=python_version,
+    ))
+
+    node = shutil.which("node")
+    node_version = None
+    if node:
+        code, output = _run([node, "--version"])
+        match = re.match(r"v?(\d+)\.(\d+)(?:\.(\d+))?", output.strip())
+        if code == 0 and match:
+            node_version = output.strip()
+        node_major = int(match.group(1)) if match else 0
+        stages.append(_stage("Environment: Node.js 20+",
+                             "PASS" if code == 0 and node_major >= 20 else "FAIL",
+                             version=node_version or output.strip()))
+    else:
+        stages.append(_stage("Environment: Node.js 20+", "FAIL",
+                             error="node executable not found"))
+
+    stages.append(_stage(
+        "Git exact-SHA snapshot",
+        "PASS" if git["available"] and git["sha"] else "FAIL",
+        sha=git["sha"], branch=git["branch"], clean=git["clean"],
+    ))
+
+    code, output = _run([sys.executable, "-m", "compileall", "-q", "src", "tests"])
+    stages.append(_stage("Compile all Python source and tests",
+                         "PASS" if code == 0 else "FAIL", exit_code=code))
+
+    json_ok, json_count, json_errors = _validate_json()
+    stages.append(_stage("Validate all versioned config JSON",
+                         "PASS" if json_ok else "FAIL",
+                         files_checked=json_count, errors=json_errors))
+
+    if node:
+        code, output = _run([node, "--check", "ui/app.js"])
+        stages.append(_stage("Headquarters JavaScript syntax",
+                             "PASS" if code == 0 else "FAIL", exit_code=code))
+    else:
+        stages.append(_stage("Headquarters JavaScript syntax", "BLOCKED",
+                             error="Node.js is unavailable"))
+
+    stages.append(_inventory("wi_engineering_audit.py",
+                             "Read-only repository inventory", "invalid_json"))
+    stages.append(_inventory("wi_scheduler_call_graph.py",
+                             "Read-only scheduler/task_queue call graph", "python_parse_errors"))
+
+    env = os.environ.copy()
+    src_path = str(ROOT / "src")
+    env["PYTHONPATH"] = src_path + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    code, output = _run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                        env=env)
+    count_match = re.search(r"Ran\s+(\d+)\s+tests?", output)
+    test_count = int(count_match.group(1)) if count_match else None
+    stages.append(_stage("Complete Python unit and HTTP contract test discovery",
+                         "PASS" if code == 0 and test_count is not None else "FAIL",
+                         exit_code=code, tests_run=test_count))
+
+    e2e_configured, e2e_reason = _browser_e2e_configuration()
+    browser_e2e_status = "NOT_CONFIGURED"
+    if e2e_configured:
+        npx = shutil.which("npx") or shutil.which("npx.cmd")
+        if npx:
+            code, output = _run([npx, "--no-install", "playwright", "test"])
+            browser_e2e_status = "PASS" if code == 0 else "FAIL"
+            stages.append(_stage("Playwright browser E2E",
+                                 browser_e2e_status, exit_code=code))
+        else:
+            browser_e2e_status = "BLOCKED"
+            stages.append(_stage("Playwright browser E2E", "BLOCKED",
+                                 error="Playwright is configured but npx is unavailable"))
+    else:
+        stages.append(_stage("Playwright browser E2E", "NOT_CONFIGURED",
+                             reason=e2e_reason))
+
+    core_names = {
+        "Environment: Python 3.12+", "Environment: Node.js 20+",
+        "Git exact-SHA snapshot", "Compile all Python source and tests",
+        "Validate all versioned config JSON", "Headquarters JavaScript syntax",
+        "Read-only repository inventory", "Read-only scheduler/task_queue call graph",
+        "Complete Python unit and HTTP contract test discovery",
+    }
+    core_ok = all(item["status"] == "PASS" for item in stages if item["name"] in core_names)
+    if not core_ok:
+        result = "FAIL"
+    elif not git["clean"]:
+        result = "CORE_PASS_BUT_WORKTREE_NOT_CLEAN"
+    elif browser_e2e_status == "PASS":
+        result = "FULL_LOCAL_E2E_PASS"
+    else:
+        result = "CORE_PASS_BROWSER_E2E_GAP"
+
+    report = {
+        "schema_version": "1.0.0",
+        "tool": "wi_local_verifier",
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "repository": "Neopram/whetzy-intelligence",
+        "root": str(ROOT),
+        "git": git,
+        "environment": {
+            "python": python_version,
+            "node": node_version,
+            "platform": platform.platform(),
+        },
+        "result": result,
+        "browser_e2e": {"status": browser_e2e_status, "reason": e2e_reason},
+        "stages": stages,
+        "tests_run": test_count,
+        "limitations": [
+            "A core PASS is not a browser E2E pass when browser_e2e.status is NOT_CONFIGURED.",
+            "Static inventories do not prove dynamic runtime reachability.",
+            "Local tests do not prove production deployment, provider billing, multi-host operation or real external integrations.",
+            "The report intentionally excludes raw test output, credentials and provider payloads.",
+        ],
+    }
+    report_path = args.report if args.report.is_absolute() else ROOT / args.report
+    try:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                               encoding="utf-8")
+        print(f"Evidence report: {report_path}")
+    except OSError as exc:
+        print(f"Could not write verification report: {type(exc).__name__}: {exc}")
+        return 1
+
+    print(f"WI VERIFICATION RESULT: {result}")
+    if not core_ok:
+        return 1
+    if not git["clean"]:
+        return 2
+    if args.require_browser_e2e and browser_e2e_status != "PASS":
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
