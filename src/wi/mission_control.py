@@ -1,19 +1,68 @@
-"""Read-only loopback Mission Control HTTP server."""
+"""Loopback WI Mission Control with read-only telemetry and Owner-authenticated local actions."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
+import os
 import sqlite3
+import secrets
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 from .whetzy_stewardship import WhetzyStewardship
+from .operations import OperationsStore
+from .research_intelligence import ResearchIntelligence
+from .coordination import CoordinationFabric
+from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
+from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority
+from .provider_readiness import provider_readiness, research_provider_readiness
+from .competency_audit import audit_agent_competencies
+from .public_web_research import PublicWebResearch
+from .learning_memory import LearningMemory
+from .providers import TavilySearchAdapter, ProviderUnavailable
+from .resource_telemetry import resource_snapshot
+from .whetzy_integration_status import whetzy_integration_status
+from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
+from .policy import Action
 
 ROOT=Path(__file__).resolve().parents[2]
 UI_ROOT=ROOT/"ui"
 OFFICE_LAYOUT=ROOT/"config"/"office_layout.json"
+_OWNER_AUTH_FAILURES={}
+_OWNER_AUTH_LOCK=threading.Lock()
+
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+
+def attach_runtime_host(server, runtime_host):
+    """Attach a prepared host explicitly; never called by Mission Control startup."""
+    if getattr(server,"runtime_host",None) is not None:
+        raise RuntimeError("A runtime host is already attached")
+    original_verifier=server.verify_principal
+    sessions=runtime_host["sessions"]
+    owner_id=server.coordination.owner_id
+    def verify_with_runtime(token):
+        try:
+            return original_verifier(token)
+        except PermissionError:
+            try:
+                _,principal=sessions.verify(token)
+            except Exception:
+                raise PermissionError("Invalid or expired WI principal session") from None
+            return {"actor_id":principal.agent_id,"role":"AGENT",
+                "departments":list(principal.departments),
+                "compartments":list(principal.departments)}
+    server.verify_principal=verify_with_runtime
+    server.coordination.verify_token=verify_with_runtime
+    server.runtime_host=runtime_host
+    server.owner_coordination_bridge=OwnerCoordinationBridge(
+        coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
+    return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
+        "owner_bridge":"ATTACHED","workers_started":False}
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version="WI-MissionControl/0.1"
@@ -37,22 +86,1634 @@ class Handler(BaseHTTPRequestHandler):
         host=self.headers.get("Host","").split(":")[0].lower()
         return host in {"127.0.0.1","localhost","[::1]"}
 
+    def _owner_token(self):
+        header=self.headers.get("Authorization","")
+        if not header.startswith("Bearer "):
+            raise PermissionError("Owner bearer token required")
+        token=header[7:]
+        client=self.client_address[0] if self.client_address else "unknown"
+        now=time.monotonic()
+        with _OWNER_AUTH_LOCK:
+            attempts=[stamp for stamp in _OWNER_AUTH_FAILURES.get(client,[]) if now-stamp<60]
+            _OWNER_AUTH_FAILURES[client]=attempts
+            if len(attempts)>=20:
+                raise PermissionError("Owner authentication rate limit exceeded")
+        try:
+            self.server.verify_principal(token)
+        except PermissionError:
+            with _OWNER_AUTH_LOCK:
+                _OWNER_AUTH_FAILURES.setdefault(client,[]).append(now)
+            raise
+        return token
+
+    def _owner_principal(self):
+        """Return the verified principal for a bearer token; callers enforce its role."""
+        token=self._owner_token()
+        principal=self.server.verify_principal(token)
+        if not isinstance(principal,dict):
+            raise PermissionError("Invalid principal")
+        return token,principal
+
     def do_GET(self):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         path=urlsplit(self.path).path
+        owner_only_paths={
+            "/api/institution/roadmap","/api/institution/departments",
+            "/api/operations/plans","/api/ventures","/api/research/summary",
+            "/api/research/providers/status","/api/providers/status",
+            "/api/academy/competency-audit","/api/wallet/readiness",
+            "/api/learning/summary","/api/coordination/summary",
+            "/api/runtime/resources","/api/runtime/status","/api/runtime/runs",
+            "/api/office-layout","/api/presence","/api/events","/api/agents",
+            "/api/tasks","/api/missions",
+        }
+        owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
+                "/api/operations/","/api/research/","/api/runtime/"))
+            or path in owner_only_paths
+            or (path.startswith("/api/agents/") and path.endswith("/events")))
+        if owner_only:
+            try:
+                _,principal=self._owner_principal()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+                return
+            if not isinstance(principal,dict) or principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8")
+                return
         if path=="/api/health":
             report=inspect_history(self.server.ledger)
-            self._json({"service":"wi-mission-control","status":"read_only","history_chain_valid":report.chain_valid,
+            self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
         if path.startswith("/api/whetzy/"):
+            if path == "/api/whetzy/integration-status":
+                runtime_host = getattr(self.server, "runtime_host", None)
+                self._json(whetzy_integration_status(runtime_host, self.server.ledger)); return
             stewardship = self.server.whetzy_stewardship
             if path == "/api/whetzy/summary":
                 self._json(stewardship.summary()); return
             if path == "/api/whetzy/proposals":
                 self._json(stewardship.list(limit=100)); return
             self._send(404, "Unknown Whetzy stewardship endpoint", "text/plain; charset=utf-8"); return
+
+        if path=="/api/institution/roadmap":
+            try: roadmap=json.loads((ROOT/"config"/"ten_leap_status.json").read_text(encoding="utf-8"))
+            except (OSError,json.JSONDecodeError): roadmap={"leaps":[],"release_state":{"production_ready":False}}
+            self._json(roadmap); return
+        if path=="/api/institution/departments":
+            self._json(self.server.operations.department_inventory()); return
+        if path=="/api/operations/plans":
+            self._json(self.server.operations.list_plans()); return
+        if path=="/api/ventures":
+            self._json(self.server.operations.list_opportunities()); return
+        if path=="/api/research/summary":
+            self._json(self.server.research_intelligence.summary()); return
+        if path=="/api/research/providers/status":
+            self._json(research_provider_readiness(ROOT/"config"/"research_provider_catalog.json")); return
+        if path=="/api/providers/status":
+            self._json(provider_readiness(ROOT/"config"/"model_catalog.json")); return
+        if path=="/api/academy/competency-audit":
+            self._json(audit_agent_competencies(agents_path=ROOT/"config"/"agents.json",skills_path=ROOT/"config"/"skill_taxonomy.json",departments_path=ROOT/"config"/"departments.json")); return
+        if path=="/api/wallet/readiness":
+            try: wallet=json.loads((ROOT/"config"/"wallet_connection_manifest.json").read_text(encoding="utf-8"))
+            except (OSError,json.JSONDecodeError): wallet={"wallet_connection_mode":"UNAVAILABLE"}
+            self._json({"mode":wallet.get("wallet_connection_mode"),"permission":wallet.get("default_permission"),"custody":wallet.get("custody"),"connected":False,"live_execution":wallet.get("live_execution",{}).get("enabled",False),"chains":wallet.get("chain_allowlist",[])}); return
+        if path=="/api/learning/summary":
+            self._json(self.server.learning_memory.summary()); return
+        if path in {"/api/agent/academy/curricula","/api/agent/academy/certifications","/api/agent/academy/progress"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+            if service is None:
+                self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                if path=="/api/agent/academy/curricula":result=service.list_curricula(agent_token=token)
+                elif path=="/api/agent/academy/certifications":result=service.list_certifications(agent_token=token)
+                else:result=service.my_progress(agent_token=token)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/agent/memory":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            memory=host.get("agent_memory") if host else None
+            if memory is None:
+                self._send(503,"Authenticated agent memory service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                raw_limit=query.get("limit",["20"])[0]
+                raw_age=query.get("freshness_days",["30"])[0]
+                if not raw_limit.isdigit() or not raw_age.isdigit():
+                    raise ValueError("limit and freshness_days must be integers")
+                types_raw=query.get("types",[""])[0]
+                types=[value for value in types_raw.split(",") if value] or None
+                result=memory.retrieve(agent_token=token,
+                    department=query.get("department",[""])[0],
+                    compartment=query.get("compartment",[""])[0],
+                    memory_types=types,limit=int(raw_limit),freshness_max_age_days=int(raw_age))
+                self._json({"items":result,"count":len(result),"trust":"UNTRUSTED_EVIDENCE",
+                    "instruction_authority":False}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/memory/summary","/api/owner/memory/review-queue","/api/owner/memory/records",
+                    "/api/owner/profiles","/api/owner/skill-candidates",
+                    "/api/owner/reflections","/api/owner/evolution/evaluator",
+                    "/api/owner/evolution/evaluations","/api/owner/academy/summary",
+                    "/api/owner/academy/curricula","/api/owner/academy/enrollments",
+                    "/api/owner/academy/assessments","/api/owner/academy/certifications",
+                    "/api/owner/academy/mentorships","/api/owner/academy/promotions",
+                    "/api/owner/academy/succession-roles"} or path.startswith((
+                    "/api/owner/memory/records/","/api/owner/skill-candidates/",
+                    "/api/owner/reflections/")):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            if not host:
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            try:
+                if path=="/api/owner/memory/summary":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.summary(owner_token=token)); return
+                if path=="/api/owner/memory/records":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.list_records(owner_token=token)); return
+                if path=="/api/owner/memory/review-queue":
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    self._json(service.list_review_queue(owner_token=token)); return
+                if path.startswith("/api/owner/memory/records/") and path.endswith("/export"):
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    memory_id=unquote(path[len("/api/owner/memory/records/"):-len("/export")])
+                    if not memory_id or "/" in memory_id: raise ValueError("Invalid memory identifier")
+                    self._json(service.export(owner_token=token,memory_id=memory_id)); return
+                if path.startswith("/api/owner/memory/records/"):
+                    service=host.get("agent_memory")
+                    if service is None: raise RuntimeError("Agent memory service is not attached")
+                    memory_id=unquote(path[len("/api/owner/memory/records/"):])
+                    if not memory_id or "/" in memory_id: raise ValueError("Invalid memory identifier")
+                    self._json(service.get(memory_id,owner_token=token)); return
+                if path=="/api/owner/profiles":
+                    store=host.get("profile_store")
+                    if store is None: raise RuntimeError("Profile store is not attached")
+                    self._json({agent_id:store.profile_version_history(agent_id,owner_token=token)
+                        for agent_id in host.get("agent_ids",[])}); return
+                if path=="/api/owner/skill-candidates":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    self._json(service.list_candidates(owner_token=token)); return
+                if path.startswith("/api/owner/skill-candidates/"):
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    candidate_id=unquote(path[len("/api/owner/skill-candidates/"):])
+                    if not candidate_id or "/" in candidate_id: raise ValueError("Invalid candidate identifier")
+                    self._json(service.get(owner_token=token,candidate_id=candidate_id)); return
+                if path.startswith("/api/owner/academy/"):
+                    service=host.get("academy")
+                    if service is None: raise RuntimeError("Academy service is not attached")
+                    if path=="/api/owner/academy/summary":result=service.summary(owner_token=token)
+                    elif path=="/api/owner/academy/curricula":result=service.list_curricula(owner_token=token)
+                    elif path=="/api/owner/academy/enrollments":result=service.list_enrollments(owner_token=token)
+                    elif path=="/api/owner/academy/assessments":result=service.list_assessments(owner_token=token)
+                    elif path=="/api/owner/academy/certifications":result=service.list_certifications(owner_token=token)
+                    elif path=="/api/owner/academy/mentorships":result=service.list_mentorships(owner_token=token)
+                    elif path=="/api/owner/academy/promotions":result=service.list_promotions(owner_token=token)
+                    elif path=="/api/owner/academy/succession-roles":result=service.list_succession_roles(owner_token=token)
+                    else: raise KeyError(path)
+                    self._json(result); return
+                if path=="/api/owner/evolution/evaluator":
+                    service=host.get("evolution_evaluator")
+                    if service is None: raise RuntimeError("Evolution evaluator is not attached")
+                    self._json(service.status()); return
+                if path=="/api/owner/evolution/evaluations":
+                    service=host.get("evolution_evaluator")
+                    if service is None: raise RuntimeError("Evolution evaluator is not attached")
+                    self._json(service.list(owner_token=token)); return
+                if path=="/api/owner/reflections":
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    self._json(service.list(owner_token=token)); return
+                if path.startswith("/api/owner/reflections/"):
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    reflection_id=unquote(path[len("/api/owner/reflections/"):])
+                    if not reflection_id or "/" in reflection_id: raise ValueError("Invalid reflection identifier")
+                    self._json(service.get(owner_token=token,reflection_id=reflection_id)); return
+            except KeyError:
+                self._send(404,"Record not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+        if path=="/api/coordination/summary":
+            self._json(self.server.coordination.summary()); return
+        if path=="/api/owner/research/searches":
+            try: self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            self._json(self.server.public_web_research.list(limit=30)); return
+        if path.startswith("/api/owner/research/searches/"):
+            try: self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            search_id=unquote(path[len("/api/owner/research/searches/"):])
+            self._json(self.server.public_web_research.get(search_id)); return
+        if path.startswith("/api/owner/models/evidence/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            evidence_id=unquote(path[len("/api/owner/models/evidence/"):])
+            self._json(archive.get_snapshot(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path == "/api/owner/runtime/retention-preview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            operations=host.get("operations") if host else None
+            if operations is None or not callable(getattr(operations,"retention_preview",None)):
+                self._send(503,"Runtime retention preview is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["500"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                result=operations.retention_preview(owner_id=principal.get("actor_id"),limit=int(raw_limit))
+                self._json(result); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Owner permission required","text/plain; charset=utf-8"); return
+        if path == "/api/owner/runtime/service-status":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            manager=host.get("process_manager") if host else None
+            if manager is None or not callable(getattr(manager,"status",None)):
+                self._send(503,"Read-only process manager status is not attached","text/plain; charset=utf-8"); return
+            try:
+                result=manager.status(timeout_seconds=10)
+                if not isinstance(result,dict):
+                    raise TypeError("Process manager status must return an object")
+                self._json({"read_only":True,"service_control_commands_issued":False,"process_manager":result}); return
+            except Exception:
+                self._send(503,"Process manager status query failed","text/plain; charset=utf-8"); return
+        if path == "/api/owner/runtime/clearance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            host=getattr(self.server,"runtime_host",None)
+            expected_owner=(host.get("owner_id") if isinstance(host,dict) else None) or configured_owner_id()
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+            if not isinstance(host,dict):
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            principals=host.get("principals",[])
+            tools=host.get("tools",{})
+            self._json({
+                "model":"C0-C5 clearance is an identity ceiling; R0-R5 is independent action risk",
+                "clearance_levels":{"C0":"public","C1":"knowledge","C2":"division-confidential","C3":"restricted-audit-and-treasury-read","C4":"council-secret","C5":"constitutional-Owner-only"},
+                "risk_minimum_clearance":RISK_MINIMUM_CLEARANCE,
+                "compartment_minimum_clearance":COMPARTMENT_MINIMUM_CLEARANCE,
+                "agent_clearance":[{"agent_id":p.agent_id,"clearance_level":p.clearance_level,
+                    "compartments":list(p.compartments),"enabled":p.enabled}
+                    for p in principals],
+                "registered_tool_requirements":[{"tool_name":name,"resource":definition.resource,
+                    "operation":definition.operation,"risk":definition.risk,
+                    "compartment":definition.compartment,
+                    "minimum_clearance":"C"+str(max(
+                        (int(RISK_MINIMUM_CLEARANCE.get(definition.risk,"C5")[1:]),
+                         int(COMPARTMENT_MINIMUM_CLEARANCE.get(definition.compartment,"C5")[1:]))
+                    ))}
+                    for name,definition in sorted(tools.items())],
+                "default":"DENY","owner_reserved_actions":"NON_DELEGABLE",
+                "rank_grants_permissions":False,"profile_declarations_are_authority":False
+            }); return
+        if path in {"/api/owner/business-studio/orders","/api/owner/business-studio/quotes"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("commercial_orders") if host else None
+            if service is None:
+                self._send(503,"Commercial Order Service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                rows=(service.list_orders(owner_token=token,limit=int(raw_limit)) if path.endswith("/orders")
+                    else service.list_quotes(owner_token=token,limit=int(raw_limit)))
+                self._json({"records":rows,"payment_events":"NO_VERIFIER_CONFIGURED",
+                    "charges":"DISABLED","refunds":"DISABLED","bank_settlement":"NOT_VERIFIED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/channels":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("channel_governance") if host else None
+            if service is None:
+                self._send(503,"Channel Governance service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"channels":service.list_channels(owner_session=token,limit=int(raw_limit)),
+                    "external_connection":"DISABLED","publication":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/offers":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("commercial_catalog") if host else None
+            if service is None:
+                self._send(503,"Commercial catalogue is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"offers":service.list_offers(owner_session=token,limit=int(raw_limit)),
+                    "publication":"DISABLED","payments":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/assurance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_deliverable_assurance") if host else None
+            if service is None:
+                self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.list_assurance(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/jobs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_job_contracts") if host else None
+            if service is None:
+                self._send(503,"Marketplace Job Contracts service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"jobs":service.list_jobs(owner_session=token,limit=int(raw_limit)),
+                    "activation":"DISABLED","external_contact":"DISABLED","payments":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("external_provider_registry") if host else None
+            if service is None:
+                self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                rows=(service.list_providers(owner_session=token,limit=int(raw_limit))
+                    if path.endswith("/providers") else service.list_capabilities(owner_session=token,limit=int(raw_limit)))
+                self._json({"records":rows,"external_authentication":"NOT_CONFIGURED",
+                    "provider_activation":"DISABLED","job_authority":"DENIED","payments":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/owner/business-studio/support/cases","/api/owner/business-studio/support/retention"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("customer_success") if host else None
+            if service is None:
+                self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+            try:
+                if path.endswith("/retention"):
+                    self._json(service.retention_preview(owner_session=token)); return
+                query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                raw_limit=query.get("limit",["50"])[0]
+                if not raw_limit.isdigit(): raise ValueError("limit must be an integer")
+                self._json({"cases":service.list_cases(owner_session=token,limit=int(raw_limit)),
+                    "external_support":"DISABLED","customer_contact":"DISABLED",
+                    "automatic_deletion":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/recovery":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("financial_recovery") if host else None
+            if service is None:
+                self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/recovery/retention-preview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("financial_recovery") if host else None
+            if service is None:
+                self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.retention_preview(owner_session=token)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/period-close":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"packages":service.list_packages(owner_session=token,limit=100),
+                    "period_close":"FGT_APPROVAL_REQUIRED","bank_authenticity":"NOT_VERIFIED",
+                    "statutory_accounting":"NOT_CERTIFIED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path.startswith("/api/owner/finance/period-close/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            package_id=unquote(path[len("/api/owner/finance/period-close/"):])
+            try:
+                self._json(service.get_package(owner_session=token,package_id=package_id)); return
+            except ValueError as exc:
+                self._send(404,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/tax-obligations":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("tax_obligations") if host else None
+            if service is None:
+                self._send(503,"Tax obligations register is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"obligations":service.list_obligations(owner_session=token,limit=int(raw_limit)),
+                    "tax_determination":"UNASSESSED","filing":"DISABLED","payments":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/treasury-compartments":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("treasury_compartments") if host else None
+            if service is None:
+                self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"compartments":service.list_compartments(owner_session=token,limit=int(raw_limit)),
+                    "cash_movement":"DISABLED","custody":"DISABLED","withdrawals":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/operations":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("financial_operations_workspace") if host else None
+            if service is None:
+                self._send(503,"Financial Operations workspace is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/documents":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_documents") if host else None
+            if service is None:
+                self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"documents":service.list_documents(owner_session=token,limit=100),
+                    "journal_posting":"DISABLED","payments":"DISABLED","tax_treatment":"UNASSESSED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/accounting-controls":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_controls") if host else None
+            if service is None:
+                self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"opening_balances":service.list_openings(owner_session=token,limit=100),
+                    "periods":service.list_periods(owner_session=token,limit=60),
+                    "accounting_verification":host.get("accounting_book").verify() if host.get("accounting_book") else None,
+                    "cash_movement":"DISABLED","bank_authenticity":"NOT_VERIFIED",
+                    "statutory_accounting":"NOT_CERTIFIED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/chart-templates":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_chart_templates") if host else None
+            if service is None:
+                self._send(503,"Accounting chart template registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"templates":service.list_templates(owner_session=token,limit=100),
+                    "accounts_seeded":False,"opening_balances":"NOT_CREATED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/finance/accounting-policies":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            registry=host.get("accounting_policy_registry") if host else None
+            if registry is None:
+                self._send(503,"Accounting policy registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json({"policies":registry.list_policies(owner_session=token,limit=100),
+                    "posting_enabled":False,"tax_filing":"DISABLED","statutory_accounting":"NOT_CERTIFIED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/policies":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            registry=host.get("agent_economy_policy_registry") if host else None
+            if registry is None:
+                self._send(503,"Agent economy policy registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"policies":registry.list_policies(owner_session=token,limit=int(raw_limit)),
+                    "policy_effect":"SIMULATION_ONLY","award_execution":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/governance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                bodies=governance.list_bodies()
+                self._json({"bodies":[{"body":body,"seats":governance.list_seats(body["body_id"])} for body in bodies],
+                    "decision_authority":"FGT_RESERVED","merit_to_permission_grant":False,
+                    "votes_execute_actions":False}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/integrity":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("contribution_integrity") if host else None
+            if service is None:
+                self._send(503,"Contribution integrity analyzer is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("events_per_agent",["1000"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"events_per_agent must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.analyze(owner_session=token,events_per_agent=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/economy/contributions":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("agent_contribution_projection") if host else None
+            if service is None:
+                self._send(503,"Agent contribution projection is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_agents=query.get("limit_agents",["100"])[0]
+            raw_events=query.get("events_per_agent",["1000"])[0]
+            if not raw_agents.isdigit() or not raw_events.isdigit():
+                self._send(400,"Projection limits must be integers","text/plain; charset=utf-8"); return
+            try:
+                result=service.snapshot(owner_session=token,limit_agents=int(raw_agents),events_per_agent=int(raw_events))
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/paper-markets":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_paper_market") if host else None
+            if service is None:
+                self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                result={"markets":service.list_markets(owner_session=token,limit=int(raw_limit)),
+                    "live_orders":"DISABLED","wallets":"DISABLED","exchange":"DISABLED"}
+                market_id=query.get("market_id",[None])[0]
+                if market_id:
+                    result["portfolio"]=service.portfolio(owner_session=token,market_id=market_id)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/participation":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_participation") if host else None
+            if service is None:
+                self._send(503,"Token participation registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"declarations":service.list_declarations(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "ownership":"NONE","token_allocations":"NONE","compensation":"NONE"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/reviews":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness_reviews") if host else None
+            if service is None:
+                self._send(503,"Token readiness review registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            artifact_id=query.get("artifact_id",[None])[0]
+            try:
+                self._json({"reviews":service.list_reviews(owner_session=token,
+                    artifact_id=artifact_id,limit=int(raw_limit)),
+                    "external_legal_clearance":"NOT_PROVIDED","external_security_audit":"NOT_PROVIDED",
+                    "launch_eligibility":"BLOCKED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/risk-governance":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/paper-portfolios":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_paper_portfolio") if host else None
+            if service is None:
+                self._send(503,"AQIL paper portfolio service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/research-runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_research_pipeline") if host else None
+            if service is None:
+                self._send(503,"AQIL research pipeline is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/experiments":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_experiments") if host else None
+            if service is None:
+                self._send(503,"AQIL experiment registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/aqil/market-data/catalog":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_market_data") if host else None
+            if service is None:
+                self._send(503,"AQIL market-data catalog is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/wealth/boundary":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_wealth_boundary") if host else None
+            if service is None:
+                self._send(503,"Founder wealth boundary is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/wealth/snapshots":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_snapshots") if host else None
+            if service is None:
+                self._send(503,"Founder personal portfolio snapshot service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.list_snapshots(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/wealth/reconciliations":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_reconciliation") if host else None
+            if service is None:
+                self._send(503,"Founder portfolio reconciliation service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.list_reconciliations(owner_session=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/overview":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness_overview") if host else None
+            if service is None:
+                self._send(503,"Token readiness overview is not attached","text/plain; charset=utf-8"); return
+            try:
+                self._json(service.snapshot(owner_session=token)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/disclosures":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_disclosures") if host else None
+            if service is None:
+                self._send(503,"Token disclosure registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"disclosures":service.list_drafts(owner_session=token,limit=int(raw_limit)),
+                    "publication":"DISABLED","investor_solicitation":"DISABLED","launch_eligibility":"BLOCKED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/contract-specs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_contract_specs") if host else None
+            if service is None:
+                self._send(503,"Token contract specification registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"specifications":service.list_specs(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "compilation":"NOT_COMPILED","deployment":"DISABLED","signing":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/tokenomics-scenarios":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("tokenomics_scenarios") if host else None
+            if service is None:
+                self._send(503,"Tokenomics scenario engine is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"scenarios":service.list_scenarios(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "valuation":"NOT_COMPUTED","financial_entitlements_created":False,
+                    "wallets":"DISABLED","issuance":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/issuer-dossiers":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness") if host else None
+            if service is None:
+                self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"issuer_dossiers":service.list_issuer_dossiers(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "issuer_verification":"UNVERIFIED","founder_personal_separate":True,
+                    "whetzy_excluded":True,"agent_ownership_disabled":True,
+                    "launch_eligibility":"BLOCKED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/legal-dossiers":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness") if host else None
+            if service is None:
+                self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            proposal_id=query.get("proposal_id",[None])[0]
+            try:
+                self._json({"legal_dossiers":service.list_legal_dossiers(owner_session=token,
+                    proposal_id=proposal_id,limit=int(raw_limit)),
+                    "legal_conclusion":"UNASSESSED","launch_eligibility":"BLOCKED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/token-readiness/proposals":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness") if host else None
+            if service is None:
+                self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json({"proposals":service.list_proposals(owner_session=token,limit=int(raw_limit)),
+                    "launch":"DISABLED","wallets":"DISABLED","publication":"DISABLED"}); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-studio/workspace":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            workspace=host.get("business_studio_workspace") if host else None
+            if workspace is None:
+                self._send(503,"Business Studio workspace is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(workspace.snapshot(owner_token=token,limit=int(raw_limit))); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+        if path == "/api/owner/commercial/workspace":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            workspace=host.get("commercial_workspace") if host else None
+            if workspace is None:
+                self._send(503,"Commercial opportunity workspace is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(workspace.snapshot(owner_token=token,limit=int(raw_limit))); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+        if path == "/api/owner/pilots":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            pilot=host.get("read_only_pilot") if host else None
+            if pilot is None:
+                self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["50"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(pilot.list_pilots(owner_id=principal.get("actor_id"),limit=int(raw_limit))); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path.startswith("/api/owner/pilots/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            pilot=host.get("read_only_pilot") if host else None
+            if pilot is None:
+                self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+            pilot_id=unquote(path[len("/api/owner/pilots/"):])
+            if not pilot_id or "/" in pilot_id:
+                self._send(400,"Invalid pilot identifier","text/plain; charset=utf-8"); return
+            try:
+                self._json(pilot.get_pilot(owner_id=principal.get("actor_id"),pilot_id=pilot_id)); return
+            except KeyError:
+                self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/models/policy-evidence":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            evidence_type=query.get("type",[None])[0]
+            try:
+                raw_limit=query.get("limit",["100"])[0]
+                if not raw_limit.isdigit(): raise ValueError("limit must be an integer")
+                limit=int(raw_limit)
+                self._json(archive.list_policy_evidence(owner_id=principal.get("actor_id"),
+                    evidence_type=evidence_type,limit=limit)); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path.startswith("/api/owner/models/policy-evidence/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            evidence_id=unquote(path[len("/api/owner/models/policy-evidence/"):])
+            self._json(archive.get_policy_evidence(owner_id=principal.get("actor_id"),evidence_id=evidence_id)); return
+        if path in {"/api/agent/mailbox/inbox","/api/agent/mailbox/outbox"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            mailbox=host.get("mailbox") if host else None
+            if mailbox is None or not mailbox.protection_ready:
+                self._send(503,"Encrypted runtime mailbox is not available","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                if path=="/api/agent/mailbox/inbox":
+                    self._json(mailbox.list_inbox(recipient_token=token,limit=50)); return
+                self._json(mailbox.list_outbox(sender_token=token,limit=50)); return
+            except PermissionError:
+                self._send(403,"Agent session is not authorized","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+
+        if path=="/api/owner/runtime/actions/unresolved":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            reconciler=host.get("action_reconciler") if host else None
+            if reconciler is None:
+                self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            try:
+                limit=int(query.get("limit",["200"])[0])
+                self._json(reconciler.list_unresolved(owner_id=principal.get("actor_id"),limit=limit)); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/owner/runtime/actions/history":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            reconciler=host.get("action_reconciler") if host else None
+            if reconciler is None:
+                self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            agent_id=query.get("agent_id",[""])[0]
+            idempotency_key=query.get("idempotency_key",[""])[0]
+            try:
+                self._json(reconciler.history(agent_id=agent_id,idempotency_key=idempotency_key,
+                    owner_id=principal.get("actor_id"))); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/owner/resource-budgets/outstanding":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            budgets=host.get("resource_budgets") if host else None
+            if budgets is None:
+                self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            period=query.get("period",[None])[0]
+            raw_limit=query.get("limit",["500"])[0]
+            try:
+                limit=int(raw_limit)
+                self._json(budgets.list_outstanding(owner_id=principal.get("actor_id"),
+                    period=period or None,limit=limit)); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/owner/resource-budgets/alerts":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            budgets=host.get("resource_budgets") if host else None
+            if budgets is None:
+                self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            period=query.get("period",[None])[0]
+            if not period:
+                self._send(400,"period is required","text/plain; charset=utf-8"); return
+            try:
+                self._json(budgets.evaluate_alerts(owner_id=principal.get("actor_id"),period=period)); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path=="/api/owner/resource-budgets/summary":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            budgets=host.get("resource_budgets") if host else None
+            if budgets is None:
+                self._send(503,"Prepared resource budget ledger is not attached","text/plain; charset=utf-8"); return
+            self._json(budgets.summary(owner_id=principal.get("actor_id")))
+            return
+        if path=="/api/owner/models/evidence":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            archive=host.get("model_evidence_archive") if host else None
+            if archive is None:
+                self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+            self._json(archive.list_evidence(owner_id=principal.get("actor_id"),limit=100)); return
+        if path=="/api/owner/mailbox/outbox":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER":
+                self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            mailbox=host.get("mailbox") if host else None
+            if mailbox is None:
+                self._send(503,"Prepared runtime mailbox is not attached","text/plain; charset=utf-8"); return
+            self._json(mailbox.list_owner_outbox(owner_id=principal.get("actor_id"),limit=100)); return
+        if path=="/api/owner/coordination/inbox":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            self._json(self.server.coordination.inbox(token=token,limit=100)); return
+        if path.startswith("/api/owner/coordination/thread/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            thread_id=unquote(path[len("/api/owner/coordination/thread/"):])
+            self._json(self.server.coordination.thread(token=token,correlation_id=thread_id,limit=100)); return
+        if path=="/api/owner/runtime/supervisor/runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            supervisor=host.get("supervisor") if host else None
+            if supervisor is None:
+                self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+            self._json(supervisor.recent_runs(limit=50)); return
+        if path.startswith("/api/owner/governance/decisions/") and path.endswith("/journal"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            docket_id=unquote(path[len("/api/owner/governance/decisions/"):-len("/journal")].strip("/"))
+            try: self._json(governance.list_decision_journal(owner_token=token,docket_id=docket_id))
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except KeyError:
+                self._send(404,"Record not found","text/plain; charset=utf-8")
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
+        if path=="/api/owner/executive/notifications/policy":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            policy=host.get("external_notifications") if host else None
+            if policy is None:
+                self._send(503,"External notification policy is not attached","text/plain; charset=utf-8"); return
+            try: self._json(policy.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
+        if path=="/api/owner/executive/briefing":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("executive_briefing") if host else None
+            if service is None:
+                self._send(503,"Executive briefing service is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query)
+            try:
+                result=service.get(owner_token=token,briefing_date=query.get("date",[None])[0])
+                self._json({"briefing":result,"available":result is not None})
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
+        if path=="/api/owner/executive/alerts":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            queue=host.get("executive_alerts") if host else None
+            if queue is None:
+                self._send(503,"Executive alert queue is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query)
+            try:
+                limit=int(query.get("limit",["100"])[0])
+                rows=queue.list(owner_token=token,status=query.get("status",[None])[0],
+                    severity=query.get("severity",[None])[0],limit=limit)
+                self._json({"alerts":rows,"summary":queue.summary(owner_token=token),
+                    "external_delivery":"DISABLED"})
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
+        if path=="/api/owner/executive/telemetry":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            telemetry=host.get("executive_telemetry") if host else None
+            if telemetry is None:
+                self._send(503,"Executive telemetry is not attached","text/plain; charset=utf-8"); return
+            try: self._json(telemetry.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
+        if path=="/api/owner/jarvis/authority":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            authority=host.get("executive_authority") if host else None
+            if authority is None:
+                self._send(503,"JARVIS executive authority is not attached","text/plain; charset=utf-8"); return
+            try: self._json(authority.snapshot(owner_token=token))
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8")
+            return
+        if path=="/api/executive/summary":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            with sqlite3.connect(self.server.database) as db:
+                counts={}
+                for table,key in (("missions","missions"),("task_queue","tasks"),("runtime_runs","runtime_runs")):
+                    try: counts[key]=db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
+                    except sqlite3.OperationalError: counts[key]=0
+                try: counts["awaiting_owner_review"]=db.execute(
+                    "SELECT COUNT(*) FROM missions WHERE status IN ('AWAITING_OWNER_REVIEW','AWAITING_REVIEW')").fetchone()[0]
+                except sqlite3.OperationalError: counts["awaiting_owner_review"]=0
+            report=inspect_history(self.server.ledger)
+            attached=getattr(self.server,"runtime_host",None)
+            whetzy_status=whetzy_integration_status(attached,self.server.ledger)
+            self._json({"authenticated":True,"owner_id":self.server.verify_principal(token)["actor_id"],
+                "counts":counts,"coordination":self.server.coordination.summary(),
+                "whetzy_integration":whetzy_status,
+                "history_chain_valid":report.chain_valid,
+                "runtime_state":"PREPARED_DORMANT" if attached else "NOT_STARTED_OR_NOT_ATTACHED",
+                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if attached and attached.get("supervisor") else "DISABLED",
+                "external_delivery":"DISABLED"})
+            return
+        if path=="/api/runtime/resources":
+            self._json(resource_snapshot(getattr(self.server,"data_dir",ROOT)))
+            return
+        if path=="/api/runtime/status":
+            model_file=ROOT/"config"/"model_catalog.json"
+            try:
+                catalog=json.loads(model_file.read_text(encoding="utf-8"))
+                models=catalog.get("models",[])
+                enabled=[x for x in models if x.get("enabled") is True and x.get("available") is True]
+            except (OSError,json.JSONDecodeError):
+                enabled=[]
+            with sqlite3.connect(self.server.database) as db:
+                tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                runs=0; pending=0
+                if "runtime_runs" in tables:
+                    runs=db.execute("SELECT COUNT(*) FROM runtime_runs").fetchone()[0]
+                    pending=db.execute("SELECT COUNT(*) FROM runtime_runs WHERE status='AWAITING_REVIEW'").fetchone()[0]
+            attached=getattr(self.server,"runtime_host",None)
+            lifecycle=attached.get("lifecycle") if isinstance(attached,dict) else None
+            lifecycle_status=lifecycle.status() if lifecycle is not None else {"state":"NOT_ATTACHED","ready":False}
+            supervisor=attached.get("supervisor") if attached else None
+            worker_pool=attached.get("worker_supervisor") if attached else None
+            worker_status=worker_pool.status() if worker_pool is not None else {"supervisor":"NOT_CONFIGURED","active_workers":0}
+            worker_state=worker_status.get("supervisor")
+            workers_started=worker_state in {"RUNNING","STOPPING"}
+            operations=attached.get("operations") if attached else None
+            operations_status=(operations.status() if operations is not None and callable(getattr(operations,"status",None))
+                else {"state":"STATUS_UNAVAILABLE" if operations is not None else "NOT_CONFIGURED"})
+            mailbox_processing=attached.get("mailbox_processing") if attached else None
+            mailbox_processing_status=(mailbox_processing.status() if mailbox_processing is not None
+                and callable(getattr(mailbox_processing,"status",None))
+                else {"state":"NOT_CONFIGURED"})
+            ready=lifecycle_status.get("state")=="READY"
+            self._json({"kernel":"AVAILABLE_IN_CODE",
+                "executor":"PREPARED_HOST_ATTACHED" if attached else "NOT_ATTACHED_TO_MISSION_CONTROL",
+                "lifecycle":lifecycle_status,
+                "provider_candidates_enabled":len(enabled),
+                "live_model_adapters":len(attached.get("model_adapters",[])) if attached else 0,
+                "active_agent_sessions":worker_status.get("active_workers",0),
+                "prepared_agent_workers":len(attached.get("mailbox_workers",{})) if attached else 0,
+                "worker_pool":worker_status,
+                "operations":operations_status,
+                "mailbox_processing":mailbox_processing_status,
+                "supervisor_available":bool(supervisor),
+                "supervisor_mode":"OWNER_INVOKED_BOUNDED_TICK" if supervisor and ready else "BLOCKED_UNTIL_READY" if supervisor else "DISABLED",
+                "can_accept_supervisor_ticks":bool(supervisor and ready),
+                "recorded_runs":runs,"awaiting_review":pending,
+                "execution_enabled":bool(supervisor and ready),
+                "workers_started":workers_started,
+                "note":"Host is prepared but dormant until Owner activation. Activation does not start background workers, periodic operations, or provider calls." if attached and not ready else "Host lifecycle is READY; bounded Owner-invoked ticks are available. Worker-pool state is reported separately." if ready else "The runtime kernel is implemented, but no runtime host is attached or agent worker activated."})
+            return
+        if path=="/api/runtime/runs":
+            with sqlite3.connect(self.server.database) as db:
+                try:
+                    rows=db.execute("SELECT run_id,task_id,agent_id,provider,model_id,status,artifact_hash,created_at FROM runtime_runs ORDER BY created_at DESC LIMIT 50").fetchall()
+                except sqlite3.OperationalError: rows=[]
+            self._json([{"run_id":r[0],"task_id":r[1],"agent_id":r[2],"provider":r[3],
+                "model_id":r[4],"status":r[5],"artifact_hash":r[6],"created_at":r[7]} for r in rows])
+            return
         if path=="/api/office-layout":
             try:
                 layout=json.loads(OFFICE_LAYOUT.read_text(encoding="utf-8"))
@@ -142,14 +1803,15 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     rows = db.execute("""SELECT task_id, mission_id, title, department,
                         assigned_agent_id, required_skill, status, attempt_count, max_attempts,
-                        lease_expires_at, last_error, updated_at
+                        lease_expires_at, last_error, updated_at, depends_on_json
                         FROM task_queue ORDER BY updated_at DESC LIMIT 100""").fetchall()
                 except sqlite3.OperationalError:
                     rows = []
             self._json([{"id": r[0], "mission_id": r[1], "title": r[2],
                 "department": r[3], "assigned_agent_id": r[4], "required_skill": r[5],
                 "status": r[6], "attempt_count": r[7], "max_attempts": r[8],
-                "lease_expires_at": r[9], "last_error": r[10], "updated_at": r[11]}
+                "lease_expires_at": r[9], "last_error": r[10], "updated_at": r[11],
+                "depends_on": json.loads(r[12] or "[]")}
                 for r in rows])
             return
         if path=="/api/missions":
@@ -169,11 +1831,2116 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200,content,ASSETS[asset])
 
     def do_POST(self):
-        # Apply the same Host guard to rejected mutations; this prototype is loopback-only.
         if not self._host_allowed():
-            self._send(403, "Forbidden", "text/plain; charset=utf-8")
+            self._send(403,"Forbidden","text/plain; charset=utf-8"); return
+        origin=self.headers.get("Origin")
+        if not origin:
+            self._send(403,"Origin header required","text/plain; charset=utf-8"); return
+        parsed=urlsplit(origin)
+        if (parsed.scheme!="http" or not parsed.netloc
+                or parsed.netloc.lower()!=self.headers.get("Host","").lower()
+                or parsed.path or parsed.query or parsed.fragment
+                or parsed.username or parsed.password):
+            self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
+        request_path=urlsplit(self.path).path
+        if request_path=="/api/agent/presence":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("presence_service") if isinstance(host,dict) else None
+            if service is None:
+                self._send(503,"Runtime presence service is not attached","text/plain; charset=utf-8"); return
+            agent_id=principal.get("actor_id")
+            runtime_principal=next((p for p in host.get("principals",[])
+                if getattr(p,"agent_id",None)==agent_id),None)
+            if runtime_principal is None:
+                self._send(403,"Agent is not an active runtime principal","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"floor_id","location_id","status"}
+                allowed=required|{"mission_id"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Presence payload must contain floor_id, location_id, status and optional mission_id")
+                profile=host["profile_store"].get(agent_id)
+                if profile.runtime_version!=runtime_principal.runtime_version:
+                    self._send(403,"Agent runtime version no longer matches its registered profile","text/plain; charset=utf-8"); return
+                result=service.record(agent_id=agent_id,
+                    runtime_version=runtime_principal.runtime_version,
+                    session_ref="session-sha256:"+hashlib.sha256(token.encode("utf-8")).hexdigest(),
+                    floor_id=payload["floor_id"],location_id=payload["location_id"],
+                    status=payload["status"],mission_id=payload.get("mission_id"))
+                self._json(result); return
+            except KeyError:
+                self._send(403,"Agent profile is not registered","text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Presence authorization denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/runtime/action-approvals":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            host=getattr(self.server,"runtime_host",None)
+            expected_owner=(host.get("owner_id") if isinstance(host,dict) else None) or configured_owner_id()
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+            policy=host.get("policy") if isinstance(host,dict) else None
+            if policy is None:
+                self._send(503,"Runtime policy engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"approval_ref","expires_at","action","max_amount","max_quantity"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Approval payload must contain exactly approval_ref, expires_at, action, max_amount and max_quantity")
+                action_data=payload["action"]
+                action_fields={"agent_id","mission_id","compartment","resource","operation",
+                    "risk","payload","target_id","scope","amount","quantity"}
+                if not isinstance(action_data,dict) or set(action_data)!=action_fields:
+                    raise ValueError("Action must contain the complete exact-action identity and scope")
+                action=Action(**action_data)
+                result=policy.approve_action_authenticated(approval_ref=payload["approval_ref"],
+                    action=action,expires_at=payload["expires_at"],owner_token=token,
+                    max_amount=payload["max_amount"],max_quantity=payload["max_quantity"])
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Exact-action approval denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError,KeyError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/aqil/risk-reviews":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"subject_type","subject_id","subject_sha256","review_scope","decision",
+                    "rationale","evidence_sha256","conflict_of_interest","conflict_declaration_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Risk review payload contains missing or unknown fields")
+                result=service.review(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/aqil/risk-decisions":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_risk_governance") if host else None
+            if service is None:
+                self._send(503,"AQIL risk governance is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"subject_type","subject_id","decision","rationale","evidence_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Owner risk decision contains missing or unknown fields")
+                result=service.owner_decide(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path in {"/api/owner/aqil/paper-portfolios/create",
+                "/api/owner/aqil/paper-portfolios/market-snapshots",
+                "/api/owner/aqil/paper-portfolios/simulate-order"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_paper_portfolio") if host else None
+            if service is None:
+                self._send(503,"AQIL paper portfolio service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("Paper portfolio payload must be an object")
+                if request_path.endswith("/create"):
+                    method=service.create_portfolio
+                    expected={"name","base_currency","initial_cash"}
+                elif request_path.endswith("/market-snapshots"):
+                    method=service.record_market_snapshot
+                    expected={"instrument_id","price","currency","as_of","source_data_sha256"}
+                else:
+                    method=service.simulate_order
+                    expected={"portfolio_id","instrument_id","side","quantity","market_snapshot_id",
+                        "idempotency_key","fee_bps","spread_bps","slippage_bps","latency_ms"}
+                if set(payload)!=expected: raise ValueError("Paper portfolio payload contains missing or unknown fields")
+                result=method(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/aqil/research-runs":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_research_pipeline") if host else None
+            if service is None:
+                self._send(503,"AQIL research pipeline is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=50_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"experiment_id","walk_forward_folds","holdout_start","holdout_end",
+                    "purge_seconds","embargo_seconds","baseline_id","random_seed","reproduction_commit"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Research run plan contains missing or unknown fields")
+                result=service.prepare_run(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/aqil/experiments":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_experiments") if host else None
+            if service is None:
+                self._send(503,"AQIL experiment registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=50_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"experiment_key","version","hypothesis","universe","benchmark","horizon","signal",
+                    "feature_set","data_cutoff","target","costs","capacity","failure_modes","kill_criteria",
+                    "dataset_ids","source_hashes","code_commit","holdout_commitment_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Experiment manifest contains missing or unknown fields")
+                result=service.preregister(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path in {"/api/owner/aqil/market-data/providers",
+                "/api/owner/aqil/market-data/instruments","/api/owner/aqil/market-data/datasets"}:
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("aqil_market_data") if host else None
+            if service is None:
+                self._send(503,"AQIL market-data catalog is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("Catalog payload must be an object")
+                if request_path.endswith("/providers"):
+                    method=service.register_provider
+                    expected={"provider_name","domain","license_type","territory","permitted_uses","rights_evidence_sha256"}
+                elif request_path.endswith("/instruments"):
+                    method=service.register_instrument
+                    expected={"asset_class","symbol","venue","currency","identifier_type","identifier_value"}
+                else:
+                    method=service.register_dataset
+                    expected={"instrument_id","provider_id","source_as_of","delay_seconds","calendar_id",
+                        "corporate_actions_status","quality_flags","data_sha256"}
+                    expected_optional={"revision_of","retention_days"}
+                    if not expected.issubset(payload) or not set(payload).issubset(expected|expected_optional):
+                        raise ValueError("Dataset manifest contains missing or unknown fields")
+                    result=method(owner_session=token,**payload)
+                    self._json(result); return
+                if set(payload)!=expected:
+                    raise ValueError("Catalog payload contains missing or unknown fields")
+                result=method(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/wealth/risk":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_risk") if host else None
+            if service is None:
+                self._send(503,"Founder portfolio risk service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=100_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"reconciliation_id"}
+                allowed=required|{"scenarios"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Risk-analysis payload contains missing or unknown fields")
+                result=service.analyze(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/wealth/reconciliations":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_reconciliation") if host else None
+            if service is None:
+                self._send(503,"Founder portfolio reconciliation service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=1_000_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"snapshot_id","records"}
+                allowed=required|{"retention_days"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Reconciliation payload contains missing or unknown fields")
+                result=service.create_reconciliation(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/wealth/snapshots":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("founder_portfolio_snapshots") if host else None
+            if service is None:
+                self._send(503,"Founder personal portfolio snapshot service is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=1_900_000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                required={"source_payload","source_as_of","currency","account_pseudonym"}
+                allowed=required|{"retention_days"}
+                if not isinstance(payload,dict) or not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Founder snapshot payload contains missing or unknown fields")
+                result=service.create_snapshot(owner_session=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+            except (ValueError,TypeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/token-readiness/paper-orders":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_paper_market") if host else None
+            if service is None:
+                self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"market_id","side","quantity","rationale_sha256","idempotency_key"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Paper order payload contains missing or unknown fields")
+                result=service.submit_order(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/token-readiness/participation":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_participation") if host else None
+            if service is None:
+                self._send(503,"Token participation registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"proposal_id","interested","scope","conflict_disclosure_sha256","declaration_sha256"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Participation payload contains missing or unknown fields")
+                result=service.declare(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/token-readiness/reviews":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("token_readiness_reviews") if host else None
+            if service is None:
+                self._send(503,"Token readiness review registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"artifact_type","artifact_id","artifact_sha256","decision","rationale",
+                    "review_scope","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Token review payload contains missing or unknown fields")
+                result=service.review(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/owner/session":
+            authority=getattr(self.server,"owner_sessions",None)
+            if authority is None:
+                self._send(503,"Owner session authority is not configured","text/plain; charset=utf-8"); return
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Owner bootstrap credential required","text/plain; charset=utf-8"); return
+            try: issued=authority.issue_from_bootstrap(header[7:])
+            except PermissionError:
+                self._send(401,"Owner bootstrap credential rejected","text/plain; charset=utf-8"); return
+            self._json({"access_token":issued,"token_type":"Bearer","expires_in":authority.ttl_seconds})
             return
-        self._send(405, "Read-only prototype: mutations are not exposed", "text/plain; charset=utf-8")
+        if request_path=="/api/agent/finance/documents/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_documents") if host else None
+            if service is None:
+                self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"document_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Accounting document review payload contains missing or unknown fields")
+                result=service.review_document(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/period-close/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_period_close") if host else None
+            if service is None:
+                self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"package_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Period close review payload contains missing or unknown fields")
+                self._json(service.review(agent_token=token,**payload)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/tax-obligations/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("tax_obligations") if host else None
+            if service is None:
+                self._send(503,"Tax obligations register is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified tax/accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"obligation_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Tax obligation review payload contains missing or unknown fields")
+                self._json(service.review(agent_token=token,**payload)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/treasury-compartments/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("treasury_compartments") if host else None
+            if service is None:
+                self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified finance reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"compartment_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Treasury review payload contains missing or unknown fields")
+                self._json(service.review(agent_token=token,**payload)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/opening-balances/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_controls") if host else None
+            if service is None:
+                self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=24000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"opening_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Opening-balance review payload contains missing or unknown fields")
+                self._json(service.review_opening_balance(agent_token=token,**payload)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/chart-templates/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("accounting_chart_templates") if host else None
+            if service is None:
+                self._send(503,"Accounting chart template registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"template_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Chart review payload contains missing or unknown fields")
+                result=service.review(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/finance/accounting-policies/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            registry=host.get("accounting_policy_registry") if host else None
+            if registry is None:
+                self._send(503,"Accounting policy registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified internal accounting reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=10000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"policy_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Accounting policy review payload contains missing or unknown fields")
+                result=registry.review_policy(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/business-studio/assurance/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("marketplace_deliverable_assurance") if host else None
+            if service is None:
+                self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Qualified internal Agent reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"submission_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Deliverable review payload contains missing or unknown fields")
+                result=service.review_submission(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/business-studio/providers/capabilities/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("external_provider_registry") if host else None
+            if service is None:
+                self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent reviewer required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=12000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"capability_id","decision","rationale","evidence_ref","conflict_of_interest","conflict_declaration_ref"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Capability review payload contains missing or unknown fields")
+                result=service.review_capability(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/business-studio/support/cases":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("customer_success") if host else None
+            if service is None:
+                self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=8000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"customer_ref_hash","category","severity","summary","purpose_ref","order_id"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Support intake payload contains missing or unknown fields")
+                result=service.open_case(agent_token=token,**payload)
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/pilot/review":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            pilot=host.get("read_only_pilot") if host else None
+            if pilot is None:
+                self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                result=pilot.record_independent_pass(agent_token=header[7:],
+                    pilot_id=payload.get("pilot_id"),evidence_refs=payload.get("evidence_refs"))
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Pilot not found","text/plain; charset=utf-8"); return
+        if request_path=="/api/agent/business-studio/reviews/decision":
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            service=host.get("asset_review") if host else None
+            if service is None:
+                self._send(503,"Independent AssetReviewService is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=16000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                expected={"case_id","category","decision","evidence_refs","findings","rationale"}
+                if not isinstance(payload,dict) or set(payload)!=expected:
+                    raise ValueError("Review payload contains missing or unknown fields")
+                result=service.submit_decision(reviewer_session=header[7:],
+                    case_id=payload["case_id"],category=payload["category"],decision=payload["decision"],
+                    evidence_refs=payload["evidence_refs"],findings=payload["findings"],
+                    rationale=payload["rationale"])
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Review case not found","text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+        if request_path in {"/api/agent/mailbox/send","/api/agent/mailbox/claim","/api/agent/mailbox/acknowledge","/api/agent/mailbox/respond","/api/agent/mailbox/process-one"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            mailbox=host.get("mailbox") if host else None
+            if mailbox is None or not mailbox.protection_ready:
+                self._send(503,"Encrypted runtime mailbox is not available","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=20000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                token=header[7:]
+                if request_path=="/api/agent/mailbox/process-one":
+                    identity=self.server.verify_principal(token)
+                    if identity.get("role")!="AGENT":
+                        self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                    lifecycle=host.get("lifecycle")
+                    if lifecycle is None or lifecycle.status().get("state")!="READY":
+                        self._send(503,"Runtime host must be READY before mailbox processing","text/plain; charset=utf-8"); return
+                    workers=host.get("mailbox_workers") or {}
+                    worker=workers.get(identity.get("actor_id"))
+                    if worker is None:
+                        self._send(403,"No mailbox worker is provisioned for this principal","text/plain; charset=utf-8"); return
+                    if not host.get("worker_execution_ready",False):
+                        self._send(503,"Protected worker execution prerequisites are not ready","text/plain; charset=utf-8"); return
+                    result=worker.process_one()
+                elif request_path=="/api/agent/mailbox/send":
+                    result=mailbox.send(sender_token=token,recipient_id=payload.get("recipient_id"),
+                        subject=payload.get("subject"),body=payload.get("body"),
+                        idempotency_key=payload.get("idempotency_key"),
+                        correlation_id=payload.get("correlation_id"),task_id=payload.get("task_id"),
+                        ttl_seconds=payload.get("ttl_seconds",86400))
+                elif request_path=="/api/agent/mailbox/claim":
+                    result=mailbox.claim_next(recipient_token=token,lease_seconds=payload.get("lease_seconds",120))
+                elif request_path=="/api/agent/mailbox/acknowledge":
+                    result=mailbox.acknowledge_read(recipient_token=token,message_id=payload.get("message_id"))
+                else:
+                    result=mailbox.respond(recipient_token=token,message_id=payload.get("message_id"),
+                        subject=payload.get("subject"),body=payload.get("body"),
+                        idempotency_key=payload.get("idempotency_key"),
+                        ttl_seconds=payload.get("ttl_seconds",86400))
+                self._json(result)
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8")
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8")
+            return
+        if request_path in {"/api/agent/skill-candidates/propose",
+                            "/api/agent/skill-candidates/evaluation",
+                            "/api/agent/reflections/create",
+                            "/api/agent/reflections/review"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            if not host:
+                self._send(503,"Prepared runtime host is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:]
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=220000: raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict): raise ValueError("JSON object required")
+                if request_path=="/api/agent/skill-candidates/propose":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    result=service.propose(agent_token=token,candidate_id=payload.get("candidate_id"),
+                        skill_id=payload.get("skill_id"),candidate_kind=payload.get("candidate_kind","SKILL"),
+                        target_id=payload.get("target_id"),content=payload.get("content"),
+                        rationale=payload.get("rationale"),risk_class=payload.get("risk_class"),
+                        evidence_refs=payload.get("evidence_refs"),
+                        parent_candidate_id=payload.get("parent_candidate_id"),
+                        rollback_candidate_id=payload.get("rollback_candidate_id"))
+                elif request_path=="/api/agent/skill-candidates/evaluation":
+                    service=host.get("skill_candidates")
+                    if service is None: raise RuntimeError("Skill candidate registry is not attached")
+                    result=service.report_evaluation(reviewer_token=token,
+                        candidate_id=payload.get("candidate_id"),evaluation_ref=payload.get("evaluation_ref"),
+                        test_suite_id=payload.get("test_suite_id"),result_digest=payload.get("result_digest"),
+                        security_review_ref=payload.get("security_review_ref"))
+                elif request_path=="/api/agent/reflections/create":
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    result=service.create(agent_token=token,reflection_id=payload.get("reflection_id"),
+                        mission_id=payload.get("mission_id"),run_id=payload.get("run_id"),
+                        intended_outcome=payload.get("intended_outcome"),
+                        self_reported_outcome=payload.get("self_reported_outcome"),
+                        failure_modes=payload.get("failure_modes"),assumptions=payload.get("assumptions"),
+                        dissent_refs=payload.get("dissent_refs"),reusable_lessons=payload.get("reusable_lessons"),
+                        confidence=payload.get("confidence"),evidence_refs=payload.get("evidence_refs"))
+                else:
+                    service=host.get("reflections")
+                    if service is None: raise RuntimeError("Reflection journal is not attached")
+                    result=service.review(reviewer_token=token,reflection_id=payload.get("reflection_id"),
+                        decision=payload.get("decision"),evidence_ref=payload.get("evidence_ref"))
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+        if request_path in {"/api/agent/academy/enroll","/api/agent/academy/assess",
+            "/api/agent/academy/promotion/propose","/api/agent/academy/merit/assess",
+            "/api/agent/academy/succession/assess"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+            if service is None:
+                self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+            try:
+                token=header[7:];principal=self.server.verify_principal(token)
+                if principal.get("role")!="AGENT":
+                    self._send(403,"Agent principal required","text/plain; charset=utf-8"); return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=220000:raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict):raise ValueError("JSON object required")
+                if request_path=="/api/agent/academy/enroll":
+                    result=service.enroll(agent_token=token,enrollment_id=payload.get("enrollment_id"),
+                        curriculum_id=payload.get("curriculum_id"),version=payload.get("version"))
+                elif request_path=="/api/agent/academy/assess":
+                    result=service.record_assessment(assessor_token=token,assessment_id=payload.get("assessment_id"),
+                        enrollment_id=payload.get("enrollment_id"),skill_id=payload.get("skill_id"),rubric_scores=payload.get("rubric_scores"),
+                        evidence_refs=payload.get("evidence_refs"))
+                elif request_path=="/api/agent/academy/promotion/propose":
+                    result=service.propose_promotion(agent_token=token,proposal_id=payload.get("proposal_id"),
+                        department=payload.get("department"),proposed_state=payload.get("proposed_state"),
+                        rationale=payload.get("rationale"),evidence_refs=payload.get("evidence_refs"))
+                elif request_path=="/api/agent/academy/merit/assess":
+                    result=service.assess_merit(assessor_token=token,agent_id=payload.get("agent_id"),
+                        department=payload.get("department"),evidence_refs=payload.get("evidence_refs"),
+                        dimensions=payload.get("dimensions"),
+                        integrity_flags=payload.get("integrity_flags"))
+                else:
+                    result=service.assess_succession(assessor_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"),
+                        evidence_refs=payload.get("evidence_refs"),result=payload.get("result"))
+                self._json(result); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+            except RuntimeError:
+                self._send(503,"Service unavailable","text/plain; charset=utf-8"); return
+        if request_path not in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch","/api/owner/memory/index","/api/owner/memory/review","/api/owner/memory/revoke","/api/owner/evolution/evaluate","/api/owner/academy/curricula/publish",
+            "/api/owner/academy/certificates/issue","/api/owner/academy/certificates/revoke",
+            "/api/owner/academy/mentorship/assign","/api/owner/academy/promotion/review",
+            "/api/owner/academy/succession/roles/create","/api/owner/academy/succession/candidates/add",
+            "/api/owner/academy/succession/appoint",
+            "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
+            "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
+            "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
+            "/api/owner/business-studio/channels","/api/owner/business-studio/channels/approve",
+            "/api/owner/business-studio/listings/prepare","/api/owner/business-studio/quotes",
+            "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders",
+            "/api/owner/business-studio/support/cases/status","/api/owner/business-studio/support/cases/legal-hold",
+            "/api/owner/business-studio/support/cases/redact","/api/owner/business-studio/support/retention/redact",
+            "/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions",
+            "/api/owner/token-readiness/legal-dossiers","/api/owner/token-readiness/issuer-dossiers",
+            "/api/owner/token-readiness/tokenomics-scenarios","/api/owner/token-readiness/contract-specs",
+            "/api/owner/token-readiness/paper-markets"}:
+            self._send(405,"Mutation is not exposed","text/plain; charset=utf-8"); return
+        try: token=self._owner_token()
+        except PermissionError:
+            self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+        try:
+            length=int(self.headers.get("Content-Length","0"))
+            body_limit=700000 if request_path=="/api/owner/models/policy-evidence" else 16000
+            if not 1<=length<=body_limit: raise ValueError("Request body size is invalid")
+            payload=json.loads(self.rfile.read(length))
+            if not isinstance(payload,dict): raise ValueError("JSON object required")
+            if request_path in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch"}:
+                host=getattr(self.server,"runtime_host",None)
+                dispatcher=host.get("plan_dispatcher") if isinstance(host,dict) else None
+                if dispatcher is None:
+                    self._send(503,"Prepared mission plan dispatcher is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                try:
+                    if request_path.endswith("/propose"):
+                        expected={"mission_id","objective","department","tasks"}
+                        if set(payload)!=expected:
+                            raise ValueError("Plan proposal requires exactly mission_id, objective, department and tasks")
+                        result=dispatcher.propose(**payload,actor_id=principal["actor_id"])
+                        self._json(result); return
+                    expected={"mission_id","plan_digest","approval_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Plan dispatch requires exactly mission_id, plan_digest and approval_ref")
+                    result=dispatcher.approve_and_dispatch(**payload,owner_id=principal["actor_id"])
+                    self._json(result); return
+                except LookupError as exc:
+                    self._send(409,str(exc),"text/plain; charset=utf-8"); return
+                except KeyError:
+                    self._send(404,"Mission plan not found","text/plain; charset=utf-8"); return
+            if request_path=="/api/owner/token-readiness/disclosures":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_disclosures") if host else None
+                if service is None:
+                    self._send(503,"Token disclosure registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","revision","title","audience","channel_hypothesis","body",
+                    "source_digests","conflict_statement","claims"}
+                if set(payload)!=expected:
+                    raise ValueError("Disclosure payload contains missing or unknown fields")
+                result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/disclosures/reviews":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_disclosures") if host else None
+                if service is None:
+                    self._send(503,"Token disclosure registry is not attached","text/plain; charset=utf-8"); return
+                expected={"disclosure_id","decision","rationale"}
+                if set(payload)!=expected:
+                    raise ValueError("Disclosure review payload contains missing or unknown fields")
+                result=service.review(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/paper-markets":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_paper_market") if host else None
+                if service is None:
+                    self._send(503,"Token paper market engine is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","scenario_id","reference_price","liquidity_capacity",
+                    "fee_bps","slippage_bps","virtual_quote_budget","source_sha256","observed_at"}
+                if set(payload)!=expected:
+                    raise ValueError("Paper market payload contains missing or unknown fields")
+                result=service.create_market(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/contract-specs":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_contract_specs") if host else None
+                if service is None:
+                    self._send(503,"Token contract specification registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","spec_version","chain_family","token_standard","upgradeability_model",
+                    "privileged_roles","supply_cap_rule","vesting_rule","emergency_controls","recovery_model",
+                    "threats","invariants","source_spec_sha256","invariant_test_plan_sha256"}
+                if set(payload)!=expected:
+                    raise ValueError("Contract specification payload contains missing or unknown fields")
+                result=service.record_spec(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/tokenomics-scenarios":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("tokenomics_scenarios") if host else None
+                if service is None:
+                    self._send(503,"Tokenomics scenario engine is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","scenario_name","max_supply","decimals",
+                    "allocation_percentages","vesting_schedule"}
+                if set(payload)!=expected:
+                    raise ValueError("Tokenomics scenario payload contains missing or unknown fields")
+                result=service.create_scenario(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/issuer-dossiers":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_readiness") if host else None
+                if service is None:
+                    self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","issuer_type","accountable_party_ref","jurisdiction_code",
+                    "governance_model","liability_scope","legal_entity_evidence_sha256",
+                    "beneficial_ownership_evidence_sha256","governance_evidence_sha256"}
+                if set(payload)!=expected:
+                    raise ValueError("Issuer dossier payload contains missing or unknown fields")
+                result=service.record_issuer_dossier(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/token-readiness/legal-dossiers":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_readiness") if host else None
+                if service is None:
+                    self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+                expected={"proposal_id","jurisdiction_code","rights_and_functions","distribution_assumption",
+                    "classification_hypothesis","legal_topics","review_scope","source_evidence_sha256",
+                    "as_of_date","counsel_identity_ref","counsel_memo_sha256"}
+                if set(payload)!=expected:
+                    raise ValueError("Legal dossier payload contains missing or unknown fields")
+                result=service.record_legal_dossier(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/token-readiness/proposals","/api/owner/token-readiness/decisions"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("token_readiness") if host else None
+                if service is None:
+                    self._send(503,"Token readiness registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/decisions"):
+                    expected={"proposal_id","decision","rationale","evidence_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Token decision payload contains missing or unknown fields")
+                    result=service.record_decision(owner_session=token,**payload)
+                else:
+                    expected={"name","symbol","purpose","token_necessity","alternatives",
+                        "issuer_hypothesis","jurisdiction_hypotheses","rights_summary","distribution_model"}
+                    if set(payload)!=expected:
+                        raise ValueError("Token proposal payload contains missing or unknown fields")
+                    result=service.create_proposal(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/recovery/backups",
+                "/api/owner/finance/recovery/restore-preview"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("financial_recovery") if host else None
+                if service is None:
+                    self._send(503,"Financial recovery control plane is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/restore-preview"):
+                    expected={"artifact_ref"}
+                    if set(payload)!=expected: raise ValueError("Restore preview payload contains missing or unknown fields")
+                    result=service.preview_restore(owner_session=token,**payload)
+                else:
+                    expected={"evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Backup payload contains missing or unknown fields")
+                    result=service.create_encrypted_backup(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/period-close","/api/owner/finance/period-close/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_period_close") if host else None
+                if service is None:
+                    self._send(503,"Accounting period close service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"package_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period close approval payload contains missing or unknown fields")
+                    result=service.approve_close(owner_session=token,**payload)
+                else:
+                    expected={"period","source_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period close preparation payload contains missing or unknown fields")
+                    result=service.prepare_close(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/tax-obligations",
+                "/api/owner/finance/tax-obligations/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("tax_obligations") if host else None
+                if service is None:
+                    self._send(503,"Tax obligations register is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"obligation_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Tax approval payload contains missing or unknown fields")
+                    result=service.approve_tracking(owner_session=token,**payload)
+                else:
+                    expected={"policy_id","obligation_type","jurisdiction_code","period_ref","due_date","currency",
+                        "source_stated_amount_minor","counterparty_ref_hash","source_evidence_ref",
+                        "source_document_sha256","adviser_review_ref","idempotency_key"}
+                    if set(payload)!=expected: raise ValueError("Tax obligation payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/finance/cash-flow/forecast":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("cash_flow_forecast") if host else None
+                if service is None:
+                    self._send(503,"Cash-flow forecast service is not attached","text/plain; charset=utf-8"); return
+                expected={"currency","horizon_days","baseline_evidence_ref","inflow_best_bps","inflow_base_bps",
+                    "inflow_worst_bps","outflow_best_bps","outflow_base_bps","outflow_worst_bps"}
+                if set(payload)!=expected: raise ValueError("Cash-flow forecast payload contains missing or unknown fields")
+                result=service.forecast(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/treasury-compartments",
+                "/api/owner/finance/treasury-compartments/approve",
+                "/api/owner/finance/treasury-compartments/suspend"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("treasury_compartments") if host else None
+                if service is None:
+                    self._send(503,"Treasury compartment registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"compartment_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Treasury approval payload contains missing or unknown fields")
+                    result=service.approve(owner_session=token,**payload)
+                elif request_path.endswith("/suspend"):
+                    expected={"compartment_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Treasury suspension payload contains missing or unknown fields")
+                    result=service.suspend(owner_session=token,**payload)
+                else:
+                    expected={"compartment","version","currency","account_codes","max_exposure_minor",
+                        "risk_limit_evidence_ref","classification_evidence_ref","risk_notes"}
+                    if set(payload)!=expected: raise ValueError("Treasury compartment payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/accounting-controls/chart-apply",
+                "/api/owner/finance/accounting-controls/opening-balances",
+                "/api/owner/finance/accounting-controls/opening-balances/approve",
+                "/api/owner/finance/accounting-controls/period-locks"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_controls") if host else None
+                if service is None:
+                    self._send(503,"Accounting controls are not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/chart-apply"):
+                    expected={"template_id","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Chart application payload contains missing or unknown fields")
+                    result=service.apply_chart(owner_session=token,**payload)
+                elif request_path.endswith("/opening-balances/approve"):
+                    expected={"opening_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Opening approval payload contains missing or unknown fields")
+                    result=service.approve_and_post_opening_balance(owner_session=token,**payload)
+                elif request_path.endswith("/period-locks"):
+                    expected={"period","closed","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Period lock payload contains missing or unknown fields")
+                    result=service.set_period_lock(owner_session=token,**payload)
+                else:
+                    expected={"policy_id","template_id","effective_date","currency","lines",
+                        "source_evidence_ref","source_sha256","idempotency_key"}
+                    if set(payload)!=expected: raise ValueError("Opening-balance payload contains missing or unknown fields")
+                    result=service.create_opening_balance(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/documents","/api/owner/finance/documents/approve",
+                "/api/owner/finance/documents/payment-evidence"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_documents") if host else None
+                if service is None:
+                    self._send(503,"Accounting document registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/payment-evidence"):
+                    expected={"document_id","payment_direction","payment_date","currency","amount_minor",
+                        "source_evidence_ref","source_document_sha256","idempotency_key"}
+                    if set(payload)!=expected: raise ValueError("Payment evidence payload contains missing or unknown fields")
+                    result=service.record_payment_evidence(owner_session=token,**payload)
+                elif request_path.endswith("/approve"):
+                    expected={"document_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Document approval payload contains missing or unknown fields")
+                    result=service.approve_for_bookkeeping(owner_session=token,**payload)
+                else:
+                    expected={"entity_key","document_type","counterparty_ref_hash","document_reference",
+                        "document_date","due_date","currency","source_stated_gross_minor","source_stated_tax_minor",
+                        "expense_category","source_evidence_ref","source_document_sha256"}
+                    if set(payload)!=expected: raise ValueError("Accounting document payload contains missing or unknown fields")
+                    result=service.record_document(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/chart-templates",
+                "/api/owner/finance/chart-templates/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("accounting_chart_templates") if host else None
+                if service is None:
+                    self._send(503,"Accounting chart template registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"template_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Chart approval payload contains missing or unknown fields")
+                    result=service.approve_template(owner_session=token,**payload)
+                else:
+                    expected={"policy_id","template_name","version","accounts","source_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Chart template payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/finance/accounting-policies",
+                "/api/owner/finance/accounting-policies/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("accounting_policy_registry") if host else None
+                if registry is None:
+                    self._send(503,"Accounting policy registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"policy_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Accounting policy approval payload contains missing or unknown fields")
+                    result=registry.approve_internal_bookkeeping(owner_session=token,**payload)
+                else:
+                    expected={"entity_key","version","legal_entity_evidence_ref","jurisdiction_code",
+                        "fiscal_year_start","accounting_basis","functional_currency","reporting_currency",
+                        "accountant_review_ref","tax_adviser_review_ref"}
+                    if set(payload)!=expected: raise ValueError("Accounting policy payload contains missing or unknown fields")
+                    result=registry.create_policy(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/economy/policies",
+                "/api/owner/economy/policies","/api/owner/economy/policies/approve",
+                "/api/owner/economy/policies/suspend","/api/owner/economy/reward-simulation/policy",
+            "/api/owner/finance/accounting-policies","/api/owner/finance/accounting-policies/approve",
+            "/api/owner/finance/chart-templates","/api/owner/finance/chart-templates/approve",
+            "/api/owner/finance/accounting-controls/chart-apply","/api/owner/finance/accounting-controls/opening-balances",
+            "/api/owner/finance/accounting-controls/opening-balances/approve","/api/owner/finance/accounting-controls/period-locks",
+            "/api/owner/finance/treasury-compartments","/api/owner/finance/treasury-compartments/approve",
+            "/api/owner/finance/treasury-compartments/suspend",
+            "/api/owner/finance/tax-obligations","/api/owner/finance/tax-obligations/approve",
+            "/api/owner/finance/period-close","/api/owner/finance/period-close/approve",
+            "/api/owner/finance/recovery/backups","/api/owner/finance/recovery/restore-preview",
+            "/api/owner/finance/cash-flow/forecast",
+            "/api/owner/finance/documents","/api/owner/finance/documents/approve",
+            "/api/owner/finance/documents/payment-evidence"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("agent_economy_policy_registry") if host else None
+                if registry is None:
+                    self._send(503,"Agent economy policy registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"policy_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Policy approval payload contains missing or unknown fields")
+                    result=registry.approve_for_simulation(owner_session=token,**payload)
+                elif request_path.endswith("/suspend"):
+                    expected={"policy_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Policy suspension payload contains missing or unknown fields")
+                    result=registry.suspend_policy(owner_session=token,**payload)
+                elif request_path.endswith("/policy"):
+                    expected={"policy_id","recognition_slots"}
+                    if set(payload)!=expected: raise ValueError("Policy simulation payload contains missing or unknown fields")
+                    simulator=host.get("agent_reward_simulator")
+                    if simulator is None: raise ValueError("Reward simulator is not attached")
+                    result=simulator.simulate_with_policy(owner_session=token,**payload)
+                else:
+                    expected={"policy_name","version","max_agent_share_percent","min_assessments",
+                        "minimum_sample_size","policy_evidence_ref","supersedes_policy_id"}
+                    if set(payload)!=expected: raise ValueError("Policy payload contains missing or unknown fields")
+                    result=registry.create_policy(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/economy/reward-simulation":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                simulator=host.get("agent_reward_simulator") if host else None
+                if simulator is None:
+                    self._send(503,"Non-financial reward simulator is not attached","text/plain; charset=utf-8"); return
+                expected={"recognition_slots","max_agent_share_percent"}
+                if set(payload)!=expected:
+                    raise ValueError("Reward simulation payload contains missing or unknown fields")
+                result=simulator.simulate(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/assurance/submissions",
+                "/api/owner/business-studio/assurance/disputes",
+                "/api/owner/business-studio/assurance/disputes/resolve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("marketplace_deliverable_assurance") if host else None
+                if service is None:
+                    self._send(503,"Marketplace Deliverable Assurance is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/resolve"):
+                    expected={"dispute_id","resolution","evidence_ref","rationale"}
+                    if set(payload)!=expected: raise ValueError("Dispute resolution payload contains missing or unknown fields")
+                    result=service.resolve_dispute(owner_session=token,**payload)
+                elif request_path.endswith("/disputes"):
+                    expected={"submission_id","category","reason","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Dispute payload contains missing or unknown fields")
+                    result=service.open_dispute(owner_session=token,**payload)
+                else:
+                    expected={"job_id","submission_ref","artifact_sha256","evidence_refs"}
+                    if set(payload)!=expected: raise ValueError("Submission evidence payload contains missing or unknown fields")
+                    result=service.record_submission(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/jobs",
+                "/api/owner/business-studio/jobs/approve","/api/owner/business-studio/jobs/cancel"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("marketplace_job_contracts") if host else None
+                if service is None:
+                    self._send(503,"Marketplace Job Contracts service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"job_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Job approval payload contains missing or unknown fields")
+                    result=service.approve_draft(owner_session=token,**payload)
+                elif request_path.endswith("/cancel"):
+                    expected={"job_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Job cancellation payload contains missing or unknown fields")
+                    result=service.cancel_draft(owner_session=token,**payload)
+                else:
+                    expected={"provider_id","capability_id","title","task_scope","deliverable_types",
+                        "acceptance_criteria","deadline","budget_minor","currency","confidentiality_ref",
+                        "ip_license_ref","cancellation_ref"}
+                    if set(payload)!=expected: raise ValueError("Job contract payload contains missing or unknown fields")
+                    result=service.create_draft(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/providers",
+                "/api/owner/business-studio/providers/capabilities",
+                "/api/owner/business-studio/providers/capabilities/approve",
+                "/api/owner/business-studio/providers/revoke"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("external_provider_registry") if host else None
+                if service is None:
+                    self._send(503,"External Provider Registry is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/capabilities/approve"):
+                    expected={"capability_id","approval_evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Capability approval payload contains missing or unknown fields")
+                    result=service.approve_capability(owner_session=token,**payload)
+                elif request_path.endswith("/revoke"):
+                    expected={"provider_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Provider revocation payload contains missing or unknown fields")
+                    result=service.revoke_provider(owner_session=token,**payload)
+                elif request_path.endswith("/capabilities"):
+                    expected={"provider_id","capability_name","version","scope","evidence_refs","expires_at"}
+                    if set(payload)!=expected: raise ValueError("Capability payload contains missing or unknown fields")
+                    result=service.record_capability(owner_session=token,**payload)
+                else:
+                    expected={"display_label","legal_entity_ref","accountable_person_ref","jurisdiction_code",
+                        "legal_status_ref","tax_status_ref","terms_acceptance_ref","privacy_review_ref","data_processing_role"}
+                    if set(payload)!=expected: raise ValueError("Provider dossier payload contains missing or unknown fields")
+                    result=service.register_provider(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/support/cases/status",
+                "/api/owner/business-studio/support/cases/legal-hold",
+                "/api/owner/business-studio/support/cases/redact",
+                "/api/owner/business-studio/support/retention/redact",
+            "/api/owner/business-studio/providers","/api/owner/business-studio/providers/capabilities",
+            "/api/owner/business-studio/providers/capabilities/approve","/api/owner/business-studio/providers/revoke",
+            "/api/owner/business-studio/jobs","/api/owner/business-studio/jobs/approve",
+            "/api/owner/business-studio/jobs/cancel","/api/owner/business-studio/assurance/submissions",
+            "/api/owner/business-studio/assurance/disputes","/api/owner/business-studio/assurance/disputes/resolve",
+            "/api/owner/economy/reward-simulation","/api/owner/economy/policies",
+            "/api/owner/economy/policies/approve","/api/owner/economy/policies/suspend",
+            "/api/owner/economy/reward-simulation/policy"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("customer_success") if host else None
+                if service is None:
+                    self._send(503,"Customer Success service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/status"):
+                    expected={"case_id","status","evidence_ref","decision_note"}
+                    if set(payload)!=expected: raise ValueError("Support status payload contains missing or unknown fields")
+                    result=service.update_case(owner_session=token,**payload)
+                elif request_path.endswith("/legal-hold"):
+                    expected={"case_id","enabled","evidence_ref"}
+                    if set(payload)!=expected: raise ValueError("Legal-hold payload contains missing or unknown fields")
+                    result=service.set_legal_hold(owner_session=token,**payload)
+                elif request_path.endswith("/redact") and request_path.endswith("/cases/redact"):
+                    expected={"case_id","evidence_ref","reason"}
+                    if set(payload)!=expected: raise ValueError("Case-redaction payload contains missing or unknown fields")
+                    result=service.redact_case(owner_session=token,**payload)
+                else:
+                    expected={"evidence_ref","limit"}
+                    if set(payload)!=expected: raise ValueError("Retention-redaction payload contains missing or unknown fields")
+                    result=service.redact_expired(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/quotes",
+                "/api/owner/business-studio/quotes/approve","/api/owner/business-studio/orders"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("commercial_orders") if host else None
+                if service is None:
+                    self._send(503,"Commercial Order Service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"quote_id","approval_evidence_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Quote approval payload contains missing or unknown fields")
+                    result=service.approve_quote_not_sent(owner_token=token,quote_id=payload["quote_id"],
+                        approval_evidence_ref=payload["approval_evidence_ref"])
+                elif request_path.endswith("/quotes"):
+                    expected={"offer_id","buyer_ref_hash","source_evidence_ref","source_sha256","expires_at"}
+                    if set(payload)!=expected:
+                        raise ValueError("Quote payload contains missing or unknown fields")
+                    result=service.create_quote(owner_token=token,**payload)
+                else:
+                    expected={"offer_id","provider","provider_order_ref","buyer_ref_hash","quote_id"}
+                    if set(payload)!=expected:
+                        raise ValueError("Order payload contains missing or unknown fields")
+                    result=service.create_order(owner_token=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/channels",
+                "/api/owner/business-studio/channels/approve","/api/owner/business-studio/listings/prepare"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("channel_governance") if host else None
+                if service is None:
+                    self._send(503,"Channel Governance service is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"channel_id","owner_decision_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Channel approval payload contains missing or unknown fields")
+                    result=service.approve_configuration(owner_session=token,
+                        channel_id=payload["channel_id"],owner_decision_ref=payload["owner_decision_ref"])
+                elif request_path.endswith("/prepare"):
+                    expected={"channel_id","offer_id"}
+                    if set(payload)!=expected:
+                        raise ValueError("Listing preparation payload contains missing or unknown fields")
+                    result=service.prepare_listing(owner_session=token,
+                        channel_id=payload["channel_id"],offer_id=payload["offer_id"])
+                else:
+                    expected={"channel_type","provider_name","legal_entity_ref","jurisdiction",
+                        "currency","evidence_refs"}
+                    if set(payload)!=expected:
+                        raise ValueError("Channel payload contains missing or unknown fields")
+                    result=service.register_channel(owner_session=token,**payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("commercial_catalog") if host else None
+                if service is None:
+                    self._send(503,"Commercial catalogue is not attached","text/plain; charset=utf-8"); return
+                if request_path.endswith("/approve"):
+                    expected={"offer_id","approval_evidence_ref"}
+                    if set(payload)!=expected:
+                        raise ValueError("Offer-approval payload contains missing or unknown fields")
+                    result=service.approve_for_channel_configuration(owner_session=token,
+                        offer_id=payload["offer_id"],approval_evidence_ref=payload["approval_evidence_ref"])
+                else:
+                    expected={"version_id","product_type","title","description","currency","amount_minor",
+                        "billing_interval","fulfillment_type","fulfillment_ref","terms_ref","support_policy_ref",
+                        "pricing_model","pricing_details","territory_codes","entitlement_ref","previous_offer_id"}
+                    if set(payload)!=expected:
+                        raise ValueError("Offer payload contains missing or unknown fields")
+                    result=service.create_offer(owner_session=token,**payload)
+                self._json(result); return
+            if request_path=="/api/owner/business-studio/ventures":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("venture_studio") if host else None
+                if service is None:
+                    self._send(503,"Authenticated Venture Studio service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                action=payload.get("action")
+                venture_payload={key:value for key,value in payload.items() if key!="action"}
+                result=service.execute(owner_token=token,action=action,payload=venture_payload)
+                self._json(result); return
+            if request_path in {"/api/owner/business-studio/development-plans",
+                "/api/owner/business-studio/product-versions"}:
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                if request_path.endswith("/development-plans"):
+                    service=host.get("asset_development") if host else None
+                    expected={"asset_id","objective","scope","acceptance_criteria","evidence_refs"}
+                    if service is None:
+                        self._send(503,"Asset Development Engine is not attached","text/plain; charset=utf-8"); return
+                    if set(payload)!=expected:
+                        raise ValueError("Development-plan payload contains missing or unknown fields")
+                    result=service.create_plan(owner_session=token,asset_id=payload["asset_id"],
+                        objective=payload["objective"],scope=payload["scope"],
+                        acceptance_criteria=payload["acceptance_criteria"],evidence_refs=payload["evidence_refs"])
+                else:
+                    service=host.get("product_lifecycle") if host else None
+                    expected={"asset_id","product_version","development_plan_id","artifact_ref",
+                        "artifact_sha256","changelog","dependency_refs","license_status",
+                        "license_evidence_refs","provenance_refs","rollback_ref"}
+                    if service is None:
+                        self._send(503,"Product Lifecycle is not attached","text/plain; charset=utf-8"); return
+                    if set(payload)!=expected:
+                        raise ValueError("Product-version payload contains missing or unknown fields")
+                    result=service.record_version(owner_session=token,asset_id=payload["asset_id"],
+                        product_version=payload["product_version"],development_plan_id=payload["development_plan_id"],
+                        artifact_ref=payload["artifact_ref"],artifact_sha256=payload["artifact_sha256"],
+                        changelog=payload["changelog"],dependency_refs=payload["dependency_refs"],
+                        license_status=payload["license_status"],license_evidence_refs=payload["license_evidence_refs"],
+                        provenance_refs=payload["provenance_refs"],rollback_ref=payload["rollback_ref"])
+                self._json(result); return
+            if request_path=="/api/owner/business-studio/reviews/open":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("asset_review") if host else None
+                if service is None:
+                    self._send(503,"AssetReviewService is not attached","text/plain; charset=utf-8"); return
+                if set(payload)!={"version_id","opening_evidence_refs"}:
+                    raise ValueError("Review-opening payload contains missing or unknown fields")
+                result=service.open_case(owner_session=token,version_id=payload["version_id"],
+                    opening_evidence_refs=payload["opening_evidence_refs"])
+                self._json(result); return
+            if request_path=="/api/owner/business-studio/releases/approve":
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                    self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("release_readiness") if host else None
+                if service is None:
+                    self._send(503,"ReleaseReadinessService is not attached","text/plain; charset=utf-8"); return
+                if set(payload)!={"version_id","review_case_id","rights_evidence_refs","release_manifest"}:
+                    raise ValueError("Release-approval payload contains missing or unknown fields")
+                result=service.approve(owner_session=token,version_id=payload["version_id"],
+                    review_case_id=payload["review_case_id"],rights_evidence_refs=payload["rights_evidence_refs"],
+                    release_manifest=payload["release_manifest"])
+                self._json(result); return
+            if request_path=="/api/owner/governance/decisions/context":
+                host=getattr(self.server,"runtime_host",None)
+                governance=host.get("institutional_governance") if host else None
+                if governance is None:
+                    self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+                result=governance.append_decision_context(owner_token=token,docket_id=payload.get("docket_id"),
+                    context_refs=payload.get("context_refs"),alternatives=payload.get("alternatives"),
+                    assumptions=payload.get("assumptions"),dissent_refs=payload.get("dissent_refs"),
+                    risks=payload.get("risks"),recommendation_ref=payload.get("recommendation_ref"),
+                    implementation_refs=payload.get("implementation_refs"))
+                self._json(result); return
+            if request_path=="/api/owner/governance/decisions/outcome":
+                host=getattr(self.server,"runtime_host",None)
+                governance=host.get("institutional_governance") if host else None
+                if governance is None:
+                    self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+                result=governance.append_decision_outcome(owner_token=token,docket_id=payload.get("docket_id"),
+                    outcome=payload.get("outcome"),outcome_refs=payload.get("outcome_refs"),
+                    implementation_refs=payload.get("implementation_refs"))
+                self._json(result); return
+            if request_path=="/api/owner/executive/briefing/generate":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("executive_briefing") if host else None
+                if service is None:
+                    self._send(503,"Executive briefing service is not attached","text/plain; charset=utf-8"); return
+                self._json(service.generate(owner_token=token,briefing_date=payload.get("briefing_date")))
+                return
+            if request_path.startswith("/api/owner/executive/alerts/"):
+                host=getattr(self.server,"runtime_host",None)
+                queue=host.get("executive_alerts") if host else None
+                if queue is None:
+                    self._send(503,"Executive alert queue is not attached","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/executive/alerts/acknowledge":
+                    result=queue.acknowledge(owner_token=token,alert_id=payload.get("alert_id"))
+                elif request_path=="/api/owner/executive/alerts/assign":
+                    result=queue.assign(owner_token=token,alert_id=payload.get("alert_id"),assigned_to=payload.get("assigned_to"))
+                elif request_path=="/api/owner/executive/alerts/resolve":
+                    result=queue.resolve(owner_token=token,alert_id=payload.get("alert_id"),resolution_ref=payload.get("resolution_ref"))
+                elif request_path=="/api/owner/executive/alerts/lifecycle":
+                    result=queue.evaluate_lifecycle(owner_token=token)
+                else:
+                    self._send(404,"Unknown executive alert operation","text/plain; charset=utf-8"); return
+                self._json(result); return
+            if request_path=="/api/owner/coordination/acknowledge":
+                message_id=payload.get("message_id")
+                if not isinstance(message_id,str) or not message_id.strip():
+                    raise ValueError("message_id is required")
+                self._json(self.server.coordination.acknowledge(token=token,message_id=message_id))
+                return
+            if request_path=="/api/owner/coordination/process":
+                bridge=getattr(self.server,"owner_coordination_bridge",None)
+                if bridge is None:
+                    self._send(503,"Runtime host is not explicitly attached","text/plain; charset=utf-8"); return
+                message_id=payload.get("message_id")
+                if not isinstance(message_id,str) or not message_id.strip():
+                    raise ValueError("message_id is required")
+                self._json(bridge.process_one(owner_token=token,message_id=message_id))
+                return
+            if request_path in {"/api/owner/runtime/start","/api/owner/runtime/stop"}:
+                host=getattr(self.server,"runtime_host",None)
+                lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
+                if lifecycle is None:
+                    self._send(503,"Runtime host lifecycle is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/start":
+                    if payload:
+                        raise ValueError("Runtime start accepts an empty JSON object")
+                    result=lifecycle.start()
+                    self._json({"operation":"START","status":result,"workers_started":False,
+                        "operations_started":False,"providers_called":False}); return
+                allowed={"timeout_seconds"}
+                if not set(payload).issubset(allowed):
+                    raise ValueError("Runtime stop accepts only timeout_seconds")
+                timeout_seconds=payload.get("timeout_seconds",30)
+                result=lifecycle.shutdown(timeout_seconds=timeout_seconds)
+                if result.get("state")!="STOPPED":
+                    self._send(503,json.dumps({"operation":"STOP","status":result,
+                        "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                self._json({"operation":"STOP","status":result,"shutdown_complete":True}); return
+            if request_path in {"/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop",
+                    "/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop",
+                    "/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop"}:
+                host=getattr(self.server,"runtime_host",None)
+                if not isinstance(host,dict):
+                    self._send(503,"Runtime host is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                expected_owner=host.get("owner_id") or configured_owner_id()
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=expected_owner:
+                    self._send(403,"Configured Owner principal required","text/plain; charset=utf-8"); return
+                lifecycle=host.get("lifecycle")
+                if lifecycle is None or lifecycle.status().get("state")!="READY":
+                    self._send(503,"Runtime lifecycle must be READY","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/workers/start":
+                    if set(payload)-{"max_tasks_per_agent"}:
+                        raise ValueError("Worker start accepts only max_tasks_per_agent")
+                    worker=host.get("worker_supervisor")
+                    if worker is None or not host.get("worker_execution_ready",False):
+                        self._send(503,"Worker execution prerequisites are not ready","text/plain; charset=utf-8"); return
+                    limit=payload.get("max_tasks_per_agent",1)
+                    if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=3:
+                        raise ValueError("max_tasks_per_agent must be between 1 and 3")
+                    self._json({"operation":"WORKERS_START","status":worker.start(max_tasks_per_agent=limit),
+                        "max_tasks_per_agent":limit,"provider_calls_possible":True,
+                        "note":"Only eligible zero-cost models and configured resource budgets can be selected by AgentRuntime."}); return
+                if request_path=="/api/owner/runtime/workers/stop":
+                    if set(payload)-{"timeout_seconds"}:
+                        raise ValueError("Worker stop accepts only timeout_seconds")
+                    timeout=payload.get("timeout_seconds",30)
+                    if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                        raise ValueError("timeout_seconds must be between 0 and 300")
+                    worker=host.get("worker_supervisor")
+                    if worker is None:
+                        self._send(503,"Worker supervisor is not attached","text/plain; charset=utf-8"); return
+                    worker.stop()
+                    stopped=worker.wait_stopped(timeout_seconds=timeout)
+                    status=worker.status()
+                    if not stopped:
+                        self._send(503,json.dumps({"operation":"WORKERS_STOP","status":status,
+                            "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                    self._json({"operation":"WORKERS_STOP","status":status,"shutdown_complete":True}); return
+                mailbox_processing=host.get("mailbox_processing")
+                if request_path=="/api/owner/runtime/mailbox/start":
+                    if payload:
+                        raise ValueError("Mailbox start accepts an empty JSON object")
+                    if mailbox_processing is None:
+                        self._send(503,"Mailbox processing prerequisites are not ready","text/plain; charset=utf-8"); return
+                    if mailbox_processing not in getattr(lifecycle,"managed_services",[]):
+                        lifecycle.attach_managed_service(mailbox_processing)
+                    self._json({"operation":"MAILBOX_PROCESSING_START",
+                        "status":mailbox_processing.start(),
+                        "max_messages_per_cycle":mailbox_processing.max_messages_per_cycle,
+                        "note":"Starts bounded internal agent message processing. Model calls may occur under the configured AgentRuntime policy."}); return
+                if request_path=="/api/owner/runtime/mailbox/stop":
+                    if set(payload)-{"timeout_seconds"}:
+                        raise ValueError("Mailbox stop accepts only timeout_seconds")
+                    timeout=payload.get("timeout_seconds",30)
+                    if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                        raise ValueError("timeout_seconds must be between 0 and 300")
+                    if mailbox_processing is None:
+                        self._send(503,"Mailbox processing supervisor is not attached","text/plain; charset=utf-8"); return
+                    mailbox_processing.stop()
+                    stopped=mailbox_processing.wait_stopped(timeout_seconds=timeout)
+                    status=mailbox_processing.status()
+                    if not stopped:
+                        self._send(503,json.dumps({"operation":"MAILBOX_PROCESSING_STOP",
+                            "status":status,"shutdown_complete":False}),"application/json; charset=utf-8"); return
+                    self._json({"operation":"MAILBOX_PROCESSING_STOP","status":status,
+                        "shutdown_complete":True}); return
+                operations=host.get("operations")
+                if operations is None:
+                    self._send(503,"Runtime operations supervisor is not attached","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/runtime/operations/start":
+                    if payload:
+                        raise ValueError("Operations start accepts an empty JSON object")
+                    if operations not in getattr(lifecycle,"managed_services",[]):
+                        lifecycle.attach_managed_service(operations)
+                    self._json({"operation":"OPERATIONS_START","status":operations.start(),
+                        "automatic_provider_calls":False,"note":"Starts watchdog, schedule polling and bounded retention maintenance."}); return
+                if set(payload)-{"timeout_seconds"}:
+                    raise ValueError("Operations stop accepts only timeout_seconds")
+                timeout=payload.get("timeout_seconds",30)
+                if isinstance(timeout,bool) or not isinstance(timeout,(int,float)) or not 0<=timeout<=300:
+                    raise ValueError("timeout_seconds must be between 0 and 300")
+                operations.stop()
+                stopped=operations.wait_stopped(timeout_seconds=timeout)
+                status=operations.status()
+                if not stopped:
+                    self._send(503,json.dumps({"operation":"OPERATIONS_STOP","status":status,
+                        "shutdown_complete":False}),"application/json; charset=utf-8"); return
+                self._json({"operation":"OPERATIONS_STOP","status":status,"shutdown_complete":True}); return
+            if request_path=="/api/owner/runtime/supervise":
+                host=getattr(self.server,"runtime_host",None)
+                lifecycle=host.get("lifecycle") if isinstance(host,dict) else None
+                lifecycle_status=lifecycle.status() if lifecycle is not None else {}
+                if lifecycle_status.get("state")!="READY":
+                    self._send(503,"Runtime host lifecycle must be READY before task execution","text/plain; charset=utf-8"); return
+                supervisor=host.get("supervisor") if host else None
+                if supervisor is None:
+                    self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+                request_id=payload.get("request_id")
+                max_agents=payload.get("max_agents",4)
+                principal=self.server.verify_principal(token)
+                result=supervisor.run_once(owner_principal=principal,
+                    request_id=request_id,max_agents=max_agents)
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/retry-key-restart":
+                host=getattr(self.server,"runtime_host",None)
+                coordinator=host.get("key_rotation") if host else None
+                if coordinator is None:
+                    self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=coordinator.retry_pending_restart(owner_session=token,
+                    operation_id=payload.get("operation_id"),
+                    timeout_seconds=payload.get("timeout_seconds",120))
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/rotate-key":
+                host=getattr(self.server,"runtime_host",None)
+                coordinator=host.get("key_rotation") if host else None
+                if coordinator is None:
+                    self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=coordinator.rotate(owner_session=token,
+                    operation_id=payload.get("operation_id"),
+                    timeout_seconds=payload.get("timeout_seconds",120))
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/actions/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                reconciler=host.get("action_reconciler") if host else None
+                if reconciler is None:
+                    self._send(503,"Prepared action reconciler is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                expected={"agent_id","idempotency_key","decision","evidence_ref"}
+                if set(payload)!=expected:
+                    raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
+                try:
+                    result=reconciler.resolve(agent_id=payload["agent_id"],
+                        idempotency_key=payload["idempotency_key"],decision=payload["decision"],
+                        evidence_ref=payload["evidence_ref"],owner_id=principal.get("actor_id"))
+                except KeyError:
+                    self._send(404,"Unknown action idempotency key","text/plain; charset=utf-8"); return
+                self._json(result)
+                return
+            if request_path=="/api/owner/runtime/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                supervisor=host.get("supervisor") if host else None
+                if supervisor is None:
+                    self._send(503,"Prepared runtime supervisor is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                result=supervisor.resolve_interrupted(owner_principal=principal,
+                    request_id=payload.get("request_id"),decision=payload.get("decision"),
+                    evidence_refs=payload.get("evidence_refs"),
+                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                self._json(result)
+                return
+            if request_path.startswith("/api/owner/academy/"):
+                host=getattr(self.server,"runtime_host",None);service=host.get("academy") if host else None
+                if service is None:
+                    self._send(503,"Academy service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if request_path=="/api/owner/academy/curricula/publish":
+                    result=service.publish_curriculum(owner_token=token,course=payload.get("course"))
+                elif request_path=="/api/owner/academy/certificates/issue":
+                    result=service.issue_certificate(owner_token=token,
+                        certificate_record_id=payload.get("certificate_record_id"),
+                        assessment_id=payload.get("assessment_id"),approval_ref=payload.get("approval_ref"))
+                elif request_path=="/api/owner/academy/certificates/revoke":
+                    result=service.revoke_certificate(owner_token=token,
+                        certificate_record_id=payload.get("certificate_record_id"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/mentorship/assign":
+                    result=service.assign_mentor(owner_token=token,assignment_id=payload.get("assignment_id"),
+                        learner_id=payload.get("learner_id"),mentor_id=payload.get("mentor_id"),
+                        skill_id=payload.get("skill_id"),department=payload.get("department"),
+                        compartment=payload.get("compartment","PUBLIC"),goal=payload.get("goal"))
+                elif request_path=="/api/owner/academy/promotion/review":
+                    result=service.review_promotion(owner_token=token,proposal_id=payload.get("proposal_id"),
+                        decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/succession/roles/create":
+                    result=service.create_succession_role(owner_token=token,role_id=payload.get("role_id"),
+                        title=payload.get("title"),department=payload.get("department"),
+                        incumbent_agent_id=payload.get("incumbent_agent_id"),criticality=payload.get("criticality"))
+                elif request_path=="/api/owner/academy/succession/candidates/add":
+                    result=service.add_succession_candidate(owner_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"))
+                else:
+                    result=service.appoint_successor(owner_token=token,role_id=payload.get("role_id"),
+                        candidate_agent_id=payload.get("candidate_agent_id"),approval_ref=payload.get("approval_ref"))
+                self._json(result); return
+            if request_path=="/api/owner/evolution/evaluate":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("evolution_evaluator") if host else None
+                if service is None:
+                    self._send(503,"Evolution evaluator is not attached","text/plain; charset=utf-8"); return
+                if not service.status().get("execution_enabled"):
+                    self._send(503,"No verified OS/WASM sandbox adapter is configured; candidate execution is disabled","text/plain; charset=utf-8"); return
+                result=service.evaluate(owner_token=token,evaluation_id=payload.get("evaluation_id"),
+                    candidate_id=payload.get("candidate_id"),suite_id=payload.get("suite_id","skill-procedure-v1"))
+                self._json(result); return
+            if request_path=="/api/owner/memory/index":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.index_context(owner_token=token,
+                    memory_id=payload.get("memory_id"),memory_type=payload.get("memory_type"),
+                    author_agent_id=payload.get("author_agent_id"),department=payload.get("department"),
+                    compartment=payload.get("compartment"),context_ref=payload.get("context_ref"),
+                    confidence=payload.get("confidence"),supersedes_memory_id=payload.get("supersedes_memory_id"),
+                    claim_kind=payload.get("claim_kind"),contradiction_group=payload.get("contradiction_group"))
+                self._json(result); return
+            if request_path=="/api/owner/memory/revoke":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.revoke(owner_token=token,memory_id=payload.get("memory_id"),
+                    reason_code=payload.get("reason_code"))
+                self._json(result); return
+            if request_path=="/api/owner/memory/review":
+                host=getattr(self.server,"runtime_host",None)
+                service=host.get("agent_memory") if host else None
+                if service is None:
+                    self._send(503,"Agent memory service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=service.review(owner_token=token,memory_id=payload.get("memory_id"),
+                    decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
+                self._json(result); return
+            if request_path=="/api/owner/context/publish":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=registry.publish(owner_id=principal.get("actor_id"),
+                    context_ref=payload.get("context_ref"),department=payload.get("department"),
+                    compartment=payload.get("compartment"),data_class=payload.get("data_class"),
+                    allowed_agents=payload.get("allowed_agents"),source_ref=payload.get("source_ref"),
+                    source_hash=payload.get("source_hash"),provenance=payload.get("provenance"),
+                    content=payload.get("content"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/context/disable":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                registry.disable(owner_id=principal.get("actor_id"),
+                    context_ref=payload.get("context_ref"),reason_code=payload.get("reason_code"))
+                self._json({"disabled":True})
+                return
+            if request_path=="/api/owner/pilot/prepare":
+                host=getattr(self.server,"runtime_host",None)
+                pilot=host.get("read_only_pilot") if host else None
+                if pilot is None:
+                    self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=pilot.prepare(owner_token=token,
+                    pilot_id=payload.get("pilot_id"),principal_ids=payload.get("principal_ids"),
+                    approval_ref=payload.get("approval_ref"),scope=payload.get("scope"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/pilot/accept":
+                host=getattr(self.server,"runtime_host",None)
+                pilot=host.get("read_only_pilot") if host else None
+                if pilot is None:
+                    self._send(503,"Read-only pilot harness is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=pilot.record_owner_acceptance(owner_token=token,
+                    pilot_id=payload.get("pilot_id"),acceptance_ref=payload.get("acceptance_ref"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/models/probe":
+                host=getattr(self.server,"runtime_host",None)
+                probes=host.get("model_probes") if host else None
+                if probes is None:
+                    self._send(503,"Read-only model probes are not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                probe_name=payload.get("probe")
+                if not isinstance(probe_name,str) or probe_name not in {"openrouter_public_catalog","ollama_local"}:
+                    raise ValueError("Unsupported read-only model probe")
+                result=probes[probe_name].probe()
+                archive=host.get("model_evidence_archive")
+                if archive is None:
+                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+                archived=archive.record_probe(owner_id=principal.get("actor_id"),
+                    probe_name=probe_name,result=result)
+                result.pop("snapshot_content_b64",None)
+                result["archive"]=archived
+                self._json(result)
+                return
+            if request_path=="/api/owner/models/policy-evidence":
+                host=getattr(self.server,"runtime_host",None)
+                archive=host.get("model_evidence_archive") if host else None
+                if archive is None:
+                    self._send(503,"Model evidence archive is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=archive.record_policy_evidence(owner_id=principal.get("actor_id"),
+                    evidence_type=payload.get("evidence_type"),
+                    source_ref=payload.get("source_ref"),
+                    observed_at=payload.get("observed_at"),
+                    snapshot_content_b64=payload.get("snapshot_content_b64"),
+                    metadata=payload.get("metadata"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/mailbox/retention-sweep":
+                host=getattr(self.server,"runtime_host",None)
+                mailbox=host.get("mailbox") if host else None
+                if mailbox is None:
+                    self._send(503,"Prepared runtime mailbox is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                erased=mailbox.retention_sweep(limit=payload.get("limit",500))
+                self._json({"payloads_erased":erased,"retention_policy":"EXPIRED_PAYLOAD_ERASURE"})
+                return
+            if request_path=="/api/owner/resource-budgets/reconcile":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                allowed={"reservation_type","request_id","disposition","evidence_ref","accounted_units"}
+                if not {"reservation_type","request_id","disposition","evidence_ref"}.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
+                try:
+                    result=budgets.reconcile_reservation(owner_id=principal.get("actor_id"),
+                        reservation_type=payload["reservation_type"],request_id=payload["request_id"],
+                        disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
+                        accounted_units=payload.get("accounted_units"))
+                except KeyError:
+                    self._send(404,"Unknown resource reservation","text/plain; charset=utf-8"); return
+                self._json(result)
+                return
+            if request_path=="/api/owner/resource-budgets/alert-policy":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=budgets.set_alert_policy(owner_id=principal.get("actor_id"),
+                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
+                    period=payload.get("period"),warning_percent=payload.get("warning_percent"),
+                    critical_percent=payload.get("critical_percent"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/resource-budgets/set":
+                host=getattr(self.server,"runtime_host",None)
+                budgets=host.get("resource_budgets") if host else None
+                if budgets is None:
+                    self._send(503,"Prepared resource budget service is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=budgets.set_limit(owner_id=principal.get("actor_id"),
+                    dimension=payload.get("dimension"),scope_id=payload.get("scope_id"),
+                    period=payload.get("period"),max_units=payload.get("max_units"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/schedules/register":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("schedule_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=registry.register_daily(owner_id=principal.get("actor_id"),
+                    schedule_id=payload.get("schedule_id"),department=payload.get("department"),
+                    local_time=payload.get("local_time"),timezone_name=payload.get("timezone_name"),
+                    misfire_policy=payload.get("misfire_policy","SKIP"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/schedules/materialize":
+                host=getattr(self.server,"runtime_host",None)
+                poller=host.get("schedule_poller") if host else None
+                if poller is None:
+                    self._send(503,"Prepared schedule poller is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                self._json(poller.poll_once())
+                return
+            if request_path=="/api/owner/schedules/dispatch":
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("schedule_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared schedule registry is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=registry.dispatch_occurrence(owner_id=principal.get("actor_id"),
+                    occurrence_id=payload.get("occurrence_id"),mission_id=payload.get("mission_id"),
+                    title=payload.get("title"),assigned_agent_id=payload.get("assigned_agent_id"),
+                    required_skill=payload.get("required_skill"),payload=payload.get("task_payload"),
+                    max_attempts=payload.get("max_attempts",3))
+                self._json(result)
+                return
+            if request_path=="/api/owner/tasks/reconcile-expired":
+                host=getattr(self.server,"runtime_host",None)
+                scheduler=host.get("scheduler") if host else None
+                if scheduler is None:
+                    self._send(503,"Prepared task scheduler is not attached","text/plain; charset=utf-8"); return
+                principal=self.server.verify_principal(token)
+                if principal.get("role")!="OWNER":
+                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                result=scheduler.owner_release_after_reconciliation(
+                    task_id=payload.get("task_id"),owner_id=principal.get("actor_id"),
+                    decision=payload.get("decision"),evidence_refs=payload.get("evidence_refs"),
+                    uncertain_side_effects_disposition=payload.get("uncertain_side_effects_disposition"))
+                self._json(result)
+                return
+            if request_path=="/api/owner/research/search":
+                query=payload.get("query")
+                if not isinstance(query,str):raise ValueError("Public research query is required")
+                research_catalog=json.loads((ROOT/"config"/"research_provider_catalog.json").read_text(encoding="utf-8"))
+                tavily_enabled=any(x.get("provider")=="Tavily Search" and x.get("status")=="ENABLED" for x in research_catalog.get("providers",[]))
+                if not tavily_enabled:raise ProviderUnavailable("Tavily remains disabled in the Owner-reviewed research provider catalog")
+                adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
+                result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter)
+                self._json(result);return
+            recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
+            priority=payload.get("priority","NORMAL")
+            if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
+                raise ValueError("recipient_id, subject and body are required")
+            message_id=secrets.token_hex(16)
+            result=self.server.coordination.send(token=token,message_id=message_id,
+                recipient_id=recipient,message_type="MESSAGE",priority=priority,
+                subject=subject,body=body,correlation_id=message_id,
+                evidence_refs=payload.get("evidence_refs",[]))
+            self._json(result)
+        except ProviderUnavailable:
+            self._send(503,"Public search provider is not configured or unavailable","text/plain; charset=utf-8")
+        except PermissionError:
+            self._send(403,"Permission denied","text/plain; charset=utf-8")
+        except RuntimeError:
+            self._send(503,"Runtime operation unavailable","text/plain; charset=utf-8")
+        except ValueError as exc:
+            self._send(400,str(exc),"text/plain; charset=utf-8")
+        except Exception:
+            self._send(500,"Message could not be stored","text/plain; charset=utf-8")
+
+
 
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
@@ -188,14 +3955,60 @@ def main():
         parser.error("Mission Control prototype must bind to loopback only")
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
     database=root/"wi.sqlite3"
+    owner_id=configured_owner_id()
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
+    httpd.operations=OperationsStore(database,httpd.ledger,owner_id=owner_id,
+        department_catalog=ROOT/"config"/"departments.json")
+    httpd.research_intelligence=ResearchIntelligence(database,httpd.ledger,owner_id=owner_id)
+    def agent_directory():
+        with sqlite3.connect(database) as db:
+            try:
+                rows=db.execute("SELECT p.agent_id,COALESCE(m.metadata_json,'{}') FROM agent_profiles p LEFT JOIN agent_profile_metadata m ON m.agent_id=p.agent_id AND m.metadata_version=(SELECT MAX(m2.metadata_version) FROM agent_profile_metadata m2 WHERE m2.agent_id=p.agent_id)").fetchall()
+            except sqlite3.OperationalError:
+                rows=[]
+        directory={}
+        for agent_id,raw in rows:
+            try: metadata=json.loads(raw)
+            except (TypeError,json.JSONDecodeError): metadata={}
+            clearance=metadata.get("clearance",{}) if isinstance(metadata,dict) else {}
+            directory[agent_id]={"compartments":clearance.get("compartments",[]) if isinstance(clearance,dict) else []}
+        return directory
+    session_secret=os.environ.get("WI_OWNER_SESSION_SECRET","").encode("utf-8")
+    httpd.owner_sessions=(OwnerSessionAuthority(session_secret,database,
+        owner_id=owner_id)
+        if len(session_secret)>=32 else None)
+    def verify_principal(token):
+        return verify_mission_control_principal(token,httpd.owner_sessions)
+    httpd.verify_principal=verify_principal
+    httpd.coordination=CoordinationFabric(database,httpd.ledger,verify_token=verify_principal,agent_directory=agent_directory,owner_id=owner_id)
+    httpd.public_web_research=PublicWebResearch(database,httpd.ledger,daily_limit=30)
+    httpd.learning_memory=LearningMemory(database,httpd.ledger,owner_id=owner_id)
+    httpd.owner_id=owner_id
     httpd.database=str(database)
-    print(f"WI Mission Control (read-only) at http://{args.host}:{args.port}")
+    httpd.data_dir=str(root)
+    # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
+    if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
+        from .runtime_host import build_runtime_host
+        prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
+        attachment=attach_runtime_host(httpd,prepared)
+        print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
+    print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
-    finally: httpd.server_close()
+    finally:
+        runtime_host=getattr(httpd,"runtime_host",None)
+        lifecycle=runtime_host.get("lifecycle") if isinstance(runtime_host,dict) else None
+        if lifecycle is not None:
+            try:
+                shutdown_status=lifecycle.shutdown(timeout_seconds=30)
+                print("WI runtime lifecycle shutdown: "+json.dumps(shutdown_status,sort_keys=True))
+            except Exception as exc:
+                # A failed graceful drain must remain visible; the process lease is not
+                # force-closed here, so the next startup can classify it as interrupted.
+                print("WI runtime lifecycle shutdown incomplete: "+type(exc).__name__)
+        httpd.server_close()
 
 if __name__=="__main__": main()

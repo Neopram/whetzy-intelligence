@@ -81,9 +81,15 @@ class EventLedger:
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
 
-    def append(self, *, actor_id: str, actor_version: str, domain: str,
-               event_type: str, aggregate_id: str, correlation_id: str,
-               payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
+    def append_in_transaction(self, db: sqlite3.Connection, *, actor_id: str, actor_version: str,
+                              domain: str, event_type: str, aggregate_id: str,
+                              correlation_id: str, payload: dict[str, Any],
+                              timestamp_utc: str | None = None) -> LedgerEvent:
+        """Append using a caller-owned SQLite transaction for atomic domain+audit commits.
+
+        The caller must use the same database file, begin a write transaction before
+        changing domain state, and commit/rollback both changes together.
+        """
         if not all(isinstance(v, str) and v.strip() for v in
                    (actor_id, actor_version, domain, event_type, aggregate_id, correlation_id)):
             raise ValueError("Event identity fields must be non-empty strings")
@@ -92,26 +98,33 @@ class EventLedger:
         _reject_secret_fields(payload)
         timestamp = timestamp_utc or utc_now()
         payload_json = canonical_json(payload)
+        previous = db.execute("SELECT event_hash FROM ledger_events ORDER BY event_id DESC LIMIT 1").fetchone()
+        previous_hash = previous[0] if previous else "GENESIS"
+        material = canonical_json({
+            "timestamp_utc": timestamp, "actor_id": actor_id, "actor_version": actor_version,
+            "domain": domain, "event_type": event_type, "aggregate_id": aggregate_id,
+            "correlation_id": correlation_id, "payload_json": payload_json,
+            "previous_hash": previous_hash,
+        })
+        event_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
+        cursor = db.execute("""INSERT INTO ledger_events
+            (timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id,
+             correlation_id, payload_json, previous_hash, event_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (timestamp, actor_id, actor_version, domain, event_type, aggregate_id,
+             correlation_id, payload_json, previous_hash, event_hash))
+        return LedgerEvent(int(cursor.lastrowid), timestamp, actor_id, actor_version, domain,
+                           event_type, aggregate_id, correlation_id, payload, previous_hash, event_hash)
+
+    def append(self, *, actor_id: str, actor_version: str, domain: str,
+               event_type: str, aggregate_id: str, correlation_id: str,
+               payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
+        """Append an event in its own transaction; use append_in_transaction to compose atomically."""
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            previous = db.execute("SELECT event_hash FROM ledger_events ORDER BY event_id DESC LIMIT 1").fetchone()
-            previous_hash = previous["event_hash"] if previous else "GENESIS"
-            material = canonical_json({
-                "timestamp_utc": timestamp, "actor_id": actor_id, "actor_version": actor_version,
-                "domain": domain, "event_type": event_type, "aggregate_id": aggregate_id,
-                "correlation_id": correlation_id, "payload_json": payload_json,
-                "previous_hash": previous_hash,
-            })
-            event_hash = hashlib.sha256(material.encode("utf-8")).hexdigest()
-            cursor = db.execute("""INSERT INTO ledger_events
-                (timestamp_utc, actor_id, actor_version, domain, event_type, aggregate_id,
-                 correlation_id, payload_json, previous_hash, event_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (timestamp, actor_id, actor_version, domain, event_type, aggregate_id,
-                 correlation_id, payload_json, previous_hash, event_hash))
-            event_id = int(cursor.lastrowid)
-        return LedgerEvent(event_id, timestamp, actor_id, actor_version, domain, event_type,
-                           aggregate_id, correlation_id, payload, previous_hash, event_hash)
+            return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
+                domain=domain, event_type=event_type, aggregate_id=aggregate_id,
+                correlation_id=correlation_id, payload=payload, timestamp_utc=timestamp_utc)
 
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         if not 1 <= limit <= 10000:

@@ -1,0 +1,116 @@
+# WI continuation handoff — 2026-11-28
+
+**Repository:** `Neopram/whetzy-intelligence`  
+**Branch:** `wi/engineering-engine-bootstrap-2026-11-26`  
+**PR:** #24 — OPEN, DRAFT, unmerged.  
+**Base:** `feature/master-continuation-execution-program` (base SHA observed: `5b8907227e884697a60d864754e4d059f3043b33`).  
+**Code snapshot audited before this session's verifier/docs changes:** `6f72ddea671ed4f3319015b7219e77462fe7a953`.  
+**Source and verification baseline audited:** `6f72ddea671ed4f3319015b7219e77462fe7a953`. **Latest verified branch head before this final handoff refresh:** `f574eb82971bc4518bbb8ea6e39b62dd6ab94077`. This status-note refresh itself advances the branch; always obtain the live PR head before running tests.
+
+## 1. Session result
+
+This session investigated local test execution, reviewed the PR branch's code, test inventory, CI workflow and operational documentation, verified the presence/absence of browser E2E infrastructure, checked the documented and implemented loops, and added a unified local verifier plus two continuity documents.
+
+### Verification tooling changes
+
+- Added `scripts/verify_wi.py` (initial implementation commit `50396ec1b1c7fd5f63c8cd183f88660967bfc0e1`; refinement commit `b7a092a659f2bfacc7d5a72b3a5c68ab2bfb7034`).
+- `scripts/verify_wi.ps1` is now a Windows PowerShell wrapper for the unified runner (commit `5db9ce5ec8c97d48e56adc0ce784fdf8334e20ad`).
+- `scripts/verify_local.py` remains as a backward-compatible wrapper, no longer a divergent second implementation (commit `659382f4d2758144e6c199c95a191281e9573675`).
+- `.wi-verification/` is ignored so local evidence does not pollute the working tree (commit `ff9cb2df858c855cd8a77da1c88eab51624c425d`).
+- GitHub Actions `.github/workflows/ci.yml` calls the same runner, so local and hosted validation share one test entry point (commit `315f2dd207947a7ab6b8783fcebbc563e269c7dd`). It is now `workflow_dispatch`-only to prevent automatic hosted runs (commit `c295e45ab124b56e550f98d1fc9477de74c3ac44`).
+- Added `docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md` (commit `5dbe299d1f8f7a94119c13bbe0edd7fe77a406e6`).
+- Updated `docs/LOCAL_VERIFICATION.md` to document the single runner, exact-SHA flow, exit codes and explicit browser E2E gap (commit `51c628ffb2379a52069301f46cfccc4334c513d5`).
+- Updated `docs/INDEX.md` and `README.md` to point to the current audit/runbook/handoff (commits `661cf2e47f78c6d9a9bbc62cb08348f4b329d3d3` and `8e7b4cddf4f82ff9adf2c5fc60bf7e298d8c622e`).
+- Set Actions to manual-only after 23 automatic push/PR workflow runs were created during the first commit batch; all concluded failure. Two sampled jobs had no step summaries/logs. The exact billing impact is unknown; no further automatic run is associated with the later branch head. See the E2E audit.
+- Refined the verifier to suppress large static-inventory JSON dumps while retaining report summaries (commit `65bef6d3e54521c2f9208c0d26c32665e46eabe4`).
+- Set the hosted workflow to `workflow_dispatch` only (commit `c295e45ab124b56e550f98d1fc9477de74c3ac44`); the runbook records the manual-only policy (commit `905a8913c07e053caff8ae15b318490e7d708a54`).
+- Updated the E2E/loop audit with the 23 automatic workflow-run outcomes and trigger correction (commit `96d3ee8ea7bab9fd853c695f5a56bd97bddddaa4`).
+
+The runner performs Python 3.12+ and Node 20+ checks, Python compilation, config JSON validation, Headquarters JavaScript syntax validation, both read-only source inventories and full Python `unittest` discovery. It writes a summary to `.wi-verification/latest.json`, including exact HEAD, branch, dirty-tree state, environment versions, stage results and test count. It does not write raw test logs, credentials or provider data.
+
+The runner detects browser E2E configuration but does not install packages or browsers. Until a Playwright dependency, config and browser test files are added, it reports `CORE_PASS_BROWSER_E2E_GAP`; `--require-browser-e2e` returns non-zero while that gap remains. A dirty working tree also prevents an exact-SHA result from being accepted. Static inventory JSON is captured internally and summarized, rather than dumped to the console.
+
+## 2. Source audit findings
+
+- PR #24 contains a real Python runtime, dependency-aware scheduler, task execution, Mission Plan Dispatcher, budget ledger/reconciliation, clearance controls, Mission Control routes and dormant supervisors.
+- The Mission Plan Dispatcher writes tasks directly inside the mission/approval/ledger SQLite transaction. This preserves atomic dispatch but makes it a second task-queue writer. Full differential validation against every `TaskScheduler.enqueue()` invariant remains open.
+- Runtime execution requires authenticated sessions, clearance/compartment checks and budget-ledger availability. Missing budget controls fail closed before task claim/execution.
+- The 150-path Mission Control UI/backend crosswalk is static source evidence, not proof of browser behavior or persisted end-to-end outcomes.
+- The read-only AST scanner has explicit heuristic limits: dynamic/reflection calls, generated SQL and non-Python writers can be missed.
+- Fault injection at every external-call/settlement boundary, multi-process SQLite race tests, provider cost/invoice metering, full lifecycle idempotency and independent security review remain blockers.
+
+## 3. Test and CI status — do not overstate
+
+**No tests were executed in this session.** GitHub Actions run `46117905043` failed with no step summaries and no logs URL; the log endpoint returned `404 BlobNotFound`. Prior run `46019430997` had the same no-step/no-log evidence. During the first commit batch, 23 automatic push/PR run records were also created; all concluded failure, and sampled jobs exposed no steps/logs. Exact billing impact is unknown. Actions is now manual-only, and no new run is associated with the later branch head. These results do not establish that test assertions passed or failed. No test PASS is claimed.
+
+The repository already had a local Python `unittest` suite, including HTTP contract tests. There is no browser E2E harness in the audited branch: no root/UI `package.json`, no `tests/e2e/`, no Playwright config, and no Playwright/Selenium/Puppeteer browser test files were found. Existing route matching and HTTP handler tests are not browser E2E.
+
+## 4. Looping audit
+
+Three distinct layers must stay separate:
+
+1. **Institutional loop — specified:** `discover → research → qualify → decide → assign → execute → review → deliver → measure → account → learn`.
+2. **Capability evolution — governed proposal workflow:** gap proposal → evidence → role charter → duplication check → sandbox → tests → independent audit → council → Owner ratification → shadow period → bounded activation. This does not authorize self-modifying code or self-granted permissions.
+3. **Runtime loops — source implemented, dormant by default:** `RuntimeOperationsSupervisor` (watchdog/schedule/retention) and `AgentMailboxProcessingSupervisor` (bounded mailbox polling) have real loops, lifecycle checks and cooperative shutdown. `WorkerSupervisor` is another explicitly managed service. `RuntimeSupervisor` is an Owner-invoked bounded tick, not continuous supervision.
+
+The complete eleven-stage institutional loop is not yet demonstrated end to end. A prepared host is not an operating institution.
+
+## 5. Safe local execution — Windows
+
+Do not overwrite local changes. Inspect the working tree first:
+
+```powershell
+cd "$HOME\whetzy-intelligence"
+git status --short --branch
+git fetch origin
+git switch wi/engineering-engine-bootstrap-2026-11-26
+git pull --ff-only
+git rev-parse HEAD
+```
+
+The branch must be clean for exact-commit acceptance. Then:
+
+```powershell
+.\scripts\verify_wi.ps1
+Get-Content .wi-verification\latest.json
+```
+
+To make absence of browser E2E a hard failure:
+
+```powershell
+.\scripts\verify_wi.ps1 --require-browser-e2e
+```
+
+The full report is local and ignored by Git. Record the SHA and summary in the PR/status document; do not paste secrets or raw provider payloads.
+
+## 6. Next-session order
+
+1. Read this handoff and `docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md`.
+2. Read the live PR #24 head and base; do not rely on historical SHAs in older status snapshots.
+3. Obtain the user's local verification report from `.wi-verification/latest.json` or execute on a trusted local clone if available. Fix failures and rerun on the new exact SHA.
+4. Implement a browser E2E harness in an isolated test environment (likely Playwright) covering Owner auth, dispatch, dependent tasks, artifact acceptance, budget recovery, runtime lifecycle and persisted Headquarters projection.
+5. Complete dispatcher-vs-scheduler differential tests, multi-process/concurrency tests and fault-injection recovery tests.
+6. Independently review lifecycle authorization/idempotency, clearance, secret boundaries, HTTP security and migrations.
+7. Keep PR #24 Draft and unmerged until the gates above have evidence. Do not start providers, agents, workers, paid services or financial operations as part of verification.
+
+## 7. Safety and branch disposition
+
+No merge, rebase, force-push, retarget, production activation, external write, Whetzy repository write, provider activation, paid spend, money movement or live trading was performed by this audit. `main` was not modified. PR #24 remains Draft and unmerged. All claims in this file are scoped to source inspection and repository metadata unless accompanied by a separate exact-SHA execution report.
+
+
+## Institutional structure and single-release consolidation — 2026-11-28
+
+Added and indexed:
+- `docs/WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md`: establishes WI Institutional Operations and WI Business Ventures & Revenue as distinct accountability layers; defines six commercial studios; reuses existing departments rather than duplicating department/security IDs; preserves Whetzy isolation and Financial Intelligence research/trading boundaries; defines venture economics and stage gates.
+- `docs/WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md`: records the live open-PR snapshot, dependency topology, source-PR classification and a phased process to create one canonical integration PR and one controlled deployment.
+- `docs/INDEX.md` links both documents.
+
+### Live PR snapshot observed through GitHub API
+
+15 open PRs: #8, #10–#20 (excluding #21), and #22–#24. #24 remains Draft and targets feature/master-continuation-execution-program. #23 is based on the WI 2.0 program branch. #8 and #10 are independent main-based feature branches; #15/#16 are siblings based on #14; #19/#20 are main-based program branches; #17/#18/#22 form the token/wealth stack. Exact heads and bases are recorded in the consolidation plan and must be refreshed before integration.
+
+This snapshot is not yet a complete repository-wide disposition: PRs #1–#7 and #9, merged/closed PRs, all no-PR branches, tags and releases still require a provenance audit. Do not close or archive source PRs before their unique accepted changes are represented in the canonical branch or formally rejected.
+
+### Important disposition
+
+No branches were merged, rebased, force-pushed, retargeted or deployed. No test suite was run. PR #24 remains Draft. The new documents define the target and procedure; they do not prove the commercial division is implemented or the repository is ready for a single release. Preserve the Owner approval gate for final merge and deployment.

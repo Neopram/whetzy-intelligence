@@ -32,10 +32,31 @@
         "content-and-curriculum",
         "growth-and-distribution",
         "support-intelligence",
+        "sales-and-monetization",
+        "customer-intelligence",
+        "finance-and-revenue-operations",
+        "security-and-compliance-liaison",
         "independent-division-audit"
       ],
       "product_excellence_lead_agent_id": "pixel",
-      "independent_auditor_agent_id": "whetzy-auditor"
+      "independent_auditor_agent_id": "whetzy-auditor",
+      "executive_function": {
+        "role_id": "whetzy-executive-director",
+        "reports_to": "WI",
+        "accountable_to": "FGT",
+        "mandate": "Coordinate the delegated operating mandate for Whetzy as an independent business unit; report evidence-backed product, education, growth, customer, security and financial outcomes.",
+        "status": "proposed_role_not_assigned",
+        "permissions": "none_by_default; requires explicit principal grants through Whetzy Governance Gateway",
+        "separation": "Does not own Whetzy, its code, IP, brand, customer data, funds or legal entity."
+      },
+      "operating_mandate": {
+        "autonomy_target": "level_5_delegated_executive_operations",
+        "starting_level": "level_1_observer",
+        "transition": "evidence_gated_by_wave_and_operation_risk",
+        "note": "Effective authority remains level 1 until separately approved, connected and evidenced. Configuration and agent profiles do not prove staffing, permissions or business results.",
+        "effective_level": "level_1_observer",
+        "initial_target_level": "level_2_advisor_and_approved_executor"
+      }
     },
     {
       "id": "financial",

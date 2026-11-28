@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 .wi-data/
+.wi-verification/
 .env
 .env.*
 !.env.example

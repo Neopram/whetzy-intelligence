@@ -1,9 +1,11 @@
 """Invariant tests for the institutional graph, decision journal and opportunity pipeline."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
-from wi.institutional import DecisionJournal, InstitutionalGraph, OpportunityRegistry
+from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
+from wi.owner_auth import OwnerSessionAuthority
 from wi.ledger import EventLedger
 
 
@@ -35,6 +37,55 @@ class InstitutionalGraphTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.graph.add_edge(edge_id="bad", source_node="missing", target_node="missing",
                                 relation="related_to", compartment="CORE", source_ref="test:1")
+
+    def test_graph_projection_and_ledger_rollback_together(self):
+        original=self.ledger.append_in_transaction
+        def fail_append(*args,**kwargs):
+            raise RuntimeError("injected graph ledger failure")
+        self.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected graph ledger failure"):
+            self.graph.add_node(node_id="agent:rollback",node_type="agent",label="Rollback",
+                compartment="CORE",source_ref="roster:rollback")
+        self.ledger.append_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_nodes WHERE node_id='agent:rollback'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.node.created' AND aggregate_id='agent:rollback'").fetchone()[0],0)
+
+        self.graph.add_node(node_id="agent:edge-source",node_type="agent",label="Source",
+            compartment="CORE",source_ref="roster:source")
+        self.graph.add_node(node_id="skill:edge-target",node_type="skill",label="Target",
+            compartment="CORE",source_ref="taxonomy:target")
+        self.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected graph ledger failure"):
+            self.graph.add_edge(edge_id="edge:rollback",source_node="agent:edge-source",
+                target_node="skill:edge-target",relation="knows",compartment="CORE",
+                source_ref="evidence:rollback")
+        self.ledger.append_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM graph_edges WHERE edge_id='edge:rollback'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='graph.edge.created' AND aggregate_id='edge:rollback'").fetchone()[0],0)
+
+    def test_owner_graph_facade_derives_actor_from_verified_fgt_session(self):
+        owner_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="FGT")
+        access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
+        token=owner_sessions.issue()
+        access.add_node(owner_token=token,node_id="owner:node",node_type="decision",
+            label="Founder decision",compartment="FOUNDER_PERSONAL",source_ref="decision:1")
+        events=self.ledger.list_events(aggregate_id="owner:node",limit=10)
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0].actor_id,"FGT")
+        with self.assertRaises(PermissionError):
+            access.neighbors(owner_token="invalid",node_id="owner:node")
+
+        legacy_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="owner")
+        legacy_access=InstitutionalGraphOwnerAccess(self.graph,legacy_sessions)
+        with self.assertRaises(PermissionError):
+            legacy_access.neighbors(owner_token=legacy_sessions.issue(),node_id="owner:node")
+
+    def test_graph_requires_shared_ledger_database(self):
+        other=EventLedger(Path(self.temp.name)/"other.sqlite3")
+        with self.assertRaisesRegex(ValueError,"share one database"):
+            InstitutionalGraph(self.db,other)
 
     def test_graph_rejects_invalid_confidence(self):
         with self.assertRaises(ValueError):
@@ -107,7 +158,7 @@ class OpportunityRegistryTests(unittest.TestCase):
     def test_terms_review_is_required_before_approval(self):
         self.registry.transition("o1", "UNDER_REVIEW", actor_id="research-agent")
         self.registry.transition("o1", "OWNER_REVIEW", actor_id="auditor")
-        with __import__("sqlite3").connect(self.db) as db:
+        with sqlite3.connect(self.db) as db:
             db.execute("UPDATE opportunities SET terms_reviewed=0 WHERE opportunity_id='o1'")
         with self.assertRaises(ValueError):
             self.registry.transition("o1", "APPROVED", actor_id="owner")

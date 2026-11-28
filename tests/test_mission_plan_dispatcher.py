@@ -1,0 +1,190 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wi.ledger import EventLedger
+from wi.missions import MissionStore
+from wi.scheduler import TaskScheduler
+from wi.mission_plan_dispatcher import MissionPlanDispatcher
+
+
+class MissionPlanDispatcherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.db)
+        self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
+        self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
+        principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
+                                    skills=("python", "testing"), clearance_level="C2",
+                                    compartments=("WHETZY",))
+        self.dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
+            owner_id="owner", principals=[principal],
+            department_compartments={"whetzy":"WHETZY"})
+        self.tasks = [
+            {"task_id":"task-a","objective":"Implement module","required_skill":"python",
+             "data_class":"INTERNAL","risk_level":"R1","acceptance_criteria":["module exists"]},
+            {"task_id":"task-b","objective":"Test module","required_skill":"testing",
+             "data_class":"INTERNAL","risk_level":"R1","depends_on":["task-a"],
+             "acceptance_criteria":["tests pass"]},
+        ]
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_proposal_rejects_non_owner_identity(self):
+        with self.assertRaises(PermissionError):
+            self.dispatcher.propose(mission_id="mission-non-owner", objective="Build feature",
+                department="whetzy", tasks=self.tasks, actor_id="director")
+
+    def test_plan_rejects_duplicate_dependencies_and_unbounded_fields(self):
+        duplicate = [dict(task) for task in self.tasks]
+        duplicate[1]["depends_on"] = ["task-a", "task-a"]
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-duplicate-deps", objective="Build feature",
+                department="whetzy", tasks=duplicate, actor_id="owner")
+
+        malformed = [dict(task) for task in self.tasks]
+        malformed[0]["objective"] = 7
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-invalid-objective", objective="Build feature",
+                department="whetzy", tasks=malformed, actor_id="owner")
+
+        extra = [dict(task) for task in self.tasks]
+        extra[0]["unexpected"] = "not part of the plan schema"
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-extra-field", objective="Build feature",
+                department="whetzy", tasks=extra, actor_id="owner")
+
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id=7, objective="Build feature",
+                department="whetzy", tasks=self.tasks, actor_id="owner")
+
+    def test_proposal_is_inert_and_digest_bound_dispatch_is_atomic(self):
+        proposal = self.dispatcher.propose(mission_id="mission-1", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.assertEqual(proposal["status"], "AWAITING_APPROVAL")
+        self.assertFalse(proposal["dispatched"])
+        self.assertEqual(self.missions.get("mission-1").status, "AWAITING_APPROVAL")
+        with self.assertRaises(PermissionError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="agent-a")
+        with self.assertRaises(PermissionError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+                plan_digest="0"*64, approval_ref="approval-1", owner_id="owner")
+        result = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="owner")
+        self.assertTrue(result["dispatched"])
+        self.assertFalse(result["execution_started"])
+        self.assertEqual(self.missions.get("mission-1").status, "QUEUED")
+        self.assertEqual(self.scheduler.get("task-a")["status"], "QUEUED")
+        self.assertEqual(self.scheduler.get("task-b")["depends_on"], ["task-a"])
+        replay = self.dispatcher.approve_and_dispatch(mission_id="mission-1",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-1", owner_id="owner")
+        self.assertTrue(replay["idempotent_replay"])
+
+    def test_dispatch_requires_clearance_for_task_risk(self):
+        high_risk = [dict(task) for task in self.tasks]
+        high_risk[0]["risk_level"] = "R3"
+        proposal = self.dispatcher.propose(mission_id="mission-clearance-risk",
+            objective="Build feature", department="whetzy", tasks=high_risk, actor_id="owner")
+        with self.assertRaises(LookupError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-clearance-risk",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-clearance-risk",
+                owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM missions WHERE mission_id=?",
+                ("mission-clearance-risk",)).fetchone()[0]
+            count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-clearance-risk",)).fetchone()[0]
+        self.assertEqual(status, "AWAITING_APPROVAL")
+        self.assertEqual(count, 0)
+
+    def test_r5_task_plan_is_rejected_before_proposal(self):
+        prohibited = [dict(task) for task in self.tasks]
+        prohibited[0]["risk_level"] = "R5"
+        with self.assertRaises(ValueError):
+            self.dispatcher.propose(mission_id="mission-risk-five",
+                objective="Build feature", department="whetzy", tasks=prohibited, actor_id="owner")
+
+    def test_dependency_blocks_downstream_task_until_prerequisite_completed(self):
+        proposal = self.dispatcher.propose(mission_id="mission-2", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-2",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-2", owner_id="owner")
+        first = self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1")
+        self.assertEqual(first["task_id"], "task-a")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a", runtime_version="runtime-v1"))
+
+    def test_dispatch_rolls_back_mission_approval_and_all_tasks_on_audit_failure(self):
+        proposal = self.dispatcher.propose(mission_id="mission-3", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="owner")
+        original = self.ledger.append_in_transaction
+        def fail_task_event(db, **kwargs):
+            if kwargs.get("event_type") == "task.queued" and kwargs.get("aggregate_id") == "task-b":
+                raise OSError("audit unavailable")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_task_event
+        with self.assertRaises(OSError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-3",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-3", owner_id="owner")
+        self.assertEqual(self.missions.get("mission-3").status, "AWAITING_APPROVAL")
+        with self.assertRaises(KeyError):
+            self.scheduler.get("task-a")
+        with self.assertRaises(KeyError):
+            self.scheduler.get("task-b")
+
+    def test_missing_verified_principal_skill_prevents_dispatch_without_partial_queue(self):
+        proposal = self.dispatcher.propose(mission_id="mission-4", objective="Build feature",
+            department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.dispatcher.principals = {"agent-b": SimpleNamespace(agent_id="agent-b",
+            departments=("whetzy",), skills=("python",))}
+        with self.assertRaises(LookupError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-4",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-4", owner_id="owner")
+        self.assertEqual(self.missions.get("mission-4").status, "AWAITING_APPROVAL")
+
+
+    def test_direct_dispatch_payloads_match_scheduler_payload_and_size_contract(self):
+        from wi.scheduler import _validate_task_payload
+        import json
+        proposal=self.dispatcher.propose(mission_id="mission-payload-contract",
+            objective="Build feature",department="whetzy",tasks=self.tasks,actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-payload-contract",
+            plan_digest=proposal["plan_digest"],approval_ref="approval-payload-contract",owner_id="owner")
+        with sqlite3.connect(self.db) as db:
+            rows=db.execute("SELECT task_id,payload_json,max_attempts FROM task_queue WHERE mission_id=?",
+                ("mission-payload-contract",)).fetchall()
+        self.assertEqual(len(rows),2)
+        for task_id,payload_json,max_attempts in rows:
+            payload=json.loads(payload_json)
+            _validate_task_payload(payload)
+            self.assertLessEqual(len(payload_json.encode("utf-8")),32768)
+            self.assertEqual(max_attempts,3)
+            self.assertEqual(self.scheduler.get(task_id)["status"],"QUEUED")
+
+
+    def test_duplicate_task_id_across_missions_rolls_back_second_dispatch(self):
+        first=self.dispatcher.propose(mission_id="mission-duplicate-a",objective="First",
+            department="whetzy",tasks=self.tasks,actor_id="owner")
+        self.dispatcher.approve_and_dispatch(mission_id="mission-duplicate-a",
+            plan_digest=first["plan_digest"],approval_ref="approval-duplicate-a",owner_id="owner")
+        second=self.dispatcher.propose(mission_id="mission-duplicate-b",objective="Second",
+            department="whetzy",tasks=self.tasks,actor_id="owner")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-duplicate-b",
+                plan_digest=second["plan_digest"],approval_ref="approval-duplicate-b",owner_id="owner")
+        self.assertEqual(self.missions.get("mission-duplicate-b").status,"AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals=db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-duplicate-b",)).fetchone()[0]
+            tasks=db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-duplicate-b",)).fetchone()[0]
+        self.assertEqual(approvals,0)
+        self.assertEqual(tasks,0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,5 @@
 """Tests for the evidence-gated Agent Succession Engine."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +50,35 @@ class SuccessionTests(unittest.TestCase):
             owner_id="owner", approval_ref="approval:1")
         self.assertEqual(result["incumbent_agent_id"], "agent:beta")
         self.assertIn("permissions must be provisioned separately", result["note"])
+
+    def test_standalone_role_write_rolls_back_when_ledger_append_fails(self):
+        original=self.ledger.append_in_transaction
+        def fail_append(*args,**kwargs):
+            raise RuntimeError("injected ledger failure")
+        self.ledger.append_in_transaction=fail_append
+        with self.assertRaisesRegex(RuntimeError,"injected ledger failure"):
+            self.registry.create_role(role_id="role:rollback",title="Rollback",
+                department="whetzy",incumbent_agent_id="agent:alpha",
+                criticality="high",actor_id="owner")
+        self.ledger.append_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM succession_roles WHERE role_id='role:rollback'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='succession.role.registered' AND aggregate_id='role:rollback'").fetchone()[0],0)
+
+    def test_transactional_helpers_require_active_transaction_on_registry_database(self):
+        other_db=Path(self.temp.name)/"other.sqlite3"
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaisesRegex(ValueError,"active caller-owned transaction"):
+                self.registry.create_role_in_transaction(db,role_id="role:no-tx",
+                    title="No Tx",department="whetzy",incumbent_agent_id="agent:alpha",
+                    criticality="high",actor_id="owner")
+        with sqlite3.connect(other_db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaisesRegex(ValueError,"share one database"):
+                self.registry.create_role_in_transaction(db,role_id="role:wrong-db",
+                    title="Wrong DB",department="whetzy",incumbent_agent_id="agent:alpha",
+                    criticality="high",actor_id="owner")
+            db.rollback()
 
     def test_self_assessment_and_missing_evidence_are_rejected(self):
         with self.assertRaises(ValueError):

@@ -20,7 +20,7 @@ WI helps Whetzy improve faster through continuous product understanding, learnin
 Curriculum additions/expansions; lesson corrections and references; new examples and exercises; skill/prerequisite changes; question-bank quality improvements; interface and accessibility improvements; new features; performance and reliability work; new technology adoption; pricing and onboarding experiments; marketing assets and documentation.
 
 ## Decision pipeline
-Read-only inventory → privacy-safe evidence → problem statement → falsifiable hypothesis → expected learner/business impact → risk and guardrail assessment → design/code/content proposal → isolated branch or staging artifact → automated tests → independent review → owner approval for customer-impacting or production changes → controlled release → monitor → rollback and post-release evaluation.
+Read-only inventory → privacy-safe evidence → problem statement → falsifiable hypothesis → expected learner/business impact → risk and guardrail assessment → design/code/content proposal → isolated branch or staging artifact → automated tests → independent review → owner approval for customer-impacting or production changes → controlled release → monitor → rollback → postmortem and post-release evaluation.
 Agents may autonomously produce drafts, analyses, test fixtures and isolated proposals under scoped permission. They may not silently merge, deploy, change prices/paywalls, alter production data, send customer communications, make educational guarantees or use raw learner PII.
 
 ## Learner integrity

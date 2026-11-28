@@ -61,6 +61,13 @@ class MissionStore:
                 (mission_id,title,department,"DRAFT",json.dumps(acceptance),int(owner_approval_required),None,created_by,event.timestamp_utc))
         return self.get(mission_id)
 
+    def record_owner_approval_authenticated(self, *, owner_sessions, owner_session: str,
+            mission_id: str, approval_ref: str, action_digest: str) -> None:
+        """Verify a durable owner session before recording a mission approval."""
+        identity = owner_sessions.verify(owner_session)
+        self.record_owner_approval(mission_id=mission_id, approval_ref=approval_ref,
+            owner_id=identity.owner_id, action_digest=action_digest)
+
     def record_owner_approval(self, *, mission_id: str, approval_ref: str,
                               owner_id: str, action_digest: str) -> None:
         if owner_id != self.owner_id: raise PermissionError("Only the configured owner can approve a mission")

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "engine_id": "WI_AUTONOMOUS_ENGINEERING",
+  "status": "BOOTSTRAP_READ_ONLY",
+  "repository": "Neopram/whetzy-intelligence",
+  "working_branch": "wi/engineering-engine-bootstrap-2026-11-26",
+  "protected_branches": ["main"],
+  "initial_mode": "READ_ONLY_AUDIT",
+  "execution": {
+    "agent_workers_enabled": false,
+    "initial_concurrency": 1,
+    "max_concurrency": 4,
+    "max_repair_attempts": 3,
+    "task_batch_size": 13,
+    "network_access": false,
+    "production_deployments": false,
+    "financial_actions": false,
+    "whetzy_repository_writes": false
+  },
+  "required_gates": [
+    "repository_snapshot_pinned",
+    "branch_graph_reconciled",
+    "inventory_generated",
+    "json_schema_validation",
+    "python_syntax_validation",
+    "test_execution_evidence",
+    "security_review",
+    "independent_acceptance"
+  ],
+  "authority": {
+    "owner_approval_required_for_write_execution": true,
+    "agent_can_approve_own_work": false,
+    "main_merge_requires_owner_approval": true,
+    "secrets_may_enter_prompts_or_logs": false
+  },
+  "limitations": [
+    "This manifest configures policy intent; it does not itself enforce runtime permissions.",
+    "The repository auditor is static and read-only; it does not execute tests or prove production readiness.",
+    "Worker execution remains disabled until reproducible verification and adapter security are established."
+  ]
+}

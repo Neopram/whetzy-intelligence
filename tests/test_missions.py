@@ -12,6 +12,18 @@ class MissionTests(unittest.TestCase):
         self.store.create(mission_id="m1",title="Audit architecture",department="core",
             acceptance=["report with evidence"],created_by="owner")
     def tearDown(self): self.temp.cleanup()
+    def test_authenticated_owner_session_can_approve_mission(self):
+        import tempfile
+        from pathlib import Path
+        from wi.owner_auth import OwnerSessionAuthority
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            Path(self.temp.name) / "owner-auth.db", owner_id="owner", ttl_seconds=300)
+        self.store.transition("m1", "PLANNED", actor_id="owner")
+        self.store.record_owner_approval_authenticated(owner_sessions=auth,
+            owner_session=auth.issue(), mission_id="m1", approval_ref="approval:session",
+            action_digest="sha256:exact-action")
+        self.assertIsNotNone(self.store.get("m1"))
+
     def test_approval_gate_binds_owner_mission_and_action(self):
         self.store.transition("m1","PLANNED",actor_id="owner")
         self.store.transition("m1","AWAITING_APPROVAL",actor_id="director")

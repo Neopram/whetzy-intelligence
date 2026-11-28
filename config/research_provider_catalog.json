@@ -1,0 +1,16 @@
+{
+ "schema_version":"1.0.0",
+ "providers":[{
+  "provider":"Tavily Search",
+  "endpoint":"https://api.tavily.com/search",
+  "credential_env":"WI_TAVILY_API_KEY",
+  "status":"DISABLED_UNTIL_OWNER_SETUP",
+  "free_credits_per_month":1000,
+  "no_credit_card_required":true,
+  "allowed_data_classes":["PUBLIC"],
+  "max_results":10,
+  "daily_request_limit_default":30,
+  "store_raw_content":false,
+  "notes":"Official pricing currently advertises 1,000 free API credits per month and no credit card requirement. Quota and terms may change. Only public research queries; no private Whetzy, user, customer, wallet or confidential WI data."
+ }]
+}

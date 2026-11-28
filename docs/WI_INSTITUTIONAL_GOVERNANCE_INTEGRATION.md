@@ -1,3 +1,5 @@
+> **Historical branch-topology notice:** This document contains detailed GitHub PR/branch snapshots from 2026-11-24/25. Its PR numbers, SHAs, base relationships and mergeability observations are historical and must not be used as current GitHub state. Re-fetch the live PRs before any integration decision. Current PR #24 execution/recovery status is maintained in docs/WI_CONTINUATION_STATUS_2026-11-27.md and docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md.
+
 # WI Institutional Governance — Unified Integration Blueprint
 
 **Architecture:** WI 2.0 — Autonomous Institutional Intelligence & Venture Ecosystem  
@@ -132,23 +134,87 @@ The acceptance registry adds explicit controls for repository reconciliation, co
 
 ## 9. Implementation update — first unified engine slice
 
-Added `src/wi/institutional_governance.py` and exposed it as `host["institutional_governance"]` from `build_runtime_host`, only when a trusted OwnerSessionAuthority is supplied. The service loads the existing `chamber_governance.json` and `agents.json`, and uses the same runtime SessionAuthority and EventLedger as the host.
+Added `src/wi/institutional_governance.py` and exposed it as `host["institutional_governance"]` from `build_runtime_host`, only when a trusted OwnerSessionAuthority is supplied. The engine loads the existing `chamber_governance.json` and `agents.json`, and uses the same runtime SessionAuthority and EventLedger as the host.
 
 Implemented in this slice:
 - Policy-driven registration of the five configured bodies plus Whetzy Council, Financial Council, Contribution & Merit Committee and Nominations & Succession Committee.
 - Authenticated Owner-only appointment and revocation of seats, tied to canonical registered agent IDs and appointment evidence.
-- Authenticated runtime-agent docket creation, chair convening, attendance, recusal, motion submission and voting.
+- Authenticated runtime-agent docket creation, chair convening, attendance, suspension/resumption, recusal, motion submission, evidence-backed amendment proposals and voting.
 - Frozen docket policy snapshot, quorum and ordinary/high-impact majority calculation.
-- Unique vote constraint per docket/motion/seat, rejection of docket-author self-voting, recusal enforcement and presiding-officer close.
+- Unique vote constraint per docket/motion/seat, rejection of docket-author and motion-author self-voting, recusal enforcement and presiding-officer close.
 - Resolution digest, event-ledger records and one-time authenticated Owner ratification/rejection/reassessment.
 
 Known limitations deliberately remain visible:
 - Seat assignments are not auto-populated. The 39 profiles are candidate identities, not voting members.
 - No nine-member council rosters are asserted or seeded.
-- Seat appointments currently require Owner approval; automated nomination/eligibility evidence from Merit/Career/Succession is not yet connected.
-- The current engine does not yet implement full amendment voting, appeal workflows, term renewal/succession automation, post-implementation task orchestration, or Mission Control UI.
-- Existing CouncilGovernance, ResearchSignalService and InstitutionalPulse have not yet been migrated to adapters; the engine is a new common service and does not replace their legacy paths.
+- Merit/Career/Succession evidence is not yet connected to eligibility and appointment.
+- Amendment proposals are recorded but are not yet independently voted into the base motion; appeal workflows and automated succession remain open.
+- Existing CouncilGovernance, ResearchSignalService and InstitutionalPulse have not yet been migrated to adapters; the engine does not replace their legacy paths.
+- Mission Control is not connected to live governance sessions.
 - The hash-chained ledger is tamper-evident, not immutable against a database administrator.
-- Runtime session validity proves authenticated runtime identity, not that an agent is currently executing a model turn; attendance records are authenticated actions, not a guarantee of human-like deliberation.
+- Runtime session validity proves authenticated runtime identity, not that an agent is currently executing a model turn.
 
-Tests authored in `tests/test_institutional_governance.py`; they have not been executed. No CI pass or production operation is claimed.
+Regression tests are authored in `tests/test_institutional_governance.py`; they have not been executed. No CI pass or production operation is claimed.
+
+
+## 10. W0 repository topology refresh — 24 November 2026
+
+A fresh GitHub metadata snapshot was taken for PR #8 and #10–#20. All twelve are open Draft PRs and unmerged. Current head/base topology:
+
+| PR | Head branch | Base branch | Head SHA | GitHub mergeable |
+|---:|---|---|---|---|
+| #8 | feature/knowledge-evidence-engine | main | 3962bbfdf18cc7aac6a70ab9e15ea5bd7fe6400f | no |
+| #10 | feature/agent-runtime-execution-kernel | main | 2003636562d60da35fde1ba9e54193050638c771 | yes |
+| #11 | feature/autonomous-operations-layer | feature/agent-runtime-execution-kernel | 5b9d763256bc96415e7abe0217ef72d6564dc384 | no |
+| #12 | feature/continuous-intelligence-coordination | feature/autonomous-operations-layer | 5296279df29c3e0516bbe4c2eb934b1c62e79de1 | yes |
+| #13 | feature/ten-leap-institutional-platform | feature/continuous-intelligence-coordination | 36840f7c4444cb814cc1e42e609728094c32ce6c | yes |
+| #14 | feature/master-continuation-execution-program | feature/ten-leap-institutional-platform | 675327d770e216a003338f37574a0100cc8f3cca | yes |
+| #15 | feature/universal-llm-orchestration | feature/master-continuation-execution-program | 2a6145880e71d22a6e3ea2e5f9af5dd7330c0690 | no |
+| #16 | feature/founder-wealth-agent-economy | feature/master-continuation-execution-program | b2fd694a14425bb6a5825137161377cd956b5397 | no |
+| #17 | feature/token-launch-market-agent | feature/founder-wealth-agent-economy | 59bcfec53f61f48c4d803015666955e6a06c44dd | yes |
+| #18 | feature/token-agent-decimal-hardening | feature/token-launch-market-agent | 4c37ae8137927c4e051acc1f5615d59e723d46b7 | yes |
+| #19 | feature/wi-2.0-master-transformation | main | e5c8bfc98592e27dc6ebddb1e4d7e0bb7c77ccb6 | yes |
+| #20 | program/wi-2.0-master-transformation | main | 7977412a1ddf4e96fea48ff9f205f5a9598a6889 | yes |
+
+PR #10→#11→#12→#13→#14 is the first dependency chain. PR #15 and #16 branch from #14; #17→#18 continue from #16. PR #8, #19 and #20 are independent main-based lines. GitHub reports mergeable=false on #8, #11, #15 and #16. This is a platform mergeability signal, not yet a patch-level conflict diagnosis.
+
+Changed-file inventories were retrieved for #10 (26 paths), #11 (15), #12 (13), #13 (36) and #14 (90). No inline review threads or submitted reviews were returned for those five PRs. Inventories/review threads for #8 and #15–#20 remain pending; therefore G0-02 and G0-03 remain IN_PROGRESS. No merge, rebase, force-push or main-branch write was performed.
+
+The prior acceptance registry contained stale PR head SHAs. G0-01 and GOV-01 evidence was refreshed from current GitHub metadata rather than retaining those stale snapshots.
+
+
+## 11. W0 — PR file inventory and review-thread census completed
+
+Changed-file inventories were retrieved for all twelve open Draft PRs in scope:
+
+| PR | Changed paths | Review submissions | Inline review threads |
+|---:|---:|---:|---:|
+| #8 | 19 | 0 | 0 |
+| #10 | 26 | 0 | 0 |
+| #11 | 15 | 0 | 0 |
+| #12 | 13 | 0 | 0 |
+| #13 | 36 | 0 | 0 |
+| #14 | 90 | 0 | 0 |
+| #15 | 7 | 0 | 0 |
+| #16 | 5 | 0 | 0 |
+| #17 | 4 | 0 | 0 |
+| #18 | 2 | 0 | 0 |
+| #19 | 2 | 0 | 0 |
+| #20 | 7 | 0 | 0 |
+
+This completes the inventory and review-thread census portion of G0-02. Zero review threads means no inline review feedback was returned by the API; it does not mean the code has been independently approved.
+
+Exact head and base SHAs were also refreshed for PR #8 and #10–#14. Their current base/head relationships are recorded in the acceptance registry. G0-01 and G0-02 are PASS for these narrowly defined evidence-gathering requirements. G0-03 remains IN_PROGRESS because GitHub reports mergeable=false for PR #8, #11, #15 and #16, and patch-level reconciliation is still required. No PR was merged, rebased, force-pushed or retargeted.
+
+
+## 12. W0 — patch ancestry and divergence findings
+
+Patch-level Git comparisons now confirm that the remaining mergeability issues are not cosmetic:
+
+- PR #11 is based on #10's older commit `554ad43`; against current PR #10 head `2003636`, #11 is diverged (16 commits ahead / 42 behind; merge base `554ad43`).
+- PR #15 is diverged from current PR #14 head: 20 ahead / 267 behind, merge base `668f179`.
+- PR #16 is diverged from current PR #14 head: 8 ahead / 267 behind, same merge base `668f179`.
+- PR #8 diverges from current main: 31 ahead / 21 behind.
+- PR #20 diverges from PR #19: 86 ahead / 2 behind; both touch `docs/WI_2_0_MASTER_TRANSFORMATION.md`.
+
+The PR #10→#14 chain is not uniformly current: #11 needs dependency reconciliation before it can safely represent a child of current #10. PR #15/#16 are substantially stale and should be reconstructed against current #14 only after a reviewed patch/commit mapping. PR #19/#20 require a single canonical master-transformation document and preservation of PR #19's wave config. No merge, rebase, force-push, retarget or branch rewrite was performed. These operations remain outside the current authorization boundary.

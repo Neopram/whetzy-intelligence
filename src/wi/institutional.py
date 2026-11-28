@@ -33,8 +33,10 @@ class InstitutionalGraph:
     """Temporal provenance-aware graph projection for institutional knowledge."""
 
     def __init__(self, database: str | Path, ledger: EventLedger):
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
         self.ledger = ledger
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("InstitutionalGraph and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("PRAGMA foreign_keys = ON")
@@ -65,14 +67,16 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_nodes VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (node_id, node_type, label, compartment, source_ref, confidence,
                         start, valid_until, "1.0.0", created))
-        event = self.ledger.append(actor_id=actor_id, actor_version="core", domain=compartment,
-            event_type="graph.node.created", aggregate_id=node_id, correlation_id=node_id,
-            payload={"node_type": node_type, "label": label, "source_ref": source_ref,
-                     "confidence": confidence, "schema_version": "1.0.0"})
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.node.created", aggregate_id=node_id, correlation_id=node_id,
+                payload={"node_type": node_type, "label": label, "source_ref": source_ref,
+                         "confidence": confidence, "schema_version": "1.0.0"})
         return {"node_id": node_id, "node_type": node_type, "label": label,
                 "compartment": compartment, "source_ref": source_ref, "confidence": confidence,
                 "valid_from": start, "valid_until": valid_until, "event_id": event.event_id}
@@ -92,15 +96,17 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_edges VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (edge_id, source_node, target_node, relation, compartment, source_ref,
                         confidence, start, valid_until, "1.0.0", created))
-        event = self.ledger.append(actor_id=actor_id, actor_version="core", domain=compartment,
-            event_type="graph.edge.created", aggregate_id=edge_id, correlation_id=edge_id,
-            payload={"source_node": source_node, "target_node": target_node,
-                     "relation": relation, "source_ref": source_ref, "confidence": confidence})
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version="core", domain=compartment,
+                event_type="graph.edge.created", aggregate_id=edge_id, correlation_id=edge_id,
+                payload={"source_node": source_node, "target_node": target_node,
+                         "relation": relation, "source_ref": source_ref, "confidence": confidence})
         return {"edge_id": edge_id, "source_node": source_node, "target_node": target_node,
                 "relation": relation, "compartment": compartment, "source_ref": source_ref,
                 "confidence": confidence, "event_id": event.event_id}
@@ -118,6 +124,48 @@ class InstitutionalGraph:
         if relation is not None:
             results = [row for row in results if row["relation"] == relation]
         return results
+
+
+class InstitutionalGraphOwnerAccess:
+    """FGT-only trusted façade; raw graph methods are internal primitives."""
+
+    def __init__(self, graph: InstitutionalGraph, owner_sessions: Any):
+        if owner_sessions is None:
+            raise ValueError("A trusted OwnerSessionAuthority is required")
+        self.graph = graph
+        self.owner_sessions = owner_sessions
+
+    def _owner(self, token: str):
+        try:
+            identity = self.owner_sessions.verify(token)
+        except Exception as exc:
+            raise PermissionError("Authenticated FGT Owner session required") from exc
+        if getattr(identity, "owner_id", None) != "FGT":
+            raise PermissionError("Only FGT may access the institutional graph")
+        return identity
+
+    def add_node(self, *, owner_token: str, node_id: str, node_type: str, label: str,
+                 compartment: str, source_ref: str, confidence: float = 1.0,
+                 valid_from: str | None = None, valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_node(node_id=node_id, node_type=node_type, label=label,
+            compartment=compartment, source_ref=source_ref, confidence=confidence,
+            valid_from=valid_from, valid_until=valid_until, actor_id=owner.owner_id)
+
+    def add_edge(self, *, owner_token: str, edge_id: str, source_node: str,
+                 target_node: str, relation: str, compartment: str, source_ref: str,
+                 confidence: float = 1.0, valid_from: str | None = None,
+                 valid_until: str | None = None) -> dict[str, Any]:
+        owner = self._owner(owner_token)
+        return self.graph.add_edge(edge_id=edge_id, source_node=source_node,
+            target_node=target_node, relation=relation, compartment=compartment,
+            source_ref=source_ref, confidence=confidence, valid_from=valid_from,
+            valid_until=valid_until, actor_id=owner.owner_id)
+
+    def neighbors(self, *, owner_token: str, node_id: str,
+                  relation: str | None = None) -> list[dict[str, Any]]:
+        self._owner(owner_token)
+        return self.graph.neighbors(node_id, relation=relation)
 
 
 class DecisionJournal:

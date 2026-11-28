@@ -1,0 +1,393 @@
+import sqlite3
+import json
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from wi.institutional_governance import InstitutionalGovernanceEngine
+from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+
+
+class InstitutionalGovernanceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.db = self.root / "wi.db"
+        self.secret = b"test-owner-session-secret-at-least-32-bytes"
+        self.owner = OwnerSessionAuthority(self.secret, self.db, owner_id="FGT")
+        self.owner_token = self.owner.issue()
+        self.runtime = SessionAuthority(
+            b"runtime-test-secret-at-least-32-bytes-long",
+            [
+                AgentPrincipal("author", "v1", ("global",), ("governance",)),
+                AgentPrincipal("chair", "v1", ("global",), ("governance",)),
+                AgentPrincipal("voter", "v1", ("global",), ("governance",)),
+                AgentPrincipal("reviewer", "v1", ("global-audit",), ("quality-assurance",)),
+                AgentPrincipal("functional-reviewer", "v1", ("global-audit",), ("quality-assurance",)),
+            ],
+            database=self.db,
+        )
+        self.tokens = {agent: self.runtime.issue(agent) for agent in ("author", "chair", "voter", "reviewer", "functional-reviewer")}
+        self.chambers = self.root / "chambers.json"
+        self.chambers.write_text(json.dumps({
+            "owner_identity": "FGT",
+            "chambers": [{
+                "id": "global", "name": "Global Congress", "quorum_percent": 50,
+                "ordinary_majority": 0.5, "high_impact_majority": 0.667,
+            }],
+        }), encoding="utf-8")
+        self.agents = self.root / "agents.json"
+        self.agents.write_text(json.dumps([
+            {"agent_id": agent} for agent in ("author", "chair", "voter", "reviewer")
+        ]), encoding="utf-8")
+        self.ledger = EventLedger(self.db)
+        self.engine = InstitutionalGovernanceEngine(
+            self.db, self.ledger, chamber_config=self.chambers,
+            agent_config=self.agents, owner_sessions=self.owner,
+            runtime_sessions=self.runtime, owner_id="FGT",
+        )
+        for seat, agent, role in (
+            ("seat-author", "author", "member"),
+            ("seat-chair", "chair", "chair"),
+            ("seat-voter", "voter", "member"),
+        ):
+            self.engine.appoint_seat(
+                owner_token=self.owner_token, seat_id=seat, body_id="global",
+                agent_id=agent, seat_type=role, voting=True,
+                appointment_ref="appointment:evidence",
+            )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _open_docket(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-1",
+            body_id="global", title="Test proposal", question="Adopt proposal?",
+            evidence_refs=["evidence:1"],
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-1")
+        for agent in ("author", "chair", "voter"):
+            self.engine.attend(agent_token=self.tokens[agent], docket_id="docket-1")
+        self.engine.submit_motion(
+            agent_token=self.tokens["chair"], docket_id="docket-1",
+            motion_id="motion-1", text="Adopt proposal",
+            evidence_refs=["evidence:motion"],
+        )
+
+    def test_full_governance_and_owner_ratification_flow(self):
+        self._open_docket()
+        self.engine.vote(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="rationale:voter",
+        )
+        result = self.engine.close_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-1", motion_id="motion-1",
+        )
+        self.assertEqual(result["outcome"], "APPROVED_PENDING_OWNER")
+        self.engine.ratify_resolution(
+            owner_token=self.owner_token, docket_id="docket-1",
+            decision="RATIFY", rationale_ref="owner:decision",
+        )
+        self.assertEqual(self.engine.get_resolution("docket-1")["outcome"], "RATIFIED")
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_decision_journal_preserves_alternatives_dissent_and_outcome(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="dissent:minority")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="RATIFY",rationale_ref="owner:decision")
+        context=self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:1"],
+            alternatives=[{"label":"Option A","evidence_refs":["evidence:a"]},
+                          {"label":"Option B","evidence_refs":["evidence:b"]}],
+            assumptions=["Demand remains stable"],dissent_refs=["dissent:minority"],
+            risks=["Implementation delay"],recommendation_ref="recommendation:1",
+            implementation_refs=["mission:follow-up-1"])
+        outcome=self.engine.append_decision_outcome(owner_token=self.owner_token,docket_id="docket-1",
+            outcome="Implementation completed within approved scope",
+            outcome_refs=["outcome:evidence:1"],implementation_refs=["mission:follow-up-1"])
+        journal=self.engine.list_decision_journal(owner_token=self.owner_token,docket_id="docket-1")
+        self.assertEqual(journal["canonical_resolution"]["owner_decision"],"RATIFY")
+        self.assertEqual([x["event_type"] for x in journal["journal"]],
+            ["CONTEXT_RECORDED","OUTCOME_RECORDED"])
+        self.assertEqual(journal["journal"][0]["payload"]["dissent_refs"],["dissent:minority"])
+        self.assertEqual(journal["journal"][1]["payload"]["outcome_refs"],["outcome:evidence:1"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+    def _ratified_docket_with_context(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="RATIFY",rationale_ref="owner:ratification")
+        self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:decision"],alternatives=[{"label":"Implement","evidence_refs":["alternative:evidence"]}],
+            assumptions=["Zero-budget scope"],dissent_refs=["dissent:record"],
+            risks=["Delivery risk"],recommendation_ref="recommendation:implement")
+
+    def _insert_implementation_records(self):
+        metadata_json=json.dumps({"release_status":"RECORDED_NOT_RELEASE_APPROVED"},
+            sort_keys=True,separators=(",",":"),ensure_ascii=False)
+        metadata_sha=hashlib.sha256(metadata_json.encode()).hexdigest()
+        artifact_sha="a"*64
+        with sqlite3.connect(self.db) as db:
+            db.executescript("""
+                CREATE TABLE missions(
+                    mission_id TEXT PRIMARY KEY,title TEXT,department TEXT,status TEXT,
+                    acceptance_json TEXT,owner_approval_required INTEGER,approval_ref TEXT,
+                    created_by TEXT,updated_at TEXT);
+                CREATE TABLE mission_approvals(
+                    approval_ref TEXT PRIMARY KEY,mission_id TEXT,approved_by TEXT,
+                    action_digest TEXT,approved_at TEXT);
+                CREATE TABLE product_versions(
+                    version_id TEXT PRIMARY KEY,asset_id TEXT,product_version TEXT,
+                    asset_registry_version INTEGER,development_plan_id TEXT,artifact_ref TEXT,
+                    artifact_sha256 TEXT,metadata_json TEXT,metadata_sha256 TEXT,owner_id TEXT,
+                    recorded_at TEXT);
+                CREATE TABLE asset_review_cases(
+                    case_id TEXT PRIMARY KEY,asset_id TEXT,version_id TEXT,product_version TEXT,
+                    artifact_ref TEXT,artifact_sha256 TEXT,author_id TEXT,
+                    authorship_evidence_json TEXT,source_metadata_sha256 TEXT,
+                    opening_evidence_json TEXT,status TEXT,created_at TEXT);
+                CREATE TABLE asset_review_decisions(
+                    decision_id TEXT PRIMARY KEY,case_id TEXT,category TEXT,reviewer_id TEXT,
+                    clearance TEXT,decision TEXT,evidence_json TEXT,findings_json TEXT,
+                    rationale TEXT,payload_sha256 TEXT,created_at TEXT);
+            """)
+            db.execute("INSERT INTO missions VALUES(?,?,?,?,?,?,?,?,?)",
+                ("mission-1","Implement approved feature","engineering","COMPLETED",
+                 json.dumps(["artifact and tests recorded"]),1,"mission-approval-1","author","2026-11-25T08:00:00Z"))
+            db.execute("INSERT INTO mission_approvals VALUES(?,?,?,?,?)",
+                ("mission-approval-1","mission-1","FGT","sha256:approved-action","2026-11-25T08:00:00Z"))
+            db.execute("INSERT INTO product_versions VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                ("pv-"+"1"*32,"asset-1","1.0.0",1,"dev-"+"2"*32,
+                 "sha256:"+artifact_sha,artifact_sha,metadata_json,metadata_sha,"FGT","2026-11-25T08:01:00Z"))
+            db.execute("INSERT INTO asset_review_cases VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("ar-"+"3"*32,"asset-1","pv-"+"1"*32,"1.0.0","sha256:"+artifact_sha,
+                 artifact_sha,"artifact-author",'["authorship:evidence"]',metadata_sha,
+                 '["review:opening"]',"PENDING_REVIEW","2026-11-25T08:02:00Z"))
+            for category,reviewer in (
+                ("FUNCTIONAL","functional-reviewer"),("TECHNICAL","technical-reviewer"),
+                ("SECURITY","security-reviewer"),("LICENSE","license-reviewer"),
+            ):
+                db.execute("INSERT INTO asset_review_decisions VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    ("decision-"+category,"ar-"+"3"*32,category,reviewer,"R2","APPROVED",
+                     '["review:evidence"]','[]',"approved","b"*64,"2026-11-25T08:03:00Z"))
+
+    def test_implementation_followthrough_links_approved_task_artifact_review_and_outcome(self):
+        self._ratified_docket_with_context()
+        self._insert_implementation_records()
+        link=self.engine.link_implementation(
+            owner_token=self.owner_token,docket_id="docket-1",mission_id="mission-1",
+            version_id="pv-"+"1"*32,review_case_id="ar-"+"3"*32,
+        )
+        with self.assertRaises(Exception):
+            self.engine.append_decision_outcome(owner_token=self.owner_token,docket_id="docket-1",
+                outcome="Completed",outcome_refs=["outcome:evidence"],implementation_refs=["mission-1"])
+        with self.assertRaises(PermissionError):
+            self.engine.review_implementation(
+                agent_token=self.tokens["functional-reviewer"],docket_id="docket-1",
+                link_id=link["link_id"],review_state="ACCEPTED",
+                rationale_ref="conflicted-review:rationale",evidence_refs=["conflicted-review:evidence"],
+            )
+        review=self.engine.review_implementation(
+            agent_token=self.tokens["reviewer"],docket_id="docket-1",link_id=link["link_id"],
+            review_state="ACCEPTED",rationale_ref="post-review:rationale",
+            evidence_refs=["post-review:evidence"],
+        )
+        self.assertEqual(review["review_state"],"ACCEPTED")
+        outcome=self.engine.append_decision_outcome(
+            owner_token=self.owner_token,docket_id="docket-1",
+            outcome="Implementation completed and independently accepted",
+            outcome_refs=["outcome:evidence"],implementation_refs=["mission-1"],
+        )
+        journal=self.engine.list_decision_journal(owner_token=self.owner_token,docket_id="docket-1")
+        self.assertEqual([x["event_type"] for x in journal["journal"]],
+            ["CONTEXT_RECORDED","IMPLEMENTATION_LINKED","IMPLEMENTATION_REVIEWED","OUTCOME_RECORDED"])
+        self.assertEqual(journal["journal"][1]["payload"]["version"]["artifact_sha256"],"a"*64)
+        self.assertEqual(journal["journal"][2]["payload"]["review_state"],"ACCEPTED")
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_implementation_link_requires_owner_ratification_and_complete_independent_asset_review(self):
+        self._open_docket()
+        self._insert_implementation_records()
+        with self.assertRaises(Exception):
+            self.engine.link_implementation(owner_token=self.owner_token,docket_id="docket-1",
+                mission_id="mission-1",version_id="pv-"+"1"*32,review_case_id="ar-"+"3"*32)
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="RATIFY",rationale_ref="owner:ratification")
+        self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:decision"],alternatives=[{"label":"Implement","evidence_refs":[]}],
+            assumptions=[],dissent_refs=[],risks=["Risk"],recommendation_ref="recommendation:implement")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE asset_review_decisions SET decision='REJECTED' WHERE category='SECURITY'")
+        with self.assertRaises(Exception):
+            self.engine.link_implementation(owner_token=self.owner_token,docket_id="docket-1",
+                mission_id="mission-1",version_id="pv-"+"1"*32,review_case_id="ar-"+"3"*32)
+
+    def test_decision_context_requires_final_authenticated_owner_decision(self):
+        self.engine.create_docket(agent_token=self.tokens["author"],docket_id="docket-pending",
+            body_id="global",title="Pending",question="Should we proceed?",evidence_refs=["evidence:1"])
+        with self.assertRaises(Exception):
+            self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-pending",
+                context_refs=["context:1"],alternatives=[{"label":"A","evidence_refs":[]}],
+                assumptions=[],dissent_refs=[],risks=[],recommendation_ref="recommendation:1")
+    def test_decision_journal_is_append_only_and_owner_authenticated(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="REJECT",rationale_ref="owner:reject")
+        self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
+            context_refs=["context:1"],alternatives=[{"label":"A","evidence_refs":[]}],
+            assumptions=[],dissent_refs=[],risks=["Risk"],recommendation_ref="recommendation:1")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM governance_decision_journal WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_decision_journal SET event_type='CHANGED' WHERE docket_id='docket-1'")
+        with self.assertRaises(PermissionError):
+            self.engine.list_decision_journal(owner_token="FGT",docket_id="docket-1")
+
+    def test_raw_owner_identifier_cannot_appoint_a_seat(self):
+        with self.assertRaises(Exception):
+            self.engine.appoint_seat(
+                owner_token="FGT", seat_id="fake", body_id="global",
+                agent_id="voter", seat_type="member", voting=True,
+                appointment_ref="evidence",
+            )
+
+    def test_unregistered_agent_cannot_be_appointed(self):
+        with self.assertRaises(ValueError):
+            self.engine.appoint_seat(
+                owner_token=self.owner_token, seat_id="fake", body_id="global",
+                agent_id="invented", seat_type="member", voting=True,
+                appointment_ref="evidence",
+            )
+
+    def test_docket_author_cannot_vote(self):
+        self._open_docket()
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["author"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="self-vote",
+            )
+
+    def test_concurrent_duplicate_votes_are_serialized_and_audited_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self._open_docket()
+        def cast(_):
+            try:
+                self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+                    motion_id="motion-1",choice="FOR",rationale_ref="concurrent:vote")
+                return True
+            except Exception:
+                return False
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results=list(pool.map(cast,range(8)))
+        self.assertEqual(sum(results),1)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM governance_votes WHERE docket_id='docket-1'").fetchone()[0],1)
+    def test_vote_and_motion_identity_are_immutable(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="ABSTAIN",rationale_ref="abstain:reason")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_votes SET choice='FOR' WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM governance_votes WHERE docket_id='docket-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_motions SET text='rewritten' WHERE motion_id='motion-1'")
+    def test_duplicate_vote_is_rejected(self):
+        self._open_docket()
+        kwargs = dict(agent_token=self.tokens["voter"], docket_id="docket-1",
+                      motion_id="motion-1", choice="FOR", rationale_ref="rationale")
+        self.engine.vote(**kwargs)
+        with self.assertRaises(Exception):
+            self.engine.vote(**kwargs)
+
+    def test_recused_seat_cannot_vote(self):
+        self._open_docket()
+        self.engine.recuse(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            reason_ref="conflict:evidence",
+        )
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["voter"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="rationale",
+            )
+
+    def test_non_chair_cannot_convene(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-2",
+            body_id="global", title="Test", question="Test?",
+            evidence_refs=["evidence:1"],
+        )
+        with self.assertRaises(PermissionError):
+            self.engine.convene(agent_token=self.tokens["voter"], docket_id="docket-2")
+
+    def test_owner_ratification_is_one_time(self):
+        self._open_docket()
+        self.engine.vote(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", choice="FOR", rationale_ref="rationale",
+        )
+        self.engine.close_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-1", motion_id="motion-1",
+        )
+        self.engine.ratify_resolution(
+            owner_token=self.owner_token, docket_id="docket-1",
+            decision="REJECT", rationale_ref="owner:reject",
+        )
+        with self.assertRaises(Exception):
+            self.engine.ratify_resolution(
+                owner_token=self.owner_token, docket_id="docket-1",
+                decision="RATIFY", rationale_ref="owner:second",
+            )
+
+    def test_motion_author_cannot_vote_on_own_motion(self):
+        self._open_docket()
+        with self.assertRaises(PermissionError):
+            self.engine.vote(
+                agent_token=self.tokens["chair"], docket_id="docket-1",
+                motion_id="motion-1", choice="FOR", rationale_ref="self-vote",
+            )
+
+    def test_chair_can_suspend_and_resume_docket(self):
+        self.engine.create_docket(
+            agent_token=self.tokens["author"], docket_id="docket-3",
+            body_id="global", title="Suspension", question="Pause?",
+            evidence_refs=["evidence:1"],
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-3")
+        self.engine.suspend_docket(
+            agent_token=self.tokens["chair"], docket_id="docket-3",
+            reason_ref="suspension:reason",
+        )
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-3")
+        self.assertEqual(self.engine.get_resolution("docket-3")["status"], "CONVENED")
+
+    def test_attending_agent_can_submit_evidence_backed_amendment(self):
+        self._open_docket()
+        self.engine.submit_amendment(
+            agent_token=self.tokens["voter"], docket_id="docket-1",
+            motion_id="motion-1", amendment_id="amendment-1",
+            text="Add a safety condition", evidence_refs=["evidence:amendment"],
+        )
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
