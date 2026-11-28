@@ -45,6 +45,9 @@ class LedgerTests(unittest.TestCase):
                 self.assertFalse((Path(second) / "relative.db").exists())
             finally:
                 os.chdir(original)
+    def test_event_ledger_rejects_private_in_memory_database(self):
+        with self.assertRaisesRegex(ValueError, "file-backed SQLite database"):
+            EventLedger(":memory:")
     def test_append_and_verify(self):
         a=self.add({"x":1}); b=self.add({"x":2})
         self.assertEqual(b.previous_hash,a.event_hash)
