@@ -224,7 +224,8 @@ class InstitutionalGovernanceEngine:
             raise ValueError("Agent identity is not present in the canonical 39-profile registry")
         if not isinstance(voting, bool):
             raise ValueError("voting must be boolean")
-        scope = scope or ["BODY"]
+        if scope is None:
+            scope = ["BODY"]
         if not isinstance(scope, list) or not scope or any(not isinstance(x, str) or not x.strip() for x in scope):
             raise ValueError("Seat scope must contain non-empty strings")
         start = starts_at or utc_now()
@@ -246,7 +247,7 @@ class InstitutionalGovernanceEngine:
 
     def revoke_seat(self, *, owner_token: str, seat_id: str, reason_ref: str) -> None:
         actor = self._owner(owner_token)
-        if not reason_ref.strip():
+        if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Revocation evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -266,8 +267,10 @@ class InstitutionalGovernanceEngine:
         if not all(isinstance(x, str) and x.strip() for x in
                    (docket_id, body_id, title, question)):
             raise ValueError("Docket identity, title and question are required")
-        if impact not in {"ORDINARY", "HIGH", "CRITICAL"}:
+        if not isinstance(impact, str) or impact not in {"ORDINARY", "HIGH", "CRITICAL"}:
             raise ValueError("Unsupported impact class")
+        if not isinstance(requires_owner, bool):
+            raise ValueError("requires_owner must be boolean")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
             not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("At least one evidence reference is required")
@@ -325,7 +328,7 @@ class InstitutionalGovernanceEngine:
 
     def suspend_docket(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
         actor = self._agent(agent_token)
-        if not reason_ref.strip():
+        if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Suspension rationale is required")
         with self._connect() as db:
             row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
@@ -539,7 +542,7 @@ class InstitutionalGovernanceEngine:
         actor = self._owner(owner_token)
         if decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
             raise ValueError("Unsupported Owner decision")
-        if not rationale_ref.strip():
+        if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Owner rationale evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
