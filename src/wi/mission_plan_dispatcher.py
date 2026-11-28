@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from .ledger import EventLedger, canonical_json, utc_now
@@ -23,7 +24,10 @@ class MissionPlanDispatcher:
                  principals: list[Any], department_compartments: dict[str, str] | None = None):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        ledger_database = str(Path(ledger.database).resolve())
+        if self.database != ledger_database:
+            raise ValueError("MissionPlanDispatcher and EventLedger must use the same SQLite database")
         self.ledger = ledger
         self.owner_id = owner_id
         self.principals = {p.agent_id: p for p in principals}
