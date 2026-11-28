@@ -95,7 +95,7 @@ No legal approval, commercial customer, revenue, spend or production publication
 The ratification verifier accepts required evidence bindings and checks them against the canonical docket's evidence_refs before returning a proof.
 
 Required evidence references:
-- Venture transition: `venture:<venture_id>` and `venture-stage:<target_stage>`.
+- Venture transition: `venture:<venture_id>`, `venture-stage:<target_stage>` and `venture-decision-evidence:<exact_evidence_ref>`.
 - Product release: `release-version:<version_id>` and `release-manifest-sha256:<manifest_sha256>`.
 
 The Venture Foundry decision table has unique venture/stage and docket constraints plus append-only triggers. The Release Readiness approval table adds a partial unique index on non-null governance docket IDs. A generic ratified docket cannot be reused unless it explicitly binds the exact target evidence required by the service; each release docket can be consumed only once in the release approval registry.
@@ -129,3 +129,8 @@ The previous sections describe the target-binding contract; the following is the
 This prevents invalidation from racing between proof verification and the new venture/release record when both operations use the canonical shared WI database. A committed approval is not retroactively revoked.
 
 Acceptance GOV-13 remains IN_PROGRESS. Tests are authored, NOT EXECUTED. Exact-SHA tests, real legacy-database migration, SQLite lock/concurrency/rollback testing, HTTP/browser coverage, invalidation route decision and independent security review remain open.
+
+
+## 10. Decision evidence binding refinement
+
+Venture decision dockets must now bind three exact references: the venture ID, the target stage and the exact decision evidence reference (namespaced as venture-decision-evidence:<evidence_ref>). VentureStudio rejects missing decision evidence before lookup, and VentureFoundry independently verifies all three inside the stage transaction. Tests are authored, NOT EXECUTED.
