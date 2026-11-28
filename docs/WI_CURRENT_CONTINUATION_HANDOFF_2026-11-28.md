@@ -258,3 +258,8 @@ Added nine audit-append failure rollback regressions and one split-database cons
 ## 24. KnowledgeStore test discovery correction — 2026-11-28
 
 A structural review found that ten KnowledgeStore regression methods had been appended below the module-level unittest entrypoint and were not members of the test class during normal discovery. They have now been moved inside `KnowledgeStoreTests`, with the entrypoint moved to the file end. A fresh source fetch confirms 20 test methods and two helper methods in the class. This is not test execution; the module remains AUTHORED / NOT EXECUTED pending exact-SHA local verification. Earlier documentation that counted these as discovered tests is superseded by this correction.
+
+
+## 25. Exact candidate snapshot — 2026-11-28
+
+At the immediately preceding candidate snapshot, PR #25 was OPEN / DRAFT / unmerged on `integration/wi-single-release-2026-11-28`, HEAD `1ab6bad9d6e76203a51433cffeeaa061c4ac5d2b`, base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`, 3,008 commits, 528 changed files, +97,315 / -1,359. GitHub reported mergeable; no merge was performed. Exact-HEAD workflow runs: 0; reviews: 0. Structural re-fetch counted 20 KnowledgeStore, 8 EventLedger and 8 LearningMemory test methods. These are authored source counts, NOT executed test results and not unittest discovery evidence. G1-05 remains IN_PROGRESS. Full SQLite inventory, direct `:memory:` usage sweep, multi-process domain races, recovery/migration matrix, exact-SHA verifier and independent review remain open.
