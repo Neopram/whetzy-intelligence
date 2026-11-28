@@ -128,3 +128,16 @@ Static remote-content reconciliation was performed against the branch registries
 The staffing pools are non-binding capability candidates only. No person/agent has been appointed to the new division; the Commercial Director and studio leads remain vacant. The 39 learning paths are NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY. Runtime principals, Headquarters presence assignments and enabled models remain zero.
 
 The new Python audit and its unit tests are authored but not executed. This batch does not authorize runtime, worker, provider, financial, customer-facing, Whetzy-write or deployment activity.
+
+
+## 8. Additional reconciliation — existing Business Ventures registry and acceptance ID repair
+
+A deeper tree inspection found that the candidate already contained canonical registries from the existing engineering stack:
+- `config/institutional_divisions.json`
+- `config/venture_studio_staffing.json`
+
+These already define WI Institutional Operations, WI Business Ventures & Revenue, the six commercial studios, shared-service mappings, vacant commercial-director/studio leads, no active staffing assignments and EUR 0 default budget. They also preserve Whetzy as a separate portfolio business and Financial Intelligence as research/paper-only.
+
+To avoid creating competing sources of truth, the temporary duplicate `wi_institutional_division_model` config/schema was removed. The regression test now validates the existing canonical registries, and structural schemas were added at `config/institutional_divisions.schema.json` and `config/venture_studio_staffing.schema.json`.
+
+A separate pre-existing acceptance registry defect was found in the #24 source tree: two different controls shared ID `G6-16`. The external-provider identity/capability dossier control was renumbered to `G6-20`, preserving the venture/product governance control as `G6-16` and preserving the global `GOV-11` mirror. The registry now contains 213 records with unique IDs. Regression coverage already asserts ID uniqueness.
