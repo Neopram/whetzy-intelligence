@@ -189,6 +189,28 @@ class InstitutionalGovernanceEngine:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(governance_resolutions)")}
             if "owner_ratified_at" not in columns:
                 db.execute("ALTER TABLE governance_resolutions ADD COLUMN owner_ratified_at TEXT")
+            db.executescript("""
+            CREATE TRIGGER IF NOT EXISTS governance_resolutions_ratification_once
+                BEFORE UPDATE ON governance_resolutions
+                WHEN OLD.owner_decision IS NOT NULL
+                  OR NEW.docket_id IS NOT OLD.docket_id
+                  OR NEW.motion_id IS NOT OLD.motion_id
+                  OR NEW.tally_json IS NOT OLD.tally_json
+                  OR NEW.decision_digest IS NOT OLD.decision_digest
+                  OR NEW.resolved_at IS NOT OLD.resolved_at
+                  OR NEW.owner_decision NOT IN ('RATIFY','REJECT','REQUEST_REASSESSMENT')
+                  OR NEW.owner_rationale_ref IS NULL
+                  OR (NEW.owner_decision='RATIFY' AND
+                      (NEW.outcome!='RATIFIED' OR NEW.owner_ratified_at IS NULL))
+                  OR (NEW.owner_decision='REJECT' AND
+                      (NEW.outcome!='OWNER_REJECTED' OR NEW.owner_ratified_at IS NOT NULL))
+                  OR (NEW.owner_decision='REQUEST_REASSESSMENT' AND
+                      (NEW.outcome!='REASSESSMENT_REQUESTED' OR NEW.owner_ratified_at IS NOT NULL))
+                BEGIN SELECT RAISE(ABORT,'governance resolution ratification is immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_resolutions_no_delete
+                BEFORE DELETE ON governance_resolutions
+                BEGIN SELECT RAISE(ABORT,'governance resolutions are immutable'); END;
+            """)
 
     def _register_configured_bodies(self) -> None:
         configured = self.policy.get("chambers", [])
@@ -677,10 +699,10 @@ class InstitutionalGovernanceEngine:
         """Permanently invalidate a ratification; this action is append-only."""
         if not isinstance(docket_id, str) or not docket_id.strip():
             raise ValueError("Governance docket ID is required")
-        if not isinstance(evidence_ref, str) or not evidence_ref.strip():
-            raise ValueError("Ratification invalidation evidence is required")
-        if not isinstance(reason, str) or not reason.strip():
-            raise ValueError("Ratification invalidation reason is required")
+        if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
+            raise ValueError("Ratification invalidation evidence must be non-empty and bounded")
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
+            raise ValueError("Ratification invalidation reason must be non-empty and bounded")
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
