@@ -52,7 +52,8 @@ class EventLedger:
     """SQLite ledger. Corrections are new events; existing events are never updated."""
 
     def __init__(self, database: str | Path):
-        self.database = str(Path(database).resolve())
+        raw_database = str(database)
+        self.database = raw_database if raw_database == ":memory:" else str(Path(raw_database).resolve())
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
