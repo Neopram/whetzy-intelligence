@@ -1372,6 +1372,7 @@ class Handler(BaseHTTPRequestHandler):
                 staffing=json.loads((ROOT/"config"/"venture_studio_staffing.json").read_text(encoding="utf-8"))
                 profiles=json.loads((ROOT/"config"/"agents.json").read_text(encoding="utf-8"))
                 learning=json.loads((ROOT/"config"/"agent_academy_learning_paths.json").read_text(encoding="utf-8"))
+                missions=json.loads((ROOT/"config"/"venture_studio_mission_templates.json").read_text(encoding="utf-8"))
                 division=next((x for x in divisions.get("divisions",[])
                     if x.get("id")=="wi-business-ventures-revenue"),None)
                 if division is None:
@@ -1406,6 +1407,8 @@ class Handler(BaseHTTPRequestHandler):
                     "division_lead":staffing.get("division_lead"),
                     "staffing_policy":staffing.get("staffing_policy"),
                     "studios":studios,
+                    "mission_templates":missions.get("mission_templates",[]),
+                    "mission_controls":missions.get("global_controls",{}),
                     "active_assignment_count":len(staffing.get("current_assignments",[])),
                     "default_budget_eur":staffing.get("staffing_policy",{}).get("default_budget_eur",0),
                     "portfolio_businesses":divisions.get("portfolio_businesses",[]),
