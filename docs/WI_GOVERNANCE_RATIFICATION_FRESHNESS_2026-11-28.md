@@ -75,3 +75,8 @@ The first freshness implementation exposed a check/use race if a caller verified
 This serializes approval consumption against the append-only invalidation transaction when the services share the same WI SQLite database, as they do in RuntimeHost. It does not retroactively revoke a decision already committed before invalidation.
 
 Regression fakes now assert that the governance proof is checked while the consuming transaction is active. These tests are authored, NOT EXECUTED. Exact-SHA SQLite locking/concurrency tests remain required.
+
+
+## Resolution record immutability
+
+The resolution row now permits only its single initial Owner decision transition from APPROVED_PENDING_OWNER. A database trigger preserves the original docket, motion, tally, decision digest and chamber resolved_at; it requires a terminal Owner decision with matching outcome and timestamp semantics. Any later update or deletion is rejected. This protects owner_ratified_at from being backdated or rewritten after ratification. The append-only invalidation record remains a separate table and event.
