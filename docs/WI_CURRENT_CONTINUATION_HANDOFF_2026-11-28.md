@@ -179,3 +179,8 @@ Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_20
 ## 15. Abrupt process termination inside the budget transaction — 2026-11-28
 
 Added a spawn-based regression that uses `os._exit` inside the real `ResourceBudgetLedger.reserve()` transaction at two boundaries: after the domain row insert but before audit append, and after audit append but before commit. The parent reopens SQLite and checks database integrity, absence of both uncommitted records and a valid existing hash chain. This is AUTHORED, NOT EXECUTED. It tests transaction rollback after process termination, not host/power-loss recovery, OS service supervision or external side-effect certainty. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED. See `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
+
+
+## 16. Historical SQLite migration matrix — 2026-11-28
+
+Added `tests/test_sqlite_migration_matrix.py` covering three explicit additive legacy upgrades: primary/auxiliary resource budget reservation columns, scheduler lease/dependency/retry columns, and reconciliation Owner decision metadata. Each test checks preservation of a legacy row and repeat-initialization idempotency. Tests are AUTHORED, NOT EXECUTED. Canonical matrix and limitations: `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`. This is not an exhaustive production schema history; MissionStore has no explicit additive ALTER migration in its inspected constructor. G1-05 remains IN_PROGRESS; G9-07 remains NOT_STARTED.
