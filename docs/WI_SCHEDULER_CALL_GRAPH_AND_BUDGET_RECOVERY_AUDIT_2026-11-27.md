@@ -184,3 +184,19 @@ Added regressions:
 - `tests/test_mission_plan_dispatcher.py`: injected payload-validator failure rolls back mission approval and every task insert.
 
 The direct dispatcher still has a separate implementation by design; semantic parity is improved, not mathematically proven for every input/edge case. Exact-SHA tests, real concurrent writers, migration/recovery and injected ledger/database failures remain open. These two new tests are authored, NOT EXECUTED.
+
+
+## 13. SQLite startup, contention and reconciliation auth follow-up — 2026-11-28
+
+The concurrency review found that several constructors performed additive schema inspection and `ALTER TABLE` without first acquiring a write lock. Concurrent process startup could both observe a missing column before either ALTER committed. The following initializers now acquire `BEGIN IMMEDIATE` before schema creation and migration inspection: `EventLedger`, `TaskScheduler`, `MissionPlanDispatcher`, `ResourceBudgetLedger` and `ActionReconciler`. This serializes schema writers; it does not replace tests against every historical database snapshot.
+
+Authenticated `ActionReconciler.resolve_authenticated` also verified the Owner session before opening the reconciliation transaction. It now passes the session authority into `resolve`, which verifies the session using the same active `BEGIN IMMEDIATE` connection that commits the action status, auxiliary budget disposition, reconciliation record and ledger events. This closes the session-revocation race for action reconciliation.
+
+New regression coverage authored (not executed):
+- Eight concurrent budget reservations of 30 units against a 100-unit cap: exactly three should succeed, five should be denied, and the ledger should contain three events.
+- Eight concurrent uses of one idempotency key: one reservation row and one ledger event, with all callers observing the existing RESERVED reservation.
+- Six concurrent initializers upgrading legacy primary/auxiliary reservation tables: exactly one additive `actual_is_estimate` column on each table.
+- Two concurrent task claimers: exactly one lease and one attempt increment.
+- Authenticated reconciliation verifies the Owner session inside the active write transaction.
+
+The tests include hash-chain verification after concurrent reservation and claim paths. They are source-authored, not evidence of runtime behavior. Still required: run the exact final SHA on a supported Windows/Linux environment; multi-process (not only thread) contention; hard process termination at each write boundary; WAL checkpoint/backup/restore; migration matrix across historical schemas; disk-full and ledger-write failure injection; and independent security review.
