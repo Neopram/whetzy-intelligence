@@ -6,10 +6,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIVISIONS = json.loads((ROOT / "config" / "institutional_divisions.json").read_text(encoding="utf-8"))
 STAFFING = json.loads((ROOT / "config" / "venture_studio_staffing.json").read_text(encoding="utf-8"))
+DIVISIONS_SCHEMA = json.loads((ROOT / "config" / "institutional_divisions.schema.json").read_text(encoding="utf-8"))
+STAFFING_SCHEMA = json.loads((ROOT / "config" / "venture_studio_staffing.schema.json").read_text(encoding="utf-8"))
 DEPARTMENTS = json.loads((ROOT / "config" / "departments.json").read_text(encoding="utf-8"))
 
 
 class InstitutionalDivisionModelTests(unittest.TestCase):
+    def test_schema_files_define_canonical_registry_constraints(self):
+        self.assertEqual(DIVISIONS_SCHEMA["properties"]["authority"]["const"], "FGT")
+        self.assertEqual(DIVISIONS_SCHEMA["properties"]["divisions"]["maxItems"], 2)
+        self.assertEqual(STAFFING_SCHEMA["properties"]["division_id"]["const"], "wi-business-ventures-revenue")
+        self.assertEqual(STAFFING_SCHEMA["properties"]["studios"]["minItems"], 6)
+        self.assertEqual(STAFFING_SCHEMA["properties"]["studios"]["maxItems"], 6)
+        self.assertEqual(STAFFING_SCHEMA["properties"]["staffing_policy"]["properties"]["assignments_are_authorized"]["const"], False)
+
     def test_division_overlay_is_non_authorizing_and_owner_controlled(self):
         self.assertIn("does not create companies, departments, agents, principals, permissions, runtime activation or legal authority", DIVISIONS["purpose"])
         self.assertEqual(DIVISIONS["authority"], "FGT")
