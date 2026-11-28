@@ -125,3 +125,41 @@ All PR records #1 through #24 were fetched from the repository API. The current 
 The current #24 head after adding the institutional-structure and consolidation documents is f3ed95aaac4a13a2f59d4036329ef1da39a241b2. Its base remains feature/master-continuation-execution-program at 5b8907227e884697a60d864754e4d059f3043b33. It remains Draft/open/unmerged. Re-fetch metadata before any subsequent mutation.
 
 The next engineering task is not "merge 15 PRs one after another". It is to construct a canonical integration branch rooted at current main, prove which unique changes from each open branch are absent/present, integrate only accepted changes, then open exactly one final PR. A merged PR is already in main history; a closed-unmerged PR is not assumed to be included.
+
+
+## 9. Execution update — canonical integration branch created (2026-11-28)
+
+A dedicated candidate branch now exists:
+- Branch: `integration/wi-single-release-2026-11-28`
+- Base `main` SHA: `bb51d49097b9f0c00734f32b4b05570a9b5349ec`
+- The branch is isolated; `main` has not been changed.
+- Current exact HEAD must be fetched live before any further mutation.
+- The initial integration commit is a two-parent merge of current main and the #24 engineering branch. Later source changes are recorded as deterministic integration commits.
+
+### Work integrated into the candidate
+
+- #24 engineering/runtime/scheduler stack.
+- #20 master transformation and acceptance baseline; #23 audit dossier/config/test paths; #19's conflicting original master and wave registry preserved in `docs/archive`, not active config.
+- #15 model orchestration module/config/docs/tests; its eight unique G1-11…G1-18 acceptance records are merged into the canonical acceptance registry.
+- #16 Founder Wealth/Agent Economy contribution ledger, policy, docs and tests.
+- #17 token launch config/docs and #18's Decimal-hardened implementation/tests.
+- #22 multichain wallet/trading/event-token specification and template, retained as DESIGN_ONLY/read-only research/paper mode.
+- #8 knowledge store, safe web/feed ingestion, policies, schemas, docs and tests; current Mission Control now exposes Owner-authenticated read-only knowledge endpoints and the current UI includes a Knowledge Observatory projection.
+- #3/#4 changes that had been merged only to `architecture/evolution-memory-control-room`, not main: the isometric renderer, renderer test and Headquarters roadmap are now integrated into the current UI; #4 completion program and older Whetzy boundary/gap audit are preserved as historical records.
+- WI Business Ventures & Revenue institutional structure and the single-release integration ledger.
+
+### Additional reconciliation findings
+
+- PR #10 has 42 commits not in #14's ancestry. The current #14/#24 tree contains all paths touched by #10; compared core modules have expanded implementations and the current tests contain stronger/newer equivalents for the identified older cases. The 42 commits were not blindly cherry-picked. This remains an explicit independent-review item, not a claim that every historical diff was line-by-line proven equivalent.
+- PR #19's wave registry places Token Readiness at W8 and Financial Operations at W9, conflicting with #20's safer dependency order. The original source is archived; the active path is removed. Canonical order remains W8 Financial Operations, W9 Token Readiness.
+- The `demo/public-preview` branch is not a PR and explicitly contains fictional, localStorage-backed demo data disconnected from WI runtime/Whetzy. It is excluded from the operational release candidate pending separate approval for a static public demo.
+- PR #1 is closed unmerged and has no commits ahead of main; it is superseded by #2.
+- PR #3/#4 are merged into a non-main feature branch; their unique changes were explicitly ported rather than assumed to be present in main.
+
+Full source disposition and file/feature decisions are recorded in `docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md`.
+
+### Current verification status
+
+No CI workflow was triggered. No Python suite, Node syntax suite, browser E2E, fault-injection, concurrency, migration, backup/restore or production smoke test has been executed on the current candidate SHA. The candidate must remain Draft. No source PR has been merged or closed, and no deployment has been performed.
+
+The one final PR to `main` can now be opened as a Draft review vehicle, but it must not be marked ready or merged until the release gates in the integration ledger have evidence and FGT explicitly approves the merge and deployment.
