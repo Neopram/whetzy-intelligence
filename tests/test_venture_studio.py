@@ -14,7 +14,7 @@ class FakeGovernance:
     def __init__(self, owner_token):
         self.owner_token=owner_token
 
-    def require_owner_ratified_resolution(self, *, owner_token, docket_id):
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
         if owner_token != self.owner_token or docket_id not in {
             "ratified:venture-owner-decision", "ratified:venture-pilot"
         }:
@@ -22,7 +22,8 @@ class FakeGovernance:
         import hashlib
         return {"docket_id":docket_id,
                 "decision_digest":hashlib.sha256(docket_id.encode()).hexdigest(),
-                "owner_decision":"RATIFY","resolution_status":"RATIFIED"}
+                "owner_decision":"RATIFY","resolution_status":"RATIFIED",
+                "bound_evidence_refs":sorted(required_evidence_refs or [])}
 
 
 class VentureStudioTests(unittest.TestCase):
