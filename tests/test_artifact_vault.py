@@ -4,6 +4,8 @@ import sqlite3
 from pathlib import Path
 from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class TestCipher:
@@ -40,6 +42,38 @@ class ArtifactVaultTests(unittest.TestCase):
         with self.assertRaises(ArtifactAccessDenied):
             self.vault.get(artifact_ref=item["artifact_ref"], agent_id="agent-b",
                 department="research", max_data_class="RESTRICTED")
+
+
+    def test_owner_grants_scoped_expiring_and_revocable_academy_review_access(self):
+        owner=OwnerSessionAuthority(b"artifact-review-owner-secret-32-bytes",self.db,owner_id="FGT")
+        owner_token=owner.issue()
+        runtime=SessionAuthority(b"artifact-review-runtime-secret-32-bytes",
+            [AgentPrincipal("reviewer","runtime-1",("research",),("academy-assessor",))],self.db)
+        vault=EncryptedArtifactVault(self.db,self.root/"review-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),
+            owner_sessions=owner,runtime_sessions=runtime)
+        item=vault.put({"answer":"learner work"},actor_id="learner",department="research",
+            allowed_agents=["learner"],data_class="INTERNAL",retention_days=30)
+        grant=vault.grant_review_access(owner_token=owner_token,
+            artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
+            department="research",review_case_id="assessment-01",reason_ref="owner-review:case-01")
+        self.assertEqual(grant["status"],"GRANTED")
+        value=vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+            department="research",learner_id="learner",review_case_id="assessment-01")
+        self.assertEqual(value,{"answer":"learner work"})
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+                department="research",learner_id="learner",review_case_id="assessment-02")
+        revoked=vault.revoke_review_access(owner_token=owner_token,grant_id=grant["grant_id"],
+            reason_ref="owner-review:revoke-01")
+        self.assertEqual(revoked["status"],"REVOKED")
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
+                department="research",learner_id="learner",review_case_id="assessment-01")
+        with sqlite3.connect(self.db) as db:
+            events=db.execute("""SELECT event_type FROM artifact_review_grant_events
+                WHERE grant_id=? ORDER BY event_id""",(grant["grant_id"],)).fetchall()
+        self.assertEqual([x[0] for x in events],["GRANTED","REVOKED"])
 
     def test_missing_encryption_provider_fails_closed(self):
         vault = EncryptedArtifactVault(self.db, self.root / "no-key",
