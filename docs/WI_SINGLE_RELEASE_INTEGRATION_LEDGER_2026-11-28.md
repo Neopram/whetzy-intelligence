@@ -162,3 +162,16 @@ Not performed:
 - security red-team or live provider round trips.
 
 These checks do not change the Draft/release-blocked status.
+
+
+## Final single-release status and acceptance reconciliation — 2026-11-28
+
+At the 8bae2632dd40a6531d7eeadea00286aac9f7d4e3 snapshot, PR #25 was OPEN / DRAFT / unmerged, targeting main@bb51d49097b9f0c00734f32b4b05570a9b5349ec. GitHub reported 2,603 commits ahead, 0 behind, 507 changed files, +90,307/-1,151 and mergeable=true. No PR-triggered workflow run was associated with that exact SHA.
+
+The current open-PR inventory is 16: PR #25 plus 15 source PRs. Five source PRs are merged into main (#2, #5, #6, #7, #9); #3/#4 were merged only into architecture/evolution-memory-control-room and their unique accepted work is ported; #1 is closed unmerged/superseded. Do not close the 15 source PRs until final verification and merge.
+
+The master continuation acceptance registry has 213 records and 213 unique IDs. G6-16 remains Venture and product decision governance; G6-20 is External Provider Identity and Capability Dossiers. A dedicated regression assertion protects both identities. Status totals are 3 PASS, 135 IN_PROGRESS, 73 NOT_STARTED, 2 BLOCKED and 0 WAIVED; no status was promoted due to file integration alone.
+
+The current WI 2.1 wave table contains 12 waves (W0–W11): W0–W10 IN_PROGRESS, W11 BLOCKED. All 12 wave gates remain open under the full completion definition; 11 subsequent wave gates remain after W0 closes.
+
+Business Ventures & Revenue remains an institutional division overlay with six studios and 23 candidate references, but no appointed Director, studio lead or active assignment. The 39 agent paths remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY. Whetzy remains separate. Runtime principals, Headquarters presence and enabled model providers remain zero.
