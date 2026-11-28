@@ -515,6 +515,17 @@ class MissionControlHttpTests(unittest.TestCase):
         },token=self.agent_tokens["security-guardian"]) as response:
             self.assertEqual(json.loads(response.read())["status"],"VOTE_RECORDED")
 
+        with self.request("/api/agent/governance/dockets/http-gov-lifecycle",
+                          headers={"Authorization":"Bearer "+self.agent_tokens["security-guardian"]}) as response:
+            agent_detail=json.loads(response.read())
+        self.assertEqual(agent_detail["docket_id"],"http-gov-lifecycle")
+        self.assertEqual(agent_detail["motions"][0]["motion_id"],"http-gov-motion")
+        self.assertEqual(agent_detail["motions"][0]["votes"][0]["choice"],"FOR")
+        with self.assertRaises(HTTPError) as unseated_read:
+            self.request("/api/agent/governance/dockets?body_id="+body_id,
+                headers={"Authorization":"Bearer "+self.agent_tokens["test-agent"]})
+        self.assertEqual(unseated_read.exception.code,403)
+
         with self.request_json("/api/agent/governance/dockets/close",{
             "docket_id":"http-gov-lifecycle","motion_id":"http-gov-motion"
         },token=self.agent_tokens["system-improver"]) as response:
