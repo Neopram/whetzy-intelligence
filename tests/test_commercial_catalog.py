@@ -15,6 +15,10 @@ class FakeOwner:
 
 
 class CommercialCatalogTests(unittest.TestCase):
+    def test_rejects_private_in_memory_database(self):
+        with self.assertRaisesRegex(ValueError, "file-backed"):
+            CommercialCatalogService(":memory:", owner_sessions=FakeOwner(), owner_id="FGT")
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.db=str(Path(self.tmp.name)/"wi.sqlite")
