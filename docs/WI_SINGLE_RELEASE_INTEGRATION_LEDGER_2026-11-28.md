@@ -221,3 +221,10 @@ This supports treating #10's 42 divergent commits as superseded by the later int
 ## 13. CI cost-control verification
 
 The candidate contains one GitHub Actions workflow: `.github/workflows/ci.yml`. Its only trigger is `workflow_dispatch`; there are no `push` or `pull_request` triggers. The workflow list was checked and the GitHub Actions API reported zero runs for the integration branch at the time of inspection. No Actions minutes were intentionally consumed by this consolidation work.
+
+
+## 14. Single-deployment cutover preparation
+
+`docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md` is now indexed. It defines one staged deployment from the merged PR #25 SHA, exact-SHA verification, backup/migration, smoke/E2E, one Owner-approved promotion, source-PR closure only after traceability, and rollback.
+
+A deployment topology blocker is explicit: Mission Control currently binds to loopback only and rejects non-loopback hosts. No public deployment target is assumed. Do not expose the prototype directly to the internet or remove the loopback guard. Remote deployment requires a separately reviewed private network/reverse-proxy design, TLS, trusted-origin/CSRF controls, session-secret management and threat-model approval.
