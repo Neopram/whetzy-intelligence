@@ -235,3 +235,8 @@ Tests added in test_artifact_vault.py and test_mission_control.py. They are auth
 - Exact-HEAD GitHub workflow runs: none returned.
 - Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
 - No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
+
+
+## Current acceptance registry and remaining wave count — refreshed 2026-11-28
+
+The live candidate acceptance registry contains 213 unique controls: 4 PASS (G0-01, G0-02, G0-04, G0-06), 140 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED (G1-16, G1-17), 0 WAIVED. W0 remains open. The 12 legacy wave gates W0–W11 are all unclosed: W0–W10 are IN_PROGRESS and W11 is BLOCKED. Therefore 12 wave gates remain; after W0 is accepted, 11 later gates remain. Do not equate 4 control PASS values with a completed wave.
