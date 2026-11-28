@@ -1,4 +1,5 @@
 """Tests for the gated, zero-budget WI Venture Foundry."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +48,11 @@ class VentureFoundryTests(unittest.TestCase):
         self.assertEqual(approved["governance_decisions"][-1]["governance_docket_id"],"docket-pilot")
         self.assertEqual(approved["stage"], "APPROVED_PILOT")
         self.assertEqual(approved["cost_ceiling_eur"], 0)
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE venture_governance_decisions SET evidence_ref='tampered' WHERE venture_id='v1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM venture_governance_decisions WHERE venture_id='v1'")
 
     def test_paid_prototype_is_rejected(self):
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
