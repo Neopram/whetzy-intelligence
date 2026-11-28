@@ -1360,6 +1360,65 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/business-ventures/division":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            try:
+                divisions=json.loads((ROOT/"config"/"institutional_divisions.json").read_text(encoding="utf-8"))
+                staffing=json.loads((ROOT/"config"/"venture_studio_staffing.json").read_text(encoding="utf-8"))
+                profiles=json.loads((ROOT/"config"/"agents.json").read_text(encoding="utf-8"))
+                learning=json.loads((ROOT/"config"/"agent_academy_learning_paths.json").read_text(encoding="utf-8"))
+                division=next((x for x in divisions.get("divisions",[])
+                    if x.get("id")=="wi-business-ventures-revenue"),None)
+                if division is None:
+                    self._send(503,"Business Ventures & Revenue division registry is unavailable","text/plain; charset=utf-8"); return
+                profile_by_id={x.get("agent_id"):x for x in profiles if isinstance(x,dict)}
+                learning_by_id={x.get("agent_id"):x for x in learning.get("agent_paths",[])
+                    if isinstance(x,dict)}
+                studios=[]
+                for studio in staffing.get("studios",[]):
+                    candidates=[]
+                    for agent_id in studio.get("talent_pool_profile_ids",[]):
+                        profile=profile_by_id.get(agent_id,{})
+                        path_record=learning_by_id.get(agent_id,{})
+                        candidates.append({
+                            "agent_id":agent_id,
+                            "display_name":profile.get("display_name",agent_id),
+                            "home_department":profile.get("department"),
+                            "enrollment_state":path_record.get("enrollment_state","UNKNOWN"),
+                            "qualification_state":path_record.get("qualification_state","UNKNOWN"),
+                            "assignment_state":"PROFILE_ONLY",
+                        })
+                    studios.append({
+                        **studio,
+                        "lead_state":"VACANT" if not studio.get("lead_agent_id") else "ASSIGNED",
+                        "talent_pool":candidates,
+                        "active_assignment_count":sum(1 for assignment in staffing.get("current_assignments",[])
+                            if assignment.get("studio_id")==studio.get("studio_id")),
+                    })
+                self._json({
+                    "division":division,
+                    "staffing_state":staffing.get("status","UNKNOWN"),
+                    "division_lead":staffing.get("division_lead"),
+                    "staffing_policy":staffing.get("staffing_policy"),
+                    "studios":studios,
+                    "active_assignment_count":len(staffing.get("current_assignments",[])),
+                    "default_budget_eur":staffing.get("staffing_policy",{}).get("default_budget_eur",0),
+                    "portfolio_businesses":divisions.get("portfolio_businesses",[]),
+                    "accounting_boundary":staffing.get("accounting_boundary",{}),
+                    "revenue_evidence_state":"NO_VERIFIED_REVENUE_RETURNED_BY_THIS_STATIC_ORGANIZATION_PROJECTION",
+                    "customer_contact_enabled":False,
+                    "spend_enabled":False,
+                    "whetzy_production_write_enabled":False,
+                    "read_only":True,
+                    "as_of":staffing.get("as_of"),
+                }); return
+            except (OSError,UnicodeDecodeError,json.JSONDecodeError,TypeError) as exc:
+                self._send(503,"Business Ventures registry could not be loaded: "+type(exc).__name__,"text/plain; charset=utf-8"); return
         if path == "/api/owner/business-studio/workspace":
             try: token=self._owner_token()
             except PermissionError:
