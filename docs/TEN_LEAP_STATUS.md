@@ -16,7 +16,7 @@ This status file is deliberately conservative. It describes code evidence and re
 | 10 Launch | Not ready | CI, E2E, security, backup/restore, incident drills and staged activation |
 
 ## Current release state
-- No PR is merged.
+- Five PRs are merged into main (#2, #5, #6, #7 and #9). PRs #3/#4 were merged only into the separate architecture/evolution-memory-control-room branch and their accepted unique work is ported into PR #25. PR #25 remains the single OPEN / DRAFT / unmerged release candidate; fifteen source PRs remain open pending final traceability and verification.
 - No agent is active.
 - No model provider or Tavily search credential is enabled.
 - No wallet is connected.
