@@ -136,6 +136,7 @@ class VentureStudioService:
                 venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
                 governance_docket_id=proof["docket_id"] if proof else None,
                 governance_decision_digest=proof["decision_digest"] if proof else None,
+                owner_token=owner_token if proof else None,
             )
 
         if action in {"SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET"}:
