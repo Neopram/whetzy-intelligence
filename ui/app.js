@@ -444,6 +444,25 @@ async function refreshBusinessSupport(){
  $("studio-support-list").innerHTML=(cases.cases||[]).map(x=>'<article class="knowledge-row"><strong>'+esc(x.case_id)+' · '+esc(x.category)+' · '+esc(x.severity)+'</strong><span>'+esc(x.status)+(x.legal_hold?' · LEGAL HOLD':'')+'</span><small>'+esc(x.summary)+' · '+esc(x.intake_actor_id)+' · retention '+esc(x.retention_until||"legacy review")+'</small></article>').join("")||'<div class="knowledge-empty">No support cases.</div>';
  $("studio-support-retention").textContent="Expired eligible: "+retention.expired_eligible_for_redaction+" · Legal holds: "+retention.legal_hold_cases+" · Open/unresolved: "+retention.open_or_unresolved_cases+" · Automatic deletion: DISABLED";
 }
+async function refreshBusinessVenturesDivision(){
+ if(!ownerToken)return;
+ const result=await ownerRequest("/api/owner/business-ventures/division");
+ const d=result.division||{},lead=result.division_lead||{};
+ $("ventures-division-overview").innerHTML=
+  '<article class="knowledge-row"><strong>'+esc(d.name||"WI Business Ventures & Revenue")+'</strong><span>'+esc(d.status||result.staffing_state)+'</span><p>'+esc(d.mandate||"")+'</p><small>Director: '+esc(lead.title||"Commercial Director")+' · '+esc(lead.status||"UNKNOWN")+' · Active assignments '+esc(result.active_assignment_count)+' · Default budget EUR '+esc(result.default_budget_eur)+'</small></article>'+
+  '<article class="knowledge-row"><strong>Governance boundary</strong><small>Owner authority '+esc(d.owner_authority||"FGT")+' · autonomy '+esc(d.autonomy||"OWNER_GATED_STAGE_GATES")+' · customer contact '+(result.customer_contact_enabled?"ENABLED":"DISABLED")+' · spend '+(result.spend_enabled?"ENABLED":"DISABLED")+'</small><small>Revenue state: '+esc(result.revenue_evidence_state)+'</small></article>'+
+  (result.portfolio_businesses||[]).map(b=>'<article class="knowledge-row"><strong>Portfolio · '+esc(b.name)+'</strong><span>'+esc(b.status)+'</span><small>Compartment '+esc(b.compartment||"venture-specific")+' · access '+esc(b.initial_wi_access||"separate")+' · revenue/customer data '+esc(b.revenue_and_customer_data||"segregated")+'</small></article>').join("");
+ $("ventures-division-studios").innerHTML=(result.studios||[]).map(s=>
+  '<article class="knowledge-row"><strong>'+esc(s.name)+'</strong><span>'+esc(s.staffing_state)+' · '+esc(s.lead_state)+'</span><p>'+esc(s.mission)+'</p><small>Lead role: '+esc(s.lead_position)+' · active assignments '+esc(s.active_assignment_count)+' · Academy '+esc(s.academy_curriculum_id)+'</small><div><b>Talent pool (not assigned)</b><small>'+(s.talent_pool||[]).map(a=>esc(a.display_name)+" · "+esc(a.home_department)+" · "+esc(a.qualification_state)+" / "+esc(a.enrollment_state)).join(" · ")+'</small></div></article>'
+ ).join("")||'<div class="knowledge-empty">No studio registry entries.</div>';
+ $("ventures-division-status").textContent="FGT-authenticated · read-only organizational projection · "+esc(result.as_of||"current static config");
+}
+$("owner-ventures-division-refresh")?.addEventListener("click",async()=>{
+ const button=$("owner-ventures-division-refresh");button.disabled=true;
+ try{await refreshBusinessVenturesDivision();}
+ catch(error){$("ventures-division-status").textContent="Division projection unavailable · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
 async function refreshBusinessStudioWorkspace(){
  if(!ownerToken)return;
  const result=await ownerRequest("/api/owner/business-studio/workspace?limit=30");
@@ -1709,6 +1728,9 @@ $("owner-connect")?.addEventListener("click",async()=>{
   catch(recoveryError){$("runtime-recovery-status").textContent="Recovery inventory unavailable · "+recoveryError.message;}
   try{await refreshCommercialWorkspace();}
   catch(workspaceError){$("commercial-workspace-status").textContent="Workspace unavailable · "+workspaceError.message;}
+  $("owner-ventures-division-refresh").disabled=false;
+  try{await refreshBusinessVenturesDivision();}
+  catch(divisionError){$("ventures-division-status").textContent="Division projection unavailable · "+divisionError.message;}
   try{await refreshBusinessStudioWorkspace();}
   catch(studioError){$("studio-workspace-status").textContent="Business Studio unavailable · "+studioError.message;}
   try{await refreshTokenReadiness();}
