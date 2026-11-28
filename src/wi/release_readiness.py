@@ -62,6 +62,9 @@ class ReleaseReadinessService:
                 db.execute("ALTER TABLE owner_release_approvals ADD COLUMN governance_docket_id TEXT")
             if "governance_decision_digest" not in columns:
                 db.execute("ALTER TABLE owner_release_approvals ADD COLUMN governance_decision_digest TEXT")
+            db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS release_governance_docket_unique
+                ON owner_release_approvals(governance_docket_id)
+                WHERE governance_docket_id IS NOT NULL""")
 
     def approve(self, *, owner_session: str, version_id: str, review_case_id: str,
                 rights_evidence_refs: list[str], release_manifest: dict[str, Any],
