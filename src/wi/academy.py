@@ -385,12 +385,15 @@ class AcademyService:
                 payload={"agent_id":agent_id,"certification_id":course["certification_id"],
                     "curriculum_id":curriculum_id,"curriculum_version":version,"level":course["certification_level"],
                     "expires_at":expires,"approval_ref":approval_ref,"permissions_changed":False})
-        self.career_service.record(agent_id=agent_id,event_type="career.skill.verified",
-            actor_id=owner.owner_id,actor_version="owner-session",department=course["department"],
-            payload={"skill_id":skill_id,"rubric_version":rubric,"benchmark_version":benchmark,
-                "evidence_ref":career_evidence_ref,"assessor_id":assessor_id,
-                "runtime_version":assessor_version,"sample_size":sample_size,"status":"VERIFIED",
-                "certificate_record_id":certificate_record_id,"permissions_changed":False})
+            # Certificate, enrollment projection, audit event and verified career skill
+            # are one atomic write. A failed career projection cannot leave a misleading certificate.
+            self.career_service.record_in_transaction(db,agent_id=agent_id,
+                event_type="career.skill.verified",actor_id=owner.owner_id,
+                actor_version="owner-session",department=course["department"],
+                payload={"skill_id":skill_id,"rubric_version":rubric,"benchmark_version":benchmark,
+                    "evidence_ref":evidence_refs[0],"assessor_id":assessor_id,
+                    "runtime_version":assessor_version,"sample_size":sample_size,"status":"VERIFIED",
+                    "certificate_record_id":certificate_record_id,"permissions_changed":False})
         return {"certificate_record_id":certificate_record_id,"agent_id":agent_id,
             "certification_id":course["certification_id"],"level":course["certification_level"],
             "expires_at":expires,"state":"ISSUED","permissions_changed":False}
@@ -444,10 +447,13 @@ class AcademyService:
                 domain=course["department"],event_type="academy.certification.revoked",
                 aggregate_id=certificate_record_id,correlation_id=certificate_record_id,
                 payload={"agent_id":row[0],"reason_ref":reason_ref,"permissions_changed":False})
-        for skill in json.loads(row[3]):
-            self.career_service.record(agent_id=row[0],event_type="career.skill.staled",
-                actor_id=owner.owner_id,actor_version="owner-session",department=course["department"],
-                payload={"skill_id":skill,"reason_ref":reason_ref,"certificate_record_id":certificate_record_id})
+            # Revocation and every derived stale-skill event commit or roll back together.
+            for skill in json.loads(row[3]):
+                self.career_service.record_in_transaction(db,agent_id=row[0],
+                    event_type="career.skill.staled",actor_id=owner.owner_id,
+                    actor_version="owner-session",department=course["department"],
+                    payload={"skill_id":skill,"reason_ref":reason_ref,
+                        "certificate_record_id":certificate_record_id})
         return {"certificate_record_id":certificate_record_id,"state":"REVOKED","permissions_changed":False}
 
     def list_certifications(self,*,owner_token:str|None=None,agent_token:str|None=None)->list[dict[str,Any]]:
