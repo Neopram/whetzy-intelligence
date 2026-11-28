@@ -106,3 +106,9 @@ The ratification freshness gap has now been implemented on the canonical PR #25 
 - Acceptance control GOV-13 added; docs/WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md is canonical detail.
 
 Not verified: no Python tests, migration run, concurrency/rollback test, HTTP/browser flow or independent security review was executed. No dedicated Mission Control invalidation route was added; the service method remains internal. The 30-day window is a default policy and may require shorter limits for higher-risk actions. Do not mark GOV-13 PASS until exact-SHA test and migration evidence exists.
+
+### 9.1 Atomic consumption hardening — 2026-11-28
+
+A further check/use race was found and addressed. The governance proof verifier can now read from a caller-owned SQLite transaction. VentureFoundry validates Owner session and fresh docket proof under BEGIN IMMEDIATE before committing the venture stage and EventLedger event. ReleaseReadiness performs its proof check and approval insert under the same transaction. The VentureStudio façade passes the authenticated Owner token to the persistence service, which independently revalidates. RuntimeHost injects the same governance engine and OwnerSessionAuthority.
+
+This serializes new invalidation against in-flight consumption when both operations use the canonical shared WI database. Already committed approvals are not retroactively revoked. Regression fakes assert that proof checks occur inside the consuming transaction; tests NOT EXECUTED. Real SQLite concurrency and rollback evidence remains open.
