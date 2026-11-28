@@ -81,3 +81,16 @@ Keep PR #25 Draft. Do not merge or deploy. Do not start paid/hosted infrastructu
 ## 7. Remaining wave count
 
 The legacy acceptance plan has 12 gates, W0–W11. The last registry snapshot described in PR #25 had W0–W10 IN_PROGRESS and W11 BLOCKED, so **12 wave gates remained open** at that snapshot. After W0 is accepted, 11 later gates remain. Recompute the count from the live registry before each status report; do not combine this count with canonical roadmap phases 00–20.
+
+
+## 8. Governance code review — new unresolved control
+
+A focused source review of the interrupted tranche confirms:
+- Institutional governance derives the Owner identity from the authenticated Owner session before ratification.
+- The resolution proof requires outcome RATIFIED, Owner decision RATIFY, a 64-character decision digest, and exact required evidence references to exist in the docket.
+- VentureFoundry stores decision docket ID and digest in an append-only table with UNIQUE(venture_id, to_stage) and UNIQUE(governance_docket_id), preventing one docket from being reused for another venture decision.
+- ReleaseReadiness binds the proof to both exact release version and canonical manifest SHA-256; the approval table has unique version and unique non-null governance docket constraints, plus append-only triggers.
+
+**WI-GOV-001 — ratification expiry is not enforced yet.** The current governance resolution schema exposes resolved_at, but require_owner_ratified_resolution does not apply an expiry, maximum age, validity window or revocation policy. This does not satisfy the master directive's time-valid ratification requirement. Do not describe the governance gate as fully closed. Next implementation must define a policy-controlled validity window, additive migration/compatibility behavior, explicit invalidation semantics and positive/negative tests for expired and boundary timestamps. Until then, sensitive venture/release actions remain Owner-gated and this additional freshness requirement remains open.
+
+The source review was static only. No tests, migrations, race simulations or HTTP flows were executed.
