@@ -28,6 +28,8 @@ class InstitutionalDivisionModelTests(unittest.TestCase):
         self.assertFalse(STAFFING["staffing_policy"]["assignments_are_authorized"])
         self.assertEqual(STAFFING["staffing_policy"]["default_budget_eur"], 0)
         self.assertEqual(STAFFING["staffing_policy"]["default_assigned_agent_ids"], [])
+        self.assertIsNone(STAFFING["division_lead"]["assigned_agent_id"])
+        self.assertEqual(STAFFING["current_assignments"], [])
 
     def test_two_institutional_divisions_and_six_studios_are_registered(self):
         divisions = {item["id"]: item for item in DIVISIONS["divisions"]}
