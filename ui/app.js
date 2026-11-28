@@ -727,6 +727,24 @@ $("studio-venture-propose")?.addEventListener("click",async()=>{
  finally{button.disabled=!ownerToken;}
 });
 
+$("studio-venture-transition")?.addEventListener("click",async()=>{
+ const button=$("studio-venture-transition");button.disabled=true;
+ const payload={
+  venture_id:$("studio-venture-transition-id").value.trim(),
+  target:$("studio-venture-transition-target").value,
+  evidence_ref:$("studio-venture-transition-evidence").value.trim()||null,
+  governance_docket_id:$("studio-venture-transition-docket").value.trim()||null
+ };
+ try{
+  const result=await ownerRequest("/api/owner/business-studio/ventures",{method:"POST",
+   headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"TRANSITION",payload})});
+  $("studio-venture-transition-status").textContent="Venture "+result.venture_id+" transitioned to "+result.stage+
+   (result.governance_docket_id?" · governance docket "+result.governance_docket_id:" · no governance decision required for this technical stage")+
+   ". No external action was performed.";
+  await refreshBusinessStudioWorkspace();
+ }catch(error){$("studio-venture-transition-status").textContent="Venture transition rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
 $("studio-asset-transition-button")?.addEventListener("click",async()=>{
  const button=$("studio-asset-transition-button");button.disabled=true;
  try{
