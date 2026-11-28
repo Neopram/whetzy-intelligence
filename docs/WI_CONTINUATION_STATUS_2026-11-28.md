@@ -250,7 +250,7 @@ The canonical WI 2.1 plan has 12 waves (W0–W11). W0–W10 are IN_PROGRESS and 
 
 ### G6-16 — decision proof bound to exact target
 - InstitutionalGovernanceEngine.require_owner_ratified_resolution requires FGT session, RATIFIED/RATIFY decision, digest and target-specific evidence references.
-- Venture Foundry requires venture:<id> and venture-stage:<target> for OWNER_DECISION, APPROVED_PILOT, REJECTED and PARKED. The docket/digest is preserved in append-only decision history, and stage update plus EventLedger event are written in one SQLite transaction.
+- Venture Foundry requires venture:<id>, venture-stage:<target> and venture-decision-evidence:<exact_evidence_ref> for OWNER_DECISION, APPROVED_PILOT, REJECTED and PARKED. The FGT ratification must also be within the configured freshness window and not permanently invalidated. The docket/digest is preserved in append-only decision history, and stage update plus EventLedger event are written in one SQLite transaction.
 - Release Readiness requires release-version:<version_id> and release-manifest-sha256:<manifest_sha256>, stores the proof beside artifact/QA/rights/manifest hashes, and enforces single-use docket IDs for release approvals. Existing approval rows are preserved by additive migration.
 - Mission Control exposes the docket fields for venture transitions and release approval; backend revalidates the resolution and exact target bindings.
 
