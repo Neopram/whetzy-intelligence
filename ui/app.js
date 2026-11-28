@@ -98,6 +98,7 @@ function applyMapTransform(){
   :state.perspective?"perspective(1500px) rotateX(7deg) scale("+state.zoom+")":"scale("+state.zoom+")";
  $("office-canvas").dataset.view=state.viewMode;
  if($("view-mode-button"))$("view-mode-button").querySelector("span").textContent=state.viewMode==="3d"?"Isometric 3D":"2D floor plan";
+ if($("perspective-button"))$("perspective-button").disabled=state.viewMode==="3d";
 }
 function renderMap(){
  const rooms=roomDefs[state.floor],agents=state.agents.filter(a=>{const p=state.presence[a.id];if(p)return p.floor_id===state.floor&&rooms.some(r=>r.id===p.location_id);return floors[state.floor].departments.includes(String(a.department||"").toLowerCase())});
