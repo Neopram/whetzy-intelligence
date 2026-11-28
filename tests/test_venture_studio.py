@@ -14,7 +14,7 @@ class FakeGovernance:
     def __init__(self, owner_token):
         self.owner_token=owner_token
 
-    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
         if owner_token != self.owner_token or docket_id not in {
             "ratified:venture-owner-decision", "ratified:venture-pilot"
         }:
@@ -37,7 +37,7 @@ class VentureStudioTests(unittest.TestCase):
         self.ledger = EventLedger(self.database)
         self.sessions = OwnerSessionAuthority(b"v" * 32, self.database, owner_id="FGT")
         self.token = self.sessions.issue()
-        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT")
+        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",\n            owner_sessions=self.sessions, governance=FakeGovernance(self.token))
         self.registry = AssetRegistry(self.database, owner_id="FGT")
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
