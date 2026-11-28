@@ -171,12 +171,12 @@ class VentureFoundry:
             else:
                 db.execute("UPDATE ventures SET stage=?, updated_at=? WHERE venture_id=?",
                     (target,now,venture_id))
-        event = self.ledger.append(actor_id=actor_id, actor_version="owner", domain="VENTURES",
-            event_type="venture.stage.changed", aggregate_id=venture_id,
-            correlation_id=venture_id, payload={"from":current_stage,"to":target,
-                "evidence_ref":evidence_ref,"governance_docket_id":governance_docket_id,
-                "governance_decision_digest":governance_decision_digest,
-                "owner_approval_ref":evidence_ref if target=="APPROVED_PILOT" else None})
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="owner",
+                domain="VENTURES", event_type="venture.stage.changed", aggregate_id=venture_id,
+                correlation_id=venture_id, payload={"from":current_stage,"to":target,
+                    "evidence_ref":evidence_ref,"governance_docket_id":governance_docket_id,
+                    "governance_decision_digest":governance_decision_digest,
+                    "owner_approval_ref":evidence_ref if target=="APPROVED_PILOT" else None})
         return self.get(venture_id) | {"event_id":event.event_id}
 
     def get(self, venture_id: str) -> dict[str, Any]:
