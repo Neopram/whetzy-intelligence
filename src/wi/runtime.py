@@ -607,6 +607,7 @@ class AgentRuntime:
                 aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
                 payload={"tool":tool_name,"request_hash":request_hash})
         budget_request_id=None
+        adapter_invoked=False
         try:
             # Reserve the tool budget before policy authorization can consume a one-time
             # R3/R4 approval or capability quota.
@@ -643,6 +644,7 @@ class AgentRuntime:
                         (principal.agent_id,idempotency_key))
                 raise RuntimeDenied("Tool denied: "+decision.reason)
             try:
+                adapter_invoked=True
                 result=definition.adapter.execute(input=input)
             except Exception:
                 # The adapter may have performed an external side effect before failing.
@@ -668,12 +670,15 @@ class AgentRuntime:
         except Exception:
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
-                changed=db.execute("UPDATE runtime_action_requests SET status='UNCERTAIN',completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
-                    (utc_now(),principal.agent_id,idempotency_key)).rowcount
+                outcome_status="UNCERTAIN" if adapter_invoked else "FAILED"
+                outcome_event="runtime.tool.action.uncertain" if adapter_invoked else "runtime.tool.action.failed"
+                changed=db.execute("UPDATE runtime_action_requests SET status=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                    (outcome_status,utc_now(),principal.agent_id,idempotency_key)).rowcount
                 if changed:
                     self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
-                        domain="tool",event_type="runtime.tool.action.uncertain",
+                        domain="tool",event_type=outcome_event,
                         aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
                         payload={"tool":tool_name,"request_hash":request_hash,
-                                 "reason":"adapter_or_result_persistence_outcome_uncertain"})
+                                 "reason":"adapter_or_result_persistence_outcome_uncertain" if adapter_invoked
+                                    else "failed_before_adapter_invocation"})
             raise
