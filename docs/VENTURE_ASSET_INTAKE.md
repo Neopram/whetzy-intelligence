@@ -28,3 +28,8 @@ The explicitly built runtime host exposes `host["venture_asset_intake"]` when a 
 ## Not implemented
 
 No automatic asset creation, code generation, legal rights determination, reviewer assignment, publishing, customer contact, payments, deployment, paid spend or revenue collection.
+
+
+## Ratified decision requirement for venture stages — 2026-11-28
+
+The Venture Foundry stage transitions OWNER_DECISION, APPROVED_PILOT, REJECTED and PARKED require a canonical FGT-ratified governance docket. VentureStudioService verifies the Owner session and resolution through InstitutionalGovernanceEngine; VentureFoundry stores the docket ID and decision digest in its append-only venture_governance_decisions history. Technical stages remain evidence-gated but do not require a separate governance docket. The ratification itself grants no spend, runtime or deployment permission.
