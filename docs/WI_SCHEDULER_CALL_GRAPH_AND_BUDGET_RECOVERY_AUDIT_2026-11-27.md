@@ -170,3 +170,17 @@ Both gaps are corrected in the current PR #25 candidate:
 **Verification classification:** source changes and test authoring are confirmed in the GitHub candidate. The tests have NOT been executed. No exact-SHA suite pass is claimed. These changes do not independently verify the contents of Owner-supplied evidence references, and do not replace the required crash/restart, two-process SQLite contention, adapter interruption or ledger-failure fault-injection exercises.
 
 The earlier sections are historical source snapshots from PR #24 and its predecessor heads. For release decisions, use the current PR #25 continuation handoff and exact-head snapshot, not historical PR #24 status statements.
+
+
+## 12. Queue writer parity follow-up — 2026-11-28
+
+The follow-up review compared the intentional atomic `MissionPlanDispatcher` writer against `TaskScheduler.enqueue` and found two additional parity/consistency concerns:
+
+- `TaskScheduler.enqueue` performed its parent-mission and dependency reads before acquiring the SQLite write lock. It now re-reads the persisted mission status/department and verifies dependency existence and same-mission membership after `BEGIN IMMEDIATE`, immediately before insertion. The earlier MissionStore read is now only a fast precheck.
+- `MissionPlanDispatcher` is a deliberate second `task_queue` writer: it must insert directly to preserve atomic mission approval + mission transition + task batch + ledger semantics. Its generated payloads now pass the same secret-bearing-key validator used by `TaskScheduler.enqueue`, are checked against the 32 KiB payload cap, and the assigned principal ID is required to be bounded and non-empty.
+
+Added regressions:
+- `tests/test_scheduler.py`: a deliberately stale MissionStore pre-read cannot enqueue when the persisted mission is already CANCELLED.
+- `tests/test_mission_plan_dispatcher.py`: injected payload-validator failure rolls back mission approval and every task insert.
+
+The direct dispatcher still has a separate implementation by design; semantic parity is improved, not mathematically proven for every input/edge case. Exact-SHA tests, real concurrent writers, migration/recovery and injected ledger/database failures remain open. These two new tests are authored, NOT EXECUTED.
