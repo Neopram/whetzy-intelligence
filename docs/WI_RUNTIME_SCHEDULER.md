@@ -90,3 +90,6 @@ The earlier "Required integration before production" checklist above is a histor
 - A two-thread scheduler claim regression asserts exactly one caller receives the task lease and the attempt counter increments once.
 - Authenticated action reconciliation now verifies the Owner session using the same `BEGIN IMMEDIATE` connection that reconciles the external action and its auxiliary reservation; a regression observes that verification occurs inside the active transaction.
 - All new tests are authored, NOT EXECUTED. The target host's actual WAL/filesystem behavior, process-kill recovery and exact-SHA suite remain unverified.
+
+
+**Additional reconciliation-auth fence — 2026-11-28:** `ActionReconciler.resolve_authenticated` now passes the Owner session authority into the reconciliation operation and verifies it on the same active `BEGIN IMMEDIATE` connection used for action status, auxiliary budget disposition, reconciliation record and ledger writes. This closes the session-revocation race for action reconciliation as well as scheduler release. A regression asserts that the verifier receives an active transaction; authored, NOT EXECUTED. Owner-authenticated history reads are still separate read paths and require a distinct revocation/privacy review.
