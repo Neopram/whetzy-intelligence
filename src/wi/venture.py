@@ -162,7 +162,8 @@ class VentureFoundry:
                 proof = self.governance.require_owner_ratified_resolution(
                     owner_token=owner_token,
                     docket_id=governance_docket_id.strip(),
-                    required_evidence_refs=[f"venture:{venture_id}", f"venture-stage:{target}",\n                        f"venture-decision-evidence:{evidence_ref}"],
+                    required_evidence_refs=[f"venture:{venture_id}", f"venture-stage:{target}",
+                        f"venture-decision-evidence:{evidence_ref}"],
                     _connection=db,
                 )
                 if (proof.get("resolution_status") != "RATIFIED"
