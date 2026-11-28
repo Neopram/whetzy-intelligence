@@ -234,7 +234,7 @@ This correction is not yet backed by a regression test or execution. Remaining: 
 
 Source review found that LearningMemory proposal creation, review and Owner promotion committed domain state separately from their EventLedger event, and its constructor did not enforce a shared database. Remediated by enforcing the same resolved SQLite file, wrapping each operation in BEGIN IMMEDIATE, and appending audit events through append_in_transaction() on the same connection. Review state and promotion version are now read/calculated within the write transaction.
 
-EventLedger now pins file-backed database paths to an absolute path at construction (while preserving the :memory: sentinel), and RuntimeHost resolves its primary database before service wiring.
+EventLedger pins file-backed paths to an absolute path and now rejects the private `:memory:` sentinel: its initializer and operational methods open separate connections, so the sentinel would create unrelated ephemeral databases. LearningMemory independently rejects `:memory:` and requires a file-backed shared database. RuntimeHost resolves its primary database before service wiring.
 
 Added four authored LearningMemory regressions for database mismatch and rollback at the proposal/review/promotion audit boundaries, plus a relative-path/CWD EventLedger regression. All are AUTHORED, NOT EXECUTED.
 
@@ -245,3 +245,11 @@ A new open issue remains in KnowledgeRegistry: nine domain-write paths append le
 Found and remediated nine KnowledgeStore write paths that previously committed domain state before writing their EventLedger event. The constructor now enforces a shared resolved database, and each writer uses BEGIN IMMEDIATE with append_in_transaction on the same SQLite connection. Covered source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment and publisher-perspective review.
 
 Added nine audit-append failure rollback regressions and one split-database constructor regression. tests/test_knowledge.py now contains 20 methods. AUTHORED, NOT EXECUTED. Multi-process races, duplicate/replay behavior and exact-SHA local verification remain pending. G1-05 remains IN_PROGRESS.
+
+
+## 23. Fail-closed SQLite private-memory contract — 2026-11-28
+
+- EventLedger and LearningMemory now explicitly reject the private SQLite `:memory:` name and require a file-backed database. This avoids an ephemeral schema disappearing when EventLedger closes its initialization connection and later opens a fresh connection.
+- Added one regression method to `tests/test_ledger.py` and one to `tests/test_learning_memory.py`. Both are AUTHORED, NOT EXECUTED.
+- Do not infer repository-wide absence of direct `:memory:` usage: a full call-site sweep remains part of the unfinished SQLite inventory. A named shared-cache URI was not introduced; that alternative needs an explicit connection-lifetime anchor and is not interchangeable with private `:memory:`.
+- G1-05 remains IN_PROGRESS. No Actions, test execution, merge, deployment, runtime/worker/provider activation or financial operation.
