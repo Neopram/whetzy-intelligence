@@ -113,3 +113,19 @@ Correction on the canonical integration branch:
 - Strengthen fake governance tests to reject missing/incorrect target binding and add a negative test for a mismatched version/manifest proof.
 
 Tests are authored but deliberately not executed in this session. This change is part of PR #25 and is not release acceptance.
+
+
+## 9. Ratification freshness and atomic consumption — 2026-11-28
+
+The previous sections describe the target-binding contract; the following is the current implementation state.
+
+- FGT RATIFY time is stored separately in governance_resolutions.owner_ratified_at. The configured default maximum age is 2,592,000 seconds (30 days), with a 60-second future-skew tolerance and an inclusive exact-expiry boundary.
+- Missing/malformed timestamps and materially future or expired proofs fail closed. Legacy rows without owner_ratified_at are not grandfathered; they require a new FGT ratification.
+- FGT can permanently invalidate a docket through an evidence-backed, append-only invalidation record. The invalidation event is appended to EventLedger in the same transaction.
+- InstitutionalGovernanceEngine can validate a proof using a caller-owned SQLite connection. VentureFoundry validates FGT identity and current target-bound proof under the same BEGIN IMMEDIATE transaction that records the stage transition and EventLedger event.
+- ReleaseReadinessService verifies the exact version/manifest-bound proof after opening its approval transaction and before inserting the immutable approval.
+- The authenticated VentureStudio façade passes the Owner token to VentureFoundry; the persistence service independently revalidates the token and proof. RuntimeHost injects the shared governance engine and OwnerSessionAuthority.
+
+This prevents invalidation from racing between proof verification and the new venture/release record when both operations use the canonical shared WI database. A committed approval is not retroactively revoked.
+
+Acceptance GOV-13 remains IN_PROGRESS. Tests are authored, NOT EXECUTED. Exact-SHA tests, real legacy-database migration, SQLite lock/concurrency/rollback testing, HTTP/browser coverage, invalidation route decision and independent security review remain open.
