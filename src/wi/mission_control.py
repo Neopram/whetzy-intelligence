@@ -3599,11 +3599,12 @@ class Handler(BaseHTTPRequestHandler):
                 service=host.get("release_readiness") if host else None
                 if service is None:
                     self._send(503,"ReleaseReadinessService is not attached","text/plain; charset=utf-8"); return
-                if set(payload)!={"version_id","review_case_id","rights_evidence_refs","release_manifest"}:
+                if set(payload)!={"version_id","review_case_id","governance_docket_id","rights_evidence_refs","release_manifest"}:
                     raise ValueError("Release-approval payload contains missing or unknown fields")
                 result=service.approve(owner_session=token,version_id=payload["version_id"],
                     review_case_id=payload["review_case_id"],rights_evidence_refs=payload["rights_evidence_refs"],
-                    release_manifest=payload["release_manifest"])
+                    release_manifest=payload["release_manifest"],
+                    governance_docket_id=payload["governance_docket_id"])
                 self._json(result); return
             if request_path in {"/api/owner/governance/seats/appoint",
                                  "/api/owner/governance/seats/revoke",
