@@ -124,8 +124,13 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
             motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
         self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        with self.assertRaises(PermissionError):
+            self.engine.require_owner_ratified_resolution(owner_token=self.owner_token,docket_id="docket-1")
         self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
             decision="RATIFY",rationale_ref="owner:ratification")
+        proof=self.engine.require_owner_ratified_resolution(owner_token=self.owner_token,docket_id="docket-1")
+        self.assertEqual(proof["docket_id"],"docket-1")
+        self.assertEqual(len(proof["decision_digest"]),64)
         self.engine.append_decision_context(owner_token=self.owner_token,docket_id="docket-1",
             context_refs=["context:decision"],alternatives=[{"label":"Implement","evidence_refs":["alternative:evidence"]}],
             assumptions=["Zero-budget scope"],dissent_refs=["dissent:record"],
