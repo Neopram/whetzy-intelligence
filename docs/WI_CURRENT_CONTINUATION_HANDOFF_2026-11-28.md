@@ -189,3 +189,8 @@ Added `tests/test_sqlite_migration_matrix.py` covering three explicit additive l
 ### MissionStore transaction-boundary finding — 2026-11-28
 
 Source review found that `MissionStore.create()`, `record_owner_approval()` and `transition()` append to EventLedger and mutate mission rows in separate operations. The constructor permits distinct mission and ledger SQLite paths (also reflected in `tests/test_missions.py`), so no shared SQLite atomicity can be claimed. Authenticated mission approval verifies its Owner session before the write path, leaving concurrent revocation semantics unproven. This was documented as an open G1-05 gap in `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`; no behavior or constructor contract was silently changed. Remediation requires either a same-database contract and caller migration or a durable cross-database outbox/reconciliation design, plus transaction-consistent Owner auth.
+
+
+## 17. MissionStore atomicity remediation — 2026-11-28
+
+The prior MissionStore/EventLedger split-write and pre-transaction Owner verification gap is source-remediated in `src/wi/missions.py`: same resolved SQLite path is enforced for MissionStore/EventLedger and OwnerSessionAuthority; mission create, approval and transition use `BEGIN IMMEDIATE` plus `append_in_transaction()`; authenticated Owner verification uses the active connection. RuntimeHost already wires these services to the same database. `tests/test_missions.py` contains 12 methods including deterministic audit rollback and revocation-boundary cases; AUTHORED, NOT EXECUTED. Do not mark G1-05 PASS until exact-SHA tests and independent review.
