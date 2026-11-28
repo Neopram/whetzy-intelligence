@@ -175,17 +175,17 @@
     "production_ready": false
   },
   "current_release_candidate": {
-    "snapshot_kind": "PR metadata snapshot before this status-registry commit",
+    "snapshot_kind": "Latest PR metadata observed immediately before this corrected status-registry write",
     "pull_request": 25,
     "status": "OPEN_DRAFT_UNMERGED",
     "branch": "integration/wi-single-release-2026-11-28",
-    "head_sha": "4d878ffea15499002c3c163bfefc42f81f70555a",
+    "head_sha": "58ac6c4e3054de4dfdf5b68cefcbe7698d5ab973",
     "base_branch": "main",
     "base_sha": "bb51d49097b9f0c00734f32b4b05570a9b5349ec",
-    "commits_ahead_of_main": 0,
-    "commits_behind_main": 2607,
+    "commits_ahead_of_main": 2611,
+    "commits_behind_main": 0,
     "changed_files": 507,
-    "additions": 90430,
+    "additions": 90750,
     "deletions": 1151,
     "github_mergeable_signal": true,
     "mergeability_note": "Mergeability is only a conflict signal, not test, security, acceptance or deployment approval.",
@@ -193,7 +193,8 @@
     "open_source_pr_count": 15,
     "exact_head_test_execution": "NOT_EXECUTED",
     "exact_head_workflow_runs": "NO_PULL_REQUEST_WORKFLOW_RUN_RETURNED",
-    "main_modified": false
+    "main_modified": false,
+    "note": "Counts are a snapshot. The registry write advances the branch HEAD. Re-fetch the live PR head before testing."
   },
   "pr_provenance": {
     "merged_into_main": [
