@@ -1965,7 +1965,10 @@
         "src/wi/release_readiness.py requires a ratified docket for each new product release approval and stores the docket ID/digest beside artifact and manifest hashes. Existing databases receive idempotent nullable-column migrations; new approvals must populate both fields.",
         "src/wi/runtime_host.py injects the same InstitutionalGovernanceEngine instance into VentureStudioService and ReleaseReadinessService; Mission Control/UI route payloads now carry governance_docket_id.",
         "tests/test_venture.py, tests/test_venture_studio.py and tests/test_release_readiness.py add missing/unratified decision, append-only transition and release approval coverage; NOT EXECUTED.",
-        "config/venture_studio_mission_templates.json and its schema define draft-only mission acceptance criteria and metrics for all six Business Ventures studios; the FGT projection shows these as proposals only, not approvals or staffed work."
+        "config/venture_studio_mission_templates.json and its schema define draft-only mission acceptance criteria and metrics for all six Business Ventures studios; the FGT projection shows these as proposals only, not approvals or staffed work.",
+        "InstitutionalGovernanceEngine.require_owner_ratified_resolution supports required_evidence_refs and rejects a docket unless its canonical evidence list binds the exact target. VentureStudioService requires venture:<id> and venture-stage:<target>; ReleaseReadinessService requires release-version:<version_id> and release-manifest-sha256:<manifest_sha256>.",
+        "VentureFoundry uses a unique governance docket binding per sensitive stage decision with append-only triggers. ReleaseReadiness adds a partial unique index on non-null governance docket IDs so a release docket cannot be reused for a second release approval.",
+        "tests/test_institutional_governance.py verifies unratified and target-mismatched docket proofs are rejected; tests/test_venture_studio.py and tests/test_release_readiness.py require exact evidence-binding references in their FGT proof contracts. NOT EXECUTED."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
