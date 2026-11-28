@@ -40,11 +40,13 @@ class FakeGovernance:
         if owner_token != "owner" or docket_id != "ratified:release-1":
             raise PermissionError("Unratified governance decision")
         refs=set(required_evidence_refs or [])
-        if not any(x.startswith("release-version:") for x in refs) or not any(x.startswith("release-manifest-sha256:") for x in refs):
+        expected_version = "release-version:pv-" + "1"*32
+        manifest_refs = {x for x in refs if x.startswith("release-manifest-sha256:")}
+        if expected_version not in refs or len(manifest_refs) != 1 or len(refs) != 2:
             raise PermissionError("Release decision is not bound to exact version and manifest")
         return {"docket_id":docket_id,"decision_digest":"d"*64,
                 "owner_decision":"RATIFY","resolution_status":"RATIFIED",
-                "bound_evidence_refs":sorted(required_evidence_refs or [])}
+                "bound_evidence_refs":sorted(refs)}
 
 
 class ReleaseReadinessTests(unittest.TestCase):
@@ -67,6 +69,24 @@ class ReleaseReadinessTests(unittest.TestCase):
             review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
             governance_docket_id="ratified:release-1")
         self.assertEqual("OWNER_RELEASE_APPROVED_NOT_PUBLISHED",result["status"])
+        self.assertEqual("ratified:release-1",result["governance_docket_id"])
+        self.assertEqual(64,len(result["release_manifest_sha256"]))
+
+
+    def test_governance_proof_must_bind_exact_version_and_manifest_digest(self):
+        class WrongBinding(FakeGovernance):
+            def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
+                return {"docket_id":docket_id,"decision_digest":"d"*64,
+                    "owner_decision":"RATIFY","resolution_status":"RATIFIED",
+                    "bound_evidence_refs":["release-version:another-version",
+                                           "release-manifest-sha256:"+"c"*64]}
+        service=ReleaseReadinessService(self.db,product_lifecycle=self.lifecycle,
+            asset_review=self.review,owner_sessions=FakeOwner(),owner_id="FGT",
+            artifact_store=FakeArtifacts(),governance=WrongBinding("owner"))
+        with self.assertRaises(PermissionError):
+            service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],
+                release_manifest=self.manifest,governance_docket_id="ratified:release-1")
 
     def test_invalid_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
