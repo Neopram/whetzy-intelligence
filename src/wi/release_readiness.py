@@ -117,25 +117,27 @@ class ReleaseReadinessService:
             f"release-version:{version_id}",
             f"release-manifest-sha256:{manifest_hash}",
         ]
-        governance_proof = self.governance.require_owner_ratified_resolution(
-            owner_token=owner_session,
-            docket_id=governance_docket_id.strip(),
-            required_evidence_refs=required_governance_refs,
-        )
-        if (not isinstance(governance_proof, dict)
-                or governance_proof.get("docket_id") != governance_docket_id.strip()
-                or governance_proof.get("resolution_status") != "RATIFIED"
-                or governance_proof.get("owner_decision") != "RATIFY"
-                or governance_proof.get("bound_evidence_refs") != sorted(required_governance_refs)
-                or not isinstance(governance_proof.get("decision_digest"), str)
-                or len(governance_proof["decision_digest"]) != 64
-                or any(c not in "0123456789abcdef" for c in governance_proof["decision_digest"])):
-            raise PermissionError("Governance proof is not validly bound to this exact release version and manifest")
         approval_id = "ra-" + uuid.uuid4().hex
         approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             with sqlite3.connect(self.database) as db:
                 db.execute("BEGIN IMMEDIATE")
+                governance_proof = self.governance.require_owner_ratified_resolution(
+                    owner_token=owner_session,
+                    docket_id=governance_docket_id.strip(),
+                    required_evidence_refs=required_governance_refs,
+                    _connection=db,
+                )
+                if (not isinstance(governance_proof, dict)
+                        or governance_proof.get("docket_id") != governance_docket_id.strip()
+                        or governance_proof.get("resolution_status") != "RATIFIED"
+                        or governance_proof.get("owner_decision") != "RATIFY"
+                        or governance_proof.get("bound_evidence_refs") != sorted(required_governance_refs)
+                        or not isinstance(governance_proof.get("decision_digest"), str)
+                        or len(governance_proof["decision_digest"]) != 64
+                        or any(c not in "0123456789abcdef" for c in governance_proof["decision_digest"])):
+                    raise PermissionError("Governance proof is not validly bound to this exact release version and manifest")
+
                 db.execute("""INSERT INTO owner_release_approvals
                 (approval_id,asset_id,version_id,artifact_ref,artifact_sha256,review_case_id,
                  rights_evidence_json,release_manifest_json,release_manifest_sha256,owner_id,
