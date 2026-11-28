@@ -32,7 +32,8 @@ class ArtifactAccessDenied(PermissionError):
 class EncryptedArtifactVault:
     def __init__(self, database: str | Path, root: str | Path, ledger: EventLedger,
                  *, owner_id: str, encryption_provider: ArtifactEncryptionProvider | None = None,
-                 resource_budgets=None, storage_scope_id: str = "artifact-vault"):
+                 resource_budgets=None, storage_scope_id: str = "artifact-vault",
+                 owner_sessions=None, runtime_sessions=None):
         if not owner_id or not owner_id.strip():
             raise ValueError("Canonical Owner identity is required")
         if Path(ledger.database).resolve() != Path(database).resolve():
@@ -44,6 +45,8 @@ class EncryptedArtifactVault:
         self.owner_id = owner_id
         self.encryption_provider = encryption_provider
         self.resource_budgets = resource_budgets
+        self.owner_sessions = owner_sessions
+        self.runtime_sessions = runtime_sessions
         if not isinstance(storage_scope_id, str) or not storage_scope_id.strip():
             raise ValueError("A storage budget scope identifier is required")
         self.storage_scope_id = storage_scope_id
@@ -59,6 +62,29 @@ class EncryptedArtifactVault:
             if "legal_hold" not in columns:
                 db.execute("ALTER TABLE protected_artifacts ADD COLUMN legal_hold INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at,legal_hold)")
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS artifact_review_grants(
+                    grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
+                    assessor_id TEXT NOT NULL,department TEXT NOT NULL,review_case_id TEXT NOT NULL,
+                    data_class TEXT NOT NULL,expires_at TEXT NOT NULL,granted_by TEXT NOT NULL,
+                    granted_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_artifact_review_grant_lookup
+                    ON artifact_review_grants(digest,assessor_id,learner_id,review_case_id);
+                CREATE TABLE IF NOT EXISTS artifact_review_grant_events(
+                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,grant_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL CHECK(event_type IN ('GRANTED','REVOKED')),
+                    actor_id TEXT NOT NULL,reason_ref TEXT NOT NULL,created_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_update
+                    BEFORE UPDATE ON artifact_review_grants BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_delete
+                    BEFORE DELETE ON artifact_review_grants BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_update
+                    BEFORE UPDATE ON artifact_review_grant_events BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_delete
+                    BEFORE DELETE ON artifact_review_grant_events BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END;
+            """)
 
     @property
     def protection_ready(self) -> bool:
@@ -170,7 +196,9 @@ class EncryptedArtifactVault:
                         department=row[0], max_data_class="RESTRICTED", owner_id=self.owner_id)
 
     def _get_authorized(self, *, artifact_ref: str, agent_id: str, department: str,
-            max_data_class: str = "INTERNAL", owner_id: str | None = None) -> dict[str, Any]:
+            max_data_class: str = "INTERNAL", owner_id: str | None = None,
+            review_grant_id: str | None = None, learner_id: str | None = None,
+            review_case_id: str | None = None) -> dict[str, Any]:
         if not self.protection_ready:
             raise RuntimeError("Encrypted artifact reads are disabled: no approved encryption provider is configured")
         if max_data_class not in _CLASSES or not isinstance(artifact_ref, str) or not artifact_ref.startswith("sha256:"):
@@ -185,8 +213,20 @@ class EncryptedArtifactVault:
         if row is None or row["expires_at"] <= utc_now():
             raise ArtifactAccessDenied("Artifact is unavailable or expired")
         owner_access = owner_id == self.owner_id and agent_id == self.owner_id
+        review_access=False
+        if review_grant_id is not None:
+            with sqlite3.connect(self.database) as db:
+                grant=db.execute("""SELECT digest,learner_id,assessor_id,department,review_case_id,
+                    data_class,expires_at FROM artifact_review_grants WHERE grant_id=?""",
+                    (review_grant_id,)).fetchone()
+                latest=db.execute("""SELECT event_type FROM artifact_review_grant_events
+                    WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",(review_grant_id,)).fetchone()
+            review_access=bool(grant and latest and latest[0]=="GRANTED"
+                and grant[0]==digest and grant[1]==learner_id and grant[2]==agent_id
+                and grant[3]==department and grant[4]==review_case_id
+                and grant[5]==row["data_class"] and grant[6]>utc_now())
         if (row["department"] != department or
-                (not owner_access and agent_id not in json.loads(row["allowed_agents_json"]))
+                (not owner_access and agent_id not in json.loads(row["allowed_agents_json"]) and not review_access)
                 or _CLASSES[row["data_class"]] > _CLASSES[max_data_class]):
             raise ArtifactAccessDenied("Artifact ACL or data-class policy denied access")
         ciphertext = (self.root / row["relative_path"]).read_bytes()
@@ -197,8 +237,114 @@ class EncryptedArtifactVault:
             self.ledger.append(actor_id=agent_id, actor_version="artifact-vault",
                 domain=department, event_type="artifact.encrypted.read",
                 aggregate_id=digest, correlation_id=digest,
-                payload={"data_class": row["data_class"], "byte_length": row["byte_length"]})
+                payload={"data_class": row["data_class"], "byte_length": row["byte_length"],
+                    "review_grant_id":review_grant_id,"review_case_id":review_case_id})
         return json.loads(plaintext.decode("utf-8"))
+
+    def grant_review_access(self, *, owner_token: str, artifact_ref: str,
+                            learner_id: str, assessor_id: str, department: str,
+                            review_case_id: str, reason_ref: str) -> dict[str, Any]:
+        """Grant one assessor temporary access to one learner artifact for one review case."""
+        if self.owner_sessions is None or self.runtime_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner and runtime session authorities are required")
+        identity = self.owner_sessions.verify(owner_token)
+        if getattr(identity, "owner_id", None) != self.owner_id:
+            raise ArtifactAccessDenied("Constitutional Owner session required")
+        for value, field, limit in ((learner_id,"learner_id",128),(assessor_id,"assessor_id",128),
+                                    (department,"department",128),(review_case_id,"review_case_id",128),
+                                    (reason_ref,"reason_ref",512)):
+            if not isinstance(value,str) or not value.strip() or len(value)>limit:
+                raise ValueError(f"{field} must be a bounded non-empty string")
+        if not isinstance(artifact_ref,str) or not artifact_ref.startswith("sha256:"):
+            raise ValueError("A content-addressed artifact reference is required")
+        digest=artifact_ref[7:]
+        if len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid artifact digest")
+        principal=self.runtime_sessions.get_principal(assessor_id)
+        if (department not in principal.departments
+                or not ({"academy-assessor","review","audit"} & set(principal.skills))):
+            raise ArtifactAccessDenied("Assessor must be an enabled, department-scoped Academy reviewer")
+        now=datetime.now(timezone.utc)
+        grant_id="arg-"+secrets.token_hex(16)
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("""SELECT department,data_class,allowed_agents_json,expires_at,enabled,encryption_state
+                FROM protected_artifacts WHERE digest=?""",(digest,)).fetchone()
+            if (row is None or row[0]!=department or row[4]!=1 or row[5]!="ENCRYPTED"
+                    or learner_id not in json.loads(row[2])):
+                raise ArtifactAccessDenied("Artifact is not an enabled encrypted learner artifact in this department")
+            try:artifact_expiry=datetime.fromisoformat(row[3].replace("Z","+00:00"))
+            except Exception as exc:raise ArtifactAccessDenied("Artifact expiry is invalid") from exc
+            if artifact_expiry<=now:raise ArtifactAccessDenied("Artifact is expired")
+            expires=min(artifact_expiry,now+timedelta(days=7))
+            expires_at=expires.isoformat(timespec="seconds")
+            created=now.isoformat(timespec="seconds")
+            db.execute("""INSERT INTO artifact_review_grants
+                (grant_id,digest,learner_id,assessor_id,department,review_case_id,data_class,
+                 expires_at,granted_by,granted_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (grant_id,digest,learner_id,assessor_id,department,review_case_id,row[1],
+                 expires_at,self.owner_id,created))
+            db.execute("""INSERT INTO artifact_review_grant_events
+                (grant_id,event_type,actor_id,reason_ref,created_at) VALUES(?,'GRANTED',?,?,?)""",
+                (grant_id,self.owner_id,reason_ref,created))
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain=department,event_type="artifact.review_access.granted",aggregate_id=digest,
+                correlation_id=grant_id,payload={"grant_id":grant_id,"learner_id":learner_id,
+                    "assessor_id":assessor_id,"review_case_id":review_case_id,
+                    "data_class":row[1],"expires_at":expires_at})
+        return {"grant_id":grant_id,"artifact_ref":artifact_ref,"learner_id":learner_id,
+                "assessor_id":assessor_id,"department":department,"review_case_id":review_case_id,
+                "expires_at":expires_at,"status":"GRANTED","read_only":True}
+
+    def revoke_review_access(self, *, owner_token: str, grant_id: str, reason_ref: str) -> dict[str, Any]:
+        if self.owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        identity=self.owner_sessions.verify(owner_token)
+        if getattr(identity,"owner_id",None)!=self.owner_id:
+            raise ArtifactAccessDenied("Constitutional Owner session required")
+        if not isinstance(grant_id,str) or not grant_id.startswith("arg-") or len(grant_id)>64:
+            raise ValueError("Invalid review grant identifier")
+        if not isinstance(reason_ref,str) or not reason_ref.strip() or len(reason_ref)>512:
+            raise ValueError("A bounded revocation reason is required")
+        now=utc_now()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row=db.execute("SELECT digest,department FROM artifact_review_grants WHERE grant_id=?",
+                (grant_id,)).fetchone()
+            if row is None:raise KeyError(grant_id)
+            latest=db.execute("""SELECT event_type FROM artifact_review_grant_events
+                WHERE grant_id=? ORDER BY event_id DESC LIMIT 1""",(grant_id,)).fetchone()
+            if latest is None or latest[0]!="GRANTED":
+                raise ArtifactAccessDenied("Review grant is not active")
+            db.execute("""INSERT INTO artifact_review_grant_events
+                (grant_id,event_type,actor_id,reason_ref,created_at) VALUES(?,'REVOKED',?,?,?)""",
+                (grant_id,self.owner_id,reason_ref,now))
+            self.ledger.append_in_transaction(db,actor_id=self.owner_id,actor_version="owner-session",
+                domain=row[1],event_type="artifact.review_access.revoked",aggregate_id=row[0],
+                correlation_id=grant_id,payload={"grant_id":grant_id,"reason_ref":reason_ref})
+        return {"grant_id":grant_id,"status":"REVOKED","read_only":True}
+
+    def get_for_review(self, *, artifact_ref: str, assessor_id: str, department: str,
+                       learner_id: str, review_case_id: str) -> dict[str, Any]:
+        if not all(isinstance(x,str) and x.strip() for x in
+                   (artifact_ref,assessor_id,department,learner_id,review_case_id)):
+            raise ArtifactAccessDenied("Review access identity is incomplete")
+        digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
+        now=utc_now()
+        with sqlite3.connect(self.database) as db:
+            rows=db.execute("""SELECT g.grant_id,g.expires_at,e.event_type
+                FROM artifact_review_grants g JOIN artifact_review_grant_events e
+                  ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
+                    WHERE e2.grant_id=g.grant_id)
+                WHERE g.digest=? AND g.assessor_id=? AND g.learner_id=? AND g.department=?
+                  AND g.review_case_id=? ORDER BY g.granted_at DESC""",
+                (digest,assessor_id,learner_id,department,review_case_id)).fetchall()
+        grant=next((row for row in rows if row[2]=="GRANTED" and row[1]>now),None)
+        if grant is None:
+            raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
+        return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
+            department=department,max_data_class="INTERNAL",
+            review_grant_id=grant[0],learner_id=learner_id,review_case_id=review_case_id)
 
     def get(self, artifact_ref: str, agent_id: str | None = None,
             department: str | None = None, max_data_class: str = "INTERNAL",
