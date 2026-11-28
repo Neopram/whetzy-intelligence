@@ -19,6 +19,10 @@ EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytes
 TEXT_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".md", ".json", ".yml", ".yaml", ".toml"}
 API_LITERAL = re.compile(r"""(?:get|post|put|delete|patch|fetch)\s*\(\s*["'`](/api/[^"'`]+)["'`]""")
 PY_IMPORT = re.compile(r"^(?:from\s+([\w.]+)|import\s+([\w.]+))", re.MULTILINE)
+SQLITE_DDL = re.compile(r"\b(CREATE\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX|CREATE\s+TRIGGER|ALTER\s+TABLE|DROP\s+TABLE)\b", re.IGNORECASE)
+SQLITE_PRAGMA = re.compile(r"\bPRAGMA\s+(user_version|table_info|foreign_keys|journal_mode|integrity_check)\b", re.IGNORECASE)
+SQLITE_TRANSACTION = re.compile(r"\bBEGIN\s+IMMEDIATE\b|append_in_transaction", re.IGNORECASE)
+
 
 
 def sha256(path: Path) -> str:
