@@ -389,5 +389,45 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         self.assertTrue(self.ledger.verify_chain()[0])
 
 
+    def test_owner_docket_inventory_is_authenticated_bounded_and_event_backed(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        inventory=self.engine.list_dockets(owner_token=self.owner_token,limit=10)
+        self.assertTrue(inventory["read_only"])
+        self.assertEqual(inventory["decision_authority"],"FGT_RESERVED")
+        self.assertFalse(inventory["votes_execute_actions"])
+        self.assertEqual(len(inventory["dockets"]),1)
+        docket=inventory["dockets"][0]
+        self.assertEqual(docket["docket_id"],"docket-1")
+        self.assertEqual(docket["attendance_count"],3)
+        self.assertEqual(docket["motion_count"],1)
+        self.assertEqual(docket["vote_count"],1)
+        with self.assertRaises(PermissionError):
+            self.engine.list_dockets(owner_token=self.tokens["author"],limit=10)
+        for invalid in (True,0,-1,501,"10"):
+            with self.subTest(limit=invalid), self.assertRaises(ValueError):
+                self.engine.list_dockets(owner_token=self.owner_token,limit=invalid)
+
+    def test_owner_docket_detail_returns_persisted_attendance_votes_and_ratification(self):
+        self._open_docket()
+        self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
+            motion_id="motion-1",choice="FOR",rationale_ref="vote:evidence")
+        self.engine.close_docket(agent_token=self.tokens["chair"],docket_id="docket-1",motion_id="motion-1")
+        self.engine.ratify_resolution(owner_token=self.owner_token,docket_id="docket-1",
+            decision="RATIFY",rationale_ref="owner:ratification")
+        result=self.engine.get_docket(owner_token=self.owner_token,docket_id="docket-1")
+        self.assertTrue(result["read_only"])
+        self.assertEqual(result["docket"]["status"],"CLOSED")
+        self.assertEqual(len(result["attendance"]),3)
+        self.assertEqual(result["motions"][0]["votes"][0]["choice"],"FOR")
+        self.assertEqual(result["resolution"]["owner_decision"],"RATIFY")
+        self.assertEqual(result["resolution"]["outcome"],"RATIFIED")
+        with self.assertRaises(PermissionError):
+            self.engine.get_docket(owner_token=self.tokens["author"],docket_id="docket-1")
+        with self.assertRaises(KeyError):
+            self.engine.get_docket(owner_token=self.owner_token,docket_id="missing-docket")
+
+
 if __name__ == "__main__":
     unittest.main()
