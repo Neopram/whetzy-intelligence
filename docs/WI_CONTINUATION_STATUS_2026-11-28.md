@@ -336,3 +336,5 @@ Added two Owner-only Academy artifact-review grant routes (grant and revoke) wit
 Current PR #25 acceptance registry: 213 unique controls; PASS 4 (G0-01, G0-02, G0-04, G0-06), IN_PROGRESS 140, NOT_STARTED 67, BLOCKED 2 (G1-16, G1-17), WAIVED 0. No new control was promoted by this continuation because no tests were executed.
 
 All 12 legacy wave gates W0–W11 remain unclosed: W0–W10 IN_PROGRESS, W11 BLOCKED. Remaining count is 12. Once W0 is accepted, 11 subsequent waves remain.
+
+W4-02 follow-up hardening: duplicate active grants are denied, latest grant event governs (no fallback after revocation), and Mission Control grant/revoke payloads enforce exact key sets. Tests added for duplicate grant and spoofed owner_id rejection; not executed.
