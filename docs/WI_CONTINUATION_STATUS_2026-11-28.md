@@ -469,3 +469,12 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - Added `test_sqlite_inventory_finds_connections_ddl_and_transaction_sites` to `tests/test_wi_engineering_audit.py`.
 - The existing `scripts/verify_wi.py` already invokes `wi_engineering_audit.py`; the new inventory is therefore included in the existing local verification report without adding a separate runtime stage.
 - Scanner and regression are AUTHORED, NOT EXECUTED. Static discovery can miss dynamic SQL, indirect connection factories and runtime-resolved paths; human reconciliation remains required. Do not treat the scanner report as a complete migration history.
+
+
+### Founder / AQIL SQLite boundary continuation — 2026-11-28
+
+- RuntimeHost source inspection confirms three separate stores: WI operating, Founder personal and AQIL institutional research. Founder portfolio risk is a read/projection service over the Founder reconciliation registry; AQIL market data, experiment, research-plan, paper-portfolio and risk-governance services share the AQIL database by constructor wiring.
+- Found and corrected five constructors that stored a resolved `self.database` but ran initial schema DDL against the original argument. Schema initialization now uses the canonical path in Founder reconciliation and four AQIL registries/services.
+- Changed files: `founder_portfolio_reconciliation.py`, `aqil_experiment_registry.py`, `aqil_research_pipeline.py`, `aqil_paper_portfolio.py`, `aqil_risk_governance.py`.
+- This is source-level only. No regression for CWD changes, no tests and no local scanner execution are claimed. Dynamic factories and remaining SQLite sites still require inventory/reconciliation.
+- Canonical detail: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`. G1-05 remains IN_PROGRESS; no acceptance PASS inferred.
