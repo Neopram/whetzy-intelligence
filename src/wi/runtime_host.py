@@ -503,8 +503,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  venture_asset_intake=(VentureAssetIntake(foundry=venture_foundry,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  venture_studio=(VentureStudioService(foundry=venture_foundry,asset_intake=venture_asset_intake,
-  owner_sessions=owner_sessions,owner_id=owner_id)
-  if owner_sessions is not None and owner_id=="FGT" and venture_asset_intake is not None else None)
+  owner_sessions=owner_sessions,governance=institutional_governance,owner_id=owner_id)
+  if owner_sessions is not None and owner_id=="FGT" and venture_asset_intake is not None
+  and institutional_governance is not None else None)
  asset_development=(AssetDevelopmentEngine(database,registry=asset_registry,
   owner_sessions=owner_sessions,owner_id=owner_id) if owner_sessions is not None else None)
  reviewer_authority=OwnerGrantedReviewerAuthority(database,owner_sessions=owner_sessions,
@@ -566,8 +567,9 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  action_reconciler=ActionReconciler(database,owner_id=owner_id,ledger=ledger)
  release_readiness=(ReleaseReadinessService(database,product_lifecycle=product_lifecycle,
   asset_review=asset_review,owner_sessions=owner_sessions,owner_id=owner_id,
-  artifact_store=runtime.artifacts)
-  if product_lifecycle is not None and asset_review is not None and owner_sessions is not None else None)
+  artifact_store=runtime.artifacts,governance=institutional_governance)
+  if product_lifecycle is not None and asset_review is not None and owner_sessions is not None
+  and institutional_governance is not None else None)
  commercial_catalog=(CommercialCatalogService(database,owner_sessions=owner_sessions,owner_id=owner_id)
   if release_readiness is not None and owner_sessions is not None else None)
  commercial_orders=CommercialOrderService(database,owner_sessions=owner_sessions,owner_id=owner_id)
