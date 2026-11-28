@@ -268,3 +268,21 @@ GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendme
 - Canonical roadmap remains 12 waves W0–W11: W0–W10 IN_PROGRESS and W11 BLOCKED. All 12 waves remain unclosed under the full definition of done; 11 waves remain after W0 closes.
 - PR #25 remains the only canonical release PR to main and must stay OPEN / DRAFT until final local verification and FGT approval.
 - No agents, providers, paid operations, customer outreach, Whetzy writes, wallet, live trading, merge or deployment were activated.
+
+
+## Continuation refresh — WI-only transformation chain — 2026-11-28
+
+- Recovered the interrupted work from the live PR #25 tree rather than restarting. Governance engine, docket/route/UI integration, target-bound FGT ratification, Venture Foundry and release-readiness governance, additive migration, tests, and unified audit hooks are present in the candidate tree. This confirms presence/integration paths for further review, not runtime correctness or test success.
+- Ported the roadmap reconciliation from source PR #26 into PR #25: canonical docs/ROADMAP.md includes the WI institutional phases through phase 20; root WI_ROADMAP.md is explicitly a compatibility pointer.
+- Added the WI-only execution chain and crosswalk. It maps legacy W0–W11 to phases 00–20 without adding the denominators and excludes Whetzy product implementation tasks. Whetzy remains read-only/isolated and independently operable.
+- Live PR #25 snapshot: OPEN / DRAFT / unmerged; branch integration/wi-single-release-2026-11-28; HEAD 06371c99703f54ee88235e2c7402cdb05494b007; base main bb51d49097b9f0c00734f32b4b05570a9b5349ec; 2,738 commits ahead / 0 behind; 518 changed files. Point-in-time values only.
+- PR #26 remains open as a source/provenance PR; its two documentation changes are ported to #25. Do not close it until final consolidation acceptance.
+- No Python/HTTP/browser E2E, concurrency, recovery, security, migration, backup/restore or operational tests were executed in this update. No status is promoted to TEST_EXECUTED/TEST_PASSED. No merge, deploy, paid provider, agent/worker activation, customer outreach, finance action or Whetzy repository write occurred.
+
+### Immediate continuation order
+1. Finish code-level review of the interrupted governance tranche at the exact live PR #25 HEAD.
+2. Reconcile acceptance registry and phase/wave crosswalk.
+3. Close runtime/scheduler/budget recovery and Academy transactional evidence gaps.
+4. Close Mission Control/HQ route and browser-E2E coverage gaps.
+5. Close finance/venture isolation and read-only Whetzy boundary contracts.
+6. Prepare the final local verification pack and retain tests for the clean local execution phase.
