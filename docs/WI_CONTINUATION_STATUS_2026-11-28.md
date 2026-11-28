@@ -138,3 +138,44 @@ Read next:
 3. `docs/WI_VIRTUAL_HEADQUARTERS_ROADMAP.md`
 
 The integration branch has not had a test suite executed. CI remains manual-only and no run was triggered. All source PRs remain in their original states. `main` remains unchanged. No runtime, workers, providers, wallet, live trading, Whetzy writes or deployment were activated. Keep the candidate Draft until exact-SHA verification, independent reviews and FGT release approval are complete.
+
+## Agent Institution / Academy / Business Ventures continuation — 2026-11-28
+
+### Current integration candidate
+- Canonical candidate branch: integration/wi-single-release-2026-11-28.
+- Main baseline observed: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Immediately before this handoff update, integration HEAD was 9c037e111d280b4cf6cba4d7f94f93f5b8b031bc.
+- Comparison observed 2,594 commits ahead of main and 0 behind. Re-fetch the live head before tests or further writes.
+- main was not modified.
+- PR #24 remains OPEN / DRAFT / unmerged, at head 3e9f28370ca866f5306a781362fd8ed1c552ecbd, targeting feature/master-continuation-execution-program. It is not the canonical integration branch and must not be retargeted or merged as a shortcut.
+
+### Completed in this continuation
+- Added config/institutional_divisions.json for WI Institutional Operations and WI Business Ventures & Revenue as non-authorizing division overlays. Whetzy remains an independent portfolio business.
+- Added config/venture_studio_staffing.json for six studios and 23 non-binding candidate profile references. Commercial Director and studio leads remain vacant; active assignments are empty; EUR 0 default.
+- Expanded config/academy_curriculum.json from 4 to 46 curricula (42 additions), including role/department curricula and all six commercial studio tracks.
+- Added config/agent_academy_learning_paths.json mapping all 39 profiles to home-department learning paths. All remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY.
+- Added scripts/wi_institutional_roster_audit.py and tests/test_wi_institutional_roster_audit.py.
+- Added the roster audit stage to scripts/verify_wi.py.
+- Added docs/WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md and docs/WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md.
+- Updated W4_AGENT_ACADEMY_PLAN.md, docs/INDEX.md, MASTER_CONTINUATION_EXECUTION_PROGRAM.md, WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md and WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md.
+
+### Static reconciliation performed
+- 39 unique profiles; all 39 have exactly one learning-path record.
+- 22 department IDs remain canonical; no new identity or department was created.
+- 46 Academy curriculum records; all referenced departments, skills, prerequisite certificates and mentor identities resolved in remote-content reconciliation.
+- Six studio definitions; all 23 candidate references, capability departments and commercial curricula resolved.
+- All profile Headquarters room references resolve to the current office layout.
+- Runtime principals remain 0; Headquarters presence assignments remain 0; enabled/available model candidates remain 0.
+
+This is static configuration reconciliation only. The new Python audit and test suite were not executed. The full Python/HTTP suite, browser E2E, recovery/concurrency, security and backup/restore gates remain open.
+
+### Next execution chain
+1. Fetch the live integration HEAD; run scripts/wi_institutional_roster_audit.py --pretty.
+2. Run scripts/verify_wi.py on a clean Python 3.12 / Node 20 checkout; retain exact SHA, output and exit code.
+3. Fix any audit/test failures before accepting the new config.
+4. Finish Academy tests for authenticated enrollment, prerequisite checks, artifact ACLs, independent assessors, certificate lifecycle and mentor compartment boundaries.
+5. Verify model/provider terms, quota, benchmarks, encrypted storage, context, session authority and host shutdown before considering a small Owner-approved cohort.
+6. Ratify studio leadership and cross-department support only after qualification and compartment review; run one zero-budget internal pilot.
+7. Update the integration ledger and single-release traceability matrix, then continue exact-SHA full release verification.
+
+No agents, workers, providers, paid services, external customer actions, Whetzy writes, trades, wallet operations or deployment were started. Do not treat 39 profiles as 39 operating agents.
