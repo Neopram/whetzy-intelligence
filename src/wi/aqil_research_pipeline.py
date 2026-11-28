@@ -24,7 +24,7 @@ class AQILResearchPipeline:
  def __init__(self,database:str,*,owner_sessions:Any,owner_id="FGT"):
   if owner_sessions is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner session authority is required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions
-  with sqlite3.connect(database) as db:
+  with sqlite3.connect(self.database) as db:
    db.executescript("""
    CREATE TABLE IF NOT EXISTS aqil_research_run_plans(
     run_id TEXT PRIMARY KEY,experiment_id TEXT NOT NULL,experiment_manifest_sha256 TEXT NOT NULL,
