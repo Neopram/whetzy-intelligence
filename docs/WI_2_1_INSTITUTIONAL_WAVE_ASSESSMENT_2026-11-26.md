@@ -312,3 +312,10 @@ A read-only FGT docket register/detail projection has been added over the existi
 A static delivery bug was also corrected: Mission Control now serves office-3d.js and wealth-capital.js, both referenced from ui/index.html. verify_wi.py now syntax-checks all three shipped JavaScript entrypoints. HTTP regression coverage and unit tests have been authored.
 
 Acceptance items advanced to IN_PROGRESS: G2-10, GOV-04, GOV-06 and G11-04. The acceptance test now checks the expanded canonical phase set instead of the obsolete exactly-ten-phase assertion. The actual tests have not been executed and remain reserved for final local verification.
+
+
+## WI Business Ventures & Revenue Mission Control projection — 2026-11-28
+
+Added GET /api/owner/business-ventures/division, an FGT-only read projection joining the institutional_divisions, venture_studio_staffing, agent roster and Academy learning-path registries. It returns the division mandate, six studios, candidate profiles with real enrollment/qualification states, vacant Director/studio-lead posts, zero active assignments, EUR 0 default budget and independent portfolio boundaries. It explicitly does not claim collected revenue and reports customer-contact/spend/Whetzy-write flags as disabled.
+
+The existing W6 Business Studio workspace now renders this division projection after FGT authentication. This is an organization and staffing view only; it creates no appointments, principals, assignments or permissions. Regression coverage is authored but not executed.
