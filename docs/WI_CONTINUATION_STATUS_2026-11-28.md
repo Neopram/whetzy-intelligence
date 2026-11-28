@@ -230,3 +230,10 @@ The canonical WI 2.1 plan has 12 waves (W0–W11). W0–W10 are IN_PROGRESS and 
 6. Finalize PR #25 provenance/acceptance ledger; keep it Draft until evidence is complete.
 7. Obtain explicit FGT merge and deployment approval; verify deployed SHA and smoke/E2E results.
 8. Close/supersede source PRs only after the canonical PR safely merges and traceability is complete.
+
+
+### Deployment cutover boundary
+
+- `docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md` is the canonical one-deployment runbook and rollback procedure.
+- Mission Control currently binds to loopback only. Public deployment is blocked until a private network/reverse-proxy topology, TLS, trusted-origin/CSRF controls, session-secret handling and threat-model review are completed.
+- The integration PR #25 remains Draft. No CI run, full Python suite, Node test runner, browser E2E or production deployment has occurred.
