@@ -322,3 +322,7 @@ Implemented an Owner-only, per-artifact/per-review-case grant workflow. Encrypte
 - Exact-HEAD GitHub workflow runs: none returned.
 - Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
 - No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
+
+## Mission Control route delta — Academy review grant API — 2026-11-28
+
+Added POST /api/owner/academy/artifact-review-grants and POST /api/owner/academy/artifact-review-grants/revoke. They use the existing POST Origin check, Owner authentication, AcademyService Owner façade and EncryptedArtifactVault authority checks. Direct HTTP test covers Owner grant/revoke and Agent denial. Historical 198-route count is not presented as current; exact full recount remains a gate. Test authored, not executed.
