@@ -432,6 +432,10 @@ class MissionControlHttpTests(unittest.TestCase):
                                token=self.memory_owner_token) as response:
             grant=json.loads(response.read())
         self.assertEqual(grant["status"],"GRANTED")
+        with self.assertRaises(HTTPError) as unknown_field:
+            self.request_json("/api/owner/academy/artifact-review-grants",
+                {**payload,"owner_id":"spoofed"},token=self.memory_owner_token)
+        self.assertEqual(400,unknown_field.exception.code)
         value=self.artifact_vault.get_for_review(artifact_ref=artifact["artifact_ref"],
             assessor_id="academy-assessor",department=department,learner_id="learner",
             review_case_id="assessment-http-01")
