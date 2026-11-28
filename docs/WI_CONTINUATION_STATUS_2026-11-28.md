@@ -17,10 +17,11 @@ This session investigated local test execution, reviewed the PR branch's code, t
 - `scripts/verify_wi.ps1` is now a Windows PowerShell wrapper for the unified runner (commit `5db9ce5ec8c97d48e56adc0ce784fdf8334e20ad`).
 - `scripts/verify_local.py` remains as a backward-compatible wrapper, no longer a divergent second implementation (commit `659382f4d2758144e6c199c95a191281e9573675`).
 - `.wi-verification/` is ignored so local evidence does not pollute the working tree (commit `ff9cb2df858c855cd8a77da1c88eab51624c425d`).
-- GitHub Actions `.github/workflows/ci.yml` calls the same runner, so local and hosted validation share one test entry point (commit `315f2dd207947a7ab6b8783fcebbc563e269c7dd`).
+- GitHub Actions `.github/workflows/ci.yml` calls the same runner, so local and hosted validation share one test entry point (commit `315f2dd207947a7ab6b8783fcebbc563e269c7dd`). It is now `workflow_dispatch`-only to prevent automatic hosted runs (commit `c295e45ab124b56e550f98d1fc9477de74c3ac44`).
 - Added `docs/WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md` (commit `5dbe299d1f8f7a94119c13bbe0edd7fe77a406e6`).
 - Updated `docs/LOCAL_VERIFICATION.md` to document the single runner, exact-SHA flow, exit codes and explicit browser E2E gap (commit `51c628ffb2379a52069301f46cfccc4334c513d5`).
 - Updated `docs/INDEX.md` and `README.md` to point to the current audit/runbook/handoff (commits `661cf2e47f78c6d9a9bbc62cb08348f4b329d3d3` and `8e7b4cddf4f82ff9adf2c5fc60bf7e298d8c622e`).
+- Set Actions to manual-only after 23 automatic push/PR workflow runs were created during the first commit batch; all concluded failure. Two sampled jobs had no step summaries/logs. The exact billing impact is unknown; no further automatic run is associated with the later branch head. See the E2E audit.
 - Refined the verifier to suppress large static-inventory JSON dumps while retaining report summaries (commit `65bef6d3e54521c2f9208c0d26c32665e46eabe4`).
 
 The runner performs Python 3.12+ and Node 20+ checks, Python compilation, config JSON validation, Headquarters JavaScript syntax validation, both read-only source inventories and full Python `unittest` discovery. It writes a summary to `.wi-verification/latest.json`, including exact HEAD, branch, dirty-tree state, environment versions, stage results and test count. It does not write raw test logs, credentials or provider data.
