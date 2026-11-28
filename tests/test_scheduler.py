@@ -87,6 +87,39 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             return db.execute("SELECT 1 FROM task_queue WHERE task_id=?", (task_id,)).fetchone() is not None
 
+    def test_two_concurrent_claimers_cannot_acquire_the_same_task_lease(self):
+        barrier = threading.Barrier(2)
+        outcomes = []
+        errors = []
+        lock = threading.Lock()
+
+        def claim():
+            try:
+                barrier.wait(timeout=10)
+                result = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+                with lock:
+                    outcomes.append(result)
+            except Exception as exc:
+                with lock:
+                    errors.append(exc)
+
+        threads = [threading.Thread(target=claim) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        acquired = [item for item in outcomes if item is not None]
+        self.assertEqual(len(acquired), 1)
+        self.assertEqual(sum(item is None for item in outcomes), 1)
+        task = self.scheduler.get("t1", include_lease_token=True)
+        self.assertEqual(task["status"], "RUNNING")
+        self.assertEqual(task["attempt_count"], 1)
+        self.assertEqual(task["lease_owner"], "agent-a")
+        self.assertEqual(task["lease_token"], acquired[0]["lease_token"])
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
     def test_claim_rolls_back_lease_when_audit_append_fails(self):
         original = self.ledger.append_in_transaction
         def fail_append(db, **kwargs):
