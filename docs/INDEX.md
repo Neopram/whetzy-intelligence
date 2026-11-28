@@ -6,7 +6,8 @@ This index separates live operational guidance from architecture, domain specifi
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
-- [Current continuation handoff — 2026-11-28](WI_CONTINUATION_STATUS_2026-11-28.md) — latest session work, verified repository state, test/CI disposition and next-session sequence.
+- [Current continuation handoff — 2026-11-28](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-28.md) — live PR #25 baseline, WI-only scope extraction, interrupted governance recovery and next critical path.
+- [Historical continuation handoff — 2026-11-28](WI_CONTINUATION_STATUS_2026-11-28.md) — earlier PR #24 snapshot and historical implementation notes; not the live PR #25 state.
 - [E2E coverage and looping audit — 2026-11-28](WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md) — code/test/documentation coverage, real versus specified loops, browser E2E gap and acceptance work.
 - [Local exact-SHA verification runbook](LOCAL_VERIFICATION.md) — unified zero-cost local verification, Windows commands, report location and evidence rules.
 - [Unified local verifier](../scripts/verify_wi.py) — common local/CI runner; reports Git SHA and stages under `.wi-verification/`.
