@@ -107,15 +107,16 @@ Implemented:
 
 Added authored regressions in `tests/test_learning_memory.py` for split-database rejection and injected audit-append failures at proposal, review and promotion boundaries. Added a relative-path / changed-working-directory regression in `tests/test_ledger.py`. The tests are **NOT EXECUTED**.
 
-### KnowledgeRegistry: next confirmed open writer gap
+### KnowledgeStore: nine writer paths remediated at source level
 
-`src/wi/knowledge.py` accepts an EventLedger without checking that it uses the same database. The source review identified nine domain-write paths that call `EventLedger.append()` after their own knowledge-store write transaction: source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment, and publisher-perspective review. These are potential split-commit states if the ledger append fails or the component is configured with a different database.
+`src/wi/knowledge.py` previously accepted an EventLedger on a different database and appended audit events after independent knowledge-store commits. The nine write paths were changed to:
+- Resolve the KnowledgeStore database and reject a different EventLedger database.
+- Start `BEGIN IMMEDIATE` before each domain write.
+- Append the matching audit event with `append_in_transaction()` on the same connection before commit.
 
-Do not mark this as remediated. The next implementation tranche must:
-1. Enforce a shared canonical database contract with EventLedger.
-2. Convert every knowledge domain-write + audit append into one `BEGIN IMMEDIATE` transaction using `append_in_transaction()`.
-3. Reconcile duplicate/replay behavior and concurrent review/assessment transitions.
-4. Add fault-injection rollback tests for each write path and execute them on the frozen candidate SHA.
+Covered operations: source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment, and publisher-perspective review.
+
+Added nine audit-failure rollback regressions plus one split-database constructor regression in `tests/test_knowledge.py`; that module now contains 20 test methods. These tests are **AUTHORED — NOT EXECUTED**. The next verification must execute them and include multi-process races for source enable/disable, document review and claim assessment. Review duplicate-ingestion semantics and idempotent audit behavior separately; atomicity alone does not establish replay correctness.
 
 ### RuntimeHost path normalization
 
