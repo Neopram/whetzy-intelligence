@@ -6,10 +6,13 @@ This index separates live operational guidance from architecture, domain specifi
 
 Read these first when reviewing the live implementation or deciding whether a change is safe:
 
-- [Current continuation status](WI_CONTINUATION_STATUS_2026-11-27.md) — current PR state, implementation summary, exact-SHA verification gate and remaining blockers.
-- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes, documentation review and acceptance gaps.
+- [Current continuation handoff — 2026-11-28](WI_CONTINUATION_STATUS_2026-11-28.md) — latest session work, verified repository state, test/CI disposition and next-session sequence.
+- [E2E coverage and looping audit — 2026-11-28](WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md) — code/test/documentation coverage, real versus specified loops, browser E2E gap and acceptance work.
+- [Local exact-SHA verification runbook](LOCAL_VERIFICATION.md) — unified zero-cost local verification, Windows commands, report location and evidence rules.
+- [Unified local verifier](../scripts/verify_wi.py) — common local/CI runner; reports Git SHA and stages under `.wi-verification/`.
+- [Current continuation status — 2026-11-27](WI_CONTINUATION_STATUS_2026-11-27.md) — historical operational snapshot; do not treat its SHA as the live branch head.
+- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes and acceptance gaps.
 - [Repeatable scheduler inventory](../scripts/wi_scheduler_call_graph.py) — read-only AST inventory of scheduler calls and direct task_queue SQL writers; output must be reviewed and is not runtime proof.
-- [Local verification runbook](LOCAL_VERIFICATION.md) — reproducible Python 3.12 / Node 20 verification commands and exact-SHA evidence requirements.
 - [Runtime and Mission Control integration assessment](WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md) — lifecycle, routes, runtime integration and historical-versus-current findings.
 - [Durable task scheduler contract](WI_RUNTIME_SCHEDULER.md) — queue, leases, acceptance and Owner reconciliation invariants.
 - [Resource and budget governance](RESOURCE_AND_BUDGET_GOVERNANCE.md) — admission, estimates, measured usage, reservations and recovery.
@@ -17,7 +20,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Task acceptance authorization audit](WI_TASK_ACCEPTANCE_AUTHORIZATION_AUDIT_2026-11-27.md) — independent reviewer/session requirements and source-level call paths.
 - [Headquarters guide](WI_HEADQUARTERS_GUIDE.md) — office projection, presence and Mission Control integration.
 
-**Authority rule:** current PR state and verification claims come from the live PR head, the continuation status and the local verification runbook. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
+**Authority rule:** current PR state and verification claims come from the live PR head, the latest continuation handoff and the local verification report for that exact SHA. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
 
 ## Architecture and governance
 
@@ -85,9 +88,8 @@ These are specifications and control designs. They do not prove a provider is ac
 Before declaring any branch complete:
 
 1. Verify the exact live commit SHA and PR base.
-2. Run the full local verification script on that exact SHA and preserve output, versions and exit code.
-3. Review authorization, data-class, risk, budget and audit behavior at the service and HTTP boundaries.
-4. Exercise crash recovery, concurrency, retries and idempotency; do not infer them from static source inspection.
-5. Keep evidence references distinct from independently verified external receipts.
-6. Keep financial, custody, production and irreversible actions behind explicit Owner approval.
-7. Update this index and the current continuation status when canonical documentation paths or release gates change.
+2. Run `scripts/verify_wi.py` on a clean checkout and retain the generated report.
+3. Run browser E2E and integration/recovery tests required by the relevant roadmap exit criteria.
+4. Review the code diff and test coverage; source presence alone is not acceptance.
+5. Confirm security, cost, rollback, lifecycle, audit and data-isolation requirements.
+6. Keep high-risk changes Draft until all required evidence and Owner approvals exist.
