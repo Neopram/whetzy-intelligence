@@ -113,3 +113,14 @@ Still open for dedicated analysis:
 - `ArtifactVault`: read-audit behavior is a separate security event and needs an explicit fail-closed/read-availability decision, not a mechanical domain-write conversion.
 
 The previous sections for ResearchIntelligence and OperationsStore remain applicable. G1-05 remains IN_PROGRESS; all newly added regressions are AUTHORED, NOT EXECUTED.
+
+
+## WhetzyGovernanceGateway — grant creation and authorization remediated; emergency revocation exception retained
+
+The constructor now enforces the same resolved database as EventLedger. Owner grant creation verifies the Owner session using the active SQLite transaction connection, inserts the exact-scope read grant and appends `whetzy.read_grant_created` atomically. Authorization now inserts the request-id replay record, increments the grant quota and appends `whetzy.read_authorized` in one `BEGIN IMMEDIATE` transaction. If the audit append fails, the request and quota increment roll back and no authorization result is returned.
+
+Emergency revocation remains a deliberate fail-closed exception: the grant is disabled and the transaction commits before the separate audit append. If the ledger is unavailable, the grant remains disabled; rolling the revocation back to preserve audit atomicity would leave a previously authorized grant active. This path is not described as atomic and remains an audit-reconciliation gap. A durable outbox/retry protocol should close that gap without weakening immediate revocation.
+
+The runtime session is still verified before the authorization write transaction. Review whether the Runtime SessionAuthority can expose a transaction-bound verification contract on the same host database to fence a concurrent runtime-session revocation. No Whetzy repository read or write connector was invoked or activated; this remains a local authorization record/control plane only.
+
+Added regressions for split-database rejection, grant-creation rollback and authorization request/quota rollback. Existing regression `test_revocation_remains_fail_closed_when_audit_append_fails` (current exact name in the test file) protects the emergency revocation behavior. The test module contains 20 methods total; all AUTHORED, NOT EXECUTED.
