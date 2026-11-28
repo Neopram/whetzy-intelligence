@@ -192,6 +192,9 @@ def main() -> int:
     stages.append(_inventory("wi_scheduler_call_graph.py",
                              "Read-only scheduler/task_queue call graph",
                              ("python_parse_errors",)))
+    stages.append(_inventory("wi_institutional_roster_audit.py",
+                             "Institutional roster, Academy and venture staffing integrity",
+                             ("errors",)))
 
     env = os.environ.copy()
     src_path = str(ROOT / "src")
