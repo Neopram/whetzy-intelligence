@@ -97,3 +97,12 @@ For every existing/new Institute route, P07 must record:
 This batch maps the principal Institute-facing route families and their source-level authentication state. It does not complete all 198 route contracts or all 83 unmatched route/test patterns. The remaining P07 work is a complete method/path matrix for every route, including the 85 POST routes, request/response schema, CSRF/Origin, idempotency, rate/body limits, error mapping and UI consumer.
 
 No route was changed, no test was executed and no endpoint was activated in this batch.
+
+
+## 2026-11-28 route delta — Academy artifact review grants
+
+The canonical PR #25 branch adds two Owner-only POST routes:
+- /api/owner/academy/artifact-review-grants
+- /api/owner/academy/artifact-review-grants/revoke
+
+Both route through the existing authenticated Owner Academy block. The grant endpoint delegates to AcademyService, which revalidates the FGT session and invokes EncryptedArtifactVault. The vault checks enabled qualified assessor principal, department scope, exact learner-owned encrypted artifact, exact review case and bounded expiry. The revoke endpoint appends a REVOKED event without mutating the original grant. tests/test_mission_control.py contains a positive Owner / negative Agent HTTP test. The complete route matrix remains open and tests are not executed.
