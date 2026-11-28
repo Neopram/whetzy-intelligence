@@ -417,3 +417,10 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Added canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
 - Both tests are AUTHORED, NOT EXECUTED. No PASS promotion. G1-07 remains IN_PROGRESS; G9-07 remains NOT_STARTED because this is not load testing, hard process-kill recovery or an operational restore drill.
 - No Actions run, merge, deployment, worker/provider/runtime activation or financial/external operation.
+
+
+### Abrupt SQLite process-termination regression — 2026-11-28
+
+- Added `test_process_termination_recovers_budget_transaction_at_audit_boundaries` to `tests/test_resource_budgets.py`. Spawned child processes terminate abruptly with `os._exit` at two points inside the real `ResourceBudgetLedger.reserve()` transaction: after the reservation insert/before audit append, and after audit append/before commit.
+- The parent reopens SQLite and asserts integrity, absence of the uncommitted reservation and event, and a valid ledger chain. This is authored, NOT EXECUTED; it is not host/power-loss or service-manager recovery evidence.
+- Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED.
