@@ -310,3 +310,15 @@ Reconciled the historical W4 audit against current PR #25 source. Dormant profil
 ## W4-02 scoped Academy artifact review access — 2026-11-28
 
 Implemented an Owner-only, per-artifact/per-review-case grant workflow. EncryptedArtifactVault now records immutable grant metadata plus append-only GRANTED/REVOKED events, validates enabled qualified assessor principal and department, caps expiry to seven days/artifact expiry, revalidates the grant on read and records review grant/case provenance. AcademyService consumes grants for evidence review and Mission Control exposes Owner-only grant/revoke endpoints. Tests added for vault scope/revocation and HTTP authorization. No broad ACL was introduced. Tests remain authored, not executed; end-to-end runtime evidence and independent security review remain open.
+
+## Continuation update — 2026-11-28 (current GitHub snapshot)
+
+- PR #25 remains OPEN / DRAFT / unmerged / mergeable=true.
+- Branch: integration/wi-single-release-2026-11-28.
+- HEAD: f6fa7518f083344809cccf1ab7edc4e17e13119f.
+- Base main: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Comparison: 2,776 commits ahead, 0 behind.
+- PR diff: 521 files, +94,652 / -1,274.
+- Exact-HEAD GitHub workflow runs: none returned.
+- Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
+- No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
