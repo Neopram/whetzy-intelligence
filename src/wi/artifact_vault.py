@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 import time
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol, Any
@@ -63,6 +64,13 @@ class EncryptedArtifactVault:
             if "legal_hold" not in columns:
                 db.execute("ALTER TABLE protected_artifacts ADD COLUMN legal_hold INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at,legal_hold)")
+            db.execute("""CREATE TABLE IF NOT EXISTS artifact_audit_outbox(
+                outbox_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, actor_version TEXT NOT NULL,
+                domain TEXT NOT NULL, event_type TEXT NOT NULL, aggregate_id TEXT NOT NULL,
+                correlation_id TEXT NOT NULL, payload_json TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('PENDING','RECONCILED')),
+                created_at TEXT NOT NULL, reconciled_at TEXT, last_error TEXT)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_audit_outbox_status ON artifact_audit_outbox(status,created_at)")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS artifact_review_grants(
                     grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
@@ -234,13 +242,53 @@ class EncryptedArtifactVault:
         plaintext = self.encryption_provider.decrypt(ciphertext)
         if not isinstance(plaintext, bytes) or not hashlib.sha256(plaintext).hexdigest() == digest:
             raise RuntimeError("Artifact integrity verification failed")
-        with sqlite3.connect(self.database, timeout=10) as db:
-            self.ledger.append(actor_id=agent_id, actor_version="artifact-vault",
-                domain=department, event_type="artifact.encrypted.read",
-                aggregate_id=digest, correlation_id=digest,
-                payload={"data_class": row["data_class"], "byte_length": row["byte_length"],
-                    "review_grant_id":review_grant_id,"review_case_id":review_case_id})
+        payload={"data_class":row["data_class"],"byte_length":row["byte_length"],
+            "review_grant_id":review_grant_id,"review_case_id":review_case_id}
+        audit_error=None
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version="artifact-vault",
+                    domain=department,event_type="artifact.encrypted.read",aggregate_id=digest,
+                    correlation_id=digest,payload=payload)
+            except Exception as exc:
+                db.execute("""INSERT INTO artifact_audit_outbox
+                    (outbox_id,actor_id,actor_version,domain,event_type,aggregate_id,
+                     correlation_id,payload_json,status,created_at,reconciled_at,last_error)
+                    VALUES(?,?,? ,?,'artifact.encrypted.read',?,?,?,'PENDING',?,NULL,?)""",
+                    (uuid.uuid4().hex,agent_id,"artifact-vault",department,digest,digest,
+                     canonical_json(payload),utc_now(),str(exc)[:500]))
+                audit_error=exc
+        # A read is fail-closed when its audit append fails: retain a durable outbox
+        # record, but do not return plaintext until an Owner reconciles the event.
+        if audit_error is not None:
+            raise ArtifactAccessDenied("Artifact read audit unavailable; read denied and audit queued") from audit_error
         return json.loads(plaintext.decode("utf-8"))
+
+    def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
+        if self.owner_sessions is None:
+            raise ArtifactAccessDenied("Trusted Owner session authority is required")
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=500:
+            raise ValueError("limit must be between 1 and 500")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity=self.owner_sessions.verify(owner_token,_connection=db)
+            if getattr(identity,"owner_id",None)!=self.owner_id:
+                raise ArtifactAccessDenied("Constitutional Owner session required")
+            rows=db.execute("""SELECT outbox_id,actor_id,actor_version,domain,event_type,
+                aggregate_id,correlation_id,payload_json FROM artifact_audit_outbox
+                WHERE status='PENDING' ORDER BY created_at,outbox_id LIMIT ?""",(limit,)).fetchall()
+            for item in rows:
+                self.ledger.append_in_transaction(db,actor_id=item["actor_id"],
+                    actor_version=item["actor_version"],domain=item["domain"],
+                    event_type=item["event_type"],aggregate_id=item["aggregate_id"],
+                    correlation_id=item["correlation_id"],payload=json.loads(item["payload_json"]))
+                db.execute("""UPDATE artifact_audit_outbox SET status='RECONCILED',
+                    reconciled_at=?,last_error=NULL WHERE outbox_id=? AND status='PENDING'""",
+                    (utc_now(),item["outbox_id"]))
+            pending=db.execute("SELECT COUNT(*) FROM artifact_audit_outbox WHERE status='PENDING'").fetchone()[0]
+        return {"reconciled":len(rows),"pending":pending}
 
     def grant_review_access(self, *, owner_token: str, artifact_ref: str,
                             learner_id: str, assessor_id: str, department: str,
