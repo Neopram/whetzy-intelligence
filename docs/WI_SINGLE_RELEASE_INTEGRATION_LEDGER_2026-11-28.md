@@ -330,3 +330,5 @@ Added POST /api/owner/academy/artifact-review-grants and POST /api/owner/academy
 ## Acceptance registry and remaining wave count — 2026-11-28
 
 Parsed current config/master_continuation_acceptance.json: 213 unique controls; PASS 4 (G0-01, G0-02, G0-04, G0-06), IN_PROGRESS 140, NOT_STARTED 67, BLOCKED 2 (G1-16, G1-17), WAIVED 0. No tests were executed and no statuses were promoted in this continuation. W0 remains open; W0–W10 are IN_PROGRESS and W11 BLOCKED. Twelve legacy waves remain unclosed; eleven remain after W0 closure.
+
+W4-02 follow-up hardening: exact payload keys enforced on both Owner endpoints, duplicate active grants rejected, newest grant event authoritative, and no fallback to older grants after revocation. Regression tests added; not executed.
