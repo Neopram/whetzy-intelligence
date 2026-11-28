@@ -100,3 +100,6 @@ The Headquarters workspace now contains explicit FGT-only forms for appointment,
 - tests/test_institutional_governance.py covers agent-scoped seat/docket discovery and malformed requires_owner, suspension, revocation and seat-scope fields.
 - tests/test_mission_control.py adds a full authenticated HTTP lifecycle: FGT appoints author/chair/voter seats; author creates docket; chair convenes; three agents attend; chair submits motion; author vote is denied; assigned voter casts FOR; chair closes; FGT ratifies; FGT reads final persisted result; non-FGT Owner ratification is denied.
 - Tests now cover the new exact-action endpoints and keep the final execution deferred to the clean local test pass.
+
+
+Agent docket detail GET: GET /api/agent/governance/dockets/{docket_id} returns the full docket and deliberation record only after validating the caller's active seat in that body. It is read-only and retains FGT decision authority.
