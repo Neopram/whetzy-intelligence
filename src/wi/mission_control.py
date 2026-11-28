@@ -843,6 +843,49 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path == "/api/owner/governance/dockets":
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+            raw_limit=query.get("limit",["100"])[0]
+            if not raw_limit.isdigit():
+                self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+            try:
+                self._json(governance.list_dockets(owner_token=token,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path.startswith("/api/owner/governance/dockets/"):
+            try: token=self._owner_token()
+            except PermissionError:
+                self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
+            principal=self.server.verify_principal(token)
+            if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
+                self._send(403,"Constitutional FGT Owner principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if host else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            docket_id=unquote(path[len("/api/owner/governance/dockets/"):].strip("/"))
+            if not docket_id or "/" in docket_id:
+                self._send(400,"A single docket ID is required","text/plain; charset=utf-8"); return
+            try:
+                self._json(governance.get_docket(owner_token=token,docket_id=docket_id)); return
+            except PermissionError:
+                self._send(403,"Permission denied","text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Docket not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path == "/api/owner/economy/integrity":
             try: token=self._owner_token()
             except PermissionError:
