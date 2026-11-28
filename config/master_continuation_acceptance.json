@@ -1949,12 +1949,18 @@
       "phase": "G6",
       "title": "Venture and product decision governance",
       "requirement": "Venture gates and release decisions consume institutional resolutions while all existing Owner release, legal, security and financial gates remain mandatory.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Institutional governance ratification is now consumed by sensitive Venture Foundry transitions and product release approvals. Exact-SHA tests, database migration/rollback and concurrency verification, independent legal/security review and browser E2E remain pending.",
+      "evidence": [
+        "src/wi/institutional_governance.py adds require_owner_ratified_resolution(owner_token,docket_id), which accepts only an authenticated FGT session and a canonical RATIFIED/RATIFY decision with a 64-character decision digest.",
+        "src/wi/venture_studio.py resolves the Owner's docket proof before OWNER_DECISION, APPROVED_PILOT, REJECTED or PARKED; src/wi/venture.py persists the docket ID and digest for every sensitive venture-stage transition in append-only venture_governance_decisions.",
+        "src/wi/release_readiness.py requires a ratified docket for each new product release approval and stores the docket ID/digest beside artifact and manifest hashes. Existing databases receive idempotent nullable-column migrations; new approvals must populate both fields.",
+        "src/wi/runtime_host.py injects the same InstitutionalGovernanceEngine instance into VentureStudioService and ReleaseReadinessService; Mission Control/UI route payloads now carry governance_docket_id.",
+        "tests/test_venture.py, tests/test_venture_studio.py and tests/test_release_readiness.py add missing/unratified decision, append-only transition and release approval coverage; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
