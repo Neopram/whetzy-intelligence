@@ -11,8 +11,11 @@ from wi.venture_studio import VentureStudioDenied, VentureStudioService
 
 
 class FakeGovernance:
+    def __init__(self, owner_token):
+        self.owner_token=owner_token
+
     def require_owner_ratified_resolution(self, *, owner_token, docket_id):
-        if owner_token != "owner-session" or docket_id not in {
+        if owner_token != self.owner_token or docket_id not in {
             "ratified:venture-owner-decision", "ratified:venture-pilot"
         }:
             raise PermissionError("A ratified FGT governance docket is required")
@@ -36,7 +39,7 @@ class VentureStudioTests(unittest.TestCase):
             foundry=self.foundry, registry=self.registry,
             owner_sessions=self.sessions, owner_id="FGT",
         )
-        self.governance = FakeGovernance()
+        self.governance = FakeGovernance(self.token)
         self.service = VentureStudioService(
             foundry=self.foundry, asset_intake=self.intake,
             owner_sessions=self.sessions, governance=self.governance, owner_id="FGT",
