@@ -1,0 +1,112 @@
+# WI single-release integration ledger — 2026-11-28
+
+**Repository:** `Neopram/whetzy-intelligence`  
+**Integration branch:** `integration/wi-single-release-2026-11-28`  
+**Base:** `main` at `bb51d49097b9f0c00734f32b4b05570a9b5349ec`  
+**Status:** active Draft release candidate; no merge, deployment, runtime activation or test-pass claim.  
+**Owner authority:** FGT.
+
+## 1. Purpose
+
+This ledger records the actual source-PR disposition and file/feature integration into one canonical branch. It distinguishes:
+- merged to `main` already;
+- integrated into the single-release candidate;
+- preserved as historical/superseded design;
+- excluded from the operational release with a reason;
+- not yet verified.
+
+It is not a declaration of production readiness.
+
+## 2. Source PR inventory and disposition
+
+| PR | State at snapshot | Disposition in single-release candidate |
+|---:|---|---|
+| #1 | Closed, not merged | Superseded by #2; its branch is behind main with no unique commits. Historical record retained. |
+| #2 | Merged to main | Already in base history; no re-merge. |
+| #3 | Merged to `architecture/evolution-memory-control-room`, not main | Ported its unique isometric renderer, projection test, roadmap and relevant UI/CI changes manually into this candidate. |
+| #4 | Merged to `architecture/evolution-memory-control-room`, not main | Its completion program is preserved under `docs/archive/PR4_100_PERCENT_INSTITUTIONAL_COMPLETION.md`; PR #20 is the active master baseline. |
+| #5 | Merged to main | Already in base history; AQIL foundation retained. |
+| #6 | Merged to main | Already in base history; research/signal foundation retained under existing risk boundaries. |
+| #7 | Merged to main | Already in base history; institutional mission retained. |
+| #8 | Open Draft; originally non-mergeable | Knowledge engine backend, safe ingestion, configs, tests, Owner-authenticated read-only API, UI observatory and HTTP regression test ported manually. |
+| #9 | Merged to main | Already in base history; Whetzy stewardship foundation retained. |
+| #10 | Open Draft | Runtime kernel capability is represented by later #14/#24 tree. Its 42 unique commits relative to the #14 common ancestor were checked: no source paths exist only on #10; the current integrated versions have more implementation symbols and expanded tests. Older test intents were matched to newer equivalent/stronger cases. No blind cherry-pick. |
+| #11 | Open Draft | Its Venture Foundry, operations and research stack is in the #13/#14 ancestry included by #24. |
+| #12 | Open Draft | Its coordination and bounded-autonomy stack is in the #13/#14 ancestry included by #24. |
+| #13 | Open Draft | Confirmed ancestor of #24; compare reports #24 ahead with zero commits behind #13. Included through #24. |
+| #14 | Open Draft | Confirmed direct base of #24; included as the institutional operating platform. |
+| #15 | Open Draft | Model orchestration module, policy, docs and tests ported. Eight unique acceptance items G1-11 through G1-18 merged into the canonical acceptance registry. Provider activation remains disabled pending trusted secret storage, terms, quotas and live E2E evidence. |
+| #16 | Open Draft | Contribution ledger, policy template, tests and Founder Wealth/Agent Economy contract ported. No wallet, payout or settlement authority added. |
+| #17 | Open Draft | Token Launch & Market Intelligence config/docs ported. |
+| #18 | Open Draft | Decimal-hardened token agent implementation and tests selected as the final source version, replacing the older #17 source/test blobs. Paper-only; no live orders, minting, custody, signing or publication. |
+| #19 | Open Draft | Conflicts with #20 on the master document and wave ordering. Original document and wave registry preserved in `docs/archive/PR19_*`; its active config path removed. #20 is canonical: W8 Financial Operations, W9 Token Readiness. |
+| #20 | Open Draft | WI 2.0 master transformation, acceptance registry, crosswalk, founder-wealth and behavioral-science docs, and acceptance tests ported. Its overlapping README/verifier files were not allowed to overwrite the later #24 versions. |
+| #21 | No PR in API inventory | No corresponding open PR record found. |
+| #22 | Open Draft | Multichain wallet/trading/event-token specification and template ported as DESIGN_ONLY, zero-budget, read-only research/paper mode. No wallet or venue connected; no live execution. |
+| #23 | Open Draft | 91 changed paths inventoried. Audit docs, transformation acceptance config and tests ported from its branch tree; overlapping README and verifier files preserved from #24. |
+| #24 | Open Draft | Primary runtime/scheduler/engineering stack integrated as the initial merge commit onto current main. Subsequent consolidation and new UI/docs changes continue on the integration branch. |
+
+## 3. Non-PR branch audit
+
+The repository exposed 25 branches at the audit snapshot.
+
+- `architecture/evolution-memory-control-room`: contained 21 commits and 10 changed paths not present in main. Relevant PR #3/#4 content is now represented in the candidate; newer #24 UI/runtime files were preserved and the 3D module was adapted rather than copying the old full UI wholesale.
+- `feat/virtual-headquarters-3d`: source branch for PR #3; its renderer and test are represented in the candidate.
+- `program/100-percent-institutional-completion`: source branch for PR #4; its program is preserved in the archive.
+- `demo/public-preview`: 14 unique commits and 7 files under `demo/`. Its README explicitly states that identities, missions and RPG activity are fictional, localStorage-backed and disconnected from WI runtime/Whetzy. It is not a PR and is not included in the operational release candidate; keep it as a separate optional static demo until separately reviewed and deliberately deployed.
+- `bootstrap/phase-00`: no commits ahead of main; no unique changes to port.
+- Merged PR branches #2, #5, #6, #7 and #9 are behind main at the snapshot; their changes are already in the base history.
+- The other open-PR branches are represented in the PR disposition table above.
+
+## 4. Material conflict decisions
+
+### PR #19 versus PR #20
+
+PR #19's wave registry places Token Readiness at W8 and Financial Operations at W9. PR #20's master transformation explicitly resolves this dependency in the safer order: Financial Operations at W8, Token Readiness at W9. The #19 source is preserved as historical evidence only. There must be one active registry and one canonical master document.
+
+### PR #10 versus #14/#24
+
+PR #10 has 42 commits not in #14's ancestry. However, the current #14/#24 tree contains all paths touched by #10, and the compared core modules have expanded implementations. The current test suite contains more tests and newer equivalents for the older policy, owner-authentication, runtime quota and scheduler checkpoint cases. This is a semantic supersession decision, not a claim that all 42 commit diffs have been independently proven equivalent. The final review must keep this item visible.
+
+### PR #8 versus current Mission Control
+
+PR #8's original Mission Control/UI was based on an older prototype. Only its knowledge service, allowlisted fetch adapter, feed parser, configs and tests were ported as source files. Its read-only observatory API was adapted to current Owner-session authentication and current Mission Control. The current Headquarters UI received the observatory projection without replacing the later runtime, finance or governance screens.
+
+### PR #3 versus current Headquarters
+
+The original PR #3 app/index/style files were not copied wholesale because they predate the current 179k-character app and larger Mission Control interface. The independent `ui/office-3d.js` renderer and `tests/test_office_renderer.js` were ported; current `ui/app.js` and `ui/index.html` were adapted with 3D/2D mode, camera rotation/reset controls and renderer integration. The current manual-only CI workflow gained a Node renderer contract test; the PR #3 workflow itself was not copied.
+
+## 5. Integration batches recorded
+
+1. Base merge: current main + #24 tree, with a two-parent integration commit. Four main-only foundational files were compared against the #24 versions; the #24 versions contained the identifiable main sections/controls and extended them.
+2. WI 2.0: 98 paths from #20/#23 plus the #19 wave registry initially ported; the #19 registry was subsequently archived and removed from the active config path.
+3. Model/economy/token: 17 additive paths from #15/#16/#17/#18/#22; 8 G1 acceptance items added to the 213-item canonical registry.
+4. Knowledge: 13 backend/config/doc/test paths from #8, plus Owner-authenticated API, UI observatory, styling and HTTP contract test.
+5. Headquarters: #3 renderer and test added; #3/#4 documentation preserved; current UI and manual CI adapted.
+6. Business Ventures & Revenue: institutional division and single-release strategy documents created earlier in this branch and indexed.
+
+## 6. Current safeguards
+
+- `main` remains unchanged.
+- All source PRs remain open/closed in their original states; no source PR was merged or closed by this integration work.
+- No force-push or history rewrite was used.
+- PR #19's conflicting config is not active.
+- Wallets, custody, private keys, live trading, token issuance, money movement, paid providers, outbound customer actions, Whetzy writes and production deployment remain disabled.
+- Runtime/worker startup is not performed.
+- GitHub Actions remains manual-only. No CI run was triggered by this integration work.
+- The new integration branch has not had its Python suite, Node syntax checks, browser E2E, recovery/concurrency, security or backup/restore tests executed.
+
+## 7. Release candidate gates
+
+The branch may become the one final PR only after:
+1. Full file/commit provenance matrix and independent review of the remaining high-risk overlaps.
+2. JSON/schema validation and Python/Node syntax checks.
+3. Full unit/HTTP/integration suite on exact candidate SHA.
+4. Browser E2E for Mission Control, knowledge observatory and 2D/3D Headquarters interactions.
+5. SQLite multi-process race, interruption/recovery, migration and rollback tests.
+6. Independent security/privacy/financial-control/research review.
+7. Whetzy isolation and no-live-trading/custody negative tests.
+8. Backup/restore, kill switch, startup/shutdown and operational runbooks.
+9. Exact SHA release manifest and explicit FGT merge/deployment approval.
+
+A Draft PR is a review vehicle, not permission to merge or deploy. The final release must be one PR to main and one Owner-approved deployment, with the deployed SHA matching the approved candidate.
