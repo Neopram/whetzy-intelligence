@@ -578,8 +578,9 @@ class InstitutionalGovernanceEngine:
         return dict(row) | {"tally": json.loads(row["tally_json"]) if row["tally_json"] else None}
 
     def require_owner_ratified_resolution(self, *, owner_token: str,
-                                          docket_id: str) -> dict[str, Any]:
-        """Return a verified FGT ratification proof or fail closed."""
+                                          docket_id: str,
+                                          required_evidence_refs: list[str] | None = None) -> dict[str, Any]:
+        """Return a verified FGT ratification proof bound to exact target evidence."""
         self._owner(owner_token)
         if not isinstance(docket_id, str) or not docket_id.strip():
             raise ValueError("Governance docket ID is required")
@@ -589,6 +590,14 @@ class InstitutionalGovernanceEngine:
         digest = resolution.get("decision_digest")
         if not isinstance(digest, str) or len(digest) != 64:
             raise InstitutionalGovernanceError("Ratified governance decision has no canonical digest")
+        required = required_evidence_refs or []
+        if not isinstance(required, list) or any(not isinstance(ref, str) or not ref.strip() for ref in required):
+            raise ValueError("Required governance evidence bindings must be non-empty strings")
+        docket = self.get_docket(owner_token=owner_token,docket_id=docket_id.strip())
+        docket_refs = set(docket.get("evidence_refs", []))
+        missing = sorted(set(required) - docket_refs)
+        if missing:
+            raise PermissionError("Ratified docket is not bound to the exact target: "+", ".join(missing))
         return {
             "docket_id": resolution["docket_id"],
             "decision_digest": digest,
@@ -596,6 +605,7 @@ class InstitutionalGovernanceEngine:
             "owner_rationale_ref": resolution.get("owner_rationale_ref"),
             "resolved_at": resolution.get("resolved_at"),
             "resolution_status": resolution["outcome"],
+            "bound_evidence_refs": sorted(set(required)),
         }
 
     @staticmethod
