@@ -51,10 +51,10 @@ class SchedulerCallGraphTests(unittest.TestCase):
             root = Path(tmp)
             (root / "src" / "wi").mkdir(parents=True)
             (root / "src" / "wi" / "module_imports.py").write_text(
-                "import wi.scheduler\\n"
-                "import wi.scheduler as scheduler_module\\n"
-                "plain = wi.scheduler.TaskScheduler(db, ledger, missions, owner_id='FGT')\\n"
-                "aliased = scheduler_module.TaskScheduler(db, ledger, missions, owner_id='FGT')\\n",
+                "import wi.scheduler\n"
+                "import wi.scheduler as scheduler_module\n"
+                "plain = wi.scheduler.TaskScheduler(db, ledger, missions, owner_id='FGT')\n"
+                "aliased = scheduler_module.TaskScheduler(db, ledger, missions, owner_id='FGT')\n",
                 encoding="utf-8")
             report = scan(root)
             self.assertEqual(report["summary"]["scheduler_constructors"], 2)
