@@ -198,7 +198,8 @@ class InstitutionalGovernanceEngine:
                   OR NEW.tally_json IS NOT OLD.tally_json
                   OR NEW.decision_digest IS NOT OLD.decision_digest
                   OR NEW.resolved_at IS NOT OLD.resolved_at
-                  OR NEW.owner_decision IS NULL\n                  OR NEW.owner_decision NOT IN ('RATIFY','REJECT','REQUEST_REASSESSMENT')
+                  OR NEW.owner_decision IS NULL
+                  OR NEW.owner_decision NOT IN ('RATIFY','REJECT','REQUEST_REASSESSMENT')
                   OR NEW.owner_rationale_ref IS NULL
                   OR (NEW.owner_decision='RATIFY' AND
                       (NEW.outcome!='RATIFIED' OR NEW.owner_ratified_at IS NULL))
