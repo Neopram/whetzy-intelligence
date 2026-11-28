@@ -5,7 +5,7 @@
 **PR:** #24 — OPEN, DRAFT, unmerged.  
 **Base:** `feature/master-continuation-execution-program` (base SHA observed: `5b8907227e884697a60d864754e4d059f3043b33`).  
 **Code snapshot audited before this session's verifier/docs changes:** `6f72ddea671ed4f3319015b7219e77462fe7a953`.  
-**Source and verification baseline audited:** `6f72ddea671ed4f3319015b7219e77462fe7a953`. **Latest branch head immediately before this handoff refresh:** `65bef6d3e54521c2f9208c0d26c32665e46eabe4`. This status-note refresh itself advances the branch; always obtain the live PR head before running tests.
+**Source and verification baseline audited:** `6f72ddea671ed4f3319015b7219e77462fe7a953`. **Latest verified branch head before this final handoff refresh:** `f574eb82971bc4518bbb8ea6e39b62dd6ab94077`. This status-note refresh itself advances the branch; always obtain the live PR head before running tests.
 
 ## 1. Session result
 
@@ -23,6 +23,8 @@ This session investigated local test execution, reviewed the PR branch's code, t
 - Updated `docs/INDEX.md` and `README.md` to point to the current audit/runbook/handoff (commits `661cf2e47f78c6d9a9bbc62cb08348f4b329d3d3` and `8e7b4cddf4f82ff9adf2c5fc60bf7e298d8c622e`).
 - Set Actions to manual-only after 23 automatic push/PR workflow runs were created during the first commit batch; all concluded failure. Two sampled jobs had no step summaries/logs. The exact billing impact is unknown; no further automatic run is associated with the later branch head. See the E2E audit.
 - Refined the verifier to suppress large static-inventory JSON dumps while retaining report summaries (commit `65bef6d3e54521c2f9208c0d26c32665e46eabe4`).
+- Set the hosted workflow to `workflow_dispatch` only (commit `c295e45ab124b56e550f98d1fc9477de74c3ac44`); the runbook records the manual-only policy (commit `905a8913c07e053caff8ae15b318490e7d708a54`).
+- Updated the E2E/loop audit with the 23 automatic workflow-run outcomes and trigger correction (commit `96d3ee8ea7bab9fd853c695f5a56bd97bddddaa4`).
 
 The runner performs Python 3.12+ and Node 20+ checks, Python compilation, config JSON validation, Headquarters JavaScript syntax validation, both read-only source inventories and full Python `unittest` discovery. It writes a summary to `.wi-verification/latest.json`, including exact HEAD, branch, dirty-tree state, environment versions, stage results and test count. It does not write raw test logs, credentials or provider data.
 
@@ -39,7 +41,7 @@ The runner detects browser E2E configuration but does not install packages or br
 
 ## 3. Test and CI status — do not overstate
 
-**No tests were executed in this session.** GitHub Actions run `46117905043` failed with no step summaries and no logs URL; the log endpoint returned `404 BlobNotFound`. Prior run `46019430997` had the same no-step/no-log evidence. These runs do not establish that test assertions passed or failed. No test PASS is claimed.
+**No tests were executed in this session.** GitHub Actions run `46117905043` failed with no step summaries and no logs URL; the log endpoint returned `404 BlobNotFound`. Prior run `46019430997` had the same no-step/no-log evidence. During the first commit batch, 23 automatic push/PR run records were also created; all concluded failure, and sampled jobs exposed no steps/logs. Exact billing impact is unknown. Actions is now manual-only, and no new run is associated with the later branch head. These results do not establish that test assertions passed or failed. No test PASS is claimed.
 
 The repository already had a local Python `unittest` suite, including HTTP contract tests. There is no browser E2E harness in the audited branch: no root/UI `package.json`, no `tests/e2e/`, no Playwright config, and no Playwright/Selenium/Puppeteer browser test files were found. Existing route matching and HTTP handler tests are not browser E2E.
 
