@@ -35,6 +35,32 @@ class EngineeringAuditTests(unittest.TestCase):
             self.assertEqual(first["paired_module_test_stems"], ["sample"])
             self.assertEqual(first["invalid_json"], [])
 
+    def test_sqlite_inventory_finds_connections_ddl_and_transaction_sites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            source = root / "src" / "wi" / "store.py"
+            source.write_text(
+                "import sqlite3\n"
+                "DATABASE = 'state.sqlite3'\n"
+                "def initialize():\n"
+                "    with sqlite3.connect(DATABASE) as db:\n"
+                "        db.execute(\"CREATE TABLE IF NOT EXISTS sample (id TEXT)\")\n"
+                "        db.execute(\"ALTER TABLE sample ADD COLUMN status TEXT\")\n"
+                "        db.execute(\"BEGIN IMMEDIATE\")\n"
+                "        db.execute(\"PRAGMA user_version=1\")\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            inventory = report["sqlite_inventory"]
+            self.assertEqual(len(inventory["connections"]), 1)
+            self.assertEqual(inventory["connections"][0]["expression"], "DATABASE")
+            operations = [item["operation"] for item in inventory["schema_operations"]]
+            self.assertIn("CREATE TABLE", operations)
+            self.assertIn("ALTER TABLE", operations)
+            self.assertIn("PRAGMA USER_VERSION", operations)
+            self.assertTrue(any("BEGIN IMMEDIATE" in item["kind"] for item in inventory["transaction_sites"]))
+
     def test_invalid_json_is_reported_without_crashing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
