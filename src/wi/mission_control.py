@@ -209,6 +209,37 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if path in {"/api/agent/governance/seats","/api/agent/governance/dockets"}:
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if isinstance(host,dict) else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                if path=="/api/agent/governance/seats":
+                    self._json(governance.list_agent_seats(agent_token=token)); return
+                query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                body_id=query.get("body_id",[""])[0]
+                raw_limit=query.get("limit",["100"])[0]
+                if not raw_limit.isdigit():
+                    self._send(400,"limit must be an integer","text/plain; charset=utf-8"); return
+                self._json(governance.list_agent_dockets(agent_token=token,
+                    body_id=body_id,limit=int(raw_limit))); return
+            except PermissionError:
+                self._send(403,"No active seat in the requested governance body","text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Governance body not found","text/plain; charset=utf-8"); return
+            except ValueError as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/agent/memory":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
