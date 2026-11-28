@@ -87,3 +87,15 @@ G6-16 is IN_PROGRESS, not PASS. Still required:
 - verify no decision proof grants runtime privileges, external spending, customer outreach or deployment by itself.
 
 No legal approval, commercial customer, revenue, spend or production publication is inferred from this implementation.
+
+
+
+## 8. Exact target binding and anti-reuse
+
+The ratification verifier accepts required evidence bindings and checks them against the canonical docket's evidence_refs before returning a proof.
+
+Required evidence references:
+- Venture transition: `venture:<venture_id>` and `venture-stage:<target_stage>`.
+- Product release: `release-version:<version_id>` and `release-manifest-sha256:<manifest_sha256>`.
+
+The Venture Foundry decision table has unique venture/stage and docket constraints plus append-only triggers. The Release Readiness approval table adds a partial unique index on non-null governance docket IDs. A generic ratified docket cannot be reused unless it explicitly binds the exact target evidence required by the service; each release docket can be consumed only once in the release approval registry.
