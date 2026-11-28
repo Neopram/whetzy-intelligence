@@ -65,6 +65,7 @@ class EventLedger:
 
     def _initialize(self) -> None:
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS ledger_events (
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 timestamp_utc TEXT NOT NULL,
