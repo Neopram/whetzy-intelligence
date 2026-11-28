@@ -137,8 +137,8 @@ class VentureFoundry:
                 or any(char not in "0123456789abcdef" for char in governance_decision_digest)
             ):
                 raise ValueError("A supplied ratification digest must be a canonical SHA-256 value")
-            if not isinstance(evidence_ref, str) or not evidence_ref.strip():
-                raise ValueError("Decision evidence reference is required")
+            if not isinstance(evidence_ref, str) or not evidence_ref.strip() or len(evidence_ref) > 500:
+                raise ValueError("Decision evidence reference must be non-empty and bounded")
             if self.owner_sessions is None or self.governance is None:
                 raise PermissionError("Authenticated Owner sessions and institutional governance are required")
             if not isinstance(owner_token, str) or not owner_token:
