@@ -163,3 +163,43 @@ Full source disposition and file/feature decisions are recorded in `docs/WI_SING
 No CI workflow was triggered. No Python suite, Node syntax suite, browser E2E, fault-injection, concurrency, migration, backup/restore or production smoke test has been executed on the current candidate SHA. The candidate must remain Draft. No source PR has been merged or closed, and no deployment has been performed.
 
 The one final PR to `main` can now be opened as a Draft review vehicle, but it must not be marked ready or merged until the release gates in the integration ledger have evidence and FGT explicitly approves the merge and deployment.
+
+## Agent institution and venture staffing integration batch — 2026-11-28
+
+Added to integration/wi-single-release-2026-11-28 as an additive batch. It reuses the existing Academy/runtime/agent architecture and does not duplicate agent IDs, department IDs or authorization registries.
+
+| Path | Integration decision |
+|---|---|
+| config/institutional_divisions.json | Non-authorizing overlay for WI Institutional Operations and WI Business Ventures & Revenue; Whetzy remains separate. |
+| config/venture_studio_staffing.json | Six studios with 23 non-binding candidate references, vacant leadership positions and empty active assignment list. |
+| config/academy_curriculum.json | Expanded from 4 to 46 curricula (42 additions); existing Academy seed mechanism is reused. |
+| config/agent_academy_learning_paths.json | One home-department learning path per registered profile (39/39), with target skills and normalized mentor IDs. |
+| scripts/wi_institutional_roster_audit.py | Deterministic read-only cross-registry integrity audit. |
+| tests/test_wi_institutional_roster_audit.py | Regression tests for path coverage, unknown candidates, department mismatch and pre-activation guards. |
+| scripts/verify_wi.py | Unified verifier includes roster/Academy/studio integrity stage. |
+| docs/WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md | Roster, org overlay, commercial studios, Academy and blockers documented. |
+| docs/WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md | Qualification, independent evidence, principal issuance, shadow activation and kill-switch sequence. |
+
+### Static reconciliation outcome
+
+Remote configuration contents were parsed and cross-checked during integration:
+- 39 unique profiles and 39 learning paths.
+- 22 canonical departments.
+- 46 Academy curricula; every curriculum department/skill and prerequisite certification resolves.
+- Every learning path matches the profile's home department, curriculum and mentor identity.
+- Six studio definitions; all capability department IDs, curricula and candidate profile IDs resolve.
+- All 39 Headquarters room references resolve to the current office layout.
+- Runtime principals: 0; Headquarters presence assignments: 0; enabled model/provider entries: 0.
+- No new agent identity or department ID was introduced.
+
+This is static configuration reconciliation only. The new Python audit, its unit tests and the complete verifier have **not** been executed on the final candidate SHA. Existing runtime and Academy test coverage also remains subject to exact-SHA execution and review.
+
+### Required single-release gates for this batch
+
+1. Execute the roster audit and complete verifier on a clean clone and preserve the report/exit code.
+2. Run Academy tests and new roster-audit tests; repair failures before acceptance.
+3. Independently review candidate mappings, mentor links, training thresholds and compartment boundaries.
+4. Do not create principals, assign Headquarters presence, enable model providers or activate any worker as a side effect of this batch.
+5. Keep commercial roles vacant until qualification and FGT ratification; do not use profile candidate pools as permissions or work assignments.
+
+The batch is part of the single-release candidate and must be carried into the one final PR. It is not a standalone production release.
