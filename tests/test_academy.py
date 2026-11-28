@@ -118,8 +118,10 @@ class AcademyTests(unittest.TestCase):
             career=db.execute("""SELECT payload_json FROM ledger_events
                 WHERE event_type='career.skill.verified' AND aggregate_id='learner'
                 ORDER BY event_id DESC LIMIT 1""").fetchone()
+            assessment=db.execute("""SELECT evidence_refs_json FROM academy_assessment_attempts
+                WHERE assessment_id='assessment-1'""").fetchone()
         self.assertIsNotNone(career)
-        self.assertIn('"evidence_ref":"evidence:assessment-1"',career[0])
+        self.assertIn(json.loads(career[0])["evidence_ref"],json.loads(assessment[0]))
 
     def test_certificate_and_career_skill_projection_rollback_as_one_transaction(self):
         self.enroll_and_assess()
