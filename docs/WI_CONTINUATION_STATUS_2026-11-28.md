@@ -487,3 +487,10 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - EventLedger now resolves file-backed paths at construction; the literal :memory: sentinel is preserved. RuntimeHost resolves its primary database once before wiring services.
 - Added four authored LearningMemory regressions (split DB rejection; rollback at proposal/review/promotion audit boundaries) and one authored EventLedger relative-path/CWD regression. They are NOT EXECUTED.
 - New open finding: KnowledgeRegistry has nine domain-write paths that append audit events separately and does not enforce same-database construction. Next tranche must remediate those paths atomically and add failure-injection coverage. G1-05 remains IN_PROGRESS.
+
+### KnowledgeStore atomic writer remediation — 2026-11-28
+
+- Enforced a shared resolved database contract between KnowledgeStore and EventLedger.
+- Converted all nine knowledge domain-write paths (source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment, publisher-perspective review) to BEGIN IMMEDIATE and append_in_transaction on the same connection.
+- Added nine audit-failure rollback tests plus split-database rejection. tests/test_knowledge.py now has 20 methods. All are AUTHORED, NOT EXECUTED.
+- Multi-process race coverage, duplicate-ingestion/replay semantics and exact-SHA execution remain open. G1-05 remains IN_PROGRESS.
