@@ -179,3 +179,13 @@ This is static configuration reconciliation only. The new Python audit and test 
 7. Update the integration ledger and single-release traceability matrix, then continue exact-SHA full release verification.
 
 No agents, workers, providers, paid services, external customer actions, Whetzy writes, trades, wallet operations or deployment were started. Do not treat 39 profiles as 39 operating agents.
+
+
+### Candidate PR and structural verification update
+
+- Single-release Draft PR #25 is open against `main`: https://github.com/Neopram/whetzy-intelligence/pull/25.
+- Candidate branch: `integration/wi-single-release-2026-11-28`. Fetch its live HEAD before further work.
+- All 67 versioned `config/*.json` files parsed successfully in static GitHub-content validation.
+- The master acceptance registry contains 213 records with unique IDs. The duplicate external-provider `G6-16` from the #24 source tree was renumbered to `G6-20`.
+- Canonical Business Ventures division/studio registries are `config/institutional_divisions.json` and `config/venture_studio_staffing.json`; their schema files and regression test are included. A temporary duplicate model config was removed.
+- These are static structural checks only. Python compile, unit/HTTP suite, Node syntax, renderer test, browser E2E and integration/fault tests have NOT been executed.
