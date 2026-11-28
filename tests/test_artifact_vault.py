@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 import sqlite3
+from unittest.mock import patch
 from pathlib import Path
 from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
 from wi.ledger import EventLedger
@@ -189,6 +190,26 @@ class ArtifactVaultTests(unittest.TestCase):
             rows=db.execute("SELECT enabled,legal_hold FROM protected_artifacts ORDER BY digest").fetchall()
         self.assertEqual(sum(row[0] for row in rows),2)
         self.assertEqual(sum(row[1] for row in rows),1)
+
+
+    def test_read_audit_failure_denies_plaintext_and_reconciles_outbox(self):
+        owner=OwnerSessionAuthority(b"artifact-audit-owner-secret-32-bytes",self.db,owner_id="FGT")
+        owner_token=owner.issue()
+        vault=EncryptedArtifactVault(self.db,self.root/"audit-vault",self.ledger,
+            owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner)
+        item=vault.put({"secret":"must not escape without audit"},actor_id="agent-a",
+            department="research",allowed_agents=["agent-a"],data_class="INTERNAL")
+        with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(ArtifactAccessDenied):
+                vault.get(artifact_ref=item["artifact_ref"],agent_id="agent-a",
+                    department="research",max_data_class="INTERNAL")
+        with sqlite3.connect(self.db) as db:
+            pending=db.execute("SELECT COUNT(*) FROM artifact_audit_outbox WHERE status='PENDING'").fetchone()[0]
+        self.assertEqual(pending,1)
+        self.assertEqual({"reconciled":1,"pending":0},
+            vault.reconcile_audit_outbox(owner_token=owner_token))
+        self.assertTrue(self.ledger.verify_chain()[0])
+
 
 if __name__ == "__main__":
     unittest.main()
