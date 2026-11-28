@@ -573,5 +573,74 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 appointment_ref="appointment:evidence",scope=[])
 
 
+    def test_rejects_split_ledger_database(self):
+        with self.assertRaisesRegex(ValueError, "share one database"):
+            InstitutionalGovernanceEngine(
+                self.root / "other.db", self.ledger, chamber_config=self.chambers,
+                agent_config=self.agents, owner_sessions=self.owner,
+                runtime_sessions=self.runtime, owner_id="FGT",
+            )
+
+    def test_seat_and_docket_domain_writes_roll_back_when_audit_append_fails(self):
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.appoint_seat(owner_token=self.owner_token, seat_id="seat-rollback",
+                    body_id="global", agent_id="reviewer", seat_type="member", voting=True,
+                    appointment_ref="appointment:rollback")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM governance_seats WHERE seat_id='seat-rollback'").fetchone()[0])
+
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.revoke_seat(owner_token=self.owner_token, seat_id="seat-voter",
+                    reason_ref="revocation:rollback")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(1, db.execute("SELECT active FROM governance_seats WHERE seat_id='seat-voter'").fetchone()[0])
+
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.create_docket(agent_token=self.tokens["author"], docket_id="docket-rollback-create",
+                    body_id="global", title="Rollback", question="Rollback?", evidence_refs=["evidence:rollback"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM governance_dockets WHERE docket_id='docket-rollback-create'").fetchone()[0])
+
+        self.engine.create_docket(agent_token=self.tokens["author"], docket_id="docket-rollback-convene",
+            body_id="global", title="Convene rollback", question="Convene?", evidence_refs=["evidence:1"])
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-rollback-convene")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual("DRAFT", db.execute("SELECT status FROM governance_dockets WHERE docket_id='docket-rollback-convene'").fetchone()[0])
+
+        self.engine.create_docket(agent_token=self.tokens["author"], docket_id="docket-rollback-attend",
+            body_id="global", title="Attendance rollback", question="Attend?", evidence_refs=["evidence:1"])
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-rollback-attend")
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.attend(agent_token=self.tokens["voter"], docket_id="docket-rollback-attend")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM governance_attendance WHERE docket_id='docket-rollback-attend' AND seat_id='seat-voter'").fetchone()[0])
+
+        self.engine.create_docket(agent_token=self.tokens["author"], docket_id="docket-rollback-suspend",
+            body_id="global", title="Suspend rollback", question="Suspend?", evidence_refs=["evidence:1"])
+        self.engine.convene(agent_token=self.tokens["chair"], docket_id="docket-rollback-suspend")
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.suspend_docket(agent_token=self.tokens["chair"], docket_id="docket-rollback-suspend",
+                    reason_ref="suspend:rollback")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual("CONVENED", db.execute("SELECT status FROM governance_dockets WHERE docket_id='docket-rollback-suspend'").fetchone()[0])
+
+        self._open_docket()
+        with patch.object(self.ledger, "append_in_transaction", side_effect=RuntimeError("ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.engine.submit_amendment(agent_token=self.tokens["voter"], docket_id="docket-1",
+                    motion_id="motion-1", amendment_id="amendment-rollback",
+                    text="Rollback amendment", evidence_refs=["evidence:amendment"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM governance_amendments WHERE amendment_id='amendment-rollback'").fetchone()[0])
+
+
+
 if __name__ == "__main__":
     unittest.main()
