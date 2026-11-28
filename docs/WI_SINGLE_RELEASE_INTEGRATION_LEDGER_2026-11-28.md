@@ -216,3 +216,8 @@ The current candidate's test files were compared against the #10 source branch f
 - Reconciliation: all nine source tests remain; the candidate adds shared-ledger fail-closed behavior, in-progress/uncertain action inventory and atomic tool-budget reconciliation.
 
 This supports treating #10's 42 divergent commits as superseded by the later integrated tree, rather than replaying older implementations over newer runtime contracts. It remains source-level comparison only; the candidate's tests have not been executed.
+
+
+## 13. CI cost-control verification
+
+The candidate contains one GitHub Actions workflow: `.github/workflows/ci.yml`. Its only trigger is `workflow_dispatch`; there are no `push` or `pull_request` triggers. The workflow list was checked and the GitHub Actions API reported zero runs for the integration branch at the time of inspection. No Actions minutes were intentionally consumed by this consolidation work.
