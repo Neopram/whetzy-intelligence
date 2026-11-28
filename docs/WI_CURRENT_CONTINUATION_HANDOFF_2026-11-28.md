@@ -184,3 +184,8 @@ Added a spawn-based regression that uses `os._exit` inside the real `ResourceBud
 ## 16. Historical SQLite migration matrix — 2026-11-28
 
 Added `tests/test_sqlite_migration_matrix.py` covering three explicit additive legacy upgrades: primary/auxiliary resource budget reservation columns, scheduler lease/dependency/retry columns, and reconciliation Owner decision metadata. Each test checks preservation of a legacy row and repeat-initialization idempotency. Tests are AUTHORED, NOT EXECUTED. Canonical matrix and limitations: `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`. This is not an exhaustive production schema history; MissionStore has no explicit additive ALTER migration in its inspected constructor. G1-05 remains IN_PROGRESS; G9-07 remains NOT_STARTED.
+
+
+### MissionStore transaction-boundary finding — 2026-11-28
+
+Source review found that `MissionStore.create()`, `record_owner_approval()` and `transition()` append to EventLedger and mutate mission rows in separate operations. The constructor permits distinct mission and ledger SQLite paths (also reflected in `tests/test_missions.py`), so no shared SQLite atomicity can be claimed. Authenticated mission approval verifies its Owner session before the write path, leaving concurrent revocation semantics unproven. This was documented as an open G1-05 gap in `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`; no behavior or constructor contract was silently changed. Remediation requires either a same-database contract and caller migration or a durable cross-database outbox/reconciliation design, plus transaction-consistent Owner auth.
