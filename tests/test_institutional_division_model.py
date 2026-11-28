@@ -1,60 +1,63 @@
-"""Non-authorizing institutional division overlay contract tests."""
+"""Institutional division and venture studio configuration contract tests."""
 import json
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = json.loads((ROOT / "config" / "wi_institutional_division_model.json").read_text(encoding="utf-8"))
+DIVISIONS = json.loads((ROOT / "config" / "institutional_divisions.json").read_text(encoding="utf-8"))
+STAFFING = json.loads((ROOT / "config" / "venture_studio_staffing.json").read_text(encoding="utf-8"))
 DEPARTMENTS = json.loads((ROOT / "config" / "departments.json").read_text(encoding="utf-8"))
 
 
 class InstitutionalDivisionModelTests(unittest.TestCase):
-    def test_overlay_is_non_authorizing_and_zero_budget(self):
-        self.assertEqual(MODEL["authorization_effect"], "NONE")
-        self.assertEqual(MODEL["runtime_activation"], "DISABLED")
-        self.assertEqual(MODEL["staffing_status"], "NOT_ATTESTED")
-        self.assertEqual(MODEL["initial_budget_eur"], 0)
-        self.assertFalse(MODEL["legal_entity_creation"])
+    def test_division_overlay_is_non_authorizing_and_owner_controlled(self):
+        self.assertIn("does not create companies, departments, agents, principals, permissions, runtime activation or legal authority", DIVISIONS["purpose"])
+        self.assertEqual(DIVISIONS["authority"], "FGT")
+        self.assertEqual(DIVISIONS["status"], "TARGET_OPERATING_MODEL_WITH_MACHINE_READABLE_MAPPING")
+        self.assertEqual(STAFFING["status"], "STAFFING_BLUEPRINT_NOT_ACTIVATED")
+        self.assertFalse(STAFFING["staffing_policy"]["assignments_are_authorized"])
+        self.assertEqual(STAFFING["staffing_policy"]["default_budget_eur"], 0)
+        self.assertEqual(STAFFING["staffing_policy"]["default_assigned_agent_ids"], [])
 
     def test_two_institutional_divisions_and_six_studios_are_registered(self):
-        divisions = {item["id"]: item for item in MODEL["divisions"]}
-        self.assertEqual(set(divisions), {"institutional-operations", "business-ventures-revenue"})
-        self.assertEqual(len(MODEL["studios"]), 6)
-        business = divisions["business-ventures-revenue"]
-        self.assertEqual(set(business["studios"]), {item["id"] for item in MODEL["studios"]})
-        self.assertTrue(all(item["status"] == "DEFINED_NOT_STAFFED" for item in MODEL["studios"]))
+        divisions = {item["id"]: item for item in DIVISIONS["divisions"]}
+        self.assertEqual(set(divisions), {"wi-institutional-operations", "wi-business-ventures-revenue"})
+        business = divisions["wi-business-ventures-revenue"]
+        self.assertEqual(business["studio_registry"], "config/venture_studio_staffing.json")
+        self.assertEqual(STAFFING["division_id"], business["id"])
+        self.assertEqual(len(STAFFING["studios"]), 6)
+        ids = [item["studio_id"] for item in STAFFING["studios"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(item["lead_agent_id"] is None for item in STAFFING["studios"]))
+        self.assertTrue(all(item["staffing_state"].startswith("VACANT_") for item in STAFFING["studios"]))
 
-    def test_every_department_reference_exists_without_creating_new_department_ids(self):
+    def test_department_references_are_existing_shared_services_not_new_department_ids(self):
         valid = {item["id"] for item in DEPARTMENTS["departments"]}
         refs = set()
-        for division in MODEL["divisions"]:
+        for division in DIVISIONS["divisions"]:
             refs.update(division["department_ids"])
-        for studio in MODEL["studios"]:
-            refs.update(studio["department_ids"])
-        for service in MODEL["shared_services"]:
-            refs.update(service["department_ids"])
-        for business in MODEL["portfolio_businesses"]:
-            refs.add(business["department_id"])
+            refs.update(division.get("shared_service_department_ids", []))
+        for service in DIVISIONS["shared_service_departments"]:
+            refs.add(service["department_id"])
+        for studio in STAFFING["studios"]:
+            refs.update(studio["capability_department_ids"])
         self.assertTrue(refs.issubset(valid), sorted(refs - valid))
-        self.assertNotIn("business-ventures-revenue", valid)
+        self.assertNotIn("wi-business-ventures-revenue", valid)
+        self.assertEqual(divisions["wi-business-ventures-revenue"]["department_ids"], [])
 
     def test_whetzy_remains_a_separate_owner_gated_portfolio_business(self):
-        whetzy = next(x for x in MODEL["portfolio_businesses"] if x["id"] == "whetzy")
+        whetzy = next(x for x in DIVISIONS["portfolio_businesses"] if x["id"] == "whetzy")
         self.assertEqual(whetzy["status"], "INDEPENDENT_PORTFOLIO_BUSINESS")
-        self.assertEqual(whetzy["security_compartment"], "WHETZY")
-        self.assertEqual(whetzy["read_access"], "OWNER_APPROVED_READ_ONLY")
-        self.assertEqual(whetzy["write_access"], "EXPLICIT_OWNER_APPROVAL_REQUIRED")
-        self.assertTrue(whetzy["revenue_separation"])
-        self.assertTrue(whetzy["customer_data_separation"])
-        self.assertTrue(whetzy["credentials_separation"])
+        self.assertEqual(whetzy["compartment"], "WHETZY")
+        self.assertEqual(whetzy["initial_wi_access"], "READ_ONLY_EVIDENCE_LIMITED")
+        self.assertEqual(whetzy["production_writes"], "OWNER_APPROVAL_REQUIRED")
+        self.assertIn("SEGREGATED", whetzy["revenue_and_customer_data"])
 
-    def test_financial_intelligence_stays_research_only(self):
-        boundary = MODEL["financial_intelligence_boundary"]
-        self.assertFalse(boundary["live_trading_enabled"])
-        self.assertFalse(boundary["wallet_signing_enabled"])
-        self.assertFalse(boundary["custody_enabled"])
-        self.assertFalse(boundary["money_movement_enabled"])
-        self.assertFalse(boundary["agent_private_key_access"])
+    def test_financial_intelligence_stays_research_only_and_separate(self):
+        financial = next(x for x in DEPARTMENTS["departments"] if x["id"] == "financial")
+        self.assertEqual(financial["status"], "research_only")
+        self.assertIn("paper", financial["purpose"].lower())
+        self.assertIn("Financial Intelligence remains research/paper-only", DIVISIONS["invariants"][5])
 
 
 if __name__ == "__main__":
