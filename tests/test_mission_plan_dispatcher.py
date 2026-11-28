@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -165,6 +166,24 @@ class MissionPlanDispatcherTests(unittest.TestCase):
             self.assertEqual(max_attempts,3)
             self.assertEqual(self.scheduler.get(task_id)["status"],"QUEUED")
 
+
+    def test_direct_queue_writer_runs_scheduler_payload_validator_atomically(self):
+        proposal = self.dispatcher.propose(mission_id="mission-payload-validator",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with patch("wi.mission_plan_dispatcher._validate_task_payload",
+                   side_effect=ValueError("injected payload contract failure")):
+            with self.assertRaisesRegex(ValueError, "payload contract failure"):
+                self.dispatcher.approve_and_dispatch(mission_id="mission-payload-validator",
+                    plan_digest=proposal["plan_digest"], approval_ref="approval-payload-validator",
+                    owner_id="owner")
+        self.assertEqual(self.missions.get("mission-payload-validator").status, "AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-payload-validator",)).fetchone()[0]
+            tasks = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-payload-validator",)).fetchone()[0]
+        self.assertEqual(approvals, 0)
+        self.assertEqual(tasks, 0)
 
     def test_duplicate_task_id_across_missions_rolls_back_second_dispatch(self):
         first=self.dispatcher.propose(mission_id="mission-duplicate-a",objective="First",
