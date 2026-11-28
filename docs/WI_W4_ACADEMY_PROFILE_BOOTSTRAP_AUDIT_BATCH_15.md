@@ -126,3 +126,16 @@ Academy certificate issuance returns `permissions_changed=false`; tests explicit
 | External accreditation/training | NOT_CONNECTED |
 
 No agent was activated, no certification was issued in a live runtime, and no authority/skill was granted during this audit.
+
+
+## Current-head reconciliation errata — 2026-11-28
+
+This is a historical audit against PR #14's 2026-11-26 snapshot. Do not copy its findings forward without checking the current PR #25 tree.
+
+- **W4-01 bootstrap contract:** superseded by current code. ProfileStore.create explicitly accepts the dormant unassigned sentinel; bootstrap_agents creates dormant profiles and uses Owner-authenticated metadata reconciliation for changes. tests/test_bootstrap.py covers idempotency, Owner gating and refusal to assign a runtime version. This is source/test presence, not executed proof.
+- **W4-04 assessment/skill evidence transaction:** superseded by current code. AcademyService.record_assessment writes the Academy attempt, enrollment event, EventLedger event and KnowledgeRegistry skill-assessment projection through record_assessment_in_transaction on the same DB transaction.
+- **W4-05 certificate/career projection:** partially closed by the current continuation. Certificate issuance previously referenced an undefined career_evidence_ref and committed the certificate before a separate CareerService.record call. It now uses the verified assessment evidence reference and CareerService.record_in_transaction within the certificate transaction. Revocation and career.skill.staled events are likewise in one transaction. Failure-injection regression tests were authored; not executed.
+- **W4-02 runtime artifact reviewer access:** remains open. Current EncryptedArtifactVault.put_runtime still initializes allowed_agents with the learner only; AcademyService._verify_evidence requires both learner and assessor in the artifact ACL. No exact, Owner-authorized, review-case-bound grant/revoke workflow was found in the current artifact-vault API. Do not broaden ACLs to an entire department as a shortcut.
+- **W4-03 canonical approval resolution:** remains a separate governance integration task. Opaque approval references must not be interpreted as verified decisions; runtime principals remain disabled pending exact target-bound FGT ratification.
+
+Status categories: source correction PRESENT / tests AUTHORED / tests NOT EXECUTED. The historical findings above remain useful provenance, not current-head acceptance.
