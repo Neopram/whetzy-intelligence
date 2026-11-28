@@ -72,6 +72,7 @@ class VentureFoundryTests(unittest.TestCase):
             governance_decision_digest="b"*64, owner_token="owner-token")
         self.assertEqual(len(approved["governance_decisions"]),2)
         self.assertEqual(approved["governance_decisions"][-1]["governance_docket_id"],"docket-pilot")
+        self.assertEqual(approved["governance_decisions"][-1]["decided_by"],"owner")
         self.assertEqual(approved["stage"], "APPROVED_PILOT")
         self.assertEqual(approved["cost_ceiling_eur"], 0)
         with sqlite3.connect(self.db) as db:
