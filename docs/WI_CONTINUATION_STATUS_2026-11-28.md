@@ -474,7 +474,8 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 ### Founder / AQIL SQLite boundary continuation — 2026-11-28
 
 - RuntimeHost source inspection confirms three separate stores: WI operating, Founder personal and AQIL institutional research. Founder portfolio risk is a read/projection service over the Founder reconciliation registry; AQIL market data, experiment, research-plan, paper-portfolio and risk-governance services share the AQIL database by constructor wiring.
-- Found and corrected five constructors that stored a resolved `self.database` but ran initial schema DDL against the original argument. Schema initialization now uses the canonical path in Founder reconciliation and four AQIL registries/services.
+- Applied defensive canonical-path consistency hardening in five constructors: schema initialization now uses the same canonical `self.database` attribute as subsequent operations in Founder reconciliation and four AQIL services. Source review does not prove a CWD-change production defect because schema initialization occurs during construction; do not count this as a confirmed bug fix.
 - Changed files: `founder_portfolio_reconciliation.py`, `aqil_experiment_registry.py`, `aqil_research_pipeline.py`, `aqil_paper_portfolio.py`, `aqil_risk_governance.py`.
-- This is source-level only. No regression for CWD changes, no tests and no local scanner execution are claimed. Dynamic factories and remaining SQLite sites still require inventory/reconciliation.
+- Also normalized the primary RuntimeHost database argument with `Path.resolve()` before constructing dependent services, so EventLedger, MissionStore, OwnerSessionAuthority, scheduler and the operational service graph receive an absolute primary path.
+- Source-level only. No tests or local scanner execution are claimed. Remaining indirect factories and other SQLite sites still require inventory/reconciliation.
 - Canonical detail: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`. G1-05 remains IN_PROGRESS; no acceptance PASS inferred.
