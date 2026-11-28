@@ -60,3 +60,18 @@ These tests are authored but have not been executed. No migration, race, rollbac
 - Verify concurrent proof checks and invalidation serialize safely.
 - Decide whether a dedicated FGT-only Mission Control invalidation route is warranted; no new HTTP route is added in this tranche.
 - Independent security review must assess policy duration, future-skew tolerance, event-ledger transactionality and the lack of automatic expiry notification.
+
+
+## Atomic proof consumption — follow-up hardening
+
+The first freshness implementation exposed a check/use race if a caller verified a docket and only later opened its own write transaction. The canonical consuming paths have now been changed:
+
+- `InstitutionalGovernanceEngine.require_owner_ratified_resolution` accepts a private SQLite connection and reads the resolution, docket evidence and invalidation state in one query.
+- `VentureFoundry.transition` starts `BEGIN IMMEDIATE`, verifies the authenticated FGT session, validates the fresh proof on that same connection, derives `decided_by` from the verified Owner identity and records the decision plus EventLedger event in that transaction.
+- `ReleaseReadinessService.approve` now opens its approval transaction before revalidating the governance proof and inserts the approval on that same connection.
+- `VentureStudioService` still validates the request at the façade and passes the Owner session to VentureFoundry, which revalidates it atomically at the persistence boundary.
+- RuntimeHost injects the trusted session authority and institutional governance engine into the canonical VentureFoundry.
+
+This serializes approval consumption against the append-only invalidation transaction when the services share the same WI SQLite database, as they do in RuntimeHost. It does not retroactively revoke a decision already committed before invalidation.
+
+Regression fakes now assert that the governance proof is checked while the consuming transaction is active. These tests are authored, NOT EXECUTED. Exact-SHA SQLite locking/concurrency tests remain required.
