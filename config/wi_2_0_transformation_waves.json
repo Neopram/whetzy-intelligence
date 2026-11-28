@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0.0",
+  "program": "WI 2.0 Master Transformation",
+  "repository": "Neopram/whetzy-intelligence",
+  "baseline_date": "2026-11-24",
+  "budget_eur_initial": 0,
+  "scoring_rule": "No VERIFIED/PRODUCTION_READY without executed evidence tied to immutable commit and environment. BLOCKED and APPROVAL_REQUIRED never count as complete.",
+  "statuses": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "IMPLEMENTED",
+    "INTEGRATED",
+    "TESTED",
+    "VERIFIED",
+    "PILOTED",
+    "PRODUCTION_READY",
+    "BLOCKED",
+    "APPROVAL_REQUIRED",
+    "NOT_APPLICABLE"
+  ],
+  "global_controls": {
+    "owner_final_authority": true,
+    "default_deny": true,
+    "whetzy_repository_writes": false,
+    "production_deployments": false,
+    "live_trading": false,
+    "wallet_signing": false,
+    "money_movement": false,
+    "token_issuance": false,
+    "paid_fallback": false,
+    "private_keys_in_models": false
+  },
+  "waves": [
+    {
+      "id": "W0",
+      "name": "Repository audit, consolidation and CI truth",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Inventory all PRs/branches; reconcile diffs; diagnose CI; run reproducible suite; merge and rollback plan.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W1",
+      "name": "Institutional runtime and operations",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Authenticated principals, durable messaging, supervisor, scheduler, quotas, bounded read-only pilot.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W2",
+      "name": "JARVIS Executive Intelligence",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Founder Direct Line, executive coordination, reports, alerts, approvals and truthful status.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W3",
+      "name": "Institutional memory and controlled evolution",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Permissioned memory, provenance, sandbox experiments, independent review and rollback.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W4",
+      "name": "Agent Academy and capability certification",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Mentors, practical learning, independent exams, evidence-backed specialties/ranks.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W5",
+      "name": "Opportunity Engine",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Evidence-led discovery, qualification, validation, prototyping and measurement.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W6",
+      "name": "Business Studio and external marketplace",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Product delivery, external-provider isolation, accountable counterparties, disputes and gated settlement.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W7",
+      "name": "Agent DAO and contribution economy",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Authenticated contribution evidence, independent review, anti-collusion and bounded governance.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W8",
+      "name": "Token ecosystem readiness",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Tokenomics simulation, utility, contract requirements, legal classification and launch-readiness; no issuance.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W9",
+      "name": "Financial operations and institutional treasury",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Double-entry books, reconciliation, budgets, reserves and separated asset ledgers.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W10",
+      "name": "Founder Wealth Intelligence and Capital Intelligence",
+      "status": "NOT_STARTED",
+      "exit_criteria": "Separate read-only personal portfolio intelligence and research/paper-only capital lab.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    },
+    {
+      "id": "W11",
+      "name": "Production integration, resilience and operations",
+      "status": "NOT_STARTED",
+      "exit_criteria": "CI/CD, security, monitoring, backups, restore, incident response, recovery and release gates.",
+      "evidence": [],
+      "blockers": [],
+      "owner_approval_required": false
+    }
+  ]
+}

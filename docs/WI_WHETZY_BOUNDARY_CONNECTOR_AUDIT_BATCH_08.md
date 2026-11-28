@@ -1,0 +1,124 @@
+# WI ↔ Whetzy Boundary and Connector Reality Audit — Batch 08
+
+**Date:** 2026-11-26  
+**Code baseline:** PR #14 implementation branch at `04554478208b1ef76ea1ebb338fae092082c4ae6`  
+**Scope:** WI repository only. The separate Whetzy repository, production environment and credentials were not accessed.
+
+## 1. What is implemented
+
+### Whetzy governance gateway
+`src/wi/whetzy_gateway.py` implements a fail-closed authorization primitive:
+- fixed target repository `Neopram/whetzy`;
+- immutable 40-character commit SHA required;
+- only `github.repository.metadata` and `github.repository.source`;
+- only `github_read_only` environment;
+- data class limited to public/internal;
+- exact agent/repository/ref/resource/environment/purpose/data-class binding;
+- expiry capped at 24 hours and quota capped at 1,000;
+- owner administration requires an authenticated FGT session;
+- runtime read requires a verified runtime agent session;
+- request replay and quota checks are enforced;
+- old unbound grants are invalidated by policy-version checks.
+
+### GitHub source reader
+`src/wi/whetzy_github_reader.py` implements a narrow reader:
+- repository fixed to `Neopram/whetzy`;
+- paths restricted to `backend/app/` and `frontend/src/`;
+- fixed suffix allowlist; tests, docs, infra, workflows and secret-bearing paths are not part of the current read scope;
+- branch/tag refs are denied; immutable commit SHA required;
+- 256 KiB source cap (512 KiB transport cap);
+- no redirects for credential-bearing requests;
+- credential envelope requires exact repository and `contents:read` + `metadata:read`;
+- credential expiry bounded to 30 days;
+- secret and personal-data patterns are quarantined;
+- source content is returned as untrusted external data and model ingestion is not allowed.
+
+### Stewardship proposals
+`src/wi/whetzy_stewardship.py` implements a local proposal lifecycle from PROPOSED through evidence review, specification, sandbox validation, independent review, Owner decision, implementation proposal and release review. It does not write to Whetzy, publish, merge, change paywalls or deploy.
+
+### Honest integration status
+`src/wi/whetzy_integration_status.py` reports:
+- gateway available vs reader injected;
+- observed source-read ledger event;
+- current connectivity always unverified;
+- live Whetzy data/business metrics/active agents not inferred;
+- effective autonomy level 1 / observer-only;
+- write, production, financial and model-ingestion access disabled.
+
+This is consistent with the user's read-only-first mandate.
+
+## 2. WHT-01 — The gateway's approval reference is opaque, not independently validated
+
+**Evidence:** `create_read_grant` requires a non-empty `reason_ref` and writes it into `approval_ref`; it does not resolve a signed/recorded Owner approval object or verify that the approval binds this exact grant.
+
+**Reality:** a valid FGT session and exact grant scope are enforced, but the approval reference is an opaque string. The database row does not prove that the cited approval exists or that it authorizes the exact principal, repository, commit, resource, purpose, data class, expiry and quota.
+
+**Closure:** introduce an approval registry/artifact with digest and single-use nonce. Grant creation must verify the live FGT session and an approval digest over the complete grant payload. Add foreign-reference, tampering, replay, expired approval, changed payload and revoked approver tests.
+
+## 3. WHT-02 — Gateway state transitions and ledger append are not atomic
+
+**Evidence:**
+- `create_read_grant` commits the grant row, then appends the ledger event separately; on append failure it disables the grant in a second transaction.
+- `revoke_read_grant` commits the revoked state, then appends the event separately.
+- `authorize_read` commits request/quota use before appending the authorization event.
+
+**Reality:** these paths are fail-closed with respect to access: failed grant-creation audit disables the grant; failed revoke audit leaves it revoked; failed authorization audit prevents the caller from receiving a successful authorization result. However, the domain row/quota and append-only ledger can diverge after an audit failure. Revocation can succeed without its expected ledger event; failed authorization can consume quota without a corresponding event.
+
+**Closure:** use a shared database transaction for gateway state and event-ledger append if both stores can share the same SQLite database/connection, or implement a transactional outbox/reconciliation record. Add failure-injection tests for grant, revoke and authorize paths. Preserve fail-closed access behavior while making audit state reconcilable.
+
+## 4. WHT-03 — Credential permissions are trusted from an injected envelope, not independently attested
+
+**Evidence:** `GitHubRESTContentsClient` accepts a `GitHubTokenProvider` protocol and trusts the returned `GitHubReadOnlyCredential.permissions` and repository fields. No concrete token-provider implementation is present in the inspected source. RuntimeHost accepts an optional injected `whetzy_github_client`.
+
+**Reality:** the reader verifies that the injected credential envelope claims exactly `contents:read` and `metadata:read`; it does not query GitHub to independently prove the actual token permissions or token identity. The interface is a contract, not an active credential integration.
+
+**Closure:** implement a secret-manager-backed provider that can attest token provenance and configured fine-grained permissions, validate repository binding and expiry, never expose token material, and provide rotation/revocation. Add an authorized staging read test using a dedicated minimum-scope service principal before calling the connector connected.
+
+## 5. WHT-04 — Reader is not wired to a Mission Control route or live client
+
+**Evidence:**
+- `build_runtime_host` constructs the reader only when both the gateway and `whetzy_github_client` are injected.
+- Mission Control's runtime preparation call does not inject a Whetzy GitHub client.
+- The inspected Mission Control handler exposes Whetzy status and stewardship projections but no route calling `read_source_file`.
+- `tests/test_whetzy_integration_status.py` explicitly distinguishes a gateway without reader (authorization only) from an injected reader (still not verified connectivity).
+
+**Reality:** gateway and adapter classes exist and are tested with fake clients. No end-to-end Mission Control → Owner approval → runtime principal → GitHub client → exact commit read → quarantine/audit workflow is operational.
+
+**Closure:** keep the connector unconnected. If later authorized, add a dedicated Owner-invoked read endpoint, bind all scope and purpose fields server-side, inject the approved client through a secret manager, return only sanitized metadata/content reference, quarantine raw content, and test with a synthetic staging repository. Never enable broad repository browsing.
+
+## 6. WHT-05 — Manifest advertises draft-write scope unsupported by the gateway
+
+`config/whetzy_integration_manifest.json` includes `improvement_proposals:draft_write` in allowed scopes while disabled. The gateway's actual allowlist is read-only GitHub metadata/source. The local stewardship proposal service is not the same as a Whetzy API draft-write permission.
+
+**Closure:** choose one explicit meaning:
+- local WI-only proposal records: label them local and remove the Whetzy remote `draft_write` scope; or
+- remote Whetzy proposal drafts: define a separate exact API contract, endpoint, principal, payload, approval, audit and staging test.
+Do not implement remote writes merely to make the manifest and code agree. The read-only-first boundary remains authoritative.
+
+## 7. WHT-06 — Stewardship service is a local record primitive, not a connected write path
+
+`WhetzyStewardship.create` accepts proposal metadata and a `created_by` identity string; the local service itself does not verify a session. No Whetzy repository write or production route is exposed by this service in the inspected Mission Control handler. Its current role is a local proposal record. Any future API wrapper must authenticate FGT/agent sessions and derive actor identity server-side rather than trusting `created_by`.
+
+## 8. Required acceptance sequence
+
+1. Reconcile manifest scopes with actual gateway allowlist.
+2. Add verifiable, payload-bound FGT grant approval.
+3. Make gateway and audit transitions transactionally consistent or recoverable.
+4. Implement a concrete least-privilege GitHub token provider and secret-manager integration.
+5. Keep adapter unconnected until the Owner approves a dedicated synthetic staging test.
+6. Add a Mission Control route only after contract/security review; no general-purpose repo reader.
+7. Verify path allowlist, immutable ref, redirect/SSRF, secret/PII quarantine, prompt-injection handling, audit failure and revocation.
+8. Preserve level 1 observer-only until the full chain is independently verified and FGT separately grants any higher level.
+
+## 9. Status
+
+- `Whetzy gateway source: IMPLEMENTED_FOUNDATION`
+- `GitHub reader source: IMPLEMENTED_FOUNDATION`
+- `Fake-client tests: PRESENT_NOT_EXECUTED`
+- `Concrete credential provider: NOT_IMPLEMENTED/NOT_INJECTED`
+- `Mission Control end-to-end read route: NOT_IMPLEMENTED`
+- `Remote proposal draft-write: NOT_IMPLEMENTED`
+- `Whetzy production connection: DISABLED`
+- `Effective autonomy: LEVEL 1 / OBSERVER_ONLY`
+
+No Whetzy repository access, code write, credential, production API, staging test, merge or deployment occurred in this audit.
