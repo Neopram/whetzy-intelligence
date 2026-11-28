@@ -28,13 +28,14 @@ def audit(root: Path) -> dict[str, Any]:
     paths = _load(root, "config/agent_academy_learning_paths.json", errors)
     divisions = _load(root, "config/institutional_divisions.json", errors)
     staffing = _load(root, "config/venture_studio_staffing.json", errors)
+    mission_templates = _load(root, "config/venture_studio_mission_templates.json", errors)
     principals = _load(root, "config/runtime_principals.json", errors)
     presence = _load(root, "config/headquarters_presence_assignments.json", errors)
     models = _load(root, "config/model_catalog.json", errors)
     office = _load(root, "config/office_layout.json", errors)
 
     if not all(x is not None for x in (agents, departments, taxonomy, curricula, paths,
-                                       divisions, staffing, principals, presence, models, office)):
+                                       divisions, staffing, mission_templates, principals, presence, models, office)):
         return {
             "schema_version": "1.0.0",
             "tool": "wi_institutional_roster_audit",
@@ -144,6 +145,30 @@ def audit(root: Path) -> dict[str, Any]:
         errors.append(f"Business Ventures studio set mismatch: expected={sorted(expected_studios)}, actual={sorted(studio_by_id)}")
     if staffing.get("current_assignments") != []:
         errors.append("Current studio assignments must stay empty until Owner ratification")
+
+    mission_list = mission_templates.get("mission_templates", []) if isinstance(mission_templates, dict) else []
+    mission_ids = [m.get("mission_template_id") for m in mission_list if isinstance(m, dict)]
+    if len(mission_list) != 6 or len(mission_ids) != len(set(mission_ids)):
+        errors.append("Business Ventures must define exactly six uniquely identified draft mission templates")
+    if set(m.get("studio_id") for m in mission_list if isinstance(m, dict)) != set(studio_by_id):
+        errors.append("Commercial mission templates must cover the six studios exactly once")
+    for mission in mission_list:
+        mid = mission.get("mission_template_id", "<unknown>")
+        if mission.get("status") != "DRAFT_PROPOSAL" or mission.get("budget_eur") != 0:
+            errors.append(f"Mission template {mid} must remain a zero-budget DRAFT_PROPOSAL")
+        controls = mission.get("controls", {})
+        for flag in ("customer_contact", "external_publication", "paid_spend",
+                     "contract_commitment", "production_deployment"):
+            if controls.get(flag) is not False:
+                errors.append(f"Mission template {mid} must keep {flag} disabled")
+        if controls.get("whetzy_access") != "NONE":
+            errors.append(f"Mission template {mid} must not access Whetzy")
+    global_mission_controls = mission_templates.get("global_controls", {})
+    for flag in ("customer_contact_enabled", "external_publication_enabled", "paid_spend_enabled",
+                 "contract_commitment_enabled", "production_deployment_enabled",
+                 "whetzy_data_access_enabled", "whetzy_production_write_enabled"):
+        if global_mission_controls.get(flag) is not False:
+            errors.append(f"Global commercial mission control {flag} must remain disabled")
     if staffing.get("division_lead", {}).get("assigned_agent_id") is not None:
         errors.append("Commercial Director position cannot be silently assigned")
     if staffing.get("staffing_policy", {}).get("default_assigned_agent_ids") != []:
@@ -194,6 +219,7 @@ def audit(root: Path) -> dict[str, Any]:
             "academy_paths": len(path_by_agent),
             "divisions": len(division_by_id),
             "studios": len(studio_by_id),
+            "mission_templates": len(mission_list),
             "talent_pool_references": sum(len(s.get("talent_pool_profile_ids", [])) for s in studio_by_id.values()),
             "runtime_principals": len(principals.get("principals", [])),
             "headquarters_presence_assignments": len(presence.get("assignments", {})),
