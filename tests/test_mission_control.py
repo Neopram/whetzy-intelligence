@@ -1016,6 +1016,14 @@ class MissionControlHttpTests(unittest.TestCase):
             css = response.read().decode("utf-8")
         self.assertIn("--bg:", css)
 
+    def test_all_shipped_frontend_javascript_entrypoints_are_served(self):
+        for asset in ("app.js","office-3d.js","wealth-capital.js"):
+            with self.subTest(asset=asset):
+                with self.request("/"+asset) as response:
+                    self.assertEqual(response.status,200)
+                    self.assertEqual(response.getheader("Content-Type"),"text/javascript; charset=utf-8")
+                    self.assertGreater(len(response.read()),0)
+
     def test_static_headquarters_is_served(self) -> None:
         with self.request("/") as response:
             html = response.read().decode("utf-8")
