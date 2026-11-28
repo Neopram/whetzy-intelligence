@@ -42,6 +42,19 @@ class VentureFoundry:
                 evidence_refs_json TEXT NOT NULL, validation_plan TEXT, prototype_ref TEXT,
                 audit_ref TEXT, cost_ceiling_eur REAL NOT NULL, stage TEXT NOT NULL,
                 created_by TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS venture_governance_decisions (
+                decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                venture_id TEXT NOT NULL REFERENCES ventures(venture_id),
+                from_stage TEXT NOT NULL, to_stage TEXT NOT NULL,
+                governance_docket_id TEXT NOT NULL, governance_decision_digest TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, decided_by TEXT NOT NULL, decided_at TEXT NOT NULL,
+                UNIQUE(venture_id,to_stage), UNIQUE(governance_docket_id))""")
+            db.executescript("""
+                CREATE TRIGGER IF NOT EXISTS venture_governance_decisions_no_update
+                BEFORE UPDATE ON venture_governance_decisions BEGIN SELECT RAISE(ABORT,'venture governance decision proofs are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS venture_governance_decisions_no_delete
+                BEFORE DELETE ON venture_governance_decisions BEGIN SELECT RAISE(ABORT,'venture governance decision proofs are append-only'); END;
+            """)
 
     def propose(self, *, venture_id: str, title: str, problem_statement: str,
                 evidence_refs: list[str], cost_ceiling_eur: float, created_by: str) -> dict[str, Any]:
@@ -55,9 +68,12 @@ class VentureFoundry:
             raise ValueError("Initial WI venture prototypes must have a zero EUR cost ceiling")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO ventures VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                       (venture_id, title, problem_statement, json.dumps(evidence_refs),
-                        None, None, None, 0.0, "DISCOVERED", created_by, now))
+            db.execute("""INSERT INTO ventures
+                (venture_id,title,problem_statement,evidence_refs_json,validation_plan,prototype_ref,
+                 audit_ref,cost_ceiling_eur,stage,created_by,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (venture_id, title, problem_statement, json.dumps(evidence_refs),
+                 None, None, None, 0.0, "DISCOVERED", created_by, now))
         event = self.ledger.append(actor_id=created_by, actor_version="unknown", domain="VENTURES",
             event_type="venture.proposed", aggregate_id=venture_id, correlation_id=venture_id,
             payload={"title": title, "problem_statement": problem_statement,
@@ -102,35 +118,66 @@ class VentureFoundry:
         return self.get(venture_id) | {"event_id": event.event_id}
 
     def transition(self, venture_id: str, target: str, *, actor_id: str,
-                   evidence_ref: str | None = None) -> dict[str, Any]:
-        """Advance one stage; approval is owner-only and requires independent audit evidence."""
-        record = self.get(venture_id)
-        if target not in VENTURE_STAGES.get(record["stage"], set()):
-            raise ValueError(f"Invalid venture transition: {record['stage']} -> {target}")
-        if target == "OWNER_DECISION" and not evidence_ref:
-            raise ValueError("Independent audit evidence is required before owner decision")
+                   evidence_ref: str | None = None,
+                   governance_docket_id: str | None = None,
+                   governance_decision_digest: str | None = None) -> dict[str, Any]:
+        """Advance one stage; commercial decision stages require a persisted FGT ratification proof."""
+        if not isinstance(target, str) or target not in VENTURE_STAGES:
+            raise ValueError("Unknown venture stage")
+        decision_stages = {"OWNER_DECISION", "APPROVED_PILOT", "REJECTED", "PARKED"}
+        if target in decision_stages:
+            if not isinstance(governance_docket_id, str) or not governance_docket_id.strip():
+                raise ValueError("A ratified institutional governance docket is required for this venture decision")
+            if (not isinstance(governance_decision_digest, str) or len(governance_decision_digest) != 64
+                    or any(char not in "0123456789abcdef" for char in governance_decision_digest)):
+                raise ValueError("A verified ratification decision digest is required")
+            if not isinstance(evidence_ref, str) or not evidence_ref.strip():
+                raise ValueError("Decision evidence reference is required")
+        elif governance_docket_id is not None or governance_decision_digest is not None:
+            raise ValueError("Governance decision proof is only accepted for decision stages")
         if target == "APPROVED_PILOT" and actor_id != self.owner_id:
             raise PermissionError("Only the owner can approve a venture pilot")
-        if target == "APPROVED_PILOT" and not evidence_ref:
-            raise ValueError("Owner approval reference is required")
-        if target == "APPROVED_PILOT" and record["cost_ceiling_eur"] != 0:
-            raise ValueError("Zero-budget mode cannot approve a paid pilot")
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise ValueError("Venture transition actor is required")
         now = utc_now()
         with sqlite3.connect(self.database) as db:
-            if target == "INDEPENDENT_REVIEW":
-                if not record["prototype_ref"]:
-                    raise ValueError("Sandbox prototype evidence is required before independent review")
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
+            if row is None:
+                raise KeyError(venture_id)
+            record = dict(row)
+            current_stage = record["stage"]
+            if target not in VENTURE_STAGES.get(current_stage, set()):
+                raise ValueError(f"Invalid venture transition: {current_stage} -> {target}")
+            if target == "OWNER_DECISION" and not evidence_ref:
+                raise ValueError("Independent audit evidence is required before owner decision")
+            if target == "APPROVED_PILOT" and not evidence_ref:
+                raise ValueError("Owner approval reference is required")
+            if target == "APPROVED_PILOT" and record["cost_ceiling_eur"] != 0:
+                raise ValueError("Zero-budget mode cannot approve a paid pilot")
+            if target == "INDEPENDENT_REVIEW" and not record["prototype_ref"]:
+                raise ValueError("Sandbox prototype evidence is required before independent review")
+            if target in decision_stages:
+                db.execute("""INSERT INTO venture_governance_decisions
+                    (venture_id,from_stage,to_stage,governance_docket_id,
+                     governance_decision_digest,evidence_ref,decided_by,decided_at)
+                    VALUES(?,?,?,?,?,?,?,?)""",
+                    (venture_id,current_stage,target,governance_docket_id,
+                     governance_decision_digest,evidence_ref,actor_id,now))
             if target == "OWNER_DECISION":
                 db.execute("UPDATE ventures SET audit_ref=?, stage=?, updated_at=? WHERE venture_id=?",
-                           (evidence_ref, target, now, venture_id))
+                    (evidence_ref,target,now,venture_id))
             else:
                 db.execute("UPDATE ventures SET stage=?, updated_at=? WHERE venture_id=?",
-                           (target, now, venture_id))
-        event = self.ledger.append(actor_id=actor_id, actor_version="unknown", domain="VENTURES",
+                    (target,now,venture_id))
+        event = self.ledger.append(actor_id=actor_id, actor_version="owner", domain="VENTURES",
             event_type="venture.stage.changed", aggregate_id=venture_id,
-            correlation_id=venture_id, payload={"from": record["stage"], "to": target,
-                "evidence_ref": evidence_ref, "owner_approval_ref": evidence_ref if target == "APPROVED_PILOT" else None})
-        return self.get(venture_id) | {"event_id": event.event_id}
+            correlation_id=venture_id, payload={"from":current_stage,"to":target,
+                "evidence_ref":evidence_ref,"governance_docket_id":governance_docket_id,
+                "governance_decision_digest":governance_decision_digest,
+                "owner_approval_ref":evidence_ref if target=="APPROVED_PILOT" else None})
+        return self.get(venture_id) | {"event_id":event.event_id}
 
     def get(self, venture_id: str) -> dict[str, Any]:
         """Return a venture dossier with its stage and evidence links."""
@@ -141,4 +188,11 @@ class VentureFoundry:
             raise KeyError(venture_id)
         result = dict(row)
         result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
+        with sqlite3.connect(self.database) as db:
+            db.row_factory = sqlite3.Row
+            decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
+                governance_decision_digest,evidence_ref,decided_by,decided_at
+                FROM venture_governance_decisions WHERE venture_id=? ORDER BY decision_id""",
+                (venture_id,)).fetchall()
+        result["governance_decisions"] = [dict(item) for item in decisions]
         return result
