@@ -565,13 +565,13 @@ class InstitutionalGovernanceEngine:
 
     def ratify_resolution(self, *, owner_token: str, docket_id: str,
                           decision: str, rationale_ref: str) -> None:
-        actor = self._owner(owner_token)
         if decision not in {"RATIFY", "REJECT", "REQUEST_REASSESSMENT"}:
             raise ValueError("Unsupported Owner decision")
         if not isinstance(rationale_ref, str) or not rationale_ref.strip():
             raise ValueError("Owner rationale evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token)
             row = db.execute("""SELECT r.outcome,r.decision_digest,d.body_id,d.requires_owner
                 FROM governance_resolutions r JOIN governance_dockets d USING(docket_id)
                 WHERE r.docket_id=?""", (docket_id,)).fetchone()
@@ -675,7 +675,6 @@ class InstitutionalGovernanceEngine:
     def invalidate_owner_ratification(self, *, owner_token: str, docket_id: str,
                                       evidence_ref: str, reason: str) -> None:
         """Permanently invalidate a ratification; this action is append-only."""
-        actor = self._owner(owner_token)
         if not isinstance(docket_id, str) or not docket_id.strip():
             raise ValueError("Governance docket ID is required")
         if not isinstance(evidence_ref, str) or not evidence_ref.strip():
@@ -685,6 +684,7 @@ class InstitutionalGovernanceEngine:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token)
             row = db.execute(
                 "SELECT outcome,owner_decision FROM governance_resolutions WHERE docket_id=?",
                 (docket_id.strip(),),
