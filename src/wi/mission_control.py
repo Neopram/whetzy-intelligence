@@ -1938,6 +1938,86 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Presence authorization denied","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
+        if request_path.startswith("/api/agent/governance/"):
+            header=self.headers.get("Authorization","")
+            if not header.startswith("Bearer "):
+                self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
+            token=header[7:]
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired agent session","text/plain; charset=utf-8"); return
+            if not isinstance(principal,dict) or principal.get("role")!="AGENT":
+                self._send(403,"Verified internal Agent principal required","text/plain; charset=utf-8"); return
+            host=getattr(self.server,"runtime_host",None)
+            governance=host.get("institutional_governance") if isinstance(host,dict) else None
+            if governance is None:
+                self._send(503,"Institutional governance engine is not attached","text/plain; charset=utf-8"); return
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if not 1<=length<=16000:
+                    raise ValueError("Request body size is invalid")
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict):
+                    raise ValueError("JSON object required")
+                if request_path=="/api/agent/governance/dockets":
+                    required={"docket_id","body_id","title","question","evidence_refs"}
+                    allowed=required|{"impact","requires_owner"}
+                    if not required.issubset(payload) or not set(payload).issubset(allowed):
+                        raise ValueError("Docket payload requires docket_id, body_id, title, question, evidence_refs and optional impact/requires_owner")
+                    governance.create_docket(agent_token=token,docket_id=payload["docket_id"],
+                        body_id=payload["body_id"],title=payload["title"],question=payload["question"],
+                        evidence_refs=payload["evidence_refs"],impact=payload.get("impact","ORDINARY"),
+                        requires_owner=payload.get("requires_owner",True))
+                    self._json({"status":"DRAFT_CREATED","docket_id":payload["docket_id"]}); return
+                if request_path=="/api/agent/governance/dockets/convene":
+                    if set(payload)!={"docket_id"}: raise ValueError("Convene requires exactly docket_id")
+                    governance.convene(agent_token=token,docket_id=payload["docket_id"])
+                    self._json({"status":"CONVENED","docket_id":payload["docket_id"]}); return
+                if request_path=="/api/agent/governance/dockets/attend":
+                    if set(payload)!={"docket_id"}: raise ValueError("Attendance requires exactly docket_id")
+                    governance.attend(agent_token=token,docket_id=payload["docket_id"])
+                    self._json({"status":"ATTENDANCE_RECORDED","docket_id":payload["docket_id"]}); return
+                if request_path=="/api/agent/governance/dockets/suspend":
+                    if set(payload)!={"docket_id","reason_ref"}: raise ValueError("Suspension requires exactly docket_id and reason_ref")
+                    governance.suspend_docket(agent_token=token,docket_id=payload["docket_id"],reason_ref=payload["reason_ref"])
+                    self._json({"status":"SUSPENDED","docket_id":payload["docket_id"]}); return
+                if request_path=="/api/agent/governance/dockets/recuse":
+                    if set(payload)!={"docket_id","reason_ref"}: raise ValueError("Recusal requires exactly docket_id and reason_ref")
+                    governance.recuse(agent_token=token,docket_id=payload["docket_id"],reason_ref=payload["reason_ref"])
+                    self._json({"status":"RECUSAL_RECORDED","docket_id":payload["docket_id"]}); return
+                if request_path=="/api/agent/governance/dockets/amend":
+                    expected={"docket_id","motion_id","amendment_id","text","evidence_refs"}
+                    if set(payload)!=expected: raise ValueError("Amendment requires exactly docket_id, motion_id, amendment_id, text and evidence_refs")
+                    governance.submit_amendment(agent_token=token,docket_id=payload["docket_id"],
+                        motion_id=payload["motion_id"],amendment_id=payload["amendment_id"],
+                        text=payload["text"],evidence_refs=payload["evidence_refs"])
+                    self._json({"status":"AMENDMENT_RECORDED","amendment_id":payload["amendment_id"]}); return
+                if request_path=="/api/agent/governance/motions":
+                    expected={"docket_id","motion_id","text","evidence_refs"}
+                    if set(payload)!=expected: raise ValueError("Motion requires exactly docket_id, motion_id, text and evidence_refs")
+                    governance.submit_motion(agent_token=token,docket_id=payload["docket_id"],
+                        motion_id=payload["motion_id"],text=payload["text"],evidence_refs=payload["evidence_refs"])
+                    self._json({"status":"MOTION_RECORDED","motion_id":payload["motion_id"]}); return
+                if request_path=="/api/agent/governance/votes":
+                    expected={"docket_id","motion_id","choice","rationale_ref"}
+                    if set(payload)!=expected: raise ValueError("Vote requires exactly docket_id, motion_id, choice and rationale_ref")
+                    governance.vote(agent_token=token,docket_id=payload["docket_id"],motion_id=payload["motion_id"],
+                        choice=payload["choice"],rationale_ref=payload["rationale_ref"])
+                    self._json({"status":"VOTE_RECORDED","docket_id":payload["docket_id"],"motion_id":payload["motion_id"]}); return
+                if request_path=="/api/agent/governance/dockets/close":
+                    if set(payload)!={"docket_id","motion_id"}: raise ValueError("Docket close requires exactly docket_id and motion_id")
+                    result=governance.close_docket(agent_token=token,docket_id=payload["docket_id"],motion_id=payload["motion_id"])
+                    self._json(result); return
+                self._send(404,"Unknown governance operation","text/plain; charset=utf-8"); return
+            except PermissionError:
+                self._send(403,"Governance action is outside the authenticated seat or mandate","text/plain; charset=utf-8"); return
+            except KeyError:
+                self._send(404,"Governance record not found","text/plain; charset=utf-8"); return
+            except RuntimeError as exc:
+                self._send(409,str(exc),"text/plain; charset=utf-8"); return
+            except (ValueError,TypeError,json.JSONDecodeError) as exc:
+                self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if request_path=="/api/owner/runtime/action-approvals":
             try: token=self._owner_token()
             except PermissionError:
