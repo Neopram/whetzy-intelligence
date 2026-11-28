@@ -299,3 +299,12 @@ Corrected on the canonical branch:
 
 These tests remain TEST_AUTHORED, not TEST_EXECUTED. No local or CI test was run.
 
+
+## Academy W4 continuation — 2026-11-28
+
+Current source reconciliation:
+- W4-01 profile bootstrap: historical defect is superseded; current ProfileStore accepts the dormant unassigned sentinel and bootstrap metadata changes are Owner-gated.
+- W4-04 Academy assessment → skill evidence: already atomic in the current tree through KnowledgeRegistry.record_assessment_in_transaction.
+- W4-05 certificate/career projection: corrected in this continuation. Certificate issue and revocation now append career skill events in the same SQLite transaction as their Academy records; the undefined career_evidence_ref was removed and verified assessment evidence is used.
+- Added failure-injection tests for certificate issue/revocation atomicity. TEST_AUTHORED, not executed.
+- W4-02 reviewer access to runtime artifacts remains open: put_runtime still defaults ACL to learner-only and Academy evidence verification requires assessor access. A narrowly scoped Owner-authorized grant/revoke path bound to exact learner, assessor, assessment/review case, department, data class and expiry is still required.
