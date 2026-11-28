@@ -1057,3 +1057,23 @@ This is a cross-wave integration tranche under the existing Academy, runtime, go
 
 ### Status
 Configuration and documentation are integrated. The new Python audit and tests are authored but not executed. No exact-SHA test pass, live agent activation, commercial pilot, deployment or revenue is claimed.
+
+
+## Single-release finalization control — 2026-11-28
+
+The one canonical release vehicle is PR #25 to main. It remains OPEN / DRAFT / unmerged. At the latest recorded PR snapshot before the status refresh it contained 507 files and 2,603 commits ahead of main (0 behind). GitHub mergeable=true is only a conflict signal. No exact-head PR workflow run was returned and no full test suite is claimed as executed.
+
+The current registry reconciliation is:
+- 213 acceptance controls; 213 unique identifiers.
+- 3 PASS, 135 IN_PROGRESS, 73 NOT_STARTED, 2 BLOCKED, 0 WAIVED.
+- G6-16 is Venture and product decision governance.
+- G6-20 is External Provider Identity and Capability Dossiers.
+- A dedicated regression assertion preserves the distinction.
+
+Remote JSON syntax validation was repeated against all 67 config/*.json files: 67 valid, 0 parse failures. This verifies JSON parsing only; it is not complete JSON Schema validation, runtime validation or test execution.
+
+The canonical WI 2.1 roadmap still contains 12 waves W0–W11. W0–W10 are IN_PROGRESS and W11 is BLOCKED. No wave is fully accepted under the full definition of done. Therefore 12 wave gates remain open including W0; 11 subsequent wave gates remain after W0 closes.
+
+WI Business Ventures & Revenue is represented by a non-authorizing division overlay, six commercial studios and 23 candidate profile references. The Director and studio leads remain vacant; active assignments are empty and EUR 0 remains the default. Whetzy is separately compartmentalized. The 39 agent learning paths remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY; no runtime principal, presence assignment or provider is enabled.
+
+Do not mark program waves complete, mark the PR ready, merge, close source PRs, activate agents/providers, or deploy until the exact-SHA test, security, recovery, browser E2E and FGT approval gates are satisfied.
