@@ -1,0 +1,83 @@
+# WI current continuation handoff — 2026-11-28
+
+**Scope:** WI repository only (Neopram/whetzy-intelligence).  
+**Canonical release PR:** #25 — integration/wi-single-release-2026-11-28 → main.  
+**Owner:** Founder / Owner (FGT).  
+**Status:** implementation in progress; tests deliberately deferred to the final clean local run.
+
+## 1. Live repository snapshot before this handoff commit
+
+The live GitHub metadata was refreshed before this continuation:
+- Default branch: main.
+- PR #25: OPEN, DRAFT, unmerged, GitHub reported mergeable=true.
+- PR #25 base SHA: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- PR #25 head SHA before this continuation: e0ee344c64a9f56c6961805512eec295ed35100e.
+- PR metadata: 2,800 commits, 521 changed files, +94,836 / -1,274.
+- PR #26 remains OPEN and unmerged; its roadmap changes are present in PR #25's tree. Keep #26 as provenance; do not merge it separately.
+- No merge, deployment, agent activation, worker startup, provider activation, external outreach or Whetzy repository write was performed.
+
+Refresh the live PR head and changed-file counts after every write. The SHA above is a pre-continuation reference, not the resulting HEAD.
+
+## 2. WI-only extraction decision
+
+The combined WI × Whetzy master directive is split by repository ownership:
+- This PR implements WI institution, governance, runtime, scheduler, agent/Academy, Headquarters, finance isolation, Business Ventures & Revenue, WI engineering controls and the WI-side integration boundary.
+- Whetzy product implementation (curriculum quality, learner UX, adaptive learning efficacy, billing, browser code execution, student privacy operations and Whetzy release engineering) is not implemented in this repository.
+- WI may hold a documented read-only, least-privilege contract for Whetzy. No production DB access, student-level PII, billing credentials, Whetzy write authority or mandatory runtime dependency is introduced.
+- Whetzy remains operationally independent if WI is unavailable.
+
+The canonical WI extraction and phase crosswalk is docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md; the canonical institutional roadmap is docs/ROADMAP.md. These are complementary: phases 00–20 are not the same denominator as legacy waves W0–W11.
+
+## 3. Interrupted governance tranche — recovery state
+
+The latest PR #25 tree contains the prior tranche's governance implementation:
+- institutional governance and authenticated Mission Control docket routes/projections;
+- seat/body-scoped agent docket detail;
+- target-bound and digest-bound FGT ratification for Venture Foundry transitions and product release readiness;
+- transactional venture state, decision record and EventLedger integration;
+- additive release-approval schema migration preserving legacy records;
+- Mission Control governance/venture/release UI and route tests;
+- release-contract and institutional-roster audits wired into scripts/verify_wi.py;
+- Academy certificate lifecycle corrections and narrowly scoped artifact-review grants.
+
+These are source-presence and integration findings, not test-pass claims. Continue reviewing each route from authenticated principal through service, transaction, ledger and UI. In particular, retain tests for docket mismatch, expiry, replay, one-time consumption, rollback, append-only guarantees, cross-compartment denial and reviewer artifact ACL.
+
+### Defect found and corrected in this continuation
+
+Static inspection of tests/test_release_readiness.py found invalid test fixtures in the exact-version/manifest binding test and legacy migration test:
+- references to self.lifecycle and self.review were not initialized by setUp;
+- WrongBinding("owner") passed a constructor argument to a fake class with no such initializer.
+
+The test now constructs FakeLifecycle() and FakeReview() explicitly and instantiates WrongBinding() without an unsupported argument. This is a source correction only. The test has **not** been executed; it remains TEST_AUTHORED pending the final local run.
+
+## 4. Work order — shortest safe critical path
+
+1. **Governance completion:** finish the interrupted route/service/transaction review; ensure identity comes from verified session context; test target/digest/time binding, docket consumption, append-only ledgers and denial cases.
+2. **Runtime and scheduler:** trace every queue writer and scheduler caller; reconcile budget reservations; prove lease fencing, duplicate delivery, shutdown, restart and uncertain-action handling.
+3. **Academy and artifact evidence:** verify enrollment/assessment/certificate/career transactions, reviewer grants, independent assessor checks, expiry and artifact ownership.
+4. **Mission Control/HQ:** reconcile all route methods and UI actions; verify persisted state, no synthetic presence, 2D fallback and browser E2E coverage.
+5. **Business Ventures & Revenue:** validate the six studio definitions, mission templates, evidence gates and zero-budget state; leadership stays vacant and no external action is authorized.
+6. **Financial/capital isolation:** validate compartment ledgers and paper-only research; no keys, custody, signing, live trading, token issuance or money movement.
+7. **WI↔Whetzy boundary:** keep read-only metadata/code/docs/tests/config/workflow access allowlisted; aggregate metrics only; no direct production DB or learner PII.
+8. **Release assurance:** complete exact-SHA verifier, local Python/HTTP suite, browser E2E, concurrency/recovery/migration/backup-restore and independent review. Tests are intentionally deferred until the clean local final run requested by FGT.
+
+## 5. Evidence states
+
+- Repository code/config/docs/tests found: EXISTS.
+- A source path wired to a demonstrated caller: INTEGRATED only where the call path has been inspected.
+- Tests present: TEST_AUTHORED.
+- Tests run and passed: none newly claimed in this continuation.
+- Security reviewed, operational and production verified: not claimed.
+- GitHub mergeability is not test evidence and does not close a wave.
+
+The unified verifier currently includes Python/Node environment checks, compilation, JSON validation, JavaScript syntax, static roster and release-contract audits, and unittest discovery. Browser E2E remains a configured-gap gate until a real local Playwright setup and tests exist. Do not silently skip that gate.
+
+## 6. Canonical work chain and release policy
+
+Use docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md as the detailed WI-only dependency chain; docs/ROADMAP.md as the canonical phase roadmap; docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md as source-PR provenance; and docs/WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md for the eventual release cutover.
+
+Keep PR #25 Draft. Do not merge or deploy. Do not start paid/hosted infrastructure or Actions runs without approval. Local tests are to be executed only at the final clean-checkout stage, on the exact frozen candidate SHA, with environment versions, command, full logs, exit code and report artifact retained.
+
+## 7. Remaining wave count
+
+The legacy acceptance plan has 12 gates, W0–W11. The last registry snapshot described in PR #25 had W0–W10 IN_PROGRESS and W11 BLOCKED, so **12 wave gates remained open** at that snapshot. After W0 is accepted, 11 later gates remain. Recompute the count from the live registry before each status report; do not combine this count with canonical roadmap phases 00–20.
