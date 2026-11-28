@@ -530,4 +530,39 @@ class RuntimeTests(unittest.TestCase):
                 sessions=other_sessions,model_adapters={"fake":FakeModel()},
                 artifacts=ArtifactStore(self.root/"other-artifacts"),resource_budgets=self.budgets)
 
+
+    def test_runtime_run_and_task_submission_commit_with_result_audit(self):
+        result = self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            run = db.execute("SELECT status,artifact_hash FROM runtime_runs WHERE run_id=?",
+                (result["run_id"],)).fetchone()
+            submission = db.execute("SELECT review_status,artifact_hash FROM task_submissions WHERE task_id='t1'").fetchone()
+            event_count = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE aggregate_id='t1' AND event_type='runtime.result.persisted'""").fetchone()[0]
+        self.assertEqual(run, ("AWAITING_REVIEW", result["artifact_hash"]))
+        self.assertEqual(submission, ("PENDING", result["artifact_hash"]))
+        self.assertEqual(event_count, 1)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_runtime_result_audit_failure_rolls_back_run_and_submission(self):
+        original = self.ledger.append_in_transaction
+        def fail_runtime_result(db, **kwargs):
+            if kwargs.get("event_type") == "runtime.result.persisted":
+                raise RuntimeError("injected runtime result audit failure")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_runtime_result
+        try:
+            with self.assertRaises(RuntimeError):
+                self.runtime.execute_one(session_token=self.worker)
+        finally:
+            self.ledger.append_in_transaction = original
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runtime_runs").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM task_submissions").fetchone()[0], 0)
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE aggregate_id='t1' AND event_type='runtime.result.persisted'""").fetchone()[0], 0)
+        self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+
 if __name__=="__main__": unittest.main()
