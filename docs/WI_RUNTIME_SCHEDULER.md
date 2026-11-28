@@ -62,3 +62,12 @@ Two adjacent paths must not be mistaken for TaskScheduler callers:
 - Mission Control's marketplace deliverable review route calls MarketplaceDeliverableAssurance, not TaskScheduler.review_submission.
 
 The earlier "Required integration before production" checklist above is a historical baseline. The current runtime host injects authenticated sessions, policy, cancellation, protected artifacts/context and ResourceBudgetLedger. The latest continuation adds explicit Owner action and budget recovery endpoints; these are documented in WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md. All code and tests remain pending execution on the exact final SHA.
+
+
+## Recovery hardening — 28 November 2026
+
+- Owner requeue is now blocked while the task has any `RESERVED` primary resource-budget reservation, or while any `RESERVED` auxiliary reservation is correlated to that task or its parent mission. Reservation closure must precede restoring queue eligibility; action status alone is not sufficient.
+- The reservation checks and queue transition execute under the same `BEGIN IMMEDIATE` transaction. A missing budget table is tolerated for legacy/minimal databases; when the canonical tables exist, unresolved rows fail closed.
+- The authenticated Owner release path verifies the durable Owner session using the same active SQLite write transaction as the queue transition. Concurrent session revocation therefore serializes before or after the release rather than racing between verification and mutation.
+- New regression cases cover primary and auxiliary reservation gates, successful requeue after both settle, transaction-bound Owner session verification and rejection of a revoked session. They are authored but NOT EXECUTED.
+- These controls do not independently validate the contents of `evidence_refs`; those remain Owner-provided references. Exact-SHA tests, multi-process concurrency/fault injection and independent review remain required.
