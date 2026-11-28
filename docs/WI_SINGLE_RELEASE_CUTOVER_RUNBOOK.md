@@ -10,6 +10,8 @@ All accepted work is reviewed and merged through one canonical PR (#25), then de
 
 One PR and one deployment do not mean enabling every subsystem. The release includes dormant foundations and configuration; runtime workers, model providers, wallet connections, external research, customer outreach, Whetzy writes and live financial actions remain disabled unless separately authorized.
 
+The repository settings currently allow squash, merge-commit and rebase merging. Because the target is one consolidated release commit, the recommended final strategy is **Squash and merge PR #25** after all release gates pass. This lands one commit on `main`; the original 2,600+ source commits and PR history remain traceable through the Draft PR, source PR records and integration ledger. Confirm the repository merge settings again at cutover.
+
 ## 2. Hard preconditions
 
 Do not start cutover until all are true:
