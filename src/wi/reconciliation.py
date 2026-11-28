@@ -95,10 +95,12 @@ class ActionReconciler:
                               agent_id: str, idempotency_key: str, decision: str,
                               evidence_ref: str) -> dict[str, Any]:
         """Authenticate the owner session before allowing a reconciliation decision."""
-        identity = owner_sessions.verify(owner_session)
+        # The authoritative verification is repeated inside the same write
+        # transaction that reconciles the action and its auxiliary reservation.
         return self.resolve(agent_id=agent_id, idempotency_key=idempotency_key,
                             decision=decision, evidence_ref=evidence_ref,
-                            owner_id=identity.owner_id)
+                            owner_id=self.owner_id, _owner_sessions=owner_sessions,
+                            _owner_session=owner_session)
 
     def history_authenticated(self, *, owner_sessions: Any, owner_session: str,
                               agent_id: str, idempotency_key: str) -> list[dict[str, Any]]:
@@ -108,7 +110,8 @@ class ActionReconciler:
                             owner_id=identity.owner_id)
 
     def resolve(self, *, agent_id: str, idempotency_key: str, decision: str,
-                evidence_ref: str, owner_id: str) -> dict[str, Any]:
+                evidence_ref: str, owner_id: str, _owner_sessions: Any = None,
+                _owner_session: str | None = None) -> dict[str, Any]:
         """Record a decision. Confirmed outcomes are terminal and never auto-replayed."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the configured owner may reconcile an external action")
@@ -127,6 +130,11 @@ class ActionReconciler:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             action = db.execute("""SELECT mission_id,status FROM runtime_action_requests
                 WHERE agent_id=? AND idempotency_key=?""",
                 (agent_id, idempotency_key)).fetchone()
