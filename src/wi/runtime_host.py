@@ -382,7 +382,7 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
  return tuple(departments),tuple(skills)
 
 def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
- root=Path(root);database=Path(database)
+ root=Path(root);database=Path(database).resolve()
  secret_bytes=load_runtime_session_secret(secret_manager_adapter)
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
  entries=manifest.get("principals",[])
