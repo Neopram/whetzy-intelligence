@@ -541,6 +541,28 @@ class MissionControlHttpTests(unittest.TestCase):
             },token=self.owner_session)
         self.assertEqual(non_fgt_ratification.exception.code,403)
 
+    def test_business_ventures_division_projection_is_fgt_only_and_non_fabricating(self):
+        with self.request("/api/owner/business-ventures/division",
+                          headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            projection=json.loads(response.read())
+        self.assertTrue(projection["read_only"])
+        self.assertEqual(projection["division"]["id"],"wi-business-ventures-revenue")
+        self.assertEqual(len(projection["studios"]),6)
+        self.assertEqual(projection["active_assignment_count"],0)
+        self.assertEqual(projection["default_budget_eur"],0)
+        self.assertFalse(projection["customer_contact_enabled"])
+        self.assertFalse(projection["spend_enabled"])
+        self.assertIn("NO_VERIFIED_REVENUE",projection["revenue_evidence_state"])
+        self.assertTrue(all(x["lead_state"]=="VACANT" for x in projection["studios"]))
+        with self.assertRaises(HTTPError) as non_fgt:
+            self.request("/api/owner/business-ventures/division",
+                headers={"Authorization":"Bearer "+self.owner_session})
+        self.assertEqual(non_fgt.exception.code,403)
+        with self.assertRaises(HTTPError) as agent_denied:
+            self.request("/api/owner/business-ventures/division",
+                headers={"Authorization":"Bearer "+self.agent_tokens["mission-orchestrator"]})
+        self.assertEqual(agent_denied.exception.code,403)
+
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
         with self.assertRaises(HTTPError) as unauthenticated:
             urlopen(Request(self.base+"/api/owner/runtime/clearance",method="GET",
