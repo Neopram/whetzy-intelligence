@@ -80,9 +80,9 @@ class ReleaseReadinessTests(unittest.TestCase):
                     "owner_decision":"RATIFY","resolution_status":"RATIFIED",
                     "bound_evidence_refs":["release-version:another-version",
                                            "release-manifest-sha256:"+"c"*64]}
-        service=ReleaseReadinessService(self.db,product_lifecycle=self.lifecycle,
-            asset_review=self.review,owner_sessions=FakeOwner(),owner_id="FGT",
-            artifact_store=FakeArtifacts(),governance=WrongBinding("owner"))
+        service=ReleaseReadinessService(self.db,product_lifecycle=FakeLifecycle(),
+            asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
+            artifact_store=FakeArtifacts(),governance=WrongBinding())
         with self.assertRaises(PermissionError):
             service.approve(owner_session="owner",version_id="pv-"+"1"*32,
                 review_case_id="ar-1",rights_evidence_refs=["rights:1"],
@@ -167,8 +167,8 @@ class ReleaseReadinessTests(unittest.TestCase):
             db.execute("""INSERT INTO owner_release_approvals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 ("legacy","asset","version","artifact","a"*64,"review","[]","{}","b"*64,
                  "FGT","nonce","2026-11-01T00:00:00Z","OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
-        ReleaseReadinessService(database=legacy_db,product_lifecycle=self.lifecycle,
-            asset_review=self.review,owner_sessions=FakeOwner(),owner_id="FGT",
+        ReleaseReadinessService(database=legacy_db,product_lifecycle=FakeLifecycle(),
+            asset_review=FakeReview(),owner_sessions=FakeOwner(),owner_id="FGT",
             artifact_store=FakeArtifacts(),governance=FakeGovernance())
         with sqlite3.connect(legacy_db) as db:
             columns={row[1] for row in db.execute("PRAGMA table_info(owner_release_approvals)")}
