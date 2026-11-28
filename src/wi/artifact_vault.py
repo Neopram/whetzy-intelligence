@@ -280,6 +280,15 @@ class EncryptedArtifactVault:
             if artifact_expiry<=now:raise ArtifactAccessDenied("Artifact is expired")
             expires=min(artifact_expiry,now+timedelta(days=7))
             expires_at=expires.isoformat(timespec="seconds")
+            existing=db.execute("""SELECT g.grant_id,g.expires_at,e.event_type
+                FROM artifact_review_grants g JOIN artifact_review_grant_events e
+                  ON e.event_id=(SELECT MAX(e2.event_id) FROM artifact_review_grant_events e2
+                    WHERE e2.grant_id=g.grant_id)
+                WHERE g.digest=? AND g.learner_id=? AND g.assessor_id=? AND g.department=?
+                  AND g.review_case_id=? ORDER BY g.granted_at DESC LIMIT 1""",
+                (digest,learner_id,assessor_id,department,review_case_id)).fetchone()
+            if existing and existing[2]=="GRANTED" and existing[1]>now.isoformat(timespec="seconds"):
+                raise ArtifactAccessDenied("An active grant already exists for this exact review")
             created=now.isoformat(timespec="seconds")
             db.execute("""INSERT INTO artifact_review_grants
                 (grant_id,digest,learner_id,assessor_id,department,review_case_id,data_class,
@@ -347,8 +356,10 @@ class EncryptedArtifactVault:
                 WHERE g.digest=? AND g.assessor_id=? AND g.learner_id=? AND g.department=?
                   AND g.review_case_id=? ORDER BY g.granted_at DESC""",
                 (digest,assessor_id,learner_id,department,review_case_id)).fetchall()
-        grant=next((row for row in rows if row[2]=="GRANTED" and row[1]>now),None)
-        if grant is None:
+        # Only the newest grant governs this exact scope. A revoked newest grant
+        # must not fall back to an older grant record.
+        grant=rows[0] if rows else None
+        if grant is None or grant[2]!="GRANTED" or grant[1]<=now:
             raise ArtifactAccessDenied("No active Owner-authorized grant exists for this exact review")
         return self._get_authorized(artifact_ref=artifact_ref,agent_id=assessor_id,
             department=department,max_data_class="INTERNAL",
