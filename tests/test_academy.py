@@ -114,6 +114,29 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(cert["state"],"ISSUED")
         self.assertEqual(self.sessions.get_principal("learner").skills,("evidence-synthesis",))
         self.assertFalse(cert["permissions_changed"])
+        with sqlite3.connect(self.db) as db:
+            career=db.execute("""SELECT payload_json FROM ledger_events
+                WHERE event_type='career.skill.verified' AND aggregate_id='learner'
+                ORDER BY event_id DESC LIMIT 1""").fetchone()
+        self.assertIsNotNone(career)
+        self.assertIn('"evidence_ref":"evidence:assessment-1"',career[0])
+
+    def test_certificate_and_career_skill_projection_rollback_as_one_transaction(self):
+        self.enroll_and_assess()
+        original=self.career.record_in_transaction
+        def fail_career(db, **kwargs):
+            raise RuntimeError("injected certificate career projection failure")
+        self.career.record_in_transaction=fail_career
+        with self.assertRaisesRegex(RuntimeError,"injected certificate career projection"):
+            self.academy.issue_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-atomic",assessment_id="assessment-1",
+                approval_ref="fgt-approval:atomic")
+        self.career.record_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_certifications WHERE certificate_record_id='cert-atomic'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM academy_certification_events WHERE certificate_record_id='cert-atomic'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='academy.certification.issued' AND aggregate_id='cert-atomic'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='career.skill.verified' AND aggregate_id='learner'").fetchone()[0],0)
 
     def test_assessment_and_skill_projection_rollback_as_one_transaction(self):
         self.academy.enroll(agent_token=self.learner,enrollment_id="enroll-atomic",
