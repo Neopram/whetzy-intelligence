@@ -23,14 +23,15 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT_DEFAULT = ROOT / ".wi-verification" / "latest.json"
 
 
-def _run(command: list[str], *, env: dict[str, str] | None = None) -> tuple[int, str]:
+def _run(command: list[str], *, env: dict[str, str] | None = None,
+         echo: bool = True) -> tuple[int, str]:
     completed = subprocess.run(
         command, cwd=ROOT, env=env, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
         shell=(os.name == "nt" and command[0].lower().endswith(".cmd")),
     )
     output = completed.stdout or ""
-    if output:
+    if echo and output:
         print(output, end="" if output.endswith("\n") else "\n")
     return completed.returncode, output
 
