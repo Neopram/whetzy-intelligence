@@ -200,3 +200,6 @@ New regression coverage authored (not executed):
 - Authenticated reconciliation verifies the Owner session inside the active write transaction.
 
 The tests include hash-chain verification after concurrent reservation and claim paths. They are source-authored, not evidence of runtime behavior. Still required: run the exact final SHA on a supported Windows/Linux environment; multi-process (not only thread) contention; hard process termination at each write boundary; WAL checkpoint/backup/restore; migration matrix across historical schemas; disk-full and ledger-write failure injection; and independent security review.
+
+
+**Additional reconciliation-auth fence — 2026-11-28:** `ActionReconciler.resolve_authenticated` now passes the Owner session authority into the reconciliation operation and verifies it on the same active `BEGIN IMMEDIATE` connection used for action status, auxiliary budget disposition, reconciliation record and ledger writes. This closes the session-revocation race for action reconciliation as well as scheduler release. A regression asserts that the verifier receives an active transaction; authored, NOT EXECUTED. Owner-authenticated history reads are still separate read paths and require a distinct revocation/privacy review.
