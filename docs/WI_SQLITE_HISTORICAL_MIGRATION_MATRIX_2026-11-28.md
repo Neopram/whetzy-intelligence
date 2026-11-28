@@ -84,3 +84,10 @@ A follow-up source audit confirmed the RuntimeHost's shared-file wiring and iden
 Regression methods were added to the scheduler and dispatcher test modules. They are AUTHORED, NOT EXECUTED. The detailed consumer audit is `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`.
 
 This does not complete the historical schema inventory. MissionStore still has no explicit additive migration/version contract, and other WI SQLite owners have not yet been exhaustively enumerated. G1-05 remains IN_PROGRESS.
+
+
+## Static repository inventory support — 2026-11-28
+
+`scripts/wi_engineering_audit.py` now emits a read-only `sqlite_inventory` containing AST-discovered `sqlite3.connect` calls and path expressions, literal SQL DDL/PRAGMA operations, and transaction/audit append sites. `scripts/verify_wi.py` already invokes this inventory tool. A regression fixture was added to `tests/test_wi_engineering_audit.py`.
+
+The scanner has not been executed on this candidate. It is an index for human review, not a complete schema manifest: dynamic SQL, indirect connection factories and runtime path resolution may be missed. The migration matrix remains partial until the exact-SHA report is reviewed and every discovered store is reconciled with supported legacy snapshots.
