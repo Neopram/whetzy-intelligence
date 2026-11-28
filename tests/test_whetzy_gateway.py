@@ -3,6 +3,7 @@ import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 from wi.ledger import EventLedger
 from wi.owner_auth import OwnerSessionAuthority
 from wi.runtime import AgentPrincipal, RuntimeDenied, SessionAuthority
@@ -206,6 +207,29 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
     def test_invalid_runtime_session_is_rejected(self):
         self._grant()
         with self.assertRaises(RuntimeDenied): self._authorize(runtime_token="invalid-token")
+
+
+    def test_rejects_split_ledger_database(self):
+        with self.assertRaisesRegex(ValueError, "share one database"):
+            WhetzyGovernanceGateway(self.root / "other.db", owner_sessions=self.owner,
+                runtime_sessions=self.runtime, ledger=self.ledger, owner_id="FGT")
+
+    def test_grant_creation_rolls_back_if_audit_append_fails(self):
+        with patch.object(self.ledger, "append_in_transaction", side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(OSError):
+                self._grant()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM whetzy_access_grants WHERE grant_id='grant-1'").fetchone()[0])
+
+    def test_authorization_request_and_quota_roll_back_if_audit_append_fails(self):
+        self._grant()
+        with patch.object(self.ledger, "append_in_transaction", side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(OSError):
+                self._authorize()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute("SELECT COUNT(*) FROM whetzy_access_requests WHERE request_id='request-1'").fetchone()[0])
+            self.assertEqual(0, db.execute("SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'").fetchone()[0])
+
 
 if __name__=="__main__":
     unittest.main()
