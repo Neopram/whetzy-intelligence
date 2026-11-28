@@ -39,6 +39,9 @@ class FakeGovernance:
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
         if owner_token != "owner" or docket_id != "ratified:release-1":
             raise PermissionError("Unratified governance decision")
+        refs=set(required_evidence_refs or [])
+        if not any(x.startswith("release-version:") for x in refs) or not any(x.startswith("release-manifest-sha256:") for x in refs):
+            raise PermissionError("Release decision is not bound to exact version and manifest")
         return {"docket_id":docket_id,"decision_digest":"d"*64,
                 "owner_decision":"RATIFY","resolution_status":"RATIFIED",
                 "bound_evidence_refs":sorted(required_evidence_refs or [])}
