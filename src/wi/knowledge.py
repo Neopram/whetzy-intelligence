@@ -165,7 +165,7 @@ class KnowledgeStore:
                  approved_by,created_at,updated_at)
                 VALUES(?,?,?,?,?,?,?,0,?,?,?)""",
                 (source_id,url,host,publisher,license_status,purpose,department,actor_id,now,now))
-        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
                 event_type="knowledge.source.registered", aggregate_id=source_id,
                 correlation_id=source_id, payload={"host":host,"publisher":publisher,
                     "license_status":license_status,"enabled":False})
@@ -183,7 +183,7 @@ class KnowledgeStore:
                 raise PermissionError("Unknown or permission-required rights cannot be enabled")
             db.execute("UPDATE knowledge_sources SET enabled=1, approved_by=?, rights_evidence_ref=?, updated_at=? WHERE source_id=?",
                        (actor_id,rights_evidence_ref,_now(),source_id))
-        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
                 event_type="knowledge.source.enabled", aggregate_id=source_id,
                 correlation_id=source_id, payload={"rights_evidence_ref":rights_evidence_ref})
         return self.get_source(source_id)
@@ -197,7 +197,7 @@ class KnowledgeStore:
                              (_now(),source_id))
             if cur.rowcount != 1:
                 raise KeyError(source_id)
-        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
                 event_type="knowledge.source.disabled", aggregate_id=source_id,
                 correlation_id=source_id, payload={"reason":reason})
         return self.get_source(source_id)
@@ -262,7 +262,7 @@ class KnowledgeStore:
                  retrieved_at,content_type,len(raw),digest,extracted,metadata_json,rights_status,raw,retrieved_at))
             row = db.execute("SELECT * FROM knowledge_documents WHERE source_id=? AND sha256=?",
                              (source_id,digest)).fetchone()
-        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="connector", domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="connector", domain="knowledge",
                 event_type="knowledge.document.quarantined", aggregate_id=document_id,
                 correlation_id=source_id, payload={"source_id":source_id,"sha256":digest,
                     "byte_count":len(raw),"content_type":content_type,"review_status":"QUARANTINED"})
@@ -326,7 +326,7 @@ class KnowledgeStore:
                        (review_id,"DOCUMENT",document_id,decision,reviewer_id,reason,
                         canonical_json(evidence_refs),_now()))
             updated = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?", (document_id,)).fetchone()
-        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
                 event_type="knowledge.document.reviewed", aggregate_id=document_id,
                 correlation_id=document_id, payload={"decision":decision,"reviewer_id":reviewer_id,
                     "reason":reason,"evidence_refs":evidence_refs})
@@ -354,7 +354,7 @@ class KnowledgeStore:
                 VALUES(?,?,?,?,?,'UNVERIFIED','Not yet assessed',?,?,?,?)""",
                 (claim_id,normalized_claim,claim_type,scope,time_window,canonical_json(hypotheses),
                  created_by,now,now))
-        self.ledger.append_in_transaction(db,actor_id=created_by,actor_version="research",domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=created_by,actor_version="research",domain="knowledge",
                 event_type="knowledge.claim.created",aggregate_id=claim_id,correlation_id=claim_id,
                 payload={"claim_type":claim_type,"scope":scope,"time_window":time_window})
         return self.get_claim(claim_id)
@@ -375,7 +375,7 @@ class KnowledgeStore:
                 raise PermissionError("Only independently reviewed documents can support institutional claim dossiers")
             db.execute("INSERT INTO claim_evidence VALUES(?,?,?,?,?,?,?)",
                        (claim_id,document_id,relation,excerpt,locator,actor_id,_now()))
-        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="research",domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="research",domain="knowledge",
                 event_type="knowledge.claim.evidence_attached",aggregate_id=claim_id,
                 correlation_id=claim_id,payload={"document_id":document_id,"relation":relation,
                     "locator":locator})
@@ -417,7 +417,7 @@ class KnowledgeStore:
             db.execute("INSERT INTO knowledge_reviews VALUES(?,?,?,?,?,?,?,?)",
                 ("review-"+hashlib.sha256((claim_id+reviewer_id+now).encode()).hexdigest()[:20],
                  "CLAIM",claim_id,status,reviewer_id,reason,"[]",now))
-        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
                 event_type="knowledge.claim.assessed",aggregate_id=claim_id,correlation_id=claim_id,
                 payload={"status":status,"reviewer_id":reviewer_id,"reason":reason,
                     "supporting":counts["supporting"] or 0,"contradicting":counts["contradicting"] or 0})
@@ -463,7 +463,7 @@ class KnowledgeStore:
                 (publisher_key,publisher,label,description,evidence_refs_json,reviewed_by,reviewed_at)
                 VALUES(?,?,?,?,?,?,?)""",
                 (publisher_key,publisher,label,description,canonical_json(evidence_refs),reviewer_id,_now()))
-        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
                 event_type="knowledge.source_perspective.reviewed",aggregate_id=publisher_key,
                 correlation_id=publisher_key,payload={"label":label,"evidence_refs":evidence_refs,
                     "scope":"publisher_or_outlet_only"})
