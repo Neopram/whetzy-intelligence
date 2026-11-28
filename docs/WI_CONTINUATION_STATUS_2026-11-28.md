@@ -424,3 +424,11 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Added `test_process_termination_recovers_budget_transaction_at_audit_boundaries` to `tests/test_resource_budgets.py`. Spawned child processes terminate abruptly with `os._exit` at two points inside the real `ResourceBudgetLedger.reserve()` transaction: after the reservation insert/before audit append, and after audit append/before commit.
 - The parent reopens SQLite and asserts integrity, absence of the uncommitted reservation and event, and a valid ledger chain. This is authored, NOT EXECUTED; it is not host/power-loss or service-manager recovery evidence.
 - Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED.
+
+
+### Historical SQLite migration matrix — 2026-11-28
+
+- Added `tests/test_sqlite_migration_matrix.py` with three legacy fixtures for ResourceBudgetLedger (primary + auxiliary reservation tables), TaskScheduler (`lease_token`, `depends_on_json`, `next_attempt_at`) and ActionReconciler (four Owner reconciliation metadata columns).
+- Each fixture asserts the existing row survives the additive upgrade and a second initialization is idempotent. These tests are AUTHORED, NOT EXECUTED.
+- Canonical scope and gaps: `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`. This is not a full inventory of every historical WI database; MissionStore has no explicit additive ALTER migration in its inspected constructor.
+- G1-05 remains IN_PROGRESS; G9-07 remains NOT_STARTED. No acceptance PASS is inferred.
