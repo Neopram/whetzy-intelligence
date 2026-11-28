@@ -194,3 +194,8 @@ Source review found that `MissionStore.create()`, `record_owner_approval()` and 
 ## 17. MissionStore atomicity remediation — 2026-11-28
 
 The prior MissionStore/EventLedger split-write and pre-transaction Owner verification gap is source-remediated in `src/wi/missions.py`: same resolved SQLite path is enforced for MissionStore/EventLedger and OwnerSessionAuthority; mission create, approval and transition use `BEGIN IMMEDIATE` plus `append_in_transaction()`; authenticated Owner verification uses the active connection. RuntimeHost already wires these services to the same database. `tests/test_missions.py` contains 12 methods including deterministic audit rollback and revocation-boundary cases; AUTHORED, NOT EXECUTED. Do not mark G1-05 PASS until exact-SHA tests and independent review.
+
+
+### MissionStore concurrency regressions — 2026-11-28
+
+Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
