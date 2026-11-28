@@ -1327,13 +1327,13 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(status["supervisor_mode"],"BLOCKED_UNTIL_READY")
 
     def test_knowledge_observatory_endpoints_are_owner_authenticated_read_only_and_empty_by_default(self) -> None:
-        with self.request("/api/knowledge/summary") as response:
+        with self.request("/api/knowledge/summary", headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
         self.assertEqual(summary["sources"], 0)
         self.assertEqual(summary["enabled_sources"], 0)
         self.assertEqual(summary["quarantined_documents"], 0)
         for endpoint in ("/api/knowledge/sources", "/api/knowledge/documents", "/api/knowledge/claims"):
-            with self.request(endpoint) as response:
+            with self.request(endpoint, headers={"Authorization":"Bearer "+self.owner_session}) as response:
                 self.assertEqual(json.loads(response.read()), [])
         with self.assertRaises(HTTPError) as raised:
             self.request("/api/knowledge/summary", headers={})
