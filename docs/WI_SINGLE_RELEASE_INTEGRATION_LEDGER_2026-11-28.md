@@ -233,3 +233,10 @@ A deployment topology blocker is explicit: Mission Control currently binds to lo
 ## 15. One-commit release strategy
 
 Repository metadata confirms `allow_squash_merge=true`. Since the goal is one unified release commit on `main`, the recommended final operation is Squash and merge of PR #25 after all gates pass. This consolidates the 2,600+ candidate/source commits into one mainline commit while preserving the original PRs, branch refs and this provenance ledger for audit. This is a recommendation only; no merge was performed.
+
+
+## WI Business Ventures & Revenue Mission Control projection — 2026-11-28
+
+Added GET /api/owner/business-ventures/division, an FGT-only read projection joining the institutional_divisions, venture_studio_staffing, agent roster and Academy learning-path registries. It returns the division mandate, six studios, candidate profiles with real enrollment/qualification states, vacant Director/studio-lead posts, zero active assignments, EUR 0 default budget and independent portfolio boundaries. It explicitly does not claim collected revenue and reports customer-contact/spend/Whetzy-write flags as disabled.
+
+The existing W6 Business Studio workspace now renders this division projection after FGT authentication. This is an organization and staffing view only; it creates no appointments, principals, assignments or permissions. Regression coverage is authored but not executed.
