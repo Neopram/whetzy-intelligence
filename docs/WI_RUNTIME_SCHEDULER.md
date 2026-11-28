@@ -71,3 +71,11 @@ The earlier "Required integration before production" checklist above is a histor
 - The authenticated Owner release path verifies the durable Owner session using the same active SQLite write transaction as the queue transition. Concurrent session revocation therefore serializes before or after the release rather than racing between verification and mutation.
 - New regression cases cover primary and auxiliary reservation gates, successful requeue after both settle, transaction-bound Owner session verification and rejection of a revoked session. They are authored but NOT EXECUTED.
 - These controls do not independently validate the contents of `evidence_refs`; those remain Owner-provided references. Exact-SHA tests, multi-process concurrency/fault injection and independent review remain required.
+
+
+## Queue-writer parity and parent-state fencing — 28 November 2026
+
+- `TaskScheduler.enqueue` retains its early MissionStore precheck for fast rejection, but now re-reads the persisted parent mission status and department inside `BEGIN IMMEDIATE` before inserting. Dependency existence and same-mission membership are checked under that same write lock.
+- `MissionPlanDispatcher` remains the deliberate second `task_queue` writer because it atomically commits the mission approval, mission transition, task batch and ledger events. Its generated task payloads now pass the same `_validate_task_payload` secret-bearing-key validator used by `TaskScheduler.enqueue`, are capped at 32 KiB, and use a bounded non-empty assigned principal ID.
+- Added regression coverage for a stale pre-read mission status (the persisted mission is already CANCELLED) and for a failure in the direct dispatch payload validator rolling back mission approval and every task insert.
+- These source changes reduce the semantic gap between the two writers. They do not prove complete differential equivalence for all enqueue inputs, nor do they replace multi-process SQLite race and fault-injection tests. New tests are authored, NOT EXECUTED.
