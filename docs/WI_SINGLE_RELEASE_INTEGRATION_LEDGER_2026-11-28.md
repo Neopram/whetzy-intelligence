@@ -298,3 +298,7 @@ GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendme
 - PR #26 remains open as provenance; its changes have been ported, not merged. PR #25 remains the sole WI release candidate.
 - Baseline: PR #25 HEAD 06371c99703f54ee88235e2c7402cdb05494b007, base main bb51d49097b9f0c00734f32b4b05570a9b5349ec, 2,738 commits ahead / 0 behind, 518 changed files. Refresh before subsequent writes or verification.
 - Documentation reconciliation only. No tests executed, no acceptance status promoted, no runtime/provider/agent/financial action activated, no merge/deployment and no Whetzy repository modification.
+
+## G6-16 release approval target-binding defect and correction — 2026-11-28
+
+Source inspection identified a mismatch between the intended governance contract and ReleaseReadinessService: the service called require_owner_ratified_resolution without required_evidence_refs, so any ratified docket could pass the governance check regardless of the exact version/manifest being approved. The service now computes the canonical manifest digest first, requires both release-version:<version_id> and release-manifest-sha256:<digest>, validates the returned proof fields and inserts under BEGIN IMMEDIATE. Existing unique indexes enforce one-time docket and version consumption; duplicate use maps to ReleaseReadinessError. Tests cover exact proof, mismatched proof and docket reuse. Tests are authored, not executed.
