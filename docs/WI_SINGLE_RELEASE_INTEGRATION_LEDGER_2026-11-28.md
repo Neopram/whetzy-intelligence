@@ -354,3 +354,10 @@ Acceptance controls G1-05 and G1-07 were updated with evidence; both remain IN_P
 - Total new test methods in the scheduler recovery/parity continuation: five across `tests/test_owner_auth.py`, `tests/test_scheduler.py` and `tests/test_mission_plan_dispatcher.py`. All are authored, NOT EXECUTED.
 - Acceptance G1-05 remains IN_PROGRESS; registry remains 214 unique controls (4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED). No acceptance state was promoted.
 - Full differential equivalence of both queue writers, two-process race tests, crash/restart fault injection, real migration checks and exact-SHA suite remain open. No Actions run, merge or deployment occurred.
+
+
+## SQLite concurrency and migration hardening — 2026-11-28
+
+Schema initialization/additive migrations in EventLedger, TaskScheduler, MissionPlanDispatcher, ResourceBudgetLedger and ActionReconciler now serialize under `BEGIN IMMEDIATE`. Authenticated ActionReconciler resolution now verifies the Owner session inside the same transaction as action/budget/audit reconciliation.
+
+Five new regression methods cover concurrent budget oversubscription, concurrent idempotency, concurrent legacy schema upgrade, competing task claims and transaction-bound Owner auth. They are authored, NOT EXECUTED. G1-05/G1-07 remain IN_PROGRESS; registry remains 214 unique controls. Multi-process, process-kill, WAL backup/restore, migration-matrix, disk-full, exact-SHA suite and independent review remain open. No Actions run, merge or deployment occurred.
