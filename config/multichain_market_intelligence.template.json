@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0.0",
+  "capability_id": "CAP-MULTICHAIN-TRADING-AND-EVENT-TOKEN-INTELLIGENCE",
+  "status": "DESIGN_ONLY",
+  "budget_eur": 0,
+  "default_mode": "READ_ONLY_RESEARCH_AND_PAPER",
+  "owner": "FGT",
+  "wallets": {
+    "connection_requires_explicit_owner_consent": true,
+    "supported_adapters": {
+      "phantom": {
+        "ecosystems": ["solana", "ethereum", "base", "polygon", "bnb_chain"],
+        "connection_standard": ["wallet_standard", "wallet_provider"],
+        "status": "ADAPTER_SPECIFIED_NOT_CONNECTED"
+      },
+      "trust_wallet": {
+        "ecosystems": ["solana", "evm"],
+        "connection_standard": ["trustconnect", "walletconnect"],
+        "status": "ADAPTER_SPECIFIED_NOT_CONNECTED"
+      },
+      "metamask": {
+        "ecosystems": ["evm", "solana"],
+        "connection_standard": ["metamask_connect_evm", "metamask_connect_solana"],
+        "status": "ADAPTER_SPECIFIED_NOT_CONNECTED"
+      }
+    },
+    "allowed_read_permissions": [
+      "read_public_address_after_consent",
+      "read_chain_and_network",
+      "read_native_and_token_balances",
+      "read_public_transaction_history",
+      "read_allowances_and_approvals_where_supported",
+      "read_public_positions"
+    ],
+    "prohibited": [
+      "request_seed_phrase",
+      "request_private_key",
+      "export_signing_material",
+      "store_wallet_secrets",
+      "agent_sign_transactions",
+      "unbounded_session_keys",
+      "silently_switch_network",
+      "sign_or_send_without_explicit_user_action"
+    ],
+    "signing_modes": {
+      "owner_wallet_review_and_sign": "FUTURE_EXPLICIT_OPT_IN",
+      "scoped_session_key": "DISABLED_PENDING_SEPARATE_SECURITY_PROGRAM",
+      "agent_custody": "PROHIBITED"
+    }
+  },
+  "chains": {
+    "solana": {
+      "market_research": true,
+      "wallet_observation": "OWNER_CONSENT_REQUIRED",
+      "paper_trading": true,
+      "live_execution": false,
+      "token_creation": false
+    },
+    "evm": {
+      "portfolio_observation": "OWNER_CONSENT_REQUIRED",
+      "research": true,
+      "paper_trading": "FUTURE_SCOPE_REVIEW",
+      "live_execution": false,
+      "token_creation": false,
+      "chain_allowlist": []
+    }
+  },
+  "venues": {
+    "jupiter": {"chain": "solana", "quote_and_route_research": true, "unsigned_transaction_preparation": "FUTURE_GATED", "live_execution": false},
+    "orca_whirlpools": {"chain": "solana", "pool_and_quote_research": true, "unsigned_transaction_preparation": "FUTURE_GATED", "live_execution": false},
+    "raydium": {"chain": "solana", "pool_swap_and_launchlab_research": true, "unsigned_transaction_preparation": "FUTURE_GATED", "live_execution": false},
+    "pump_fun": {"chain": "solana", "token_and_market_research": true, "launch_research": true, "live_execution": false, "token_creation": false},
+    "pumpswap": {"chain": "solana", "market_research": true, "live_execution": false}
+  },
+  "market_intelligence": {
+    "event_driven_discovery": true,
+    "sources_must_be_allowlisted_and_provenanced": true,
+    "required_signal_fields": [
+      "source_identity",
+      "published_at",
+      "first_seen_at",
+      "event_category",
+      "entity_and_rights_assessment",
+      "independent_source_count",
+      "attention_velocity",
+      "attention_decay",
+      "geographic_relevance",
+      "market_liquidity",
+      "token_supply_and_holder_concentration",
+      "creator_and_insider_exposure",
+      "market_impact_estimate",
+      "confidence",
+      "counter_hypotheses"
+    ],
+    "must_distinguish_fact_rumour_satire_and_opinion": true,
+    "no_celebrity_endorsement_or_affiliation_inference": true,
+    "no_unlicensed_name_image_voice_or_trademark_use": true,
+    "no_false_news_or_impersonation": true,
+    "no_wash_trading_or_manipulative_promotion": true,
+    "no_guaranteed_returns": true
+  },
+  "paper_trading": {
+    "enabled": true,
+    "must_model": [
+      "venue_fees",
+      "network_fees",
+      "priority_fees",
+      "slippage",
+      "price_impact",
+      "liquidity_depth",
+      "latency",
+      "failed_and_expired_transactions",
+      "partial_fills_where_applicable",
+      "MEV_and_adverse_selection",
+      "RPC_or_indexer_disagreement"
+    ],
+    "paper_results_must_never_be_reported_as_realized_pnl": true
+  },
+  "live_trading": {
+    "enabled": false,
+    "requires_separate_owner_signed_program": true,
+    "requires_independent_security_review": true,
+    "requires_legal_and_venue_terms_review": true,
+    "requires_exact_chain_venue_asset_and_contract_allowlists": true,
+    "requires_per_trade_daily_and_total_exposure_limits": true,
+    "requires_max_loss_and_fee_limits": true,
+    "requires_expiring_authorization_and_revocation": true,
+    "requires_transaction_simulation_and_decoded_effects": true,
+    "requires_independent_risk_veto": true,
+    "requires_kill_switch_and_reconciliation": true,
+    "owner_wallet_signs_each_transaction_by_default": true
+  },
+  "token_creation": {
+    "research_and_drafts_enabled": true,
+    "mainnet_creation_enabled": false,
+    "supported_launch_research": ["pump_fun", "raydium_launchlab"],
+    "requires_owner_signed_launch_mandate": true,
+    "requires_issuer_and_jurisdiction_review": true,
+    "requires_ip_personality_rights_and_trademark_review": true,
+    "requires_tokenomics_and_conflict_review": true,
+    "requires_contract_review_and_independent_audit_as_applicable": true,
+    "requires_supply_allocation_and_creator_wallet_disclosure": true,
+    "requires_marketing_and_mica_review_as_applicable": true,
+    "requires_explicit_fee_and_liquidity_budget_approval": true,
+    "no_fake_volume_or_market_making": true,
+    "no_coordinated_pump_and_dump": true
+  },
+  "budget_and_provider_policy": {
+    "new_spend_eur": 0,
+    "paid_rpc_or_indexer_activation": false,
+    "paid_news_or_social_data_activation": false,
+    "paid_execution_or_trading_service_activation": false,
+    "unknown_provider_cost_or_terms": "DENY"
+  },
+  "kill_switches": {
+    "wallet_connections": true,
+    "market_data_ingestion": false,
+    "paper_trading": false,
+    "unsigned_transaction_preparation": true,
+    "live_trading": true,
+    "token_creation": true,
+    "external_publication": true
+  }
+}

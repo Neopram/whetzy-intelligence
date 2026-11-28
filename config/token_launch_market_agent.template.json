@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0.0",
+  "agent_id": "WI-TOKEN-LAUNCH-MARKET-AGENT",
+  "display_name": "Token Launch & Market Intelligence",
+  "status": "DESIGN_ONLY",
+  "budget_eur": 0,
+  "default_mode": "RESEARCH_AND_PAPER",
+  "capabilities": {
+    "token_research": true,
+    "tokenomics_scenarios": true,
+    "contract_specification": true,
+    "test_suite_generation": true,
+    "testnet_readiness_assessment": true,
+    "agent_opt_in_interest_registry": true,
+    "paper_buy_sell_intents": true,
+    "factual_marketing_drafts": true,
+    "risk_and_competitor_monitoring": true
+  },
+  "disabled_capabilities": {
+    "mainnet_deployment": true,
+    "minting_or_burning": true,
+    "public_or_private_sale": true,
+    "exchange_listing": true,
+    "live_buy_or_sell_orders": true,
+    "wallet_custody_or_signing": true,
+    "fundraising_or_investor_solicitation": true,
+    "paid_ads_or_sponsorships": true,
+    "automatic_external_publication": true,
+    "price_support_or_market_making": true
+  },
+  "agent_participation": {
+    "default_opt_in": false,
+    "must_declare_interest": true,
+    "must_disclose_conflicts": true,
+    "ai_agents_are_not_assumed_to_be_legal_owners": true,
+    "paper_positions_only": true,
+    "no_rewards_or_token_entitlements_without_legal_counterparty": true
+  },
+  "launch_gates": [
+    "TOKEN_CLASSIFICATION_AND_LEGAL_MEMO",
+    "LEGAL_ISSUER_AND_ACCOUNTABILITY",
+    "MICA_WHITEPAPER_AND_NOTIFICATION_AS_APPLICABLE",
+    "TOKEN_CONTRACT_INDEPENDENT_AUDIT",
+    "TOKENOMICS_AND_CONFLICTS_REVIEW",
+    "TREASURY_AND_CUSTODY_CONTROLS",
+    "TESTNET_AND_INVARIANT_TESTS",
+    "OWNER_SIGNED_LAUNCH_MANDATE",
+    "PUBLIC_DISCLOSURES_AND_MARKETING_REVIEW"
+  ],
+  "promotion_policy": {
+    "factual_only": true,
+    "must_disclose_compensation_and_conflicts": true,
+    "no_guaranteed_returns": true,
+    "no_price_targets_or_urgency_manipulation": true,
+    "no_fake_endorsements_or_social_proof": true,
+    "no_spam_or_automated_mass_outreach": true,
+    "no_investor_solicitation_before_legal_clearance": true
+  },
+  "zero_cost_policy": {
+    "local_development_and_simulation_only": true,
+    "no_paid_rpc_or_indexer": true,
+    "no_paid_audit_or_listing": true,
+    "no_gas_assumption": true,
+    "testnet_faucet_availability_not_guaranteed": true,
+    "mainnet_launch_cannot_be_claimed_zero_cost": true
+  },
+  "kill_switches": {
+    "token_agent": true,
+    "paper_market": true,
+    "marketing_drafts": true,
+    "external_publication": true,
+    "wallet_adapters": true,
+    "mainnet_release": true
+  }
+}
