@@ -1,4 +1,5 @@
-import tempfile,unittest
+import sqlite3,tempfile,unittest
+from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.learning_memory import LearningMemory
@@ -30,3 +31,34 @@ class LearningMemoryTests(unittest.TestCase):
   self.memory.propose(**self.args)
   self.memory.review(proposal_id="p1",reviewer_id="r1",decision="REJECT",evaluation_ref="eval:negative")
   with self.assertRaises(PermissionError):self.memory.promote(proposal_id="p1",memory_id="x",approval_ref="approval",owner_id="owner")
+ def _ledger_count(self):
+  with sqlite3.connect(self.ledger.database) as db:
+   return db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
+ def test_constructor_rejects_split_database(self):
+  with tempfile.TemporaryDirectory() as td:
+   with self.assertRaises(ValueError):
+    LearningMemory(Path(td)/"other.db",self.ledger,owner_id="owner")
+ def test_proposal_and_audit_roll_back_together(self):
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("injected ledger failure")):
+   with self.assertRaises(RuntimeError):self.memory.propose(**self.args)
+  self.assertEqual(self.memory.summary()["proposals"],0)
+  self.assertEqual(self._ledger_count(),0)
+ def test_review_and_audit_roll_back_together(self):
+  self.memory.propose(**self.args);before=self._ledger_count()
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("injected ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.memory.review(proposal_id="p1",reviewer_id="reviewer-1",decision="ACCEPT",evaluation_ref="eval:1")
+  item=self.memory.get("p1")
+  self.assertEqual(item["status"],"PROPOSED");self.assertEqual(item["reviews"],[])
+  self.assertEqual(self._ledger_count(),before)
+ def test_promotion_and_audit_roll_back_together(self):
+  self.memory.propose(**self.args)
+  self.memory.review(proposal_id="p1",reviewer_id="reviewer-1",decision="ACCEPT",evaluation_ref="eval:1")
+  self.memory.review(proposal_id="p1",reviewer_id="reviewer-2",decision="ACCEPT",evaluation_ref="eval:2")
+  before=self._ledger_count()
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("injected ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.memory.promote(proposal_id="p1",memory_id="python-typing",approval_ref="owner-approval",owner_id="owner")
+  self.assertEqual(self.memory.get("p1")["status"],"READY_FOR_OWNER")
+  self.assertEqual(self.memory.list_memory(reader_id="agent-b",compartments={"WHETZY"}),[])
+  self.assertEqual(self._ledger_count(),before)
