@@ -337,3 +337,34 @@ G6-16 is IN_PROGRESS. Unit/HTTP tests are authored but not executed; migration r
 A separate config/venture_studio_mission_templates.json and JSON Schema define exactly one draft mission template for each of the six studios. Each template has a problem/customer hypothesis, scope, deliverables, evidence requirements, acceptance criteria and success metrics. All six are DRAFT_PROPOSAL with EUR 0 and no customer contact, external publication, paid spend, contracts, production deployment or Whetzy data/write access.
 
 Mission Control's FGT-only Business Ventures projection now returns the templates and the Headquarters panel renders them as draft internal work. This does not activate workers, staff candidates or authorize delivery. Customer data remains public/synthetic only until the independent privacy/tenant-isolation gate is accepted.
+
+
+
+## Commercial mission catalog, governance-bound execution and W0 audit update — 2026-11-28
+
+### Business Ventures & Revenue operations blueprint
+- FGT-only GET /api/owner/business-ventures/division now projects the two-division structure, six studios, 39 profile candidates and Academy status, zero staffing assignments and EUR 0 default budget.
+- config/venture_studio_mission_templates.json and its JSON Schema define six DRAFT_PROPOSAL internal missions (AI automation audit, market-intelligence brief, digital-solution sandbox prototype, Creative & Growth draft kit, BI dashboard prototype and Micro-SaaS validation pack).
+- Every template requires evidence and acceptance criteria; all remain EUR 0, public/synthetic/Owner-supplied non-sensitive data only, and external contact, publication, paid spend, contracts, production deployment and Whetzy data/write access stay disabled.
+- Mission Control renders the studio portfolio and draft mission deliverables/metrics. It does not create assignments, customers, prices or revenue.
+
+### G6-16 — decision proof bound to exact target
+- InstitutionalGovernanceEngine.require_owner_ratified_resolution requires FGT session, RATIFIED/RATIFY decision, digest and target-specific evidence references.
+- Venture Foundry requires venture:<id> and venture-stage:<target> for OWNER_DECISION, APPROVED_PILOT, REJECTED and PARKED. The docket/digest is preserved in append-only decision history, and stage update plus EventLedger event are written in one SQLite transaction.
+- Release Readiness requires release-version:<version_id> and release-manifest-sha256:<manifest_sha256>, stores the proof beside artifact/QA/rights/manifest hashes, and enforces single-use docket IDs for release approvals. Existing approval rows are preserved by additive migration.
+- Mission Control exposes the docket fields for venture transitions and release approval; backend revalidates the resolution and exact target bindings.
+
+### Agent deliberation detail
+GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendment/attendance/vote/recusal/resolution detail only to an authenticated Agent with an active seat in that body. Unseated access remains 403. The projection is read-only and FGT retains decision authority.
+
+### W0 static release-contract audit
+- scripts/wi_release_contract_audit.py and tests/test_wi_release_contract_audit.py check config JSON syntax, local schema $refs, acceptance contracts, local index links, duplicate literal API routes (warning-only) and ui/index.html local assets against the Mission Control allowlist.
+- scripts/verify_wi.py includes this audit along with the roster/studio/missions integrity audit.
+- config/mission template JSON and schema were added; prior 67-file JSON parse sweep is supplemented by parsing the two new files and refreshed acceptance/status registries. The current config catalog is 69 files. Full schema-instance validation and all tests remain part of the clean local final run.
+
+### Acceptance and release boundary
+- Master acceptance: 213 controls, 213 unique IDs; current totals 3 PASS, 137 IN_PROGRESS, 71 NOT_STARTED, 2 BLOCKED and 0 WAIVED.
+- G6-16 remains IN_PROGRESS; the new venture/release governance tests are authored but not executed.
+- Canonical roadmap remains 12 waves W0–W11: W0–W10 IN_PROGRESS and W11 BLOCKED. All 12 waves remain unclosed under the full definition of done; 11 waves remain after W0 closes.
+- PR #25 remains the only canonical release PR to main and must stay OPEN / DRAFT until final local verification and FGT approval.
+- No agents, providers, paid operations, customer outreach, Whetzy writes, wallet, live trading, merge or deployment were activated.
