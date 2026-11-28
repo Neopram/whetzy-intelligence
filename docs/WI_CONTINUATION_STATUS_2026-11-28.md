@@ -286,3 +286,16 @@ GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendme
 4. Close Mission Control/HQ route and browser-E2E coverage gaps.
 5. Close finance/venture isolation and read-only Whetzy boundary contracts.
 6. Prepare the final local verification pack and retain tests for the clean local execution phase.
+
+## Code-review continuation — release governance target binding — 2026-11-28
+
+A targeted source review of the interrupted G6-16 tranche found one real contract gap: ReleaseReadinessService verified that a docket was FGT-ratified but did not ask the governance engine to bind that decision to the exact release version and canonical manifest digest. This contradicted the documented contract and the fake governance test's required argument.
+
+Corrected on the canonical branch:
+- Governance verification now receives release-version:<version_id> and release-manifest-sha256:<canonical_digest>.
+- Returned proof is checked for exact docket ID, RATIFIED/RATIFY outcome, exact binding set and a valid lowercase SHA-256 decision digest.
+- Approval insert now uses BEGIN IMMEDIATE; existing unique constraints prevent reusing a version or docket; duplicate consumption is returned as ReleaseReadinessError.
+- Tests now require the exact release binding, reject a mismatched proof, and reject reuse of a governance docket across release versions.
+
+These tests remain TEST_AUTHORED, not TEST_EXECUTED. No local or CI test was run.
+
