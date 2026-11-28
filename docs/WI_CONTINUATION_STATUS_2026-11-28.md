@@ -402,3 +402,6 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Structural checks on source files: all five schema initializers contain `BEGIN IMMEDIATE`; ActionReconciler uses transaction-bound Owner auth; 214 acceptance IDs are unique (4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED / 0 WAIVED).
 - Test inventory: 32 budget tests, 38 scheduler tests, 14 reconciliation tests. These are counts of authored test methods only; no test execution is claimed.
 - The commit appending this snapshot will supersede this HEAD. Re-fetch the branch before any final verification.
+
+
+**SQLite backup/restore regression authored — 2026-11-28:** `tests/test_resource_budgets.py` now creates a committed reservation in the live WAL database, uses Python SQLite's online `Connection.backup()` API to create a backup and restore copy, then checks `PRAGMA integrity_check`, the restored reservation, its audit event and the ledger hash chain. This is a regression test only; it has NOT BEEN EXECUTED and does not provide an operational backup schedule, retention policy, off-host copy, encryption-at-rest proof or restore drill.
