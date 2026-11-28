@@ -116,3 +116,12 @@ Do not turn manual-only CI back on automatically without an Owner-approved runne
 ## 7. Current execution status
 
 This document prepares consolidation; it does not claim branches have been merged, tests have passed, a release candidate exists or deployment is complete. PR #24 remains Draft and unmerged. The single-release integration must be built and verified as a separate controlled operation, not by retargeting #24 to main or merging all open PRs blindly.
+
+
+## 8. Repository-wide PR disposition update — 2026-11-28
+
+All PR records #1 through #24 were fetched from the repository API. The current state distribution is 7 merged (#2–#7 and #9), 1 closed unmerged/superseded (#1), and 15 open Draft (#8, #10–#20 excluding #21, and #22–#24). No open PR was merged or closed during this work.
+
+The current #24 head after adding the institutional-structure and consolidation documents is f3ed95aaac4a13a2f59d4036329ef1da39a241b2. Its base remains feature/master-continuation-execution-program at 5b8907227e884697a60d864754e4d059f3043b33. It remains Draft/open/unmerged. Re-fetch metadata before any subsequent mutation.
+
+The next engineering task is not "merge 15 PRs one after another". It is to construct a canonical integration branch rooted at current main, prove which unique changes from each open branch are absent/present, integrate only accepted changes, then open exactly one final PR. A merged PR is already in main history; a closed-unmerged PR is not assumed to be included.
