@@ -175,6 +175,9 @@ def main() -> int:
         code, output = _run([node, "--check", "ui/office-3d.js"])
         stages.append(_stage("Isometric Headquarters JavaScript syntax",
                              "PASS" if code == 0 else "FAIL", exit_code=code))
+        code, output = _run([node, "--check", "ui/wealth-capital.js"])
+        stages.append(_stage("Founder wealth workspace JavaScript syntax",
+                             "PASS" if code == 0 else "FAIL", exit_code=code))
         code, output = _run([node, "tests/test_office_renderer.js"])
         stages.append(_stage("Isometric renderer projection contract",
                              "PASS" if code == 0 else "FAIL", exit_code=code))
@@ -182,6 +185,8 @@ def main() -> int:
         stages.append(_stage("Headquarters JavaScript syntax", "BLOCKED",
                              error="Node.js is unavailable"))
         stages.append(_stage("Isometric Headquarters JavaScript syntax", "BLOCKED",
+                             error="Node.js is unavailable"))
+        stages.append(_stage("Founder wealth workspace JavaScript syntax", "BLOCKED",
                              error="Node.js is unavailable"))
         stages.append(_stage("Isometric renderer projection contract", "BLOCKED",
                              error="Node.js is unavailable"))
@@ -228,7 +233,8 @@ def main() -> int:
         "Environment: Python 3.12+", "Environment: Node.js 20+",
         "Git exact-SHA snapshot", "Compile all Python source and tests",
         "Validate all versioned config JSON", "Headquarters JavaScript syntax",
-        "Isometric Headquarters JavaScript syntax", "Isometric renderer projection contract",
+        "Isometric Headquarters JavaScript syntax", "Founder wealth workspace JavaScript syntax",
+        "Isometric renderer projection contract",
         "Read-only repository inventory", "Read-only scheduler/task_queue call graph",
         "Complete Python unit and HTTP contract test discovery",
     }
