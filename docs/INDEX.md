@@ -114,3 +114,5 @@ Before declaring any branch complete:
 ## Current governance hardening
 
 - [Governance ratification freshness and invalidation](WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md) — GOV-13 / WI-GOV-001 policy, migration, invalidation and pending verification.
+
+- [SQLite multi-process, crash-boundary and audit-failure continuation](WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md) — authored regression coverage and outstanding verification gates; no test-pass claim.
