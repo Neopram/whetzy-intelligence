@@ -113,6 +113,8 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertEqual("Venture and product decision governance", items["G6-16"]["title"])
         self.assertEqual("External Provider Identity and Capability Dossiers", items["G6-20"]["title"])
         self.assertNotEqual(items["G6-16"]["requirement"], items["G6-20"]["requirement"])
+        self.assertEqual("IN_PROGRESS", items["G6-16"]["status"])
+        self.assertIn("institutional resolutions", items["G6-16"]["requirement"])
 
     def test_blocked_checks_name_the_blocker(self):
         for item in self.registry["items"]:
