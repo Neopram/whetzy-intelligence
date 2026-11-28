@@ -138,7 +138,7 @@ class MissionTests(unittest.TestCase):
                 approval_ref="ok", action_digest="sha256:ok")
 
     def test_duplicate_mission_rejected(self):
-        with self.assertRaises(sqlite3.IntegrityError):
+        with self.assertRaises(ValueError):
             self.store.create(mission_id="m1", title="duplicate", department="core",
                 acceptance=["x"], created_by="owner")
 
