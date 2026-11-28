@@ -1077,3 +1077,13 @@ The canonical WI 2.1 roadmap still contains 12 waves W0–W11. W0–W10 are IN_P
 WI Business Ventures & Revenue is represented by a non-authorizing division overlay, six commercial studios and 23 candidate profile references. The Director and studio leads remain vacant; active assignments are empty and EUR 0 remains the default. Whetzy is separately compartmentalized. The 39 agent learning paths remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY; no runtime principal, presence assignment or provider is enabled.
 
 Do not mark program waves complete, mark the PR ready, merge, close source PRs, activate agents/providers, or deploy until the exact-SHA test, security, recovery, browser E2E and FGT approval gates are satisfied.
+
+
+
+## Institutional governance docket workspace integration — 2026-11-28
+
+A read-only FGT docket register/detail projection has been added over the existing InstitutionalGovernanceEngine and RuntimeHost. Mission Control exposes FGT-only GET endpoints for the bounded docket inventory and a single canonical docket detail. The Headquarters executive UI renders actual persisted docket status, attendance, motions, amendments, recusals, votes, resolution and decision-journal count. It does not create meetings, attendance or decisions.
+
+A static delivery bug was also corrected: Mission Control now serves office-3d.js and wealth-capital.js, both referenced from ui/index.html. verify_wi.py now syntax-checks all three shipped JavaScript entrypoints. HTTP regression coverage and unit tests have been authored.
+
+Acceptance items advanced to IN_PROGRESS: G2-10, GOV-04, GOV-06 and G11-04. The acceptance test now checks the expanded canonical phase set instead of the obsolete exactly-ten-phase assertion. The actual tests have not been executed and remain reserved for final local verification.
