@@ -253,3 +253,8 @@ Added nine audit-append failure rollback regressions and one split-database cons
 - Added one regression method to `tests/test_ledger.py` and one to `tests/test_learning_memory.py`. Both are AUTHORED, NOT EXECUTED.
 - Do not infer repository-wide absence of direct `:memory:` usage: a full call-site sweep remains part of the unfinished SQLite inventory. A named shared-cache URI was not introduced; that alternative needs an explicit connection-lifetime anchor and is not interchangeable with private `:memory:`.
 - G1-05 remains IN_PROGRESS. No Actions, test execution, merge, deployment, runtime/worker/provider activation or financial operation.
+
+
+## 24. KnowledgeStore test discovery correction — 2026-11-28
+
+A structural review found that ten KnowledgeStore regression methods had been appended below the module-level unittest entrypoint and were not members of the test class during normal discovery. They have now been moved inside `KnowledgeStoreTests`, with the entrypoint moved to the file end. A fresh source fetch confirms 20 test methods and two helper methods in the class. This is not test execution; the module remains AUTHORED / NOT EXECUTED pending exact-SHA local verification. Earlier documentation that counted these as discovered tests is superseded by this correction.
