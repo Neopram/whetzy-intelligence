@@ -175,3 +175,18 @@ The master continuation acceptance registry has 213 records and 213 unique IDs. 
 The current WI 2.1 wave table contains 12 waves (W0–W11): W0–W10 IN_PROGRESS, W11 BLOCKED. All 12 wave gates remain open under the full completion definition; 11 subsequent wave gates remain after W0 closes.
 
 Business Ventures & Revenue remains an institutional division overlay with six studios and 23 candidate references, but no appointed Director, studio lead or active assignment. The 39 agent paths remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY. Whetzy remains separate. Runtime principals, Headquarters presence and enabled model providers remain zero.
+
+
+## 10. PR changed-path traceability pass
+
+Changed-file inventories were fetched for every PR number #1–#24. #21 has no PR record. The 23 PRs with records account for 869 per-PR changed-path entries; 864 paths exist exactly in the candidate tree. The five non-exact path cases are all explicitly reconciled:
+
+| PR | Path not present under original spelling | Reconciliation |
+|---:|---|---|
+| #3 | `docs/WI_WHETZY_INTEGRATION_BOUNDARY.md` | Preserved as `docs/archive/PR3_WI_WHETZY_INTEGRATION_BOUNDARY.md`. |
+| #4 | `docs/100-percent-institutional-completion.md` | Preserved as `docs/archive/PR4_100_PERCENT_INSTITUTIONAL_COMPLETION.md`; #20 remains the active completion baseline. |
+| #7 | `docs/WI_WHetzy_PRODUCT_STEWARDSHIP.md` | This mixed-case duplicate existed in main but is removed by the later #24 tree. The candidate retains canonical `docs/WI_WHETZY_PRODUCT_STEWARDSHIP.md`, whose decision pipeline includes post-release evaluation. This also avoids case-collision problems on Windows filesystems. |
+| #19 | `config/wi_2_0_transformation_waves.json` | Preserved as `docs/archive/PR19_wi_2_0_transformation_waves.json`; not active because its W8/W9 ordering conflicts with #20. |
+| #24 | `docs/WI_WHetzy_PRODUCT_STEWARDSHIP.md` | Intentional deletion of the same mixed-case duplicate; canonical uppercase path remains. |
+
+All other changed paths from #1–#24 are present in the candidate tree. This is path-presence accounting, not proof that every source line or behavior is semantically equivalent. PR #10's divergent 42-commit history remains a focused semantic-review item as recorded above.
