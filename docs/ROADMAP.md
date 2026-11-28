@@ -1,63 +1,100 @@
-# WI Roadmap — Corporate Civilization, Controlled Delivery
+# WI Roadmap — Autonomous Business Intelligence Institution
 
-All implementation is performed directly in this repository. Main remains unchanged until acceptance. The owner does not need a local development workflow or another AI coding agent.
+**Plan maestro canónico · actualización 2026-11-28**
 
-| Phase | Scope | Exit evidence |
+Este documento es la hoja de ruta operativa canónica de WI. El alcance es institucional y multi-división; WI es una capacidad interna controlada por el Owner, no un producto que se vaya a vender. Whetzy es la primera unidad estratégica y mantiene repositorio, datos, despliegues y autoridad de producto separados.
+
+## Principios de ejecución
+
+- Continuidad: conservar código, decisiones, ramas y trabajo previo; no reiniciar ni reescribir por estética.
+- Zero-budget-first: EUR 0 por defecto; no habilitar APIs, runners, servicios, suscripciones, cómputo ni fallback de pago sin aprobación explícita.
+- GitHub-first para esta ejecución: cambios revisables en ramas y PRs; no pedir al Owner que ejecute comandos locales como flujo normal.
+- Main permanece sin cambios por el agente; no fusionar PRs sin instrucción explícita del Owner.
+- Read-only primero para conectores y para Whetzy. Los permisos de escritura se habilitan por capacidad, alcance, evidencia y aprobación.
+- C0–C5 son etiquetas de clasificación interna, no permisos. La política determinista debe autorizar cada acción por identidad, misión, recurso, operación, vencimiento, cuota y aprobación.
+- No se declara una capacidad operativa por tener documentos, perfiles o prototipos. Se requiere implementación conectada, pruebas, revisión independiente y evidencia reproducible.
+- El Owner conserva autoridad final; pagos, custodia, transferencias, publicación externa, despliegues productivos, cambios de DNS y trading real permanecen bloqueados salvo aprobación específica.
+
+## Estado de partida verificado en la documentación del repositorio
+
+El README describe un core Python ejecutable inicial, ledger SQLite encadenado, motor de políticas default-deny, roster versionado, Mission Control/Headquarters local y de solo lectura, y varios servicios deterministas. También advierte que no es todavía una institución autónoma productiva: los runtimes de agentes, enforcement integral de políticas, conectores, notificaciones y ejecución real siguen incompletos.
+
+GitHub Actions está configurado, pero el README indica que los runs observados terminan antes de asignar runner. Por tanto, no se afirma que la suite esté pasando ni que el sistema opere 24/7. Los perfiles registrados tampoco prueban que haya agentes ejecutándose.
+
+## Roadmap por fases
+
+| Fase | Alcance | Criterio de salida |
 |---|---|---|
-| 00 | Constitution, repository safeguards, zero-budget rules, division isolation | Approved architecture and threat model |
-| 01 | Event ledger, agent registry, profile versioning, mission lifecycle | Unit, migration, restore and integrity tests |
-| 01B | Lifetime careers, CV, skill ontology, training transcripts and runtime generations | Evidence-linked CV, non-self-certification and continuity tests |
-| 02 | Clearance engine, compartments, capability tokens, approvals, kill switches | Default-deny security tests and revocation tests |
-| 03 | Mission Control, owner inbox, audit timeline, agent activity and configurable Headquarters | HTTP/API contracts, layout validation and browser tests against persisted events |
-| 04 | JARVIS-inspired plan validation, model gateway, runtime adapters, bounded scheduler and checkpoints | Model eligibility, DAG, policy, pause/resume and crash-recovery tests |
-| 05 | Agent Society, Academy, cross-training, blind competitions, succession and operational profiles | Held-out tests, independent evaluation, readiness and appeal process |
-| 06 | Councils, leadership contests, WI Director succession, Agent Foundry | Quorum/vote/owner-ratification tests and sandbox pilots |
-| 07 | Whetzy learner tenant, read-only product connectors and privacy-safe telemetry | No leaderboard contamination, data isolation, reproducible insights |
-| 08 | Whetzy bounded operations and controlled product improvements | Change approval, tests, rollback and production safeguards |
-| 09 | External AI communities and apps: observation, then staged participation | Terms review, allowlists, prompt-injection and action-approval tests |
-| 10 | Creative & Media: cinematic content, video, voice, editing and distribution | Rights, privacy, cost and publishing approvals |
-| 11 | Growth, marketing, partnerships, CRM and commercial operations | Draft/review workflows, no spam, outreach approvals |
-| 12 | Institutional graph, decision journal, opportunity registry and financial public-data research | Provenance, temporal validity, pre-outcome forecasts, Brier scoring, licensing and freshness |
-| 13 | Corporate Digital Twin, quant lab, backtesting, out-of-sample and paper trading | Explicit assumptions, sensitivity tests, cost/slippage/funding models and deterministic risk tests |
-| 13A | Apex Quantitative Intelligence Lab: point-in-time data, strategy foundry, microstructure, derivatives, ML, portfolio/risk and independent model validation | Preregistered experiments, locked holdouts, multiple-testing controls, net-of-costs validation, clean-room reproduction, independent risk veto and paper-only tracking |
-| 13B | Crypto CFD Signal Observatory: provider contract registry, scientific scenario engine, freshness controls, forecast calibration, risk and paper journal | Provider-specific terms and quotes verified, time-safe datasets, calibrated walk-forward forecasts, cost-aware stress tests, independent review; no broker or order path |
-| 13C | Local Quantitative Research Workbench: browser-only CSV intake, data-quality validation, descriptive return diagnostics, chronological baseline evaluation, expanding-window diagnostics and moving-block-bootstrap uncertainty | CSV provenance digest, in-memory processing, no upload/persistence, no calibrated probabilities or trading outputs; CI and browser E2E validation required before promotion |
-| 14 | Owner Desk, Provider Vault and universal connector catalog | Secret isolation, SSRF/egress, quota and revocation tests |
-| 15 | Treasury ledger, reconciliation, reserves and capital allocation | Independent reconciliation; owner-only money movement |
-| 16 | Owner-only wallet watch, bounty/reward research and verified receipts | No agent key custody/signing; legal/tax/terms review |
-| 17 | Optional provider integration and resource expansion | Verified terms, quota, ROI and explicit owner budget |
-| 18 | Any production or live financial capability | Separate legal/security review and explicit owner authorization |
-| 19 | Whetzy full alignment and integrated operating certification | Complete approved integration inventory, end-to-end evidence and rollback drills |
+| 00 | Constitución, salvaguardas del repositorio, presupuesto cero, aislamiento de divisiones | Arquitectura y modelo de amenazas revisados |
+| 01 | Ledger de eventos, registro de agentes, versionado de perfiles y ciclo de vida de misiones | Pruebas deterministas de integridad, migración y restauración |
+| 01B | Carreras/CV, ontología de habilidades, formación y generaciones de runtime | CV ligado a evidencia, no autocertificación y continuidad probadas |
+| 02 | Clearance, compartimentos, capability tokens, aprobaciones y kill switches | Default-deny y revocación probados |
+| 03 | Mission Control, Owner Inbox, auditoría, actividad y Headquarters configurable | Contratos HTTP/API, layout y pruebas de UI sobre eventos persistidos |
+| 04 | JARVIS: validación de planes, gateway de modelos, adaptadores runtime, scheduler, checkpoints | Elegibilidad de modelos, DAG, pausa/reanudación y recuperación ante fallos |
+| 05 | Agent Society, Academy, entrenamiento cruzado, competiciones y sucesión | Evaluación independiente, pruebas held-out y apelación |
+| 06 | Consejos, concursos de liderazgo, Director y Agent Foundry | Quórum, votación, ratificación y pilotos aislados |
+| 07 | Tenant de aprendizaje Whetzy, conectores read-only y telemetría privada | Sin contaminación de usuarios, leaderboards ni certificados |
+| 08 | Operaciones acotadas y propuestas de mejora para Whetzy | Aprobación, tests, rollback y salvaguardas de producto |
+| 09 | Comunidades y aplicaciones externas: observación y participación escalonada | Términos, allowlists, prompt-injection y aprobaciones |
+| 10 | Creative & Media: investigación, vídeo, voz, edición y distribución | Derechos, privacidad, coste y aprobación de publicación |
+| 11 | Growth, marketing, alianzas, CRM y operaciones comerciales | Flujos draft/review, sin spam ni outreach no aprobado |
+| 12 | Grafo institucional, journal de decisiones, oportunidades e investigación financiera pública | Procedencia, validez temporal, forecasts previos al resultado y scoring |
+| 13 | Digital Twin, quant lab, backtesting, out-of-sample y paper trading | Supuestos explícitos, costes/slippage/funding y riesgo determinista |
+| 13A | Apex Quantitative Intelligence Lab | Experimentos preregistrados, holdouts bloqueados, control de múltiples pruebas y validación independiente |
+| 13B | Crypto CFD Signal Observatory | Datos time-safe, forecast walk-forward calibrado y journal paper-only; sin ruta de órdenes |
+| 13C | Local Quantitative Research Workbench | CSV en navegador, diagnóstico y baselines cronológicos; sin upload, persistencia ni señales de trading |
+| 14 | Owner Desk, Provider Vault y catálogo universal de conectores | Aislamiento de secretos, SSRF/egress, cuotas y revocación |
+| 15 | Treasury ledger, conciliación, reservas y asignación de capital | Conciliación independiente; movimiento de dinero exclusivo del Owner |
+| 16 | Wallet watch exclusivo del Owner, investigación de recompensas y recibos | Sin claves ni firma de agentes; revisión legal/fiscal |
+| 17 | Integraciones opcionales y expansión de recursos | Términos, cuotas y ROI verificados; presupuesto aprobado |
+| 18 | Cualquier capacidad productiva o financiera en vivo | Revisión legal/seguridad separada y autorización explícita |
+| 19 | Alineación completa WI↔Whetzy y certificación operativa integrada | Inventario de contratos aprobado, evidencia end-to-end y rollback drills |
+| 20 | Venture Foundry & External Revenue Operations: departamento de descubrimiento, validación y conversión de capacidades WI en ingresos externos | Oportunidades con evidencia de comprador, piloto validado, economía unitaria, revisión independiente y ratificación del Owner antes de lanzar |
 
-## Enterprise readiness workstreams
-- Strategy and corporate governance, independent audit, risk committees and succession.
-- Finance: double-entry accounting design, reconciliation, cash forecast, runway, reserves and unit economics.
-- Product: privacy-safe telemetry, release management, customer-impact review and rollback.
-- Business continuity: backups, recovery objectives, incident command and vendor concentration.
-- Venture portfolio: opportunity thesis, customer validation, stage gates, capital caps and kill criteria.
-- Agent careers: immutable identity, institutional CV, skill transcripts, mentoring, appeals and runtime continuity.
-- Capability marketplace: versioned taxonomy, rubric and benchmark registry; tools remain permission-gated.
-- Mission Control: configurable workspaces, agent graph, timeline, approval inbox, decision journal, CVs, skill tree, risk and audit center.
+## Departamento 20 — Venture Foundry & External Revenue Operations
 
-## Continuous gates
-- Zero-budget mode means no paid API, subscription, compute, gas, deposit or automatic paid fallback.
-- External reading is untrusted input. External writes require scoped permission; sensitive writes require exact owner approval.
-- No agent can grant itself clearance, alter policy, hold keys or approve its own high-risk work.
-- No production deployment, customer/account mutation, public posting, email/DM/invitation, payments, transfers or live trading by default.
-- Agent learner accounts are isolated from real users, public leaderboards, certificates and business analytics.
-- Whetzy and Financial data/credentials remain isolated.
-- Owner communication is best-effort 24/7 only when runtime and a connected channel are available; critical events are queued and logged.
-- Actual events only; no simulated progress.
-- Rankings are context-adjusted, uncertainty-aware and based on independent evidence.
-- Skills, career rank, position, clearance and permissions are separate concepts.
-- Model upgrades preserve identity and historical attribution and must pass continuity and regression evaluation.
-- No merge until actual CI/test evidence is available.
+Este departamento convierte capacidades internas de WI en oportunidades comerciales externas sin convertir WI en el producto vendido y sin desviar recursos críticos de Whetzy. Su mandato incluye descubrimiento de problemas, mapeo de mercado, estrategia de producto, factibilidad técnica, validación comercial, economía unitaria, canales de distribución y revisión adversaria.
 
+Ciclo obligatorio: señal → tesis falsable → descubrimiento → validación → prototipo → piloto → caso de negocio → revisión de consejo → ratificación del Owner → lanzamiento acotado → escala, iteración o cierre.
 
-## 18. Technology Intelligence & Adaptation
-- Maintain a continuously reviewed technology radar across data, quant, AI/agents, security, workflow, observability and product systems.
-- Verify primary sources, versions, licenses, transitive dependencies, data rights, security posture and benchmark performance before adoption.
-- Use ADOPT / ADAPT / BUILD / WATCH / REJECT decisions; integrate only through typed adapters, feature flags, budgets and kill switches.
-- Build defensible WI capabilities around evidence lineage, forecast competition, cross-agent falsification, governance and the integrated research terminal.
-- Keep infrastructure local-first and CPU-first until measured bottlenecks justify new dependencies or spend.
-- Reference: [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md).
+Cada oportunidad registra evidencia, nivel de confianza, supuestos, coste/tiempo máximo, siguiente experimento, riesgos legales/IP, criterios de descarte y coste de oportunidad. No se pagan servicios, anuncios, datasets, dominios ni infraestructura sin autorización. Los agentes no firman contratos, facturan, reciben dinero ni comprometen al Owner.
+
+Whetzy sigue siendo la primera unidad estratégica. Los nuevos ventures no pueden consumir su presupuesto, datos, IP o capacidad sin decisión expresa y separación de activos.
+
+## Workstreams transversales
+
+- Gobierno corporativo, auditoría independiente, comités de riesgo y sucesión.
+- Finanzas: contabilidad de doble entrada, conciliación, runway, reservas y unit economics.
+- Producto: telemetría privada, release management, revisión de impacto y rollback.
+- Continuidad: backups, objetivos de recuperación, incidentes y riesgo de proveedores.
+- Agent careers: identidad inmutable, CV, transcripts, mentoring, apelaciones y continuidad de runtime.
+- Capability marketplace interno: taxonomía versionada, rúbricas y benchmarks; las herramientas siguen sujetas a permisos.
+- Mission Control: workspaces, grafo de agentes, timeline, aprobaciones, journal, CVs, skill tree y centro de riesgo/auditoría.
+
+## Gates continuos
+
+- Cero servicios pagados, APIs, suscripciones, compute, gas o fallback de pago automático.
+- El contenido externo se trata como entrada no confiable y pasa por cuarentena contra prompt injection.
+- Ningún agente puede elevar su clearance, modificar políticas, custodiar claves ni aprobar su propio trabajo de alto riesgo.
+- Sin despliegue productivo, cambios de cuentas/clientes, publicaciones, mensajes, pagos, transferencias o trading en vivo por defecto.
+- Los learner accounts de agentes se aíslan de usuarios reales, leaderboards, certificados y métricas comerciales.
+- Whetzy y Financial Intelligence conservan compartimentos, credenciales y datos separados.
+- Solo eventos reales; nunca actividad o progreso simulado.
+- La identidad histórica sobrevive a cambios de modelo; toda actualización pasa pruebas de continuidad y regresión.
+- Ningún merge ni cierre de fase sin evidencia real de tests/CI, revisión independiente y rollback.
+
+## Secuencia de ejecución inmediata
+
+1. Consolidar el estado real de ramas, PRs, diffs, workflows y pruebas del repositorio; no asumir que las fases documentadas están implementadas.
+2. Cerrar primero los bloqueos del core: identidad, ledger, policy enforcement, persistencia/recuperación y scheduler.
+3. Completar Mission Control sobre estado persistido y runtime real.
+4. Formalizar el inventario de capacidades CAP y su correspondencia con fases, módulos, pruebas y evidencia.
+5. Auditar Whetzy en modo read-only y cerrar el contrato de integración antes de cualquier escritura.
+6. Implementar los workstreams institucionales, comerciales y financieros según dependencias y gates; investigación/paper-only para finanzas.
+7. Certificar end-to-end, seguridad, recuperación, operación y alineación antes de declarar 100%.
+
+## Historial y reconciliación documental
+
+Este documento, enlazado desde README como `docs/ROADMAP.md`, es la hoja de ruta canónica. El archivo raíz `WI_ROADMAP.md` contenía una secuencia anterior 00–17 y no reflejaba las fases 01B, 13A–13C, 19 ni el nuevo departamento 20; queda subordinado a este documento. Los planes previos de 12 oleadas/CAP deben mapearse a esta secuencia mediante una matriz explícita antes de reutilizar sus porcentajes: no se suman fases ni se mezclan contadores sin reconciliación.
+
+La actualización es documental. No certifica que las fases estén implementadas ni autoriza cambios productivos, merges o acciones externas.
