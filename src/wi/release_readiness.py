@@ -121,6 +121,7 @@ class ReleaseReadinessService:
         approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             with sqlite3.connect(self.database) as db:
+                db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
                 governance_proof = self.governance.require_owner_ratified_resolution(
                     owner_token=owner_session,
