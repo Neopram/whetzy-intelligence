@@ -220,3 +220,12 @@ Next: complete repository-wide SQLite path/DDL/migration inventory; trace every 
 Extended the read-only `scripts/wi_engineering_audit.py` report with `sqlite_inventory`: AST-discovered SQLite connection sites and database path expressions, literal DDL/PRAGMA operations, and transaction/audit append sites. Added a focused regression in `tests/test_wi_engineering_audit.py`. The current `scripts/verify_wi.py` already runs this inventory tool, so the static SQLite evidence will appear in the existing local verification output.
 
 Not yet executed. Static analysis is heuristic: it cannot prove the effective database path for dynamic expressions, find every generated SQL statement or establish historical schema compatibility. Run the exact frozen SHA locally, review every connection site and reconcile the output against RuntimeHost and the migration fixtures before expanding the matrix. No tests or Actions were run in this continuation.
+
+
+## 20. Founder / AQIL SQLite boundary reconciliation — 2026-11-28
+
+RuntimeHost source inspection confirms three distinct SQLite boundaries: WI operating, Founder personal and AQIL institutional research. Founder portfolio risk analytics reads through the Founder reconciliation registry and does not create its own SQLite store. AQIL catalog, experiment, research-plan, paper-portfolio and risk-governance services are wired to the AQIL database.
+
+A canonical-path defect was found in five constructors: each stored a resolved `self.database` but executed initial schema DDL using the original argument. This could diverge from later operations when a relative path was supplied and the process working directory changed. Schema initialization now uses `self.database` in Founder reconciliation and the four AQIL services listed in the canonical contract audit.
+
+This correction is not yet backed by a regression test or execution. Remaining: inspect every remaining SQLite connection and indirect factory, prove cross-store reads are one-way and non-mutating, reconcile historical schemas/triggers, add CWD-change tests, then run the full verifier on the exact frozen SHA in the approved local environment. G1-05 remains IN_PROGRESS. No Actions, runtime, worker/provider activation, merge or deployment.
