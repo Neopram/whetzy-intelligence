@@ -4223,7 +4223,8 @@
         "governance_ratification_invalidations is Owner-only, one-per-docket, append-only and permanent; invalidation emits governance.ratification_invalidated into EventLedger.",
         "tests/test_institutional_governance.py adds expiry-boundary, post-expiry, future/missing timestamp, permanent invalidation and additive legacy-schema migration cases; NOT EXECUTED.",
         "VentureFoundry.transition verifies FGT session and fresh target-bound ratification on the same BEGIN IMMEDIATE connection used for the stage change and EventLedger append; ReleaseReadinessService.approve verifies proof inside the release-approval transaction. VentureStudio remains the authenticated façade.",
-        "Venture decision proof binds the exact venture ID, target stage and namespaced decision evidence reference; the authenticated facade rejects missing evidence and the persistence layer independently verifies all three."
+        "Venture decision proof binds the exact venture ID, target stage and namespaced decision evidence reference; the authenticated facade rejects missing evidence and the persistence layer independently verifies all three.",
+        "Database triggers permit only the initial Owner decision update while preserving the original chamber digest/tally/time, then reject all subsequent updates and deletes to governance_resolutions."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
