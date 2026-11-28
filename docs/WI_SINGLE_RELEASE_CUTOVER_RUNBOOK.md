@@ -1,0 +1,93 @@
+# WI single-release cutover runbook
+
+**Status:** prepared, not executed.  
+**Release vehicle:** Draft PR #25.  
+**Authority:** explicit FGT approval required for merge and deployment.
+
+## 1. Release principle
+
+All accepted work is reviewed and merged through one canonical PR (#25), then deployed as one approved release from the exact merged SHA. Do not deploy individual source PRs or intermediate feature branches.
+
+One PR and one deployment do not mean enabling every subsystem. The release includes dormant foundations and configuration; runtime workers, model providers, wallet connections, external research, customer outreach, Whetzy writes and live financial actions remain disabled unless separately authorized.
+
+## 2. Hard preconditions
+
+Do not start cutover until all are true:
+
+- PR #25 is no longer Draft and all required reviews are accepted.
+- The exact candidate SHA is frozen and recorded in the release manifest.
+- The unified verifier has passed on that exact SHA with Python 3.12 and Node 20; retain full stdout/stderr, exit code and report.
+- Python unit/HTTP/integration tests, Node renderer contract, browser E2E and required negative security tests pass.
+- SQLite migration, multi-process concurrency, interruption/recovery, backup/restore and rollback tests pass.
+- Independent security, privacy, financial-control and research-methodology reviews are signed off.
+- Whetzy separation, no-live-trading/custody and Owner-only external action boundaries pass negative tests.
+- A deployment target and network topology are explicitly selected and documented.
+- FGT approves the merge and the single deployment.
+
+## 3. Deployment topology blocker
+
+The current Mission Control prototype intentionally binds to loopback only (`127.0.0.1` or `localhost`) and rejects other host bindings. No public deployment target is assumed by this runbook.
+
+- A private/local single-owner deployment can preserve loopback binding.
+- A remote/cloud deployment requires a separately reviewed private network topology (for example, authenticated VPN or a hardened reverse proxy), TLS, trusted-origin/CSRF controls, session-secret management, rate limits, secure headers, logging and an explicit threat model.
+- Do not expose the current loopback prototype directly to the public internet.
+- Do not weaken the loopback guard merely to make a deployment succeed.
+
+The release remains blocked for public production until the topology decision and security controls are implemented and reviewed.
+
+## 4. One-deployment sequence
+
+1. **Freeze:** stop source-branch edits; record all source PR dispositions and final accepted commit provenance.
+2. **Prepare:** take a verified database backup; record schema versions, environment, feature flags, provider state and rollback artifact.
+3. **Stage:** deploy the exact candidate build to the approved private staging target; do not connect paid providers or production credentials.
+4. **Migrate:** run only reviewed, idempotent migrations; verify schema and data invariants; stop on any unexpected state.
+5. **Smoke test:** verify authentication, Owner session, Mission Control read APIs, Knowledge Observatory, Headquarters 2D/3D, audit ledger, kill switches and no-write boundaries.
+6. **Approve:** FGT reviews the staged evidence and signs the production promotion decision.
+7. **Promote once:** perform one production deployment from the approved merged SHA. Do not deploy each PR or each department separately.
+8. **Verify:** compare deployed SHA to the approved release SHA; run post-deployment smoke/E2E and verify no unapproved workers/providers/actions started.
+9. **Close source PRs:** only after the final PR is merged and traceability is confirmed, close the superseded source PRs with a link to #25 and their disposition. Preserve history.
+10. **Record:** publish one release manifest and one deployment record with timestamps, SHA, schema, environment, checks, approver and rollback reference.
+
+## 5. Runtime activation boundary
+
+The single release must not automatically:
+- start RuntimeHost, schedulers, worker/mailbox/operations loops;
+- enable agent principals or headquarters presence assignments;
+- activate paid models or external provider credentials;
+- enable web source ingestion (allowlist currently empty);
+- connect wallets, enable signing, custody, live trading, token minting or money movement;
+- enable customer outreach, external publication, contracts, payments or production Whetzy writes.
+
+If any of these are later required, they need their own exact-scope mandate, budget, risk review, test evidence and Owner approval.
+
+## 6. Rollback
+
+Rollback triggers include authentication failure, unexpected network exposure, data/schema mismatch, ledger integrity failure, unapproved runtime activation, compartment leakage, unexpected provider calls, resource-budget breach or failed smoke/E2E.
+
+Rollback procedure:
+1. Stop promotion and invoke the relevant kill switch.
+2. Disable external adapters and worker activation.
+3. Revert to the previously recorded deployment artifact/SHA.
+4. Restore the verified backup only under the approved recovery plan; do not replay uncertain external actions.
+5. Reconcile pending budget reservations and ambiguous actions with Owner evidence; never auto-replay.
+6. Preserve logs, hashes and incident evidence; open a postmortem and require independent review before retry.
+
+## 7. Release record template
+
+- Final PR: #25
+- Merged SHA: pending
+- Approved release SHA: pending
+- Deployment target/topology: pending
+- Schema version: pending
+- Backup reference and restore verification: pending
+- Unified verifier result / exit code: pending
+- Python and Node test counts: pending
+- Browser E2E result: pending
+- Security/privacy/finance/research approvals: pending
+- FGT merge approval: pending
+- FGT deployment approval: pending
+- Deployed SHA: pending
+- Post-deployment smoke result: pending
+- Rollback artifact/reference: pending
+
+No field may be marked complete without source evidence.
