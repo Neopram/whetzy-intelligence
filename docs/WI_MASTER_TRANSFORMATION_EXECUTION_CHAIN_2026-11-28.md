@@ -240,3 +240,6 @@ Tests added in test_artifact_vault.py and test_mission_control.py. They are auth
 ## Current acceptance registry and remaining wave count — refreshed 2026-11-28
 
 The live candidate acceptance registry contains 213 unique controls: 4 PASS (G0-01, G0-02, G0-04, G0-06), 140 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED (G1-16, G1-17), 0 WAIVED. W0 remains open. The 12 legacy wave gates W0–W11 are all unclosed: W0–W10 are IN_PROGRESS and W11 is BLOCKED. Therefore 12 wave gates remain; after W0 is accepted, 11 later gates remain. Do not equate 4 control PASS values with a completed wave.
+
+
+W4-02 follow-up hardening: duplicate active grants for the same exact scope are rejected; only the newest grant event governs access, so revocation cannot fall back to an older record. Mission Control grant/revoke payloads now enforce exact key sets and reject unknown fields. Regression tests cover duplicate grants and a spoofed owner_id field; not executed.
