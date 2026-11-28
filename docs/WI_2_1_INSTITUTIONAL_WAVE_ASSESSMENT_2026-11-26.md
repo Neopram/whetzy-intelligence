@@ -368,3 +368,21 @@ GET /api/agent/governance/dockets/{docket_id} exposes full docket/motion/amendme
 - Canonical roadmap remains 12 waves W0–W11: W0–W10 IN_PROGRESS and W11 BLOCKED. All 12 waves remain unclosed under the full definition of done; 11 waves remain after W0 closes.
 - PR #25 remains the only canonical release PR to main and must stay OPEN / DRAFT until final local verification and FGT approval.
 - No agents, providers, paid operations, customer outreach, Whetzy writes, wallet, live trading, merge or deployment were activated.
+
+
+## Current PR #25 acceptance-registry reconciliation — 2026-11-28
+
+The historical figures above describe the PR #20 snapshot and are not the current release-candidate denominator. The current PR #25 config/master_continuation_acceptance.json was parsed directly and contains 213 records with 213 unique IDs:
+
+| Registry state | Count |
+|---|---:|
+| PASS | 4 |
+| IN_PROGRESS | 140 |
+| NOT_STARTED | 67 |
+| BLOCKED | 2 |
+| WAIVED | 0 |
+| Total | 213 |
+
+The four PASS records are G0-01, G0-02, G0-04 and G0-06. Both BLOCKED records are G1-16 and G1-17. This does not close W0: W0 still has outstanding integration, exact-SHA verification, test execution and CI/runner gates. The 12 legacy waves W0–W11 therefore remain unclosed; W0–W10 are in progress and W11 is blocked. After W0 is accepted, 11 subsequent wave gates remain.
+
+The new governance, Academy and artifact-review tests in this continuation have not been executed and do not change these counts. No test status was promoted by documentation or static review.
