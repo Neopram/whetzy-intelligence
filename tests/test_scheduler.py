@@ -622,5 +622,46 @@ class TaskSchedulerTests(unittest.TestCase):
             self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-v2-session",
                 decision="ACCEPT",evidence_refs=["review:evidence"])
 
+    def test_owner_requeue_requires_primary_and_auxiliary_budget_reconciliation(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
+                lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
+            db.execute("""CREATE TABLE resource_budget_reservations(
+                request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, status TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE resource_dimension_reservations(
+                request_id TEXT PRIMARY KEY, correlation_id TEXT NOT NULL, status TEXT NOT NULL)""")
+            db.execute("INSERT INTO resource_budget_reservations VALUES('primary-1','t1','RESERVED')")
+            db.execute("INSERT INTO resource_dimension_reservations VALUES('aux-1','m1','SETTLED')")
+        kwargs = dict(task_id="t1", owner_id="owner", decision="REQUEUE_AFTER_RECONCILIATION",
+            evidence_refs=["owner-review:primary"], uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        with self.assertRaisesRegex(ValueError, "outstanding primary"):
+            self.scheduler.owner_release_after_reconciliation(**kwargs)
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE resource_budget_reservations SET status='SETTLED' WHERE request_id='primary-1'")
+            db.execute("UPDATE resource_dimension_reservations SET status='RESERVED' WHERE request_id='aux-1'")
+        with self.assertRaisesRegex(ValueError, "outstanding auxiliary"):
+            self.scheduler.owner_release_after_reconciliation(**kwargs)
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE resource_dimension_reservations SET status='SETTLED' WHERE request_id='aux-1'")
+        result = self.scheduler.owner_release_after_reconciliation(**kwargs)
+        self.assertEqual(result["status"], "QUEUED")
+        self.assertFalse(result.get("automatic_replay", True))
+
+    def test_authenticated_requeue_checks_owner_revocation_inside_transition_transaction(self):
+        from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
+                lease_owner=NULL,lease_expires_at=NULL,lease_token=NULL WHERE task_id='t1'""")
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        token = auth.issue()
+        auth.revoke(token)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.scheduler.owner_release_after_reconciliation_authenticated(
+                owner_sessions=auth, owner_session=token, task_id="t1",
+                decision="CANCEL", evidence_refs=["owner-review:revoked"],
+                uncertain_side_effects_disposition="HOLD_FOR_MANUAL_REVIEW")
+        self.assertEqual(self.scheduler.get("t1")["status"], "BLOCKED_RECONCILIATION")
+
 if __name__ == "__main__":
     unittest.main()
