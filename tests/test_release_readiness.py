@@ -116,5 +116,28 @@ class ReleaseReadinessTests(unittest.TestCase):
                 db.execute("DELETE FROM owner_release_approvals")
 
 
+    def test_legacy_approval_table_migrates_without_losing_existing_rows(self):
+        legacy_db=Path(self.temp.name)/"legacy.sqlite3"
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE owner_release_approvals (
+                approval_id TEXT PRIMARY KEY,asset_id TEXT NOT NULL,version_id TEXT NOT NULL,
+                artifact_ref TEXT NOT NULL,artifact_sha256 TEXT NOT NULL,review_case_id TEXT NOT NULL,
+                rights_evidence_json TEXT NOT NULL,release_manifest_json TEXT NOT NULL,
+                release_manifest_sha256 TEXT NOT NULL,owner_id TEXT NOT NULL,
+                owner_session_nonce TEXT NOT NULL,approved_at TEXT NOT NULL,status TEXT NOT NULL)""")
+            db.execute("""INSERT INTO owner_release_approvals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                ("legacy","asset","version","artifact","a"*64,"review","[]","{}","b"*64,
+                 "FGT","nonce","2026-11-01T00:00:00Z","OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
+        ReleaseReadinessService(database=legacy_db,product_lifecycle=self.lifecycle,
+            asset_review=self.review,owner_sessions=FakeOwner(),owner_id="FGT",
+            artifact_store=FakeArtifacts(),governance=FakeGovernance())
+        with sqlite3.connect(legacy_db) as db:
+            columns={row[1] for row in db.execute("PRAGMA table_info(owner_release_approvals)")}
+            row=db.execute("SELECT approval_id,status FROM owner_release_approvals WHERE approval_id='legacy'").fetchone()
+        self.assertIn("governance_docket_id",columns)
+        self.assertIn("governance_decision_digest",columns)
+        self.assertEqual(row,("legacy","OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
+
+
 if __name__ == "__main__":
     unittest.main()
