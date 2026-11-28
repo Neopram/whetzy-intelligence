@@ -94,3 +94,15 @@ A focused source review of the interrupted tranche confirms:
 **WI-GOV-001 — ratification expiry is not enforced yet.** The current governance resolution schema exposes resolved_at, but require_owner_ratified_resolution does not apply an expiry, maximum age, validity window or revocation policy. This does not satisfy the master directive's time-valid ratification requirement. Do not describe the governance gate as fully closed. Next implementation must define a policy-controlled validity window, additive migration/compatibility behavior, explicit invalidation semantics and positive/negative tests for expired and boundary timestamps. Until then, sensitive venture/release actions remain Owner-gated and this additional freshness requirement remains open.
 
 The source review was static only. No tests, migrations, race simulations or HTTP flows were executed.
+
+## 9. WI-GOV-001 implementation tranche — 2026-11-28
+
+The ratification freshness gap has now been implemented on the canonical PR #25 branch:
+- config/chamber_governance.json defines a 2,592,000-second (30-day) maximum age, 60-second future-skew tolerance and inclusive expiry boundary.
+- governance_resolutions.owner_ratified_at records the FGT RATIFY time separately from the chamber close time. Existing databases receive an additive column migration; legacy ratifications without a timestamp fail closed.
+- The proof verifier rejects malformed/missing timestamps, materially future timestamps, expired proofs and explicitly invalidated dockets.
+- invalidate_owner_ratification is FGT-session-only, requires evidence and reason, permits one permanent invalidation per docket, and appends the invalidation event in the same SQLite transaction. The invalidation table has no-update/no-delete triggers.
+- Regression tests were authored for exact expiry boundary, post-expiry denial, future/missing timestamp, permanent invalidation and additive legacy-schema migration.
+- Acceptance control GOV-13 added; docs/WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md is canonical detail.
+
+Not verified: no Python tests, migration run, concurrency/rollback test, HTTP/browser flow or independent security review was executed. No dedicated Mission Control invalidation route was added; the service method remains internal. The 30-day window is a default policy and may require shorter limits for higher-risk actions. Do not mark GOV-13 PASS until exact-SHA test and migration evidence exists.
