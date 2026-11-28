@@ -250,3 +250,5 @@
 .iso-building-label{fill:#a8c9e8;font-size:9px;letter-spacing:2px;font-weight:800}
 .office-canvas[data-view="3d"]{min-height:300px}
 .office-canvas[data-view="3d"] svg{min-height:300px}
+
+.view-button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.45)}
