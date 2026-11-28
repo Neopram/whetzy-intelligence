@@ -1,5 +1,6 @@
 """Regression tests for durable owner-session authentication."""
 import os
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -83,6 +84,18 @@ class OwnerSessionAuthorityTests(unittest.TestCase):
             OwnerSessionAuthority(self.secret, self.db, owner_id="FGT", ttl_seconds=300)
         current = OwnerSessionAuthority(new_secret, self.db, owner_id="FGT", ttl_seconds=300)
         self.assertEqual(current.verify(current.issue()).owner_id, "FGT")
+
+    def test_verify_can_share_the_callers_write_transaction(self):
+        token = self.auth.issue()
+        with sqlite3.connect(self.db, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.auth.verify(token, _connection=db)
+            self.assertEqual(identity.owner_id, "FGT")
+        self.auth.revoke(token)
+        with sqlite3.connect(self.db, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(OwnerAuthenticationError):
+                self.auth.verify(token, _connection=db)
 
     def test_secret_and_ttl_are_bounded(self):
         with self.assertRaises(ValueError):
