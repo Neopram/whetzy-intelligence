@@ -239,3 +239,9 @@ EventLedger now pins file-backed database paths to an absolute path at construct
 Added four authored LearningMemory regressions for database mismatch and rollback at the proposal/review/promotion audit boundaries, plus a relative-path/CWD EventLedger regression. All are AUTHORED, NOT EXECUTED.
 
 A new open issue remains in KnowledgeRegistry: nine domain-write paths append ledger events in separate transactions, and its constructor does not enforce same-database use. This is the next remediation target. G1-05 remains IN_PROGRESS; no acceptance PASS inferred.
+
+## 22. KnowledgeStore atomic audit continuation — 2026-11-28
+
+Found and remediated nine KnowledgeStore write paths that previously committed domain state before writing their EventLedger event. The constructor now enforces a shared resolved database, and each writer uses BEGIN IMMEDIATE with append_in_transaction on the same SQLite connection. Covered source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment and publisher-perspective review.
+
+Added nine audit-append failure rollback regressions and one split-database constructor regression. tests/test_knowledge.py now contains 20 methods. AUTHORED, NOT EXECUTED. Multi-process races, duplicate/replay behavior and exact-SHA local verification remain pending. G1-05 remains IN_PROGRESS.
