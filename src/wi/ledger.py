@@ -53,7 +53,9 @@ class EventLedger:
 
     def __init__(self, database: str | Path):
         raw_database = str(database)
-        self.database = raw_database if raw_database == ":memory:" else str(Path(raw_database).resolve())
+        if raw_database == ":memory:":
+            raise ValueError("EventLedger requires a file-backed SQLite database; :memory: is not supported with its multi-connection lifecycle")
+        self.database = str(Path(raw_database).resolve())
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
