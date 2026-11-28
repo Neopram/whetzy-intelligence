@@ -8,7 +8,9 @@ from .ledger import EventLedger,utc_now
 class PublicWebResearch:
  def __init__(self,database:str|Path,ledger:EventLedger,*,daily_limit:int=30):
   if isinstance(daily_limit,bool) or not 1<=daily_limit<=100:raise ValueError("daily_limit must be 1–100")
-  self.database=str(database);self.ledger=ledger;self.daily_limit=daily_limit
+  self.database=str(Path(database).resolve());self.ledger=ledger;self.daily_limit=daily_limit
+  if Path(ledger.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("PublicWebResearch and EventLedger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
    db.execute("CREATE TABLE IF NOT EXISTS web_research_quota(day TEXT PRIMARY KEY,requests INTEGER NOT NULL)")
@@ -47,12 +49,13 @@ class PublicWebResearch:
   search_id=hashlib.sha256((actor_id+day+query+utc_now()).encode()).hexdigest()[:32]
   payload=json.dumps(cleaned,ensure_ascii=False,sort_keys=True,separators=(",",":"))
   digest=hashlib.sha256(payload.encode()).hexdigest()
-  with sqlite3.connect(self.database) as db:
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
    db.execute("INSERT INTO web_research_runs VALUES(?,?,?,?,?,?,?,?,?)",
     (search_id,actor_id,hashlib.sha256(query.encode()).hexdigest(),query.strip(),len(cleaned),payload,digest,"QUARANTINED",utc_now()))
-  self.ledger.append(actor_id=actor_id,actor_version="public-web-search-v1",domain="knowledge-source",
-   event_type="research.web_search.completed",aggregate_id=search_id,correlation_id=search_id,
-   payload={"query_hash":hashlib.sha256(query.encode()).hexdigest(),"result_count":len(cleaned),"results_hash":digest,"status":"QUARANTINED"})
+   self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="public-web-search-v1",domain="knowledge-source",
+    event_type="research.web_search.completed",aggregate_id=search_id,correlation_id=search_id,
+    payload={"query_hash":hashlib.sha256(query.encode()).hexdigest(),"result_count":len(cleaned),"results_hash":digest,"status":"QUARANTINED"})
   return self.get(search_id)
  def get(self,search_id:str)->dict:
   with sqlite3.connect(self.database) as db:
