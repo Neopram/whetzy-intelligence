@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "venture_studio_mission_templates.schema.json",
+  "title": "WI Business Ventures Studio Mission Templates",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "as_of",
+    "division_id",
+    "status",
+    "default_budget_eur",
+    "global_controls",
+    "metrics_contract",
+    "mission_templates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "division_id": {
+      "const": "wi-business-ventures-revenue"
+    },
+    "status": {
+      "const": "DRAFT_PROPOSALS_NOT_ACTIVATED"
+    },
+    "default_budget_eur": {
+      "const": 0
+    },
+    "global_controls": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "string"
+        ]
+      }
+    },
+    "metrics_contract": {
+      "type": "object",
+      "required": [
+        "revenue_states",
+        "profitability_rule",
+        "minimum_metrics",
+        "baseline_policy"
+      ],
+      "properties": {
+        "revenue_states": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "profitability_rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minimum_metrics": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline_policy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "mission_templates": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mission_template_id",
+          "studio_id",
+          "name",
+          "status",
+          "customer_hypothesis",
+          "problem_hypothesis",
+          "scope",
+          "deliverables",
+          "evidence_requirements",
+          "acceptance_criteria",
+          "success_metrics",
+          "budget_eur",
+          "controls"
+        ],
+        "properties": {
+          "mission_template_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "studio_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "const": "DRAFT_PROPOSAL"
+          },
+          "customer_hypothesis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "problem_hypothesis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "deliverables": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_requirements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "success_metrics": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "budget_eur": {
+            "const": 0
+          },
+          "controls": {
+            "type": "object",
+            "required": [
+              "customer_contact",
+              "external_publication",
+              "paid_spend",
+              "contract_commitment",
+              "production_deployment",
+              "whetzy_access",
+              "data_scope"
+            ],
+            "properties": {
+              "customer_contact": {
+                "const": false
+              },
+              "external_publication": {
+                "const": false
+              },
+              "paid_spend": {
+                "const": false
+              },
+              "contract_commitment": {
+                "const": false
+              },
+              "production_deployment": {
+                "const": false
+              },
+              "whetzy_access": {
+                "const": "NONE"
+              },
+              "data_scope": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
