@@ -21,8 +21,8 @@ class FakeGovernance:
         if _connection is None or not _connection.in_transaction:
             raise AssertionError("Venture governance proof must be checked inside the consuming transaction")
         expected = {
-            "docket-owner": {"venture:v1", "venture-stage:OWNER_DECISION"},
-            "docket-pilot": {"venture:v1", "venture-stage:APPROVED_PILOT"},
+            "docket-owner": {"venture:v1", "venture-stage:OWNER_DECISION", "venture-decision-evidence:audit:passed"},
+            "docket-pilot": {"venture:v1", "venture-stage:APPROVED_PILOT", "venture-decision-evidence:approval:1"},
         }
         refs = set(required_evidence_refs or [])
         if owner_token != "owner-token" or docket_id not in expected or refs != expected[docket_id]:
