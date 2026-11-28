@@ -2589,9 +2589,11 @@
       "status": "NOT_STARTED",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Concurrency and SQLite backup/restore regression tests are authored but NOT EXECUTED. Production load profile, multi-process/host contention, disk-full and process-kill fault injection, operational backup retention/off-host protection and witnessed restore drill remain outstanding.",
+      "evidence": [
+        "2026-11-28 authored regression coverage (NOT EXECUTED): tests/test_resource_budgets.py adds 8-thread budget oversubscription, 8-thread same-key idempotency, 6-thread legacy migration and SQLite WAL backup/restore + PRAGMA integrity_check + ledger hash-chain checks; tests/test_scheduler.py adds 2-thread competing claimers. This is unit-level contention/backup coverage, not a load test, multi-process test or operational restore drill."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
