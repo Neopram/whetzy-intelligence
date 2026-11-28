@@ -419,6 +419,11 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             row=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='tool-budget-denied-01'").fetchone()[0]
         self.assertEqual(row,0)
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:tool-budget-denied-01")]
+        self.assertEqual(events.count("runtime.tool.action.started"),1)
+        self.assertEqual(events.count("runtime.tool.action.reservation_failed"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_tool_budget_is_reserved_before_policy_can_consume_one_time_approval(self):
         from wi.resource_budgets import ResourceBudgetLedger
@@ -480,6 +485,11 @@ class RuntimeTests(unittest.TestCase):
             action=db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key='policy-deny-budget-01'").fetchone()[0]
         self.assertEqual(reservation,("RELEASED",))
         self.assertEqual(action,0)
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:policy-deny-budget-01")]
+        self.assertEqual(events.count("runtime.tool.action.started"),1)
+        self.assertEqual(events.count("runtime.tool.action.denied"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_tool_clearance_denial_happens_before_adapter_and_capability_consumption(self):
         tool=self.runtime.tools["echo"].adapter
