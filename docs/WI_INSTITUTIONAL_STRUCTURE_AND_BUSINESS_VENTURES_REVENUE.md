@@ -85,3 +85,17 @@ FGT retains strategy, capital allocation, legal commitments, contracts, pricing 
 This model is not implemented merely by this document. It becomes implemented only when a machine-readable division/studio registry and schema exist; mappings validate against department IDs and compartments; venture records enforce accountable owner, stage gates, evidence, budget and legal/privacy review; revenue states are separately represented and reconciled; Whetzy isolation has automated negative tests; commercial lifecycle has exact-SHA unit, integration and browser E2E evidence; reporting distinguishes implemented, integrated, verified, piloted and operational; and Owner approval/rollback paths are tested.
 
 No production, revenue or legal maturity claim follows from this design record.
+
+
+## 10. Machine-readable institutional overlay
+
+The non-authorizing division/studio registry is now represented in:
+- `config/wi_institutional_division_model.json`
+- `config/wi_institutional_division_model.schema.json`
+- `tests/test_institutional_division_model.py`
+
+The registry defines exactly two institutional divisions, six commercial studios, shared service mappings, Whetzy as a separate portfolio business and a separate Financial Intelligence boundary. It references existing department IDs only. It does not create a `business-ventures-revenue` department, new security compartment, agent principal, runtime grant, budget reservation, legal entity or operational permission.
+
+The test contract checks all department references against `config/departments.json`, confirms the six studios are defined but not staffed, confirms EUR 0 initial budget and no legal-entity creation, and enforces Whetzy read-only/Owner-write separation and disabled live financial actions.
+
+This registry is a configuration-level organizational model only. It does not yet provide venture P&L, client contracts, commercial delivery automation, customer-facing BIaaS isolation or recurring-revenue operations.
