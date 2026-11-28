@@ -35,6 +35,17 @@ class MissionPlanDispatcherTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_dispatcher_rejects_ledger_on_a_different_database(self):
+        other_db = Path(self.temp.name) / "other.sqlite3"
+        other_ledger = EventLedger(other_db)
+        principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
+                                    skills=("python", "testing"), clearance_level="C2",
+                                    compartments=("WHETZY",))
+        with self.assertRaisesRegex(ValueError, "same SQLite database"):
+            MissionPlanDispatcher(database=str(self.db), ledger=other_ledger,
+                owner_id="owner", principals=[principal],
+                department_compartments={"whetzy":"WHETZY"})
+
     def test_proposal_rejects_non_owner_identity(self):
         with self.assertRaises(PermissionError):
             self.dispatcher.propose(mission_id="mission-non-owner", objective="Build feature",
