@@ -19,7 +19,8 @@ class VentureStudioService:
         "TRANSITION", "REGISTER_APPROVED_ASSET", "SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET",
     }
 
-    def __init__(self, *, foundry: Any, asset_intake: Any, owner_sessions: Any, owner_id: str = "FGT"):
+    def __init__(self, *, foundry: Any, asset_intake: Any, owner_sessions: Any,
+                 governance: Any, owner_id: str = "FGT"):
         if owner_id != "FGT":
             raise ValueError("Venture Studio authority is bound to constitutional Owner FGT")
         if not callable(getattr(owner_sessions, "verify", None)):
@@ -28,9 +29,12 @@ class VentureStudioService:
             raise ValueError("Canonical VentureFoundry is required")
         if not callable(getattr(asset_intake, "register_approved_venture", None)):
             raise ValueError("Authenticated VentureAssetIntake is required")
+        if not callable(getattr(governance, "require_owner_ratified_resolution", None)):
+            raise ValueError("Institutional governance ratification verifier is required")
         self.foundry = foundry
         self.asset_intake = asset_intake
         self.owner_sessions = owner_sessions
+        self.governance = governance
         self.owner_id = owner_id
 
     def _owner(self, token: str) -> str:
@@ -73,7 +77,7 @@ class VentureStudioService:
             "PROPOSE": {"venture_id", "title", "problem_statement", "evidence_refs", "cost_ceiling_eur"},
             "ATTACH_VALIDATION": {"venture_id", "validation_plan", "evidence_refs"},
             "ATTACH_PROTOTYPE": {"venture_id", "prototype_ref", "cost_eur"},
-            "TRANSITION": {"venture_id", "target", "evidence_ref"},
+            "TRANSITION": {"venture_id", "target", "evidence_ref", "governance_docket_id"},
             "REGISTER_APPROVED_ASSET": {"venture_id", "asset_id", "name", "purpose", "license_status", "approval_evidence_ref"},
             "SUBMIT_ASSET_FOR_REVIEW": {"asset_id", "evidence_refs"},
             "APPROVE_ASSET": {"asset_id", "approval_ref", "evidence_refs"},
@@ -118,8 +122,19 @@ class VentureStudioService:
             evidence_ref = payload.get("evidence_ref")
             if evidence_ref is not None:
                 evidence_ref = self._text(evidence_ref, "evidence_ref", 256)
+            governance_docket_id=payload.get("governance_docket_id")
+            decision_stages={"OWNER_DECISION","APPROVED_PILOT","REJECTED","PARKED"}
+            proof=None
+            if target in decision_stages:
+                governance_docket_id=self._identifier(governance_docket_id,"governance_docket_id")
+                proof=self.governance.require_owner_ratified_resolution(
+                    owner_token=owner_token,docket_id=governance_docket_id)
+            elif governance_docket_id is not None:
+                raise ValueError("A governance docket is only accepted for a decision stage")
             return self.foundry.transition(
                 venture_id, target, actor_id=owner_id, evidence_ref=evidence_ref,
+                governance_docket_id=proof["docket_id"] if proof else None,
+                governance_decision_digest=proof["decision_digest"] if proof else None,
             )
 
         if action in {"SUBMIT_ASSET_FOR_REVIEW", "APPROVE_ASSET"}:
