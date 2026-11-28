@@ -518,14 +518,18 @@ class TaskScheduler:
             owner_session: str, task_id: str, decision: str,
             evidence_refs: list[str], uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
         """Verify a durable owner session before changing a blocked task's queue state."""
-        identity = owner_sessions.verify(owner_session)
+        # Verification is repeated under the same BEGIN IMMEDIATE transaction as the
+        # queue transition, so a concurrent revoke cannot race between auth and commit.
         return self.owner_release_after_reconciliation(task_id=task_id,
-            owner_id=identity.owner_id, decision=decision, evidence_refs=evidence_refs,
-            uncertain_side_effects_disposition=uncertain_side_effects_disposition)
+            owner_id=self.owner_id, decision=decision, evidence_refs=evidence_refs,
+            uncertain_side_effects_disposition=uncertain_side_effects_disposition,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
 
     def owner_release_after_reconciliation(self, *, task_id: str, owner_id: str,
                                             decision: str, evidence_refs: list[str],
-                                            uncertain_side_effects_disposition: str | None = None) -> dict[str, Any]:
+                                            uncertain_side_effects_disposition: str | None = None,
+                                            _owner_sessions: Any = None,
+                                            _owner_session: str | None = None) -> dict[str, Any]:
         """Owner explicitly cancels or requeues a reconciliation-blocked task.
 
         Requeue is never automatic: the owner must explicitly request it, supply
@@ -547,6 +551,10 @@ class TaskScheduler:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             task = db.execute("SELECT * FROM task_queue WHERE task_id=?", (task_id,)).fetchone()
             if task is None:
                 raise KeyError(task_id)
@@ -577,6 +585,24 @@ class TaskScheduler:
                             (task["mission_id"],)).fetchone()
                     if unresolved:
                         raise ValueError("Mission still has an unresolved external action")
+                # A terminal action record is not enough if its resource reservation
+                # remains RESERVED. Requeue must wait for primary and auxiliary budget
+                # reconciliation as well; otherwise capacity leaks and retries can
+                # proceed while the prior attempt is still financially/accountingly open.
+                if "resource_budget_reservations" in tables:
+                    outstanding_primary = db.execute("""SELECT 1
+                        FROM resource_budget_reservations
+                        WHERE task_id=? AND status='RESERVED' LIMIT 1""",
+                        (task["task_id"],)).fetchone()
+                    if outstanding_primary:
+                        raise ValueError("Task still has an outstanding primary resource budget reservation")
+                if "resource_dimension_reservations" in tables:
+                    outstanding_auxiliary = db.execute("""SELECT 1
+                        FROM resource_dimension_reservations
+                        WHERE status='RESERVED' AND correlation_id IN (?,?) LIMIT 1""",
+                        (task["task_id"],task["mission_id"])).fetchone()
+                    if outstanding_auxiliary:
+                        raise ValueError("Task or mission still has an outstanding auxiliary resource budget reservation")
                 if task["attempt_count"] >= task["max_attempts"]:
                     raise ValueError("Task retry budget is exhausted")
                 next_status = "QUEUED"
