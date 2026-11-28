@@ -1021,3 +1021,39 @@ W6.4 exposes version-bound independent QA opening, agent-session reviewer decisi
 - Added `tests/test_w10_founder_wealth_http.py` for the actual Mission Control handler paths covering FGT boundary retrieval, denial for non-FGT Owner and Agent identities, snapshot intake/listing, source-bound UNKNOWN reconciliation, descriptive risk diagnostics and operational/personal database separation.
 - The HTTP fixture uses an explicitly test-only reversible cipher. It does not establish production cryptographic readiness. Production intake remains disabled unless an approved encryption provider is injected into RuntimeHost; the default Mission Control launcher currently does not supply one.
 - The suite is authored, not executed. W10.1–W10.4 remain IN_PROGRESS. No acceptance PASS, no merge, and no financial execution capability is enabled.
+
+## Agent Institution and Business Ventures qualification chain — 2026-11-28
+
+This is a cross-wave integration tranche under the existing Academy, runtime, governance and commercial workstreams. It does not create a new department hierarchy or supersede the canonical wave order.
+
+### Integrated artifacts on the single-release branch
+- config/institutional_divisions.json: WI Institutional Operations and WI Business Ventures & Revenue as non-authorizing division overlays; Whetzy remains separately compartmentalized.
+- config/venture_studio_staffing.json: six commercial studios, capability departments, vacant lead roles and non-binding candidate pools.
+- config/academy_curriculum.json: 46 total curricula, including 42 additions for department/role foundations and six commercial studios.
+- config/agent_academy_learning_paths.json: 39 profile-specific home-department pathways. All remain NOT_ENROLLED / NOT_ASSESSED / PROFILE_ONLY.
+- scripts/wi_institutional_roster_audit.py and tests/test_wi_institutional_roster_audit.py: static cross-registry consistency audit and regression tests.
+- scripts/verify_wi.py now includes the roster audit stage.
+- docs/WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md and docs/WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md document the design and activation procedure.
+
+### Required work order
+1. **AGENT-01 — Registry reconciliation:** keep 39 immutable identities, 22 department IDs, home compartments, role/mentor references and all 39 learning paths consistent. No duplicate identity registry.
+2. **AGENT-02 — Exact-SHA static and unit verification:** execute the new audit and complete verifier on a clean checkout; confirm the entire existing Academy, runtime and HTTP test suite.
+3. **AGENT-03 — Academy acceptance:** finish reviewer eligibility, artifact ACL sharing, curriculum immutability, prerequisite checks, no self-assessment, certificate expiry/revocation and mentorship conflict/compartment tests.
+4. **AGENT-04 — Runtime eligibility:** independently verify protected storage/context, session authority, model terms/quota/benchmarks, budgets, lifecycle, drain and kill switch. No enabled model means no agent execution.
+5. **AGENT-05 — Small qualification cohort:** propose a small non-production cohort only after evidence and FGT approval; do not bulk-activate all 39 identities.
+6. **VENTURE-01 — Commercial staffing:** confirm studio charters and vacant Director/lead positions; appoint candidates only after Academy, independent review, workload and compartment checks.
+7. **VENTURE-02 — Studio pilot:** choose one zero-budget internal experiment, with evidence, scope, cost/kill criteria and Owner-approved stage gates. No customer outreach or contractual commitments by default.
+8. **HQ-01 — Evidence-backed presence:** assign a Headquarters room only for an approved runtime principal; presence comes from authenticated fresh runtime events, never static profile configuration.
+9. **RELEASE-01 — Consolidation:** carry all configuration, scripts, tests and docs into the one canonical release PR. Run unit/HTTP, integration, recovery, concurrency, security and browser E2E checks at the exact final SHA before FGT merge/deployment approval.
+
+### Non-negotiable sequencing controls
+- Runtime principals, Headquarters assignments and provider catalog remain disabled/empty until the separate activation tranche is approved.
+- Skill, certificate, rank, XP, mentor, studio candidate-pool membership or room assignment never grants permissions.
+- Cross-division support requires exact scoped grants and compartment compatibility.
+- Whetzy stays read-only and compartment-separated for WI; product writes require explicit approval.
+- Financial Intelligence remains research/paper-only; no live orders, wallet signing or custody.
+- Revenue reporting distinguishes leads, forecasts, booked, invoiced, settled, collected, refunded and recognized amounts.
+- EUR 0 is the default budget; payments, paid services, customer contact, pricing commitments and contracts remain FGT-gated.
+
+### Status
+Configuration and documentation are integrated. The new Python audit and tests are authored but not executed. No exact-SHA test pass, live agent activation, commercial pilot, deployment or revenue is claimed.
