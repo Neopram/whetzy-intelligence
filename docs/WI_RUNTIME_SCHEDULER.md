@@ -79,3 +79,14 @@ The earlier "Required integration before production" checklist above is a histor
 - `MissionPlanDispatcher` remains the deliberate second `task_queue` writer because it atomically commits the mission approval, mission transition, task batch and ledger events. Its generated task payloads now pass the same `_validate_task_payload` secret-bearing-key validator used by `TaskScheduler.enqueue`, are capped at 32 KiB, and use a bounded non-empty assigned principal ID.
 - Added regression coverage for a stale pre-read mission status (the persisted mission is already CANCELLED) and for a failure in the direct dispatch payload validator rolling back mission approval and every task insert.
 - These source changes reduce the semantic gap between the two writers. They do not prove complete differential equivalence for all enqueue inputs, nor do they replace multi-process SQLite race and fault-injection tests. New tests are authored, NOT EXECUTED.
+
+
+## SQLite concurrency and schema startup — 28 November 2026
+
+- `EventLedger`, `TaskScheduler`, `MissionPlanDispatcher`, `ResourceBudgetLedger` and `ActionReconciler` now acquire `BEGIN IMMEDIATE` around schema creation and additive-column inspection/ALTER operations. This serializes concurrent process startup so two initializers cannot both observe a missing column and race to add it.
+- Budget reservation and settlement paths already use `BEGIN IMMEDIATE`; the new eight-thread regression asserts that three 30-unit reservations, and only three, fit a 100-unit limit, with the ledger recording exactly three reservation events.
+- An eight-caller same-idempotency-key regression asserts one reservation row and one ledger event while all callers receive the existing RESERVED result.
+- A six-thread legacy-schema startup regression asserts that the `actual_is_estimate` additive column is installed exactly once on both primary and auxiliary reservation tables.
+- A two-thread scheduler claim regression asserts exactly one caller receives the task lease and the attempt counter increments once.
+- Authenticated action reconciliation now verifies the Owner session using the same `BEGIN IMMEDIATE` connection that reconciles the external action and its auxiliary reservation; a regression observes that verification occurs inside the active transaction.
+- All new tests are authored, NOT EXECUTED. The target host's actual WAL/filesystem behavior, process-kill recovery and exact-SHA suite remain unverified.
