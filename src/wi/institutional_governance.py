@@ -1058,6 +1058,65 @@ class InstitutionalGovernanceEngine:
             "decision_authority": "FGT_RESERVED",
         }
 
+    def get_agent_docket(self, *, agent_token: str, docket_id: str) -> dict[str, Any]:
+        """Read a full docket only when the authenticated agent has an active seat in its body."""
+        actor = self._agent(agent_token)
+        if not isinstance(docket_id, str) or not docket_id.strip():
+            raise ValueError("Docket identity is required")
+        with self._connect() as db:
+            docket = db.execute("SELECT * FROM governance_dockets WHERE docket_id=?",
+                                (docket_id.strip(),)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            self._seat(db, body_id=docket["body_id"], agent_id=actor)
+            attendance = db.execute("""SELECT seat_id,agent_id,attended_at FROM governance_attendance
+                WHERE docket_id=? ORDER BY attended_at,agent_id""", (docket_id.strip(),)).fetchall()
+            motions = db.execute("""SELECT motion_id,agent_id,text,evidence_refs_json,created_at
+                FROM governance_motions WHERE docket_id=? ORDER BY created_at,motion_id""",
+                (docket_id.strip(),)).fetchall()
+            amendments = db.execute("""SELECT amendment_id,motion_id,agent_id,text,evidence_refs_json,created_at
+                FROM governance_amendments WHERE docket_id=? ORDER BY created_at,amendment_id""",
+                (docket_id.strip(),)).fetchall()
+            votes = db.execute("""SELECT motion_id,agent_id,choice,rationale_ref,created_at
+                FROM governance_votes WHERE docket_id=? ORDER BY created_at,agent_id""",
+                (docket_id.strip(),)).fetchall()
+            recusals = db.execute("""SELECT agent_id,reason_ref,created_at FROM governance_recusals
+                WHERE docket_id=? ORDER BY created_at,agent_id""", (docket_id.strip(),)).fetchall()
+            resolution = db.execute("SELECT * FROM governance_resolutions WHERE docket_id=?",
+                (docket_id.strip(),)).fetchone()
+        return {
+            "docket_id": docket["docket_id"],
+            "body_id": docket["body_id"],
+            "title": docket["title"],
+            "question": docket["question"],
+            "impact": docket["impact"],
+            "author_id": docket["author_id"],
+            "status": docket["status"],
+            "requires_owner": bool(docket["requires_owner"]),
+            "policy": json.loads(docket["policy_json"]),
+            "evidence_refs": json.loads(docket["evidence_refs_json"]),
+            "created_at": docket["created_at"],
+            "updated_at": docket["updated_at"],
+            "attendance": [dict(row) for row in attendance],
+            "motions": [
+                {"motion_id": row["motion_id"], "agent_id": row["agent_id"], "text": row["text"],
+                 "evidence_refs": json.loads(row["evidence_refs_json"]), "created_at": row["created_at"],
+                 "votes": [dict(vote) for vote in votes if vote["motion_id"] == row["motion_id"]],
+                 "amendments": [
+                     {"amendment_id": amendment["amendment_id"], "agent_id": amendment["agent_id"],
+                      "text": amendment["text"], "evidence_refs": json.loads(amendment["evidence_refs_json"]),
+                      "created_at": amendment["created_at"]}
+                     for amendment in amendments if amendment["motion_id"] == row["motion_id"]
+                 ]}
+                for row in motions
+            ],
+            "recusals": [dict(row) for row in recusals],
+            "resolution": dict(resolution) if resolution else None,
+            "read_only": True,
+            "decision_authority": "FGT_RESERVED",
+            "votes_execute_actions": False,
+        }
+
     def list_dockets(self, *, owner_token: str, limit: int = 100) -> dict[str, Any]:
         """Return a bounded FGT-only projection of real governance docket records."""
         self._owner(owner_token)
