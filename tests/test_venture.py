@@ -18,6 +18,8 @@ class FakeOwnerSessions:
 
 class FakeGovernance:
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Venture governance proof must be checked inside the consuming transaction")
         expected = {
             "docket-owner": {"venture:v1", "venture-stage:OWNER_DECISION"},
             "docket-pilot": {"venture:v1", "venture-stage:APPROVED_PILOT"},
