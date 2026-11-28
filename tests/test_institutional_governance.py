@@ -159,12 +159,6 @@ class InstitutionalGovernanceTests(unittest.TestCase):
             with self.assertRaisesRegex(PermissionError, "future"):
                 self.engine.require_owner_ratified_resolution(
                     owner_token=self.owner_token, docket_id="docket-1")
-        with sqlite3.connect(self.db) as db:
-            db.execute("UPDATE governance_resolutions SET owner_ratified_at=NULL WHERE docket_id='docket-1'")
-        with self.assertRaisesRegex(InstitutionalGovernanceError, "timestamp"):
-            self.engine.require_owner_ratified_resolution(
-                owner_token=self.owner_token, docket_id="docket-1")
-
     def test_legacy_resolution_schema_gets_additive_ratification_timestamp_column(self):
         legacy_db = self.root / "legacy-governance.sqlite"
         with sqlite3.connect(legacy_db) as db:
@@ -179,8 +173,21 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         )
         with sqlite3.connect(legacy_db) as db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(governance_resolutions)")}
-        self.assertIn("owner_ratified_at", columns)
+            self.assertIn("owner_ratified_at", columns)
+            db.execute("""INSERT INTO governance_dockets(
+                docket_id,body_id,title,question,impact,policy_json,author_id,evidence_json,
+                status,requires_owner,created_at,updated_at)
+                VALUES('legacy-docket','global','Legacy','Legacy proof','LOW','{}','author',
+                '[\"legacy:evidence\"]','CLOSED',1,'2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')""")
+            db.execute("""INSERT INTO governance_resolutions(
+                docket_id,motion_id,outcome,tally_json,decision_digest,owner_decision,
+                owner_rationale_ref,resolved_at)
+                VALUES('legacy-docket','legacy-motion','RATIFIED','{}',?,'RATIFY',
+                'legacy:owner','2026-10-01T00:00:00Z')""", ("d" * 64,))
         self.assertEqual(migrated.ratification_max_age_seconds, 2592000)
+        with self.assertRaisesRegex(InstitutionalGovernanceError, "timestamp"):
+            migrated.require_owner_ratified_resolution(
+                owner_token=self.owner_token, docket_id="legacy-docket")
 
     def test_owner_can_permanently_invalidate_ratification(self):
         self._open_docket()
@@ -199,6 +206,12 @@ class InstitutionalGovernanceTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE governance_ratification_invalidations SET reason='rewritten' WHERE docket_id='docket-1'")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE governance_resolutions SET owner_ratified_at=NULL WHERE docket_id='docket-1'")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM governance_resolutions WHERE docket_id='docket-1'")
 
     def test_ratification_proof_can_be_consumed_inside_caller_transaction(self):
         self._ratified_docket_with_context()
