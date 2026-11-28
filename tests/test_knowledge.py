@@ -149,8 +149,6 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertTrue(any(e.event_type == "knowledge.document.reviewed" for e in events))
 
 
-if __name__ == "__main__":
-    unittest.main()
     def _ledger_count(self):
         with sqlite3.connect(self.db) as db:
             return db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
@@ -252,3 +250,7 @@ if __name__ == "__main__":
             reviewer_id="owner", actor_id="owner"))
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM source_perspectives").fetchone()[0], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
