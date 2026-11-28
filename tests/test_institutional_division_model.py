@@ -32,6 +32,7 @@ class InstitutionalDivisionModelTests(unittest.TestCase):
         self.assertTrue(all(item["staffing_state"].startswith("VACANT_") for item in STAFFING["studios"]))
 
     def test_department_references_are_existing_shared_services_not_new_department_ids(self):
+        divisions = {item["id"]: item for item in DIVISIONS["divisions"]}
         valid = {item["id"] for item in DEPARTMENTS["departments"]}
         refs = set()
         for division in DIVISIONS["divisions"]:
