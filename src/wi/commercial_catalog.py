@@ -34,6 +34,8 @@ class CommercialCatalogService:
         if owner_sessions is None or not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("Owner session authority and owner ID are required")
         self.database = str(database)
+        if self.database == ":memory:":
+            raise ValueError("CommercialCatalogService requires a file-backed SQLite database")
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
