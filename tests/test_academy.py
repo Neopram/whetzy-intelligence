@@ -356,6 +356,27 @@ class AcademyTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='career.state.changed' AND payload_json LIKE ?",
                 ("%promotion-atomic%",)).fetchone()[0],0)
 
+    def test_certificate_revocation_and_stale_skill_projection_rollback_together(self):
+        self.enroll_and_assess()
+        self.academy.issue_certificate(owner_token=self.owner_token,
+            certificate_record_id="cert-revoke-atomic",assessment_id="assessment-1",
+            approval_ref="fgt-approval:issue")
+        original=self.career.record_in_transaction
+        def fail_career(db, **kwargs):
+            raise RuntimeError("injected revocation career projection failure")
+        self.career.record_in_transaction=fail_career
+        with self.assertRaisesRegex(RuntimeError,"injected revocation career projection"):
+            self.academy.revoke_certificate(owner_token=self.owner_token,
+                certificate_record_id="cert-revoke-atomic",reason_ref="fgt-revocation:atomic")
+        self.career.record_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("""SELECT state FROM academy_certification_events
+                WHERE certificate_record_id='cert-revoke-atomic' ORDER BY event_id DESC LIMIT 1""").fetchone()[0]
+            stale=db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='career.skill.staled' AND aggregate_id='learner'""").fetchone()[0]
+        self.assertEqual(state,"ISSUED")
+        self.assertEqual(stale,0)
+
     def test_certificate_revocation_does_not_change_agent_principal(self):
         self.enroll_and_assess()
         self.academy.issue_certificate(owner_token=self.owner_token,certificate_record_id="cert-revoke",
@@ -364,5 +385,9 @@ class AcademyTests(unittest.TestCase):
             certificate_record_id="cert-revoke",reason_ref="fgt-revocation:case-1")
         self.assertEqual(result["state"],"REVOKED")
         self.assertEqual(self.sessions.get_principal("learner").skills,("evidence-synthesis",))
+        with sqlite3.connect(self.db) as db:
+            stale=db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='career.skill.staled' AND aggregate_id='learner'""").fetchone()[0]
+        self.assertEqual(stale,1)
 
 if __name__=="__main__":unittest.main()
