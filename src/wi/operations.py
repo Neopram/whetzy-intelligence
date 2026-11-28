@@ -16,7 +16,9 @@ _ACTIVE_STAGES=set(_STAGE_ORDER[:-2])
 class OperationsStore:
     def __init__(self,database:str|Path,ledger:EventLedger,*,owner_id:str,department_catalog:str|Path):
         if not owner_id.strip(): raise ValueError("owner_id is required")
-        self.database=str(database);self.ledger=ledger;self.owner_id=owner_id
+        self.database=str(Path(database).resolve());self.ledger=ledger;self.owner_id=owner_id
+        if Path(ledger.database).resolve()!=Path(self.database).resolve():
+            raise ValueError("OperationsStore and EventLedger must share one database")
         catalog=json.loads(Path(department_catalog).read_text(encoding="utf-8"))
         self.departments={d["id"]:d for d in catalog.get("departments",[]) if isinstance(d,dict) and d.get("id")}
         if not self.departments: raise ValueError("Department catalog is empty")
@@ -66,13 +68,14 @@ class OperationsStore:
             visiting.remove(node);visited.add(node)
         for node in graph:visit(node)
         now=utc_now();payload={"schema_version":"1.0.0","tasks":normalized,"approval_state":"OWNER_APPROVAL_REQUIRED"}
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO operation_plans VALUES (?,?,?,?,?,?,?,?)",
                 (plan_id,title,objective,actor_id,"DRAFT",canonical_json(payload),now,now))
-        ev=self.ledger.append(actor_id=actor_id,actor_version="owner",domain="core",
-            event_type="operations.plan.created",aggregate_id=plan_id,correlation_id=plan_id,
-            payload={"task_count":len(normalized),"departments":sorted({t["department"] for t in normalized}),
-                     "approval_state":"OWNER_APPROVAL_REQUIRED"})
+            ev=self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="core",
+                event_type="operations.plan.created",aggregate_id=plan_id,correlation_id=plan_id,
+                payload={"task_count":len(normalized),"departments":sorted({t["department"] for t in normalized}),
+                         "approval_state":"OWNER_APPROVAL_REQUIRED"})
         return self.get_plan(plan_id)|{"event_id":ev.event_id}
 
     def get_plan(self,plan_id:str)->dict[str,Any]:
@@ -97,14 +100,15 @@ class OperationsStore:
             raise ValueError("Evidence must contain safe references and types, not raw unverified claims")
         if not isinstance(assumptions,list) or len(assumptions)>100 or any(not isinstance(x,str) or not x.strip() for x in assumptions): raise ValueError("Invalid assumptions")
         now=utc_now()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO venture_opportunities VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (opportunity_id,name,problem,buyer,department,"DISCOVERY",canonical_json(evidence),
                  canonical_json(assumptions),"NOT_DECIDED",now,now))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain=department,
-            event_type="venture.opportunity.registered",aggregate_id=opportunity_id,correlation_id=opportunity_id,
-            payload={"stage":"DISCOVERY","evidence_count":len(evidence),"assumption_count":len(assumptions),
-                     "owner_decision":"NOT_DECIDED"})
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain=department,
+                event_type="venture.opportunity.registered",aggregate_id=opportunity_id,correlation_id=opportunity_id,
+                payload={"stage":"DISCOVERY","evidence_count":len(evidence),"assumption_count":len(assumptions),
+                         "owner_decision":"NOT_DECIDED"})
         return self.get_opportunity(opportunity_id)
 
     def get_opportunity(self,opportunity_id:str)->dict[str,Any]:
@@ -118,18 +122,21 @@ class OperationsStore:
         if actor_id!=self.owner_id: raise PermissionError("Only Owner can advance venture stage gates")
         if next_stage not in _STAGE_ORDER: raise ValueError("Unknown venture stage")
         if not decision_evidence or any(not isinstance(x,str) or not x.strip() for x in decision_evidence): raise ValueError("Stage transition requires evidence references")
-        current=self.get_opportunity(opportunity_id);idx=_STAGE_ORDER.index(current["stage"])
-        if next_stage=="REJECTED" or next_stage=="PARKED":
-            pass
-        elif _STAGE_ORDER.index(next_stage)!=idx+1 or next_stage in {"REJECTED","PARKED"}:
-            raise ValueError("Venture stages must advance one gate at a time")
-        if current["stage"] in {"REJECTED","PARKED","SCALE"}: raise ValueError("Terminal venture stage cannot advance")
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE venture_opportunities SET stage=?,owner_decision=?,updated_at=? WHERE opportunity_id=?",
-                (next_stage,"OWNER_APPROVED_WITH_EVIDENCE",utc_now(),opportunity_id))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain=current["department"],
-            event_type="venture.stage.advanced",aggregate_id=opportunity_id,correlation_id=opportunity_id,
-            payload={"from":current["stage"],"to":next_stage,"decision_evidence":decision_evidence})
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            current=db.execute("SELECT department,stage FROM venture_opportunities WHERE opportunity_id=?",(opportunity_id,)).fetchone()
+            if current is None:raise KeyError(opportunity_id)
+            current_department,current_stage=current
+            idx=_STAGE_ORDER.index(current_stage)
+            if next_stage not in {"REJECTED","PARKED"} and _STAGE_ORDER.index(next_stage)!=idx+1:
+                raise ValueError("Venture stages must advance one gate at a time")
+            if current_stage in {"REJECTED","PARKED","SCALE"}: raise ValueError("Terminal venture stage cannot advance")
+            changed=db.execute("UPDATE venture_opportunities SET stage=?,owner_decision=?,updated_at=? WHERE opportunity_id=? AND stage=?",
+                (next_stage,"OWNER_APPROVED_WITH_EVIDENCE",utc_now(),opportunity_id,current_stage)).rowcount
+            if changed!=1:raise ValueError("Venture stage changed concurrently; reload and retry")
+            self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain=current_department,
+                event_type="venture.stage.advanced",aggregate_id=opportunity_id,correlation_id=opportunity_id,
+                payload={"from":current_stage,"to":next_stage,"decision_evidence":decision_evidence})
         return self.get_opportunity(opportunity_id)
 
     def list_opportunities(self,limit:int=100)->list[dict[str,Any]]:
