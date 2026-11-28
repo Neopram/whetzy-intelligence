@@ -52,3 +52,13 @@ Not yet verified:
 - The tests are authored but have not been executed.
 - Full real-runtime flow from AgentRuntime.put_runtime through assessor grant, Academy assessment, certificate issuance and revocation still requires local end-to-end testing.
 - Independent security review and failure-injection/recovery tests remain required.
+
+
+## Additional hardening — 2026-11-28
+
+- Active duplicate grants for the same artifact/learner/assessor/department/review case are rejected.
+- The newest immutable grant event is authoritative; a revoked newest grant cannot fall back to an older grant record.
+- Grant and revoke API payloads reject missing or unknown fields.
+- Regression tests cover duplicate grant denial and unknown-field rejection.
+
+All remain TEST_AUTHORED until the final local run.
