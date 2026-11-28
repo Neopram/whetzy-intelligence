@@ -13,6 +13,7 @@ import math
 import re
 import secrets
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,15 @@ class InstitutionalGovernanceEngine:
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
         self.policy = json.loads(Path(chamber_config).read_text(encoding="utf-8"))
+        ratification_policy = self.policy.get("owner_ratification", {})
+        if not isinstance(ratification_policy, dict):
+            raise ValueError("owner_ratification policy must be an object")
+        self.ratification_max_age_seconds = ratification_policy.get("max_age_seconds", 2592000)
+        self.ratification_future_skew_seconds = ratification_policy.get("max_future_skew_seconds", 60)
+        if type(self.ratification_max_age_seconds) is not int or self.ratification_max_age_seconds <= 0:
+            raise ValueError("owner ratification max_age_seconds must be a positive integer")
+        if type(self.ratification_future_skew_seconds) is not int or self.ratification_future_skew_seconds < 0:
+            raise ValueError("owner ratification max_future_skew_seconds must be a non-negative integer")
         agents = json.loads(Path(agent_config).read_text(encoding="utf-8"))
         if not isinstance(agents, list):
             raise ValueError("Agent configuration must be a list")
@@ -127,7 +137,17 @@ class InstitutionalGovernanceEngine:
                 docket_id TEXT PRIMARY KEY REFERENCES governance_dockets(docket_id),
                 motion_id TEXT NOT NULL, outcome TEXT NOT NULL, tally_json TEXT NOT NULL,
                 decision_digest TEXT NOT NULL, owner_decision TEXT,
-                owner_rationale_ref TEXT, resolved_at TEXT NOT NULL);
+                owner_rationale_ref TEXT, resolved_at TEXT NOT NULL, owner_ratified_at TEXT);
+            CREATE TABLE IF NOT EXISTS governance_ratification_invalidations(
+                docket_id TEXT PRIMARY KEY REFERENCES governance_resolutions(docket_id),
+                invalidated_at TEXT NOT NULL, invalidated_by TEXT NOT NULL,
+                evidence_ref TEXT NOT NULL, reason TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS governance_ratification_invalidations_no_update
+                BEFORE UPDATE ON governance_ratification_invalidations
+                BEGIN SELECT RAISE(ABORT,'governance ratification invalidations are immutable'); END;
+            CREATE TRIGGER IF NOT EXISTS governance_ratification_invalidations_no_delete
+                BEFORE DELETE ON governance_ratification_invalidations
+                BEGIN SELECT RAISE(ABORT,'governance ratification invalidations are immutable'); END;
             CREATE TABLE IF NOT EXISTS governance_decision_journal(
                 entry_id TEXT PRIMARY KEY,docket_id TEXT NOT NULL REFERENCES governance_dockets(docket_id),
                 event_type TEXT NOT NULL,actor_id TEXT NOT NULL,at TEXT NOT NULL,
@@ -163,6 +183,9 @@ class InstitutionalGovernanceEngine:
                 BEFORE DELETE ON governance_motions
                 BEGIN SELECT RAISE(ABORT,'governance motions are immutable'); END;
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(governance_resolutions)")}
+            if "owner_ratified_at" not in columns:
+                db.execute("ALTER TABLE governance_resolutions ADD COLUMN owner_ratified_at TEXT")
 
     def _register_configured_bodies(self) -> None:
         configured = self.policy.get("chambers", [])
@@ -555,9 +578,11 @@ class InstitutionalGovernanceEngine:
                 raise InstitutionalGovernanceError("Resolution is not awaiting Owner ratification")
             final = "RATIFIED" if decision == "RATIFY" else (
                 "OWNER_REJECTED" if decision == "REJECT" else "REASSESSMENT_REQUESTED")
+            ratified_at = utc_now() if decision == "RATIFY" else None
             db.execute("""UPDATE governance_resolutions SET outcome=?,owner_decision=?,
-                owner_rationale_ref=? WHERE docket_id=? AND owner_decision IS NULL""",
-                (final, decision, rationale_ref, docket_id))
+                owner_rationale_ref=?,owner_ratified_at=?
+                WHERE docket_id=? AND owner_decision IS NULL""",
+                (final, decision, rationale_ref, ratified_at, docket_id))
             if db.execute("SELECT changes()").fetchone()[0] != 1:
                 raise InstitutionalGovernanceError("Resolution already received an Owner decision")
             self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",
@@ -587,6 +612,25 @@ class InstitutionalGovernanceEngine:
         resolution = self.get_resolution(docket_id.strip())
         if resolution.get("outcome") != "RATIFIED" or resolution.get("owner_decision") != "RATIFY":
             raise PermissionError("A closed, FGT-ratified resolution is required")
+        with self._connect() as db:
+            invalidation = db.execute(
+                "SELECT invalidated_at FROM governance_ratification_invalidations WHERE docket_id=?",
+                (docket_id.strip(),),
+            ).fetchone()
+        if invalidation is not None:
+            raise PermissionError("Owner ratification has been explicitly invalidated")
+        try:
+            ratified_time = datetime.fromisoformat(str(resolution.get("owner_ratified_at")).replace("Z", "+00:00"))
+            current_time = datetime.fromisoformat(utc_now().replace("Z", "+00:00"))
+            if ratified_time.tzinfo is None or current_time.tzinfo is None:
+                raise ValueError("Timezone-aware timestamps are required")
+        except (TypeError, ValueError) as exc:
+            raise InstitutionalGovernanceError("Owner ratification timestamp is missing or invalid") from exc
+        age_seconds = (current_time - ratified_time).total_seconds()
+        if age_seconds < -self.ratification_future_skew_seconds:
+            raise PermissionError("Owner ratification timestamp is in the future")
+        if age_seconds > self.ratification_max_age_seconds:
+            raise PermissionError("Owner ratification has expired; a fresh FGT decision is required")
         digest = resolution.get("decision_digest")
         if not isinstance(digest, str) or len(digest) != 64:
             raise InstitutionalGovernanceError("Ratified governance decision has no canonical digest")
@@ -607,6 +651,38 @@ class InstitutionalGovernanceEngine:
             "resolution_status": resolution["outcome"],
             "bound_evidence_refs": sorted(set(required)),
         }
+
+    def invalidate_owner_ratification(self, *, owner_token: str, docket_id: str,
+                                      evidence_ref: str, reason: str) -> None:
+        """Permanently invalidate a ratification; this action is append-only."""
+        actor = self._owner(owner_token)
+        if not isinstance(docket_id, str) or not docket_id.strip():
+            raise ValueError("Governance docket ID is required")
+        if not isinstance(evidence_ref, str) or not evidence_ref.strip():
+            raise ValueError("Ratification invalidation evidence is required")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Ratification invalidation reason is required")
+        now = utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT outcome,owner_decision FROM governance_resolutions WHERE docket_id=?",
+                (docket_id.strip(),),
+            ).fetchone()
+            if row is None:
+                raise KeyError(docket_id)
+            if row["outcome"] != "RATIFIED" or row["owner_decision"] != "RATIFY":
+                raise PermissionError("Only a ratified Owner decision can be invalidated")
+            db.execute("""INSERT INTO governance_ratification_invalidations
+                (docket_id,invalidated_at,invalidated_by,evidence_ref,reason)
+                VALUES(?,?,?,?,?)""",
+                (docket_id.strip(), now, actor, evidence_ref.strip(), reason.strip()))
+            self.ledger.append_in_transaction(
+                db, actor_id=actor, actor_version="owner-session",
+                domain="institutional-governance", event_type="governance.ratification_invalidated",
+                aggregate_id=docket_id.strip(), correlation_id=docket_id.strip(),
+                payload={"evidence_ref": evidence_ref.strip(), "reason": reason.strip()},
+            )
 
     @staticmethod
     def _journal_refs(values: list[str], field: str, *, required: bool = False) -> list[str]:
