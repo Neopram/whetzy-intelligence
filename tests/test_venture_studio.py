@@ -37,7 +37,8 @@ class VentureStudioTests(unittest.TestCase):
         self.ledger = EventLedger(self.database)
         self.sessions = OwnerSessionAuthority(b"v" * 32, self.database, owner_id="FGT")
         self.token = self.sessions.issue()
-        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",\n            owner_sessions=self.sessions, governance=FakeGovernance(self.token))
+        self.foundry = VentureFoundry(self.database, self.ledger, owner_id="FGT",
+            owner_sessions=self.sessions, governance=FakeGovernance(self.token))
         self.registry = AssetRegistry(self.database, owner_id="FGT")
         self.intake = VentureAssetIntake(
             foundry=self.foundry, registry=self.registry,
