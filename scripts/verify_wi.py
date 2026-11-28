@@ -67,20 +67,19 @@ def _validate_json() -> tuple[bool, int, list[str]]:
     return not errors, len(files), errors
 
 
-def _inventory(script: str, label: str, error_field: str) -> dict[str, Any]:
+def _inventory(script: str, label: str, error_fields: tuple[str, ...]) -> dict[str, Any]:
     code, output = _run([sys.executable, str(ROOT / "scripts" / script),
-                         "--root", str(ROOT), "--pretty"])
+                         "--root", str(ROOT), "--pretty"], echo=False)
     try:
         payload = json.loads(output)
     except json.JSONDecodeError as exc:
         return _stage(label, "FAIL", exit_code=code,
                       error=f"Inventory did not emit valid JSON: {exc}")
     summary = payload.get("summary", {})
-    errors = payload.get(error_field, [])
+    errors = [item for field in error_fields for item in payload.get(field, [])]
     okay = code == 0 and not errors
     return _stage(label, "PASS" if okay else "FAIL",
-                  exit_code=code, summary=summary,
-                  error_count=len(errors) if isinstance(errors, list) else None)
+                  exit_code=code, summary=summary, error_count=len(errors))
 
 
 def _browser_e2e_configuration() -> tuple[bool, str]:
@@ -177,9 +176,11 @@ def main() -> int:
                              error="Node.js is unavailable"))
 
     stages.append(_inventory("wi_engineering_audit.py",
-                             "Read-only repository inventory", "invalid_json"))
+                             "Read-only repository inventory",
+                             ("invalid_json", "python_syntax_errors")))
     stages.append(_inventory("wi_scheduler_call_graph.py",
-                             "Read-only scheduler/task_queue call graph", "python_parse_errors"))
+                             "Read-only scheduler/task_queue call graph",
+                             ("python_parse_errors",)))
 
     env = os.environ.copy()
     src_path = str(ROOT / "src")
@@ -189,7 +190,7 @@ def main() -> int:
     count_match = re.search(r"Ran\s+(\d+)\s+tests?", output)
     test_count = int(count_match.group(1)) if count_match else None
     stages.append(_stage("Complete Python unit and HTTP contract test discovery",
-                         "PASS" if code == 0 and test_count is not None else "FAIL",
+                         "PASS" if code == 0 and test_count is not None and test_count > 0 else "FAIL",
                          exit_code=code, tests_run=test_count))
 
     e2e_configured, e2e_reason = _browser_e2e_configuration()
