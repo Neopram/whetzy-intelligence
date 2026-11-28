@@ -31,7 +31,7 @@ class SchedulerCallGraphTests(unittest.TestCase):
             (root / "tests").mkdir()
             (root / "tests" / "test_aliases.py").write_text(
                 "from wi.scheduler import TaskScheduler as Queue\n"
-                "SQL = \"UPDATE task_queue SET status='QUEUED'\"\n",
+                "SQL = \"UPDATE task_queue SET status='QUEUED'\"\n"
                 "db.execute(SQL)\n"
                 "queue = Queue(db, ledger, missions, owner_id='FGT')\n",
                 encoding="utf-8")
@@ -43,6 +43,21 @@ class SchedulerCallGraphTests(unittest.TestCase):
                 {item["method"] for item in report["scheduler_calls"]},
                 {"claim_next", "review_submission"})
             self.assertEqual(report["summary"]["task_queue_sql_writers"], 2)
+            self.assertEqual(report["python_parse_errors"], [])
+
+
+    def test_inventory_finds_unaliased_and_aliased_scheduler_module_imports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            (root / "src" / "wi" / "module_imports.py").write_text(
+                "import wi.scheduler\\n"
+                "import wi.scheduler as scheduler_module\\n"
+                "plain = wi.scheduler.TaskScheduler(db, ledger, missions, owner_id='FGT')\\n"
+                "aliased = scheduler_module.TaskScheduler(db, ledger, missions, owner_id='FGT')\\n",
+                encoding="utf-8")
+            report = scan(root)
+            self.assertEqual(report["summary"]["scheduler_constructors"], 2)
             self.assertEqual(report["python_parse_errors"], [])
 
     def test_inventory_reports_parse_errors_without_silently_skipping_them(self):
