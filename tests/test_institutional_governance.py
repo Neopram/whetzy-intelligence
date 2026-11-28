@@ -146,7 +146,7 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                 self.engine.require_owner_ratified_resolution(
                     owner_token=self.owner_token, docket_id="docket-1")
 
-    def test_owner_ratification_rejects_future_timestamp_and_missing_timestamp(self):
+    def test_owner_ratification_rejects_materially_future_timestamp(self):
         self._open_docket()
         self.engine.vote(agent_token=self.tokens["voter"], docket_id="docket-1",
             motion_id="motion-1", choice="FOR", rationale_ref="vote:future")
