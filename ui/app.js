@@ -4,7 +4,7 @@
  */
 let ownerToken = "";
 let ownerThreadId = "";
-const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
+const state={floor:"whetzy",agents:[],missions:[],tasks:[],events:[],health:null,knowledge:null,knowledgeSources:[],knowledgeDocuments:[],knowledgeClaims:[],whetzySummary:null,whetzyProposals:[],runtimeStatus:null,runtimeRuns:[],selected:null,zoom:1,perspective:false,lastSync:null,layout:null,presence:{},previousPresence:{},connectionStale:false};
 let floors={
  whetzy:{title:"WHETZY HEADQUARTERS",subtitle:"PRODUCT · ENGINEERING · LEARNING · GROWTH",caption:"FLOOR 02 · WHETZY DIVISION",departments:["whetzy","product","engineering","learning-science","creative-media","growth","enterprise-operations","core"]},
  financial:{title:"FINANCIAL HEADQUARTERS",subtitle:"MARKET INTELLIGENCE · QUANT · STRATEGY · RISK",caption:"FLOOR 03 · FINANCIAL DIVISION",departments:["financial","market-intelligence","quant","risk","trading","portfolio"]},
@@ -1883,6 +1883,20 @@ async function refreshOperations(){
  $("ops-sources").textContent=research.sources??"—";
  $("ops-claims").textContent=research.claims??"—";
 }
+function renderKnowledge(){
+ const k=state.knowledge||{};
+ $("knowledge-sources").textContent=k.sources??"—";
+ $("knowledge-enabled").textContent=k.enabled_sources??"—";
+ $("knowledge-quarantine").textContent=k.quarantined_documents??"—";
+ $("knowledge-reviewed").textContent=k.reviewed_documents??"—";
+ $("knowledge-claims").textContent=k.claims??"—";
+ const sourceRows=state.knowledgeSources.map(s=>'<div class="knowledge-row"><strong>'+esc(s.publisher)+'</strong><span>'+esc(s.source_id)+' · '+esc(s.license_status)+'</span><em class="'+(s.enabled?"knowledge-enabled":"knowledge-disabled")+'">'+(s.enabled?"ENABLED":"DISABLED")+'</em></div>').join("");
+ const docRows=state.knowledgeDocuments.map(d=>'<div class="knowledge-row"><strong>'+esc(d.title)+'</strong><span>'+esc(d.publisher)+' · SHA256 '+esc(String(d.sha256||"").slice(0,12))+'…</span><em>'+esc(d.review_status)+'</em></div>').join("");
+ const claimRows=state.knowledgeClaims.map(c=>'<div class="knowledge-row"><strong>'+esc(c.normalized_claim)+'</strong><span>'+esc(c.claim_type)+' · '+esc(c.assessed_by||"Not independently assessed")+'</span><em>'+esc(c.status)+'</em></div>').join("");
+ $("knowledge-source-list").innerHTML=sourceRows||'<div class="knowledge-empty">No approved source records. Registry starts empty by design.</div>';
+ $("knowledge-document-list").innerHTML=docRows||'<div class="knowledge-empty">No ingested documents.</div>';
+ $("knowledge-claim-list").innerHTML=claimRows||'<div class="knowledge-empty">No claim dossiers yet.</div>';
+}
 async function refresh(){
  if(!ownerToken){
   try{
@@ -1903,13 +1917,13 @@ async function refresh(){
   }
  }
  try{
-  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns,runtimeResources]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs"),get("/api/runtime/resources")]);
-  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.runtimeResources=runtimeResources;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
+  const [health,agents,missions,tasks,events,layout,presence,whetzySummary,whetzyProposals,runtimeStatus,runtimeRuns,runtimeResources,knowledge,knowledgeSources,knowledgeDocuments,knowledgeClaims]=await Promise.all([get("/api/health"),get("/api/agents"),get("/api/missions"),get("/api/tasks"),get("/api/events"),get("/api/office-layout"),get("/api/presence"),get("/api/whetzy/summary"),get("/api/whetzy/proposals"),get("/api/runtime/status"),get("/api/runtime/runs"),get("/api/runtime/resources"),get("/api/knowledge/summary"),get("/api/knowledge/sources"),get("/api/knowledge/documents"),get("/api/knowledge/claims")]);
+  state.health=health;state.agents=agents;state.missions=missions;state.tasks=tasks;state.events=events;state.layout=layout;state.whetzySummary=whetzySummary;state.whetzyProposals=whetzyProposals;state.runtimeStatus=runtimeStatus;state.runtimeRuns=runtimeRuns;state.runtimeResources=runtimeResources;state.knowledge=knowledge;state.knowledgeSources=knowledgeSources;state.knowledgeDocuments=knowledgeDocuments;state.knowledgeClaims=knowledgeClaims;state.previousPresence=state.presence;state.presence=Object.fromEntries(presence.map(p=>[p.agent_id,p]));state.connectionStale=false;
   // The checked-in, versioned layout is the editable source for floors and rooms.
   floors=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,{title:value.title,subtitle:value.subtitle,caption:value.caption,departments:value.departments}]));
   roomDefs=Object.fromEntries(Object.entries(layout.floors).map(([key,value])=>[key,value.rooms]));
   state.lastSync=new Date();
-  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});refreshInstitutionalReadiness().catch(()=>{});refreshRoadmap().catch(()=>{});
+  updateHealth();renderMap();renderLists();renderWhetzyStewardship();renderRuntime();renderKnowledge();refreshOperations().catch(()=>{});refreshCoordination().catch(()=>{});refreshInstitutionalReadiness().catch(()=>{});refreshRoadmap().catch(()=>{});
   $("last-updated").textContent="Synced "+state.lastSync.toLocaleTimeString();
  }catch(err){
   state.connectionStale=true;renderMap();
