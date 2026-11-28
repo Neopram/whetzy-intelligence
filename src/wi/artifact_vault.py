@@ -329,6 +329,12 @@ class EncryptedArtifactVault:
         if not all(isinstance(x,str) and x.strip() for x in
                    (artifact_ref,assessor_id,department,learner_id,review_case_id)):
             raise ArtifactAccessDenied("Review access identity is incomplete")
+        if self.runtime_sessions is None:
+            raise ArtifactAccessDenied("Trusted runtime session authority is required")
+        principal=self.runtime_sessions.get_principal(assessor_id)
+        if (department not in principal.departments
+                or not ({"academy-assessor","review","audit"} & set(principal.skills))):
+            raise ArtifactAccessDenied("Assessor is no longer an enabled, qualified reviewer")
         digest=artifact_ref[7:] if artifact_ref.startswith("sha256:") else ""
         now=utc_now()
         with sqlite3.connect(self.database) as db:
