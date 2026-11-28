@@ -548,6 +548,9 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertTrue(projection["read_only"])
         self.assertEqual(projection["division"]["id"],"wi-business-ventures-revenue")
         self.assertEqual(len(projection["studios"]),6)
+        self.assertEqual(len(projection["mission_templates"]),6)
+        self.assertTrue(all(x["status"]=="DRAFT_PROPOSAL" and x["budget_eur"]==0
+                            for x in projection["mission_templates"]))
         self.assertEqual(projection["active_assignment_count"],0)
         self.assertEqual(projection["default_budget_eur"],0)
         self.assertFalse(projection["customer_contact_enabled"])
