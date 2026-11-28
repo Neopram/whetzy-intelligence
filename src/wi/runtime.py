@@ -93,7 +93,7 @@ class SessionAuthority:
             db.execute("INSERT INTO runtime_sessions(nonce,agent_id,runtime_version,expires_at,created_at,revoked_at) VALUES(?,?,?,?,?,NULL)",
                 (nonce,p.agent_id,p.runtime_version,expires,utc_now()))
         return base64.urlsafe_b64encode(raw).decode().rstrip("=")+"."+sig
-    def verify(self,token:str)->tuple[dict[str,Any],AgentPrincipal]:
+    def verify(self,token:str,*,_connection:sqlite3.Connection|None=None)->tuple[dict[str,Any],AgentPrincipal]:
         try:
             encoded,sig=token.split(".",1); raw=base64.urlsafe_b64decode(encoded+"="*((4-len(encoded)%4)%4))
             expected=hmac.new(self._secret,raw,hashlib.sha256).hexdigest()
@@ -102,29 +102,43 @@ class SessionAuthority:
             nonce=data["nonce"]; expires=int(data["expires_at"])
             if (not isinstance(nonce,str) or len(nonce)!=32 or not p.enabled or
                 p.runtime_version!=data["runtime_version"] or expires<=int(time.time())): raise ValueError()
-            with sqlite3.connect(self.database) as db:
-                self._assert_key_current(db)
-                row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
-                agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
+            if _connection is None:
+                with sqlite3.connect(self.database) as db:
+                    self._assert_key_current(db)
+                    row=db.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
+                    agent_revoked=db.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
+            else:
+                self._assert_key_current(_connection)
+                row=_connection.execute("SELECT agent_id,runtime_version,expires_at,revoked_at FROM runtime_sessions WHERE nonce=?",(nonce,)).fetchone()
+                agent_revoked=_connection.execute("SELECT 1 FROM runtime_agent_revocations WHERE agent_id=?",(p.agent_id,)).fetchone()
             if agent_revoked or not row or row[3] is not None or row[0]!=p.agent_id or row[1]!=p.runtime_version or row[2]!=expires: raise ValueError()
             return data,p
         except Exception as exc: raise RuntimeDenied("Invalid, expired, revoked or unknown runtime session") from exc
-    def revoke_session(self,token:str)->None:
-        data,_=self.verify(token)
-        with sqlite3.connect(self.database) as db:
-            changed=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE nonce=? AND revoked_at IS NULL",
-                (utc_now(),data["nonce"])).rowcount
+
+    def revoke_session(self,token:str,*,_connection:sqlite3.Connection|None=None)->None:
+        if _connection is None:
+            with sqlite3.connect(self.database,timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                self.revoke_session(token,_connection=db)
+            return
+        data,_=self.verify(token,_connection=_connection)
+        changed=_connection.execute("UPDATE runtime_sessions SET revoked_at=? WHERE nonce=? AND revoked_at IS NULL",
+            (utc_now(),data["nonce"])).rowcount
         if changed!=1: raise RuntimeDenied("Runtime session is already revoked or unknown")
-    def revoke_agent(self,agent_id:str,reason:str="owner_revoked")->int:
+
+    def revoke_agent(self,agent_id:str,reason:str="owner_revoked",*,_connection:sqlite3.Connection|None=None)->int:
         if agent_id not in self._principals: raise RuntimeDenied("Unknown agent identity")
         if not isinstance(reason,str) or not reason.strip() or len(reason)>240: raise ValueError("A concise revocation reason is required")
+        if _connection is None:
+            with sqlite3.connect(self.database,timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                return self.revoke_agent(agent_id,reason,_connection=db)
         now=utc_now()
-        with sqlite3.connect(self.database) as db:
-            db.execute("INSERT INTO runtime_agent_revocations(agent_id,revoked_at,reason) VALUES(?,?,?) ON CONFLICT(agent_id) DO NOTHING",
-                (agent_id,now,reason.strip()))
-            cursor=db.execute("UPDATE runtime_sessions SET revoked_at=? WHERE agent_id=? AND revoked_at IS NULL",
-                (now,agent_id))
-            return cursor.rowcount
+        _connection.execute("INSERT INTO runtime_agent_revocations(agent_id,revoked_at,reason) VALUES(?,?,?) ON CONFLICT(agent_id) DO NOTHING",
+            (agent_id,now,reason.strip()))
+        cursor=_connection.execute("UPDATE runtime_sessions SET revoked_at=? WHERE agent_id=? AND revoked_at IS NULL",
+            (now,agent_id))
+        return cursor.rowcount
     def rotate_secret(self,new_secret:bytes)->int:
         if not isinstance(new_secret,bytes) or len(new_secret)<32: raise ValueError("Signing secret must contain at least 32 bytes")
         new_fingerprint=hashlib.sha256(new_secret).hexdigest()
