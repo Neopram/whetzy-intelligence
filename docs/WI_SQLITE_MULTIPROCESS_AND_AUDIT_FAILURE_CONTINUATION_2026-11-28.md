@@ -46,3 +46,17 @@ Both regressions are **AUTHORED — NOT EXECUTED**. No exact-SHA test result is 
 ## Safety
 
 PR #25 remains Draft and unmerged. `main` is unchanged. No deployment, runtime startup, worker/provider activation, Whetzy repository write, financial action or external operation occurred.
+
+
+## 3. Abrupt process termination inside the real reservation transaction
+
+`tests/test_resource_budgets.py::test_process_termination_recovers_budget_transaction_at_audit_boundaries` uses spawned child processes and `os._exit` (no Python cleanup) at two points inside the actual `ResourceBudgetLedger.reserve()` transaction:
+
+1. After the reservation insert but before the audit append.
+2. After the hash-chained audit append but before the surrounding transaction commits.
+
+For each boundary, the parent requires the child to exit with its designated crash code, reopens the database, and checks `PRAGMA integrity_check`, absence of the partial reservation, absence of the partial reservation event and a valid pre-existing ledger chain. This specifically tests SQLite rollback/recovery for these two transaction windows.
+
+The regression is **AUTHORED — NOT EXECUTED**. It is not a host/power-loss test, service-manager recovery drill, provider transport interruption test or proof about external side effects. It does not replace the runtime supervisor's explicit uncertainty-hold/no-replay workflow.
+
+Acceptance impact: G1-05 and G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED. No PASS is claimed.
