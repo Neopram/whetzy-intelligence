@@ -380,3 +380,8 @@ Added spawn-based six-process budget contention and deterministic reservation/au
 ## 2026-11-28 — Abrupt SQLite process termination coverage
 
 Added an authored, NOT EXECUTED spawn/os._exit regression at two points inside the real resource-budget reservation transaction. It checks SQLite integrity and atomic rollback after reopening. This is not host/power-loss recovery evidence. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED. Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
+
+
+## 2026-11-28 — Historical SQLite migration matrix
+
+Added `tests/test_sqlite_migration_matrix.py` with three legacy-schema fixtures covering ResourceBudgetLedger, TaskScheduler and ActionReconciler additive columns. Tests assert legacy row preservation and idempotent second initialization; AUTHORED, NOT EXECUTED. This is not an exhaustive historical WI schema inventory. Canonical matrix: `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`. G1-05 remains IN_PROGRESS; G9-07 remains NOT_STARTED.
