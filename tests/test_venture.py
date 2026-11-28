@@ -66,10 +66,10 @@ class VentureFoundryTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.foundry.transition("v1", "APPROVED_PILOT", actor_id="director",
                 evidence_ref="approval:1",governance_docket_id="docket-pilot",
-                governance_decision_digest="b"*64, owner_token="owner-token")
+                governance_decision_digest="b"*64, owner_token="invalid")
         approved = self.foundry.transition("v1", "APPROVED_PILOT", actor_id="owner",
             evidence_ref="approval:1",governance_docket_id="docket-pilot",
-            governance_decision_digest="b"*64)
+            governance_decision_digest="b"*64, owner_token="owner-token")
         self.assertEqual(len(approved["governance_decisions"]),2)
         self.assertEqual(approved["governance_decisions"][-1]["governance_docket_id"],"docket-pilot")
         self.assertEqual(approved["stage"], "APPROVED_PILOT")
