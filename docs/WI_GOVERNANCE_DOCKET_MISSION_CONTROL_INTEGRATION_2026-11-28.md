@@ -66,3 +66,37 @@ This closes an integration visibility gap, not the whole governance roadmap. Sti
 - ensure resolution-to-implementation task linking remains owner-approved and non-authorizing.
 
 No agent, council seat, meeting, attendance, vote, runtime, worker, model provider, external notification or production action was activated by this work.
+
+
+
+## 8. Authenticated deliberation API and FGT decision controls
+
+Agent session endpoints now expose:
+- GET /api/agent/governance/seats — the authenticated agent's currently active seats only.
+- GET /api/agent/governance/dockets?body_id=... — docket summaries only for a body where the session has an active seat.
+- POST /api/agent/governance/dockets — create an evidence-referenced draft docket.
+- POST /api/agent/governance/dockets/convene
+- POST /api/agent/governance/dockets/attend
+- POST /api/agent/governance/dockets/suspend
+- POST /api/agent/governance/dockets/recuse
+- POST /api/agent/governance/dockets/amend
+- POST /api/agent/governance/motions
+- POST /api/agent/governance/votes
+- POST /api/agent/governance/dockets/close
+
+Every operation delegates to the existing engine; it does not accept an agent_id supplied by the caller as the acting identity. The runtime session determines the actor. The engine enforces active seats, presiding roles, recorded attendance, voting scope, no docket-author vote, no motion-author vote, recusals and immutable one-vote-per-seat behavior. Payloads are exact-field or required-plus-allowlist contracts. Rejected state transitions map to 409, missing records to 404, malformed payloads to 400 and unauthorized seats to 403.
+
+FGT-only Owner actions:
+- POST /api/owner/governance/seats/appoint
+- POST /api/owner/governance/seats/revoke
+- POST /api/owner/governance/resolutions/ratify
+
+The Owner endpoints require role OWNER and actor_id FGT and delegate to the canonical engine. Appointment and revocation evidence references are mandatory. Ratification requires the exact docket decision and rationale reference. No agent session can appoint seats, revoke seats or ratify resolutions.
+
+The Headquarters workspace now contains explicit FGT-only forms for appointment, revocation and resolution decisions. They remain disabled until an Owner session is connected and require an explicit button press. Seat inventory refreshes from the canonical governance service after a successful appointment/revocation. Ratification refreshes the docket list/detail. UI state does not grant authority.
+
+## 9. Additional tests authored (not executed)
+
+- tests/test_institutional_governance.py covers agent-scoped seat/docket discovery and malformed requires_owner, suspension, revocation and seat-scope fields.
+- tests/test_mission_control.py adds a full authenticated HTTP lifecycle: FGT appoints author/chair/voter seats; author creates docket; chair convenes; three agents attend; chair submits motion; author vote is denied; assigned voter casts FOR; chair closes; FGT ratifies; FGT reads final persisted result; non-FGT Owner ratification is denied.
+- Tests now cover the new exact-action endpoints and keep the final execution deferred to the clean local test pass.
