@@ -461,3 +461,11 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - Added one regression method to each consumer test module. Current inventories: 14 MissionStore tests, 39 scheduler tests, 12 dispatcher tests. All are AUTHORED, NOT EXECUTED.
 - Canonical audit: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`. This closes only the two identified constructor-contract gaps; repository-wide SQLite path/schema inventory, broader dispatcher/scheduler parity, multi-process mission/dispatch tests and exact-SHA execution remain open.
 - G1-05 remains IN_PROGRESS. No acceptance PASS promoted; no Actions, runtime, worker, provider, merge or deployment activated.
+
+
+### Read-only SQLite inventory instrumentation — 2026-11-28
+
+- Extended `scripts/wi_engineering_audit.py` to emit a static SQLite inventory: AST-discovered `sqlite3.connect` sites and path expressions, SQL DDL/PRAGMA string operations, and `BEGIN IMMEDIATE` / `append_in_transaction` sites.
+- Added `test_sqlite_inventory_finds_connections_ddl_and_transaction_sites` to `tests/test_wi_engineering_audit.py`.
+- The existing `scripts/verify_wi.py` already invokes `wi_engineering_audit.py`; the new inventory is therefore included in the existing local verification report without adding a separate runtime stage.
+- Scanner and regression are AUTHORED, NOT EXECUTED. Static discovery can miss dynamic SQL, indirect connection factories and runtime-resolved paths; human reconciliation remains required. Do not treat the scanner report as a complete migration history.
