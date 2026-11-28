@@ -263,3 +263,11 @@ The existing InstitutionalGovernanceEngine now exposes an FGT-authenticated rati
 ReleaseReadinessService also requires a ratified FGT docket for new release approvals and persists its ID/digest beside artifact and manifest hashes. Existing approval databases are migrated additively without dropping historical records. Mission Control Venture Studio and product-release forms now collect the docket ID; the backend independently verifies the resolution.
 
 G6-16 is IN_PROGRESS. Unit/HTTP tests are authored but not executed; migration recovery, concurrency, independent security review and browser E2E remain open. See docs/WI_GOVERNANCE_DECISION_GATES_VENTURES_RELEASES_2026-11-28.md.
+
+
+
+## Commercial studio mission catalog — 2026-11-28
+
+A separate config/venture_studio_mission_templates.json and JSON Schema define exactly one draft mission template for each of the six studios. Each template has a problem/customer hypothesis, scope, deliverables, evidence requirements, acceptance criteria and success metrics. All six are DRAFT_PROPOSAL with EUR 0 and no customer contact, external publication, paid spend, contracts, production deployment or Whetzy data/write access.
+
+Mission Control's FGT-only Business Ventures projection now returns the templates and the Headquarters panel renders them as draft internal work. This does not activate workers, staff candidates or authorize delivery. Customer data remains public/synthetic only until the independent privacy/tenant-isolation gate is accepted.
