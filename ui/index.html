@@ -317,6 +317,26 @@
           <button id="studio-venture-propose" type="button" disabled>Record venture hypothesis</button>
         </div>
         <div id="studio-venture-action-status" class="inspector-note"><span>i</span><p>Creates a DISCOVERED record in the canonical Venture Foundry with an EUR 0 ceiling. It does not authorize prototype execution, provider contact, customer contact, spending or publication.</p></div>
+        <div class="owner-executive-workspace">
+          <div class="owner-thread-head"><strong>Venture stage transition</strong><span>Owner-gated · governance linked</span></div>
+          <div class="owner-form-grid">
+            <label>Venture ID<input id="studio-venture-transition-id" maxlength="128" placeholder="Existing venture ID"></label>
+            <label>Target stage<select id="studio-venture-transition-target">
+              <option value="EVIDENCE_DOSSIER">Evidence dossier</option>
+              <option value="VALIDATION_DESIGNED">Validation designed</option>
+              <option value="SANDBOX_PROTOTYPE">Sandbox prototype</option>
+              <option value="INDEPENDENT_REVIEW">Independent review</option>
+              <option value="OWNER_DECISION">Owner decision · governance required</option>
+              <option value="APPROVED_PILOT">Approved pilot · governance required</option>
+              <option value="REJECTED">Reject venture · governance required</option>
+              <option value="PARKED">Park venture · governance required</option>
+            </select></label>
+            <label>Transition evidence reference<input id="studio-venture-transition-evidence" maxlength="512" placeholder="Audit / pilot / decision evidence"></label>
+            <label>FGT-ratified docket ID<input id="studio-venture-transition-docket" maxlength="128" placeholder="Required for decision stages"></label>
+            <button id="studio-venture-transition" type="button" disabled>Record stage transition</button>
+          </div>
+          <div id="studio-venture-transition-status" class="inspector-note">Decision stages require an independently recorded FGT ratification. Votes do not grant execution or spending authority.</div>
+        </div>
       </div>
       <div class="owner-executive-workspace">
         <div class="owner-thread-head"><div><small class="eyebrow">ASSET GOVERNANCE</small><strong>Submit and approve proposed assets</strong></div><span class="subtle-tag">OWNER EVIDENCE REQUIRED</span></div>
