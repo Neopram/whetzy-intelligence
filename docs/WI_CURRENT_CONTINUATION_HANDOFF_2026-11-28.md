@@ -146,3 +146,12 @@ The canonical acceptance registry remains 214 unique controls: 4 PASS, 141 IN_PR
 - Total new test methods in the scheduler recovery/parity continuation: five across `tests/test_owner_auth.py`, `tests/test_scheduler.py` and `tests/test_mission_plan_dispatcher.py`. All are authored, NOT EXECUTED.
 - Acceptance G1-05 remains IN_PROGRESS; registry remains 214 unique controls (4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED). No acceptance state was promoted.
 - Full differential equivalence of both queue writers, two-process race tests, crash/restart fault injection, real migration checks and exact-SHA suite remain open. No Actions run, merge or deployment occurred.
+
+
+## 13. SQLite concurrency and migration continuation — 2026-11-28
+
+The latest tranche serializes schema startup/migrations for EventLedger, TaskScheduler, MissionPlanDispatcher, ResourceBudgetLedger and ActionReconciler using `BEGIN IMMEDIATE`. Authenticated action reconciliation now verifies the Owner session on the same write transaction as the action, auxiliary reservation and audit changes.
+
+Five test methods were added: three budget concurrency/migration tests, one competing scheduler-claim test and one transaction-bound reconciliation-auth test. All are authored, NOT EXECUTED. Acceptance remains 214 unique IDs (4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED); G1-05/G1-07 remain IN_PROGRESS.
+
+Remaining before this tranche can be considered verified: execute exact final SHA; multi-process SQLite contention; hard process-kill recovery; WAL checkpoint and SQLite backup/restore; historical migration matrix; disk-full and ledger-write fault injection; independent review. No runtime, workers, providers, paid operations, merge or deployment was activated.
