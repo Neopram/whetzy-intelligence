@@ -139,3 +139,16 @@ This is a historical audit against PR #14's 2026-11-26 snapshot. Do not copy its
 - **W4-03 canonical approval resolution:** remains a separate governance integration task. Opaque approval references must not be interpreted as verified decisions; runtime principals remain disabled pending exact target-bound FGT ratification.
 
 Status categories: source correction PRESENT / tests AUTHORED / tests NOT EXECUTED. The historical findings above remain useful provenance, not current-head acceptance.
+
+
+## Current-head W4-02 reviewer access implementation — 2026-11-28
+
+The earlier statement that W4-02 remains unimplemented is superseded by the current PR #25 continuation. A scoped review-grant path has now been added:
+- EncryptedArtifactVault persists immutable grant records and append-only grant/revoke events.
+- FGT grants access to one artifact for one learner, qualified enabled assessor, department and review_case_id.
+- Grants expire within seven days or at artifact expiry; reads revalidate the assessor principal and exact grant binding, enforce INTERNAL ceiling and record grant/case provenance.
+- AcademyService consumes the grant for standard assessments, merit and succession review; promotion remains learner-authored.
+- Mission Control exposes Owner-only grant/revoke endpoints.
+- Unit and HTTP regression tests are authored.
+
+Status is IMPLEMENTED / INTEGRATED / TEST_AUTHORED, not TEST_EXECUTED. Real AgentRuntime → Academy end-to-end execution and independent security review remain open.
