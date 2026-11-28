@@ -370,3 +370,8 @@ Five new regression methods cover concurrent budget oversubscription, concurrent
 
 
 **Acceptance note — G9-07:** concurrency and SQLite WAL backup/restore regression coverage is now indexed as authored evidence, but G9-07 remains NOT_STARTED. No load-test, multi-process, process-kill or operational restore-drill result is claimed.
+
+
+## 2026-11-28 — Multi-process SQLite and audit-failure continuation
+
+Added spawn-based six-process budget contention and deterministic reservation/audit rollback regressions in `tests/test_resource_budgets.py`; both are authored, NOT EXECUTED. Canonical detail is `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. G1-07 remains IN_PROGRESS; G9-07 remains NOT_STARTED. No acceptance PASS, hosted Actions run, merge, deployment or runtime/financial activation is claimed.
