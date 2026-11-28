@@ -375,3 +375,8 @@ Five new regression methods cover concurrent budget oversubscription, concurrent
 ## 2026-11-28 — Multi-process SQLite and audit-failure continuation
 
 Added spawn-based six-process budget contention and deterministic reservation/audit rollback regressions in `tests/test_resource_budgets.py`; both are authored, NOT EXECUTED. Canonical detail is `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. G1-07 remains IN_PROGRESS; G9-07 remains NOT_STARTED. No acceptance PASS, hosted Actions run, merge, deployment or runtime/financial activation is claimed.
+
+
+## 2026-11-28 — Abrupt SQLite process termination coverage
+
+Added an authored, NOT EXECUTED spawn/os._exit regression at two points inside the real resource-budget reservation transaction. It checks SQLite integrity and atomic rollback after reopening. This is not host/power-loss recovery evidence. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED. Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
