@@ -174,3 +174,8 @@ The next continuation added two tests to `tests/test_resource_budgets.py`:
 - A deterministic ledger-append failure injection proving the reservation row and corresponding audit event roll back together.
 
 Canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`. Both tests are authored, NOT EXECUTED. G1-07 remains IN_PROGRESS and G9-07 remains NOT_STARTED. This tranche is not a load test, disk-full test, hard process-kill recovery proof, multi-host test or operational backup/restore drill. Keep PR #25 Draft; do not run Actions or merge/deploy without FGT approval.
+
+
+## 15. Abrupt process termination inside the budget transaction — 2026-11-28
+
+Added a spawn-based regression that uses `os._exit` inside the real `ResourceBudgetLedger.reserve()` transaction at two boundaries: after the domain row insert but before audit append, and after audit append but before commit. The parent reopens SQLite and checks database integrity, absence of both uncommitted records and a valid existing hash chain. This is AUTHORED, NOT EXECUTED. It tests transaction rollback after process termination, not host/power-loss recovery, OS service supervision or external side-effect certainty. G1-05/G1-07 remain IN_PROGRESS; G9-07 remains NOT_STARTED. See `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
