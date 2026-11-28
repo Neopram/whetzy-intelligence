@@ -34,6 +34,9 @@ class LearningMemoryTests(unittest.TestCase):
  def _ledger_count(self):
   with sqlite3.connect(self.ledger.database) as db:
    return db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
+ def test_constructor_rejects_in_memory_database(self):
+  with self.assertRaisesRegex(ValueError,"file-backed SQLite database"):
+   LearningMemory(":memory:",self.ledger,owner_id="owner")
  def test_constructor_rejects_split_database(self):
   with tempfile.TemporaryDirectory() as td:
    with self.assertRaises(ValueError):
