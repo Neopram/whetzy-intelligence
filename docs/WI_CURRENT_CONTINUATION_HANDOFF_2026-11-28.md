@@ -123,3 +123,16 @@ This serializes new invalidation against in-flight consumption when both operati
 - main remains unchanged; no merge, deployment, paid service, worker/provider activation or external/financial action occurred.
 
 Re-fetch the PR head and acceptance registry before relying on this snapshot; subsequent commits supersede it.
+
+## 11. Scheduler recovery continuation — 2026-11-28
+
+The scheduler continuation identified and closed two source-level gaps in Owner recovery:
+
+- A blocked task could previously be requeued after external action rows became terminal even if primary or auxiliary resource reservations remained `RESERVED`. Requeue now fails closed until the task's primary reservation and task/mission-correlated auxiliary reservations are no longer reserved.
+- Authenticated Owner release previously verified the session before opening the task-transition transaction. OwnerSessionAuthority.verify now accepts a caller-owned SQLite connection, and the scheduler verifies the live session inside the same `BEGIN IMMEDIATE` transaction that commits the release.
+
+Source commits in this tranche: owner-auth transaction binding `7ff41f9b6e09132efae85271ddc8006daecf9f68`; scheduler reservation/auth gate `0b5d14676fa3a19dc6602300c28146bc74206d38`; regression tests `e15952fe2c464230e82ec19d90e1f96a1a128648` and `e37c209abcadd590bb13d0d06898be99812f4847`. Subsequent documentation/acceptance commits supersede these code commits on the branch.
+
+Three tests were authored, not executed. Exact-SHA test execution, real migration against a pre-upgrade DB copy, crash/restart and two-process contention tests, adapter interruption, MissionPlanDispatcher parity review, evidence-artifact content verification and independent security review remain open. No Actions run was triggered and no acceptance status was promoted.
+
+The canonical acceptance registry remains 214 unique controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED. G1-05 and G1-07 remain IN_PROGRESS. Do not mark the scheduler wave complete or the release merge-ready from source inspection alone.
