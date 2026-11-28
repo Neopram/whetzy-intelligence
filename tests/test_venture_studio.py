@@ -118,6 +118,28 @@ class VentureStudioTests(unittest.TestCase):
         self.assertFalse(asset["metadata"]["permissions"]["publication"])
         self.assertEqual(asset["metadata"]["quota"]["external_operations"], 0)
 
+    def test_sensitive_venture_stage_rejects_unratified_governance_docket(self):
+        self.service.execute(owner_token=self.token,action="PROPOSE",payload={
+            "venture_id":"venture-governance","title":"Scoped tool",
+            "problem_statement":"A bounded business problem",
+            "evidence_refs":["source:venture"],"cost_ceiling_eur":0
+        })
+        for target in ("EVIDENCE_DOSSIER","VALIDATION_DESIGNED","SANDBOX_PROTOTYPE","INDEPENDENT_REVIEW"):
+            if target=="VALIDATION_DESIGNED":
+                self.service.execute(owner_token=self.token,action="ATTACH_VALIDATION",payload={
+                    "venture_id":"venture-governance","validation_plan":"Falsifiable test",
+                    "evidence_refs":["source:validation"]})
+            if target=="INDEPENDENT_REVIEW":
+                self.service.execute(owner_token=self.token,action="ATTACH_PROTOTYPE",payload={
+                    "venture_id":"venture-governance","prototype_ref":"artifact:prototype:gov","cost_eur":0})
+            self.service.execute(owner_token=self.token,action="TRANSITION",payload={
+                "venture_id":"venture-governance","target":target,"evidence_ref":None,
+                "governance_docket_id":None})
+        with self.assertRaises(PermissionError):
+            self.service.execute(owner_token=self.token,action="TRANSITION",payload={
+                "venture_id":"venture-governance","target":"OWNER_DECISION",
+                "evidence_ref":"audit:independent","governance_docket_id":"unratified"})
+
     def test_positive_budget_and_unknown_actions_are_rejected(self):
         with self.assertRaises(PermissionError):
             self.service.execute(owner_token=self.token, action="PROPOSE", payload={
