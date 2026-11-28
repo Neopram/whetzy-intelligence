@@ -211,5 +211,14 @@ class ArtifactVaultTests(unittest.TestCase):
         self.assertTrue(self.ledger.verify_chain()[0])
 
 
+
+    def test_vault_rejects_split_owner_authority_database(self):
+        other_db=self.root/"other-owner.sqlite3"
+        owner=OwnerSessionAuthority(b"artifact-other-owner-secret-32-bytes",other_db,owner_id="FGT")
+        with self.assertRaisesRegex(ValueError,"must share one database"):
+            EncryptedArtifactVault(self.db,self.root/"split-vault",self.ledger,
+                owner_id="FGT",encryption_provider=TestCipher(),owner_sessions=owner)
+
+
 if __name__ == "__main__":
     unittest.main()
