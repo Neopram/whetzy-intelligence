@@ -51,3 +51,10 @@ The lock serializes concurrent writers for these initialization paths. It does n
 - G9-07 remains `NOT_STARTED`.
 - No acceptance PASS is inferred from authored tests.
 - No database migration was run against a live WI installation; no Actions run, merge, deployment, runtime/provider/worker activation or external/financial action occurred.
+
+
+## Related transaction-boundary finding (not changed in this tranche)
+
+The inspected `MissionStore` implementation is not covered by the migration fixtures above. Its current `create()`, `record_owner_approval()` and `transition()` methods append to the EventLedger and mutate mission tables in separate operations. The test fixture also demonstrates that callers can construct MissionStore with a ledger on a different SQLite file. Therefore these operations cannot currently claim a shared SQLite atomic transaction across domain state and ledger events. `record_owner_approval_authenticated()` verifies the Owner session before entering the mission write path, so concurrent session revocation is not transaction-bound there either.
+
+This tranche deliberately does not silently change the constructor contract or split/merge databases. A safe remediation requires deciding whether MissionStore and EventLedger must share one database (and migrating all callers/tests), or implementing a durable cross-database outbox/reconciliation protocol. The Owner-auth transaction boundary must be designed consistently with where Owner sessions are persisted. Until then, treat mission create/approval/transition audit atomicity and concurrent revocation as open review items; do not infer them from the scheduler/dispatcher guarantees.
