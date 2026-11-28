@@ -78,11 +78,11 @@ git switch --track origin/wi/engineering-engine-bootstrap-2026-11-26
 git rev-parse HEAD
 ```
 
-The report SHA must match the exact live PR #24 head being evaluated. A new commit after the run invalidates the run as evidence for that newer SHA.
+The report SHA must match the exact live PR #25 head being evaluated. PR #25 is the sole canonical WI release candidate; refresh its live head SHA immediately before running. A new commit after the run invalidates the run as evidence for that newer SHA.
 
 ## Browser E2E status
 
-The audited branch has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite was found. The verifier therefore distinguishes:
+The current PR #25 candidate still has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite is present. The newly added governance, Academy transactional, artifact-review-grant and Mission Control HTTP tests are discovered by unittest, but remain unexecuted until the final local run. The verifier therefore distinguishes:
 
 - `CORE_PASS_BROWSER_E2E_GAP`: core local stages passed on a clean exact SHA, but browser E2E is not configured.
 - `FULL_LOCAL_E2E_PASS`: core stages and the detected Playwright browser suite passed on a clean exact SHA.
@@ -118,7 +118,7 @@ Until browser E2E is implemented and run, do not report the application as fully
 
 `.github/workflows/ci.yml` calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. It is intentionally `workflow_dispatch`-only: pushes and PR updates do not automatically allocate hosted runners. Trigger it manually only when the Owner chooses to use hosted minutes. This prevents automatic usage and keeps the local script as the default path. It does not repair GitHub runner allocation or logs infrastructure. The observed PR #24 runs failed without usable step summaries or logs; that is not evidence that test assertions passed or failed.
 
-Keep PR #24 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
+Keep PR #25 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
 
 
 The unified verifier also checks `ui/office-3d.js` syntax and runs `tests/test_office_renderer.js` to validate isometric projection, room labels, agent selection markup and camera yaw. The GitHub Actions workflow invokes the same verifier; do not duplicate this test as a separate workflow step.
@@ -178,3 +178,31 @@ After software tests pass, separately complete and record:
 
 ### 6. Acceptance update and release
 Only after the exact SHA test evidence is reviewed should the acceptance registry move controls to PASS. Record the reviewer, evidence URI/digest, execution time, tool versions and SHA. Keep PR #25 Draft until FGT explicitly approves readiness, merge and the single controlled deployment.
+
+
+## WI unified release candidate — 2026-11-28 continuation
+
+The candidate to verify is PR #25 on branch integration/wi-single-release-2026-11-28. Do not use PR #24 as the release target. PR #26 is a documentation source PR whose roadmap changes have been ported into #25; it remains open for provenance.
+
+From a new clean checkout:
+
+```powershell
+git clone https://github.com/Neopram/whetzy-intelligence.git
+Set-Location whetzy-intelligence
+git fetch origin integration/wi-single-release-2026-11-28
+git switch --detach origin/integration/wi-single-release-2026-11-28
+git rev-parse HEAD
+git status --short --branch
+.\scripts\verify_wi.ps1
+Get-Content .wi-verification\latest.json
+```
+
+Before accepting the result, compare the report SHA with the live PR #25 head shown by GitHub. If the branch advances after the run, rerun on the new exact SHA. Do not merge or deploy as part of verification.
+
+The final suite must exercise the added tests for:
+- release approval bound to exact version + manifest digest and one-time docket use;
+- Academy certificate issue/revocation with atomic career projections and failure rollback;
+- artifact review grant scope, qualified assessor, duplicate grant denial, case binding and revocation;
+- Owner-only Mission Control grant/revoke endpoints and Agent denial.
+
+The local verifier's core unittest suite is not a browser E2E suite. Browser E2E remains a separate release blocker; do not use CORE_PASS_BROWSER_E2E_GAP as a full release pass. The full runtime-result → Owner grant → assessor evidence → Academy assessment → certificate lifecycle must be exercised end-to-end before W4 is accepted.
