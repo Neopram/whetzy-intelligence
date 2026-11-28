@@ -622,6 +622,24 @@ class TaskSchedulerTests(unittest.TestCase):
             self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-v2-session",
                 decision="ACCEPT",evidence_refs=["review:evidence"])
 
+    def test_enqueue_rechecks_persisted_parent_mission_inside_write_transaction(self):
+        from types import SimpleNamespace
+        original_get = self.missions.get
+        self.missions.get = lambda mission_id: SimpleNamespace(status="QUEUED")
+        try:
+            with sqlite3.connect(self.db) as db:
+                db.execute("UPDATE missions SET status='CANCELLED' WHERE mission_id='m1'")
+            with self.assertRaisesRegex(PermissionError, "must still be QUEUED"):
+                self.scheduler.enqueue(task_id="t-stale-parent", mission_id="m1",
+                    title="Must not queue", department="whetzy", assigned_agent_id="agent-a",
+                    required_skill="engineering",
+                    payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC",
+                             "objective":"reject stale parent state"},
+                    actor_id="owner", actor_version="owner")
+            self.assertFalse(self._task_exists("t-stale-parent"))
+        finally:
+            self.missions.get = original_get
+
     def test_owner_requeue_requires_primary_and_auxiliary_budget_reconciliation(self):
         with sqlite3.connect(self.db) as db:
             db.execute("""UPDATE task_queue SET status='BLOCKED_RECONCILIATION',
