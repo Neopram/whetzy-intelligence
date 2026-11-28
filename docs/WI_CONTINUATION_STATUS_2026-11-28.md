@@ -408,3 +408,12 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 
 
 **Acceptance note — G9-07:** concurrency and SQLite WAL backup/restore regression coverage is now indexed as authored evidence, but G9-07 remains NOT_STARTED. No load-test, multi-process, process-kill or operational restore-drill result is claimed.
+
+
+## SQLite multi-process and audit-failure continuation — 2026-11-28
+
+- Added a spawn-based six-process budget contention regression: exactly three 30-unit reservations against a 100-unit limit, three denials, three audit events and valid ledger chain are required. Child exceptions are surfaced distinctly; joins and cleanup are bounded.
+- Added deterministic audit-append failure injection for a budget reservation; the test asserts both the reservation and ledger event roll back together and the existing chain remains valid.
+- Added canonical detail: `docs/WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md`.
+- Both tests are AUTHORED, NOT EXECUTED. No PASS promotion. G1-07 remains IN_PROGRESS; G9-07 remains NOT_STARTED because this is not load testing, hard process-kill recovery or an operational restore drill.
+- No Actions run, merge, deployment, worker/provider/runtime activation or financial/external operation.
