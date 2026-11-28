@@ -314,3 +314,15 @@ Current source reconciliation:
 Implemented a scoped Owner-controlled grant/revoke mechanism in EncryptedArtifactVault and connected it to Academy and Mission Control. Grants bind exact artifact digest, learner, assessor, department and review case; only enabled qualified department-scoped assessors qualify; expiry is capped at seven days and artifact expiry; revocation is append-only; reads are audited and capped at INTERNAL. No broad department ACL was introduced.
 
 Added artifact-vault and Mission Control HTTP regression tests. TEST_AUTHORED, not TEST_EXECUTED. The full runtime-result-to-Academy flow and independent security review remain open.
+
+## Continuation update — 2026-11-28 (current GitHub snapshot)
+
+- PR #25 remains OPEN / DRAFT / unmerged / mergeable=true.
+- Branch: integration/wi-single-release-2026-11-28.
+- HEAD: f6fa7518f083344809cccf1ab7edc4e17e13119f.
+- Base main: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Comparison: 2,776 commits ahead, 0 behind.
+- PR diff: 521 files, +94,652 / -1,274.
+- Exact-HEAD GitHub workflow runs: none returned.
+- Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
+- No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
