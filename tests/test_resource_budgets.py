@@ -1,6 +1,7 @@
 import tempfile
 import sqlite3
 import unittest
+import threading
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.resource_budgets import ResourceBudgetDenied, ResourceBudgetLedger
@@ -217,6 +218,118 @@ class ResourceBudgetTests(unittest.TestCase):
             row=db.execute("SELECT max_units FROM resource_budget_limits WHERE dimension='provider' AND scope_id='local-model' AND period='2026-11-25'").fetchone()
         self.assertEqual(row[0],100)
 
+
+    def test_concurrent_reservations_cannot_oversubscribe_shared_budget(self):
+        self.configure(limit=100)
+        barrier = threading.Barrier(8)
+        outcomes = []
+        outcome_lock = threading.Lock()
+
+        def reserve(index):
+            barrier.wait(timeout=10)
+            try:
+                result = self.budgets.reserve(request_id=f"parallel-{index}",
+                    actor_id="agent-1", **self.scopes, period="2026-11-24",
+                    estimated_units=30)
+                outcome = ("reserved", result["request_id"])
+            except ResourceBudgetDenied:
+                outcome = ("denied", index)
+            with outcome_lock:
+                outcomes.append(outcome)
+
+        threads = [threading.Thread(target=reserve, args=(i,)) for i in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(kind == "reserved" for kind, _ in outcomes), 3)
+        self.assertEqual(sum(kind == "denied" for kind, _ in outcomes), 5)
+        with sqlite3.connect(self.db) as db:
+            rows = db.execute("""SELECT COUNT(*),SUM(reserved_units)
+                FROM resource_budget_reservations
+                WHERE period='2026-11-24' AND status='RESERVED'""").fetchone()
+            events = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='resource_budget.reserved'""").fetchone()[0]
+        self.assertEqual(rows, (3, 90))
+        self.assertEqual(events, 3)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_concurrent_same_idempotency_key_creates_one_reservation_and_one_event(self):
+        self.configure(limit=100)
+        barrier = threading.Barrier(8)
+        outcomes = []
+        errors = []
+        lock = threading.Lock()
+
+        def reserve():
+            try:
+                barrier.wait(timeout=10)
+                result = self.reserve(request_id="parallel-idempotent", units=30)
+                with lock:
+                    outcomes.append(result["status"])
+            except Exception as exc:
+                with lock:
+                    errors.append(exc)
+
+        threads = [threading.Thread(target=reserve) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        self.assertEqual(outcomes, ["RESERVED"] * 8)
+        with sqlite3.connect(self.db) as db:
+            reservations = db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE request_id='parallel-idempotent'""").fetchone()[0]
+            events = db.execute("""SELECT COUNT(*) FROM ledger_events
+                WHERE event_type='resource_budget.reserved'
+                AND aggregate_id='parallel-idempotent'""").fetchone()[0]
+        self.assertEqual(reservations, 1)
+        self.assertEqual(events, 1)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_concurrent_legacy_budget_schema_upgrade_is_serialized(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TABLE resource_budget_reservations")
+            db.execute("DROP TABLE resource_dimension_reservations")
+            db.execute("""CREATE TABLE resource_budget_reservations (
+                request_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, task_id TEXT NOT NULL,
+                agent_id TEXT NOT NULL, provider TEXT NOT NULL, department TEXT NOT NULL,
+                period TEXT NOT NULL, dimensions_json TEXT NOT NULL, reserved_units INTEGER NOT NULL,
+                actual_units INTEGER, status TEXT NOT NULL, overrun INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL, settled_at TEXT)""")
+            db.execute("""CREATE TABLE resource_dimension_reservations (
+                request_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, dimension TEXT NOT NULL,
+                scope_id TEXT NOT NULL, correlation_id TEXT NOT NULL, period TEXT NOT NULL,
+                reserved_units INTEGER NOT NULL, actual_units INTEGER,
+                status TEXT NOT NULL CHECK(status IN ('RESERVED','SETTLED','RELEASED')),
+                overrun INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, settled_at TEXT)""")
+        barrier = threading.Barrier(6)
+        errors = []
+        lock = threading.Lock()
+
+        def initialize():
+            try:
+                barrier.wait(timeout=10)
+                ResourceBudgetLedger(self.db, self.ledger, owner_id="FGT")
+            except Exception as exc:
+                with lock:
+                    errors.append(exc)
+
+        threads = [threading.Thread(target=initialize) for _ in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        with sqlite3.connect(self.db) as db:
+            primary = {row[1] for row in db.execute("PRAGMA table_info(resource_budget_reservations)")}
+            auxiliary = {row[1] for row in db.execute("PRAGMA table_info(resource_dimension_reservations)")}
+        self.assertIn("actual_is_estimate", primary)
+        self.assertIn("actual_is_estimate", auxiliary)
 
     def test_owner_configured_budget_alert_thresholds_evaluate_utilization(self):
         self.configure(limit=100)
