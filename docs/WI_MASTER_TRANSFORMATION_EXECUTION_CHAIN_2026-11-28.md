@@ -210,3 +210,16 @@ A new defect was found and corrected in this continuation:
 - failure-injection tests cover certificate issue and revocation rollback.
 
 W4-02 remains an open blocker: runtime artifact creation still ACLs only the learner, while Academy evidence verification requires the assessor to read the same artifact. A narrowly scoped, Owner-authorized, expiring, review-case-bound grant/revoke mechanism is required; do not broaden access to all department members. Tests have not been executed.
+
+
+## W4-02 artifact reviewer access — implementation tranche added
+
+A least-privilege review grant was implemented rather than widening runtime artifact ACLs:
+- FGT-only grant/revoke façade and Mission Control routes;
+- immutable grant records and append-only grant/revocation events;
+- binding to artifact digest, learner, enabled qualified assessor, department and review_case_id;
+- expiry capped at seven days and artifact expiry;
+- assessor principal revalidation at read time, INTERNAL data-class ceiling and read audit provenance;
+- Academy integration for assessment, merit and succession review cases.
+
+Tests added in test_artifact_vault.py and test_mission_control.py. They are authored, not executed. The complete AgentRuntime → artifact → Owner grant → assessor → Academy assessment/certificate chain remains an end-to-end local verification gate.
