@@ -311,12 +311,14 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Run compileall on source and tests in trusted environment",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Compileall is included in scripts/verify_wi.py but has not been executed. Run it on the final clean local checkout during the Owner-designated end-of-implementation verification pass.",
+      "evidence": [
+        "scripts/verify_wi.py runs python -m compileall -q src tests and records exit status; execution intentionally deferred until implementation waves are complete."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -341,12 +343,14 @@
       "phase": "G0",
       "title": "Repository consolidation and CI",
       "requirement": "Run Node syntax checks for all shipped frontend entrypoints",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Node syntax checks are included for all shipped index.html entrypoints but have not been executed. Run the exact final local Node 20+ verification after implementation freeze.",
+      "evidence": [
+        "scripts/verify_wi.py now checks ui/app.js, ui/office-3d.js and ui/wealth-capital.js; tests/test_mission_control.py adds HTTP coverage for all three served assets. Node syntax execution NOT RUN."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -1166,16 +1170,17 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Owner-authenticated Mission Control workspace now surfaces JARVIS authority, source-labelled telemetry, alert lifecycle, daily briefing, decision journal and external-notification policy; existing Direct Line remains integrated. Tests authored but NOT EXECUTED; full UI/browser and independent review remain open.",
+      "blocker": "Governance docket list/detail projections and Headquarters display are integrated; browser E2E and exact-SHA HTTP execution remain pending.",
       "evidence": [
         "ui/index.html, ui/app.js, ui/style.css: Owner-authenticated JARVIS executive workspace renders authority mandate, telemetry provenance/freshness, persistent alerts, daily briefing, pending approvals, decision journal and external notification state.",
         "ui/app.js: executive projections load only after explicit Owner authentication and explicit refresh/briefing/journal action; no additional background polling or browser storage of Owner token.",
         "src/wi/mission_control.py: authenticated read-only and explicit Owner mutation routes for executive services; missing/unavailable services are surfaced rather than simulated.",
         "src/wi/runtime_host.py: services attach only when trusted FGT OwnerSessionAuthority and required canonical dependencies are present.",
         "tests/test_executive_workspace_ui.py: authored static contract tests for endpoint coverage, authentication gating, escaped API rendering and absence of external send actions; NOT EXECUTED.",
-        "No production deployment, service activation, external notification or execution capability was enabled."
+        "No production deployment, service activation, external notification or execution capability was enabled.",
+        "src/wi/mission_control.py adds FGT-only /api/owner/governance/dockets list/detail projections; ui/index.html and ui/app.js display current docket, persisted attendance, motions, votes, recusals and ratification. Projections are read-only and never create synthetic presence."
       ],
-      "last_verified": "2026-11-25",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -2623,12 +2628,14 @@
       "phase": "G11",
       "title": "Mission Control governance workspace",
       "requirement": "Authenticated UI reflects real sessions and events from canonical records; no fabricated attendance, deliberation or agent presence.",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
-      "evidence": [],
-      "last_verified": "2026-11-24",
+      "blocker": "Authenticated read-only governance docket workspace is integrated, but final local HTTP tests, browser E2E and independent UI/session review have not yet been executed.",
+      "evidence": [
+        "src/wi/mission_control.py exposes FGT-only docket inventory/detail APIs; ui/index.html and ui/app.js display canonical persisted governance records with no fabricated attendance or deliberation; tests/test_mission_control.py adds FGT-only/API provenance test and static asset HTTP coverage."
+      ],
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -2700,13 +2707,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
+      "blocker": "InstitutionalGovernanceEngine is registered in RuntimeHost and now has FGT-only canonical docket projections; authenticated route and UI integration verification remains pending.",
       "evidence": [
         "src/wi/institutional_governance.py",
         "src/wi/runtime_host.py",
-        "tests/test_institutional_governance.py"
+        "tests/test_institutional_governance.py",
+        "src/wi/institutional_governance.py, src/wi/runtime_host.py and src/wi/mission_control.py share the canonical SQLite governance service; the new list_dockets/get_docket projections reuse the existing tables and EventLedger."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -2736,13 +2744,14 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": null,
+      "blocker": "Docket creation, convene/suspend/resume and recorded attendance/motion/vote flow exist in the canonical engine. Mission Control now exposes read-only FGT docket projections; end-to-end execution/review remains pending.",
       "evidence": [
         "src/wi/institutional_governance.py",
         "src/wi/runtime_host.py",
-        "tests/test_institutional_governance.py"
+        "tests/test_institutional_governance.py",
+        "InstitutionalGovernanceEngine docket projection returns persisted body, status, attendance, motions, amendments, recusals, votes, resolution and decision-journal count; Mission Control exposes bounded FGT-only GET views."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
