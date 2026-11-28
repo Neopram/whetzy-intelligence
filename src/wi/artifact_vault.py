@@ -11,6 +11,7 @@ import os
 import shutil
 import sqlite3
 import time
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol, Any
@@ -271,6 +272,7 @@ class EncryptedArtifactVault:
             row=db.execute("""SELECT department,data_class,allowed_agents_json,expires_at,enabled,encryption_state
                 FROM protected_artifacts WHERE digest=?""",(digest,)).fetchone()
             if (row is None or row[0]!=department or row[4]!=1 or row[5]!="ENCRYPTED"
+                    or _CLASSES.get(row[1],99)>_CLASSES["INTERNAL"]
                     or learner_id not in json.loads(row[2])):
                 raise ArtifactAccessDenied("Artifact is not an enabled encrypted learner artifact in this department")
             try:artifact_expiry=datetime.fromisoformat(row[3].replace("Z","+00:00"))
