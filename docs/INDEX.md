@@ -118,3 +118,6 @@ Before declaring any branch complete:
 - [SQLite multi-process, crash-boundary and audit-failure continuation](WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md) — authored regression coverage and outstanding verification gates; no test-pass claim.
 
 - [SQLite historical migration matrix](WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md) — explicit legacy schema fixtures, additive columns, row preservation and idempotent initialization; tests authored, not executed.
+
+
+- [MissionStore consumer and shared SQLite contract audit — 2026-11-28](WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md)
