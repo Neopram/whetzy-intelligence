@@ -37,6 +37,7 @@ class InstitutionalRosterAuditTests(unittest.TestCase):
         self.assertEqual(report["summary"]["agents"], 39)
         self.assertEqual(report["summary"]["academy_paths"], 39)
         self.assertEqual(report["summary"]["studios"], 6)
+        self.assertEqual(report["summary"]["mission_templates"], 6)
         self.assertEqual(report["summary"]["runtime_principals"], 0)
         self.assertEqual(report["summary"]["headquarters_presence_assignments"], 0)
 
@@ -60,6 +61,13 @@ class InstitutionalRosterAuditTests(unittest.TestCase):
         self.save("config/runtime_principals.json", value)
         report = MODULE.audit(self.root)
         self.assertTrue(any("Runtime principals are non-empty" in item for item in report["errors"]))
+
+    def test_commercial_mission_budget_or_external_action_flag_is_rejected(self):
+        value = self.load("config/venture_studio_mission_templates.json")
+        value["mission_templates"][0]["budget_eur"] = 1
+        self.save("config/venture_studio_mission_templates.json", value)
+        report = MODULE.audit(self.root)
+        self.assertTrue(any("zero-budget DRAFT_PROPOSAL" in item for item in report["errors"]))
 
     def test_department_mismatch_is_rejected(self):
         value = self.load("config/agent_academy_learning_paths.json")
