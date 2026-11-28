@@ -24,3 +24,12 @@ The only resulting status is `OWNER_RELEASE_APPROVED_NOT_PUBLISHED`. This does n
 ## Institutional governance prerequisite — 2026-11-28
 
 A new product release approval must reference a canonical FGT-ratified governance docket. ReleaseReadinessService independently resolves that docket through InstitutionalGovernanceEngine and stores the docket ID and decision digest beside artifact, QA, rights and release-manifest evidence. The approval remains NOT_PUBLISHED; a separate publication/deployment decision and Owner authorization are still required. Existing approval rows are preserved by additive nullable-column migration; all new approvals must include the verified governance proof.
+
+
+## Ratification freshness and atomic consumption — 2026-11-28
+
+Every new approval now consumes a fresh FGT ratification proof. The default policy is 30 days, with a 60-second maximum future-skew tolerance and an inclusive expiry boundary. Legacy approvals remain readable, but a legacy docket without a recorded Owner ratification timestamp cannot be reused as a new approval proof.
+
+The exact version and canonical manifest digest are verified inside the same SQLite BEGIN IMMEDIATE transaction that inserts the append-only release approval. This serializes the approval against a concurrent permanent Owner invalidation in the shared WI database. The governance proof remains an approval prerequisite only: the resulting state is OWNER_RELEASE_APPROVED_NOT_PUBLISHED and does not publish or deploy.
+
+Tests for expiry, migration and atomic proof consumption are authored but NOT EXECUTED. See docs/WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md and acceptance control GOV-13.
