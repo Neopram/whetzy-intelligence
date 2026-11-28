@@ -15,6 +15,7 @@ from typing import Any
 from .ledger import EventLedger, canonical_json, utc_now
 from .orchestration import build_plan
 from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, authorize_clearance
+from .scheduler import _validate_task_payload
 
 
 class MissionPlanDispatcher:
@@ -180,6 +181,16 @@ class MissionPlanDispatcher:
                            "compartment": doc["compartment"],
                            "data_class": task["data_class"], "risk_level": task["risk_level"],
                            "plan_digest": plan_digest}
+                assigned_agent_id = assignments[task_id]
+                if (not isinstance(assigned_agent_id, str) or not assigned_agent_id.strip()
+                        or len(assigned_agent_id) > 128):
+                    raise ValueError("Assigned runtime principal ID must be a bounded non-empty identifier")
+                # This direct atomic writer must preserve TaskScheduler.enqueue's
+                # payload safety contract even though it deliberately bypasses enqueue.
+                _validate_task_payload(payload)
+                payload_json = canonical_json(payload)
+                if len(payload_json.encode("utf-8")) > 32768:
+                    raise ValueError("Task payload exceeds the scheduler's 32 KiB metadata limit")
                 db.execute("""INSERT INTO task_queue
                     (task_id,mission_id,title,department,assigned_agent_id,required_skill,status,
                      payload_json,checkpoint_ref,checkpoint_hash,attempt_count,max_attempts,
@@ -187,7 +198,7 @@ class MissionPlanDispatcher:
                      last_error,created_at,updated_at)
                     VALUES (?,?,?,?,?,?,'QUEUED',?,NULL,NULL,0,3,NULL,NULL,NULL,'[]',?,NULL,?,?)""",
                     (task_id, mission_id, task["objective"], row["department"],
-                     assignments[task_id], task["required_skill"], canonical_json(payload),
+                     assigned_agent_id, task["required_skill"], payload_json,
                      canonical_json(task["depends_on"]), now, now))
                 self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
                     domain=row["department"], event_type="task.queued", aggregate_id=task_id,
