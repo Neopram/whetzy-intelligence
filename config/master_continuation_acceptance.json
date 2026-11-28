@@ -1186,7 +1186,8 @@
         "No production deployment, service activation, external notification or execution capability was enabled.",
         "src/wi/mission_control.py adds FGT-only /api/owner/governance/dockets list/detail projections; ui/index.html and ui/app.js display current docket, persisted attendance, motions, votes, recusals and ratification. Projections are read-only and never create synthetic presence.",
         "ui/index.html and ui/app.js add FGT-only docket and reserved-action controls: seat appointment/revocation and resolution ratification are explicit button actions and display canonical results; no background mutation.",
-        "src/wi/mission_control.py now serves all three index.html JavaScript entrypoints via the ASSETS allowlist; tests/test_mission_control.py contains an HTTP regression for app.js, office-3d.js and wealth-capital.js."
+        "src/wi/mission_control.py now serves all three index.html JavaScript entrypoints via the ASSETS allowlist; tests/test_mission_control.py contains an HTTP regression for app.js, office-3d.js and wealth-capital.js.",
+        "FGT-only Business Ventures projection now joins institutional_divisions, venture_studio_staffing, agents, Academy learning paths and six zero-budget studio mission templates. Headquarters renders vacant roles, candidate-only talent pools, draft deliverables and success metrics without activating work."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
@@ -1202,9 +1203,10 @@
       "independent_reviewer": null,
       "blocker": "Session-bound discovery registry is implemented for grants, credits, affiliates, bounties, partnerships and demand records. Scheduled source discovery, freshness automation and source coverage remain absent.",
       "evidence": [
-        "src/wi/opportunity_registry.py stores source-hashed opportunity records with expiry and creator scoping; tests authored but NOT EXECUTED."
+        "src/wi/opportunity_registry.py stores source-hashed opportunity records with expiry and creator scoping; tests authored but NOT EXECUTED.",
+        "config/venture_studio_mission_templates.json defines six source/evidence-bound commercial mission blueprints; each is DRAFT_PROPOSAL, EUR 0, public/synthetic-only by default and blocks external contact, publication, paid spend, contracts and production deployment."
       ],
-      "last_verified": "2026-11-25",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -1962,7 +1964,8 @@
         "src/wi/venture_studio.py resolves the Owner's docket proof before OWNER_DECISION, APPROVED_PILOT, REJECTED or PARKED; src/wi/venture.py persists the docket ID and digest for every sensitive venture-stage transition in append-only venture_governance_decisions.",
         "src/wi/release_readiness.py requires a ratified docket for each new product release approval and stores the docket ID/digest beside artifact and manifest hashes. Existing databases receive idempotent nullable-column migrations; new approvals must populate both fields.",
         "src/wi/runtime_host.py injects the same InstitutionalGovernanceEngine instance into VentureStudioService and ReleaseReadinessService; Mission Control/UI route payloads now carry governance_docket_id.",
-        "tests/test_venture.py, tests/test_venture_studio.py and tests/test_release_readiness.py add missing/unratified decision, append-only transition and release approval coverage; NOT EXECUTED."
+        "tests/test_venture.py, tests/test_venture_studio.py and tests/test_release_readiness.py add missing/unratified decision, append-only transition and release approval coverage; NOT EXECUTED.",
+        "config/venture_studio_mission_templates.json and its schema define draft-only mission acceptance criteria and metrics for all six Business Ventures studios; the FGT projection shows these as proposals only, not approvals or staffed work."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
