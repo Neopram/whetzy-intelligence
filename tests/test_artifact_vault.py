@@ -58,6 +58,10 @@ class ArtifactVaultTests(unittest.TestCase):
             artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
             department="research",review_case_id="assessment-01",reason_ref="owner-review:case-01")
         self.assertEqual(grant["status"],"GRANTED")
+        with self.assertRaises(ArtifactAccessDenied):
+            vault.grant_review_access(owner_token=owner_token,
+                artifact_ref=item["artifact_ref"],learner_id="learner",assessor_id="reviewer",
+                department="research",review_case_id="assessment-01",reason_ref="owner-review:duplicate")
         value=vault.get_for_review(artifact_ref=item["artifact_ref"],assessor_id="reviewer",
             department="research",learner_id="learner",review_case_id="assessment-01")
         self.assertEqual(value,{"answer":"learner work"})
