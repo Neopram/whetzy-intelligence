@@ -72,7 +72,9 @@ class KnowledgeStore:
                  max_document_bytes: int = 2_000_000):
         if max_document_bytes < 1024:
             raise ValueError("max_document_bytes must be at least 1024")
-        self.database = str(database)
+        self.database = str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("KnowledgeStore and EventLedger must share one database")
         self.ledger = ledger
         self.owner_id = owner_id
         self.max_document_bytes = max_document_bytes
@@ -157,21 +159,23 @@ class KnowledgeStore:
             raise ValueError("Unsupported license_status")
         now = _now()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO knowledge_sources
                 (source_id,url,host,publisher,license_status,purpose,department,enabled,
                  approved_by,created_at,updated_at)
                 VALUES(?,?,?,?,?,?,?,0,?,?,?)""",
                 (source_id,url,host,publisher,license_status,purpose,department,actor_id,now,now))
-        self.ledger.append(actor_id=actor_id, actor_version="owner", domain="knowledge",
-            event_type="knowledge.source.registered", aggregate_id=source_id,
-            correlation_id=source_id, payload={"host":host,"publisher":publisher,
-                "license_status":license_status,"enabled":False})
+        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+                event_type="knowledge.source.registered", aggregate_id=source_id,
+                correlation_id=source_id, payload={"host":host,"publisher":publisher,
+                    "license_status":license_status,"enabled":False})
         return self.get_source(source_id)
 
     def enable_source(self, *, source_id: str, rights_evidence_ref: str, actor_id: str) -> Source:
         self._require_owner(actor_id)
         rights_evidence_ref = _text(rights_evidence_ref, "rights_evidence_ref", 300)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM knowledge_sources WHERE source_id=?", (source_id,)).fetchone()
             if not row:
                 raise KeyError(source_id)
@@ -179,22 +183,23 @@ class KnowledgeStore:
                 raise PermissionError("Unknown or permission-required rights cannot be enabled")
             db.execute("UPDATE knowledge_sources SET enabled=1, approved_by=?, rights_evidence_ref=?, updated_at=? WHERE source_id=?",
                        (actor_id,rights_evidence_ref,_now(),source_id))
-        self.ledger.append(actor_id=actor_id, actor_version="owner", domain="knowledge",
-            event_type="knowledge.source.enabled", aggregate_id=source_id,
-            correlation_id=source_id, payload={"rights_evidence_ref":rights_evidence_ref})
+        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+                event_type="knowledge.source.enabled", aggregate_id=source_id,
+                correlation_id=source_id, payload={"rights_evidence_ref":rights_evidence_ref})
         return self.get_source(source_id)
 
     def disable_source(self, *, source_id: str, actor_id: str, reason: str) -> Source:
         self._require_owner(actor_id)
         reason = _text(reason, "reason", 1000)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             cur = db.execute("UPDATE knowledge_sources SET enabled=0, updated_at=? WHERE source_id=?",
                              (_now(),source_id))
             if cur.rowcount != 1:
                 raise KeyError(source_id)
-        self.ledger.append(actor_id=actor_id, actor_version="owner", domain="knowledge",
-            event_type="knowledge.source.disabled", aggregate_id=source_id,
-            correlation_id=source_id, payload={"reason":reason})
+        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+                event_type="knowledge.source.disabled", aggregate_id=source_id,
+                correlation_id=source_id, payload={"reason":reason})
         return self.get_source(source_id)
 
     def get_source(self, source_id: str) -> Source:
@@ -247,6 +252,7 @@ class KnowledgeStore:
         retrieved_at = _now()
         rights_status = source.license_status
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT OR IGNORE INTO knowledge_documents
                 (document_id,source_id,requested_url,canonical_url,title,publisher,published_at,
                  retrieved_at,content_type,byte_count,sha256,extracted_text,metadata_json,
@@ -256,10 +262,10 @@ class KnowledgeStore:
                  retrieved_at,content_type,len(raw),digest,extracted,metadata_json,rights_status,raw,retrieved_at))
             row = db.execute("SELECT * FROM knowledge_documents WHERE source_id=? AND sha256=?",
                              (source_id,digest)).fetchone()
-        self.ledger.append(actor_id=actor_id, actor_version="connector", domain="knowledge",
-            event_type="knowledge.document.quarantined", aggregate_id=document_id,
-            correlation_id=source_id, payload={"source_id":source_id,"sha256":digest,
-                "byte_count":len(raw),"content_type":content_type,"review_status":"QUARANTINED"})
+        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="connector", domain="knowledge",
+                event_type="knowledge.document.quarantined", aggregate_id=document_id,
+                correlation_id=source_id, payload={"source_id":source_id,"sha256":digest,
+                    "byte_count":len(raw),"content_type":content_type,"review_status":"QUARANTINED"})
         return self._document_summary(row)
 
     @staticmethod
@@ -306,6 +312,7 @@ class KnowledgeStore:
         if not reviewer_id.strip() or reviewer_id == "unknown":
             raise ValueError("A named reviewer is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?", (document_id,)).fetchone()
             if not row:
                 raise KeyError(document_id)
@@ -319,10 +326,10 @@ class KnowledgeStore:
                        (review_id,"DOCUMENT",document_id,decision,reviewer_id,reason,
                         canonical_json(evidence_refs),_now()))
             updated = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?", (document_id,)).fetchone()
-        self.ledger.append(actor_id=actor_id, actor_version="owner", domain="knowledge",
-            event_type="knowledge.document.reviewed", aggregate_id=document_id,
-            correlation_id=document_id, payload={"decision":decision,"reviewer_id":reviewer_id,
-                "reason":reason,"evidence_refs":evidence_refs})
+        self.ledger.append_in_transaction(db,actor_id=actor_id, actor_version="owner", domain="knowledge",
+                event_type="knowledge.document.reviewed", aggregate_id=document_id,
+                correlation_id=document_id, payload={"decision":decision,"reviewer_id":reviewer_id,
+                    "reason":reason,"evidence_refs":evidence_refs})
         return self._document_summary(updated)
 
     def create_claim(self, *, claim_id: str, normalized_claim: str, claim_type: str,
@@ -340,15 +347,16 @@ class KnowledgeStore:
             raise ValueError("counter_hypotheses must contain non-empty strings")
         now = _now()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO knowledge_claims
                 (claim_id,normalized_claim,claim_type,scope,time_window,status,
                  confidence_rationale,counter_hypotheses_json,created_by,created_at,updated_at)
                 VALUES(?,?,?,?,?,'UNVERIFIED','Not yet assessed',?,?,?,?)""",
                 (claim_id,normalized_claim,claim_type,scope,time_window,canonical_json(hypotheses),
                  created_by,now,now))
-        self.ledger.append(actor_id=created_by,actor_version="research",domain="knowledge",
-            event_type="knowledge.claim.created",aggregate_id=claim_id,correlation_id=claim_id,
-            payload={"claim_type":claim_type,"scope":scope,"time_window":time_window})
+        self.ledger.append_in_transaction(db,actor_id=created_by,actor_version="research",domain="knowledge",
+                event_type="knowledge.claim.created",aggregate_id=claim_id,correlation_id=claim_id,
+                payload={"claim_type":claim_type,"scope":scope,"time_window":time_window})
         return self.get_claim(claim_id)
 
     def attach_evidence(self, *, claim_id: str, document_id: str, relation: str,
@@ -358,6 +366,7 @@ class KnowledgeStore:
         excerpt = _text(excerpt,"excerpt",2000)
         locator = _text(locator,"locator",300)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             doc = db.execute("SELECT review_status FROM knowledge_documents WHERE document_id=?",
                              (document_id,)).fetchone()
             if not doc:
@@ -366,10 +375,10 @@ class KnowledgeStore:
                 raise PermissionError("Only independently reviewed documents can support institutional claim dossiers")
             db.execute("INSERT INTO claim_evidence VALUES(?,?,?,?,?,?,?)",
                        (claim_id,document_id,relation,excerpt,locator,actor_id,_now()))
-        self.ledger.append(actor_id=actor_id,actor_version="research",domain="knowledge",
-            event_type="knowledge.claim.evidence_attached",aggregate_id=claim_id,
-            correlation_id=claim_id,payload={"document_id":document_id,"relation":relation,
-                "locator":locator})
+        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="research",domain="knowledge",
+                event_type="knowledge.claim.evidence_attached",aggregate_id=claim_id,
+                correlation_id=claim_id,payload={"document_id":document_id,"relation":relation,
+                    "locator":locator})
 
     def assess_claim(self, *, claim_id: str, status: str, confidence_rationale: str,
                      assessment_reason: str, next_review_at: str | None,
@@ -382,6 +391,7 @@ class KnowledgeStore:
         rationale = _text(confidence_rationale,"confidence_rationale",2000)
         reason = _text(assessment_reason,"assessment_reason",2000)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             claim = db.execute("SELECT * FROM knowledge_claims WHERE claim_id=?", (claim_id,)).fetchone()
             if not claim:
                 raise KeyError(claim_id)
@@ -407,10 +417,10 @@ class KnowledgeStore:
             db.execute("INSERT INTO knowledge_reviews VALUES(?,?,?,?,?,?,?,?)",
                 ("review-"+hashlib.sha256((claim_id+reviewer_id+now).encode()).hexdigest()[:20],
                  "CLAIM",claim_id,status,reviewer_id,reason,"[]",now))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain="knowledge",
-            event_type="knowledge.claim.assessed",aggregate_id=claim_id,correlation_id=claim_id,
-            payload={"status":status,"reviewer_id":reviewer_id,"reason":reason,
-                "supporting":counts["supporting"] or 0,"contradicting":counts["contradicting"] or 0})
+        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
+                event_type="knowledge.claim.assessed",aggregate_id=claim_id,correlation_id=claim_id,
+                payload={"status":status,"reviewer_id":reviewer_id,"reason":reason,
+                    "supporting":counts["supporting"] or 0,"contradicting":counts["contradicting"] or 0})
         return self.get_claim(claim_id)
 
     def get_claim(self, claim_id: str) -> dict[str, Any]:
@@ -443,6 +453,7 @@ class KnowledgeStore:
         if not reviewer_id.strip():
             raise ValueError("reviewer_id is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             for ref in evidence_refs:
                 exists = db.execute("SELECT 1 FROM knowledge_documents WHERE document_id=? AND review_status='REVIEWED'",
                                     (ref,)).fetchone()
@@ -452,10 +463,10 @@ class KnowledgeStore:
                 (publisher_key,publisher,label,description,evidence_refs_json,reviewed_by,reviewed_at)
                 VALUES(?,?,?,?,?,?,?)""",
                 (publisher_key,publisher,label,description,canonical_json(evidence_refs),reviewer_id,_now()))
-        self.ledger.append(actor_id=actor_id,actor_version="owner",domain="knowledge",
-            event_type="knowledge.source_perspective.reviewed",aggregate_id=publisher_key,
-            correlation_id=publisher_key,payload={"label":label,"evidence_refs":evidence_refs,
-                "scope":"publisher_or_outlet_only"})
+        self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="owner",domain="knowledge",
+                event_type="knowledge.source_perspective.reviewed",aggregate_id=publisher_key,
+                correlation_id=publisher_key,payload={"label":label,"evidence_refs":evidence_refs,
+                    "scope":"publisher_or_outlet_only"})
         return self.get_source_perspective(publisher_key)
 
     def get_source_perspective(self, publisher_key: str) -> dict[str, Any]:
