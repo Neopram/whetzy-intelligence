@@ -808,6 +808,7 @@ $("studio-release-approve")?.addEventListener("click",async()=>{
    headers:{"Content-Type":"application/json"},body:JSON.stringify({
     version_id:$("studio-release-version").value.trim(),
     review_case_id:$("studio-release-case").value.trim(),
+    governance_docket_id:$("studio-release-governance-docket").value.trim(),
     rights_evidence_refs:rights,release_manifest:manifest
    })});
   $("studio-release-action-status").textContent="Owner release approval recorded as "+result.status+". It remains unpublished and undeployed.";
