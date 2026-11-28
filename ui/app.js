@@ -1640,6 +1640,48 @@ $("owner-governance-docket-load")?.addEventListener("click",async()=>{
  catch(error){$("owner-governance-docket-detail").textContent=error.message;}
 });
 
+$("owner-governance-seat-appoint")?.addEventListener("click",async()=>{
+ const button=$("owner-governance-seat-appoint");button.disabled=true;
+ const payload={
+  seat_id:$("owner-governance-seat-id").value.trim(),
+  body_id:$("owner-governance-seat-body").value.trim(),
+  agent_id:$("owner-governance-seat-agent").value.trim(),
+  seat_type:$("owner-governance-seat-type").value,
+  voting:$("owner-governance-seat-voting").value==="true",
+  appointment_ref:$("owner-governance-seat-evidence").value.trim()
+ };
+ try{
+  const result=await ownerRequest("/api/owner/governance/seats/appoint",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("owner-governance-action-status").textContent="FGT appointed seat "+result.seat_id+". The appointment is recorded in the governance ledger.";
+  await refreshContributionGovernance();
+ }catch(error){$("owner-governance-action-status").textContent="Seat appointment rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("owner-governance-seat-revoke")?.addEventListener("click",async()=>{
+ const button=$("owner-governance-seat-revoke");button.disabled=true;
+ const payload={seat_id:$("owner-governance-seat-revoke-id").value.trim(),
+  reason_ref:$("owner-governance-seat-revoke-evidence").value.trim()};
+ try{
+  const result=await ownerRequest("/api/owner/governance/seats/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("owner-governance-action-status").textContent="FGT revoked seat "+result.seat_id+". Existing historical votes and appointments remain auditable.";
+  await refreshContributionGovernance();
+ }catch(error){$("owner-governance-action-status").textContent="Seat revocation rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+$("owner-governance-ratify")?.addEventListener("click",async()=>{
+ const button=$("owner-governance-ratify");button.disabled=true;
+ const payload={docket_id:$("owner-governance-ratify-docket").value.trim(),
+  decision:$("owner-governance-ratify-decision").value,
+  rationale_ref:$("owner-governance-ratify-evidence").value.trim()};
+ try{
+  const result=await ownerRequest("/api/owner/governance/resolutions/ratify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  $("owner-governance-action-status").textContent="FGT recorded "+result.decision+" for "+result.docket_id+". No runtime permission or external action is created.";
+  await refreshInstitutionalGovernanceDockets();
+  await loadInstitutionalDocket(payload.docket_id);
+ }catch(error){$("owner-governance-action-status").textContent="Resolution decision rejected · "+error.message;}
+ finally{button.disabled=!ownerToken;}
+});
+
 $("owner-connect")?.addEventListener("click",async()=>{
  const bootstrap=$("owner-token").value.trim();
  if(!bootstrap){$("owner-auth-status").textContent="Enter the local bootstrap credential.";return;}
@@ -1656,6 +1698,9 @@ $("owner-connect")?.addEventListener("click",async()=>{
   await refreshJarvisExecutive();
   $("owner-governance-dockets-refresh").disabled=false;
   $("owner-governance-docket-load").disabled=false;
+  $("owner-governance-seat-appoint").disabled=false;
+  $("owner-governance-seat-revoke").disabled=false;
+  $("owner-governance-ratify").disabled=false;
   try{await refreshInstitutionalGovernanceDockets();}
   catch(governanceError){$("owner-governance-dockets").textContent="Governance inventory unavailable · "+governanceError.message;}
   await refreshMemoryEvolution();
