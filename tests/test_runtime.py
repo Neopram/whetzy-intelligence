@@ -77,6 +77,10 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(task["last_error"],"provider_timeout")
         self.assertIsNotNone(task["next_attempt_at"])
         self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
+        events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertEqual(events.count("task.failed"), 1)
+        self.assertEqual(events.count("runtime.execution.failed"), 1)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_cooperative_cancellation_after_claim_fails_task_before_provider_quota(self):
         import threading
@@ -562,6 +566,32 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(db.execute("""SELECT COUNT(*) FROM ledger_events
                 WHERE aggregate_id='t1' AND event_type='runtime.result.persisted'""").fetchone()[0], 0)
         self.assertEqual(self.scheduler.get("t1")["status"], "QUEUED")
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+
+
+    def test_runtime_failure_audit_failure_rolls_back_scheduler_transition(self):
+        class TimeoutModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def generate(self,**kwargs):
+                raise TimeoutError("provider timed out")
+        self.runtime.adapters["fake"] = TimeoutModel()
+        original = self.ledger.append_in_transaction
+        def fail_runtime_failure(db, **kwargs):
+            if kwargs.get("event_type") == "runtime.execution.failed":
+                raise RuntimeError("injected runtime failure audit failure")
+            return original(db, **kwargs)
+        self.ledger.append_in_transaction = fail_runtime_failure
+        try:
+            with self.assertRaises(RuntimeError):
+                self.runtime.execute_one(session_token=self.worker)
+        finally:
+            self.ledger.append_in_transaction = original
+        self.assertEqual(self.scheduler.get("t1")["status"], "RUNNING")
+        events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.failed", events)
+        self.assertNotIn("runtime.execution.failed", events)
         self.assertEqual(self.ledger.verify_chain(), (True, None))
 
 
