@@ -189,3 +189,44 @@ No agents, workers, providers, paid services, external customer actions, Whetzy 
 - The master acceptance registry contains 213 records with unique IDs. The duplicate external-provider `G6-16` from the #24 source tree was renumbered to `G6-20`.
 - Canonical Business Ventures division/studio registries are `config/institutional_divisions.json` and `config/venture_studio_staffing.json`; their schema files and regression test are included. A temporary duplicate model config was removed.
 - These are static structural checks only. Python compile, unit/HTTP suite, Node syntax, renderer test, browser E2E and integration/fault tests have NOT been executed.
+
+
+## Unified release snapshot and final wave count — 2026-11-28
+
+### PR #25 current snapshot at the start of this handoff refresh
+- Single release PR: #25, OPEN / DRAFT / unmerged, target main.
+- Integration branch: integration/wi-single-release-2026-11-28.
+- Reviewed HEAD snapshot: 8bae2632dd40a6531d7eeadea00286aac9f7d4e3.
+- Base main SHA: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- 2,603 commits ahead, 0 behind; 507 changed files; 90,307 additions / 1,151 deletions.
+- No PR-triggered workflow run is associated with that exact SHA. Do not infer a test pass.
+- Source PRs remain intact pending final verification. Five older PRs are merged to main (#2, #5, #6, #7, #9); #3/#4 were merged into a separate architecture branch and ported; #1 is closed unmerged; fifteen source PRs remain open alongside #25.
+
+### Acceptance and duplicate-ID reconciliation
+- Master continuation registry: 213 acceptance controls, 213 unique IDs.
+- Current status totals: 3 PASS, 135 IN_PROGRESS, 73 NOT_STARTED, 2 BLOCKED, 0 WAIVED.
+- G6-16 remains venture/product decision governance.
+- G6-20 is external-provider identity/capability dossiers.
+- Added a dedicated unit-test assertion so these two meanings cannot collapse into one identifier again.
+- The exact-SHA test suite has not been executed; statuses remain conservative.
+
+### Business Ventures & Revenue integration state
+- Two institutional divisions are recorded: WI Institutional Operations and WI Business Ventures & Revenue.
+- Six studios and 23 candidate-profile references are configured.
+- Commercial Director and all six studio-lead roles remain vacant; active assignments are empty and budget defaults to EUR 0.
+- Whetzy remains an independent, isolated portfolio business.
+- The 39-profile learning-path map and 46 curricula remain un-enrolled and unassessed.
+- Runtime principals, Headquarters presence assignments and enabled/available model candidates remain zero.
+
+### Final wave count
+The canonical WI 2.1 plan has 12 waves (W0–W11). W0–W10 are IN_PROGRESS and W11 is BLOCKED. **12 waves remain open including the active W0 consolidation wave; 11 subsequent waves remain after W0 closes.** Sequencing closure of a package does not satisfy the full wave completion rule.
+
+### Next execution chain
+1. Exact-SHA static audit, JSON validation and Python/Node verification.
+2. Execute unit/HTTP/Academy/roster tests and repair any failures.
+3. Add/execute browser E2E, migration, interruption/recovery, multi-process concurrency and security-negative tests.
+4. Obtain independent security, privacy, finance, research and Academy reviews.
+5. Verify backup/restore, shutdown, kill switch and production operating runbooks.
+6. Finalize PR #25 provenance/acceptance ledger; keep it Draft until evidence is complete.
+7. Obtain explicit FGT merge and deployment approval; verify deployed SHA and smoke/E2E results.
+8. Close/supersede source PRs only after the canonical PR safely merges and traceability is complete.
