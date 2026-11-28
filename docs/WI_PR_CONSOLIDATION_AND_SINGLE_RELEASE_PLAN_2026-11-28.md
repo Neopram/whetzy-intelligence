@@ -1,0 +1,118 @@
+# WI exhaustive pull-request consolidation and single-release plan
+
+**Date:** 2026-11-28  
+**Repository:** Neopram/whetzy-intelligence  
+**Status:** consolidation inventory and execution plan; no PR merged or production deployment authorized.  
+**Target:** one canonical, reviewable integration PR and one controlled release/deployment after evidence gates pass.
+
+## 1. Objective
+
+Stop treating WI as a collection of independently mergeable feature branches and produce one coherent institutional release.
+
+"One PR" means one final integration PR into main containing accepted code, configuration, migrations, tests, documentation and release notes from all still-relevant work. It does **not** mean blindly merging every branch or preserving superseded implementations. Every PR must be classified as retain and integrate; retain selected commits/files and resolve overlap; superseded; documentation/roadmap only; or reject/defer for safety, legal, research or test blockers.
+
+Historical PRs remain for traceability. The single PR is a release vehicle, not an instruction to erase history.
+
+## 2. Live open-PR inventory (GitHub API snapshot, 2026-11-28)
+
+| PR | Branch | Current base | Intended treatment |
+|---:|---|---|---|
+| #24 | wi/engineering-engine-bootstrap-2026-11-26 | feature/master-continuation-execution-program | Primary engineering integration tranche; retain, revalidate exact head and dependencies |
+| #23 | audit/wi-code-reality-and-closure-plan | program/wi-2.0-master-transformation | Audit/closure docs; reconcile into canonical docs, avoid duplicate/stale snapshots |
+| #22 | feature/multichain-wallet-trading-intelligence | feature/token-launch-market-agent | Retain only research/paper-safe portions; custody, signing and live trading stay disabled |
+| #20 | program/wi-2.0-master-transformation | main | Master transformation/acceptance baseline; candidate canonical program foundation |
+| #19 | feature/wi-2.0-master-transformation | main | Twelve-wave plan; compare with #20 and consolidate duplicate/overlapping program docs |
+| #18 | feature/token-agent-decimal-hardening | feature/token-launch-market-agent | Numeric hardening; integrate with #17 only if retained token-agent scope passes independent review |
+| #17 | feature/token-launch-market-agent | feature/founder-wealth-agent-economy | Token launch / paper market intelligence; research-only acceptance and legal review required |
+| #16 | feature/founder-wealth-agent-economy | feature/master-continuation-execution-program | Founder wealth / agent economy governance; reconcile with Owner authority and accounting |
+| #15 | feature/universal-llm-orchestration | feature/master-continuation-execution-program | Model orchestration; verify provider terms, zero-cost limits, quotas and fail-closed routing |
+| #14 | feature/master-continuation-execution-program | feature/ten-leap-institutional-platform | Execution program and acceptance registry; ancestor/base for #24 |
+| #13 | feature/ten-leap-institutional-platform | feature/continuous-intelligence-coordination | Ten-leap institutional platform; reconcile with current code reality |
+| #12 | feature/continuous-intelligence-coordination | feature/autonomous-operations-layer | Coordination/messaging; reconcile docs with mailbox integration and runtime state |
+| #11 | feature/autonomous-operations-layer | feature/agent-runtime-execution-kernel | Venture Foundry, research and operations; retain after stage-gate/authority review |
+| #10 | feature/agent-runtime-execution-kernel | main | Runtime execution kernel; verify ancestry/overlap with #11–14 |
+| #8 | feature/knowledge-evidence-engine | main | Knowledge/source provenance engine; integrate if contracts align with current research/evidence services |
+
+Snapshot shows 15 open PRs: #8, #10–20 (excluding #21), and #22–24. This inventory is time-bound; refresh before any Git operation. PRs #1–#7 and #9 are not in the open list at this snapshot. Their final states and contribution ancestry must be checked before declaring the repository-wide inventory complete. Branches without an open PR are not automatically discarded: compare unique commits and reachable trees before archiving.
+
+## 3. Branch topology and likely dependency graph
+
+Observed base relationships form several stacks:
+
+- Runtime/operations: #10 → #11 → #12 → #13 → #14 → #24.
+- Founder economy/token: #14 → #16 → #17 → #18 and #22 (with #22 based on #17).
+- Model orchestration: #15 based on #14.
+- Knowledge engine: #8 based directly on main.
+- Master transformation docs: #19 and #20 both target main; #23 is based on #20.
+
+This is base-branch topology, not proof that all commits are conflict-free, semantically compatible or represented in every downstream branch. #24 does not automatically include sibling #15/#16/#8/#19/#20/#23. #19/#20 may duplicate or supersede roadmap content. #8 and #10 are independent main-based feature branches. #22 must not silently enable wallet, custody, token launch or live trading.
+
+## 4. Canonical integration strategy
+
+### Phase A — freeze and inventory
+1. Freeze feature scope; no new parallel feature PRs during consolidation.
+2. Refresh all open/closed PR metadata, branch SHAs, base SHAs, merge bases, changed files, commits, reviews, checks and deployment records.
+3. Enumerate every branch (including no-PR branches), tags, releases and merged PRs.
+4. Build commit/file provenance matrix: each unique commit and changed path maps to exactly one retained, superseded, deferred or rejected decision.
+5. Preserve original branches and PRs until the canonical release is accepted.
+
+### Phase B — classify and reconcile
+6. Detect duplicate implementations, overlapping migrations, incompatible schemas, duplicated routes, config drift and contradictory docs.
+7. Reconcile security compartments, department IDs, agent principals, tool grants, autonomy policy, provider budgets and Whetzy isolation.
+8. Keep trading/token work research-only. Reject implicit enablement of custody, wallet signing, live orders, money movement or public token launch.
+9. Keep secrets out of Git and avoid production credentials in CI.
+10. Record each conflict resolution in an ADR/consolidation ledger with source PR, selected implementation, rationale and tests.
+
+### Phase C — construct one integration branch
+11. Create one canonical branch from the current main SHA.
+12. Integrate accepted dependency stacks deterministically, using merge commits or cherry-picks with explicit provenance. Do not force-push or rewrite protected history.
+13. Resolve every conflict deliberately; never choose ours/theirs wholesale.
+14. Preserve database migration order and test old/new schema compatibility.
+15. Bring forward the single current verifier and manual-only CI policy; do not re-enable expensive automatic runs until runner/billing constraints are understood.
+16. Update current-state docs and generated inventories only after the integrated tree is stable.
+
+### Phase D — verification and release candidate
+17. Run the exact unified verifier on the final candidate SHA with Python 3.12 and Node 20; retain full stdout/stderr, exit code and report.
+18. Execute unit/HTTP/integration tests; add migration, rollback, concurrency, interruption/recovery and security negative tests.
+19. Add browser E2E coverage for critical Mission Control and Headquarters journeys. A static API path crosswalk is not E2E evidence.
+20. Verify provider round trips only with explicitly approved, free/test credentials and strict budget caps; otherwise mark BLOCKED, never simulate a pass.
+21. Perform independent security, privacy, financial-control and research-methodology reviews.
+22. Verify backup/restore, data migration, kill switch, startup/shutdown and operational runbooks.
+23. Produce release manifest with exact SHA, schema versions, accepted PR provenance, test evidence, known limitations and rollback point.
+
+### Phase E — one PR and one deployment
+24. Open one canonical PR from integration branch to main, containing complete accepted scope and a traceability matrix for every source PR.
+25. Keep it Draft until checks and reviews pass; mark ready only when acceptance evidence is complete.
+26. Obtain explicit FGT approval before merging.
+27. Deploy once to the approved target after staged preview/smoke test, Owner-approved production promotion and rollback plan.
+28. Verify deployed commit SHA equals approved release SHA and run post-deployment smoke/E2E checks.
+29. Close or mark superseded old PRs with links to the canonical PR only after accepted changes are demonstrably included or formally rejected.
+
+## 5. Merge and deployment safety
+
+A PR being mergeable=true is only a merge-conflict signal, not test or security approval. No current evidence justifies merging or production deployment yet.
+
+Known blockers: no exact-SHA suite pass; Actions runner allocation previously failed before exposing test steps/logs; browser E2E harness absent from audited #24 branch; scheduler/dispatcher differential invariants, interruption/fault injection and multi-process races need execution evidence; evidence references are not independently validated receipts; provider cost/invoice metering and provider round trips remain incomplete; backup/restore, full security review and end-to-end institutional lifecycle remain unverified.
+
+Do not turn manual-only CI back on automatically without an Owner-approved runner/cost decision. Do not start runtime, workers, agents, providers, trading, wallet access, customer outreach or production deployment as a side effect of branch integration.
+
+## 6. Single-release acceptance checklist
+
+- [ ] Every PR #1–#24 classified; all open PRs and no-PR branches inventoried.
+- [ ] Every unique commit/path accounted for in provenance matrix.
+- [ ] One canonical integration branch rooted at current main.
+- [ ] One final PR to main; no hidden feature stack remains required.
+- [ ] No unresolved conflicts, duplicate migrations, stale route contracts or contradictory current docs.
+- [ ] JSON/schema/config validation passes.
+- [ ] Exact-SHA Python/Node verification passes with full evidence.
+- [ ] Unit, HTTP, integration, migration, recovery, concurrency and browser E2E suites pass.
+- [ ] Independent security, privacy, finance and research reviews accepted.
+- [ ] Whetzy separation and no-live-trading/custody constraints pass negative tests.
+- [ ] Backup/restore, rollback, shutdown and kill switch verified.
+- [ ] FGT signs release approval.
+- [ ] Exactly one approved deployment; deployed SHA and smoke checks recorded.
+- [ ] Legacy PRs closed/superseded only after traceability is complete.
+
+## 7. Current execution status
+
+This document prepares consolidation; it does not claim branches have been merged, tests have passed, a release candidate exists or deployment is complete. PR #24 remains Draft and unmerged. The single-release integration must be built and verified as a separate controlled operation, not by retargeting #24 to main or merging all open PRs blindly.
