@@ -66,3 +66,11 @@ tests/test_mission_control.py verifies:
 - non-FGT Owner and Agent sessions are denied.
 
 The exact-SHA HTTP suite and browser E2E remain deferred to the final clean local verification pass.
+
+
+
+## Commercial studio mission catalog — 2026-11-28
+
+A separate config/venture_studio_mission_templates.json and JSON Schema define exactly one draft mission template for each of the six studios. Each template has a problem/customer hypothesis, scope, deliverables, evidence requirements, acceptance criteria and success metrics. All six are DRAFT_PROPOSAL with EUR 0 and no customer contact, external publication, paid spend, contracts, production deployment or Whetzy data/write access.
+
+Mission Control's FGT-only Business Ventures projection now returns the templates and the Headquarters panel renders them as draft internal work. This does not activate workers, staff candidates or authorize delivery. Customer data remains public/synthetic only until the independent privacy/tenant-isolation gate is accepted.
