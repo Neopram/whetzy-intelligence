@@ -37,6 +37,8 @@ class FakeArtifacts:
 
 class FakeGovernance:
     def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Release governance proof must be checked inside the consuming transaction")
         if owner_token != "owner" or docket_id != "ratified:release-1":
             raise PermissionError("Unratified governance decision")
         refs=set(required_evidence_refs or [])
