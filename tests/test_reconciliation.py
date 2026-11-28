@@ -48,6 +48,25 @@ class ActionReconciliationTests(unittest.TestCase):
             decision="CONFIRMED_COMPLETED", evidence_ref="provider:verified-receipt")
         self.assertEqual(result["status"], "RECONCILED_COMPLETED")
 
+    def test_authenticated_reconciliation_verifies_owner_inside_write_transaction(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
+            self.db, owner_id="owner", ttl_seconds=300)
+        token = auth.issue()
+        original_verify = auth.verify
+        observed = []
+
+        def verify_in_transaction(value, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original_verify(value, _connection=_connection)
+
+        auth.verify = verify_in_transaction
+        result = self.reconciler.resolve_authenticated(owner_sessions=auth,
+            owner_session=token, agent_id="agent-a", idempotency_key="action-key-0001",
+            decision="CONFIRMED_COMPLETED", evidence_ref="provider:transaction-bound-receipt")
+        self.assertEqual(result["status"], "RECONCILED_COMPLETED")
+        self.assertEqual(observed, [True])
+
     def test_revoked_owner_session_cannot_reconcile(self):
         from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
         auth = OwnerSessionAuthority(b"authenticated-owner-session-secret-32bytes!!",
