@@ -159,7 +159,7 @@ The source contains actual `while` loops for the operations and mailbox supervis
 - Branch: `wi/engineering-engine-bootstrap-2026-11-26`.
 - Audited code SHA: `6f72ddea671ed4f3319015b7219e77462fe7a953`.
 - PR #24: Draft/open/unmerged; 341 commits ahead and 0 behind its base at the initial audit comparison.
-- Latest exact-head Actions run observed: `46117905043`, conclusion `failure`; job `unit-tests` returned no step summaries and no logs URL. Downloading its logs returned `404 BlobNotFound`. This does not reveal whether test assertions ran; no test PASS or assertion failure can be inferred.
+- Initial exact-head Actions run observed: `46117905043`, conclusion `failure`; job `unit-tests` returned no step summaries and no logs URL. Downloading its logs returned `404 BlobNotFound`. This does not reveal whether test assertions ran; no test PASS or assertion failure can be inferred.
 - Prior run `46019430997` also exposed no steps and a missing log blob.
 - No local test run was performed by this audit. **Tests remain NOT EXECUTED / UNVERIFIED.**
 - `main` was not changed; no merge, runtime activation, worker/provider activation, deployment or external financial action was performed.
@@ -174,3 +174,10 @@ Use this audit with:
 - `docs/INDEX.md` — current operational documentation authority.
 
 Keep PR #24 Draft and unmerged until exact-SHA verification, browser E2E, differential scheduler/dispatcher review, recovery/concurrency tests and independent security review are complete.
+
+
+## 9. Actions trigger safety follow-up — 2026-11-28
+
+During the first part of this session, `.github/workflows/ci.yml` still had automatic `push` and `pull_request` triggers. The documentation and verifier commits consequently generated 23 workflow-run records between 07:20 and 07:24 UTC (13 `push`, 10 `pull_request`); all 23 run records concluded `failure`. The two sampled jobs returned no step summaries and no logs URL. This is not a test assertion result. Billing/allowance impact cannot be determined from the run metadata available to this audit.
+
+To prevent further automatic hosted-run allocation, the workflow was then changed to `workflow_dispatch` only in commit `c295e45ab124b56e550f98d1fc9477de74c3ac44`. The new branch head `905a8913c07e053caff8ae15b318490e7d708a54` had no workflow run associated with it when checked. Hosted verification is now manual-only; the local runner remains the default. Do not manually dispatch Actions unless the Owner explicitly chooses to use hosted runner allowance.
