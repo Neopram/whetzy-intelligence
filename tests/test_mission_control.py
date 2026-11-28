@@ -444,7 +444,7 @@ class MissionControlHttpTests(unittest.TestCase):
             self.assertEqual(response.status,403)
         with self.request("/api/owner/governance/dockets",
                           headers={"Authorization":"Bearer "+self.agent_tokens["mission-orchestrator"]}) as response:
-            self.assertEqual(response.status,401)
+            self.assertEqual(response.status,403)
 
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
         with self.assertRaises(HTTPError) as unauthenticated:
