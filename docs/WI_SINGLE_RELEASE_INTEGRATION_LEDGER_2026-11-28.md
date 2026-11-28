@@ -190,3 +190,17 @@ Changed-file inventories were fetched for every PR number #1–#24. #21 has no P
 | #24 | `docs/WI_WHetzy_PRODUCT_STEWARDSHIP.md` | Intentional deletion of the same mixed-case duplicate; canonical uppercase path remains. |
 
 All other changed paths from #1–#24 are present in the candidate tree. This is path-presence accounting, not proof that every source line or behavior is semantically equivalent. PR #10's divergent 42-commit history remains a focused semantic-review item as recorded above.
+
+
+## 11. High-risk activation flags reviewed
+
+Static inspection of the integrated configuration confirmed:
+- Model provider candidates default disabled; zero-budget mode is enabled; paid fallback and paid-model activation are reserved/false.
+- Model orchestration reserved actions for purchases, provider account creation, spend-limit increases, paid models, wallet signing, live trading, money movement and production deployment are false.
+- Token-launch template disables mainnet deployment, mint/burn, public/private sale, exchange listing, live buy/sell orders, wallet custody/signing, fundraising, paid ads and automatic external publication.
+- Multichain template has `live_trading.enabled=false`, both chain live-execution flags false, all listed venue live-execution flags false, mainnet token creation false and wallet/live-trading kill switches enabled. Paper mode is a simulation setting, not a live-order authorization.
+- Wallet manifest has `live_execution.enabled=false` and `transaction_signing_by_agents=false`; owner wallet signing is required for any separately approved future action.
+- Knowledge ingestion is public-read-only, default source disabled and source allowlist empty.
+- Whetzy integration keeps WI ownership/custody/equity claims false, read-only repository access, disabled product/business intelligence sources pending privacy/provider review, separate ledgers/accounts and no money movement. Production writes and customer-impacting actions remain Founder-reserved.
+
+These are configuration inspections only; negative runtime tests and external security review remain required.
