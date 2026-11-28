@@ -101,6 +101,15 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertFalse(controls["paid_fallback"])
         self.assertFalse(controls["private_keys_in_models"])
 
+
+    def test_g6_venture_governance_and_provider_dossier_ids_are_distinct(self):
+        items = {item["id"]: item for item in self.registry["items"]}
+        self.assertIn("G6-16", items)
+        self.assertIn("G6-20", items)
+        self.assertEqual("Venture and product decision governance", items["G6-16"]["title"])
+        self.assertEqual("External Provider Identity and Capability Dossiers", items["G6-20"]["title"])
+        self.assertNotEqual(items["G6-16"]["requirement"], items["G6-20"]["requirement"])
+
     def test_blocked_checks_name_the_blocker(self):
         for item in self.registry["items"]:
             if item["status"] == "BLOCKED":
