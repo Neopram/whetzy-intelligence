@@ -271,8 +271,8 @@ class TaskScheduler:
 
     def submit_for_review(self, *, task_id: str, agent_id: str, runtime_version: str,
                           lease_token: str, artifact_ref: str, artifact_hash: str,
-                          evidence_refs: list[str]) -> dict[str, Any]:
-        """Release the execution lease and place immutable output into independent review."""
+                          evidence_refs: list[str], runtime_run: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Atomically release the lease, create the submission/run record and append audit events."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
             raise PermissionError("Agent does not own the current fenced task lease")
@@ -282,6 +282,15 @@ class TaskScheduler:
             raise ValueError("Valid artifact reference and SHA-256 required")
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Evidence references required")
+        if runtime_run is not None:
+            required = ("run_id", "provider", "model_id", "status", "created_at")
+            if not isinstance(runtime_run, dict) or any(
+                not isinstance(runtime_run.get(key), str) or not runtime_run[key].strip()
+                for key in required
+            ):
+                raise ValueError("Runtime run metadata is incomplete")
+            if runtime_run["status"] != "AWAITING_REVIEW":
+                raise ValueError("Runtime run must enter AWAITING_REVIEW with its task submission")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -299,7 +308,21 @@ class TaskScheduler:
                 domain=task["department"],event_type="task.submitted_for_review",aggregate_id=task_id,
                 correlation_id=task["mission_id"],
                 payload={"artifact_hash":artifact_hash,"evidence_refs":evidence_refs})
-        return self.get(task_id) | {"event_id": event.event_id}
+            if runtime_run is not None:
+                db.execute("INSERT INTO runtime_runs VALUES (?,?,?,?,?,?,?,?,?)",
+                    (runtime_run["run_id"],task_id,agent_id,runtime_run["provider"],runtime_run["model_id"],
+                     runtime_run["status"],artifact_ref,artifact_hash,runtime_run["created_at"]))
+                run_event = self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
+                    domain=task["department"],event_type="runtime.result.persisted",aggregate_id=task_id,
+                    correlation_id=task["mission_id"],
+                    payload={"run_id":runtime_run["run_id"],"artifact_hash":artifact_hash,
+                             "provider":runtime_run["provider"],"model_id":runtime_run["model_id"]})
+            else:
+                run_event = None
+        result = self.get(task_id) | {"event_id": event.event_id}
+        if run_event is not None:
+            result["runtime_event_id"] = run_event.event_id
+        return result
 
     def _resolve_independent_reviewer(self, *, task: dict[str, Any], session_token: str | None,
                                      supplied_id: str | None, supplied_version: str | None,
