@@ -1,3 +1,4 @@
+import os
 import tempfile
 import sqlite3
 import unittest
@@ -26,6 +27,24 @@ class LedgerTests(unittest.TestCase):
         with sqlite3.connect(self.ledger.database) as db:
             self.assertIsNone(db.execute("SELECT 1 FROM domain_probe WHERE probe_id='atomic-probe'").fetchone())
         self.assertEqual(self.ledger.list_events(),[])
+    def test_relative_database_path_remains_stable_after_working_directory_change(self):
+        original = Path.cwd()
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            try:
+                os.chdir(first)
+                ledger = EventLedger("relative.db")
+                expected = str((Path(first) / "relative.db").resolve())
+                self.assertEqual(ledger.database, expected)
+                os.chdir(second)
+                ledger.append(actor_id="tester", actor_version="v1", domain="core",
+                    event_type="stable.path", aggregate_id="path-test", correlation_id="path-test",
+                    payload={"stable": True})
+                self.assertTrue(Path(expected).exists())
+                with sqlite3.connect(expected) as db:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0], 1)
+                self.assertFalse((Path(second) / "relative.db").exists())
+            finally:
+                os.chdir(original)
     def test_append_and_verify(self):
         a=self.add({"x":1}); b=self.add({"x":2})
         self.assertEqual(b.previous_hash,a.event_hash)
