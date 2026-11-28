@@ -164,3 +164,14 @@ ArtifactVault now enforces that any supplied OwnerSessionAuthority and SessionAu
 Added regression coverage for fail-closed read denial, pending audit persistence, Owner reconciliation and ledger-chain verification; also added split-Owner-authority rejection. ArtifactVault tests: 12 methods; AUTHORED, NOT EXECUTED.
 
 All counts above are source-level test-method inventories, not executed coverage. No tests, workflows, Actions or runtime operations were executed. G1-05 remains IN_PROGRESS.
+
+
+### AgentRuntime result and failure transaction parity — 2026-11-28
+
+The successful execution boundary is now transaction-bound across the scheduler and runtime projection. TaskScheduler.submit_for_review() accepts validated optional runtime-run metadata; within one BEGIN IMMEDIATE transaction it inserts the pending task submission, transitions the task out of RUNNING, inserts runtime_runs, and appends both task.submitted_for_review and runtime.result.persisted to EventLedger. AgentRuntime no longer writes the run row or result event in separate commits. The artifact is deliberately created before this short transaction; if the database transaction fails, the content-addressed artifact may remain orphaned and must be handled by retention/reconciliation rather than by holding a SQLite lock across filesystem work.
+
+The failure boundary now appends runtime.execution.failed in the same scheduler write transaction as task.failed and its retry/terminal/reconciliation transition. If either ledger append fails, the task transition and both events roll back together; the lease remains RUNNING and is left for the existing expiry/reconciliation path rather than being marked failed without its audit evidence. The non-transition fallback (when the task is no longer RUNNING) still appends the runtime failure event independently.
+
+Added three regression methods in tests/test_runtime.py: successful run/submission/event parity, result-audit failure rollback, and failure-audit rollback. The existing provider-timeout regression now also asserts both failure events and hash-chain integrity. Runtime test inventory is 34 methods by source count; all are AUTHORED, NOT EXECUTED. This closes only the result/failure transaction split under the shared-file contract; mailbox reply audit recovery, tool-action uncertainty/reconciliation, clearance-denial fault behavior, orphan-artifact cleanup, and operational crash drills remain open.
+
+Provider/model/tool/network calls remain outside SQLite write transactions. G1-05 remains IN_PROGRESS; no acceptance PASS is inferred.
