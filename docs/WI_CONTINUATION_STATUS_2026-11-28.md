@@ -330,3 +330,9 @@ Added artifact-vault and Mission Control HTTP regression tests. TEST_AUTHORED, n
 ## Mission Control route inventory delta — 2026-11-28
 
 Added two Owner-only Academy artifact-review grant routes (grant and revoke) with direct HTTP regression coverage. The historical 198-pattern inventory is now at least +2 patterns; a full exact method/path recount is still required. Tests authored, not executed.
+
+## Acceptance and wave count refresh — 2026-11-28
+
+Current PR #25 acceptance registry: 213 unique controls; PASS 4 (G0-01, G0-02, G0-04, G0-06), IN_PROGRESS 140, NOT_STARTED 67, BLOCKED 2 (G1-16, G1-17), WAIVED 0. No new control was promoted by this continuation because no tests were executed.
+
+All 12 legacy wave gates W0–W11 remain unclosed: W0–W10 IN_PROGRESS, W11 BLOCKED. Remaining count is 12. Once W0 is accepted, 11 subsequent waves remain.
