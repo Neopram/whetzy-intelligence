@@ -35,7 +35,9 @@ class ActionReconciler:
         if ledger is not None and Path(ledger.database).resolve() != Path(database).resolve():
             raise ValueError("Action reconciliation and event ledger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            # Runtime action columns may be upgraded by multiple workers at startup.
+            db.execute("BEGIN IMMEDIATE")
             tables = {row[0] for row in db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             if "runtime_action_requests" not in tables:
