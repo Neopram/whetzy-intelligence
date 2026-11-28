@@ -389,3 +389,6 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Added five regression methods: concurrent budget cap contention, concurrent idempotent reservation, concurrent legacy budget schema upgrade, competing task lease claims and transaction-bound reconciliation Owner auth.
 - Acceptance registry: 214 unique controls; G1-05 and G1-07 remain IN_PROGRESS. No acceptance control was promoted.
 - Tests are authored, NOT EXECUTED. No Actions run was triggered. Process-kill, multi-process, WAL backup/restore, disk-full and full historical migration matrix remain open.
+
+
+**Additional reconciliation-auth fence — 2026-11-28:** `ActionReconciler.resolve_authenticated` now passes the Owner session authority into the reconciliation operation and verifies it on the same active `BEGIN IMMEDIATE` connection used for action status, auxiliary budget disposition, reconciliation record and ledger writes. This closes the session-revocation race for action reconciliation as well as scheduler release. A regression asserts that the verifier receives an active transaction; authored, NOT EXECUTED. Owner-authenticated history reads are still separate read paths and require a distinct revocation/privacy review.
