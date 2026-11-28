@@ -213,3 +213,10 @@ Implemented on the canonical branch:
 Current authored test inventories: MissionStore 14; TaskScheduler 39; MissionPlanDispatcher 12. None have been executed. Full audit and next steps: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`.
 
 Next: complete repository-wide SQLite path/DDL/migration inventory; trace every MissionStore consumer and all independent writers; expand historical fixtures; test multi-process mission approval/revocation/transition and dispatch; compare scheduler/dispatcher semantics; inject audit and storage failures; then verify the exact frozen SHA locally. G1-05 remains IN_PROGRESS. Keep PR #25 Draft and unmerged; no Actions, runtime, workers, providers, paid operations or deployment.
+
+
+## 19. SQLite inventory scanner extension — 2026-11-28
+
+Extended the read-only `scripts/wi_engineering_audit.py` report with `sqlite_inventory`: AST-discovered SQLite connection sites and database path expressions, literal DDL/PRAGMA operations, and transaction/audit append sites. Added a focused regression in `tests/test_wi_engineering_audit.py`. The current `scripts/verify_wi.py` already runs this inventory tool, so the static SQLite evidence will appear in the existing local verification output.
+
+Not yet executed. Static analysis is heuristic: it cannot prove the effective database path for dynamic expressions, find every generated SQL statement or establish historical schema compatibility. Run the exact frozen SHA locally, review every connection site and reconcile the output against RuntimeHost and the migration fixtures before expanding the matrix. No tests or Actions were run in this continuation.
