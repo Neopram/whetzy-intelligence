@@ -184,7 +184,12 @@ class AgentRuntime:
                  policy:PolicyEngine,gateway:ModelGateway,sessions:SessionAuthority,
                  model_adapters:dict[str,ModelAdapter],artifacts:ArtifactStore,tools:dict[str,ToolDefinition]|None=None,resource_budgets=None,context_registry=None,
                  department_compartments:dict[str,str]|None=None):
-        self.database=str(database); self.ledger=ledger; self.missions=missions; self.scheduler=scheduler
+        self.database=str(Path(database).resolve()); self.ledger=ledger; self.missions=missions; self.scheduler=scheduler
+        for component_name, component in (("EventLedger",ledger),("MissionStore",missions),
+                ("TaskScheduler",scheduler),("SessionAuthority",sessions)):
+            component_database=getattr(component,"database",None)
+            if component_database is None or Path(component_database).resolve()!=Path(self.database).resolve():
+                raise ValueError(f"AgentRuntime and {component_name} must share one SQLite database")
         self.policy=policy; self.gateway=gateway; self.sessions=sessions; self.adapters=model_adapters
         self.artifacts=artifacts; self.tools=tools or {}; self.resource_budgets=resource_budgets; self.context_registry=context_registry
         self.department_compartments=dict(department_compartments or {})
