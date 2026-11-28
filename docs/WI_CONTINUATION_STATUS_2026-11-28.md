@@ -479,3 +479,11 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - Also normalized the primary RuntimeHost database argument with `Path.resolve()` before constructing dependent services, so EventLedger, MissionStore, OwnerSessionAuthority, scheduler and the operational service graph receive an absolute primary path.
 - Source-level only. No tests or local scanner execution are claimed. Remaining indirect factories and other SQLite sites still require inventory/reconciliation.
 - Canonical detail: `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`. G1-05 remains IN_PROGRESS; no acceptance PASS inferred.
+
+### LearningMemory atomicity and EventLedger path stability — 2026-11-28
+
+- Found a real split-commit risk in LearningMemory: proposal, review and promotion domain writes were committed separately from EventLedger.append; the constructor also permitted a separate ledger database.
+- Fixed the constructor contract (same resolved database), and moved all three write paths to BEGIN IMMEDIATE plus EventLedger.append_in_transaction() on the same connection. Review status and next memory version are now read/assigned under the write lock.
+- EventLedger now resolves file-backed paths at construction; the literal :memory: sentinel is preserved. RuntimeHost resolves its primary database once before wiring services.
+- Added four authored LearningMemory regressions (split DB rejection; rollback at proposal/review/promotion audit boundaries) and one authored EventLedger relative-path/CWD regression. They are NOT EXECUTED.
+- New open finding: KnowledgeRegistry has nine domain-write paths that append audit events separately and does not enforce same-database construction. Next tranche must remediate those paths atomically and add failure-injection coverage. G1-05 remains IN_PROGRESS.
