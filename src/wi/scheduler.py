@@ -73,7 +73,9 @@ class TaskScheduler:
         # the scheduler. When present, raw reviewer/evaluator IDs are never trusted.
         self.runtime_sessions = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            # Serialize legacy-column upgrades across concurrent process startup.
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS task_queue (
                 task_id TEXT PRIMARY KEY, mission_id TEXT NOT NULL, title TEXT NOT NULL,
                 department TEXT NOT NULL, assigned_agent_id TEXT NOT NULL, required_skill TEXT NOT NULL,
