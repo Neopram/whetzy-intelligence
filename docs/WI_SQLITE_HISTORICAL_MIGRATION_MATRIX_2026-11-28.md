@@ -67,3 +67,8 @@ Regression coverage in `tests/test_missions.py` now includes injected failures a
 
 This closes the previously documented source-level split-write gap in the candidate implementation; it does not yet establish test-pass evidence, production database migration safety, multi-process stress results or independent review. G1-05 remains `IN_PROGRESS`.
 
+
+
+### MissionStore concurrency regressions — 2026-11-28
+
+Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
