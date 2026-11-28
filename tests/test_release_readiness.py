@@ -67,7 +67,8 @@ class ReleaseReadinessTests(unittest.TestCase):
     def test_invalid_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.service.approve(owner_session="bad",version_id="pv-"+"1"*32,
-                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+                governance_docket_id="ratified:release-1")
 
     def test_missing_rights_evidence_is_rejected(self):
         with self.assertRaises(ReleaseReadinessError):
@@ -91,7 +92,20 @@ class ReleaseReadinessTests(unittest.TestCase):
             artifact_store=FakeArtifacts(),governance=FakeGovernance())
         with self.assertRaises(ReleaseReadinessError):
             service.approve(owner_session="owner",version_id="pv-"+"1"*32,
-                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest)
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+                governance_docket_id="ratified:release-1")
+
+    def test_unratified_governance_docket_is_rejected(self):
+        with self.assertRaises(PermissionError):
+            self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],
+                release_manifest=self.manifest,governance_docket_id="unratified")
+
+    def test_missing_governance_docket_is_rejected(self):
+        with self.assertRaises(ReleaseReadinessError):
+            self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],release_manifest=self.manifest,
+                governance_docket_id=" ")
 
     def test_approval_records_are_append_only(self):
         self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
