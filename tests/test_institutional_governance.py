@@ -200,6 +200,17 @@ class InstitutionalGovernanceTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE governance_ratification_invalidations SET reason='rewritten' WHERE docket_id='docket-1'")
 
+    def test_ratification_proof_can_be_consumed_inside_caller_transaction(self):
+        self._ratified_docket_with_context()
+        with self.engine._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            proof = self.engine.require_owner_ratified_resolution(
+                owner_token=self.owner_token, docket_id="docket-1",
+                required_evidence_refs=["evidence:1"], _connection=db)
+            self.assertTrue(db.in_transaction)
+            self.assertEqual(proof["docket_id"], "docket-1")
+            self.assertEqual(proof["bound_evidence_refs"], ["evidence:1"])
+
     def _ratified_docket_with_context(self):
         self._open_docket()
         self.engine.vote(agent_token=self.tokens["voter"],docket_id="docket-1",
