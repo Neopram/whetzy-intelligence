@@ -232,7 +232,8 @@ class AcademyService:
             "curriculum_id":curriculum_id,"state":"ENROLLED","permissions_changed":False}
 
     def _verify_evidence(self,*,learner_id:str,assessor_id:str,department:str,
-                         evidence_refs:list[str],minimum_samples:int)->list[dict[str,Any]]:
+                         evidence_refs:list[str],minimum_samples:int,
+                         review_case_id:str)->list[dict[str,Any]]:
         if isinstance(minimum_samples,bool) or not isinstance(minimum_samples,int) or minimum_samples<1:
             raise AcademyEvidenceDenied("Minimum evidence sample count must be positive")
         if not isinstance(evidence_refs,list) or len(evidence_refs)>200:
@@ -277,9 +278,19 @@ class AcademyService:
             except Exception as exc:raise AcademyEvidenceDenied("Artifact expiry timestamp is invalid") from exc
             if expires<=datetime.now(timezone.utc):raise AcademyEvidenceDenied("Evidence artifact has expired")
             allowed=json.loads(artifact[2])
-            if learner_id not in allowed or assessor_id not in allowed:
-                raise AcademyEvidenceDenied("Learner and independent assessor must both be in the artifact ACL")
-            value=self.artifact_vault.get(run[3],agent_id=assessor_id,department=department,max_data_class="INTERNAL")
+            if learner_id not in allowed:
+                raise AcademyEvidenceDenied("Learner must own the runtime artifact ACL")
+            if assessor_id in allowed:
+                value=self.artifact_vault.get(run[3],agent_id=assessor_id,department=department,max_data_class="INTERNAL")
+            else:
+                get_for_review=getattr(self.artifact_vault,"get_for_review",None)
+                if not callable(get_for_review):
+                    raise AcademyEvidenceDenied("An Owner-authorized, review-case-bound artifact grant is required")
+                try:
+                    value=get_for_review(artifact_ref=run[3],assessor_id=assessor_id,
+                        department=department,learner_id=learner_id,review_case_id=review_case_id)
+                except PermissionError as exc:
+                    raise AcademyEvidenceDenied("Assessor has no active grant for this exact review case") from exc
             if hashlib.sha256(canonical_json(value).encode()).hexdigest()!=artifact_hash:
                 raise AcademyEvidenceDenied("Artifact digest verification failed")
             verified.append({"event_id":event_id,"run_id":run_id,"artifact_hash":artifact_hash,"task_id":run[0]})
@@ -309,7 +320,8 @@ class AcademyService:
             normalized[dimension]=float(value)
         score=round(sum(normalized.values())/len(required_dimensions),4)
         verified=self._verify_evidence(learner_id=learner_id,assessor_id=assessor.agent_id,
-            department=course["department"],evidence_refs=evidence_refs,minimum_samples=course["minimum_sample_size"])
+            department=course["department"],evidence_refs=evidence_refs,minimum_samples=course["minimum_sample_size"],
+            review_case_id=assessment_id)
         sample_size=len(verified)
         state="PASSED" if score>=course["minimum_score"] else "FAILED";now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
@@ -363,7 +375,7 @@ class AcademyService:
         evidence_refs=json.loads(evidence_json)
         verified=self._verify_evidence(learner_id=agent_id,assessor_id=assessor_id,
             department=course["department"],evidence_refs=evidence_refs,
-            minimum_samples=course["minimum_sample_size"])
+            minimum_samples=course["minimum_sample_size"],review_case_id=assessment_id)
         if len(verified)<sample_size:raise AcademyEvidenceDenied("Assessment evidence is no longer fully verifiable")
         now=datetime.now(timezone.utc);expires=(now+timedelta(days=course["validity_days"])).isoformat()
         with sqlite3.connect(self.database,timeout=10) as db:
