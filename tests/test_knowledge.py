@@ -1,7 +1,9 @@
 """Knowledge registry, evidence provenance and review-gate tests."""
 import hashlib
+import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wi.knowledge import KnowledgeStore
@@ -149,3 +151,104 @@ class KnowledgeStoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def _ledger_count(self):
+        with sqlite3.connect(self.db) as db:
+            return db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
+
+    def _assert_audit_failure_rolls_back(self, operation):
+        before = self._ledger_count()
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected audit failure")):
+            with self.assertRaises(RuntimeError):
+                operation()
+        self.assertEqual(self._ledger_count(), before)
+
+    def test_constructor_rejects_split_ledger_database(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):
+                type(self.store)(Path(td) / "other.sqlite3", self.ledger, owner_id="owner")
+
+    def test_register_source_rolls_back_when_audit_append_fails(self):
+        self._assert_audit_failure_rolls_back(lambda: self.store.register_source(
+            source_id="source-one", url="https://docs.example.org", publisher="Example",
+            license_status="open_license", purpose="Research", department="core", actor_id="owner"))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0], 0)
+
+    def test_enable_source_rolls_back_when_audit_append_fails(self):
+        self.store.register_source(source_id="source-one", url="https://docs.example.org",
+            publisher="Example", license_status="open_license", purpose="Research",
+            department="core", actor_id="owner")
+        self._assert_audit_failure_rolls_back(lambda: self.store.enable_source(
+            source_id="source-one", rights_evidence_ref="rights:approved", actor_id="owner"))
+        self.assertFalse(self.store.get_source("source-one").enabled)
+
+    def test_disable_source_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        self._assert_audit_failure_rolls_back(lambda: self.store.disable_source(
+            source_id="source-one", actor_id="owner", reason="test"))
+        self.assertTrue(self.store.get_source("source-one").enabled)
+
+    def test_ingest_document_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        self._assert_audit_failure_rolls_back(lambda: self.ingest())
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0], 0)
+
+    def test_document_review_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        doc = self.ingest()
+        self._assert_audit_failure_rolls_back(lambda: self.store.review_document(
+            document_id=doc["document_id"], decision="ACCEPT", reason="checked",
+            evidence_refs=["rights:approved"], reviewer_id="owner", actor_id="owner"))
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT review_status FROM knowledge_documents WHERE document_id=?",
+                (doc["document_id"],)).fetchone()[0]
+            self.assertEqual(status, "QUARANTINED")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_reviews").fetchone()[0], 0)
+
+    def test_claim_creation_rolls_back_when_audit_append_fails(self):
+        self._assert_audit_failure_rolls_back(lambda: self.store.create_claim(
+            claim_id="c-rollback", normalized_claim="Claim", claim_type="FACTUAL",
+            scope="test", time_window="2026", created_by="researcher"))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0], 0)
+
+    def test_evidence_attachment_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        doc = self.ingest()
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="checked", evidence_refs=["rights:approved"], reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-evidence", normalized_claim="Claim", claim_type="FACTUAL",
+            scope="test", time_window="2026", created_by="researcher")
+        self._assert_audit_failure_rolls_back(lambda: self.store.attach_evidence(
+            claim_id="c-evidence", document_id=doc["document_id"], relation="SUPPORTS",
+            excerpt="support", locator="p1", actor_id="researcher"))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM claim_evidence").fetchone()[0], 0)
+
+    def test_claim_assessment_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        doc = self.ingest()
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="checked", evidence_refs=["rights:approved"], reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-assess", normalized_claim="Claim", claim_type="FACTUAL",
+            scope="test", time_window="2026", created_by="researcher")
+        self.store.attach_evidence(claim_id="c-assess", document_id=doc["document_id"],
+            relation="SUPPORTS", excerpt="support", locator="p1", actor_id="researcher")
+        self._assert_audit_failure_rolls_back(lambda: self.store.assess_claim(
+            claim_id="c-assess", status="SUPPORTED", confidence_rationale="evidence",
+            assessment_reason="review", next_review_at=None, reviewer_id="owner", actor_id="owner"))
+        self.assertEqual(self.store.get_claim("c-assess")["status"], "UNVERIFIED")
+
+    def test_source_perspective_rolls_back_when_audit_append_fails(self):
+        self.register_enabled_source()
+        doc = self.ingest()
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="checked", evidence_refs=["rights:approved"], reviewer_id="owner", actor_id="owner")
+        self._assert_audit_failure_rolls_back(lambda: self.store.record_source_perspective(
+            publisher_key="example-news", publisher="Example News", label="independently_documented",
+            description="Cited description", evidence_refs=[doc["document_id"]],
+            reviewer_id="owner", actor_id="owner"))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM source_perspectives").fetchone()[0], 0)
