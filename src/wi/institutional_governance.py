@@ -607,23 +607,40 @@ class InstitutionalGovernanceEngine:
 
     def require_owner_ratified_resolution(self, *, owner_token: str,
                                           docket_id: str,
-                                          required_evidence_refs: list[str] | None = None) -> dict[str, Any]:
-        """Return a verified FGT ratification proof bound to exact target evidence."""
+                                          required_evidence_refs: list[str] | None = None,
+                                          _connection: sqlite3.Connection | None = None) -> dict[str, Any]:
+        """Return a fresh FGT proof; an optional caller transaction makes check-and-consume atomic."""
         self._owner(owner_token)
         if not isinstance(docket_id, str) or not docket_id.strip():
             raise ValueError("Governance docket ID is required")
-        resolution = self.get_resolution(docket_id.strip())
-        if resolution.get("outcome") != "RATIFIED" or resolution.get("owner_decision") != "RATIFY":
+        required = [] if required_evidence_refs is None else required_evidence_refs
+        if not isinstance(required, list) or any(
+            not isinstance(ref, str) or not ref.strip() for ref in required
+        ):
+            raise ValueError("Required governance evidence bindings must be non-empty strings")
+
+        def load_proof_row(db: sqlite3.Connection) -> sqlite3.Row | None:
+            return db.execute("""SELECT r.docket_id,r.outcome,r.owner_decision,
+                r.decision_digest,r.owner_rationale_ref,r.resolved_at,r.owner_ratified_at,
+                d.evidence_json,i.invalidated_at
+                FROM governance_resolutions r
+                JOIN governance_dockets d ON d.docket_id=r.docket_id
+                LEFT JOIN governance_ratification_invalidations i ON i.docket_id=r.docket_id
+                WHERE r.docket_id=?""", (docket_id.strip(),)).fetchone()
+
+        if _connection is None:
+            with self._connect() as db:
+                row = load_proof_row(db)
+        else:
+            row = load_proof_row(_connection)
+        if row is None:
+            raise KeyError(docket_id)
+        if row["outcome"] != "RATIFIED" or row["owner_decision"] != "RATIFY":
             raise PermissionError("A closed, FGT-ratified resolution is required")
-        with self._connect() as db:
-            invalidation = db.execute(
-                "SELECT invalidated_at FROM governance_ratification_invalidations WHERE docket_id=?",
-                (docket_id.strip(),),
-            ).fetchone()
-        if invalidation is not None:
+        if row["invalidated_at"] is not None:
             raise PermissionError("Owner ratification has been explicitly invalidated")
         try:
-            ratified_time = datetime.fromisoformat(str(resolution.get("owner_ratified_at")).replace("Z", "+00:00"))
+            ratified_time = datetime.fromisoformat(str(row["owner_ratified_at"]).replace("Z", "+00:00"))
             current_time = datetime.fromisoformat(utc_now().replace("Z", "+00:00"))
             if ratified_time.tzinfo is None or current_time.tzinfo is None:
                 raise ValueError("Timezone-aware timestamps are required")
@@ -637,24 +654,21 @@ class InstitutionalGovernanceEngine:
                    else age_seconds >= self.ratification_max_age_seconds)
         if expired:
             raise PermissionError("Owner ratification has expired; a fresh FGT decision is required")
-        digest = resolution.get("decision_digest")
+        digest = row["decision_digest"]
         if not isinstance(digest, str) or len(digest) != 64:
             raise InstitutionalGovernanceError("Ratified governance decision has no canonical digest")
-        required = required_evidence_refs or []
-        if not isinstance(required, list) or any(not isinstance(ref, str) or not ref.strip() for ref in required):
-            raise ValueError("Required governance evidence bindings must be non-empty strings")
-        docket = self.get_docket(owner_token=owner_token,docket_id=docket_id.strip())
-        docket_refs = set(docket.get("evidence_refs", []))
+        docket_refs = set(json.loads(row["evidence_json"]))
         missing = sorted(set(required) - docket_refs)
         if missing:
-            raise PermissionError("Ratified docket is not bound to the exact target: "+", ".join(missing))
+            raise PermissionError("Ratified docket is not bound to the exact target: " + ", ".join(missing))
         return {
-            "docket_id": resolution["docket_id"],
+            "docket_id": row["docket_id"],
             "decision_digest": digest,
-            "owner_decision": resolution["owner_decision"],
-            "owner_rationale_ref": resolution.get("owner_rationale_ref"),
-            "resolved_at": resolution.get("resolved_at"),
-            "resolution_status": resolution["outcome"],
+            "owner_decision": row["owner_decision"],
+            "owner_rationale_ref": row["owner_rationale_ref"],
+            "resolved_at": row["resolved_at"],
+            "owner_ratified_at": row["owner_ratified_at"],
+            "resolution_status": row["outcome"],
             "bound_evidence_refs": sorted(set(required)),
         }
 
