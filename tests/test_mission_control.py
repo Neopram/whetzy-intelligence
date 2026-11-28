@@ -212,6 +212,7 @@ class MissionControlHttpTests(unittest.TestCase):
             AgentPrincipal('research-agent','runtime-token-research',('research',),('read',)),
             AgentPrincipal('whetzy-token-agent','runtime-whetzy-token',('whetzy',),('read',)),
             AgentPrincipal('test-agent','runtime-v1',('whetzy',),('presence',)),
+            AgentPrincipal('mission-orchestrator','runtime-governance',('core',),('governance',)),
         ], database=self.database)
         self.agent_tokens = {'mail-sender':self.agent_sessions.issue('mail-sender'),
                              'mail-recipient':self.agent_sessions.issue('mail-recipient'),
@@ -221,7 +222,8 @@ class MissionControlHttpTests(unittest.TestCase):
                              'legal-reviewer':self.agent_sessions.issue('legal-reviewer'),
                              'research-agent':self.agent_sessions.issue('research-agent'),
                              'whetzy-token-agent':self.agent_sessions.issue('whetzy-token-agent'),
-                             'test-agent':self.agent_sessions.issue('test-agent')}
+                             'test-agent':self.agent_sessions.issue('test-agent'),
+                             'mission-orchestrator':self.agent_sessions.issue('mission-orchestrator')}
         self.institutional_governance = InstitutionalGovernanceEngine(self.database,self.ledger,
             chamber_config=Path(__file__).resolve().parents[1]/'config'/'chamber_governance.json',
             agent_config=Path(__file__).resolve().parents[1]/'config'/'agents.json',
@@ -412,6 +414,37 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as denied:
             self.request_json("/api/agent/presence",payload,token=self.agent_tokens["memory-agent"])
         self.assertEqual(403,denied.exception.code)
+
+    def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
+        body_id=self.institutional_governance.list_bodies()[0]["body_id"]
+        self.institutional_governance.appoint_seat(
+            owner_token=self.memory_owner_token,seat_id="http-governance-chair",
+            body_id=body_id,agent_id="mission-orchestrator",seat_type="chair",
+            voting=True,appointment_ref="test:governance-appointment")
+        self.institutional_governance.create_docket(
+            agent_token=self.agent_tokens["mission-orchestrator"],
+            docket_id="http-governance-docket",body_id=body_id,
+            title="API governance fixture",question="Does the authenticated projection work?",
+            evidence_refs=["test:evidence"])
+        with self.request("/api/owner/governance/dockets",
+                          headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            self.assertEqual(response.status,200)
+            listing=json.loads(response.read())
+        self.assertTrue(listing["read_only"])
+        self.assertEqual(listing["decision_authority"],"FGT_RESERVED")
+        self.assertTrue(any(x["docket_id"]=="http-governance-docket" for x in listing["dockets"]))
+        with self.request("/api/owner/governance/dockets/http-governance-docket",
+                          headers={"Authorization":"Bearer "+self.memory_owner_token}) as response:
+            self.assertEqual(response.status,200)
+            detail=json.loads(response.read())
+        self.assertEqual(detail["docket"]["evidence_refs"],["test:evidence"])
+        self.assertEqual(detail["attendance"],[])
+        with self.request("/api/owner/governance/dockets",
+                          headers={"Authorization":"Bearer "+self.owner_session}) as response:
+            self.assertEqual(response.status,403)
+        with self.request("/api/owner/governance/dockets",
+                          headers={"Authorization":"Bearer "+self.agent_tokens["mission-orchestrator"]}) as response:
+            self.assertEqual(response.status,401)
 
     def test_owner_clearance_inventory_is_authenticated_and_separates_risk(self):
         with self.assertRaises(HTTPError) as unauthenticated:
