@@ -104,7 +104,7 @@ The 12-wave registry and canonical roadmap are different planning taxonomies. Th
 | 19 | WI↔Whetzy operating alignment | W10, W12, W13 | contract/E2E/isolation/release/rollback evidence |
 | 20 | Venture Foundry & External Revenue Operations | W5, W6, W9 | verified capability, buyer evidence, unit economics, pilot and Owner ratification |
 
-Counting rule: the canonical roadmap contains 21 numbered phases (00, 01, 01B, 02–20, with 13A–13C as named subphases); the legacy acceptance plan contains 12 waves W0–W11. A phase or wave closes only against its own acceptance criteria. Do not combine the denominators or publish a cosmetic global percentage.
+Counting rule: the canonical roadmap contains 22 primary phase labels (00, 01, 01B, 02–20, with 13A–13C as named subphases); the legacy acceptance plan contains 12 waves W0–W11. A phase or wave closes only against its own acceptance criteria. Do not combine the denominators or publish a cosmetic global percentage.
 
 ## 5. Work chain and dependency order
 
@@ -179,10 +179,10 @@ This is a repository-presence and integration statement based on the PR #25 tree
 
 - Canonical PR: https://github.com/Neopram/whetzy-intelligence/pull/25, OPEN / DRAFT / unmerged.
 - Branch: integration/wi-single-release-2026-11-28.
-- HEAD observed at this update: 06371c99703f54ee88235e2c7402cdb05494b007.
+- HEAD before this documentation/code continuation batch: 06371c99703f54ee88235e2c7402cdb05494b007. The final HEAD is always the live PR metadata, because each subsequent documentation update creates a new commit.
 - Base: main at bb51d49097b9f0c00734f32b4b05570a9b5349ec.
-- Compare: 2,738 commits ahead, 0 behind; PR metadata reports 518 changed files.
-- Source PR #26 remains open as provenance; its roadmap changes are being ported into PR #25. Preserve source PR history until final consolidation is accepted.
+- Compare: 2,747 commits ahead, 0 behind at the refreshed comparison before the latest test addition; PR metadata then reported 520 changed files.
+- Source PR #26 remains open as provenance; its two roadmap changes have been ported into PR #25. Preserve source PR history until final consolidation is accepted.
 - No tests were run for this documentation reconciliation. No merge, deployment, provider activation, worker activation, external outreach or Whetzy repository write was performed.
 
 Refresh all SHAs and counts before future work. This file is a continuation chain, not a substitute for live GitHub metadata.
