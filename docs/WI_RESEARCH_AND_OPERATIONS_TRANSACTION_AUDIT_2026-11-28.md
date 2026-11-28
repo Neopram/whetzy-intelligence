@@ -124,3 +124,18 @@ Emergency revocation remains a deliberate fail-closed exception: the grant is di
 The runtime session is still verified before the authorization write transaction. Review whether the Runtime SessionAuthority can expose a transaction-bound verification contract on the same host database to fence a concurrent runtime-session revocation. No Whetzy repository read or write connector was invoked or activated; this remains a local authorization record/control plane only.
 
 Added regressions for split-database rejection, grant-creation rollback and authorization request/quota rollback. Existing regression `test_revocation_remains_fail_closed_when_audit_append_fails` (current exact name in the test file) protects the emergency revocation behavior. The test module contains 20 methods total; all AUTHORED, NOT EXECUTED.
+
+
+## RuntimeAdministration — atomic revocation with durable audit outbox
+
+The prior implementation revoked agent/session credentials in a Runtime SessionAuthority transaction and appended the audit event afterward. A simple atomic rollback would be unsafe: if the ledger append failed, the revocation could be rolled back and the credential remain active. The remediation uses a durable outbox instead.
+
+- `SessionAuthority.verify`, `revoke_session` and `revoke_agent` now accept an optional caller-owned SQLite connection. Existing callers remain compatible; RuntimeAdministration supplies its active transaction connection.
+- RuntimeAdministration enforces that OwnerSessionAuthority, SessionAuthority and EventLedger resolve to the same database.
+- Agent and individual-session revocation, transaction-bound Owner authorization, and successful ledger append now share one `BEGIN IMMEDIATE` transaction.
+- If the ledger append raises, the revocation still commits together with a `PENDING` row in `runtime_admin_audit_outbox`; the original error is surfaced to the caller. This preserves immediate fail-closed revocation without silently losing the audit intent.
+- Added Owner-authenticated `reconcile_audit_outbox`, which retries pending events and marks them reconciled in the same transaction as the hash-chain append. A failed retry leaves the outbox row pending.
+
+Added regression coverage for both revocation types when ledger append fails, pending outbox persistence, successful retry/reconciliation, chain integrity and split-authority database rejection. The test module contains seven methods; AUTHORED, NOT EXECUTED.
+
+Operational caveat: if the underlying database itself cannot commit (for example, disk-full or filesystem failure), neither revocation nor its outbox can be guaranteed durable by SQLite. Disk-full and power-loss drills remain open. No worker was activated; reconciliation is an Owner-invoked capability only.
