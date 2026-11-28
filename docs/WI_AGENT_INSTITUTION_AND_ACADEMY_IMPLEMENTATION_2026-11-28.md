@@ -141,3 +141,16 @@ A static remote-content reconciliation found no unresolved references across pro
 8. Carry all artifacts into the single release PR and pass unit, HTTP, recovery, concurrency, security and browser E2E gates.
 
 No agents, providers, workers, customer outreach, paid services, Whetzy writes, trading, wallet operations or deployment were started by this tranche.
+
+
+## Academy certificate and career atomicity correction — 2026-11-28
+
+A source audit found that certificate issuance committed the certificate and Academy ledger records, then attempted a separate career projection. The career event referenced an undefined variable (career_evidence_ref), so certificate issuance could raise after the certificate had already committed. Certificate revocation similarly committed Academy revocation first and wrote stale-skill career events afterwards.
+
+Correction:
+- Certificate issuance now uses the existing CareerService.record_in_transaction within the same SQLite transaction as the certificate, certification/enrollment events and EventLedger record.
+- The career evidence reference is derived from the verified assessment evidence list, not an undefined variable.
+- Certificate revocation writes all career.skill.staled events inside the same transaction as the revocation and Academy ledger records.
+- Added a failure-injection test proving a failed career projection rolls back certificate, certification event and ledger event together. Existing Academy assessment already uses the shared transaction API and was preserved.
+
+Tests are authored but not executed. No runtime principals, permissions or agent activation are granted by Academy certification.
