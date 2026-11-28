@@ -502,3 +502,10 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - EventLedger now rejects `:memory:` with a clear ValueError and requires a file-backed database. LearningMemory independently rejects the same unsupported configuration before resolving paths. This avoids silently converting the sentinel into a filesystem path or reporting a false shared-database match.
 - Added regression methods in `tests/test_ledger.py` and `tests/test_learning_memory.py`. These tests are AUTHORED, NOT EXECUTED. No repository-wide call-site sweep for direct `:memory:` use has yet been completed; remaining SQLite inventory work is still open.
 - Evidence for SQLite connection-scoped private memory and the supported named shared-cache URI alternative: Python sqlite3 documentation and SQLAlchemy SQLite dialect documentation. This implementation deliberately chooses fail-closed file-backed storage rather than introducing a shared-memory URI lifecycle/anchor connection into the production ledger.
+
+
+### KnowledgeStore regression discovery correction — 2026-11-28
+
+- A follow-up inspection found the nine KnowledgeStore rollback regressions and split-database constructor regression had been appended after the module-level `if __name__ == "__main__": unittest.main()` block. They were therefore not methods of `KnowledgeStoreTests` during normal unittest discovery. The earlier statement that 20 test methods represented discoverable coverage was inaccurate.
+- Moved the helper and all 10 regression methods back inside `KnowledgeStoreTests`, and moved the module entrypoint to the end of the file. Static source re-fetch now confirms 20 `test_*` methods and two helper methods in the class, with the entrypoint after them.
+- This is a source-structure correction only. The module has NOT been imported or executed, so syntax, discovery and behavior still require exact-SHA local verification. Do not count the regressions as passing.
