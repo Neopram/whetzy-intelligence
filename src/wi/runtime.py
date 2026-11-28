@@ -620,9 +620,14 @@ class AgentRuntime:
                         correlation_id=mission_id,period=time.strftime("%Y-%m-%d",time.gmtime()),
                         estimated_units=definition.budget_units)
                 except Exception:
-                    with sqlite3.connect(self.database) as db:
+                    with sqlite3.connect(self.database, timeout=10) as db:
+                        db.execute("BEGIN IMMEDIATE")
                         db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                             (principal.agent_id,idempotency_key))
+                        self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                            domain="tool",event_type="runtime.tool.action.reservation_failed",
+                            aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                            payload={"tool":tool_name,"request_hash":request_hash,"reason":"budget_reservation_failed"})
                     raise
             try:
                 decision=self.policy.authorize(Action(agent_id=principal.agent_id,mission_id=mission_id,
@@ -639,9 +644,14 @@ class AgentRuntime:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,
                         actor_id=principal.agent_id,reason_code="policy_denied")
-                with sqlite3.connect(self.database) as db:
+                with sqlite3.connect(self.database, timeout=10) as db:
+                    db.execute("BEGIN IMMEDIATE")
                     db.execute("DELETE FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                         (principal.agent_id,idempotency_key))
+                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                        domain="tool",event_type="runtime.tool.action.denied",
+                        aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                        payload={"tool":tool_name,"request_hash":request_hash,"reason_code":"policy_denied"})
                 raise RuntimeDenied("Tool denied: "+decision.reason)
             try:
                 adapter_invoked=True
