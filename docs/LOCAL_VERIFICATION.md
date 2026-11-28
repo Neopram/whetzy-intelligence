@@ -1,13 +1,18 @@
-# WI local verification — exact-SHA acceptance gate
+# WI local verification — exact-SHA evidence gate
 
-WI does not depend on GitHub Actions, hosted runners, paid CI minutes, or a CI subscription. The required acceptance evidence is a reproducible local run by the Owner/reviewer on the exact commit being considered.
+**Current entry point:** `scripts/verify_wi.py`  
+**Windows wrapper:** `scripts/verify_wi.ps1`  
+**Compatibility alias:** `scripts/verify_local.py`  
+**Local report:** `.wi-verification/latest.json` (ignored by Git)
+
+WI does not need a GitHub-hosted runner to execute its local Python test suite. Run the verifier on the Owner/reviewer's machine. GitHub Actions is optional and may consume plan-dependent included minutes or incur extra usage if the included allowance is exhausted. This local runner consumes no GitHub-hosted runner minutes.
 
 ## Requirements
 
-- Python 3.12
-- Node.js 20 or newer
-- No third-party Python packages are required by the verification runner
-- No API keys, provider accounts, external services, network access, or paid tools are required
+- Python 3.12 or newer.
+- Node.js 20 or newer.
+- Git available, so the exact commit SHA and working-tree state can be recorded.
+- No third-party Python packages, API keys, provider accounts, external services or paid tools are needed for the core suite.
 
 ## Windows PowerShell — recommended
 
@@ -17,50 +22,100 @@ From the repository root:
 .\scripts\verify_wi.ps1
 ```
 
-The script pins Python 3.12 via the Windows py launcher, checks Node.js 20+, compiles all source/tests, parses every versioned JSON configuration, checks ui/app.js syntax, and runs the complete standard-library unit and HTTP contract suite.
+The wrapper delegates to the single Python verifier. It performs:
+1. Python/Node version checks and Git SHA/clean-tree snapshot.
+2. Python bytecode compilation for all `src/` and `tests/`.
+3. Recursive validation of all versioned JSON configuration under `config/`.
+4. Headquarters JavaScript syntax validation with `node --check ui/app.js`.
+5. The read-only repository inventory (`wi_engineering_audit.py`).
+6. The read-only scheduler / direct `task_queue` writer inventory (`wi_scheduler_call_graph.py`).
+7. Full Python unit and HTTP-contract test discovery via `python -m unittest discover -s tests -v`.
+8. A concise evidence report with SHA, branch, environment, stage outcomes and test count.
 
-## Cross-platform alternative
+The inventories are static heuristics; they do not prove dynamic runtime reachability. The unit/HTTP test suite is not the same thing as browser E2E.
+
+## Cross-platform Python command
+
+```powershell
+python scripts/verify_wi.py
+```
+
+The legacy command remains available as a compatibility alias:
 
 ```powershell
 python scripts/verify_local.py
 ```
 
-This uses the active Python interpreter (3.12+) and performs the same four verification stages.
+All entry points now delegate to the same implementation. No entry point installs dependencies or downloads browser binaries automatically.
 
-## Verify the exact PR branch before running
+## Exact branch procedure — do not overwrite local work
 
-Do not overwrite local changes. First inspect the existing checkout and branch:
+Inspect the existing checkout before changing branches or pulling:
 
 ```powershell
+cd "$HOME\whetzy-intelligence"
 git status --short --branch
 git rev-parse --show-toplevel
 git fetch origin
+```
+
+If the working tree is dirty, stop and inspect your modifications before switching branches or pulling. Do not reset, clean, stash or overwrite local work automatically.
+
+When the tree is clean:
+
+```powershell
 git switch wi/engineering-engine-bootstrap-2026-11-26
 git pull --ff-only
 git rev-parse HEAD
+.\scripts\verify_wi.ps1
+Get-Content .wi-verification\latest.json
 ```
 
-If the local branch does not exist, create a tracking branch only after confirming the working tree is clean:
+If the local branch does not exist, create a tracking branch only after confirming the tree is clean:
 
 ```powershell
 git switch --track origin/wi/engineering-engine-bootstrap-2026-11-26
 git rev-parse HEAD
 ```
 
-The SHA printed by git rev-parse HEAD must match the exact SHA named in the current WI continuation status and PR #24 before the result is accepted. If the branch advances after the test run, the run does not verify the new SHA and must be repeated.
+The report SHA must match the exact live PR #24 head being evaluated. A new commit after the run invalidates the run as evidence for that newer SHA.
 
-## Evidence rules
+## Browser E2E status
 
-- A test is AUTHORED when it exists in the repository.
-- A test is EXECUTED only when the command ran and its exit code/output was captured.
-- A test is PASSED only when that execution completed successfully.
-- A commit, PR mergeability, syntax inspection, or historical workflow result is not a test pass.
-- A local pass does not prove production readiness, provider connectivity, multi-host behavior, security certification, backup restoration, or deployment.
-- Record the exact SHA, machine/runtime versions, exact command, timestamp, exit code, test count and concise output summary.
-- Never paste secrets, tokens, personal data or provider responses into verification logs or PR comments.
+The audited branch has no browser E2E harness configured: no Playwright dependency, config or `tests/e2e/` suite was found. The verifier therefore distinguishes:
 
-## GitHub Actions policy and current limitation
+- `CORE_PASS_BROWSER_E2E_GAP`: core local stages passed on a clean exact SHA, but browser E2E is not configured.
+- `FULL_LOCAL_E2E_PASS`: core stages and the detected Playwright browser suite passed on a clean exact SHA.
+- `CORE_PASS_BUT_WORKTREE_NOT_CLEAN`: core tests passed, but the result is not accepted as exact-commit evidence.
+- `FAIL`: one or more core stages failed.
 
-GitHub Actions remains optional and must not trigger paid billing or runner activation without explicit Owner approval. Recent Actions jobs on this PR have been created but failed before exposing runner assignment or test steps. That is not a test result.
+To make missing or failing browser E2E a hard failure:
 
-The full verification suite has not been executed by this review environment. Therefore the controls and regression tests remain source-reviewed/authored, not test-verified. PR #24 must remain Draft until an exact-SHA local run is recorded and independently reviewed.
+```powershell
+.\scripts\verify_wi.ps1 --require-browser-e2e
+```
+
+Until browser E2E is implemented and run, do not report the application as fully E2E-certified, even when the core suite passes.
+
+## Exit codes
+
+- `0`: core checks pass on a clean tree. Read the report's `result`; it can still say `CORE_PASS_BROWSER_E2E_GAP`.
+- `1`: a required core check or report write failed.
+- `2`: core checks ran, but the Git working tree is dirty; exact-SHA acceptance is blocked.
+- `3`: `--require-browser-e2e` was requested, but the browser suite is missing, blocked or failed.
+
+## Evidence and acceptance rules
+
+- **AUTHORED** means test source exists.
+- **EXECUTED** means a command ran and its output/exit code was captured.
+- **PASSED** means that execution completed successfully.
+- A file, test fixture, static report, PR mergeability flag or historical workflow run is not a test pass.
+- A local core PASS does not prove browser E2E, production deployment, provider connectivity, real provider billing/invoice accuracy, multi-host operation, security certification or backup restoration.
+- Retain the report SHA, timestamp, Python/Node versions, stage results, test count and exit code. The report intentionally omits raw output, secrets and provider payloads.
+- Repeat verification after every code change on the new exact SHA.
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` now calls the same `scripts/verify_wi.py` entry point after provisioning Python 3.12 and Node 20. This prevents local/CI command drift. It does not repair GitHub runner allocation or logs infrastructure. The observed PR #24 runs failed without usable step summaries or logs; that is not evidence that test assertions passed or failed.
+
+Keep PR #24 Draft and unmerged until exact-SHA execution evidence, browser E2E, remaining recovery/concurrency tests and independent review are complete.
