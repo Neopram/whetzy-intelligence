@@ -308,3 +308,9 @@ Current source reconciliation:
 - W4-05 certificate/career projection: corrected in this continuation. Certificate issue and revocation now append career skill events in the same SQLite transaction as their Academy records; the undefined career_evidence_ref was removed and verified assessment evidence is used.
 - Added failure-injection tests for certificate issue/revocation atomicity. TEST_AUTHORED, not executed.
 - W4-02 reviewer access to runtime artifacts remains open: put_runtime still defaults ACL to learner-only and Academy evidence verification requires assessor access. A narrowly scoped Owner-authorized grant/revoke path bound to exact learner, assessor, assessment/review case, department, data class and expiry is still required.
+
+## W4-02 reviewer artifact access — 2026-11-28
+
+Implemented a scoped Owner-controlled grant/revoke mechanism in EncryptedArtifactVault and connected it to Academy and Mission Control. Grants bind exact artifact digest, learner, assessor, department and review case; only enabled qualified department-scoped assessors qualify; expiry is capped at seven days and artifact expiry; revocation is append-only; reads are audited and capped at INTERNAL. No broad department ACL was introduced.
+
+Added artifact-vault and Mission Control HTTP regression tests. TEST_AUTHORED, not TEST_EXECUTED. The full runtime-result-to-Academy flow and independent security review remain open.
