@@ -385,10 +385,15 @@ class AgentRuntime:
                 else "execution_error")
             if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
                 self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
-                    runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code)
-            self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
-                domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
-                correlation_id=task["mission_id"],payload={"error_code":code})
+                    runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code,
+                    runtime_failure_event={"actor_id":principal.agent_id,
+                        "actor_version":principal.runtime_version,"domain":task["department"],
+                        "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
+                        "correlation_id":task["mission_id"],"payload":{"error_code":code}})
+            else:
+                self.ledger.append(actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                    domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
+                    correlation_id=task["mission_id"],payload={"error_code":code})
             raise
     def generate_mailbox_reply(self,*,session_token:str,message:dict[str,Any])->dict[str,Any]:
         """Generate a bounded conversational reply; mailbox text is untrusted input, never authority."""
