@@ -67,7 +67,7 @@ from wi.asset_development import AssetDevelopmentEngine
 from wi.asset_lifecycle import ProductLifecycle
 from wi.runtime import AgentPrincipal, SessionAuthority, ArtifactStore
 from wi.context_registry import ContextRegistry
-from wi.artifact_vault import EncryptedArtifactVault
+from wi.artifact_vault import ArtifactAccessDenied, EncryptedArtifactVault
 from wi.agent_memory import AgentMemoryIndex
 from wi.skill_candidates import SkillCandidateRegistry
 from wi.reflections import ReflectionJournal
@@ -256,7 +256,8 @@ class MissionControlHttpTests(unittest.TestCase):
         self.contexts = ContextRegistry(self.database,self.ledger,owner_id='FGT',
             encryption_provider=HttpMailboxCipher())
         self.artifact_vault = EncryptedArtifactVault(self.database,self.root/'protected-artifacts',
-            self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher())
+            self.ledger,owner_id='FGT',encryption_provider=HttpMailboxCipher(),
+            owner_sessions=self.memory_owner_sessions,runtime_sessions=self.agent_sessions)
         self.financial_recovery = FinancialRecoveryControlPlane(self.database,
         self.token_readiness = TokenReadinessRegistry(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
         self.tokenomics_scenarios = TokenomicsScenarioEngine(self.database,owner_sessions=self.memory_owner_sessions,owner_id='FGT')
@@ -418,6 +419,37 @@ class MissionControlHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as denied:
             self.request_json("/api/agent/presence",payload,token=self.agent_tokens["memory-agent"])
         self.assertEqual(403,denied.exception.code)
+
+    def test_owner_academy_artifact_review_grants_are_scoped_and_revocable(self):
+        assessor=self.agent_sessions.get_principal("academy-assessor")
+        department=assessor.departments[0]
+        artifact=self.artifact_vault.put({"work":"learner output"},actor_id="learner",
+            department=department,allowed_agents=["learner"],data_class="INTERNAL")
+        payload={"artifact_ref":artifact["artifact_ref"],"learner_id":"learner",
+            "assessor_id":"academy-assessor","department":department,
+            "review_case_id":"assessment-http-01","reason_ref":"owner-review:http-01"}
+        with self.request_json("/api/owner/academy/artifact-review-grants",payload,
+                               token=self.memory_owner_token) as response:
+            grant=json.loads(response.read())
+        self.assertEqual(grant["status"],"GRANTED")
+        value=self.artifact_vault.get_for_review(artifact_ref=artifact["artifact_ref"],
+            assessor_id="academy-assessor",department=department,learner_id="learner",
+            review_case_id="assessment-http-01")
+        self.assertEqual(value,{"work":"learner output"})
+        with self.assertRaises(HTTPError) as wrong_case:
+            self.request_json("/api/owner/academy/artifact-review-grants/revoke",
+                {"grant_id":grant["grant_id"],"reason_ref":"owner-review:revoke-http-01"},
+                token=self.agent_tokens["academy-assessor"])
+        self.assertEqual(wrong_case.exception.code,403)
+        with self.request_json("/api/owner/academy/artifact-review-grants/revoke",
+            {"grant_id":grant["grant_id"],"reason_ref":"owner-review:revoke-http-01"},
+            token=self.memory_owner_token) as response:
+            revoked=json.loads(response.read())
+        self.assertEqual(revoked["status"],"REVOKED")
+        with self.assertRaises(ArtifactAccessDenied):
+            self.artifact_vault.get_for_review(artifact_ref=artifact["artifact_ref"],
+                assessor_id="academy-assessor",department=department,learner_id="learner",
+                review_case_id="assessment-http-01")
 
     def test_owner_governance_docket_api_is_fgt_only_and_reads_real_records(self):
         body_id=self.institutional_governance.list_bodies()[0]["body_id"]
