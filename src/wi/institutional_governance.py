@@ -961,6 +961,137 @@ class InstitutionalGovernanceEngine:
                 "payload":json.loads(row["payload_json"]),"payload_digest":row["payload_digest"]}
                 for row in rows]}
 
+    def list_dockets(self, *, owner_token: str, limit: int = 100) -> dict[str, Any]:
+        """Return a bounded FGT-only projection of real governance docket records."""
+        self._owner(owner_token)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Docket limit must be an integer between 1 and 500")
+        with self._connect() as db:
+            rows = db.execute("""SELECT d.docket_id,d.body_id,b.name AS body_name,
+                d.title,d.question,d.impact,d.author_id,d.status,d.requires_owner,
+                d.created_at,d.updated_at,
+                (SELECT COUNT(*) FROM governance_attendance a WHERE a.docket_id=d.docket_id) AS attendance_count,
+                (SELECT COUNT(*) FROM governance_motions m WHERE m.docket_id=d.docket_id) AS motion_count,
+                (SELECT COUNT(*) FROM governance_votes v WHERE v.docket_id=d.docket_id) AS vote_count,
+                (SELECT COUNT(*) FROM governance_recusals r WHERE r.docket_id=d.docket_id) AS recusal_count,
+                r.outcome AS resolution_outcome,r.owner_decision,r.resolved_at
+                FROM governance_dockets d
+                JOIN governance_bodies b ON b.body_id=d.body_id
+                LEFT JOIN governance_resolutions r ON r.docket_id=d.docket_id
+                ORDER BY d.updated_at DESC,d.docket_id DESC LIMIT ?""", (limit,)).fetchall()
+        return {
+            "dockets": [
+                {
+                    "docket_id": row["docket_id"],
+                    "body_id": row["body_id"],
+                    "body_name": row["body_name"],
+                    "title": row["title"],
+                    "question": row["question"],
+                    "impact": row["impact"],
+                    "author_id": row["author_id"],
+                    "status": row["status"],
+                    "requires_owner": bool(row["requires_owner"]),
+                    "created_at": row["created_at"],
+                    "updated_at": row["updated_at"],
+                    "attendance_count": row["attendance_count"],
+                    "motion_count": row["motion_count"],
+                    "vote_count": row["vote_count"],
+                    "recusal_count": row["recusal_count"],
+                    "resolution_outcome": row["resolution_outcome"],
+                    "owner_decision": row["owner_decision"],
+                    "resolved_at": row["resolved_at"],
+                }
+                for row in rows
+            ],
+            "limit": limit,
+            "as_of": utc_now(),
+            "read_only": True,
+            "decision_authority": "FGT_RESERVED",
+            "votes_execute_actions": False,
+        }
+
+    def get_docket(self, *, owner_token: str, docket_id: str) -> dict[str, Any]:
+        """Return the canonical docket, motions, attendance, votes and resolution to FGT."""
+        self._owner(owner_token)
+        if not isinstance(docket_id, str) or not docket_id.strip():
+            raise ValueError("Docket identity is required")
+        with self._connect() as db:
+            docket = db.execute("""SELECT d.*,b.name AS body_name
+                FROM governance_dockets d JOIN governance_bodies b ON b.body_id=d.body_id
+                WHERE d.docket_id=?""", (docket_id.strip(),)).fetchone()
+            if docket is None:
+                raise KeyError(docket_id)
+            attendance = db.execute("""SELECT seat_id,agent_id,attended_at
+                FROM governance_attendance WHERE docket_id=? ORDER BY attended_at,seat_id""",
+                (docket_id.strip(),)).fetchall()
+            motions = db.execute("""SELECT motion_id,agent_id,text,evidence_json,created_at
+                FROM governance_motions WHERE docket_id=? ORDER BY created_at,motion_id""",
+                (docket_id.strip(),)).fetchall()
+            recusals = db.execute("""SELECT seat_id,reason_ref,declared_by,created_at
+                FROM governance_recusals WHERE docket_id=? ORDER BY created_at,seat_id""",
+                (docket_id.strip(),)).fetchall()
+            resolution = db.execute("""SELECT motion_id,outcome,tally_json,decision_digest,
+                owner_decision,owner_rationale_ref,resolved_at
+                FROM governance_resolutions WHERE docket_id=?""", (docket_id.strip(),)).fetchone()
+            journal_count = db.execute("""SELECT COUNT(*) FROM governance_decision_journal
+                WHERE docket_id=?""", (docket_id.strip(),)).fetchone()[0]
+            motion_records = []
+            for motion in motions:
+                votes = db.execute("""SELECT seat_id,agent_id,choice,rationale_ref,created_at
+                    FROM governance_votes WHERE docket_id=? AND motion_id=?
+                    ORDER BY created_at,seat_id""", (docket_id.strip(), motion["motion_id"])).fetchall()
+                amendments = db.execute("""SELECT amendment_id,agent_id,text,evidence_json,created_at
+                    FROM governance_amendments WHERE docket_id=? AND motion_id=?
+                    ORDER BY created_at,amendment_id""", (docket_id.strip(), motion["motion_id"])).fetchall()
+                motion_records.append({
+                    "motion_id": motion["motion_id"],
+                    "agent_id": motion["agent_id"],
+                    "text": motion["text"],
+                    "evidence_refs": json.loads(motion["evidence_json"]),
+                    "created_at": motion["created_at"],
+                    "votes": [dict(row) for row in votes],
+                    "amendments": [
+                        {
+                            "amendment_id": row["amendment_id"],
+                            "agent_id": row["agent_id"],
+                            "text": row["text"],
+                            "evidence_refs": json.loads(row["evidence_json"]),
+                            "created_at": row["created_at"],
+                        }
+                        for row in amendments
+                    ],
+                })
+        policy = json.loads(docket["policy_json"])
+        resolution_record = None
+        if resolution is not None:
+            resolution_record = dict(resolution)
+            resolution_record["tally"] = json.loads(resolution_record.pop("tally_json"))
+        return {
+            "docket": {
+                "docket_id": docket["docket_id"],
+                "body_id": docket["body_id"],
+                "body_name": docket["body_name"],
+                "title": docket["title"],
+                "question": docket["question"],
+                "impact": docket["impact"],
+                "policy": policy,
+                "author_id": docket["author_id"],
+                "evidence_refs": json.loads(docket["evidence_json"]),
+                "status": docket["status"],
+                "requires_owner": bool(docket["requires_owner"]),
+                "created_at": docket["created_at"],
+                "updated_at": docket["updated_at"],
+            },
+            "attendance": [dict(row) for row in attendance],
+            "motions": motion_records,
+            "recusals": [dict(row) for row in recusals],
+            "resolution": resolution_record,
+            "journal_entry_count": journal_count,
+            "read_only": True,
+            "decision_authority": "FGT_RESERVED",
+            "votes_execute_actions": False,
+        }
+
     def list_bodies(self) -> list[dict[str, Any]]:
         with self._connect() as db:
             rows = db.execute("SELECT body_id,name,body_type,policy_json,active FROM governance_bodies ORDER BY body_id").fetchall()
