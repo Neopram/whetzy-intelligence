@@ -349,3 +349,14 @@ W4-02 follow-up hardening: duplicate active grants are denied, latest grant even
 - main remains unchanged; no merge, deployment, paid service, worker/provider activation or external/financial action occurred.
 
 Re-fetch the PR head and acceptance registry before relying on this snapshot; subsequent commits supersede it.
+
+## Scheduler and budget recovery hardening — 2026-11-28
+
+- Canonical PR: #25, branch `integration/wi-single-release-2026-11-28`; main remains untouched.
+- Corrected expired-task Owner requeue: it now requires no unresolved mission-scoped external actions and no `RESERVED` primary reservation for the task or auxiliary reservation correlated to the task/mission.
+- Authenticated Owner requeue now validates the session, signing-key fingerprint, nonce and revocation state using the same SQLite `BEGIN IMMEDIATE` connection as the queue transition.
+- Changed files: `src/wi/scheduler.py`, `src/wi/owner_auth.py`, `tests/test_scheduler.py`, `tests/test_owner_auth.py`, `docs/WI_RUNTIME_SCHEDULER.md`, `docs/WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md`, and `config/master_continuation_acceptance.json`.
+- Three regression tests authored in this tranche: reservation gate (primary + auxiliary + successful release after settlement), revoked Owner session denial, and transaction-bound session verification.
+- Acceptance registry remains 214 controls / 214 unique IDs: PASS 4, IN_PROGRESS 141, NOT_STARTED 67, BLOCKED 2, WAIVED 0. G1-05 and G1-07 remain IN_PROGRESS; no status was promoted.
+- Tests, real migrations, crash/restart fault injection, two-process SQLite contention, HTTP/browser E2E and independent security review remain NOT EXECUTED / OPEN. No Actions run was triggered.
+- No runtime, workers, providers, paid services, financial operations, merge or deployment were activated. PR #25 remains the single release candidate; approval to merge is still reserved to FGT.
