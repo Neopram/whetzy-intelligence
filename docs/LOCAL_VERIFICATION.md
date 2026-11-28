@@ -127,3 +127,54 @@ The unified verifier also checks `ui/office-3d.js` syntax and runs `tests/test_o
 ### Frontend syntax coverage update — 2026-11-28
 
 The unified verifier now syntax-checks all three JavaScript entrypoints referenced by `ui/index.html`: `ui/office-3d.js`, `ui/app.js` and `ui/wealth-capital.js`, and retains the renderer projection contract check. These checks are authored in the verifier and will run during the final local verification pass; they have not been executed in this integration session.
+
+
+
+## Final single-release verification sequence — governance/ventures batch (2026-11-28)
+
+The Owner requested that the full suite be run locally after implementation work is complete. Until that freeze, tests are authored and wired into the unified verifier but are not to be reported as passed.
+
+### 1. Pin and preserve the candidate
+From a clean checkout of integration/wi-single-release-2026-11-28, record:
+- git rev-parse HEAD;
+- git status --short (must be clean);
+- Python version (3.12+) and Node version (20+);
+- the PR #25 head SHA and base SHA.
+
+Do not run verification on a moving checkout. If any file changes after the run, the result no longer applies to the new SHA.
+
+### 2. Run deterministic static audits
+    python scripts/wi_institutional_roster_audit.py --pretty
+    python scripts/wi_release_contract_audit.py --pretty
+
+Both must exit 0. The first checks the 39-profile roster, Academy mappings, six studios and inactive-principal guards. The second checks all config JSON, local schema references, 213 acceptance IDs, route literals and the index.html-to-Mission-Control asset allowlist.
+
+### 3. Run the exact-SHA unified verifier
+    python scripts/verify_wi.py --require-browser-e2e
+
+Preserve the complete JSON report, stdout/stderr and exit code. This command runs Python compilation, config checks, Node syntax checks for app.js/office-3d.js/wealth-capital.js, read-only inventory audits and the complete unittest discovery. The required browser E2E gate must fail closed if its runner/suite is unavailable.
+
+If the command fails, do not mark any acceptance item PASS. Fix the issue on the integration branch, freeze a new SHA and rerun the complete verification.
+
+### 4. Required focal contract coverage
+The full suite must include, at minimum:
+- governance: FGT-only docket projection, active-seat-only Agent discovery, agent create/convene/attend/amend/recuse/motion/vote/close, no author/motion-author self-vote, FGT-only seat appointment/revocation and ratification;
+- G6-16: only ratified FGT docket/digest can drive OWNER_DECISION, APPROVED_PILOT, REJECTED/PARKED venture transitions and new product-release approvals;
+- venture history: docket/digest persistence, unique binding and append-only triggers;
+- release migration: preserve historical approvals and add governance proof fields without dropping data;
+- Academy: 39-profile path map, curriculum integrity, independent reviewer and certificate lifecycle;
+- Business Ventures: six studios, candidate-only talent pools, zero default budget, no fabricated customers/revenue and FGT-only projection;
+- Headquarters: all three JavaScript entrypoints return 200 with correct MIME type; browser workflow covers 2D/3D UI and governance/venture panels;
+- Whetzy: compartment isolation, read-only integration and no production writes;
+- runtime/ledger: interruption, recovery, idempotency, multi-process races, cancellation, budget reconciliation and Owner kill switch.
+
+### 5. Manual operational evidence
+After software tests pass, separately complete and record:
+- host provisioning and encrypted key rotation/backup/restore drill;
+- trusted model terms, quota, data-policy and held-out benchmark evidence;
+- browser E2E/accessibility against the deployed local host;
+- security/privacy/finance/Academy independent review;
+- startup, shutdown, worker drain, crash recovery and kill-switch drills.
+
+### 6. Acceptance update and release
+Only after the exact SHA test evidence is reviewed should the acceptance registry move controls to PASS. Record the reviewer, evidence URI/digest, execution time, tool versions and SHA. Keep PR #25 Draft until FGT explicitly approves readiness, merge and the single controlled deployment.
