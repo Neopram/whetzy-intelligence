@@ -219,3 +219,20 @@ Static validation completed after integration:
 - the canonical institutional division/studio registries and their schemas are present.
 
 No Python, Node, browser, concurrency, recovery, security or production tests have been executed. No CI run was triggered. Do not mark PR #25 ready, merge it or deploy until the exact candidate SHA has full evidence and FGT approves.
+
+
+## Finalization snapshot and remaining wave count — 2026-11-28
+
+PR #25 is the single canonical integration PR to main and remains OPEN / DRAFT / unmerged. The integration branch has no commits behind main. The latest status-registry refresh records the PR HEAD observed immediately before that write; re-fetch the live head before tests.
+
+PR inventory: 16 open PRs total (PR #25 plus 15 source PRs). Five older PRs are merged into main (#2, #5, #6, #7 and #9). #3/#4 were merged only into architecture/evolution-memory-control-room and their unique accepted work is ported into the candidate. #1 is closed unmerged/superseded. Keep all 15 open source PRs preserved until traceability and final verification are complete.
+
+Acceptance registry: 213 controls and 213 unique IDs; status totals are 3 PASS, 135 IN_PROGRESS, 73 NOT_STARTED, 2 BLOCKED and 0 WAIVED. G6-16 remains Venture and product decision governance; G6-20 remains External Provider Identity and Capability Dossiers. A dedicated test now asserts these identities stay distinct.
+
+All 67 JSON files under config/ were fetched from the integration branch and parsed individually: 67/67 valid JSON, no parse failures. This is syntax validation, not full schema or runtime validation.
+
+Canonical wave count: 12 (W0–W11). W0–W10 remain IN_PROGRESS; W11 remains BLOCKED. Under the roadmap's full acceptance definition, all 12 wave gates remain open including the active W0. After W0 closes, 11 subsequent waves remain. Sequencing closure of an implementation package does not count as an accepted wave.
+
+The 39 agent profiles and 46 curricula are integrated, with 39 un-enrolled learning paths. Six commercial studios and 23 non-binding candidate references are integrated; the Commercial Director, studio leads and actual assignments remain vacant/empty. Whetzy remains separate; no principals, agent presence or model provider has been activated.
+
+No exact-SHA unit/HTTP/integration suite, browser E2E, recovery/concurrency suite, independent security/finance/privacy review or production drill is claimed complete. PR #25 must remain Draft until these gates and explicit FGT release approval are satisfied.
