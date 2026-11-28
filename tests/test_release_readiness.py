@@ -75,7 +75,7 @@ class ReleaseReadinessTests(unittest.TestCase):
 
     def test_governance_proof_must_bind_exact_version_and_manifest_digest(self):
         class WrongBinding(FakeGovernance):
-            def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None):
+            def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
                 return {"docket_id":docket_id,"decision_digest":"d"*64,
                     "owner_decision":"RATIFY","resolution_status":"RATIFIED",
                     "bound_evidence_refs":["release-version:another-version",
