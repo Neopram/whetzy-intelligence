@@ -151,3 +151,22 @@ The branch source snapshot reviewed before adding the repeatable inventory is `e
 ### Repeatable scanner scope refinement
 
 The scanner now traverses **all repository Python files**, not only `src/`: production modules, tests and scripts are included in the report, with SQL writers classified as production-source or non-production. It recognizes direct and aliased `TaskScheduler` imports and simple SQL string constants passed to database execution calls. Current tree inventory: 137 Python modules under `src/`, 147 Python test files, and 132 Markdown files under `docs/`. The scanner's fixture tests cover direct construction, aliased imports, scheduler calls, direct SQL and SQL-variable writers, plus parse-error reporting. These tests remain authored, not executed; dynamic reflection, complex query construction and non-Python writers remain explicit limitations.
+
+
+## 11. Candidate follow-up — atomic Owner release and reservation closure (2026-11-28)
+
+The continuation review identified two gaps in the expired-task recovery boundary:
+
+1. **Budget reservations were not a prerequisite for requeue.** The prior release check verified that mission-scoped external action rows were terminal, but did not check whether primary task or auxiliary resource reservations remained `RESERVED`. A task could therefore become queue-eligible while capacity from an interrupted attempt remained unresolved.
+2. **Owner session verification preceded the scheduler write transaction.** A session could theoretically be revoked after `verify()` returned but before the task transition committed.
+
+Both gaps are corrected in the current PR #25 candidate:
+
+- `TaskScheduler.owner_release_after_reconciliation` now checks `resource_budget_reservations` for a `RESERVED` row belonging to the task, and `resource_dimension_reservations` for a `RESERVED` row correlated to the task or parent mission. If either exists, requeue is rejected. Cancellation remains available under the Owner gate.
+- The reservation checks and queue transition share the same `BEGIN IMMEDIATE` transaction.
+- `OwnerSessionAuthority.verify` accepts an internal existing SQLite connection. The authenticated scheduler release passes its active transaction, so the session's key fingerprint, claims, nonce, revocation state and queue transition are checked/serialized in one write transaction.
+- Regression tests were added in `tests/test_scheduler.py` and `tests/test_owner_auth.py`. They cover primary and auxiliary reservation gates, successful requeue after both reservations are settled, transaction-bound session verification and rejection of a revoked session.
+
+**Verification classification:** source changes and test authoring are confirmed in the GitHub candidate. The tests have NOT been executed. No exact-SHA suite pass is claimed. These changes do not independently verify the contents of Owner-supplied evidence references, and do not replace the required crash/restart, two-process SQLite contention, adapter interruption or ledger-failure fault-injection exercises.
+
+The earlier sections are historical source snapshots from PR #24 and its predecessor heads. For release decisions, use the current PR #25 continuation handoff and exact-head snapshot, not historical PR #24 status statements.
