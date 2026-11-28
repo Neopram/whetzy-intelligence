@@ -86,7 +86,8 @@ These are specifications and control designs. They do not prove a provider is ac
 
 ## Roadmaps and historical snapshots
 
-- [Roadmap](ROADMAP.md)
+- [Canonical WI transformation roadmap (phases 00–20)](ROADMAP.md)
+- [WI-only master transformation execution chain and interrupted-work handoff](WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md)
 - [Ten-leap status](TEN_LEAP_STATUS.md)
 - [WI ten-leap completion roadmap](WI_TEN_LEAP_COMPLETION_ROADMAP.md)
 - [WI V2 implementation status](WI_V2_IMPLEMENTATION_STATUS.md)
