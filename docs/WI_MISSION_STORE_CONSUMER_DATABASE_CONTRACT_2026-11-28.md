@@ -59,3 +59,34 @@ These are source inventories only. All tests remain **AUTHORED — NOT EXECUTED*
 - No GitHub Actions run was triggered; no tests were executed in this tranche.
 - PR #25 remains OPEN / DRAFT / unmerged.
 - No change to `main`, deployment, runtime/worker/provider activation, paid spend, Whetzy write access, external publication or financial operation occurred.
+
+
+## Three-database boundary reconciliation — 2026-11-28
+
+A source-level pass through `build_runtime_host()` confirms three intentionally distinct SQLite stores:
+
+1. **WI operating store** — the caller-supplied `database`, used by EventLedger, MissionStore, TaskScheduler, MissionPlanDispatcher and the operational services.
+2. **Founder personal store** — `founder_personal/founder_personal.sqlite3`, with its own EventLedger, encrypted artifact vault, portfolio snapshots and reconciliation records. The snapshot registry explicitly rejects using the operational database; the reconciliation registry checks that it shares the personal snapshot/vault database.
+3. **AQIL institutional research store** — `institutional_research/aqil_market_data.sqlite3`, used by the market-data catalog, experiment registry, research pipeline, paper portfolio and risk governance. The experiment registry checks equality with the catalog database.
+
+Founder portfolio risk analytics is a read/projection service over the Founder reconciliation registry; it does not open a separate SQLite database in the inspected implementation.
+
+### Canonical-path initialization defect found and fixed
+
+Five constructors normalized their effective database path into `self.database` but initialized their schema using the original constructor argument. Their later operations used `self.database`. For relative paths, changing the process working directory after construction could make schema initialization and subsequent reads/writes resolve to different files.
+
+Fixed schema initialization to use the canonical `self.database` in:
+- `src/wi/founder_portfolio_reconciliation.py`
+- `src/wi/aqil_experiment_registry.py`
+- `src/wi/aqil_research_pipeline.py`
+- `src/wi/aqil_paper_portfolio.py`
+- `src/wi/aqil_risk_governance.py`
+
+This is a source-level correction only. A dedicated regression exercising relative paths plus a working-directory change still needs to be authored and run. The review does not yet establish that every WI SQLite consumer or every dynamic connection factory has been discovered.
+
+### Remaining reconciliation work
+
+- Inspect all remaining `sqlite3.connect` and indirect connection-factory sites, not just the named domain modules.
+- Verify every cross-database read is an explicit, one-way projection with no accidental join, write-through or ledger transfer.
+- Reconcile AQIL and Founder schemas, indexes and triggers against historical supported snapshots; current CREATE statements do not prove migration compatibility.
+- Add and execute relative-path regression coverage, then exact-SHA migration and multi-process suites in the approved local environment.
