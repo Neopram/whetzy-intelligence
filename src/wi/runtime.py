@@ -585,8 +585,13 @@ class AgentRuntime:
             raise ValueError("Exact-action approval metadata must be non-empty strings when supplied")
         request_hash=hashlib.sha256(canonical_json({"mission_id":mission_id,"tool_name":tool_name,
             "input":input,"approval_context":approval_context}).encode()).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            # Bind the live session check to the durable idempotency claim. A concurrent
+            # revocation cannot slip between this check and request registration.
+            _, transaction_principal = self.sessions.verify(session_token, _connection=db)
+            if transaction_principal.agent_id != principal.agent_id:
+                raise RuntimeDenied("Runtime identity changed during tool authorization")
             prior=db.execute("SELECT request_hash,status,result_json FROM runtime_action_requests WHERE agent_id=? AND idempotency_key=?",
                 (principal.agent_id,idempotency_key)).fetchone()
             if prior:
@@ -597,6 +602,10 @@ class AgentRuntime:
                 raise RuntimeDenied("A matching action is already running or has an uncertain outcome; automatic retry is blocked")
             db.execute("INSERT INTO runtime_action_requests(agent_id,idempotency_key,request_hash,mission_id,status,result_json,created_at,completed_at) VALUES(?,?,?,?,'IN_PROGRESS',NULL,?,NULL)",
                 (principal.agent_id,idempotency_key,request_hash,mission_id,utc_now()))
+            self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                domain="tool",event_type="runtime.tool.action.started",
+                aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                payload={"tool":tool_name,"request_hash":request_hash})
         budget_request_id=None
         try:
             # Reserve the tool budget before policy authorization can consume a one-time
@@ -646,13 +655,25 @@ class AgentRuntime:
                 self.resource_budgets.settle_auxiliary(request_id=budget_request_id,
                     actor_id=principal.agent_id,actual_units=definition.budget_units)
             result_json=canonical_json(result)
-            with sqlite3.connect(self.database) as db:
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
                 changed=db.execute("UPDATE runtime_action_requests SET status='COMPLETED',result_json=?,completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
                     (result_json,utc_now(),principal.agent_id,idempotency_key)).rowcount
-            if changed!=1: raise RuntimeDenied("Action result could not be committed; outcome requires manual reconciliation")
+                if changed!=1: raise RuntimeDenied("Action result could not be committed; outcome requires manual reconciliation")
+                self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                    domain="tool",event_type="runtime.tool.action.completed",
+                    aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                    payload={"tool":tool_name,"result_hash":hashlib.sha256(result_json.encode("utf-8")).hexdigest()})
             return json.loads(result_json)
         except Exception:
-            with sqlite3.connect(self.database) as db:
-                db.execute("UPDATE runtime_action_requests SET status='UNCERTAIN',completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
-                    (utc_now(),principal.agent_id,idempotency_key))
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                changed=db.execute("UPDATE runtime_action_requests SET status='UNCERTAIN',completed_at=? WHERE agent_id=? AND idempotency_key=? AND status='IN_PROGRESS'",
+                    (utc_now(),principal.agent_id,idempotency_key)).rowcount
+                if changed:
+                    self.ledger.append_in_transaction(db,actor_id=principal.agent_id,actor_version=principal.runtime_version,
+                        domain="tool",event_type="runtime.tool.action.uncertain",
+                        aggregate_id=principal.agent_id+":"+idempotency_key,correlation_id=mission_id,
+                        payload={"tool":tool_name,"request_hash":request_hash,
+                                 "reason":"adapter_or_result_persistence_outcome_uncertain"})
             raise
