@@ -1,6 +1,8 @@
 import sqlite3
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -126,6 +128,42 @@ class MissionTests(unittest.TestCase):
         other_ledger = EventLedger(Path(self.temp.name) / "other.db")
         with self.assertRaisesRegex(ValueError, "same SQLite database"):
             MissionStore(self.db, other_ledger, owner_id="owner")
+
+    def test_concurrent_same_mission_transition_commits_one_state_change_and_one_event(self):
+        barrier = threading.Barrier(2)
+        def attempt():
+            barrier.wait(timeout=5)
+            try:
+                self.store.transition("m1", "PLANNED", actor_id="owner")
+                return "committed"
+            except ValueError:
+                return "rejected"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(lambda _: attempt(), range(2)))
+        self.assertEqual(sorted(outcomes), ["committed", "rejected"])
+        self.assertEqual(self.store.get("m1").status, "PLANNED")
+        self.assertEqual(self._event_count("mission.status_changed"), 1)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
+
+    def test_concurrent_duplicate_mission_creation_commits_one_row_and_one_event(self):
+        barrier = threading.Barrier(2)
+        def attempt():
+            barrier.wait(timeout=5)
+            try:
+                self.store.create(mission_id="concurrent-create", title="Concurrent",
+                    department="core", acceptance=["x"], created_by="owner")
+                return "committed"
+            except ValueError:
+                return "rejected"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(lambda _: attempt(), range(2)))
+        self.assertEqual(sorted(outcomes), ["committed", "rejected"])
+        with sqlite3.connect(self.db) as db:
+            row_count = db.execute("SELECT COUNT(*) FROM missions WHERE mission_id=?",
+                ("concurrent-create",)).fetchone()[0]
+        self.assertEqual(row_count, 1)
+        self.assertEqual(self._event_count("mission.created", "concurrent-create"), 1)
+        self.assertEqual(self.ledger.verify_chain(), (True, None))
 
     def test_invalid_transition(self):
         with self.assertRaises(ValueError):
