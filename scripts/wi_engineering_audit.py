@@ -65,6 +65,9 @@ def scan(root: Path) -> dict[str, Any]:
     api_literals: set[str] = set()
     imports: dict[str, list[str]] = {}
     file_records: list[dict[str, Any]] = []
+    sqlite_connections: list[dict[str, Any]] = []
+    sqlite_schema_operations: list[dict[str, Any]] = []
+    sqlite_transaction_sites: list[dict[str, Any]] = []
 
     for path in files:
         rel = path.relative_to(root).as_posix()
@@ -79,8 +82,23 @@ def scan(root: Path) -> dict[str, Any]:
                 test_files.append(rel)
             try:
                 source = path.read_text(encoding="utf-8")
-                ast.parse(source, filename=rel)
+                parsed_tree = ast.parse(source, filename=rel)
                 imports[rel] = sorted(set(a or b for a, b in PY_IMPORT.findall(source) if a or b))
+                for node in ast.walk(parsed_tree):
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                        owner = node.func.value
+                        if node.func.attr == "connect" and isinstance(owner, ast.Name) and owner.id in {"sqlite3", "sqlite"}:
+                            expression = ast.unparse(node.args[0]) if node.args else "[missing database argument]"
+                            literal = node.args[0].value if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) else None
+                            sqlite_connections.append({"path": rel, "line": node.lineno, "expression": expression, "literal_database": literal})
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                        for match in SQLITE_DDL.finditer(node.value):
+                            sqlite_schema_operations.append({"path": rel, "line": getattr(node, "lineno", 1), "operation": re.sub(r"\s+", " ", match.group(1).upper())})
+                        for match in SQLITE_PRAGMA.finditer(node.value):
+                            sqlite_schema_operations.append({"path": rel, "line": getattr(node, "lineno", 1), "operation": "PRAGMA " + match.group(1).upper()})
+                for line_number, line in enumerate(source.splitlines(), start=1):
+                    if SQLITE_TRANSACTION.search(line):
+                        sqlite_transaction_sites.append({"path": rel, "line": line_number, "kind": line.strip()[:160]})
             except (UnicodeDecodeError, SyntaxError) as exc:
                 message = f"{type(exc).__name__}: {exc}"
                 record["python_parse_error"] = message
@@ -121,6 +139,9 @@ def scan(root: Path) -> dict[str, Any]:
             "unpaired_module_stems": len(unpaired_modules),
             "invalid_json_files": len(invalid_json),
             "python_syntax_errors": len(python_errors),
+            "sqlite_connection_sites": len(sqlite_connections),
+            "sqlite_schema_operations": len(sqlite_schema_operations),
+            "sqlite_transaction_sites": len(sqlite_transaction_sites),
         },
         "python_modules": python_modules,
         "test_files": test_files,
@@ -130,6 +151,7 @@ def scan(root: Path) -> dict[str, Any]:
         "python_syntax_errors": python_errors,
         "ui_api_literals": sorted(api_literals),
         "imports": imports,
+        "sqlite_inventory": {"connections": sqlite_connections, "schema_operations": sqlite_schema_operations, "transaction_sites": sqlite_transaction_sites, "limitations": ["Static AST/string-literal discovery only; dynamically constructed SQL and indirect connection factories may be missed.", "Connection expressions are not proof of the effective on-disk database path.", "DDL discovery does not establish historical schema compatibility or migration correctness.", "Every discovered database path and schema operation requires human review against runtime wiring and supported data snapshots."]},
         "files": file_records,
         "limitations": [
             "Filesystem inventory is not proof that code is reachable or operational.",
