@@ -4217,11 +4217,12 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (FGT-controlled)",
       "independent_reviewer": null,
-      "blocker": "Implementation and regression tests authored in PR #25. Exact-SHA test execution, migration against a real pre-upgrade database copy, concurrency/rollback verification, HTTP/API exposure decision and independent security review remain pending. No test execution claimed.",
+      "blocker": "Implementation and regression tests authored in PR #25, including atomic check-and-consume. Exact-SHA test execution, migration against a real pre-upgrade database copy, SQLite concurrency/rollback verification, HTTP/API exposure decision and independent security review remain pending. No test execution claimed.",
       "evidence": [
         "src/wi/institutional_governance.py stores owner_ratified_at separately from docket resolved_at; policy defaults to 2,592,000 seconds (30 days), 60 seconds maximum future skew and inclusive expiry boundary.",
         "governance_ratification_invalidations is Owner-only, one-per-docket, append-only and permanent; invalidation emits governance.ratification_invalidated into EventLedger.",
-        "tests/test_institutional_governance.py adds expiry-boundary, post-expiry, future/missing timestamp, permanent invalidation and additive legacy-schema migration cases; NOT EXECUTED."
+        "tests/test_institutional_governance.py adds expiry-boundary, post-expiry, future/missing timestamp, permanent invalidation and additive legacy-schema migration cases; NOT EXECUTED.",
+        "VentureFoundry.transition verifies FGT session and fresh target-bound ratification on the same BEGIN IMMEDIATE connection used for the stage change and EventLedger append; ReleaseReadinessService.approve verifies proof inside the release-approval transaction. VentureStudio remains the authenticated façade."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
