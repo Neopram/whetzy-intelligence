@@ -140,6 +140,21 @@ class ReleaseReadinessTests(unittest.TestCase):
                 db.execute("DELETE FROM owner_release_approvals")
 
 
+    def test_governance_docket_cannot_be_consumed_by_two_release_versions(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO owner_release_approvals
+                (approval_id,asset_id,version_id,artifact_ref,artifact_sha256,review_case_id,
+                 rights_evidence_json,release_manifest_json,release_manifest_sha256,owner_id,
+                 owner_session_nonce,approved_at,status,governance_docket_id,governance_decision_digest)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                ("prior","asset-prior","another-version","artifact","a"*64,"prior-review",
+                 "[]","{}","b"*64,"FGT","n"*32,"2026-11-01T00:00:00Z",
+                 "OWNER_RELEASE_APPROVED_NOT_PUBLISHED","ratified:release-1","d"*64))
+        with self.assertRaises(ReleaseReadinessError):
+            self.service.approve(owner_session="owner",version_id="pv-"+"1"*32,
+                review_case_id="ar-1",rights_evidence_refs=["rights:1"],
+                release_manifest=self.manifest,governance_docket_id="ratified:release-1")
+
     def test_legacy_approval_table_migrates_without_losing_existing_rows(self):
         legacy_db=Path(self.temp.name)/"legacy.sqlite3"
         with sqlite3.connect(legacy_db) as db:
