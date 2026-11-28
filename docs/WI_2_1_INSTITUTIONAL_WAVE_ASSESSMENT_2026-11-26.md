@@ -251,3 +251,54 @@ The initial assessment is supplemented by four source-level reports and one cros
 - HQ: office is 2D SVG with event projection; PresenceService-to-runtime producer integration remains unproven; Three.js is deferred until authenticated projection and replay are hardened.
 
 These audits remain static. No source behavior or acceptance registry status was changed. The 0/18 CAP acceptance baseline and W11 BLOCKED status remain authoritative.
+
+
+## Current single-release and wave revalidation — 2026-11-28
+
+### Canonical release vehicle
+
+PR #25 is the single Draft integration PR targeting main:
+- Head: integration/wi-single-release-2026-11-28
+- Exact reviewed snapshot before this documentation refresh: 8bae2632dd40a6531d7eeadea00286aac9f7d4e3
+- Base: main at bb51d49097b9f0c00734f32b4b05570a9b5349ec
+- GitHub comparison: 2,603 commits ahead, 0 behind.
+- PR snapshot: 507 changed files, 90,307 additions, 1,151 deletions; GitHub reports mergeable=true.
+- State remains OPEN / DRAFT / unmerged. Mergeability does not certify tests, security or production readiness.
+- No PR-triggered workflow run was returned for the exact snapshot. Full local verification and test execution remain required.
+
+The PR inventory is distinct from the wave inventory:
+- 5 PRs are merged into main (#2, #5, #6, #7 and #9).
+- #3 and #4 were merged into architecture/evolution-memory-control-room, not main; their accepted unique work is ported into the candidate.
+- #1 is closed unmerged and superseded.
+- 15 source PRs remain open (#8, #10–#20 excluding #21, and #22–#24).
+- #25 is the one canonical release PR. The source PRs remain preserved until the candidate is verified and their accepted/rejected disposition is safe to close.
+
+### Acceptance identifier reconciliation
+
+The master continuation acceptance registry contains 213 records with 213 unique IDs. The duplicate reported in an earlier audit no longer exists:
+- G6-16 remains “Venture and product decision governance”.
+- G6-20 is “External Provider Identity and Capability Dossiers”.
+- The generic unique-ID regression remains in tests/test_master_continuation_acceptance.py, and a dedicated regression now protects the distinct G6-16/G6-20 meanings.
+
+Current registry status distribution:
+- PASS: 3
+- IN_PROGRESS: 135
+- NOT_STARTED: 73
+- BLOCKED: 2
+- WAIVED: 0
+
+These are acceptance-record states, not completion percentages and not evidence that tests passed. No status was promoted merely because a file was integrated.
+
+### What the single release now contains
+
+The candidate includes the two-division institutional model, the six Business Ventures & Revenue studios, the 39-profile Academy learning-path manifest, the 46 curricula, non-binding candidate pools and the static roster audit. Whetzy remains a separately compartmentalized portfolio business. Commercial Director and studio-lead roles remain vacant, candidate pools are not staffing assignments, EUR 0 remains the default budget, and no agent principals or model providers are enabled.
+
+### Remaining canonical waves
+
+The canonical roadmap has twelve waves, W0 through W11. Under the documented completion rule—integrated, independently tested, secure, operationally observed and accepted—none is fully closed in the current wave register:
+- W0–W10: IN_PROGRESS
+- W11: BLOCKED
+
+Therefore 12 wave gates remain open, including the current W0 consolidation wave. Once W0 closes, 11 subsequent wave gates remain (W1–W11). Several implementation scopes have been closed for sequencing, but that is not equivalent to wave acceptance or operational completion.
+
+W11 remains blocked by exact-SHA verification, accepted security/recovery evidence, production deployment controls and operational drills. Do not mark the overall program complete until all twelve wave gates meet their acceptance criteria and FGT approves the release.
