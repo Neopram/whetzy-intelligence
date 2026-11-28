@@ -385,3 +385,8 @@ Added an authored, NOT EXECUTED spawn/os._exit regression at two points inside t
 ## 2026-11-28 — Historical SQLite migration matrix
 
 Added `tests/test_sqlite_migration_matrix.py` with three legacy-schema fixtures covering ResourceBudgetLedger, TaskScheduler and ActionReconciler additive columns. Tests assert legacy row preservation and idempotent second initialization; AUTHORED, NOT EXECUTED. This is not an exhaustive historical WI schema inventory. Canonical matrix: `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`. G1-05 remains IN_PROGRESS; G9-07 remains NOT_STARTED.
+
+
+### MissionStore transaction-boundary finding — 2026-11-28
+
+Source review found that `MissionStore.create()`, `record_owner_approval()` and `transition()` append to EventLedger and mutate mission rows in separate operations. The constructor permits distinct mission and ledger SQLite paths (also reflected in `tests/test_missions.py`), so no shared SQLite atomicity can be claimed. Authenticated mission approval verifies its Owner session before the write path, leaving concurrent revocation semantics unproven. This was documented as an open G1-05 gap in `docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md`; no behavior or constructor contract was silently changed. Remediation requires either a same-database contract and caller migration or a durable cross-database outbox/reconciliation design, plus transaction-consistent Owner auth.
