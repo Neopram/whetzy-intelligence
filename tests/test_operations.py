@@ -1,5 +1,6 @@
 """Tests for governed operations planning and venture stage gates."""
-import json,tempfile,unittest
+import json,sqlite3,tempfile,unittest
+from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.operations import OperationsStore
@@ -32,3 +33,31 @@ class OperationsTests(unittest.TestCase):
    self.ops.advance_opportunity(opportunity_id="saas-1",next_stage="MVP",actor_id="owner",decision_evidence=["proof"])
   advanced=self.ops.advance_opportunity(opportunity_id="saas-1",next_stage="PROBLEM_VALIDATION",actor_id="owner",decision_evidence=["interviews:report"])
   self.assertEqual(advanced["stage"],"PROBLEM_VALIDATION")
+ def test_rejects_split_ledger_database(self):
+  with self.assertRaisesRegex(ValueError,"share one database"):
+   OperationsStore(Path(self.tmp.name)/"other.db",self.ledger,owner_id="owner",department_catalog=self.catalog)
+
+ def test_plan_and_venture_writes_roll_back_when_audit_append_fails(self):
+  tasks=[{"id":"research","department":"research-ventures","title":"Research","objective":"Find problem","acceptance":"Evidence dossier"}]
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.ops.create_plan(plan_id="rollback-plan",title="Plan",objective="Objective",tasks=tasks,actor_id="owner")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM operation_plans WHERE plan_id='rollback-plan'").fetchone()[0])
+
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.ops.record_opportunity(opportunity_id="rollback-venture",name="Idea",problem="Problem",buyer="SMB",
+     department="research-ventures",evidence=[],assumptions=["Assumption"],actor_id="owner")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM venture_opportunities WHERE opportunity_id='rollback-venture'").fetchone()[0])
+
+  self.ops.record_opportunity(opportunity_id="stage-rollback",name="Idea",problem="Problem",buyer="SMB",
+   department="research-ventures",evidence=[{"ref":"source:1","type":"report"}],assumptions=["Assumption"],actor_id="owner")
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.ops.advance_opportunity(opportunity_id="stage-rollback",next_stage="PROBLEM_VALIDATION",
+     actor_id="owner",decision_evidence=["review:1"])
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual("DISCOVERY",db.execute("SELECT stage FROM venture_opportunities WHERE opportunity_id='stage-rollback'").fetchone()[0])
+
