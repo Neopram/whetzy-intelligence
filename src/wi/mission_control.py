@@ -209,7 +209,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(403,"Permission denied","text/plain; charset=utf-8"); return
             except ValueError as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
-        if path in {"/api/agent/governance/seats","/api/agent/governance/dockets"}:
+        if (path in {"/api/agent/governance/seats","/api/agent/governance/dockets"}
+                or path.startswith("/api/agent/governance/dockets/")):
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
                 self._send(401,"Agent bearer token required","text/plain; charset=utf-8"); return
@@ -227,6 +228,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if path=="/api/agent/governance/seats":
                     self._json(governance.list_agent_seats(agent_token=token)); return
+                if path.startswith("/api/agent/governance/dockets/"):
+                    docket_id=path.rsplit("/",1)[-1]
+                    self._json(governance.get_agent_docket(agent_token=token,docket_id=docket_id)); return
                 query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
                 body_id=query.get("body_id",[""])[0]
                 raw_limit=query.get("limit",["100"])[0]
