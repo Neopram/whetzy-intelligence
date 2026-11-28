@@ -116,7 +116,8 @@ class OwnerSessionAuthority:
                 VALUES(?,?,?,?,?,NULL)""", (nonce, self.owner_id, now, expires, utc_now()))
         return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") + "." + signature
 
-    def verify(self, token: str) -> OwnerIdentity:
+    def verify(self, token: str, *, _connection: sqlite3.Connection | None = None) -> OwnerIdentity:
+        """Verify a session; callers may supply their active transaction to fence revocation races."""
         try:
             if not isinstance(token, str) or len(token) > 4096:
                 raise ValueError("invalid token")
@@ -135,9 +136,14 @@ class OwnerSessionAuthority:
                     or expires <= int(time.time()) or expires <= issued
                     or expires - issued > self.ttl_seconds):
                 raise ValueError("invalid claims")
-            with sqlite3.connect(self.database, timeout=10) as db:
-                self._assert_key_current(db)
-                row = db.execute("""SELECT owner_id,issued_at,expires_at,revoked_at
+            if _connection is None:
+                with sqlite3.connect(self.database, timeout=10) as db:
+                    self._assert_key_current(db)
+                    row = db.execute("""SELECT owner_id,issued_at,expires_at,revoked_at
+                        FROM owner_sessions WHERE nonce=?""", (nonce,)).fetchone()
+            else:
+                self._assert_key_current(_connection)
+                row = _connection.execute("""SELECT owner_id,issued_at,expires_at,revoked_at
                     FROM owner_sessions WHERE nonce=?""", (nonce,)).fetchone()
             if not row or row[3] is not None or row[:3] != (owner_id, issued, expires):
                 raise ValueError("unknown or revoked session")
