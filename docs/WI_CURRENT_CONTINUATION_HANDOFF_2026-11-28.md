@@ -323,3 +323,14 @@ Emergency revocation is intentionally not converted to rollback-on-audit-failure
 Added three regression methods; test module has 20 methods total, all AUTHORED / NOT EXECUTED. Canonical transaction audit updated at `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`. Whetzy remains strictly read-only; no connector, repository read/write or production operation was activated.
 
 G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
+
+
+## 30. RuntimeAdministration revocation transaction and audit outbox — 2026-11-28
+
+Closed the split revocation/audit gap without weakening fail-closed behavior. SessionAuthority `verify`, `revoke_session` and `revoke_agent` now accept a caller-owned SQLite connection. RuntimeAdministration enforces that OwnerSessionAuthority, SessionAuthority and EventLedger use the same resolved database; Owner authorization, session/agent revocation and ledger append run in one `BEGIN IMMEDIATE` transaction.
+
+If the ledger append fails, RuntimeAdministration commits the revocation plus a durable `PENDING` row in `runtime_admin_audit_outbox`, then surfaces the original error. The Owner-only `reconcile_audit_outbox` retries the event and marks it reconciled atomically with the hash-chain append. Added tests for agent/session fail-closed revocation, pending outbox, successful reconciliation, ledger-chain validity and split database rejection. Test module: seven methods; AUTHORED, NOT EXECUTED.
+
+Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`. This is not a guarantee under filesystem/disk-full failure; operational fault drills remain open. No worker or automatic reconciliation process was activated.
+
+G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
