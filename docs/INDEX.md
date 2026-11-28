@@ -24,6 +24,9 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## Architecture and governance
 
+- [Institutional structure and Business Ventures & Revenue](WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md) — division mandate, six commercial studios, venture accountability and Whetzy/financial separation.
+- [Exhaustive PR consolidation and single-release plan](WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md) — live open-PR inventory, dependency topology, one integration PR strategy and release gates.
+
 - [Architecture](ARCHITECTURE.md)
 - [Master blueprint](MASTER_BLUEPRINT.md)
 - [WI system architecture V2](WI_SYSTEM_ARCHITECTURE_V2.md)
