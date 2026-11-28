@@ -195,3 +195,18 @@ Refresh all SHAs and counts before future work. This file is a continuation chai
 4. Close Mission Control/HQ route and browser-E2E coverage gaps.
 5. Close finance/venture isolation and read-only Whetzy boundary contracts.
 6. Prepare the final local verification pack and retain tests for the clean local execution phase.
+
+
+## Academy W4 source reconciliation update — 2026-11-28
+
+Current-head review established that two historical findings in WI_W4_ACADEMY_PROFILE_BOOTSTRAP_AUDIT_BATCH_15.md are already corrected in the PR #25 tree:
+- dormant roster bootstrap accepts runtime_version=unassigned and gates metadata changes through FGT Owner authentication;
+- assessment attempt, enrollment event, EventLedger event and skill-assessment projection share one SQLite transaction.
+
+A new defect was found and corrected in this continuation:
+- certificate issuance previously referenced undefined career_evidence_ref and wrote the career skill projection after the certificate transaction;
+- certificate issuance now derives evidence_ref from the verified assessment evidence list and records career.skill.verified inside the same transaction;
+- certificate revocation now records career.skill.staled events in the same transaction as the revocation;
+- failure-injection tests cover certificate issue and revocation rollback.
+
+W4-02 remains an open blocker: runtime artifact creation still ACLs only the learner, while Academy evidence verification requires the assessor to read the same artifact. A narrowly scoped, Owner-authorized, expiring, review-case-bound grant/revoke mechanism is required; do not broaden access to all department members. Tests have not been executed.
