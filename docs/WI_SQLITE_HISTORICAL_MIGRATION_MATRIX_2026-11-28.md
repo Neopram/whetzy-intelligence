@@ -53,8 +53,17 @@ The lock serializes concurrent writers for these initialization paths. It does n
 - No database migration was run against a live WI installation; no Actions run, merge, deployment, runtime/provider/worker activation or external/financial action occurred.
 
 
-## Related transaction-boundary finding (not changed in this tranche)
+## MissionStore transaction and Owner-session boundary — implemented, tests pending
 
-The inspected `MissionStore` implementation is not covered by the migration fixtures above. Its current `create()`, `record_owner_approval()` and `transition()` methods append to the EventLedger and mutate mission tables in separate operations. The test fixture also demonstrates that callers can construct MissionStore with a ledger on a different SQLite file. Therefore these operations cannot currently claim a shared SQLite atomic transaction across domain state and ledger events. `record_owner_approval_authenticated()` verifies the Owner session before entering the mission write path, so concurrent session revocation is not transaction-bound there either.
+The earlier source-review gap has now been addressed in the candidate:
 
-This tranche deliberately does not silently change the constructor contract or split/merge databases. A safe remediation requires deciding whether MissionStore and EventLedger must share one database (and migrating all callers/tests), or implementing a durable cross-database outbox/reconciliation protocol. The Owner-auth transaction boundary must be designed consistently with where Owner sessions are persisted. Until then, treat mission create/approval/transition audit atomicity and concurrent revocation as open review items; do not infer them from the scheduler/dispatcher guarantees.
+- `MissionStore` requires its database path to match `EventLedger.database`; separate files fail closed at construction.
+- Mission creation, Owner approval recording and status transitions each use `BEGIN IMMEDIATE` and `EventLedger.append_in_transaction()` on the same connection. Domain state and the hash-chained event therefore commit or roll back together.
+- The authenticated approval path also requires `OwnerSessionAuthority.database` to match and calls `owner_sessions.verify(token, _connection=db)` inside the same write transaction. The revocation check and approval persistence are now serialized by SQLite's writer lock.
+- Existing runtime-host construction already supplies the same database to EventLedger, MissionStore and OwnerSessionAuthority. The split-database test fixture was migrated to the shared-file contract.
+- Duplicate mission IDs are checked inside the write transaction and retain the prior public `ValueError` behavior.
+
+Regression coverage in `tests/test_missions.py` now includes injected failures at mission insert, approval insert and mission update, asserting no orphan ledger event, plus transaction-bound Owner verification, revoked-session rejection, mismatched-database rejection and the existing approval/transition contract. These tests are **AUTHORED — NOT EXECUTED**.
+
+This closes the previously documented source-level split-write gap in the candidate implementation; it does not yet establish test-pass evidence, production database migration safety, multi-process stress results or independent review. G1-05 remains `IN_PROGRESS`.
+
