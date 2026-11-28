@@ -2,10 +2,33 @@
 import sqlite3
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 from wi.ledger import EventLedger
 from wi.venture import VentureFoundry
+
+
+class FakeOwnerSessions:
+    def verify(self, token):
+        if token != "owner-token":
+            raise PermissionError("invalid Owner session")
+        return SimpleNamespace(owner_id="owner", nonce="n" * 32)
+
+
+class FakeGovernance:
+    def require_owner_ratified_resolution(self, *, owner_token, docket_id, required_evidence_refs=None, _connection=None):
+        expected = {
+            "docket-owner": {"venture:v1", "venture-stage:OWNER_DECISION"},
+            "docket-pilot": {"venture:v1", "venture-stage:APPROVED_PILOT"},
+        }
+        refs = set(required_evidence_refs or [])
+        if owner_token != "owner-token" or docket_id not in expected or refs != expected[docket_id]:
+            raise PermissionError("invalid or incorrectly bound governance ratification")
+        digest = ("a" if docket_id == "docket-owner" else "b") * 64
+        return {"docket_id": docket_id, "decision_digest": digest,
+                "owner_decision": "RATIFY", "resolution_status": "RATIFIED",
+                "bound_evidence_refs": sorted(refs)}
 
 
 class VentureFoundryTests(unittest.TestCase):
@@ -13,7 +36,10 @@ class VentureFoundryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
-        self.foundry = VentureFoundry(self.db, self.ledger, owner_id="owner")
+        self.owner_sessions = FakeOwnerSessions()
+        self.governance = FakeGovernance()
+        self.foundry = VentureFoundry(self.db, self.ledger, owner_id="owner",
+            owner_sessions=self.owner_sessions, governance=self.governance)
         self.foundry.propose(venture_id="v1", title="Learning analytics tool",
                              problem_statement="A validated problem hypothesis",
                              evidence_refs=["research:1"], cost_ceiling_eur=0,
@@ -36,11 +62,11 @@ class VentureFoundryTests(unittest.TestCase):
                                     evidence_ref="audit:passed")
         self.foundry.transition("v1", "OWNER_DECISION", actor_id="auditor",
             evidence_ref="audit:passed",governance_docket_id="docket-owner",
-            governance_decision_digest="a"*64)
+            governance_decision_digest="a"*64, owner_token="owner-token")
         with self.assertRaises(PermissionError):
             self.foundry.transition("v1", "APPROVED_PILOT", actor_id="director",
                 evidence_ref="approval:1",governance_docket_id="docket-pilot",
-                governance_decision_digest="b"*64)
+                governance_decision_digest="b"*64, owner_token="owner-token")
         approved = self.foundry.transition("v1", "APPROVED_PILOT", actor_id="owner",
             evidence_ref="approval:1",governance_docket_id="docket-pilot",
             governance_decision_digest="b"*64)
