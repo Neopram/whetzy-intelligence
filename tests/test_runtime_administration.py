@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,10 +67,11 @@ class RuntimeAdministrationTests(unittest.TestCase):
     def test_agent_revocation_remains_effective_when_ledger_append_fails(self):
         token = self.sessions.issue("agent-a")
 
-        def fail_append(**kwargs):
+        def fail_append(*args, **kwargs):
             raise OSError("ledger unavailable")
 
-        self.ledger.append = fail_append
+        original = self.ledger.append_in_transaction
+        self.ledger.append_in_transaction = fail_append
         with self.assertRaises(OSError):
             self.admin.revoke_agent(
                 owner_token=self.owner_token, agent_id="agent-a",
@@ -79,6 +81,12 @@ class RuntimeAdministrationTests(unittest.TestCase):
             self.sessions.verify(token)
         with self.assertRaises(RuntimeDenied):
             self.sessions.issue("agent-a")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(1, db.execute("SELECT COUNT(*) FROM runtime_admin_audit_outbox WHERE status='PENDING'").fetchone()[0])
+        self.ledger.append_in_transaction = original
+        result = self.admin.reconcile_audit_outbox(owner_token=self.owner_token)
+        self.assertEqual({"reconciled": 1, "pending": 0}, result)
+        self.assertTrue(self.ledger.verify_chain()[0])
 
     def test_session_revocation_remains_effective_when_ledger_append_fails(self):
         token = self.sessions.issue("agent-a")
@@ -94,6 +102,22 @@ class RuntimeAdministrationTests(unittest.TestCase):
             )
         with self.assertRaises(RuntimeDenied):
             self.sessions.verify(token)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(1, db.execute("SELECT COUNT(*) FROM runtime_admin_audit_outbox WHERE status='PENDING'").fetchone()[0])
+        self.ledger.append_in_transaction = original
+        result = self.admin.reconcile_audit_outbox(owner_token=self.owner_token)
+        self.assertEqual({"reconciled": 1, "pending": 0}, result)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_rejects_split_authority_database(self):
+        other = self.root / "other.sqlite3"
+        other_owner = OwnerSessionAuthority(b"other-owner-admin-secret-at-least-32-bytes", other, owner_id="FGT")
+        other_runtime = SessionAuthority(
+            b"other-runtime-admin-secret-at-least-32-bytes",
+            [AgentPrincipal("agent-a", "v1", ("core",), ("python",))], database=other)
+        with self.assertRaisesRegex(ValueError, "must share one database"):
+            RuntimeAdministration(owner_sessions=other_owner, runtime_sessions=other_runtime,
+                ledger=self.ledger, owner_id="FGT")
 
     def test_missing_revocation_evidence_is_rejected(self):
         with self.assertRaises(ValueError):
