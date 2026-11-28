@@ -399,3 +399,8 @@ Two new authenticated POST method/path patterns are now implemented in the curre
 The route family uses the existing global POST Origin/Host check, Owner bearer/session verification, AcademyService Owner façade, EncryptedArtifactVault OwnerSessionAuthority validation, enabled assessor principal and department/skill checks. The route has a direct HTTP regression test for Owner success, Agent denial, grant use and revocation.
 
 This addendum adds two route patterns to the historical 198-pattern inventory. It does not claim the full current route surface has been recounted; the 2026-11-28 exact method/path matrix must be regenerated before P07/W0 acceptance. Test authored, not executed.
+
+
+### Strict request-schema addendum
+
+Both artifact review grant endpoints now require exact payload key sets and reject unknown fields with HTTP 400. The route regression test sends a spoofed owner_id field and asserts rejection. The vault also rejects duplicate active grants for the same exact scope and does not fall back to older grant records after revocation. These tests are authored, not executed.
