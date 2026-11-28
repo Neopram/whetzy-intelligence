@@ -225,6 +225,7 @@ def main() -> int:
         "Environment: Python 3.12+", "Environment: Node.js 20+",
         "Git exact-SHA snapshot", "Compile all Python source and tests",
         "Validate all versioned config JSON", "Headquarters JavaScript syntax",
+        "Isometric Headquarters JavaScript syntax", "Isometric renderer projection contract",
         "Read-only repository inventory", "Read-only scheduler/task_queue call graph",
         "Complete Python unit and HTTP contract test discovery",
     }
