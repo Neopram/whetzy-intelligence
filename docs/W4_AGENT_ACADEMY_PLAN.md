@@ -87,3 +87,35 @@ The repository already contained `KnowledgeRegistry` (`training.py`), `CareerSer
 
 
 See docs/W4_IMPLEMENTATION_SCOPE_CLOSURE.md. W4 is closed for sequencing only; ACA-01..ACA-10 remain IN_PROGRESS and all listed residual gates remain open.
+
+## Agent roster and Business Ventures qualification bridge — 2026-11-28
+
+This is additive W4 progress only. ACA-01..ACA-10 remain IN_PROGRESS; W4 is not accepted or production-ready.
+
+- Retained the four existing curricula and added 42 versioned curricula, bringing config/academy_curriculum.json to 46.
+- Added config/agent_academy_learning_paths.json with one home-department learning path for each of the 39 registered profiles.
+- Every path remains NOT_ENROLLED, NOT_ASSESSED and PROFILE_ONLY; permissions_changed=false.
+- Six Business Ventures & Revenue studio curricula are seeded for future qualified staff. No current profile is assigned to those studios.
+- Reused the existing AcademyService and existing identity, career and evidence registries; no parallel Academy database was created.
+
+### Current activation blockers
+- config/runtime_principals.json still contains zero principals.
+- config/headquarters_presence_assignments.json remains empty.
+- All model candidates remain disabled/unavailable with no positive verified quota or held-out benchmark evidence.
+- Enrollment requires an authenticated eligible principal; assessment requires persisted runtime results and artifact ACLs.
+- Mentorship across restricted compartments remains constrained by the existing PUBLIC-only/sanitization boundary.
+- New roster audit and full Academy tests have not been executed on the final candidate SHA.
+
+### Validation additions
+- scripts/wi_institutional_roster_audit.py validates roster uniqueness, all 39 Academy paths, curriculum/skill/department/prerequisite references, mentor links, studio candidate references, Headquarters room IDs and inactive-principal/provider guards.
+- tests/test_wi_institutional_roster_audit.py covers full registry consistency, missing paths, unknown candidates, accidental principal activation and department mismatch.
+- scripts/verify_wi.py now invokes the read-only roster audit as part of the unified verifier.
+
+### Sequencing
+1. Run static audit and full exact-SHA verifier.
+2. Complete W4 evidence ACL, independent assessor and certificate lifecycle tests.
+3. Qualify a very small non-production cohort; do not activate all 39.
+4. Ratify studio leadership and shared-service assignments individually.
+5. Keep customer-facing operations, spending, contract/pricing commitments, Whetzy writes, live trading and wallet custody Owner-gated.
+
+No agent, provider, worker, customer outreach, paid service or production deployment was activated by this update.
