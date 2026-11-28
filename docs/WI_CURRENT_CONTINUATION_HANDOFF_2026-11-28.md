@@ -383,3 +383,12 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Added completion-audit failure injection after an adapter side effect and strengthened idempotency/uncertain-outcome event assertions. Runtime test source inventory: 34 methods; AUTHORED, NOT EXECUTED.
 - Limitation: revocation after pre-dispatch authorization cannot undo an external side effect already dispatched. If uncertainty-event persistence also fails, the request remains IN_PROGRESS and must be reconciled conservatively.
 - G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed. No merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
+
+
+## 35. Tool denial and reservation audit completion — 2026-11-28
+
+- Failed tool-budget reservation now closes the started request with runtime.tool.action.reservation_failed while deleting the pending idempotency row in the same transaction.
+- Policy denial now closes the started request with runtime.tool.action.denied while deleting the pending row in the same transaction. No adapter call occurs and the budget reservation is released.
+- Added assertions for both event pairs and hash-chain integrity. Runtime test module source inventory remains 34 methods; AUTHORED, NOT EXECUTED.
+- Tool lifecycle states now have explicit start, completion, denial, reservation-failure, pre-dispatch failure and uncertain-outcome events. External adapter execution remains outside SQLite transactions. IN_PROGRESS requests remain non-replayable until reconciliation.
+- G1-05 remains IN_PROGRESS. No tests, scripts, Actions or runtime operations were executed; no merge, deployment, provider/worker activation, Whetzy write or financial action occurred.
