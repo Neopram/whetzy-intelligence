@@ -4208,6 +4208,24 @@
       "last_verified": "2026-11-24",
       "review_due": null,
       "waiver": null
+    },
+    {
+      "id": "GOV-13",
+      "phase": "W6",
+      "title": "Time-valid and revocable FGT ratification proofs",
+      "requirement": "Every sensitive venture/release governance proof must be bound to an authenticated FGT RATIFY decision, exact target evidence, a policy-controlled maximum age and explicit Owner invalidation state. Enforce expiry boundary, reject malformed or materially future timestamps, preserve legacy databases through additive migration, and record invalidation in an append-only ledger.",
+      "status": "IN_PROGRESS",
+      "owner": "WI program lead (FGT-controlled)",
+      "independent_reviewer": null,
+      "blocker": "Implementation and regression tests authored in PR #25. Exact-SHA test execution, migration against a real pre-upgrade database copy, concurrency/rollback verification, HTTP/API exposure decision and independent security review remain pending. No test execution claimed.",
+      "evidence": [
+        "src/wi/institutional_governance.py stores owner_ratified_at separately from docket resolved_at; policy defaults to 2,592,000 seconds (30 days), 60 seconds maximum future skew and inclusive expiry boundary.",
+        "governance_ratification_invalidations is Owner-only, one-per-docket, append-only and permanent; invalidation emits governance.ratification_invalidated into EventLedger.",
+        "tests/test_institutional_governance.py adds expiry-boundary, post-expiry, future/missing timestamp, permanent invalidation and additive legacy-schema migration cases; NOT EXECUTED."
+      ],
+      "last_verified": "2026-11-28",
+      "review_due": null,
+      "waiver": null
     }
   ]
 }
