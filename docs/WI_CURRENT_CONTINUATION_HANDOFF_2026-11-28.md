@@ -263,3 +263,20 @@ A structural review found that ten KnowledgeStore regression methods had been ap
 ## 25. Exact candidate snapshot — 2026-11-28
 
 At the immediately preceding candidate snapshot, PR #25 was OPEN / DRAFT / unmerged on `integration/wi-single-release-2026-11-28`, HEAD `1ab6bad9d6e76203a51433cffeeaa061c4ac5d2b`, base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`, 3,008 commits, 528 changed files, +97,315 / -1,359. GitHub reported mergeable; no merge was performed. Exact-HEAD workflow runs: 0; reviews: 0. Structural re-fetch counted 20 KnowledgeStore, 8 EventLedger and 8 LearningMemory test methods. These are authored source counts, NOT executed test results and not unittest discovery evidence. G1-05 remains IN_PROGRESS. Full SQLite inventory, direct `:memory:` usage sweep, multi-process domain races, recovery/migration matrix, exact-SHA verifier and independent review remain open.
+
+
+## 26. SQLite private-memory connection audit and constructor hardening — 2026-11-28
+
+The complete 528-file PR patch was inspected for direct `:memory:` connection literals, followed by source inspection of the affected connection lifecycles. The only production direct `:memory:` uses found in the PR diff are the two intentional, single-connection serialization/deserialization operations in `src/wi/financial_recovery.py`; they are not cross-connection stores and were not changed. The other direct literals are the expected negative tests for EventLedger and LearningMemory.
+
+A separate constructor review found two genuine private-memory acceptance gaps in independent multi-connection stores:
+- `CommercialCatalogService` now rejects `:memory:` before opening its initialization connection.
+- `CommercialOrderService` now rejects `:memory:` before opening its initialization connection.
+
+Added one constructor regression for each service. Source/test commits end at `0ad858fef20353cb850ee408147bfd490b0b6781`. The dedicated source-level audit is `docs/WI_SQLITE_PRIVATE_MEMORY_CONNECTION_AUDIT_2026-11-28.md`.
+
+The review also confirmed that AccountingControlService and AccountingChartTemplateRegistry are protected by their required DoubleEntryBook dependency, which already rejects `:memory:`; AQIL services reviewed in this tranche resolve the supplied path into a filesystem path before connecting. These observations do not constitute a complete runtime inventory. Further constructors retaining raw database strings and indirect factories still require exact-SHA AST/runtime-path reconciliation.
+
+The two new tests are AUTHORED, NOT EXECUTED. PR #25 remains OPEN / DRAFT / unmerged; no Actions, tests, migration scripts, runtime, workers, providers, paid operations, merge or deployment were run. G1-05 remains IN_PROGRESS; no acceptance PASS is inferred.
+
+Next: continue the raw-path constructor sweep and all independent domain-writer transaction review, then expand historical migration fixtures. Only run `scripts/verify_wi.py` on a frozen SHA in the approved local environment.
