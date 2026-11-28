@@ -1,0 +1,89 @@
+# WI Governance Decision Gates — Ventures and Product Releases — 2026-11-28
+
+**Status:** implementation integrated; exact-SHA testing and independent review remain pending.  
+**Owner:** FGT.  
+**Control:** master acceptance G6-16.
+
+## 1. Decision principle
+
+A vote is deliberative evidence, not execution authority. A sensitive venture-stage transition or product release approval must consume a canonical resolution that is:
+1. created within InstitutionalGovernanceEngine;
+2. closed through its policy-driven quorum and vote rules;
+3. explicitly ratified by an authenticated FGT Owner session;
+4. represented by a stable docket ID and 64-character decision digest.
+
+A draft, a convened docket, a vote count, an unratified resolution, a rejected decision or an arbitrary text reference cannot satisfy the gate.
+
+## 2. Canonical verification
+
+InstitutionalGovernanceEngine.require_owner_ratified_resolution(owner_token, docket_id) verifies the FGT session and resolves the docket's canonical resolution. It returns the docket ID, decision digest, Owner decision, rationale reference, resolution state and timestamp only when:
+- outcome is RATIFIED;
+- owner_decision is RATIFY;
+- decision digest exists and is well-formed.
+
+The proof is read-only. It does not create an AgentPrincipal, action grant, budget reservation, payment or deployment authorization.
+
+## 3. Venture Foundry gate
+
+VentureStudioService is wired to the same InstitutionalGovernanceEngine instance provisioned by RuntimeHost.
+
+Technical pipeline steps may progress with their own evidence:
+- EVIDENCE_DOSSIER
+- VALIDATION_DESIGNED
+- SANDBOX_PROTOTYPE
+- INDEPENDENT_REVIEW
+
+Sensitive decisions require a separate ratified docket:
+- OWNER_DECISION
+- APPROVED_PILOT
+- REJECTED
+- PARKED
+
+VentureFoundry persists each sensitive transition in venture_governance_decisions with:
+- venture ID and from/to stages;
+- governance docket ID and decision digest;
+- transition evidence reference;
+- actor and timestamp.
+
+The table has no-update/no-delete triggers and a unique venture/stage and docket binding. A transition cannot be accepted by supplying a free-form decision reference alone. APPROVED_PILOT remains Owner-only and remains constrained by the zero-budget cost ceiling.
+
+## 4. Product release gate
+
+ReleaseReadinessService also receives the canonical governance verifier from RuntimeHost. New release approvals require a FGT-ratified governance docket and persist its ID/digest beside:
+- asset/version;
+- artifact reference and SHA-256;
+- independent QA review case;
+- rights evidence;
+- canonical release manifest and digest;
+- Owner session identity and approval time.
+
+The database migration adds governance_docket_id and governance_decision_digest to existing approval tables only when absent. Existing historical approvals remain readable with NULL governance fields; no new approval may omit the ratification proof. Approval remains APPROVED_NOT_PUBLISHED; a separate publication/deployment decision and FGT authorization remain mandatory.
+
+## 5. Mission Control user flows
+
+- Venture stage transition form accepts an optional governance docket ID. It is required by the service for sensitive decisions; early technical stages may send null.
+- Product release approval form requires the governance docket ID.
+- The backend re-verifies the docket and digest; the browser cannot assert that a docket is ratified.
+- Both flows continue to require their existing technical, QA, rights, budget and FGT session controls.
+
+## 6. Tests authored, not executed
+
+- tests/test_institutional_governance.py covers the FGT ratification proof helper.
+- tests/test_venture.py covers required proof, persisted stage/docket/digest history and append-only triggers.
+- tests/test_venture_studio.py covers the owner-session wrapper, early technical stages and denial of an unratified decision.
+- tests/test_release_readiness.py covers missing/unratified proof, proof persistence and legacy approval-table migration.
+- Mission Control UI payloads include the governance docket field; exact HTTP/browser coverage remains pending.
+
+All tests are reserved for the final clean local verification pass requested by FGT.
+
+## 7. Remaining acceptance boundary
+
+G6-16 is IN_PROGRESS, not PASS. Still required:
+- execute Python unit/HTTP suite on the exact final local SHA;
+- exercise migration from an actual copied pre-change database and verify rollback/recovery;
+- fault-injection/concurrency review of duplicate docket consumption and competing venture transitions;
+- independently review Owner-session binding, digest provenance and audit-chain behavior;
+- browser E2E for Venture Studio transition and product-release approval;
+- verify no decision proof grants runtime privileges, external spending, customer outreach or deployment by itself.
+
+No legal approval, commercial customer, revenue, spend or production publication is inferred from this implementation.
