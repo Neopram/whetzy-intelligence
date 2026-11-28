@@ -338,3 +338,14 @@ Current PR #25 acceptance registry: 213 unique controls; PASS 4 (G0-01, G0-02, G
 All 12 legacy wave gates W0–W11 remain unclosed: W0–W10 IN_PROGRESS, W11 BLOCKED. Remaining count is 12. Once W0 is accepted, 11 subsequent waves remain.
 
 W4-02 follow-up hardening: duplicate active grants are denied, latest grant event governs (no fallback after revocation), and Mission Control grant/revoke payloads enforce exact key sets. Tests added for duplicate grant and spoofed owner_id rejection; not executed.
+
+## 10. Candidate snapshot after GOV-13 hardening — 2026-11-28
+
+- Canonical PR: #25, OPEN / DRAFT / unmerged; branch integration/wi-single-release-2026-11-28.
+- Candidate HEAD at this snapshot: 2f7e637ef2da9c7edc4185f8083dac0332782199; base main: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Acceptance registry: 214 controls, 214 unique IDs; PASS 4, IN_PROGRESS 141, NOT_STARTED 67, BLOCKED 2, WAIVED 0. GOV-13 remains IN_PROGRESS.
+- Project test suites, real migrations, HTTP/browser flows, concurrency and recovery tests were not executed. No Actions run was triggered.
+- One isolated in-memory SQLite trigger smoke was executed: a first valid Owner ratification update was accepted; later update and deletion were rejected. This is not a project test or migration verification.
+- main remains unchanged; no merge, deployment, paid service, worker/provider activation or external/financial action occurred.
+
+Re-fetch the PR head and acceptance registry before relying on this snapshot; subsequent commits supersede it.
