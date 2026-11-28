@@ -484,7 +484,7 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 
 - Found a real split-commit risk in LearningMemory: proposal, review and promotion domain writes were committed separately from EventLedger.append; the constructor also permitted a separate ledger database.
 - Fixed the constructor contract (same resolved database), and moved all three write paths to BEGIN IMMEDIATE plus EventLedger.append_in_transaction() on the same connection. Review status and next memory version are now read/assigned under the write lock.
-- EventLedger now resolves file-backed paths at construction; the literal :memory: sentinel is preserved. RuntimeHost resolves its primary database once before wiring services.
+- EventLedger now resolves file-backed paths at construction and rejects the private `:memory:` database explicitly. Its schema initializer and all operational methods open separate connections, so preserving the sentinel would initialize one ephemeral database and then open a different empty database for later operations. LearningMemory independently rejects `:memory:` and requires a file-backed shared database. RuntimeHost resolves its primary database once before wiring services.
 - Added four authored LearningMemory regressions (split DB rejection; rollback at proposal/review/promotion audit boundaries) and one authored EventLedger relative-path/CWD regression. They are NOT EXECUTED.
 - New open finding: KnowledgeRegistry has nine domain-write paths that append audit events separately and does not enforce same-database construction. Next tranche must remediate those paths atomically and add failure-injection coverage. G1-05 remains IN_PROGRESS.
 
@@ -494,3 +494,11 @@ Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: con
 - Converted all nine knowledge domain-write paths (source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment, publisher-perspective review) to BEGIN IMMEDIATE and append_in_transaction on the same connection.
 - Added nine audit-failure rollback tests plus split-database rejection. tests/test_knowledge.py now has 20 methods. All are AUTHORED, NOT EXECUTED.
 - Multi-process race coverage, duplicate-ingestion/replay semantics and exact-SHA execution remain open. G1-05 remains IN_PROGRESS.
+
+
+### SQLite private in-memory database fail-closed correction — 2026-11-28
+
+- Re-reviewed the EventLedger connection lifecycle: `_initialize()`, append, list and verification each open independent SQLite connections. The literal `:memory:` name is private to one connection; the initialization connection closes before later operations, so the schema/data do not persist across those connections.
+- EventLedger now rejects `:memory:` with a clear ValueError and requires a file-backed database. LearningMemory independently rejects the same unsupported configuration before resolving paths. This avoids silently converting the sentinel into a filesystem path or reporting a false shared-database match.
+- Added regression methods in `tests/test_ledger.py` and `tests/test_learning_memory.py`. These tests are AUTHORED, NOT EXECUTED. No repository-wide call-site sweep for direct `:memory:` use has yet been completed; remaining SQLite inventory work is still open.
+- Evidence for SQLite connection-scoped private memory and the supported named shared-cache URI alternative: Python sqlite3 documentation and SQLAlchemy SQLite dialect documentation. This implementation deliberately chooses fail-closed file-backed storage rather than introducing a shared-memory URI lifecycle/anchor connection into the production ledger.
