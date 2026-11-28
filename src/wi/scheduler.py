@@ -212,14 +212,17 @@ class TaskScheduler:
                 payload={"lease_expires_at":expires,"attempt":row[3]+1})
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
-    def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate) -> Any:
-        """Commit a task mutation and its ledger event in one SQLite transaction."""
+    def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate,
+                           extra_event_kwargs: dict[str, Any] | None = None) -> Any:
+        """Commit a task mutation and one or more ledger events in one SQLite transaction."""
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             result = mutate(db)
             event = self.ledger.append_in_transaction(db, **event_kwargs)
+            if extra_event_kwargs is not None:
+                self.ledger.append_in_transaction(db, **extra_event_kwargs)
             return event if result is None else (event, result)
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
                   lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
@@ -436,7 +439,8 @@ class TaskScheduler:
         return self.get(task_id) | {"event_id": event.event_id}
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
-             lease_token: str, error_code: str) -> dict[str, Any]:
+             lease_token: str, error_code: str,
+             runtime_failure_event: dict[str, Any] | None = None) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
@@ -475,7 +479,7 @@ class TaskScheduler:
                            "attempt_count":task["attempt_count"],"next_attempt_at":next_attempt_at,
                            "retry_disposition":"BACKOFF_RETRY" if next_status=="QUEUED" else
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
-            mutate=mutate)
+            mutate=mutate, extra_event_kwargs=runtime_failure_event)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
