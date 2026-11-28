@@ -110,3 +110,7 @@ Before declaring any branch complete:
 4. Review the code diff and test coverage; source presence alone is not acceptance.
 5. Confirm security, cost, rollback, lifecycle, audit and data-isolation requirements.
 6. Keep high-risk changes Draft until all required evidence and Owner approvals exist.
+
+## Current governance hardening
+
+- [Governance ratification freshness and invalidation](WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md) — GOV-13 / WI-GOV-001 policy, migration, invalidation and pending verification.
