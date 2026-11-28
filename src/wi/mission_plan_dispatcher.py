@@ -32,7 +32,8 @@ class MissionPlanDispatcher:
                or v not in COMPARTMENT_MINIMUM_CLEARANCE
                for k, v in self.department_compartments.items()):
             raise ValueError("Department-to-compartment mapping contains an invalid entry")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS mission_plans (
                 mission_id TEXT PRIMARY KEY, plan_json TEXT NOT NULL,
                 plan_digest TEXT NOT NULL, department TEXT NOT NULL,
