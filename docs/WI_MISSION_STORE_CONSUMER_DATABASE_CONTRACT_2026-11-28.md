@@ -90,3 +90,33 @@ This is a source-level correction only. A dedicated regression exercising relati
 - Verify every cross-database read is an explicit, one-way projection with no accidental join, write-through or ledger transfer.
 - Reconcile AQIL and Founder schemas, indexes and triggers against historical supported snapshots; current CREATE statements do not prove migration compatibility.
 - Add and execute relative-path regression coverage, then exact-SHA migration and multi-process suites in the approved local environment.
+
+## Independent writer audit — LearningMemory and KnowledgeRegistry — 2026-11-28
+
+### LearningMemory: transaction boundary remediated
+
+A source audit found a second cross-table audit gap in `src/wi/learning_memory.py`: proposal creation, review updates and Owner promotion committed domain state first, then called `EventLedger.append()` in a separate transaction. The constructor also accepted a database distinct from the ledger.
+
+Implemented:
+- Resolve and pin the LearningMemory database path.
+- Reject construction unless LearningMemory and EventLedger resolve to the same SQLite file.
+- Convert proposal creation, review and promotion to `BEGIN IMMEDIATE` transactions.
+- Append the corresponding hash-chained audit event with `append_in_transaction()` on the same connection.
+- Read review state and calculate the next promotion version inside the write transaction, serializing concurrent reviewers/promotions.
+- Normalize EventLedger's file-backed path at construction so later working-directory changes cannot redirect its connections. Preserve the literal `:memory:` sentinel.
+
+Added authored regressions in `tests/test_learning_memory.py` for split-database rejection and injected audit-append failures at proposal, review and promotion boundaries. Added a relative-path / changed-working-directory regression in `tests/test_ledger.py`. The tests are **NOT EXECUTED**.
+
+### KnowledgeRegistry: next confirmed open writer gap
+
+`src/wi/knowledge.py` accepts an EventLedger without checking that it uses the same database. The source review identified nine domain-write paths that call `EventLedger.append()` after their own knowledge-store write transaction: source register/enable/disable, document quarantine/review, claim create/evidence attach/assessment, and publisher-perspective review. These are potential split-commit states if the ledger append fails or the component is configured with a different database.
+
+Do not mark this as remediated. The next implementation tranche must:
+1. Enforce a shared canonical database contract with EventLedger.
+2. Convert every knowledge domain-write + audit append into one `BEGIN IMMEDIATE` transaction using `append_in_transaction()`.
+3. Reconcile duplicate/replay behavior and concurrent review/assessment transitions.
+4. Add fault-injection rollback tests for each write path and execute them on the frozen candidate SHA.
+
+### RuntimeHost path normalization
+
+`build_runtime_host()` now resolves the primary database path once, before creating the operational service graph. This makes the runtime host pass an absolute primary path to EventLedger, MissionStore, OwnerSessionAuthority, scheduler and the operational services. This is a path-stability hardening; it is not evidence that every standalone constructor across the repository has a canonical-path contract.
