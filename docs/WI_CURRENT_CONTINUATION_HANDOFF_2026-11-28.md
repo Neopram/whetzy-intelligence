@@ -312,3 +312,14 @@ Canonical audit updated: `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026
 Remaining writer review: WhetzyGovernanceGateway, RuntimeAdministration, Runtime and ArtifactVault. Keep Whetzy strictly read-only; do not activate connectors. Do not wrap model/provider/network calls in SQLite transactions. Classify read-audit and external side-effect paths separately from domain state writes.
 
 G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
+
+
+## 29. WhetzyGovernanceGateway transaction and fail-closed continuation — 2026-11-28
+
+WhetzyGovernanceGateway now enforces a shared resolved database with EventLedger. Owner grant creation verifies the Owner session on the active SQLite transaction connection, then persists the grant and creation event atomically. Read authorization persists the replay-protection request, quota increment and authorization event in one transaction; audit failure rolls back the request/quota and returns no authorization.
+
+Emergency revocation is intentionally not converted to rollback-on-audit-failure: it commits the disabled grant first, then appends the audit event. This preserves fail-closed revocation if the ledger is unavailable. It is an explicit exception to domain+ledger atomicity and still needs a durable audit outbox/reconciliation mechanism. Runtime-session verification remains outside the authorization write transaction and requires a separate revocation-race review.
+
+Added three regression methods; test module has 20 methods total, all AUTHORED / NOT EXECUTED. Canonical transaction audit updated at `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`. Whetzy remains strictly read-only; no connector, repository read/write or production operation was activated.
+
+G1-05 remains IN_PROGRESS. No acceptance PASS is inferred. No tests, Actions, runtime, workers, providers, paid operations, Whetzy writes, external publication, financial operations, merge or deployment occurred.
