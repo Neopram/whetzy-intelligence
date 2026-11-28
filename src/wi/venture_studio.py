@@ -129,7 +129,7 @@ class VentureStudioService:
                 governance_docket_id=self._identifier(governance_docket_id,"governance_docket_id")
                 proof=self.governance.require_owner_ratified_resolution(
                     owner_token=owner_token,docket_id=governance_docket_id,
-                    required_evidence_refs=[f"venture:{venture_id}",f"venture-stage:{target}"])
+                    required_evidence_refs=[f"venture:{venture_id}",f"venture-stage:{target}",\n                        f"venture-decision-evidence:{evidence_ref}"])
             elif governance_docket_id is not None:
                 raise ValueError("A governance docket is only accepted for a decision stage")
             return self.foundry.transition(
