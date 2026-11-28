@@ -1,4 +1,5 @@
-import tempfile,unittest
+import sqlite3,tempfile,unittest
+from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.public_web_research import PublicWebResearch
@@ -19,3 +20,13 @@ class PublicWebResearchTests(unittest.TestCase):
  def test_daily_quota_is_persisted(self):
   self.search.search(query="one",actor_id="owner",adapter=FakeSearch())
   with self.assertRaises(PermissionError):self.search.search(query="two",actor_id="owner",adapter=FakeSearch())
+ def test_rejects_split_ledger_database(self):
+  with self.assertRaisesRegex(ValueError,"share one database"):
+   PublicWebResearch(Path(self.tmp.name)/"other.db",self.ledger,daily_limit=1)
+ def test_result_row_rolls_back_when_audit_append_fails(self):
+  with patch.object(self.ledger,"append_in_transaction",side_effect=RuntimeError("ledger failure")):
+   with self.assertRaises(RuntimeError):
+    self.search.search(query="atomic result",actor_id="owner",adapter=FakeSearch())
+  with sqlite3.connect(self.ledger.database) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM web_research_runs").fetchone()[0])
+
