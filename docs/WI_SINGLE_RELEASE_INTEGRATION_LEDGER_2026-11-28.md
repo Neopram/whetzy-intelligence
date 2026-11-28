@@ -141,3 +141,24 @@ These already define WI Institutional Operations, WI Business Ventures & Revenue
 To avoid creating competing sources of truth, the temporary duplicate `wi_institutional_division_model` config/schema was removed. The regression test now validates the existing canonical registries, and structural schemas were added at `config/institutional_divisions.schema.json` and `config/venture_studio_staffing.schema.json`.
 
 A separate pre-existing acceptance registry defect was found in the #24 source tree: two different controls shared ID `G6-16`. The external-provider identity/capability dossier control was renumbered to `G6-20`, preserving the venture/product governance control as `G6-16` and preserving the global `GOV-11` mirror. The registry now contains 213 records with unique IDs. Regression coverage already asserts ID uniqueness.
+
+
+## 9. Candidate structural checks performed (not a test-suite pass)
+
+On the candidate branch:
+- All 67 versioned `config/*.json` files were fetched and parsed successfully.
+- `config/master_continuation_acceptance.json` contains 213 records and 213 unique IDs after the G6-20 correction.
+- The archived PR #19 wave registry also parses as JSON.
+- `ui/app.js`, `ui/office-3d.js` and `tests/test_office_renderer.js` passed isolated V8 parse-only checks. This is syntax validation, not Node's test runner.
+- The isometric renderer module was loaded in an isolated V8 context with a minimal room/agent fixture. It produced room, desk and agent markup, the floor label, and a different projection after camera yaw changed. This is a focused renderer smoke check, not browser E2E.
+- UI integration was statically checked: the renderer script loads before `app.js`; the 2D/3D toggle, camera controls, SVG canvas and Knowledge Observatory DOM anchors exist; current JS references the renderer and Owner knowledge endpoints.
+- The manual-only workflow was checked to have `workflow_dispatch` and no `push` or `pull_request` trigger.
+
+Not performed:
+- Python compileall or unittest discovery;
+- Node `--check`/Node test runner on an actual Node runtime;
+- browser E2E or accessibility tests;
+- SQLite process-race, recovery, migration/rollback, backup/restore;
+- security red-team or live provider round trips.
+
+These checks do not change the Draft/release-blocked status.
