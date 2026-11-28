@@ -98,3 +98,15 @@ Whetzy sigue siendo la primera unidad estratégica. Los nuevos ventures no puede
 Este documento, enlazado desde README como `docs/ROADMAP.md`, es la hoja de ruta canónica. El archivo raíz `WI_ROADMAP.md` contenía una secuencia anterior 00–17 y no reflejaba las fases 01B, 13A–13C, 19 ni el nuevo departamento 20; queda subordinado a este documento. Los planes previos de 12 oleadas/CAP deben mapearse a esta secuencia mediante una matriz explícita antes de reutilizar sus porcentajes: no se suman fases ni se mezclan contadores sin reconciliación.
 
 La actualización es documental. No certifica que las fases estén implementadas ni autoriza cambios productivos, merges o acciones externas.
+
+## Continuation update — 2026-11-28 (current GitHub snapshot)
+
+- PR #25 remains OPEN / DRAFT / unmerged / mergeable=true.
+- Branch: integration/wi-single-release-2026-11-28.
+- HEAD: f6fa7518f083344809cccf1ab7edc4e17e13119f.
+- Base main: bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Comparison: 2,776 commits ahead, 0 behind.
+- PR diff: 521 files, +94,652 / -1,274.
+- Exact-HEAD GitHub workflow runs: none returned.
+- Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
+- No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
