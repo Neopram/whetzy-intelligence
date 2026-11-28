@@ -139,3 +139,28 @@ The prior implementation revoked agent/session credentials in a Runtime SessionA
 Added regression coverage for both revocation types when ledger append fails, pending outbox persistence, successful retry/reconciliation, chain integrity and split-authority database rejection. The test module contains seven methods; AUTHORED, NOT EXECUTED.
 
 Operational caveat: if the underlying database itself cannot commit (for example, disk-full or filesystem failure), neither revocation nor its outbox can be guaranteed durable by SQLite. Disk-full and power-loss drills remain open. No worker was activated; reconciliation is an Owner-invoked capability only.
+
+
+## Follow-up continuation — Whetzy revocation outbox, Runtime database fence, ArtifactVault read audit
+
+### WhetzyGovernanceGateway emergency revocation
+
+Closed the previously documented missing durable-intent gap. The gateway now creates `whetzy_access_audit_outbox`. Emergency revocation updates the grant and attempts the ledger append in one `BEGIN IMMEDIATE` transaction. If the hash-chain append fails, the disabled grant and a `PENDING` audit intent commit together; the original failure is surfaced. Owner-authenticated `reconcile_audit_outbox` appends the pending event and marks it reconciled atomically. No connector or repository retrieval is performed.
+
+The gateway now enforces that EventLedger, OwnerSessionAuthority and SessionAuthority resolve to the same database. Runtime-session verification for authorization now occurs using the same locked transaction connection as the request-id/quota/audit write, fencing a concurrent session revocation from racing between verification and grant consumption.
+
+Regression coverage now checks emergency revocation outbox persistence/reconciliation and hash-chain verification, plus split runtime-authority rejection. Gateway tests: 21 methods; AUTHORED, NOT EXECUTED.
+
+### AgentRuntime database boundary
+
+AgentRuntime now rejects construction unless EventLedger, MissionStore, TaskScheduler and SessionAuthority all resolve to the same SQLite database. This closes a configuration mode where authenticated sessions, task leases and runtime records could silently diverge across files. Runtime tests: 30 methods; AUTHORED, NOT EXECUTED.
+
+This is a storage-boundary guard only. It does not yet close all Runtime domain/audit split writes. Remaining Runtime work includes successful run-row/audit coupling, failure event/outbox handling, mailbox reply audit recovery, clearance-denial audit behavior, and tool-action outcome reconciliation. Provider/model/tool calls must remain outside SQLite write transactions.
+
+### ArtifactVault read audit
+
+ArtifactVault now enforces that any supplied OwnerSessionAuthority and SessionAuthority share its database with EventLedger. Protected artifact reads append `artifact.encrypted.read` in a transaction. If the append fails, the system persists a `PENDING` row in `artifact_audit_outbox`, denies the read (plaintext is not returned), and surfaces an access-denied error. An Owner-session-authenticated reconciliation method retries the hash-chain append and closes the outbox row atomically.
+
+Added regression coverage for fail-closed read denial, pending audit persistence, Owner reconciliation and ledger-chain verification; also added split-Owner-authority rejection. ArtifactVault tests: 12 methods; AUTHORED, NOT EXECUTED.
+
+All counts above are source-level test-method inventories, not executed coverage. No tests, workflows, Actions or runtime operations were executed. G1-05 remains IN_PROGRESS.
