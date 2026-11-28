@@ -370,3 +370,13 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 - Total new test methods in the scheduler recovery/parity continuation: five across `tests/test_owner_auth.py`, `tests/test_scheduler.py` and `tests/test_mission_plan_dispatcher.py`. All are authored, NOT EXECUTED.
 - Acceptance G1-05 remains IN_PROGRESS; registry remains 214 unique controls (4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED). No acceptance state was promoted.
 - Full differential equivalence of both queue writers, two-process race tests, crash/restart fault injection, real migration checks and exact-SHA suite remain open. No Actions run, merge or deployment occurred.
+
+
+## Exact code snapshot before this status-document update — 2026-11-28
+
+- Branch: `integration/wi-single-release-2026-11-28`; code HEAD: `e2616838af715a241a65e228ea977a52e2d2d33c`; base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- GitHub compare: 2,885 commits ahead / 0 behind. PR #25 remains OPEN / DRAFT / unmerged / mergeable=true; 524 changed files; 95,680 additions / 1,283 deletions.
+- Exact-HEAD PR workflow runs returned: 0. Combined status endpoint was unavailable to the integration (HTTP 403); no status conclusion is inferred.
+- Structural re-fetch confirmed the current source contains persisted parent-state/dependency revalidation under the write lock, the direct dispatcher payload validator and size cap, and the Owner transaction-bound verification. Acceptance JSON parses with 214 unique IDs and counts 4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED / 0 WAIVED.
+- Current test inventory in the touched files: 37 scheduler test methods, 11 MissionPlanDispatcher test methods and 10 Owner auth test methods. This is a source inventory only; none were executed in this tranche.
+- The documentation commit that appends this snapshot will supersede the code HEAD above; re-fetch the branch HEAD before any final verification.
