@@ -136,3 +136,13 @@ Source commits in this tranche: owner-auth transaction binding `7ff41f9b6e09132e
 Three tests were authored, not executed. Exact-SHA test execution, real migration against a pre-upgrade DB copy, crash/restart and two-process contention tests, adapter interruption, MissionPlanDispatcher parity review, evidence-artifact content verification and independent security review remain open. No Actions run was triggered and no acceptance status was promoted.
 
 The canonical acceptance registry remains 214 unique controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED. G1-05 and G1-07 remain IN_PROGRESS. Do not mark the scheduler wave complete or the release merge-ready from source inspection alone.
+
+
+## 12. Scheduler queue-writer parity — 2026-11-28
+
+- `TaskScheduler.enqueue` now revalidates the persisted parent mission status and department, plus dependency existence and same-mission membership, inside `BEGIN IMMEDIATE` before insertion. The earlier MissionStore read is a fast precheck only.
+- The intentional direct `MissionPlanDispatcher` queue writer now applies the same secret-bearing payload validator as `TaskScheduler.enqueue`, enforces the 32 KiB task payload cap and bounds the assigned principal ID. It preserves the atomic mission approval + mission transition + task batch + ledger transaction.
+- Added regressions for stale parent-state rejection and direct-writer validator failure rollback.
+- Total new test methods in the scheduler recovery/parity continuation: five across `tests/test_owner_auth.py`, `tests/test_scheduler.py` and `tests/test_mission_plan_dispatcher.py`. All are authored, NOT EXECUTED.
+- Acceptance G1-05 remains IN_PROGRESS; registry remains 214 unique controls (4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED). No acceptance state was promoted.
+- Full differential equivalence of both queue writers, two-process race tests, crash/restart fault injection, real migration checks and exact-SHA suite remain open. No Actions run, merge or deployment occurred.
