@@ -2927,7 +2927,8 @@ class Handler(BaseHTTPRequestHandler):
                     result=service.assess_merit(assessor_token=token,agent_id=payload.get("agent_id"),
                         department=payload.get("department"),evidence_refs=payload.get("evidence_refs"),
                         dimensions=payload.get("dimensions"),
-                        integrity_flags=payload.get("integrity_flags"))
+                        integrity_flags=payload.get("integrity_flags"),
+                        review_case_id=payload.get("review_case_id"))
                 else:
                     result=service.assess_succession(assessor_token=token,role_id=payload.get("role_id"),
                         candidate_agent_id=payload.get("candidate_agent_id"),
@@ -3908,7 +3909,15 @@ class Handler(BaseHTTPRequestHandler):
                 principal=self.server.verify_principal(token)
                 if principal.get("role")!="OWNER":
                     self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                if request_path=="/api/owner/academy/curricula/publish":
+                if request_path=="/api/owner/academy/artifact-review-grants":
+                    result=service.grant_assessor_artifact_access(owner_token=token,
+                        artifact_ref=payload.get("artifact_ref"),learner_id=payload.get("learner_id"),
+                        assessor_id=payload.get("assessor_id"),department=payload.get("department"),
+                        review_case_id=payload.get("review_case_id"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/artifact-review-grants/revoke":
+                    result=service.revoke_assessor_artifact_access(owner_token=token,
+                        grant_id=payload.get("grant_id"),reason_ref=payload.get("reason_ref"))
+                elif request_path=="/api/owner/academy/curricula/publish":
                     result=service.publish_curriculum(owner_token=token,course=payload.get("course"))
                 elif request_path=="/api/owner/academy/certificates/issue":
                     result=service.issue_certificate(owner_token=token,
