@@ -96,3 +96,21 @@ The full report is local and ignored by Git. Record the SHA and summary in the P
 ## 7. Safety and branch disposition
 
 No merge, rebase, force-push, retarget, production activation, external write, Whetzy repository write, provider activation, paid spend, money movement or live trading was performed by this audit. `main` was not modified. PR #24 remains Draft and unmerged. All claims in this file are scoped to source inspection and repository metadata unless accompanied by a separate exact-SHA execution report.
+
+
+## Institutional structure and single-release consolidation — 2026-11-28
+
+Added and indexed:
+- `docs/WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md`: establishes WI Institutional Operations and WI Business Ventures & Revenue as distinct accountability layers; defines six commercial studios; reuses existing departments rather than duplicating department/security IDs; preserves Whetzy isolation and Financial Intelligence research/trading boundaries; defines venture economics and stage gates.
+- `docs/WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md`: records the live open-PR snapshot, dependency topology, source-PR classification and a phased process to create one canonical integration PR and one controlled deployment.
+- `docs/INDEX.md` links both documents.
+
+### Live PR snapshot observed through GitHub API
+
+15 open PRs: #8, #10–#20 (excluding #21), and #22–#24. #24 remains Draft and targets feature/master-continuation-execution-program. #23 is based on the WI 2.0 program branch. #8 and #10 are independent main-based feature branches; #15/#16 are siblings based on #14; #19/#20 are main-based program branches; #17/#18/#22 form the token/wealth stack. Exact heads and bases are recorded in the consolidation plan and must be refreshed before integration.
+
+This snapshot is not yet a complete repository-wide disposition: PRs #1–#7 and #9, merged/closed PRs, all no-PR branches, tags and releases still require a provenance audit. Do not close or archive source PRs before their unique accepted changes are represented in the canonical branch or formally rejected.
+
+### Important disposition
+
+No branches were merged, rebased, force-pushed, retargeted or deployed. No test suite was run. PR #24 remains Draft. The new documents define the target and procedure; they do not prove the commercial division is implemented or the repository is ready for a single release. Preserve the Owner approval gate for final merge and deployment.
