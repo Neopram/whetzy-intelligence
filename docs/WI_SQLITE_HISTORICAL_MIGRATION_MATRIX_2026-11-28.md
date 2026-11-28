@@ -72,3 +72,15 @@ This closes the previously documented source-level split-write gap in the candid
 ### MissionStore concurrency regressions — 2026-11-28
 
 Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
+
+
+## MissionStore consumer database contract — 2026-11-28
+
+A follow-up source audit confirmed the RuntimeHost's shared-file wiring and identified two constructor gaps in consumers that can be instantiated independently:
+
+- `TaskScheduler` now requires its resolved path to equal both `MissionStore.database` and `EventLedger.database`.
+- `MissionPlanDispatcher` now requires its resolved path to equal `EventLedger.database`.
+
+Regression methods were added to the scheduler and dispatcher test modules. They are AUTHORED, NOT EXECUTED. The detailed consumer audit is `docs/WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md`.
+
+This does not complete the historical schema inventory. MissionStore still has no explicit additive migration/version contract, and other WI SQLite owners have not yet been exhaustively enumerated. G1-05 remains IN_PROGRESS.
