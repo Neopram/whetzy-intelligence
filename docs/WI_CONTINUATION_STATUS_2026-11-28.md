@@ -392,3 +392,13 @@ Re-fetch the PR head and acceptance registry before relying on this snapshot; su
 
 
 **Additional reconciliation-auth fence — 2026-11-28:** `ActionReconciler.resolve_authenticated` now passes the Owner session authority into the reconciliation operation and verifies it on the same active `BEGIN IMMEDIATE` connection used for action status, auxiliary budget disposition, reconciliation record and ledger writes. This closes the session-revocation race for action reconciliation as well as scheduler release. A regression asserts that the verifier receives an active transaction; authored, NOT EXECUTED. Owner-authenticated history reads are still separate read paths and require a distinct revocation/privacy review.
+
+
+## Exact candidate snapshot — SQLite concurrency tranche — 2026-11-28
+
+- PR #25 head at this snapshot: `cc33c6ea11e522b108ef40029faf925b3168a7f6`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: OPEN / DRAFT / unmerged / mergeable=true; 2,907 commits ahead / 0 behind; 524 changed files; +95,943 / -1,284.
+- Exact-HEAD PR workflow runs returned: 0.
+- Structural checks on source files: all five schema initializers contain `BEGIN IMMEDIATE`; ActionReconciler uses transaction-bound Owner auth; 214 acceptance IDs are unique (4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED / 0 WAIVED).
+- Test inventory: 32 budget tests, 38 scheduler tests, 14 reconciliation tests. These are counts of authored test methods only; no test execution is claimed.
+- The commit appending this snapshot will supersede this HEAD. Re-fetch the branch before any final verification.
