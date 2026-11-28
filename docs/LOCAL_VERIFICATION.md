@@ -122,3 +122,8 @@ Keep PR #24 Draft and unmerged until exact-SHA execution evidence, browser E2E, 
 
 
 The unified verifier also checks `ui/office-3d.js` syntax and runs `tests/test_office_renderer.js` to validate isometric projection, room labels, agent selection markup and camera yaw. The GitHub Actions workflow invokes the same verifier; do not duplicate this test as a separate workflow step.
+
+
+### Frontend syntax coverage update — 2026-11-28
+
+The unified verifier now syntax-checks all three JavaScript entrypoints referenced by `ui/index.html`: `ui/office-3d.js`, `ui/app.js` and `ui/wealth-capital.js`, and retains the renderer projection contract check. These checks are authored in the verifier and will run during the final local verification pass; they have not been executed in this integration session.
