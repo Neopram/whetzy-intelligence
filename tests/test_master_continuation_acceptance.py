@@ -18,9 +18,13 @@ class MasterContinuationAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(isinstance(value, str) and value for value in ids))
 
-    def test_all_ten_gates_are_represented(self):
+    def test_all_master_gates_and_cross_wave_controls_are_represented(self):
         phases = {item["phase"] for item in self.registry["items"]}
-        self.assertEqual(phases, {f"G{i}" for i in range(10)})
+        canonical_gates = {f"G{i}" for i in range(10)}
+        cross_wave_phases = {"W3", "W4", "W8", "W9", "W10", "G11"}
+        self.assertTrue(canonical_gates.issubset(phases))
+        self.assertTrue(cross_wave_phases.issubset(phases))
+        self.assertTrue(all(isinstance(phase, str) and phase for phase in phases))
 
     def test_statuses_and_evidence_contract_are_valid(self):
         allowed = set(self.registry["allowed_statuses"])
