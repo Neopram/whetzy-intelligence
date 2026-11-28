@@ -52,7 +52,10 @@ class ResourceBudgetLedger:
         self.ledger = ledger
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            # Serialize additive schema upgrades so concurrent process startup cannot
+            # race between PRAGMA table_info and ALTER TABLE.
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS resource_budget_limits (
                 dimension TEXT NOT NULL, scope_id TEXT NOT NULL, period TEXT NOT NULL,
                 max_units INTEGER NOT NULL, updated_at TEXT NOT NULL,
