@@ -577,7 +577,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Task-level leases, fencing, interruption reconciliation with explicit uncertainty hold and no automatic replay are implemented. RuntimeHost provisions a dormant bounded WorkerSupervisor only when principals, providers and both encryption stores are ready; RuntimeServiceRunner starts it only with explicit start_workers=True and drains it through host lifecycle. The fixed-host OpenAI-compatible adapter now accepts the shared cancellation Event and closes its active HTTP(S) connection on cancellation; AgentRuntime maps cancellation-triggered transport failure to RuntimeCancelled and conservatively settles reserved budgets. Remaining gaps: target-host socket/process-kill fault-injection and crash-recovery evidence, OS service orchestration, and independent operational review. Socket closure is best-effort, not a hard kill guarantee.",
+      "blocker": "Task-level leases, fencing, interruption reconciliation with explicit uncertainty hold and no automatic replay are implemented. RuntimeHost provisions a dormant bounded WorkerSupervisor only when principals, providers and both encryption stores are ready; RuntimeServiceRunner starts it only with explicit start_workers=True and drains it through host lifecycle. The fixed-host OpenAI-compatible adapter now accepts the shared cancellation Event and closes its active HTTP(S) connection on cancellation; AgentRuntime maps cancellation-triggered transport failure to RuntimeCancelled and conservatively settles reserved budgets. Remaining gaps: target-host socket/process-kill fault-injection and crash-recovery evidence, OS service orchestration, and independent operational review. Socket closure is best-effort, not a hard kill guarantee. Scheduler requeue now also fails closed while primary task or task/mission-correlated auxiliary resource reservations remain RESERVED; Owner must reconcile those reservations before queue eligibility is restored. Regression coverage authored, not executed.",
       "evidence": [
         "src/wi/worker_supervisor.py",
         "tests/test_worker_supervisor.py",
@@ -671,9 +671,10 @@
         "tests/test_providers.py: authored regressions cover pre-cancelled provider requests and closure of an in-flight HTTP(S) transport; NOT EXECUTED. AgentRuntime propagates cooperative cancellation only to adapters declaring support; hard process-kill/host recovery remains unverified.",
         "src/wi/worker_supervisor.py: cooperative RuntimeCancelled is treated as normal shutdown, counted separately per agent and exposed in status/run summaries; it does not increment worker errors or enter ERROR_BACKOFF. Duplicate cancellation checkpoint removed from AgentRuntime.",
         "tests/test_worker_supervisor.py: authored regression verifies cancellation ends STOPPED, increments cancelled_runs, records STOPPED heartbeat and leaves errors at zero; NOT EXECUTED.",
-        "tests/test_worker_supervisor.py: authored regression verifies cooperative cancellation is counted separately and does not become a worker error; NOT EXECUTED."
+        "tests/test_worker_supervisor.py: authored regression verifies cooperative cancellation is counted separately and does not become a worker error; NOT EXECUTED.",
+        "2026-11-28 candidate hardening: Owner session verification for expired-task release now runs on the same BEGIN IMMEDIATE connection as the queue transition, preventing a concurrent revocation race. tests/test_owner_auth.py and tests/test_scheduler.py add transaction-bound auth/revocation regressions; TEST_AUTHORED, NOT EXECUTED."
       ],
-      "last_verified": "2026-11-25",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -723,7 +724,7 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage, with explicit units and UTC daily/monthly periods. Owner-only aggregate reconciliation reports outstanding/settled units and overruns. New append-only provider usage calibration records capture evidence references/digests, model identity, observed estimates and provider-reported token counts; the Owner projection computes per-sample absolute error without changing runtime estimates or limits. Owner-configured warning/critical alert thresholds now evaluate reserved plus settled usage against explicit limits. Remaining: independently verify actual provider usage exports/metadata and calibrate against provider evidence, FGT must explicitly configure operational limits and alert policies (none are invented), and meter any future non-inference compute workloads.",
+      "blocker": "Durable Owner-configured budgets cover provider, task, agent, department, tool, compute and storage, with explicit units and UTC daily/monthly periods. Owner-only aggregate reconciliation reports outstanding/settled units and overruns. New append-only provider usage calibration records capture evidence references/digests, model identity, observed estimates and provider-reported token counts; the Owner projection computes per-sample absolute error without changing runtime estimates or limits. Owner-configured warning/critical alert thresholds now evaluate reserved plus settled usage against explicit limits. Remaining: independently verify actual provider usage exports/metadata and calibrate against provider evidence, FGT must explicitly configure operational limits and alert policies (none are invented), and meter any future non-inference compute workloads. Scheduler requeue is now coupled to reservation closure, but reservation-evidence content is still an Owner-supplied reference rather than independently verified provider evidence; exact-SHA tests and interruption/concurrency fault injection remain open.",
       "evidence": [
         "src/wi/runtime.py:provider_daily_usage",
         "tests/test_runtime.py",
@@ -753,9 +754,10 @@
         "tests/test_resource_budgets.py: authored regression asserts compute/tool/storage unit semantics; NOT EXECUTED.",
         "src/wi/mission_control.py: Owner-authenticated POST /api/owner/resource-budgets/alert-policy configures warning/critical thresholds only against an existing explicit budget limit; GET /api/owner/resource-budgets/alerts?period=... evaluates current usage.",
         "src/wi/resource_budgets.py: alert evaluation explicitly reports read_only=true and budget_limits_mutated=false; no limits or thresholds are invented.",
-        "tests/test_mission_control.py: authored HTTP regression covers Owner-only policy configuration and read-only alert evaluation; NOT EXECUTED."
+        "tests/test_mission_control.py: authored HTTP regression covers Owner-only policy configuration and read-only alert evaluation; NOT EXECUTED.",
+        "2026-11-28 candidate hardening: owner_release_after_reconciliation refuses REQUEUE while resource_budget_reservations for the task or resource_dimension_reservations correlated to task/mission remain RESERVED; the guard is checked in the same SQLite transaction as the queue transition. tests/test_scheduler.py covers primary and auxiliary reservation gates; TEST_AUTHORED, NOT EXECUTED."
       ],
-      "last_verified": "2026-11-25",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
