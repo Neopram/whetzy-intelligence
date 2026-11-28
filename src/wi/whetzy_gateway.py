@@ -1,10 +1,12 @@
 """Fail-closed read-only authorization gateway for Whetzy; does not fetch data."""
 from __future__ import annotations
+import json
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from .ledger import EventLedger, utc_now
+from .ledger import EventLedger, canonical_json, utc_now
 
 class WhetzyAccessDenied(PermissionError):
     """A Whetzy request has no valid exact-scope grant."""
@@ -52,6 +54,12 @@ class WhetzyGovernanceGateway:
                 request_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL, agent_id TEXT NOT NULL,
                 resource TEXT NOT NULL, operation TEXT NOT NULL, environment TEXT NOT NULL,
                 purpose TEXT NOT NULL, data_class TEXT NOT NULL, authorized_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS whetzy_access_audit_outbox(
+                outbox_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, actor_version TEXT NOT NULL,
+                event_type TEXT NOT NULL, aggregate_id TEXT NOT NULL, correlation_id TEXT NOT NULL,
+                payload_json TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('PENDING','RECONCILED')),
+                created_at TEXT NOT NULL, reconciled_at TEXT, last_error TEXT)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_whetzy_audit_outbox_status ON whetzy_access_audit_outbox(status,created_at)")
 
     @staticmethod
     def _timestamp(value: str) -> datetime:
@@ -114,21 +122,55 @@ class WhetzyGovernanceGateway:
     def revoke_read_grant(self, *, owner_token: str, grant_id: str, reason_ref: str) -> None:
         if not isinstance(grant_id,str) or not grant_id.strip() or not isinstance(reason_ref,str) or not reason_ref.strip():
             raise ValueError("Grant ID and revocation evidence are required")
-        now = utc_now()
+        audit_error = None
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             actor = self._owner(owner_token, _connection=db)
+            now = utc_now()
             changed = db.execute("""UPDATE whetzy_access_grants
                 SET enabled=0,revoked_at=?,revocation_ref=?
                 WHERE grant_id=? AND enabled=1 AND revoked_at IS NULL""",
                 (now,reason_ref.strip(),grant_id)).rowcount
-        if changed != 1:
-            raise WhetzyAccessDenied("Grant unknown, revoked or inactive")
-        # Emergency revocation deliberately commits before the audit append. If the
-        # ledger is unavailable, the grant remains disabled (fail-closed behavior).
-        self.ledger.append(actor_id=actor,actor_version="owner-session",domain="whetzy-access",
-            event_type="whetzy.read_grant_revoked",aggregate_id=grant_id,correlation_id=grant_id,
-            payload={"reason_ref":reason_ref.strip(),"policy_version":self.POLICY_VERSION})
+            if changed != 1:
+                raise WhetzyAccessDenied("Grant unknown, revoked or inactive")
+            payload={"reason_ref":reason_ref.strip(),"policy_version":self.POLICY_VERSION}
+            try:
+                self.ledger.append_in_transaction(db,actor_id=actor,actor_version="owner-session",
+                    domain="whetzy-access",event_type="whetzy.read_grant_revoked",
+                    aggregate_id=grant_id,correlation_id=grant_id,payload=payload)
+            except Exception as exc:
+                db.execute("""INSERT INTO whetzy_access_audit_outbox
+                    (outbox_id,actor_id,actor_version,event_type,aggregate_id,correlation_id,
+                     payload_json,status,created_at,reconciled_at,last_error)
+                    VALUES(?,?,?,'whetzy.read_grant_revoked',?,?,?,'PENDING',?,NULL,?)""",
+                    (uuid.uuid4().hex,actor,"owner-session",grant_id,grant_id,
+                     canonical_json(payload),now,str(exc)[:500]))
+                audit_error=exc
+        # The disabled grant and pending audit intent commit together. Never reactivate
+        # an emergency-revoked grant merely because the hash-chain append was unavailable.
+        if audit_error is not None:
+            raise audit_error
+
+    def reconcile_audit_outbox(self, *, owner_token: str, limit: int = 100) -> dict[str, int]:
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 500:
+            raise ValueError("limit must be between 1 and 500")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
+            rows=db.execute("""SELECT outbox_id,actor_id,actor_version,event_type,
+                aggregate_id,correlation_id,payload_json FROM whetzy_access_audit_outbox
+                WHERE status='PENDING' ORDER BY created_at,outbox_id LIMIT ?""",(limit,)).fetchall()
+            for row in rows:
+                self.ledger.append_in_transaction(db,actor_id=row["actor_id"],
+                    actor_version=row["actor_version"],domain="whetzy-access",
+                    event_type=row["event_type"],aggregate_id=row["aggregate_id"],
+                    correlation_id=row["correlation_id"],payload=json.loads(row["payload_json"]))
+                db.execute("""UPDATE whetzy_access_audit_outbox SET status='RECONCILED',
+                    reconciled_at=?,last_error=NULL WHERE outbox_id=? AND status='PENDING'""",
+                    (utc_now(),row["outbox_id"]))
+            pending=db.execute("SELECT COUNT(*) FROM whetzy_access_audit_outbox WHERE status='PENDING'").fetchone()[0]
+        return {"reconciled":len(rows),"pending":pending}
 
     def authorize_read(self, *, runtime_token: str, grant_id: str, request_id: str,
                        resource: str, target_repository: str, target_ref: str,
