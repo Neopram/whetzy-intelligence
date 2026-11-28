@@ -78,6 +78,8 @@ class MissionStore:
             raise ValueError("owner_approval_required must be a boolean")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM missions WHERE mission_id=?", (mission_id,)).fetchone():
+                raise ValueError(f"Mission already exists: {mission_id}")
             event = self.ledger.append_in_transaction(db, actor_id=created_by,
                 actor_version="unknown", domain=department, event_type="mission.created",
                 aggregate_id=mission_id, correlation_id=mission_id,
