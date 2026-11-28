@@ -29,7 +29,8 @@ VENTURE_STAGES = {
 class VentureFoundry:
     """Track venture hypotheses through evidence, sandbox validation and owner decision."""
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,\n                 owner_sessions: Any = None, governance: Any = None):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
+                 owner_sessions: Any = None, governance: Any = None):
         self.database = str(database)
         self.ledger = ledger
         self.owner_id = owner_id
