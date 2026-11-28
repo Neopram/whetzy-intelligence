@@ -27,15 +27,18 @@ class ReleaseReadinessService:
 
     def __init__(self, database: str | Path, *, product_lifecycle: ProductLifecycle,
                  asset_review: AssetReviewService, owner_sessions: Any, owner_id: str,
-                 artifact_store: ArtifactStore):
-        if not all((product_lifecycle, asset_review, owner_sessions, artifact_store)):
-            raise ValueError("Release readiness requires lifecycle, QA, Owner sessions and artifact store")
+                 artifact_store: ArtifactStore, governance: Any):
+        if not all((product_lifecycle, asset_review, owner_sessions, artifact_store, governance)):
+            raise ValueError("Release readiness requires lifecycle, QA, Owner sessions, artifact store and institutional governance")
+        if not callable(getattr(governance, "require_owner_ratified_resolution", None)):
+            raise ValueError("Institutional governance ratification verifier is required")
         self.database = str(database)
         self.product_lifecycle = product_lifecycle
         self.asset_review = asset_review
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         self.artifact_store = artifact_store
+        self.governance = governance
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.executescript("""
@@ -45,19 +48,31 @@ class ReleaseReadinessService:
                     rights_evidence_json TEXT NOT NULL, release_manifest_json TEXT NOT NULL,
                     release_manifest_sha256 TEXT NOT NULL, owner_id TEXT NOT NULL,
                     owner_session_nonce TEXT NOT NULL, approved_at TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK(status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED')
+                    status TEXT NOT NULL CHECK(status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED'),
+                    governance_docket_id TEXT,
+                    governance_decision_digest TEXT
                 );
                 CREATE TRIGGER IF NOT EXISTS release_approvals_no_update
                 BEFORE UPDATE ON owner_release_approvals BEGIN SELECT RAISE(ABORT,'release approvals are append-only'); END;
                 CREATE TRIGGER IF NOT EXISTS release_approvals_no_delete
                 BEFORE DELETE ON owner_release_approvals BEGIN SELECT RAISE(ABORT,'release approvals are append-only'); END;
             """)
+            columns={row[1] for row in db.execute("PRAGMA table_info(owner_release_approvals)")}
+            if "governance_docket_id" not in columns:
+                db.execute("ALTER TABLE owner_release_approvals ADD COLUMN governance_docket_id TEXT")
+            if "governance_decision_digest" not in columns:
+                db.execute("ALTER TABLE owner_release_approvals ADD COLUMN governance_decision_digest TEXT")
 
     def approve(self, *, owner_session: str, version_id: str, review_case_id: str,
-                rights_evidence_refs: list[str], release_manifest: dict[str, Any]) -> dict[str, Any]:
+                rights_evidence_refs: list[str], release_manifest: dict[str, Any],
+                governance_docket_id: str) -> dict[str, Any]:
         identity = self.owner_sessions.verify(owner_session)
         if getattr(identity, "owner_id", None) != self.owner_id:
             raise PermissionError("Only the configured authenticated Owner may approve release readiness")
+        if not isinstance(governance_docket_id, str) or not governance_docket_id.strip():
+            raise ReleaseReadinessError("A FGT-ratified institutional governance docket is required")
+        governance_proof = self.governance.require_owner_ratified_resolution(
+            owner_token=owner_session,docket_id=governance_docket_id.strip())
         if not isinstance(rights_evidence_refs, list) or not rights_evidence_refs:
             raise ReleaseReadinessError("Explicit rights and chain-of-title evidence is required")
         if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 500 for ref in rights_evidence_refs):
@@ -100,13 +115,20 @@ class ReleaseReadinessService:
         approval_id = "ra-" + uuid.uuid4().hex
         approved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with sqlite3.connect(self.database) as db:
-            db.execute("""INSERT INTO owner_release_approvals VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO owner_release_approvals
+                (approval_id,asset_id,version_id,artifact_ref,artifact_sha256,review_case_id,
+                 rights_evidence_json,release_manifest_json,release_manifest_sha256,owner_id,
+                 owner_session_nonce,approved_at,status,governance_docket_id,governance_decision_digest)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (approval_id, version["asset_id"], version_id, version["artifact_ref"],
                  version["artifact_sha256"], review_case_id, _canonical(rights_evidence_refs),
                  manifest_json, manifest_hash, self.owner_id, identity.nonce, approved_at,
-                 "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"))
+                 "OWNER_RELEASE_APPROVED_NOT_PUBLISHED", governance_proof["docket_id"],
+                 governance_proof["decision_digest"]))
         return {"approval_id": approval_id, "asset_id": version["asset_id"],
                 "version_id": version_id, "artifact_sha256": version["artifact_sha256"],
                 "review_case_id": review_case_id, "release_manifest_sha256": manifest_hash,
                 "owner_id": self.owner_id, "approved_at": approved_at,
-                "status": "OWNER_RELEASE_APPROVED_NOT_PUBLISHED"}
+                "status": "OWNER_RELEASE_APPROVED_NOT_PUBLISHED",
+                "governance_docket_id": governance_proof["docket_id"],
+                "governance_decision_digest": governance_proof["decision_digest"]}
