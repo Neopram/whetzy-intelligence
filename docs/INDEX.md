@@ -24,6 +24,9 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## Architecture and governance
 
+- [Single-release integration ledger](WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md) — source PR disposition, branch provenance, conflict decisions, integrated batches and remaining release gates.
+- [Virtual Headquarters roadmap](WI_VIRTUAL_HEADQUARTERS_ROADMAP.md) — isometric renderer, staged interaction roadmap and production exclusions.
+
 - [Virtual Headquarters roadmap](WI_VIRTUAL_HEADQUARTERS_ROADMAP.md) — isometric renderer, staged interaction roadmap and production exclusions.
 
 - [Institutional structure and Business Ventures & Revenue](WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md) — division mandate, six commercial studios, venture accountability and Whetzy/financial separation.
