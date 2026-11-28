@@ -200,6 +200,9 @@ def main() -> int:
     stages.append(_inventory("wi_institutional_roster_audit.py",
                              "Institutional roster, Academy and venture staffing integrity",
                              ("errors",)))
+    stages.append(_inventory("wi_release_contract_audit.py",
+                             "Release JSON Schema references, acceptance IDs, route and UI asset contracts",
+                             ("errors",)))
 
     env = os.environ.copy()
     src_path = str(ROOT / "src")
@@ -236,6 +239,8 @@ def main() -> int:
         "Isometric Headquarters JavaScript syntax", "Founder wealth workspace JavaScript syntax",
         "Isometric renderer projection contract",
         "Read-only repository inventory", "Read-only scheduler/task_queue call graph",
+        "Institutional roster, Academy and venture staffing integrity",
+        "Release JSON Schema references, acceptance IDs, route and UI asset contracts",
         "Complete Python unit and HTTP contract test discovery",
     }
     core_ok = all(item["status"] == "PASS" for item in stages if item["name"] in core_names)
