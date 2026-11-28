@@ -25,6 +25,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 ## Architecture and governance
 
 - [Single-release integration ledger](WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md) — source PR disposition, branch provenance, conflict decisions, integrated batches and remaining release gates.
+- [Single-release cutover runbook](WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md) — one deployment sequence, topology blocker, smoke tests, Owner approvals and rollback.
 - [Virtual Headquarters roadmap](WI_VIRTUAL_HEADQUARTERS_ROADMAP.md) — isometric renderer, staged interaction roadmap and production exclusions.
 
 
