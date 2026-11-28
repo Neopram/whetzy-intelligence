@@ -235,5 +235,15 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
             self.assertEqual(0, db.execute("SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'").fetchone()[0])
 
 
+
+    def test_rejects_split_runtime_authority_database(self):
+        other_db=Path(self.temp.name)/"other-runtime.sqlite3"
+        other_runtime=SessionAuthority(b"other-whetzy-runtime-secret-at-least-32",
+            [AgentPrincipal("agent-a","v1",("product-engineering",),("python",))],database=other_db)
+        with self.assertRaisesRegex(ValueError,"SessionAuthority must share one database"):
+            WhetzyGovernanceGateway(self.db,owner_sessions=self.owner,
+                runtime_sessions=other_runtime,ledger=self.ledger,owner_id="FGT")
+
+
 if __name__=="__main__":
     unittest.main()
