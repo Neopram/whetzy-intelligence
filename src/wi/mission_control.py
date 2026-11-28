@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
+from .knowledge import KnowledgeStore
 from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
@@ -129,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/tasks","/api/missions",
         }
         owner_only=(path.startswith(("/api/whetzy/","/api/institution/",
-                "/api/operations/","/api/research/","/api/runtime/"))
+                "/api/operations/","/api/research/","/api/runtime/","/api/knowledge/"))
             or path in owner_only_paths
             or (path.startswith("/api/agents/") and path.endswith("/events")))
         if owner_only:
@@ -146,6 +147,14 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service":"wi-mission-control","status":"controlled_local","owner_mutations":"authenticated_only","history_chain_valid":report.chain_valid,
                 "event_count":report.event_count,"runtime":"not_started","external_connectors":"disabled"})
             return
+        if path.startswith("/api/knowledge/"):
+            knowledge=self.server.knowledge
+            if path=="/api/knowledge/summary": self._json(knowledge.summary()); return
+            if path=="/api/knowledge/sources": self._json(knowledge.list_sources()); return
+            if path=="/api/knowledge/documents": self._json(knowledge.list_documents(limit=100)); return
+            if path=="/api/knowledge/claims": self._json(knowledge.list_claims(limit=100)); return
+            self._send(404,"Unknown knowledge endpoint","text/plain; charset=utf-8"); return
+
         if path.startswith("/api/whetzy/"):
             if path == "/api/whetzy/integration-status":
                 runtime_host = getattr(self.server, "runtime_host", None)
@@ -3959,6 +3968,7 @@ def main():
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.ledger=EventLedger(database)
+    httpd.knowledge=KnowledgeStore(database,httpd.ledger,owner_id=owner_id)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
     httpd.operations=OperationsStore(database,httpd.ledger,owner_id=owner_id,
         department_catalog=ROOT/"config"/"departments.json")
