@@ -326,3 +326,7 @@ Added artifact-vault and Mission Control HTTP regression tests. TEST_AUTHORED, n
 - Exact-HEAD GitHub workflow runs: none returned.
 - Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
 - No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
+
+## Mission Control route inventory delta — 2026-11-28
+
+Added two Owner-only Academy artifact-review grant routes (grant and revoke) with direct HTTP regression coverage. The historical 198-pattern inventory is now at least +2 patterns; a full exact method/path recount is still required. Tests authored, not executed.
