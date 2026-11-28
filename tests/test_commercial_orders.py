@@ -18,6 +18,10 @@ class FakeVerifier:
 
 
 class CommercialOrderTests(unittest.TestCase):
+    def test_rejects_private_in_memory_database(self):
+        with self.assertRaisesRegex(ValueError, "file-backed"):
+            CommercialOrderService(":memory:", payment_verifier=FakeVerifier())
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.db=str(Path(self.tmp.name)/"wi.sqlite")
