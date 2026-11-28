@@ -446,3 +446,8 @@ Source review found that `MissionStore.create()`, `record_owner_approval()` and 
 - Authenticated Owner verification now runs with `owner_sessions.verify(token, _connection=db)` inside the same write transaction, fencing revocation races. RuntimeHost already supplies the shared host database to these components.
 - `tests/test_missions.py` adds injected failure rollback checks for create/approval/transition, transaction-bound Owner verification, revoked-session and database-mismatch checks. 12 test methods in this file. All authored, NOT EXECUTED.
 - G1-05 remains IN_PROGRESS pending execution, broader process-level stress, production migration verification and independent review.
+
+
+### MissionStore concurrency regressions — 2026-11-28
+
+Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
