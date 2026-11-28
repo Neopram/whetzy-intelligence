@@ -1150,15 +1150,17 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Existing institutional governance engine audited and hardened: votes/motions/recusals immutable, unique voter-seat key retained, vote/motion/recusal/resolution/Owner-ratification mutations serialized with atomic EventLedger append. Tests authored but NOT EXECUTED; independent governance review remains open.",
+      "blocker": "Governance engine and authenticated Mission Control lifecycle routes are integrated; exact-SHA unit/HTTP execution, browser E2E and independent review remain pending.",
       "evidence": [
         "src/wi/institutional_governance.py: existing quorum, ordinary/high-impact thresholds, FOR/AGAINST/ABSTAIN tally, conflict-evidence-backed recusal, attendance, no docket-author or motion-author self-vote and one-time FGT ratification retained.",
         "src/wi/institutional_governance.py: vote primary key (docket_id,motion_id,seat_id) provides duplicate-vote uniqueness; votes, motions and recusals now have no-update/no-delete triggers.",
         "src/wi/institutional_governance.py: vote, motion, recusal, docket resolution and FGT ratification use BEGIN IMMEDIATE and append EventLedger records in the same SQLite transaction.",
         "src/wi/policy.py and src/wi/executive_authority.py: institutional votes cannot create capability grants or override FGT-reserved actions; capability administration requires authenticated Owner session.",
-        "tests/test_institutional_governance.py: authored concurrent duplicate-vote and immutable vote/motion tests alongside existing quorum, abstention, recusal, self-review and one-time ratification tests; NOT EXECUTED."
+        "tests/test_institutional_governance.py: authored concurrent duplicate-vote and immutable vote/motion tests alongside existing quorum, abstention, recusal, self-review and one-time ratification tests; NOT EXECUTED.",
+        "src/wi/mission_control.py: authenticated Agent POST endpoints now expose docket create, convene, attendance, suspension, recusal, amendment, motion, vote and close; each action delegates to the canonical engine and uses the runtime session actor, not a caller-supplied identity.",
+        "src/wi/institutional_governance.py: agent seat/docket discovery is restricted to current active seats; malformed requires_owner, suspension rationale, revocation rationale and empty seat scopes are rejected."
       ],
-      "last_verified": "2026-11-25",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
@@ -1178,7 +1180,9 @@
         "src/wi/runtime_host.py: services attach only when trusted FGT OwnerSessionAuthority and required canonical dependencies are present.",
         "tests/test_executive_workspace_ui.py: authored static contract tests for endpoint coverage, authentication gating, escaped API rendering and absence of external send actions; NOT EXECUTED.",
         "No production deployment, service activation, external notification or execution capability was enabled.",
-        "src/wi/mission_control.py adds FGT-only /api/owner/governance/dockets list/detail projections; ui/index.html and ui/app.js display current docket, persisted attendance, motions, votes, recusals and ratification. Projections are read-only and never create synthetic presence."
+        "src/wi/mission_control.py adds FGT-only /api/owner/governance/dockets list/detail projections; ui/index.html and ui/app.js display current docket, persisted attendance, motions, votes, recusals and ratification. Projections are read-only and never create synthetic presence.",
+        "ui/index.html and ui/app.js add FGT-only docket and reserved-action controls: seat appointment/revocation and resolution ratification are explicit button actions and display canonical results; no background mutation.",
+        "src/wi/mission_control.py now serves all three index.html JavaScript entrypoints via the ASSETS allowlist; tests/test_mission_control.py contains an HTTP regression for app.js, office-3d.js and wealth-capital.js."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
@@ -2631,9 +2635,11 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Authenticated read-only governance docket workspace is integrated, but final local HTTP tests, browser E2E and independent UI/session review have not yet been executed.",
+      "blocker": "Governance workspace and explicit FGT controls are integrated; exact-SHA HTTP tests, browser E2E/accessibility and independent review remain deferred to the final local pass.",
       "evidence": [
-        "src/wi/mission_control.py exposes FGT-only docket inventory/detail APIs; ui/index.html and ui/app.js display canonical persisted governance records with no fabricated attendance or deliberation; tests/test_mission_control.py adds FGT-only/API provenance test and static asset HTTP coverage."
+        "src/wi/mission_control.py exposes FGT-only docket inventory/detail APIs; ui/index.html and ui/app.js display canonical persisted governance records with no fabricated attendance or deliberation; tests/test_mission_control.py adds FGT-only/API provenance test and static asset HTTP coverage.",
+        "The Headquarters governance workspace now displays canonical active dockets and persisted attendance, motions, amendments, recusals, votes and ratifications. FGT appointment, revocation and ratification controls are available only after an Owner session and explicit click.",
+        "Agent APIs expose only seats currently assigned to the session identity and docket summaries for bodies where the session has an active seat. No inactive/unassigned agent receives body docket visibility."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
@@ -2707,12 +2713,13 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "InstitutionalGovernanceEngine is registered in RuntimeHost and now has FGT-only canonical docket projections; authenticated route and UI integration verification remains pending.",
+      "blocker": "Unified governance service is provisioned in RuntimeHost and exposed through FGT/Agent scoped Mission Control routes; final local HTTP verification and independent session/compartment review remain pending.",
       "evidence": [
         "src/wi/institutional_governance.py",
         "src/wi/runtime_host.py",
         "tests/test_institutional_governance.py",
-        "src/wi/institutional_governance.py, src/wi/runtime_host.py and src/wi/mission_control.py share the canonical SQLite governance service; the new list_dockets/get_docket projections reuse the existing tables and EventLedger."
+        "src/wi/institutional_governance.py, src/wi/runtime_host.py and src/wi/mission_control.py share the canonical SQLite governance service; the new list_dockets/get_docket projections reuse the existing tables and EventLedger.",
+        "src/wi/mission_control.py: agent/Owner governance read and mutation endpoints use the single RuntimeHost-provisioned InstitutionalGovernanceEngine; no second governance registry or database is introduced."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
@@ -2744,12 +2751,13 @@
       "status": "IN_PROGRESS",
       "owner": "WI program lead (to be assigned)",
       "independent_reviewer": null,
-      "blocker": "Docket creation, convene/suspend/resume and recorded attendance/motion/vote flow exist in the canonical engine. Mission Control now exposes read-only FGT docket projections; end-to-end execution/review remains pending.",
+      "blocker": "Canonical agent and Owner APIs now expose the complete docket lifecycle; exact-SHA route tests, concurrent/fault-injection verification and UI review remain pending.",
       "evidence": [
         "src/wi/institutional_governance.py",
         "src/wi/runtime_host.py",
         "tests/test_institutional_governance.py",
-        "InstitutionalGovernanceEngine docket projection returns persisted body, status, attendance, motions, amendments, recusals, votes, resolution and decision-journal count; Mission Control exposes bounded FGT-only GET views."
+        "InstitutionalGovernanceEngine docket projection returns persisted body, status, attendance, motions, amendments, recusals, votes, resolution and decision-journal count; Mission Control exposes bounded FGT-only GET views.",
+        "src/wi/mission_control.py: Agent APIs cover docket create/convene/attend/suspend/recuse/amend/motion/vote/close; FGT APIs cover seat appointment/revocation and resolution ratification."
       ],
       "last_verified": "2026-11-28",
       "review_due": null,
@@ -2767,9 +2775,10 @@
       "evidence": [
         "src/wi/institutional_governance.py",
         "src/wi/runtime_host.py",
-        "tests/test_institutional_governance.py"
+        "tests/test_institutional_governance.py",
+        "tests/test_mission_control.py adds a complete authenticated HTTP lifecycle for FGT seat appointment, agent docket creation, convene, three recorded attendees, motion, rejection of author self-vote, permitted vote, chair close and FGT ratification; NOT EXECUTED."
       ],
-      "last_verified": "2026-11-24",
+      "last_verified": "2026-11-28",
       "review_due": null,
       "waiver": null
     },
