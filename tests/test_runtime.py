@@ -518,4 +518,16 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(compute[2],1)
 
 
+
+    def test_runtime_rejects_split_session_authority_database(self):
+        other_db=self.root/"other-runtime.sqlite3"
+        other_sessions=SessionAuthority(b"other-runtime-authority-secret-32bytes",
+            [AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",))],
+            database=other_db)
+        with self.assertRaisesRegex(ValueError,"must share one SQLite database"):
+            AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+                scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+                sessions=other_sessions,model_adapters={"fake":FakeModel()},
+                artifacts=ArtifactStore(self.root/"other-artifacts"),resource_budgets=self.budgets)
+
 if __name__=="__main__": unittest.main()
