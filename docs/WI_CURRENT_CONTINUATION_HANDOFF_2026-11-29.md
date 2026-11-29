@@ -416,7 +416,7 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Mission Control's attachment gate now requires `decision_journal.runtime_sessions is runtime_host["sessions"]`; the check occurs before in-memory attachment.
 - Added a positive/negative DecisionJournal authority-substitution regression and a Mission Control no-partial-attachment regression. The positive attachment fixture now uses the same canonical object. These additional tests are AUTHORED / NOT EXECUTED.
 - Added and indexed `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
-- The authenticated-write regression tranche remains nine methods total (six in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`); the Mission Control attachment regression is additional. **All new tests remain AUTHORED / NOT EXECUTED.**
+- The authenticated-write regression tranche now contains ten methods (seven in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`); the Mission Control attachment regression is additional. **All new tests remain AUTHORED / NOT EXECUTED.**
 - No route, agent tool or worker was added. Raw DecisionJournal read projections remain internal primitives. InstitutionalGraph compartment enforcement and EventLedger actor-source reconciliation remain open.
 - No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
@@ -439,4 +439,13 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added `WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md` and indexed it.
 - This is static discovery only. It does not authenticate actor expressions or prove transaction sharing. Tests and script remain NOT EXECUTED.
 - Next: classify each candidate as transaction-bound Owner, transaction-bound runtime principal, bounded system principal or legacy caller-asserted identity; do not rewrite historical ledger events.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 25. Fail-closed DecisionJournal canonical binding — 2026-11-29
+
+- `DecisionJournal._require_runtime_authority()` now rejects an unbound journal before accepting a method-supplied authority. Runtime-authenticated writes require the exact canonical SessionAuthority injected at construction.
+- Updated DecisionJournal and envelope regression fixtures to use the canonical authority object.
+- Added a negative test proving an unbound journal rejects a valid caller-supplied same-database SessionAuthority without persisting a decision.
+- The authenticated-write test inventory is now ten methods: seven in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`. Mission Control attachment tests are additional.
+- Tests remain AUTHORED / NOT EXECUTED. No tests, scripts, Actions or runtime were executed.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
