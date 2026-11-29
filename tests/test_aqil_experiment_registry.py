@@ -5,8 +5,10 @@ from types import SimpleNamespace
 from wi.institutional_market_data import InstitutionalMarketDataCatalog
 from wi.aqil_experiment_registry import AQILExperimentError,AQILExperimentRegistry
 class Owner:
- def verify(self,t):
+ def __init__(self):self.transaction_checks=[]
+ def verify(self,t,*,_connection=None):
   if t!="owner":raise PermissionError()
+  self.transaction_checks.append(_connection is not None and _connection.in_transaction)
   return SimpleNamespace(owner_id="FGT")
 class AQILExperimentRegistryTests(unittest.TestCase):
  def setUp(self):
@@ -41,6 +43,12 @@ class AQILExperimentRegistryTests(unittest.TestCase):
   with sqlite3.connect(self.db) as db:
    with self.assertRaises(sqlite3.IntegrityError):
     db.execute("DELETE FROM aqil_experiment_manifests WHERE experiment_id=?",(result["experiment_id"],))
+ def test_registry_owner_checks_share_write_and_read_transactions(self):
+  self.owner.transaction_checks.clear()
+  self.registry.preregister(**self._payload())
+  self.registry.snapshot(owner_session="owner")
+  self.assertEqual(len(self.owner.transaction_checks),2)
+  self.assertTrue(all(self.owner.transaction_checks))
  def test_versions_must_be_monotonic(self):
   self.registry.preregister(**self._payload())
   with self.assertRaises(AQILExperimentError):self.registry.preregister(**self._payload(version=3))
