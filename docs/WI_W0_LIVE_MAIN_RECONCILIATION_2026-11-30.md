@@ -224,3 +224,10 @@ For every capability, report separate states:
 A code merge does not promote a capability to connected, active or production-verified. A runner that never starts a job does not produce test evidence. A profile is not a runtime principal. A gateway is not a connected source. A backup utility is not a restore drill.
 
 **Snapshot disposition:** W0 materially advanced but not closed; WI OS Stage B prepared but not operationally proven; Stage C partially implemented; Whetzy read-only foundations exist but connector is not connected; W11 remains blocked. No tests were executed or acceptance controls promoted by this assessment.
+
+
+## Security follow-up — Whetzy read-grant Owner evidence — 2026-11-30
+
+A subsequent security branch based on the snapshot above adds an exact-scope Owner approval binding to the Whetzy read gateway. The source now records the FGT-authenticated grant-creation EventLedger event ID and a SHA-256 digest of the immutable grant scope, and revalidates the event before quota use. It also advances the gateway policy to v2 so older/unbound grants fail closed.
+
+This supersedes the earlier snapshot's statement that WHT-01's approval reference remained only an opaque string, once this branch is merged. The token-provider, Mission Control read-route, synthetic staging connection and live Whetzy data gaps remain. Tests are authored, not executed.
