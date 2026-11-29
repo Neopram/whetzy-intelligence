@@ -20,7 +20,7 @@ class SQLiteTransactionLedgerCoverageTests(unittest.TestCase):
             source_dir.mkdir(parents=True)
             (source_dir / "sample.py").write_text(
                 "def split_write(self, db):\n"
-                "    db.execute('INSERT INTO decisions(id) VALUES (?)', ('d1',))\n"
+                "    db.execute('INSERT INTO "decisions"(id) VALUES (?)', ('d1',))\n"
                 "    self.ledger.append(actor_id='a')\n",
                 encoding="utf-8",
             )
