@@ -192,6 +192,8 @@ Before public DNS routing, create the Access application and Owner-only Allow po
 
 ## 14. Windows Cloudflare Tunnel bootstrap and origin JWT enforcement — 2026-11-29
 
+> **Historical snapshot:** this section documents the pre-merge preparation branch. PR #37 is now integrated in `main`; section 15 below records the canonical merged state.
+
 The follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extends the already-integrated `LOCAL_TRUSTED_TUNNEL` path with:
 
 - Signed Windows AMD64 MSI installer helper that checks Authenticode status and Cloudflare publisher identity before requesting UAC installation.
@@ -202,7 +204,7 @@ The follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extends t
 
 The Cloudflare team name and AUD are not secrets, but they must be copied from the exact Access application. The setup scripts do not create an Access app/policy, Tunnel, DNS route or credentials. The account-side setup and Windows execution remain pending.
 
-Validation state: PowerShell syntax/execution, MSI signature, Cloudflare account policy, DNS, and `cloudflared tunnel ingress validate` are NOT EXECUTED in this session. The branch is prepared separately and not yet merged.
+Validation state at the time of this snapshot: PowerShell syntax/execution, MSI integrity/signature, Cloudflare account policy, DNS, and `cloudflared tunnel ingress validate` were NOT EXECUTED. The branch-stage work was subsequently merged by PR #37; see section 15.
 
 ## 15. Windows Cloudflare bootstrap integrated — 2026-11-29
 

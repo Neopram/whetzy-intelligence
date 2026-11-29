@@ -580,3 +580,15 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - RuntimeHost, workers, agent principals, model/research providers, wallet connections, live financial execution and payment services remain disabled.
 
 **Result:** Windows Cloudflare bootstrap software integrated into `main`; first host setup and Cloudflare account-side configuration still pending. No remote access is claimed.
+
+## 24. Reconciliación documental posterior a PR #37 — 2026-11-29
+
+**Base documental:** `main@ba62d7f82417c9ac80038335371f829bebd85f95`  
+**Rama:** `docs/wi-post-merge-consistency-2026-11-29`  
+**Estado:** propuesta documental; no altera código de ejecución.
+
+- PR #37 se fusionó como `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`; la rama principal avanzó posteriormente con un checkpoint de integración/estado a `ba62d7f82417c9ac80038335371f829bebd85f95`.
+- El perfil mantiene `PREPARED_NOT_PROVISIONED` para el despliegue general y `SOFTWARE_INTEGRATED_ACCOUNT_NOT_CONFIGURED` para la ruta Cloudflare local. Esta distinción es intencional.
+- Runbook y cutover ahora etiquetan las secciones de preparación escritas antes de fusionar PR #37 como snapshots históricos y remiten al checkpoint de merge posterior.
+- La PR documental no habilita Access, DNS, Tunnel, servicios, workers, agentes ni ejecución financiera.
+- Estado real no cambia: ningún MSI instalado; sin Cloudflare login/app/Allow policy/Tunnel credentials/DNS; sin servidor WI iniciado; validación exact-SHA aún pendiente.
