@@ -20,7 +20,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
-from .jarvis_mission_contracts import JarvisMissionContractService
+from .jarvis_mission_contracts import JarvisMissionContractService, JarvisMissionContractError
 from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
@@ -3086,6 +3086,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(404,"Founder Direct Line source message not found","text/plain; charset=utf-8"); return
                 except ValueError as exc:
                     self._send(400,str(exc),"text/plain; charset=utf-8"); return
+                except JarvisMissionContractError as exc:
+                    self._send(409,str(exc),"text/plain; charset=utf-8"); return
                 except RuntimeError:
                     self._send(503,"JARVIS MissionContract service unavailable","text/plain; charset=utf-8"); return
             if request_path in {"/api/owner/missions/plan/propose","/api/owner/missions/plan/dispatch"}:
