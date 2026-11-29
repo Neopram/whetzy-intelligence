@@ -58,3 +58,11 @@ No finding is promoted to TESTED or OPERATIONAL before exact-SHA execution and r
 
 ## 6. Related Institutional Governance read tranche
 The subsequent wave also moved five Owner read surfaces in InstitutionalGovernanceEngine to same-connection authorization: decision journal, docket inventory/detail, body inventory and seat inventory. Body/seat methods now require the explicit Owner token and Mission Control forwards it. See `WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`. Regression tests are authored, not executed.
+
+
+## 7. Downstream telemetry adapter hardening — 2026-11-29
+- ResourceBudgetLedger now exposes `summary_authenticated`, verifying the live Owner session on the same SQLite read transaction as aggregate budget queries. The wrapper rejects a split Owner-session database.
+- ScheduleRegistry now exposes `metrics_authenticated`, verifying the live Owner session on the same SQLite read transaction as schedule/occurrence metrics. The wrapper rejects a split Owner-session database.
+- ExecutiveTelemetry now calls these authenticated service methods rather than passing only an Owner ID or invoking an unauthenticated metrics projection.
+- Added regression tests for transaction-bound verification and revoked-session denial in both services. AUTHORED / NOT EXECUTED.
+- In-memory lifecycle/worker status methods remain non-persistent projections. The executive snapshot is a set of independently sampled, read-only service observations, not one globally serializable snapshot. Security findings and business-finance projections remain explicitly UNAVAILABLE until canonical adapters exist.
