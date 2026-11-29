@@ -135,7 +135,7 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         self.assertNotIn("body", contract["founder_request"])
         self.assertTrue(contract["founder_request"]["source_verified"])
         self.assertEqual(contract["founder_request"]["source_verification"],
-            "OWNER_SESSION_COORDINATION_TABLE_AND_APPEND_ONLY_LEDGER")
+            "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN")
         self.assertFalse(first["dispatch_permitted"])
         self.assertFalse(first["mission_persisted"])
         self.assertFalse(contract["dispatch_permitted"])
@@ -166,13 +166,18 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
                 founder_request_id="founder-request-1", proposal=self.proposal())
 
     def test_missing_or_mismatched_append_only_source_event_fails_closed(self):
-        with sqlite3.connect(self.database) as db:
-            db.execute("UPDATE coordination_messages SET payload_digest=NULL WHERE message_id=?",
-                ("founder-request-1",))
         self.ledger.append(actor_id="FGT",actor_version="owner-session-v1",domain="coordination",
             event_type="coordination.message_sent",aggregate_id="founder-request-1",
             correlation_id="thread-founder-1",payload={"payload_digest":"a"*64})
         with self.assertRaisesRegex(JarvisMissionContractError, "append-only CoordinationFabric ledger"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1",proposal=self.proposal())
+
+    def test_non_jarvis_recipient_source_is_rejected(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET recipient_id='research-agent' WHERE message_id=?",
+                ("founder-request-1",))
+        with self.assertRaisesRegex(JarvisMissionContractError, "addressed to JARVIS"):
             self.service.prepare(owner_token="owner-token",
                 founder_request_id="founder-request-1",proposal=self.proposal())
 
