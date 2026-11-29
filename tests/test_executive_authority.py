@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from wi.executive_authority import ExecutiveAuthority, ExecutiveAuthorityError
 from wi.ledger import EventLedger
@@ -51,6 +52,26 @@ class ExecutiveAuthorityTests(unittest.TestCase):
         self.assertFalse(result["execution_capability"])
         self.assertFalse(result["delegation_administration"])
         self.assertFalse(result["rank_xp_academy_or_votes_grant_authority"])
+    def test_authority_audit_and_ledger_roll_back_together(self):
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.authority.authorize(owner_token=self.token, action="read", scope="OBSERVE")
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM executive_authority_audit").fetchone()[0], 0)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM ledger_events").fetchone()[0], 0)
+
+    def test_constructor_rejects_split_owner_or_ledger_database(self):
+        with tempfile.TemporaryDirectory() as td:
+            other = Path(td) / "other.sqlite3"
+            other_sessions = OwnerSessionAuthority(b"executive-authority-other-secret-32",
+                other, owner_id="FGT", ttl_seconds=300)
+            with self.assertRaisesRegex(ValueError, "must share one database"):
+                ExecutiveAuthority(self.database, owner_sessions=other_sessions,
+                    ledger=self.ledger, owner_id="FGT")
+
     def test_audit_is_append_only_and_ledger_linked(self):
         self.authority.authorize(owner_token=self.token, action="read", scope="OBSERVE")
         with sqlite3.connect(self.database) as db:
