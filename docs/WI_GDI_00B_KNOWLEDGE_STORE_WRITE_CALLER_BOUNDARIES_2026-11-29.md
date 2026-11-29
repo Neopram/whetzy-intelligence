@@ -1,0 +1,64 @@
+# KnowledgeStore write and caller-identity boundary — 2026-11-29
+
+**Scope:** static source inspection and contract clarification on the canonical PR #25 branch.  
+**Status:** partial GDI-00B crosswalk; not a complete caller inventory or security certification.
+
+## Executive finding
+
+KnowledgeStore contains two materially different classes of write paths:
+
+1. Owner governance operations that accept an `owner_token` and verify the live Owner session on the same SQLite transaction used for the mutation.
+2. Legacy/internal compatibility paths that accept caller-provided actor/reviewer strings. The legacy Owner guard only compares the supplied string with configured `owner_id`; it does not authenticate a session or prove the caller controls that identity.
+
+Connector and research intake paths also persist actor strings as attribution. They do not authenticate a connector, researcher, department or runtime principal.
+
+These distinctions must remain explicit. An actor field in a ledger event or domain row is provenance supplied by the caller, not an authorization credential.
+
+## Inspected operations
+
+| Operation | Current boundary | Disposition |
+|---|---|---|
+| `register_source`, `enable_source`, `disable_source` | Optional `owner_token` path verifies Owner in the write transaction; legacy `actor_id` path only compares the configured Owner ID | Use token path from external governance adapters; legacy path internal/compatibility only |
+| `review_document`, `assess_claim`, `record_source_perspective` | Optional `owner_token` path verifies Owner in the write transaction and derives reviewer identity from the verified session; legacy string path is not session authentication | Same restriction; do not expose legacy path |
+| `ingest_document` | Connector-supplied `actor_id`; transaction checks source enablement, registered host and rights state, but does not authenticate the connector | Trusted ingestion adapter only; requires bounded transaction-bound connector identity before external exposure |
+| `create_claim` | Caller-supplied `created_by`; no principal authentication | Research intake primitive only; adapter identity contract remains open |
+| `attach_evidence` | Caller-supplied `actor_id`; checks reviewed document state and writes evidence + ledger atomically, but does not authenticate the researcher | Research intake primitive only; adapter identity contract remains open |
+| `get_reviewed_document_bytes` | Enforces REVIEWED state and current source/document rights in one read snapshot; no caller auth or department/compartment/claim/purpose scope | Internal primitive only; no direct agent/API exposure |
+| Raw `get_*`, `list_*`, `summary` methods | Unauthenticated service-level reads | Internal only; use the transaction-authenticated Owner read facades for Mission Control |
+| `summary_authenticated`, `list_sources_authenticated`, `list_documents_authenticated`, `list_claims_authenticated` | Verify Owner session in the same read transaction | Current Owner read facade |
+
+## Mission Control route finding
+
+The inspected `src/wi/mission_control.py` KnowledgeStore GET routes call only:
+
+- `summary_authenticated(owner_token=...)`
+- `list_sources_authenticated(owner_token=...)`
+- `list_documents_authenticated(owner_token=...)`
+- `list_claims_authenticated(owner_token=...)`
+
+No KnowledgeStore write route was found in the inspected Mission Control handler. This is a scoped inspection result, not proof that no other module, script, test helper or future adapter calls the raw methods.
+
+## Changes in this tranche
+
+- Clarified the module-level security contract in `src/wi/knowledge.py`.
+- Documented that `_require_owner(actor_id)` is a legacy identity-string comparison, not live session authentication.
+- Marked connector actor attribution, research claim authorship and evidence attachment attribution as non-authenticating.
+- Marked reviewed document-byte retrieval as internal-only because rights/review checks do not provide caller identity or compartment scoping.
+- No runtime behavior, schema, database, migration, route, connector or permission was changed.
+
+## Required next work
+
+1. Complete repository-wide caller inventory for every KnowledgeStore raw write/read method, including scripts, worker adapters, research pipelines, tests and non-Mission-Control routes.
+2. Identify the actual connector and research intake consumers before designing a bounded principal. Do not invent a generic principal or treat a string ID as authentication.
+3. For each real consumer, define principal type, allowed operations, department/compartment, purpose, source scope, revocation behavior and same-transaction verification.
+4. Decide whether document bytes need any non-Owner consumer. If yes, design a scoped grant and auditable read contract before exposing bytes.
+5. Add negative authorization and revocation tests for each implemented adapter, then execute them only during the authorized exact-SHA local verification phase.
+6. Reconcile this contract with ResearchIntelligence and EventLedger so actor attribution remains consistent end-to-end.
+
+## Verification and safety
+
+- Source inspection only; no test, script, AST inventory or workflow was executed.
+- No test-pass claim is made. Existing and newly authored tests remain subject to exact-SHA execution.
+- No provider, worker, runtime, paid service, external ingestion, financial operation, wallet, deployment or merge was activated.
+- Whetzy remains untouched and isolated.
+- GDI-00B remains IN PROGRESS. This report does not authorize GDI-01, a universal gateway, or exposure of raw KnowledgeStore primitives.
