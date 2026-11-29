@@ -24,3 +24,23 @@ No complete transitive dependency/SBOM review, path-by-path SPDX inventory, lice
 6. No legal conclusion is inferred from repository visibility or GitHub stars.
 
 See `WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json` and `WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json`.
+
+
+## Wave B license observations — 2026-11-29
+- MCP Python SDK: MIT.
+- OpenTelemetry Python: Apache-2.0.
+- Inspect AI: MIT.
+- Promptfoo: MIT-style grant observed; dependency/path scope still pending.
+- OPA: Apache-2.0.
+- OpenBao: MPL-2.0.
+- Polars: MIT top-level LICENSE.
+- Foundry: dual MIT / Apache-2.0 files observed; per-package dependency scope remains pending.
+- Qlib: MIT.
+- QuantConnect LEAN: Apache-2.0.
+- Freqtrade: GPL-3.0; legal review before reuse/derivative distribution.
+- ERPNext: GPL-3.0; do not assume an internal deployment or derivative integration is free of obligations.
+- n8n: Sustainable Use License with separate EE code and third-party component terms; source-available, not treated as OSI-approved open source.
+- Blockscout: custom Blockscout Software Licence v1.1, effective 2026-11-20; LEGAL_REVIEW_REQUIRED.
+- Google A2A: exact license remains UNKNOWN.
+
+These are top-level/license-file observations, not a complete dependency-tree or legal review. See `WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md`.
