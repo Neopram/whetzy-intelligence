@@ -147,6 +147,39 @@ class RuntimeTests(unittest.TestCase):
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
         self.assertEqual(accepted["status"],"COMPLETED")
 
+    def test_review_ledger_failure_rolls_back_task_and_runtime_projection_together(self):
+        from unittest.mock import patch
+        self.runtime.execute_one(session_token=self.worker)
+        with sqlite3.connect(self.db) as db:
+            before = db.execute("SELECT status FROM runtime_runs WHERE task_id='t1'").fetchone()[0]
+        self.assertEqual(before, "AWAITING_REVIEW")
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(OSError):
+                self.runtime.review(reviewer_token=self.auditor,task_id="t1",
+                    decision="ACCEPT",evidence_refs=["review:atomicity"])
+        self.assertEqual(self.scheduler.get("t1")["status"], "AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            after = db.execute("SELECT status FROM runtime_runs WHERE task_id='t1'").fetchone()[0]
+            review_status = db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1' AND attempt_count=1"
+            ).fetchone()[0]
+        self.assertEqual(after, "AWAITING_REVIEW")
+        self.assertEqual(review_status, "PENDING")
+
+    def test_revoked_reviewer_session_cannot_accept_submission(self):
+        self.runtime.execute_one(session_token=self.worker)
+        self.sessions.revoke_session(self.auditor)
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.review(reviewer_token=self.auditor,task_id="t1",
+                decision="ACCEPT",evidence_refs=["review:revoked"])
+        self.assertEqual(self.scheduler.get("t1")["status"], "AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(
+                db.execute("SELECT status FROM runtime_runs WHERE task_id='t1'").fetchone()[0],
+                "AWAITING_REVIEW",
+            )
+
     def test_rejected_submission_can_be_retried_and_reviewed_again(self):
         first=self.runtime.execute_one(session_token=self.worker)
         rejected=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="REJECT",evidence_refs=["review:reject"])
