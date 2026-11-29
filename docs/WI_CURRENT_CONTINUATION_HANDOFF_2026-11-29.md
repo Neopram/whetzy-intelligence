@@ -292,3 +292,17 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 ### Real authority composition regression source
 
 Added a second integration layer in `tests/test_research_intelligence.py` composing real OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority, ResearchIntelligence and EventLedger over one SQLite database. It covers successful promotion and grant revocation denial. Authored only; not executed. This narrows the prior fake-only gap but does not establish a passing test result or production RuntimeHost/API wiring.
+
+
+## 11. Runtime reviewer composition and authenticated evidence review — 2026-11-29
+
+- Added `reviewer_authority` and `owner_sessions` to the prepared RuntimeHost composition, reusing the existing `OwnerGrantedReviewerAuthority` instance.
+- Mission Control's `attach_runtime_host` now binds that authority to the existing ResearchIntelligence service only after checking the exact database path, canonical Owner identity and exact runtime SessionAuthority instance. Split composition fails closed.
+- Added `ResearchIntelligence.review_evidence_authenticated`: claim lookup, live `RESEARCH` / `claim:<id>` reviewer verification, submitter separation, status update and EventLedger append occur in one `BEGIN IMMEDIATE` transaction. Ledger actor identity comes from the verified reviewer principal.
+- `promote_claim_authenticated` now defaults to the authority attached by RuntimeHost/Mission Control; explicit injection remains available for tests.
+- Regression tests authored for runtime composition, split-database rejection, authenticated review, canonical actor attribution, invalid/revoked-session denial, self-review denial and no mutation after denial. **NOT EXECUTED**.
+- New report: `docs/WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md`.
+- Current implementation commits in this tranche: `6a5a273b89715222b0d63b4daa29b64687b74998`, `5f6a253bbf7b5b3443dfe873cd44c67be16730e2`, `4454e0ff4ec30cdb5b8a1cbe5d3d31b0bacf497b`, `831b63b4dc2f9dfd6ec3232e46d8b3e16def2466`, `d7b04a1140c223e4c294e62282b58c0b7328ff25`, `140962d36d02f33b75dd1de21951288566555663`, `a2d608d6695e0788c9677518f4dd2affab34bc9b`, and the documentation/index commits that follow.
+- GDI-00B remains IN_PROGRESS. KnowledgeStore's legacy actor-ID governance writes, complete research caller inventory, graph/DecisionJournal consumer confinement and actor consistency remain open. No acceptance PASS is claimed.
+- No tests, scripts, Actions, runtime, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes occurred.
+
