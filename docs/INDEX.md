@@ -28,7 +28,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## Global Data Intelligence
 - [GDI-00B ResearchIntelligence authenticated intake — 2026-11-29](WI_GDI_00B_RESEARCH_AUTHENTICATED_INTAKE_2026-11-29.md) — Owner-session-bound source, claim and evidence intake; transaction-bound actor attribution; regression tests authored, not executed.
-- [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations.
+- [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations; now detects explicit module-alias constructors, regression authored / not executed.
 - [GDI-00B InstitutionalGraph and DecisionJournal trust-boundary follow-up — 2026-11-29](WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md) — raw primitive exposure, compartment policy, authenticated journal writes and EventLedger actor attribution.
 - [GDI-00B DecisionJournal runtime-authenticated write facades — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md) — canonical runtime actor attribution for decision and forecast writes; tests authored, not executed.
 - [GDI-00B KnowledgeStore and ResearchIntelligence consumer-boundary matrix — 2026-11-29](WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md) — Method-level trust classifications, observed Mission Control route exposure, legacy-ID caveats and next verification requirements.
