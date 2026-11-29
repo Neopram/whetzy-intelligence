@@ -136,7 +136,7 @@ WI-AOS is an integration architecture over the existing agent institution, not a
 
 The dedicated 12-wave programme and full crosswalk are maintained in [WI-AOS 12-wave evolutionary roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md). The point-by-point repository reconciliation is in [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md).
 
-The first evolutionary code tranche adds pure, side-effect-free team-proposal and ContextManifest primitives. It does not dispatch missions, grant permissions, retrieve private context, call providers or activate agents. The exact integration gaps remain open, particularly verified Career/Academy evidence binding in the MissionPlanDispatcher and runtime-bound persistence/verification of ContextManifest.
+PR27 now includes evidence-bound dispatch and runtime qualification, final-boundary context revalidation and ContextManifest artifact/ledger correlation. These changes remain IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. Runtime principals, workers and providers remain dormant; exact-SHA verification and independent review remain open.
 
 The AOS overlay does not change the existing W0–W11 or canonical phase acceptance denominators. No phase/wave is closed by this documentation or code presence. No test execution or production operation is claimed. EUR 0 remains the default; external GPU/compute is optional, finite and no-spend only.
 
@@ -151,3 +151,15 @@ WI 3.0 governance and asset protection:
 
  
 WI 3.0 JARVIS intake now has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. It validates structured request fields and emits a digest-bound Owner-review/HOLD proposal; it does not parse natural language, persist a mission, or dispatch. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). The Founder Direct Line route/UX and authenticated MissionPlanDispatcher handoff remain future work.
+
+
+## WI OS — Local-First Institutional Operating System (2026-11-29)
+
+WI OS is the long-term architectural destination and an additive overlay over this roadmap. It does not replace phases 00–20, waves W0–W11, AOS-0–11 or the WI 3.0 stages; their denominators and acceptance records remain separate.
+
+- [WI OS Master Architecture & Engineering Constitution 1.0](WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md) — eight planes, 40 capability families, authority and design laws.
+- [WI OS Evolutionary Programme and Wave Crosswalk](WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md) — WI-OS-00–12 and dependency-ordered stages.
+- [WI OS Local-First, Hybrid & Offline Operations Runbook](WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md) — Windows host, resource profiles, offline and recovery behavior.
+- [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repository inspection, non-destructive implementation and verification rules.
+
+The first certification target is WI Local Core, followed by Offline Safe and Hybrid. WI OS is a user-space application platform on Windows/Linux hosts, not a custom general-purpose OS kernel. This section adds no acceptance controls and closes no existing phase or wave. No tests, local install, worker/provider activation or deployment are claimed.
