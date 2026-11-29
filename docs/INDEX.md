@@ -149,3 +149,12 @@ Before declaring any branch complete:
 - [OpportunityRegistry approval authorization audit — 2026-11-29](WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md) — replaces caller-supplied Owner ID with transaction-bound Owner session verification.
 
 - [WI-CIF 1 Evidence Envelope implementation — 2026-11-29](WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md) — pure typed evidence contract and atomic DecisionJournal persistence; not yet RuntimeHost-integrated.
+
+## Global Data Intelligence
+
+- [Global Data Intelligence master plan — 2026-11-29](WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — the cross-institutional, free-first architecture, 20-domain coverage model, rights model, data contracts, department gateway and adaptive GDI work packages.
+- [Global Data Intelligence repository reality audit — 2026-11-29](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — live PR #25 snapshot, current code and call-path findings, rights/ingestion gaps, Signal Lab assessment and release constraints.
+- [Global source discovery seed catalog — 2026-11-29](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — machine-readable 20-domain candidate inventory. Entries are discovery records, not approvals or active connectors.
+- [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — current GDI integration and next safe work order.
+
+GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17, 18 and 19. It does not create a second wave denominator.
