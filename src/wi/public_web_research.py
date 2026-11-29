@@ -65,10 +65,12 @@ class PublicWebResearch:
     payload={"query_hash":hashlib.sha256(query.encode()).hexdigest(),"result_count":len(cleaned),"results_hash":digest,"status":"QUARANTINED"})
   return self.get(search_id)
  def _authorize_owner_read(self,db,owner_token):
-  if self.owner_sessions is None:raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
-  identity=self.owner_sessions.verify(owner_token,_connection=db)
-  if identity.owner_id!=self.owner_id:raise PermissionError("Authenticated session is not the configured PublicWebResearch Owner")
-  return identity.owner_id
+  if self.owner_sessions is None:
+   from .owner_auth import verify_owner_token
+   owner_id=verify_owner_token(owner_token)["actor_id"]
+  else:owner_id=self.owner_sessions.verify(owner_token,_connection=db).owner_id
+  if owner_id!=self.owner_id:raise PermissionError("Authenticated session is not the configured PublicWebResearch Owner")
+  return owner_id
  def get_authenticated(self,search_id:str,*,owner_token:str)->dict:
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN")
