@@ -324,8 +324,45 @@ class DecisionJournal:
         result["forecasts"] = [dict(item) for item in forecasts]
         return result
 
+    def get_authenticated(self, decision_id: str, *, owner_sessions: Any,
+                         owner_session: str) -> dict[str, Any]:
+        """Return a decision and forecasts through an Owner-authenticated read snapshot."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and OwnerSessionAuthority must share one database")
+        with self._connect() as db:
+            db.execute("BEGIN")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
+            if row is None:
+                raise KeyError(decision_id)
+            forecasts = db.execute("SELECT * FROM decision_forecasts WHERE decision_id=? ORDER BY created_at",
+                                   (decision_id,)).fetchall()
+        result = dict(row)
+        for key in ("options_json", "evidence_json", "assumptions_json"):
+            result[key.removesuffix("_json")] = json.loads(result.pop(key))
+        result["forecasts"] = [dict(item) for item in forecasts]
+        return result
+
+    def brier_scores_authenticated(self, decision_id: str, *, owner_sessions: Any,
+                                   owner_session: str) -> list[dict[str, Any]]:
+        """Score forecasts only after an Owner-authenticated decision snapshot."""
+        decision = self.get_authenticated(decision_id, owner_sessions=owner_sessions,
+                                          owner_session=owner_session)
+        if decision["outcome"] is None:
+            raise ValueError("Decision must have a recorded outcome before scoring")
+        return [{"forecaster_id": f["forecaster_id"], "runtime_version": f["runtime_version"],
+                 "forecast_id": f["forecast_id"], "probability": f["probability"],
+                 "outcome": decision["outcome"],
+                 "brier_score": (f["probability"] - decision["outcome"]) ** 2}
+                for f in decision["forecasts"]]
+
     def brier_scores(self, decision_id: str) -> list[dict[str, Any]]:
-        """Score forecasts against a resolved binary/normalized outcome."""
+        """Score forecasts against a resolved binary/normalized outcome (internal projection)."""
         decision = self.get(decision_id)
         if decision["outcome"] is None:
             raise ValueError("Decision must have a recorded outcome before scoring")
@@ -442,8 +479,28 @@ class OpportunityRegistry:
                 payload={"from": record["status"], "to": target})
         return self.get(opportunity_id) | {"event_id": event.event_id}
 
+    def get_authenticated(self, opportunity_id: str, *, owner_sessions: Any,
+                         owner_session: str) -> dict[str, Any]:
+        """Return opportunity details through a transaction-bound Owner read."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OpportunityRegistry and OwnerSessionAuthority must share one database")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?", (opportunity_id,)).fetchone()
+        if row is None:
+            raise KeyError(opportunity_id)
+        result = dict(row)
+        result["hidden_costs"] = json.loads(result.pop("hidden_costs_json"))
+        return result
+
     def get(self, opportunity_id: str) -> dict[str, Any]:
-        """Return a research record with decoded hidden-cost list."""
+        """Return a research record with decoded hidden-cost list (internal projection)."""
         with sqlite3.connect(self.database) as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?", (opportunity_id,)).fetchone()
