@@ -143,3 +143,33 @@ No tests were executed in this documentation tranche. No exact-HEAD Actions run 
 This continuation changed documentation only. No application code, schema, migration, database, dependency, provider setting, credential, allowlist, worker, runtime activation, external account, wallet, trading, payment, deployment or Whetzy repository state was changed.
 
 PR #25 remains Draft. No merge or deployment. The next code change requires a separately approved implementation tranche after the GDI contract/overlap review.
+
+## 7. Latest continuation — GDI-00B and AQIL authorization hardening
+
+**Latest snapshot:** 2026-11-29; re-fetch the branch ref before future work.
+
+### Code completed
+- `InstitutionalMarketDataCatalog`: Owner verification now shares the transaction for provider/instrument/dataset writes and catalog snapshot reads.
+- `AQILExperimentRegistry`: Owner verification shares the transaction for preregistration and snapshot reads.
+- `AQILResearchPipeline`: Owner verification shares the transaction for experiment/dataset reads during run preparation, immutable plan writes, execution-status reads and snapshots. The write phase re-verifies Owner after acquiring its own transaction.
+- `ExternalProviderRegistry`: Owner verification shares the transaction for provider dossier creation, capability recording, inventory reads, capability approval and provider revocation.
+- AQIL/provider constructors reject OwnerSessionAuthority database-path mismatches when the authority exposes a database path.
+
+### Regression tests authored
+- `tests/test_institutional_market_data.py`
+- `tests/test_aqil_experiment_registry.py`
+- `tests/test_aqil_research_pipeline.py`
+- `tests/test_external_provider_registry.py`
+
+These tests are NOT EXECUTED. They are evidence of authored regression intent only.
+
+### Documentation
+- `docs/WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md`
+- Updated GDI audit, GDI master plan and single-release integration ledger.
+- `docs/INDEX.md` includes the GDI audit, master plan, source catalog and GDI-00B report.
+
+### Next wave
+Complete the GDI-00B call graph across KnowledgeStore, KnowledgeRegistry, safe web/PDF/feed retrieval, PublicWebResearch, ResearchIntelligence, ExternalProviderRegistry, AQIL construction and Mission Control routes, InstitutionalGraph and DecisionJournal. Identify cross-store boundaries and define outbox/inbox reconciliation before proposing a universal gateway or payload store.
+
+### Safety
+No tests or scripts were executed; no workers, providers, paid services, financial operations, wallets, external ingestion, deployment or merge were activated. Whetzy remains untouched. PR #25 remains Draft.
