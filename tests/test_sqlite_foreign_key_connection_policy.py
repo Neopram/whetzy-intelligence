@@ -107,6 +107,30 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
                         for line in direct_connect_lines
                     ), f"{class_name} bypasses its _connect policy")
 
+    def test_schedule_poller_uses_registry_connection_policy(self):
+        source_root = Path(__file__).resolve().parents[1] / "src" / "wi"
+        tree = ast.parse((source_root / "schedule_registry.py").read_text(encoding="utf-8"))
+        poller = next(node for node in tree.body if isinstance(node, ast.ClassDef)
+                      and node.name == "SchedulePoller")
+        direct_connections = [
+            node.lineno for node in ast.walk(poller)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "connect"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "sqlite3"
+        ]
+        self.assertEqual(direct_connections, [])
+        registry_connections = [
+            node for node in ast.walk(poller)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "_connect"
+            and isinstance(node.func.value, ast.Attribute)
+            and node.func.value.attr == "registry"
+        ]
+        self.assertTrue(registry_connections)
+
     def test_every_foreign_key_store_enables_enforcement_on_each_connection(self):
         stores = (
             EventLedger,
