@@ -16,7 +16,7 @@ class SuccessionRegistry:
     """Track incumbents, deputies, readiness evidence and owner-ratified handovers."""
 
     def _connect(self) -> sqlite3.Connection:
-        db = self._connect()
+        db = sqlite3.connect(self.database, timeout=10)
         db.execute("PRAGMA foreign_keys = ON")
         db.execute("PRAGMA busy_timeout = 10000")
         return db
