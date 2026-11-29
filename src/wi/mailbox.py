@@ -65,7 +65,7 @@ class AgentMailbox:
         self.retry_max_backoff_seconds = retry_max_backoff_seconds
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS agent_messages (
                     message_id TEXT PRIMARY KEY,
                     sender_id TEXT NOT NULL,
