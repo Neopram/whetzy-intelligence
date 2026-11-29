@@ -8,6 +8,7 @@ from pathlib import Path
 
 from wi.knowledge import KnowledgeStore
 from wi.ledger import EventLedger
+from wi.owner_auth import OwnerSessionAuthority
 
 
 class KnowledgeStoreTests(unittest.TestCase):
@@ -289,6 +290,58 @@ class KnowledgeStoreTests(unittest.TestCase):
             reviewer_id="owner", actor_id="owner"))
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM source_perspectives").fetchone()[0], 0)
+
+
+    def test_owner_governance_writes_verify_live_session_inside_write_transaction(self):
+        sessions = OwnerSessionAuthority(b"knowledge-owner-session-secret-32-bytes", self.db, owner_id="owner")
+        self.store.owner_sessions = sessions
+        token = sessions.issue()
+        observed = []
+        original_verify = sessions.verify
+
+        def verify_in_transaction(value, *, _connection=None):
+            if _connection is not None:
+                observed.append(_connection.in_transaction)
+            return original_verify(value, _connection=_connection)
+
+        sessions.verify = verify_in_transaction
+        self.store.register_source(source_id="authenticated-source", url="https://docs.example.org",
+            publisher="Example", license_status="open_license", purpose="Research",
+            department="knowledge-source", owner_token=token)
+        self.store.enable_source(source_id="authenticated-source", rights_evidence_ref="rights:verified",
+            owner_token=token)
+        self.assertEqual([True, True], observed)
+        sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.store.disable_source(source_id="authenticated-source", reason="revoked",
+                owner_token=token)
+        self.assertTrue(self.store.get_source("authenticated-source").enabled)
+
+    def test_authenticated_document_review_uses_canonical_owner_not_supplied_actor_id(self):
+        sessions = OwnerSessionAuthority(b"knowledge-review-session-secret-32bytes", self.db, owner_id="owner")
+        self.store.owner_sessions = sessions
+        token = sessions.issue()
+        self.store.register_source(source_id="review-source", url="https://docs.example.org/review",
+            publisher="Example", license_status="open_license", purpose="Research",
+            department="knowledge-source", owner_token=token)
+        self.store.enable_source(source_id="review-source", rights_evidence_ref="rights:verified",
+            owner_token=token)
+        document = self.store.ingest_document(source_id="review-source",
+            requested_url="https://docs.example.org/review", canonical_url="https://docs.example.org/review",
+            title="Review fixture", publisher="Example", content="Evidence",
+            content_type="text/plain", actor_id="connector")
+        self.store.review_document(document_id=document["document_id"], decision="ACCEPT",
+            reason="rights and content checked", evidence_refs=["rights:verified"],
+            reviewer_id="spoofed-reviewer", owner_token=token)
+        with sqlite3.connect(self.db) as db:
+            reviewed_by = db.execute(
+                "SELECT reviewed_by FROM knowledge_documents WHERE document_id=?",
+                (document["document_id"],)).fetchone()[0]
+            ledger_actor = db.execute(
+                "SELECT actor_id FROM ledger_events WHERE event_type='knowledge.document.reviewed' AND aggregate_id=?",
+                (document["document_id"],)).fetchone()[0]
+        self.assertEqual("owner", reviewed_by)
+        self.assertEqual("owner", ledger_actor)
 
 
 if __name__ == "__main__":
