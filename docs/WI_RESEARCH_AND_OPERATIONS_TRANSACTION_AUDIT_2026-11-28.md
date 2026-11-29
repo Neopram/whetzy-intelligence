@@ -467,3 +467,12 @@ The previously tracked one-shot /api/owner/schedules/materialize exception is no
 - Added regressions for connection-bound verification and revoked-session denial across all five read methods. AUTHORED / NOT EXECUTED.
 - Legacy `CouncilGovernance` is not wired in RuntimeHost or Mission Control; its actor-ID-based API and split ledger writes remain unsafe for reuse. It is tracked as legacy/security-review-required, not removed.
 - Detailed report: `docs/WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## Executive telemetry downstream adapter authorization — 2026-11-29
+
+- ResourceBudgetLedger `summary_authenticated` and ScheduleRegistry `metrics_authenticated` now verify the live Owner session in the same read transaction as their respective database projections.
+- ExecutiveTelemetry uses those authenticated adapters, not raw owner_id-only budget summary or unauthenticated schedule metrics.
+- Added service tests for transaction-bound session verification and revoked-session denial. AUTHORED / NOT EXECUTED.
+- The snapshot remains a collection of separately observed service states, not a single globally serializable snapshot; in-memory worker/lifecycle status is non-persistent. Security findings and business finance remain UNAVAILABLE, not fabricated.
