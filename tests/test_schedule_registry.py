@@ -318,7 +318,7 @@ class ScheduleRegistryTests(unittest.TestCase):
             now=datetime(2026,11,25,10,0,tzinfo=timezone.utc))
         self.assertEqual(result["status"],"POLLED")
         self.assertEqual(observed,[True])
-        revoked=original and sessions.issue()
+        revoked=sessions.issue()
         original(revoked)
         sessions.revoke(revoked)
         before=poller.status()["metrics"]["poll_count"]
