@@ -21,7 +21,8 @@ from .scheduler import _validate_task_payload
 
 class MissionPlanDispatcher:
     def __init__(self, *, database: str, ledger: EventLedger, owner_id: str,
-                 principals: list[Any], department_compartments: dict[str, str] | None = None):
+                 principals: list[Any], department_compartments: dict[str, str] | None = None,
+                 knowledge_registry: Any = None):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
         self.database = str(Path(database).resolve())
@@ -31,6 +32,12 @@ class MissionPlanDispatcher:
         self.ledger = ledger
         self.owner_id = owner_id
         self.principals = {p.agent_id: p for p in principals}
+        self.knowledge_registry = knowledge_registry
+        if knowledge_registry is not None and Path(knowledge_registry.database).resolve() != Path(self.database).resolve():
+            raise ValueError("MissionPlanDispatcher and KnowledgeRegistry must use the same SQLite database")
+        if knowledge_registry is not None and not callable(
+                getattr(knowledge_registry, "latest_assessment_in_transaction", None)):
+            raise ValueError("KnowledgeRegistry must expose transaction-bound skill evidence reads")
         self.department_compartments = dict(department_compartments or {})
         if any(not isinstance(k, str) or not k.strip() or not isinstance(v, str)
                or v not in COMPARTMENT_MINIMUM_CLEARANCE
@@ -167,9 +174,23 @@ class MissionPlanDispatcher:
                     or doc.get("compartment") != current_compartment
                     or current_compartment not in COMPARTMENT_MINIMUM_CLEARANCE):
                 raise PermissionError("Mission department/compartment policy changed after proposal; create a new plan")
-            # Resolve assignees exclusively from verified principals, skill evidence,
-            # department grants and the C0-C4/R0-R4 clearance policy.
+            # The existing host-startup gate is not enough: qualifications can change
+            # while the host remains alive. Re-read the canonical assessment projection
+            # inside the same Owner-authenticated dispatch transaction.
+            if self.knowledge_registry is None:
+                raise LookupError("Canonical KnowledgeRegistry is required for evidence-bound dispatch")
+            required_tables = {"task_queue", "missions", "mission_approvals"}
+            present = {x[0] for x in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if not required_tables.issubset(present):
+                raise RuntimeError("Runtime scheduler schema is not provisioned")
+            active_rows = db.execute("""SELECT assigned_agent_id,COUNT(*) FROM task_queue
+                WHERE assigned_agent_id IS NOT NULL AND status NOT IN ('COMPLETED','CANCELLED')
+                GROUP BY assigned_agent_id""").fetchall()
+            active_load = {entry[0]: int(entry[1]) for entry in active_rows}
+            planned_load: dict[str, int] = {}
             assignments = {}
+            assignment_evidence = {}
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
                 candidates = []
@@ -181,19 +202,24 @@ class MissionPlanDispatcher:
                         compartments=principal.compartments,
                         required_compartment=doc["compartment"], risk=task["risk_level"],
                         data_class=task["data_class"])
-                    if decision.allowed:
-                        candidates.append(principal.agent_id)
-                candidates.sort()
+                    if not decision.allowed:
+                        continue
+                    evidence = self.knowledge_registry.latest_assessment_in_transaction(
+                        db, learner_id=principal.agent_id, skill_id=task["required_skill"],
+                        runtime_version=principal.runtime_version)
+                    if evidence is None:
+                        continue
+                    current_load = active_load.get(principal.agent_id, 0) + planned_load.get(principal.agent_id, 0)
+                    candidates.append((current_load, -evidence["score"], -evidence["sample_size"],
+                                       principal.agent_id, evidence))
                 if not candidates:
-                    raise LookupError("No provisioned runtime principal satisfies department, skill, compartment and risk clearance")
-                assignments[task_id] = candidates[0]
-            # The runtime host and scheduler share this database. Confirm schema before
-            # entering the transaction; all inserts and state transitions below are atomic.
-            required_tables = {"task_queue", "missions", "mission_approvals"}
-            present = {x[0] for x in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'")}
-            if not required_tables.issubset(present):
-                raise RuntimeError("Runtime scheduler schema is not provisioned")
+                    raise LookupError("No runtime principal has current independent skill evidence and compatible department/compartment/risk clearance")
+                selected_load, _, _, selected_id, evidence = sorted(
+                    candidates, key=lambda item: (item[0], item[1], item[2], item[3])
+                )[0]
+                assignments[task_id] = selected_id
+                assignment_evidence[task_id] = evidence
+                planned_load[selected_id] = planned_load.get(selected_id, 0) + 1
             db.execute("""INSERT INTO mission_approvals
                 (approval_ref,mission_id,approved_by,action_digest,approved_at)
                 VALUES (?,?,?,?,?)""",
@@ -234,6 +260,14 @@ class MissionPlanDispatcher:
                     correlation_id=mission_id,
                     payload={"mission_id": mission_id, "assigned_agent_id": assignments[task_id],
                              "required_skill": task["required_skill"],
+                             "skill_assessment_id": assignment_evidence[task_id]["assessment_id"],
+                             "skill_score": assignment_evidence[task_id]["score"],
+                             "skill_sample_size": assignment_evidence[task_id]["sample_size"],
+                             "skill_evidence_ref": assignment_evidence[task_id]["evidence_ref"],
+                             "skill_rubric_version": assignment_evidence[task_id]["rubric_version"],
+                             "skill_runtime_version": assignment_evidence[task_id]["runtime_version"],
+                             "active_load_at_selection": active_load.get(assignments[task_id], 0)
+                                 + planned_load.get(assignments[task_id], 0) - 1,
                              "depends_on": task["depends_on"], "plan_digest": plan_digest})
             db.execute("""UPDATE mission_plans SET status='DISPATCHED',approval_ref=?,updated_at=?
                 WHERE mission_id=? AND status='AWAITING_APPROVAL'""",
@@ -245,4 +279,12 @@ class MissionPlanDispatcher:
                          "task_count": len(doc["tasks"]), "execution_started": False})
         return {"mission_id": mission_id, "status": "QUEUED",
                 "task_count": len(doc["tasks"]), "dispatched": True,
-                "execution_started": False, "approval_ref": approval_ref}
+                "execution_started": False, "approval_ref": approval_ref,
+                "assignments": assignments,
+                "skill_evidence": {task_id: {
+                    "assessment_id": item["assessment_id"],
+                    "evidence_ref": item["evidence_ref"],
+                    "score": item["score"],
+                    "sample_size": item["sample_size"],
+                    "runtime_version": item["runtime_version"],
+                } for task_id, item in assignment_evidence.items()}}
