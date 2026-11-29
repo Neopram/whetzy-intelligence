@@ -254,3 +254,17 @@ AOS-2/4/5/6/7 remain PARTIAL / NOT ACCEPTED. These changes do not activate any w
 
  
 Reviewer qualification selection also now checks every declared review skill (audit and independent-review) against current evidence, rather than choosing an alphabetical skill before checking freshness. This avoids unnecessary denials while never weakening the independent evidence threshold. Tests are authored, not executed.
+
+ 
+## 12. JARVIS MissionContract primitive — wave status update
+
+| Control | Current state on evolution branch | Acceptance still outstanding |
+|---|---|---|
+| MissionContract v1 schema | DOCUMENTED | Review schema compatibility with MissionStore and current mission_plan schema |
+| Structured-field pure builder | IMPLEMENTED | Execute unit suite; independent schema/security review |
+| Canonical digest and no-authority fields | IMPLEMENTED | Route-level authorization/correlation tests |
+| HOLD on open questions/T4/reserved actions/non-zero spend | IMPLEMENTED | Execute negative cases and policy integration tests |
+| Founder Direct Line natural-language interpretation | NOT IMPLEMENTED | Untrusted-input parser, source/hash correlation, uncertainty and injection tests |
+| JARVIS plan preview and Owner dispatch handoff | NOT IMPLEMENTED | Owner UI/route integration with existing PolicyEngine and MissionPlanDispatcher |
+
+AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The builder itself never creates a mission or dispatches work.
