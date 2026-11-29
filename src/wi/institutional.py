@@ -213,11 +213,13 @@ class DecisionJournal:
         self.runtime_sessions = runtime_sessions
 
     def _require_runtime_authority(self, runtime_sessions: Any) -> None:
-        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if self.runtime_sessions is not None and runtime_sessions is not self.runtime_sessions:
+        if self.runtime_sessions is None:
+            raise PermissionError("DecisionJournal is not bound to a canonical RuntimeHost SessionAuthority")
+        if runtime_sessions is not self.runtime_sessions:
             raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
-        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+        if not callable(getattr(self.runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(self.runtime_sessions.database).resolve() != Path(self.database).resolve():
             raise ValueError("DecisionJournal and SessionAuthority must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
