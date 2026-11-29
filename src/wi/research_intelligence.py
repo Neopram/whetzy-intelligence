@@ -199,7 +199,7 @@ class ResearchIntelligence:
         return {"claim_id":claim_id,"status":"PROMOTED_WITH_OWNER_APPROVAL","knowledge_ref":knowledge_ref}
 
     def promote_claim_authenticated(self, *, claim_id: str, owner_token: str,
-                                    reviewer_session: str, reviewer_authority,
+                                    reviewer_session: str, reviewer_authority=None,
                                     knowledge_ref: str) -> dict:
         """Promote a corroborated claim with Owner and reviewer checks on one DB transaction.
 
@@ -212,6 +212,7 @@ class ResearchIntelligence:
             raise PermissionError("Persistent OwnerSessionAuthority is required")
         if not isinstance(knowledge_ref, str) or not knowledge_ref.strip() or len(knowledge_ref) > 500:
             raise ValueError("A bounded knowledge reference is required")
+        reviewer_authority = reviewer_authority or getattr(self, "reviewer_authority", None)
         verify_reviewer = getattr(reviewer_authority, "verify_reviewer_in_transaction", None)
         if not callable(verify_reviewer):
             raise PermissionError("Transaction-bound qualified reviewer authority is unavailable")
