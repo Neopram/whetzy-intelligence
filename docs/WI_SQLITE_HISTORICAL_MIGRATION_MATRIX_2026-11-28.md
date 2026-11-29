@@ -179,3 +179,20 @@ The read-only engineering audit now supplements literal-string DDL discovery wit
 Regression coverage includes concatenated CREATE TABLE SQL and an f-string CREATE INDEX with a dynamic table identifier. These checks are authored and NOT EXECUTED.
 
 **Limitations:** this is not a Python interpreter or SQL parser. It does not resolve arbitrary helper calls, imported constants, mutable/reassigned variables with full control-flow semantics, runtime-generated identifiers, SQL loaded from files/configuration, extension-created schemas, or indirect wrappers. Placeholder substitution can identify surrounding DDL but cannot prove the final runtime SQL is valid. Source discovery remains distinct from live sqlite_master inspection and historical database compatibility.
+
+
+## Connection-local foreign-key enforcement — 2026-11-29
+
+A source audit confirmed that SQLite foreign-key enforcement was enabled only on the connection where PRAGMA was issued. Several stores declared REFERENCES constraints but opened additional connections without enabling enforcement. The affected writers/readers were:
+
+- InstitutionalGraph and DecisionJournal in institutional.py.
+- OpportunityRegistry in opportunity_registry.py.
+- VentureFoundry.
+- CommercialOrderService.
+- FounderPortfolioSnapshotRegistry and FounderPortfolioReconciliationRegistry.
+
+Each now routes every connection through a store-local _connect() factory that enables PRAGMA foreign_keys=ON and sets a 10-second busy timeout before any transaction begins. Existing factories in EventLedger, InstitutionalGovernanceEngine, DoubleEntryBook, KnowledgeStore, ContributionLedger, CommercialSettlementReconciliation and AssetRegistry were retained and included in the policy regression.
+
+Added tests/test_sqlite_foreign_key_connection_policy.py. It checks PRAGMA foreign_keys on every factory connection, proves an invalid child insert is rejected, and statically verifies that covered stores do not bypass their _connect() factory with raw sqlite3.connect calls. These tests are AUTHORED — NOT EXECUTED.
+
+This closes the identified connection-local enforcement gap for the listed stores only. It does not prove that every WI module with REFERENCES declarations has been found, validate historical data, or establish that existing databases contain no orphan rows. Live PRAGMA foreign_key_check and exact-SHA migration verification remain pending.
