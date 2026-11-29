@@ -133,3 +133,10 @@ Reviewing the scanner against the target registry exposed one additional omissio
 Added DecisionJournal to the institutional module's recognized constructor classes and expanded the module-alias regression fixture to require all four institutional/knowledge service constructors. The module-alias path now covers KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
 
 **Verification:** regression authored / not executed. This is a scanner coverage correction only; it does not prove any runtime call path or authorization.
+
+
+## Cross-method service-attribute attribution regression — 2026-11-29
+
+Added a fixture for the common composition pattern where a service is constructed into `self.journal` in a class initializer and invoked from a separate instance method. The scanner uses a class-scoped receiver key for `self.<attribute>`, allowing this simple cross-method binding to resolve as DecisionJournal without claiming general interprocedural type inference.
+
+The fixture asserts that `self.journal.create_from_envelope_authenticated(...)` resolves to DecisionJournal with `constructor_assignment`. Tests remain authored / not executed.
