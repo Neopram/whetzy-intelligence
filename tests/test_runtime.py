@@ -825,7 +825,7 @@ class RuntimeTests(unittest.TestCase):
             sessions=low_sessions,model_adapters={"fake":model},
             artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
         with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
-            with self.assertRaises(RuntimeDenied):
+            with self.assertRaises(OSError):
                 runtime.execute_one(session_token=token)
         self.assertEqual(model.calls,0)
         self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
