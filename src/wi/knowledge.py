@@ -336,11 +336,20 @@ class KnowledgeStore:
             raise ValueError("A named reviewer is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?", (document_id,)).fetchone()
+            row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
+                    s.license_status AS current_license_status
+                FROM knowledge_documents d
+                JOIN knowledge_sources s ON s.source_id=d.source_id
+                WHERE d.document_id=?""", (document_id,)).fetchone()
             if not row:
                 raise KeyError(document_id)
-            if decision == "ACCEPT" and row["rights_status"] in {"unknown","permission_required"}:
-                raise PermissionError("Document rights are not cleared for institutional knowledge")
+            if decision == "ACCEPT":
+                if not row["source_enabled"]:
+                    raise PermissionError("Source is disabled; document cannot be accepted")
+                if row["current_license_status"] in {"unknown", "permission_required"}:
+                    raise PermissionError("Current source rights are not cleared for institutional knowledge")
+                if row["rights_status"] in {"unknown", "permission_required"}:
+                    raise PermissionError("Document rights are not cleared for institutional knowledge")
             status = "REVIEWED" if decision == "ACCEPT" else "REJECTED"
             db.execute("UPDATE knowledge_documents SET review_status=?,reviewed_by=?,review_reason=? WHERE document_id=?",
                        (status,reviewer_id,reason,document_id))
