@@ -4,12 +4,14 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from wi.jarvis_mission_contracts import JarvisMissionContractService
 from wi.ledger import EventLedger, canonical_json
 from wi.mission_plan_contract_bridge import JarvisMissionPlanBridge
 from wi.mission_plan_dispatcher import MissionPlanDispatcher
 from wi.missions import MissionStore
+from wi.owner_auth import OwnerSessionAuthority
 from wi.scheduler import TaskScheduler
 from wi.training import KnowledgeRegistry
 
@@ -55,9 +57,26 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         self.missions = MissionStore(self.database, self.ledger, owner_id="FGT")
         self.scheduler = TaskScheduler(self.database, self.ledger, self.missions, owner_id="FGT")
         self.knowledge = KnowledgeRegistry(self.database, self.ledger)
+        self.knowledge.record_assessment(assessment_id="agent-1-python",
+            learner_id="agent-1", skill_id="python", evaluator_id="reviewer",
+            rubric_version="rubric-1", score=0.93, sample_size=8,
+            evidence_ref="artifact:agent-1-python", runtime_version="runtime-v1",
+            actor_id="reviewer")
+        self.knowledge.record_assessment(assessment_id="agent-1-testing",
+            learner_id="agent-1", skill_id="testing", evaluator_id="reviewer",
+            rubric_version="rubric-1", score=0.91, sample_size=7,
+            evidence_ref="artifact:agent-1-testing", runtime_version="runtime-v1",
+            actor_id="reviewer")
+        self.owner_sessions = OwnerSessionAuthority(
+            b"jarvis-bridge-owner-session-secret-32bytes",
+            self.database, owner_id="FGT", ttl_seconds=300)
+        self.owner_session = self.owner_sessions.issue()
+        principal = SimpleNamespace(agent_id="agent-1", runtime_version="runtime-v1",
+            departments=("whetzy",), skills=("python", "testing"),
+            clearance_level="C2", compartments=("WHETZY",))
         self.dispatcher = MissionPlanDispatcher(
             database=str(self.database), ledger=self.ledger, owner_id="FGT",
-            principals=[], department_compartments={"whetzy": "WHETZY"},
+            principals=[principal], department_compartments={"whetzy": "WHETZY"},
             knowledge_registry=self.knowledge)
         self.bridge = JarvisMissionPlanBridge(
             contract_service=self.contract_service, dispatcher=self.dispatcher)
@@ -164,6 +183,18 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         self.assertEqual(plan_doc["contract_snapshot"]["contract_digest"], result["contract_digest"])
         self.assertEqual(plan_doc["contract_snapshot"]["founder_request"]["request_id"],
             "founder-request-1")
+        dispatch = self.dispatcher.approve_and_dispatch(
+            mission_id=result["contract"]["mission_id"], plan_digest=result["plan_digest"],
+            approval_ref="approval-bridge-1", owner_sessions=self.owner_sessions,
+            owner_session=self.owner_session)
+        self.assertTrue(dispatch["dispatched"])
+        self.assertEqual(dispatch["status"], "QUEUED")
+        self.assertEqual(dispatch["task_count"], 2)
+        replay = self.dispatcher.approve_and_dispatch(
+            mission_id=result["contract"]["mission_id"], plan_digest=result["plan_digest"],
+            approval_ref="approval-bridge-1", owner_sessions=self.owner_sessions,
+            owner_session=self.owner_session)
+        self.assertTrue(replay["idempotent_replay"])
 
     def test_hold_contract_does_not_persist_a_mission(self):
         proposal = self.proposal(open_questions=["Which environment is allowed?"])
@@ -203,6 +234,27 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "department/compartment"):
             self.propose(proposal=proposal)
 
+
+    def test_tampered_contract_snapshot_fails_before_queueing(self):
+        result = self.propose()
+        with sqlite3.connect(self.database) as db:
+            row = db.execute("SELECT plan_json FROM mission_plans WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()
+            plan_doc = json.loads(row[0])
+            plan_doc["contract_snapshot"]["objective"] = "Tampered contract"
+            db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
+                (json.dumps(plan_doc), result["contract"]["mission_id"]))
+        with self.assertRaisesRegex(PermissionError, "content failed digest"):
+            self.dispatcher.approve_and_dispatch(
+                mission_id=result["contract"]["mission_id"], plan_digest=result["plan_digest"],
+                approval_ref="approval-bridge-tampered", owner_sessions=self.owner_sessions,
+                owner_session=self.owner_session)
+        with sqlite3.connect(self.database) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+            queued = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                (result["contract"]["mission_id"],)).fetchone()[0]
+        self.assertEqual((approvals, queued), (0, 0))
 
 if __name__ == "__main__":
     unittest.main()

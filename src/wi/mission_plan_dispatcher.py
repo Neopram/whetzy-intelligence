@@ -222,15 +222,6 @@ class MissionPlanDispatcher:
                 raise KeyError(mission_id)
             if row["plan_digest"] != plan_digest:
                 raise PermissionError("Approval digest does not match the stored plan")
-            if row["status"] == "DISPATCHED":
-                if row["approval_ref"] == approval_ref:
-                    count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
-                                       (mission_id,)).fetchone()[0]
-                    return {"mission_id": mission_id, "status": "QUEUED",
-                            "task_count": count, "dispatched": True, "idempotent_replay": True}
-                raise ValueError("Plan has already been dispatched under another approval")
-            if row["status"] != "AWAITING_APPROVAL":
-                raise ValueError("Plan is not awaiting approval")
             doc = json.loads(row["plan_json"])
             recalculated_plan_digest = hashlib.sha256(
                 canonical_json(doc).encode("utf-8")).hexdigest()
@@ -276,6 +267,16 @@ class MissionPlanDispatcher:
             elif any(key in proposal_event for key in
                      ("contract_digest", "founder_request_id", "founder_request_sha256")):
                 raise PermissionError("Proposal ledger claims a MissionContract that is absent from the plan")
+            task_by_id = {task["task_id"]: task for task in doc["tasks"]}
+            if row["status"] == "DISPATCHED":
+                if row["approval_ref"] == approval_ref:
+                    count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                                       (mission_id,)).fetchone()[0]
+                    return {"mission_id": mission_id, "status": "QUEUED",
+                            "task_count": count, "dispatched": True, "idempotent_replay": True}
+                raise ValueError("Plan has already been dispatched under another approval")
+            if row["status"] != "AWAITING_APPROVAL":
+                raise ValueError("Plan is not awaiting approval")
             # The existing host-startup gate is not enough: qualifications can change
             # while the host remains alive. Re-read the canonical assessment projection
             # inside the same Owner-authenticated dispatch transaction.
