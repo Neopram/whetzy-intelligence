@@ -80,20 +80,23 @@ class RuntimeKeyRotationCoordinator:
 
         # Claim the operation ID before invoking the external secret manager. This
         # makes duplicate/concurrent requests fail closed without staging orphan keys.
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
-            identity = self.owner_sessions.verify(owner_session, _connection=db)
-            if identity.owner_id != self.owner_id:
-                raise PermissionError("Canonical Owner identity required for signing-key rollover")
-            db.execute("""INSERT INTO runtime_key_rotation_operations
-                (operation_id,secret_version,status,created_at,completed_at,
-                 revoked_session_count,restart_result_json)
-                VALUES(?,'PENDING','STAGING',?,NULL,NULL,NULL)""",
-                (operation_id, utc_now()))
-            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
-                domain="security", event_type="runtime.key_rotation.requested",
-                aggregate_id=operation_id, correlation_id=operation_id,
-                payload={"operation_claimed": True, "secret_material_logged": False})
+        try:
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                identity = self.owner_sessions.verify(owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Canonical Owner identity required for signing-key rollover")
+                db.execute("""INSERT INTO runtime_key_rotation_operations
+                    (operation_id,secret_version,status,created_at,completed_at,
+                     revoked_session_count,restart_result_json)
+                    VALUES(?,'PENDING','STAGING',?,NULL,NULL,NULL)""",
+                    (operation_id, utc_now()))
+                self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                    domain="security", event_type="runtime.key_rotation.requested",
+                    aggregate_id=operation_id, correlation_id=operation_id,
+                    payload={"operation_claimed": True, "secret_material_logged": False})
+        except sqlite3.IntegrityError as exc:
+            raise ValueError("Rotation operation IDs are single-use; inspect the recorded operation") from exc
 
         try:
             version, new_secret = self.secret_manager.stage_rotation()
