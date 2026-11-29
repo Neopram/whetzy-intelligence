@@ -747,3 +747,22 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 31. Whetzy POST namespace fallthrough hardening — 2026-11-30
+
+**Branch:** `security/whetzy-post-namespace-guard-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** source, regression and documentation authored in review branch; not merged.
+
+### Finding
+Mission Control's POST handler blocked `/api/knowledge/*` before its generic coordination-message fallback, but had no equivalent default-deny guard for `/api/whetzy/*`. A message-shaped body sent to an unsupported Whetzy path could therefore reach generic message dispatch. This is a source-level vulnerability finding; no exploitation or persisted side effect is known.
+
+### Remediation
+- Add early HTTP 405 for the exact `/api/whetzy` namespace and all nested Whetzy POST paths, before generic dispatch.
+- Add a regression that submits message-shaped bodies to the namespace root, a known GET route and an unknown nested route.
+- Snapshot EventLedger and coordination-message counts and assert no side effects.
+- Document the invariant and link the security note in `docs/INDEX.md`.
+
+### Verification and safety
+Source/test/documentation edits are authored. Tests NOT EXECUTED and no CI PASS is claimed. No runtime or Whetzy repository access; no credentials, GitHub App, external request, agent, worker, provider, wallet, finance, deployment or autonomy change.
