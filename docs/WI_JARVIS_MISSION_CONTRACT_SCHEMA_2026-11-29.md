@@ -137,3 +137,18 @@ Failure behavior:
 - READY_FOR_OWNER_REVIEW: still requires a separate plan proposal/Owner approval through the existing canonical dispatcher.
 
 This route is a preview API. It does not interpret arbitrary natural language. That remains a separate untrusted-input/LLM-assisted feature and must preserve citations, assumptions, and an explicit human review step.
+
+ 
+## 10. API implementation status — 2026-11-29
+
+The proposal service and endpoint are now implemented on the evolution branch:
+- `src/wi/jarvis_mission_contracts.py` — `JarvisMissionContractService.prepare()`;
+- `src/wi/mission_control.py` — `POST /api/owner/jarvis/mission-contract/propose`.
+
+The service requires the configured Owner identity FGT, reads the exact source message from the same canonical CoordinationFabric database, recomputes the full canonical message payload digest, rejects changed content or a non-Founder sender, creates a deterministic mission proposal ID, builds the contract, and records the allowed `DRAFT_PLAN / PREPARE` mandate check through ExecutiveAuthority.
+
+HTTP result handling: malformed proposal 400; missing Founder request 404; source integrity conflict 409; non-Owner or denied mandate 403; missing executive authority 503.
+
+The service creates no MissionStore record and does not invoke MissionPlanDispatcher, RuntimeHost, ModelGateway or provider adapters. Its only write is the pre-existing append-only ExecutiveAuthority audit check. A successful response is an Owner-review proposal, never a dispatch confirmation.
+
+Regression tests exist in `tests/test_jarvis_mission_contracts.py`, but remain AUTHORED / NOT EXECUTED. This API still expects structured fields and does not interpret free-form Founder text.
