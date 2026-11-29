@@ -255,3 +255,8 @@ The external provider dossier registry is part of GDI's provider identity/capabi
 ### GDI-00B Mission Control read-boundary finding
 
 Before GDI-01, add service-level transaction-bound Owner authorization to the read-only KnowledgeStore, ResearchIntelligence and PublicWebResearch projections currently protected only by Mission Control's route precheck. Keep their trusted internal APIs backward-compatible where required, but ensure all Owner-facing HTTP routes call authenticated facades. Add revoked-session/no-read tests. This is P0 because a revocation between HTTP authentication and the SQLite read must not leave the service read authorized.
+
+
+### GDI service-level Owner read facades
+
+GDI-00B now adds authenticated read facades to KnowledgeStore, ResearchIntelligence and PublicWebResearch and routes Owner-facing Mission Control projections through them. PublicWebResearch search verifies Owner during quota reservation and again before persisting returned results. The persistent OwnerSessionAuthority path is the preferred configuration; bootstrap bearer fallback is retained for compatibility but cannot provide per-session revocation.
