@@ -457,11 +457,18 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual(b"Owner-only reviewed source bytes", content)
         self.assertEqual([True], observed)
 
+        self.store.disable_source(
+            source_id="owner-bytes-source", reason="rights suspended", owner_token=token)
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.get_reviewed_document_bytes_authenticated(
+                document_id=document["document_id"], owner_token=token)
+        self.assertEqual([True, True, True], observed)
+
         sessions.revoke(token)
         with self.assertRaises(PermissionError):
             self.store.get_reviewed_document_bytes_authenticated(
                 document_id=document["document_id"], owner_token=token)
-        self.assertEqual([True, True], observed)
+        self.assertEqual([True, True, True, True], observed)
 
 
     def test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions(self):
