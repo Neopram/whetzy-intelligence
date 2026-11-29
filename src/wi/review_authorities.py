@@ -133,7 +133,7 @@ class OwnerGrantedReviewerAuthority:
         if not eligible:
             raise AssetReviewUnavailable("No active Owner-granted reviewer authority covers this category and scope")
         all_clearances = {row[2] for row in rows}
-        all_scopes = {tuple(sorted(json.loads(row[1])) for row in rows}
+        all_scopes = {tuple(sorted(json.loads(row[1]))) for row in rows}
         if len(all_clearances) != 1 or len(all_scopes) != 1:
             raise AssetReviewUnavailable("Conflicting reviewer grants require Owner reconciliation")
         return ReviewerIdentity(principal.agent_id, (category,), (scope,), eligible[0][2], True)
