@@ -155,3 +155,6 @@ Regression tests added for exact event/digest binding, missing approval event, d
 **Verification:** tests authored, NOT EXECUTED. Exact-SHA tests and independent review remain outstanding. This is local authorization-gateway hardening only: it does not configure credentials, expose a Mission Control read route, access Whetzy, create a staging tenant or connect the external repository.
 
 **Disposition:** WHT-01 and the previously documented WHT-02 transaction-consistency gaps have source-level remediation in this branch; independent test execution and security review are still required before either is accepted. WHT-03, WHT-04 and WHT-06 remain open.
+
+
+Additional negative regressions now also reject approval-event ID substitution between two grants and direct tampering of the referenced event hash. The verifier checks the referenced event and its immediate predecessor link; this is not a full historical EventLedger scan or a claim of tamper-proof storage against a database administrator.
