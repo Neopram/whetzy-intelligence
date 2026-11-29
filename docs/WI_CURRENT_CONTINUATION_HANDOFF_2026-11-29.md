@@ -1060,3 +1060,35 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - FGT activation order remains recorded and linked from the cutover runbook, index and PR description. User authorization is RECEIVED; no workers/runtime, providers, external financial connectivity, deployment or PR merge was activated.
 - Deployment blockers persist: Vercel has no WI project, Railway connection has not been confirmed, and Mission Control remains loopback-only. Exact-SHA verification, independent review and private deployment topology remain release gates.
 - Demonstrations remain deferred until the end per FGT direction.
+
+ 
+## WI 3.0 plan-first continuation — 2026-11-29
+
+### Exact source baseline before documentation writes
+- Canonical PR #25: OPEN / DRAFT / unmerged; head e136d81d79654f60360cc05530e767b271119689; base main@9365ade014114d50c90f57c3048faf9779199f9d.
+- Evolution branch: feat/wi-aos-evolution-2026-11-29; baseline head 8b11cf503813f3dcd50ca177436d310195bc577c; 27 commits ahead / 0 behind PR #25 at the inspected merge base.
+- The AOS branch changes remain a child evolution line; main and PR #25 were not modified by this planning tranche.
+
+### New documents created before implementation
+- WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md — six stages A–F, 18 work packages, P0/P1/P2 backlog, cross-plane authorities, acceptance matrix, zero-budget policy and exit gates.
+- WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md — role separation, existing surfaces, channel convergence, Founder intent to mission lifecycle, external-channel constraints.
+- WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md — host/workload/placement/resource/secret/snapshot contracts, adapter design, isolation, recovery and fake-adapter-first rollout.
+
+### Existing documents reconciled
+- WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md: corrected dispatch-time evidence and load-balancing status; recorded runtime-time evidence and stale-event scan gaps; reconciled JARVIS, mailbox, Academy and VM source reality.
+- WI_AOS_WAVE_ROADMAP_2026-11-29.md: AOS-4 updated to evidence-aware dispatcher integration; AOS-5 through AOS-8 status corrected to existing foundations plus current gaps.
+- JARVIS_EXECUTIVE_RUNTIME.md: clarified Chief of Staff / FGT / WI separation, three internal communication planes and non-connected external channels.
+- INDEX.md and ROADMAP.md now link the WI 3.0 programme and contracts.
+
+### Implementation priorities now fixed
+1. Remove the fixed 1,000-row cap from the Career skill-stale event check with a streaming correctness-preserving query.
+2. Persist the exact assessment ID/runtime generation selected at dispatch into the task payload and execution audit.
+3. Revalidate canonical Academy evidence immediately before provider invocation in AgentRuntime; stale/invalid evidence must block before a provider call.
+4. Add negative tests for post-dispatch staleness, generation mismatch, malformed events, missing registry and no-provider-call guarantees.
+5. Connect independent reviewer proposals and ContextManifest to canonical runtime/review lifecycle only after their source contracts are mapped.
+
+### Verification and activation
+- Documentation and code presence do not constitute executed test results.
+- No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
+- No runtime process, worker, external channel, model provider, GPU job, VM, paid service, deployment, merge or Whetzy write was activated.
+- Continue only on the evolution branch until a coherent Draft child PR can target PR #25's integration branch. Keep PR #25 Draft and main unchanged.
