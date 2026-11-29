@@ -170,3 +170,12 @@ A regression fixture covers each recognized fact and the summary count. tests/te
 **Interpretation boundary:** this is a source-text inventory, not a live sqlite_master inspection, migration diff, referential-integrity check or proof that a constraint is valid/enforced. It can miss dynamically assembled SQL, SQL split across variables, helper-generated DDL, migrations executed outside recognized string literals, and schemas created by external libraries. It also does not compare the discovered facts across historical releases. The report must be reconciled against actual initialized databases and supported legacy fixtures during the final local verification phase.
 
 The scanner and its new regression are **AUTHORED — NOT EXECUTED**. No schema acceptance status changes as a result of this inventory extension.
+
+
+## Static SQL execution-site discovery — 2026-11-29
+
+The read-only engineering audit now supplements literal-string DDL discovery with conservative AST resolution of SQL passed to execute, executemany and executescript. It resolves literal strings, simple string concatenation through statically assigned names, and f-strings by replacing dynamic interpolations with a placeholder (without evaluating expressions). For recognized DDL calls it emits source path/line, method, operation and detected schema facts.
+
+Regression coverage includes concatenated CREATE TABLE SQL and an f-string CREATE INDEX with a dynamic table identifier. These checks are authored and NOT EXECUTED.
+
+**Limitations:** this is not a Python interpreter or SQL parser. It does not resolve arbitrary helper calls, imported constants, mutable/reassigned variables with full control-flow semantics, runtime-generated identifiers, SQL loaded from files/configuration, extension-created schemas, or indirect wrappers. Placeholder substitution can identify surrounding DDL but cannot prove the final runtime SQL is valid. Source discovery remains distinct from live sqlite_master inspection and historical database compatibility.
