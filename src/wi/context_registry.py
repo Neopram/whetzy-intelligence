@@ -171,11 +171,23 @@ class ContextRegistry:
                 and callable(getattr(self.encryption_provider, "encrypt", None))
                 and callable(getattr(self.encryption_provider, "decrypt", None)))
 
+    def publish_authenticated(self, *, owner_sessions: Any, owner_session: str,
+            context_ref: str, department: str, compartment: str, data_class: str,
+            allowed_agents: list[str], source_ref: str, source_hash: str,
+            provenance: dict[str, Any], content: str, retention_days: int = 365) -> dict[str, Any]:
+        return self.publish(owner_id=self.owner_id,context_ref=context_ref,
+            department=department,compartment=compartment,data_class=data_class,
+            allowed_agents=allowed_agents,source_ref=source_ref,source_hash=source_hash,
+            provenance=provenance,content=content,retention_days=retention_days,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
     def publish(self, *, owner_id: str, context_ref: str, department: str,
                 compartment: str, data_class: str, allowed_agents: list[str],
                 source_ref: str, source_hash: str, provenance: dict[str, Any],
-                content: str, retention_days: int = 365) -> dict[str, Any]:
-        if owner_id != self.owner_id:
+                content: str, retention_days: int = 365,
+                _owner_sessions: Any = None,
+                _owner_session: str | None = None) -> dict[str, Any]:
+        if _owner_sessions is None and owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may publish institutional context")
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext publication")
@@ -216,6 +228,14 @@ class ContextRegistry:
         expires_at = (now_dt + timedelta(days=retention_days)).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                try:
+                    identity=_owner_sessions.verify(_owner_session,_connection=db)
+                except Exception as exc:
+                    raise ContextAccessDenied("A valid Owner session is required") from exc
+                if identity.owner_id != self.owner_id:
+                    raise ContextAccessDenied("Authenticated session is not the canonical Owner")
+                owner_id=identity.owner_id
             db.execute("""INSERT INTO institutional_context
                 (context_ref,department,compartment,data_class,allowed_agents_json,source_ref,
                  source_hash,provenance_json,content,content_hash,published_at,enabled,expires_at)
@@ -468,13 +488,28 @@ class ContextRegistry:
                     payload={"expires_at": row["expires_at"]})
             return len(rows)
 
-    def disable(self, *, owner_id: str, context_ref: str, reason_code: str) -> None:
-        if owner_id != self.owner_id:
+    def disable_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                              context_ref: str, reason_code: str) -> None:
+        return self.disable(owner_id=self.owner_id,context_ref=context_ref,
+            reason_code=reason_code,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
+    def disable(self, *, owner_id: str, context_ref: str, reason_code: str,
+                _owner_sessions: Any = None, _owner_session: str | None = None) -> None:
+        if _owner_sessions is None and owner_id != self.owner_id:
             raise ContextAccessDenied("Only the canonical Owner may disable context")
         if not isinstance(reason_code, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", reason_code):
             raise ValueError("A sanitized reason code is required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                try:
+                    identity=_owner_sessions.verify(_owner_session,_connection=db)
+                except Exception as exc:
+                    raise ContextAccessDenied("A valid Owner session is required") from exc
+                if identity.owner_id != self.owner_id:
+                    raise ContextAccessDenied("Authenticated session is not the canonical Owner")
+                owner_id=identity.owner_id
             row = db.execute("SELECT department FROM institutional_context WHERE context_ref=? AND enabled=1",
                              (context_ref,)).fetchone()
             if row is None:
