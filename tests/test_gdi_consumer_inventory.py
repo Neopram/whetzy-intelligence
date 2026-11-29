@@ -137,6 +137,41 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 for item in report["constructor_calls"]
             ))
 
+    def test_inventory_resolves_method_calls_to_constructed_receivers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "consumer.py").write_text(
+                "from wi.knowledge import KnowledgeStore\\n"
+                "def build(database):\\n"
+                "    store = KnowledgeStore(database)\\n"
+                "    alias = store\\n"
+                "    alias.summary_authenticated(owner_token='owner')\\n"
+                "    unrelated.summary_authenticated(owner_token='owner')\\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+            self.assertEqual([], report["parse_errors"])
+            resolved = [
+                item for item in report["method_call_candidates"]
+                if item["method"] == "summary_authenticated"
+                and item["receiver"] == "alias"
+            ]
+            self.assertEqual(1, len(resolved))
+            self.assertEqual("KnowledgeStore", resolved[0]["candidate_class"])
+            self.assertEqual("constructor_assignment", resolved[0]["receiver_resolution"])
+            unresolved = [
+                item for item in report["method_call_candidates"]
+                if item["method"] == "summary_authenticated"
+                and item["receiver"] == "unrelated"
+            ]
+            self.assertTrue(unresolved)
+            self.assertTrue(all(
+                item["receiver_resolution"] == "method_name_only"
+                for item in unresolved
+            ))
+
     def test_inventory_reports_parse_errors_without_silently_dropping_them(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
