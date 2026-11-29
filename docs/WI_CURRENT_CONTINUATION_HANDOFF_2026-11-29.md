@@ -276,3 +276,14 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 - The tests use a fake authority and are AUTHORED / NOT EXECUTED. They are contract tests, not proof of production reviewer qualification.
 - Next: extend the existing reviewer authority in-place with transaction-bound runtime-session/grant checks and research scope; wire it; then add real-authority revocation/scope/concurrency tests. Continue the KnowledgeStore method/callsite matrix and InstitutionalGraph consumer wiring audit.
 - This is partial GDI-00B implementation only. No acceptance PASS, wave closure, test pass, release readiness or production readiness is claimed. No Actions, tests, scripts, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes were performed.
+
+
+## 10. Reviewer authority continuation — 2026-11-29
+
+- Extended existing `OwnerGrantedReviewerAuthority` with the Owner-granted `RESEARCH` category and exact `claim:<id>` scopes.
+- Added transaction-bound reviewer verification using the existing `SessionAuthority.verify(..., _connection=...)`; it fails closed unless runtime sessions, Owner sessions and reviewer grants share the same database.
+- Reviewer grant and revocation now verify the Owner session inside the write transaction; grant creation verifies the reviewer runtime session in that same transaction.
+- Added real authority regression source for scope/category, runtime revocation and Owner revocation. Not executed.
+- Updated ResearchIntelligence to consume canonical `ReviewerIdentity.reviewer_id`.
+- **Not complete:** production RuntimeHost/API wiring for ResearchIntelligence; real-composition integration tests; KnowledgeStore legacy actor-ID governance writes; full InstitutionalGraph/DecisionJournal consumer inventory; EventLedger actor consistency and concurrency tests.
+- GDI-00B remains IN PROGRESS. No test execution, Actions, workers, providers, financial operations, merge, deployment or Whetzy writes.
