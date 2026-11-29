@@ -453,6 +453,11 @@ class RuntimeKeyRotationCoordinator:
             if changed != 1:
                 raise ValueError("Restart retry was claimed concurrently")
             version = row["secret_version"]
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.restart_retry_started",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "automatic_replay": False,
+                    "retry_authorized_by_owner": True})
         restart_error = False
         try:
             raw = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
