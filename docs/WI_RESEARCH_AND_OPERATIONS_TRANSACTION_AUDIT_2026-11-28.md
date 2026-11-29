@@ -496,3 +496,12 @@ The previously tracked one-shot /api/owner/schedules/materialize exception is no
 ## MissionPlanDispatcher service authorization correction — 2026-11-29
 
 The direct mission-plan approval/dispatch service no longer accepts a canonical Owner ID string as proof of authority. It requires a live OwnerSessionAuthority token, rejects split database wiring and verifies the session inside the same write transaction as plan approval, mission/task changes and ledger appends. Mission Control forwards its service-specific authority and original token. Regression coverage is authored, not executed. See `WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## InstitutionalGraph and DecisionJournal service-boundary authorization — 2026-11-29
+
+- Graph Owner façade now performs live FGT session verification inside the graph's read/write transaction, not in a separate pre-check connection. Split database authority is rejected.
+- DecisionJournal.resolve now requires a real OwnerSessionAuthority token and verifies it inside the same write transaction as the outcome update and EventLedger append.
+- Tests authored for transaction binding, revocation and no mutation; NOT EXECUTED.
+- The graph and DecisionJournal are implemented foundations but are not RuntimeHost-wired; reuse them in WI-CIF rather than duplicating. Full integration and exact-SHA verification remain pending.
