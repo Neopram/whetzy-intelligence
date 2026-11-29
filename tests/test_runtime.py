@@ -1,13 +1,15 @@
 """Tests for authenticated task execution and independent review."""
-import json,sqlite3,tempfile,unittest
+import hashlib,json,sqlite3,tempfile,unittest
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.policy import PolicyEngine
 from wi.model_gateway import ModelGateway
-from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied,RuntimeQualificationChanged
+from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied,RuntimeQualificationChanged,RuntimeContextChanged
 from wi.training import KnowledgeRegistry
+from wi.context_registry import ContextRegistry
+from wi.agent_operating_system import verify_context_manifest
 
 class FakeModel:
     daily_request_limit=5
@@ -70,6 +72,32 @@ class RuntimeTests(unittest.TestCase):
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def _runtime_with_context(self,context_ref):
+        class TestCipher:
+            def encrypt(self,value): return bytes(item ^ 0x35 for item in value)
+            def decrypt(self,value): return bytes(item ^ 0x35 for item in value)
+        registry=ContextRegistry(self.db,self.ledger,owner_id="owner",encryption_provider=TestCipher())
+        registry.publish(owner_id="owner",context_ref=context_ref,department="research",
+            compartment="RESEARCH",data_class="PUBLIC",allowed_agents=["researcher"],
+            source_ref="source:runtime-context",
+            source_hash=hashlib.sha256(b"runtime-context-source").hexdigest(),
+            provenance={"origin":"synthetic-runtime-test","rights":"test-fixture"},
+            content="Public context evidence for runtime manifest integration.")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT payload_json FROM task_queue WHERE task_id='t1'").fetchone()
+            payload=json.loads(row[0])
+            payload["context_refs"]=[context_ref]
+            payload["context_token_budget"]=256
+            db.execute("UPDATE task_queue SET payload_json=? WHERE task_id='t1'",
+                (json.dumps(payload,sort_keys=True,separators=(",",":")),))
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},
+            artifacts=ArtifactStore(self.root/("context-artifacts-"+context_ref.replace(":","-"))),
+            resource_budgets=self.budgets,context_registry=registry,
+            knowledge_registry=self.knowledge_registry,department_compartments={"research":"RESEARCH"})
+        return registry,runtime
+
     def test_session_authority_rejects_incompatible_legacy_schema(self):
         database = self.root / "legacy-runtime-session.sqlite3"
         with sqlite3.connect(database) as db:
@@ -230,6 +258,65 @@ class RuntimeTests(unittest.TestCase):
             self.assertGreaterEqual(released,1)
         event_types=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
         self.assertNotIn("runtime.skill_evidence.validated",event_types)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_runtime_persists_verified_context_manifest_and_run_correlation(self):
+        registry,runtime=self._runtime_with_context("ctx:runtime-manifest")
+        result=runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        artifact=runtime.artifacts.get(result["artifact_ref"])
+        manifest=artifact["context_manifest"]
+        self.assertTrue(verify_context_manifest(manifest))
+        self.assertEqual(manifest["manifest_hash"],result["context_manifest_hash"])
+        self.assertEqual(artifact["context_manifest_hash"],manifest["manifest_hash"])
+        reference=manifest["references"][0]
+        self.assertEqual(reference["ref"],"ctx:runtime-manifest")
+        self.assertEqual(reference["trust_status"],"UNTRUSTED_EVIDENCE")
+        self.assertRegex(reference["sha256"],r"^[a-f0-9]{64}$")
+        self.assertRegex(reference["source_sha256"],r"^[a-f0-9]{64}$")
+        self.assertRegex(reference["acl_policy_hash"],r"^[a-f0-9]{64}$")
+        self.assertEqual(manifest["authorization_effect"],"NONE")
+        events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.result.persisted"]
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0].payload["context_manifest_hash"],manifest["manifest_hash"])
+        self.assertEqual(events[0].payload["skill_assessment_id"],"researcher-research-runtime-test")
+        retrieved=[event for event in self.ledger.list_events(aggregate_id="ctx:runtime-manifest")
+            if event.event_type=="context.retrieved"]
+        self.assertEqual(len(retrieved),2)
+        self.assertEqual(retrieved[-1].payload["acl_policy_hash"],reference["acl_policy_hash"])
+
+    def test_context_acl_revocation_after_prompt_composition_blocks_provider(self):
+        registry,runtime=self._runtime_with_context("ctx:runtime-revoked")
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        runtime.adapters["fake"]=model
+        original_select=runtime.gateway.select
+        def revoke_after_initial_retrieval(**kwargs):
+            choice=original_select(**kwargs)
+            registry.disable(owner_id="owner",context_ref="ctx:runtime-revoked",reason_code="test_revoke")
+            return choice
+        runtime.gateway.select=revoke_after_initial_retrieval
+        with self.assertRaises(RuntimeContextChanged):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(self.scheduler.get("t1")["last_error"],"context_changed")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT COALESCE(MAX(requests),0) FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],0)
+            released=db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE status='RELEASED'""").fetchone()[0]
+            self.assertGreaterEqual(released,1)
+        events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.result.persisted"]
+        self.assertEqual(events,[])
         self.assertTrue(self.ledger.verify_chain()[0])
 
     def test_execution_persists_result_until_independent_acceptance(self):
