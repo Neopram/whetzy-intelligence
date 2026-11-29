@@ -118,11 +118,13 @@ class InventoryVisitor(ast.NodeVisitor):
 
 def build_inventory(root: Path) -> dict[str, Any]:
     root = root.resolve()
-    source_roots = [root / "src", root / "tests"]
+    source_roots = [root / "src", root / "tests", root / "scripts"]
     files: list[Path] = []
+    files_by_root: dict[str, int] = {}
     for source_root in source_roots:
-        if source_root.exists():
-            files.extend(sorted(source_root.rglob("*.py")))
+        discovered = sorted(source_root.rglob("*.py")) if source_root.exists() else []
+        files_by_root[source_root.name] = len(discovered)
+        files.extend(discovered)
     parse_errors: list[dict[str, str]] = []
     constructors: list[dict[str, Any]] = []
     calls: list[dict[str, Any]] = []
@@ -145,8 +147,9 @@ def build_inventory(root: Path) -> dict[str, Any]:
 
     return {
         "schema_version": 1,
-        "scope": "src/ and tests/ Python AST; static candidate inventory only",
+        "scope": "src/, tests/ and scripts/ Python AST; static candidate inventory only",
         "files_discovered": len(files),
+        "files_by_root": files_by_root,
         "files_parsed": parsed,
         "parse_errors": parse_errors,
         "class_definitions": definitions,
