@@ -461,9 +461,9 @@ Railway is still a separate future always-on cloud-hosting path and remains bloc
 **Current state:** software integrated, not deployed; all autonomous and financial capabilities remain disabled.
 
 
-## 16. Windows first-run bootstrap prepared — 2026-11-29
+## 16. Windows first-run bootstrap merged — 2026-11-29
 
-The new scripts/setup_wi_windows.ps1 provides one local entry point for Windows preparation. It checks the Python runtime and WI imports, creates current-user-restricted data and backup directories, checks the loopback port, registers the daily SQLite backup task, and can optionally install the checksum-pinned Cloudflare Tunnel MSI. Mission Control starts only when the Owner supplies -Start.
+PR #41 was squash-merged into canonical main as `677ccb5444cc6ca193c83b9022b67d7cc7911716`. The new `scripts/setup_wi_windows.ps1` provides one local entry point for Windows preparation. It checks the Python runtime and WI imports, creates current-user-restricted data and backup directories, checks the loopback port, registers the daily SQLite backup task, and can optionally install the checksum-pinned Cloudflare Tunnel MSI. Mission Control starts only when the Owner supplies -Start.
 
 The complete command reference and optional Tunnel + Access sequence are in [WI Windows first-run bootstrap](WI_WINDOWS_FIRST_RUN_BOOTSTRAP.md).
 
@@ -471,4 +471,16 @@ The bootstrap defaults to 127.0.0.1:8765. It does not create Cloudflare account 
 
 A daily 03:00 local-time backup task is registered by default and runs only while the current Windows user is signed in. Backups are outside the live database directory and are checked with SQLite integrity and the event-ledger hash-chain verifier.
 
-**Status:** scripts and documentation integrated on the deployment-readiness branch; not executed on the Windows host. No Mission Control process, Tunnel, Access app, DNS route or cloud project was created. All runtime and financial activation switches remain disabled.
+**Status:** scripts and documentation are integrated in main at `677ccb5444cc6ca193c83b9022b67d7cc7911716`; not executed on the Windows host. No Mission Control process, Tunnel, Access app, DNS route or cloud project was created. All runtime and financial activation switches remain disabled.
+
+
+## 17. Windows bootstrap merge and CI runner checkpoint — 2026-11-29
+
+- PR #41 — `feat(deploy): one-command Windows bootstrap and automatic CI` — MERGED.
+- Merge commit: `677ccb5444cc6ca193c83b9022b67d7cc7911716`.
+- Canonical `main` now contains `scripts/setup_wi_windows.ps1`, the Windows first-run runbook, the synchronized deployment profile, and the automatic pull-request/push CI plus Docker build workflow.
+- PR validation run `46312173071` was created for head `6891d2cc340a05688067a9be270867287e0fc7c3`. Both jobs ended with failure before any step ran: GitHub reported `runner_id=0`, blank runner name, and empty step arrays. The workflow logs were not available. This is recorded as **hosted runner unavailable / no steps executed**, not as a code-test failure and not as a pass.
+- No Docker build result is claimed. The build job is configured to build the image only; it does not publish an image or trigger a deployment.
+- No PowerShell execution on the Owner Windows host, Owner secret bootstrap, Mission Control process, cloudflared install/login, Access application, Tunnel, DNS route, or remote access has been performed by this integration.
+
+**Current result:** Windows local bootstrap is merged and ready for an Owner-controlled first run; the hosting/Actions runner issue and exact-SHA validation remain for the final closure phase. The system remains private/local-first and all autonomous and financial capabilities remain disabled.
