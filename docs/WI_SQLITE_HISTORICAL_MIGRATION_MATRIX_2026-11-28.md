@@ -100,3 +100,10 @@ The prior note that MissionStore lacked an explicit additive migration is supers
 A legacy fixture now creates old-format `missions` and `mission_approvals` tables with preserved rows, initializes MissionStore, verifies the additive defaults and preserved approval row, then records a new exact-action approval and transitions the legacy mission to QUEUED. `tests/test_missions.py` now contains 15 methods; all authored, NOT EXECUTED.
 
 This is a targeted legacy fixture, not a complete supported-release migration matrix. Other SQLite stores, indexes/triggers/foreign keys and historical production snapshots remain to be inventoried and reconciled. G1-05 remains IN_PROGRESS; no acceptance PASS is inferred.
+
+
+## MissionPlanDispatcher additive legacy migration — 2026-11-29
+
+MissionPlanDispatcher now performs its own additive `mission_plans` schema migration inside its existing `BEGIN IMMEDIATE` constructor transaction. It preserves the required identity/data columns and adds the optional `approval_ref`, `created_at` and `updated_at` fields with safe defaults. Missing non-additive identity columns fail closed. The unique mission/digest index is recreated idempotently. This is separate from MissionStore's `missions` / `mission_approvals` migration and does not replace the requirement that MissionStore be initialized for dispatch operations.
+
+Added a legacy fixture containing a pre-migration `mission_plans` table and one persisted plan. The regression verifies row preservation and additive defaults after constructor initialization. Test module inventory is updated in the handoff; tests are AUTHORED, NOT EXECUTED. The wider WI historical schema matrix remains incomplete.
