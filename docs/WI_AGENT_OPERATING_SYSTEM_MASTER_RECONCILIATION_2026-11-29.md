@@ -427,3 +427,36 @@ The implementation has not been run on this branch in a local test environment. 
 ### Reviewer skill selection refinement
 
 When a reviewer holds both audit and independent-review declared skills, the Scheduler now evaluates each candidate skill against current KnowledgeRegistry evidence and chooses a currently qualified one. A stale audit credential no longer blocks an otherwise qualified independent-review credential; if none is current, review still fails closed. Regression coverage is authored for this fallback.
+
+
+## 15. WI OS constitutional expansion — 2026-11-29
+
+WI OS is now the architectural destination for the institutional platform. It is an additive constitution and programme overlay; it does not replace the WI 2.0/3.0 roadmap, the AOS workstream or the canonical acceptance registry.
+
+The constitution defines 40 capability families across eight planes: Founder/Governance, Kernel/Execution, Resources/Memory/Persistence, Infrastructure/Connectivity, Cognitive/Data Intelligence, Institutional/Business, Experience/Application Ecosystem, and Reliability/Security/Evolution.
+
+It explicitly distinguishes WI's user-space institutional OS from a general-purpose Windows/Linux kernel. The local-first profile uses Windows 11 as host, native user-space services first, optional WSL2/OCI/VM only when required by evidence, and cloud/GPU as optional finite adapters. The local deterministic control plane must not require Internet or an LLM.
+
+### Corrected current-state statements
+
+The old observations in sections 12.1 and 12.5 are historical and superseded by sections 13–14:
+- stale skill event validation's 1,000-row cap is removed on PR27;
+- canonical skill evidence is persisted at dispatch and revalidated immediately before provider invocation;
+- ContextManifest is persisted in resulting ArtifactVault metadata and correlated into runtime result ledger;
+- context is re-fetched at final model boundary and compared against content/source/ACL/policy/freshness identity;
+- reviewer acceptance uses current canonical skill evidence in the review transaction.
+
+All those changes remain IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. Source presence does not close AOS or WI 3.0 acceptance.
+
+### Remaining next gaps
+
+- exact-SHA execution and independent review;
+- provider in-flight cancellation and uncertain-outcome reconciliation;
+- named reviewer reservation, conflict model, capacity and reassignment lifecycle;
+- JARVIS authenticated request-to-MissionStore-to-approval-to-dispatch flow;
+- local Windows installer, service lifecycle wiring and offline-safe queue/reconciliation;
+- resource telemetry and invoice metering beyond current reservation primitives;
+- browser E2E and private deployment/recovery evidence;
+- app/package/SDK, update servicing and controlled Meta-OS implementation after core acceptance.
+
+See the WI OS Constitution, Evolutionary Programme, Local-First Runbook and Master Execution Prompt in docs/INDEX.md.
