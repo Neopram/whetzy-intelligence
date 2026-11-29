@@ -234,7 +234,7 @@ The full 126-module src/wi source pass surfaced six additional stores whose DDL 
 
 Each store now routes all of its own SQLite access through _connect(), enabling PRAGMA foreign_keys=ON and a 10-second busy timeout before statements or transactions. SchedulePoller was also changed to use ScheduleRegistry._connect() rather than opening independent connections, so its writes to the shared database inherit the same connection policy.
 
-The regression suite now covers 35 connection factories/stores and includes a dedicated AST guard proving SchedulePoller delegates to the registry factory. The 35-store count is source-level coverage inventory, not executed test evidence. All regression methods remain AUTHORED — NOT EXECUTED.
+The regression suite now covers 38 connection factories/stores and includes a dedicated AST guard proving SchedulePoller delegates to the registry factory. The 35-store count is source-level coverage inventory, not executed test evidence. All regression methods remain AUTHORED — NOT EXECUTED.
 
 Scope note: the 126-module scan identified the current set of literal REFERENCES / FOREIGN KEY declarations. Dynamic SQL, external plugins, runtime-generated schemas and databases not represented in those source modules still require separate review. Historical PRAGMA foreign_key_check, orphan remediation and transaction/ledger reconciliation remain open.
 
@@ -244,3 +244,8 @@ Scope note: the 126-module scan identified the current set of literal REFERENCES
 Added scripts/audit_sqlite_foreign_key_integrity.py. It accepts explicit database paths, opens each SQLite file using URI mode=ro, and reports PRAGMA integrity_check, PRAGMA foreign_key_check, table columns, declared foreign keys (including ON UPDATE/ON DELETE), indexes and triggers. It does not create, migrate, repair, checkpoint or write to the inspected database. Missing files and SQLite errors are reported as ERROR; integrity failures or orphan references are FAIL. Optional JSON output is a separate report file.
 
 Added tests/test_sqlite_foreign_key_integrity_audit.py for a healthy relational schema, detection of a historical orphan row without modifying it, and missing-file fail-closed behavior. Tests are AUTHORED — NOT EXECUTED. The auditor has not been run against any WI database; database-path discovery and a reviewed inventory of actual local historical files remain prerequisites. This is a diagnostic instrument, not proof of clean data.
+
+
+### Regression inventory correction — 2026-11-29
+
+A final cross-check of all literal REFERENCES declarations found three already-centralized factories that had been omitted from the test inventory: CommercialEvidenceLedger, AgentMailbox and PrototypeDossierService. Added all three to both the per-connection runtime policy test and the AST no-bypass contract. The connection-policy regression now covers 38 factories/stores, plus the SchedulePoller delegation guard. This corrects the earlier 35-store inventory count; tests remain AUTHORED — NOT EXECUTED.
