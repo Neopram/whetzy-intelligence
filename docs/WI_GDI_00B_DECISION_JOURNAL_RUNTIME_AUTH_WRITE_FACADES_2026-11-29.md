@@ -65,3 +65,9 @@ The current authenticated-write regression inventory is **nine methods**: six in
 The authenticated facade helper now also rejects an unbound DecisionJournal. Passing a valid SessionAuthority as a method argument is no longer sufficient: the journal must have been constructed with its canonical RuntimeHost authority, and the method argument must be that exact object.
 
 Regression fixtures now construct DecisionJournal with the canonical authority. Added a negative test proving an unbound journal rejects a caller-supplied same-database authority before any decision row is written. The authenticated-write test inventory is now **ten methods**: seven in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. All remain AUTHORED / NOT EXECUTED.
+
+## Authenticated write response minimization — follow-up
+
+The authenticated decision and envelope creation facades no longer call raw `get()` after committing. They return only the proposal fields and audit event produced by that write, with an empty forecast projection. This avoids returning forecasts authored by other agents through an unauthenticated cross-agent read projection, including a concurrent forecast inserted between the write commit and response read.
+
+Regression tests now patch raw `get()` to fail and prove the authenticated create/envelope methods do not depend on it. The total authenticated-write test method count remains ten (seven institutional, three envelope); the existing methods were strengthened rather than adding new test methods. Tests remain NOT EXECUTED.
