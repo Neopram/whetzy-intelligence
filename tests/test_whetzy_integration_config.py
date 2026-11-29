@@ -86,7 +86,7 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
     def test_github_app_profile_schema_requires_exact_read_only_setup_states(self):
         self.assertEqual("1.0.0", self.github_app_schema["properties"]["schema_version"]["const"])
         self.assertEqual(
-            {"NOT_CONFIGURED", "READY_TO_CONNECT", "CONNECTED_READ_ONLY"},
+            {"NOT_CONFIGURED", "CONFIGURED_DISABLED", "READY_TO_CONNECT"},
             set(self.github_app_schema["properties"]["status"]["enum"]),
         )
         self.assertEqual(
