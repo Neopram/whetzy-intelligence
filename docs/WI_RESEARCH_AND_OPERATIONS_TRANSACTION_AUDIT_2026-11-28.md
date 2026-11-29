@@ -185,3 +185,14 @@ Added a regression for completion-audit failure after a simulated successful ext
 
 
 Tool-action terminal audit coverage was extended: failed budget reservation now removes the unstarted idempotency row and appends runtime.tool.action.reservation_failed in the same transaction; policy denial similarly removes the pending row and appends runtime.tool.action.denied atomically. Regression assertions cover both terminal events, absence of retained request rows and ledger-chain integrity. Runtime test module source inventory: 34 methods; AUTHORED, NOT EXECUTED.
+
+
+### Durable mailbox reply lifecycle and interruption reconciliation — 2026-11-29
+
+AgentRuntime now creates runtime_mailbox_replies with a unique (agent_id,message_id) key, content hash, provider/model identity, lifecycle status and optional immutable artifact/result references. Before any budget reservation or model call, the runtime repeats SessionAuthority verification inside BEGIN IMMEDIATE, rejects message-ID reuse with different content, returns the persisted response for an identical COMPLETED message, and refuses automatic replay for IN_PROGRESS, UNCERTAIN, FAILED or Owner-reconciled claims. The transaction inserts IN_PROGRESS and runtime.mailbox.reply_started together. Provider/model execution remains outside SQLite write transactions.
+
+Successful reply artifact metadata, response JSON, COMPLETED state and runtime.mailbox.reply_generated commit together through _close_mailbox_reply. Failures before provider invocation become FAILED/runtime.mailbox.reply_failed; once the provider is invoked, transport, malformed output, artifact or completion-persistence failures become UNCERTAIN/runtime.mailbox.reply_uncertain. If uncertainty auditing also fails, the transaction rolls back and the claim remains IN_PROGRESS, which remains non-replayable. Budget reservations are settled/released by the existing path; provider request quota is consumed once dispatch begins.
+
+Added Owner-only reconcile_mailbox_reply using the configured PolicyEngine OwnerSessionAuthority, same-DB transaction and evidence reference. It closes IN_PROGRESS/UNCERTAIN/FAILED claims as RECONCILED_UNCERTAIN with runtime.mailbox.reply_reconciled. This is intentionally a non-replay disposition: the system cannot infer whether a remote provider completed after a lost response, so reconciliation does not retry or fabricate a reply. Completed replies cannot be rewritten.
+
+Added four regression methods: successful duplicate returns cached result and rejects content mismatch; provider timeout persists UNCERTAIN and blocks replay; pre-provider budget failure persists FAILED; completion-audit failure persists UNCERTAIN; Owner reconciliation and non-Owner denial are also covered (five mailbox-focused methods total). Runtime test source inventory: 40 methods; AUTHORED, NOT EXECUTED. Filesystem artifact orphan cleanup after DB failure remains open. No execution or acceptance PASS is claimed.
