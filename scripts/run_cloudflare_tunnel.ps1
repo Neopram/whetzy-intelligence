@@ -41,8 +41,15 @@ if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
     throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
 }
 
-# Restrict the credential file to the current Windows user before starting cloudflared.
+# Restrict the configuration, tunnel credential and account certificate to the current Windows user.
 $Identity = "$env:USERDOMAIN\$env:USERNAME"
+& icacls $Config /inheritance:r /grant:r "$($Identity):F" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Tunnel configuration." }
+$AccountCertificate = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
+if (Test-Path -LiteralPath $AccountCertificate -PathType Leaf) {
+    & icacls $AccountCertificate /inheritance:r /grant:r "$($Identity):F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare account certificate." }
+}
 & icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
 
