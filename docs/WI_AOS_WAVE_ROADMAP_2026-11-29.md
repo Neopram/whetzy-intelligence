@@ -235,3 +235,19 @@ No AOS wave or canonical W0–W11 / phase 00–20 wave is closed by this documen
 | Provider-call suppression and reservation cleanup | Regression tests authored | Execute tests and inspect budget reconciliation under failure injection |
 
 AOS-2, AOS-4 and AOS-7 remain PARTIAL / NOT ACCEPTED. Test results are not available. The branch is not production-ready and no worker/provider is active.
+
+ 
+## 11. Context and review provenance tranche — implementation status (2026-11-29)
+
+| Control | Current state on evolution branch | Acceptance still outstanding |
+|---|---|---|
+| Context ACL result fingerprint | IMPLEMENTED; per-record effective ACL/freshness/class ceiling hash returned and audited | Execute ACL policy mutation/expiry/retention regression suite |
+| Fresh context re-read | IMPLEMENTED; exact refs are re-retrieved at final pre-provider boundary | Exact-SHA tests and concurrency review |
+| Context content/source/policy equality | IMPLEMENTED; second read must equal prompt-composition identities | Integrity/failure injection and performance evidence |
+| ContextManifest | IMPLEMENTED in result artifact; includes task/principal/runtime/model/policy and content/source/ACL hashes | Exact schema compatibility, tool schema binding if runtime tool invocation is added |
+| Runtime run linkage | IMPLEMENTED; manifest hash and Academy assessment ID enter runtime.result.persisted | Rebuildable query/projection and Mission Control presentation |
+| Reviewer evidence freshness | IMPLEMENTED; TaskScheduler uses canonical KnowledgeRegistry in review transaction | Run scheduler suite; test stale events, multiple credentials and assessor independence |
+| Named reviewer reservation | NOT IMPLEMENTED | Reviewer assignment plan, conflicts, capacity/load and replacement protocol |
+| Context selector and runtime composer unification | PARTIAL | Use AOS bounded selector in runtime only after retrieval/ACL/context budget semantics are reconciled |
+
+AOS-2/4/5/6/7 remain PARTIAL / NOT ACCEPTED. These changes do not activate any worker or model.
