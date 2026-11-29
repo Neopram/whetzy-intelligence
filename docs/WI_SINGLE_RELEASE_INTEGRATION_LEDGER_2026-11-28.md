@@ -484,3 +484,6 @@ Interrupted key-rotation restart recovery is now explicit: Owner-only `reconcile
 
 
 Key-rotation wiring now rejects any split SQLite database among the coordinator, EventLedger, OwnerSessionAuthority and SessionAuthority, preserving the shared-connection authorization invariant. Constructor regression authored, not executed.
+
+
+The scheduler's direct `complete()` acceptance path now re-reads the live task lease and verifies the evaluator session/qualification on the same `BEGIN IMMEDIATE` connection, updating any `runtime_runs` projection and appending the acceptance event atomically. Also repaired three scheduler regression cleanup paths that restored `ledger.append` instead of the patched `append_in_transaction`; the completion rollback regression now covers its runtime projection. Authored, not executed.
