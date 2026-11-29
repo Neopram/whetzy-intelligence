@@ -440,3 +440,8 @@ Regression tests were added for context governance/retention/export, context HTT
 ### Mailbox retention and Owner oversight hardening — 2026-11-29
 
 Mailbox retention preview, destructive retention sweep, and Owner outbox inspection now require an OwnerSessionAuthority and bearer token, revalidated inside the same SQLite read/write transaction. The former owner_id-string-only access path is no longer sufficient for these operations. Mission Control resolves the authority matching the mailbox's configured Owner identity for both retention and outbox routes; the sweep endpoint rejects unknown request fields and records no success until the service returns. Regressions cover transaction-bound verification, revoked-session no-erasure, and the HTTP route. Tests authored, not executed.
+
+
+### Schedule one-shot materialization authorization closure — 2026-11-29
+
+The previously tracked one-shot /api/owner/schedules/materialize exception is now closed. SchedulePoller exposes poll_once_authenticated(), which verifies the configured Owner session inside the poll-claim transaction and appends schedule.poll.owner_requested in that same transaction before materialization begins. Mission Control now calls this authenticated method, enforces the poller's registry Owner identity, and rejects request fields. The explicitly started background loop continues to use the internal poll_once() path; it is not exposed as an unauthenticated HTTP action. Regressions cover transaction-bound verification and revoked-session no-poll. Tests authored, not executed.
