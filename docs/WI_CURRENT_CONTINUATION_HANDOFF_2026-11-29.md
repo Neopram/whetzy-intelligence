@@ -519,3 +519,14 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Updated `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md` with the new composition invariant and limitations.
 - No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
 - This is fail-closed attachment validation, not a DB migration or a GDI-00B closure.
+
+
+## 33. Document bytes, connector identity and graph/journal read boundaries — 2026-11-29
+
+- Added `docs/WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- KnowledgeStore `get_reviewed_document_bytes()` enforces REVIEWED state and current source/document rights in one read snapshot, but does not authenticate a caller or enforce department/compartment/claim scope. It returns complete document bytes. No Mission Control byte route was identified; keep the primitive internal until a real consumer and scoped grant are designed.
+- ResearchIntelligence source/claim/evidence intake persists caller-provided actor strings. The authenticated reviewer facade protects evidence review only; it does not authenticate intake. No intake adapter or write route was identified in the inspected RuntimeHost/Mission Control surfaces.
+- InstitutionalGraph Owner reads authenticate FGT but do not filter graph edges by compartment. No agent-scoped graph read boundary exists in the inspected composition. Do not expose the Owner facade to agents.
+- DecisionJournal raw `get()` / `brier_scores()` remain unauthenticated; Owner-authenticated `get_authenticated()` returns all forecasts and is not an agent reader. No HTTP/agent/worker read consumer was established in this inspection.
+- No code behavior changed in this tranche; this was source inspection and documentation only. No AST inventory, tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, database writes, deployment, merge or Whetzy writes occurred.
+- GDI-00B remains IN PROGRESS. The static inventory and full callsite resolution remain reserved for the authorized local verification phase.
