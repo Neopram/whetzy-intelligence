@@ -66,6 +66,13 @@ class EventLedger:
         connection.execute("PRAGMA journal_mode = WAL")
         return connection
 
+    def _require_same_database(self, db: sqlite3.Connection) -> None:
+        """Reject caller connections whose main database is not this ledger's file."""
+        rows = db.execute("PRAGMA database_list").fetchall()
+        main_path = next((str(row[2]) for row in rows if row[1] == "main"), "")
+        if not main_path or Path(main_path).resolve() != Path(self.database).resolve():
+            raise ValueError("Caller transaction must use the EventLedger canonical database")
+
     def _initialize(self) -> None:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -96,11 +103,17 @@ class EventLedger:
                               domain: str, event_type: str, aggregate_id: str,
                               correlation_id: str, payload: dict[str, Any],
                               timestamp_utc: str | None = None) -> LedgerEvent:
-        """Append using a caller-owned SQLite transaction for atomic domain+audit commits.
+        """Append using the caller's active transaction for atomic domain+audit commits.
 
-        The caller must use the same database file, begin a write transaction before
-        changing domain state, and commit/rollback both changes together.
+        The connection must target this EventLedger's canonical database and already
+        hold an active transaction. actor_id and actor_version are attribution supplied
+        by the calling service; they are NOT authenticated by EventLedger. The service
+        must verify its Owner/runtime/system principal on this same connection before
+        mutating domain state and appending the event.
         """
+        self._require_same_database(db)
+        if not db.in_transaction:
+            raise RuntimeError("append_in_transaction requires an active caller-owned transaction")
         if not all(isinstance(v, str) and v.strip() for v in
                    (actor_id, actor_version, domain, event_type, aggregate_id, correlation_id)):
             raise ValueError("Event identity fields must be non-empty strings")
@@ -130,7 +143,12 @@ class EventLedger:
     def append(self, *, actor_id: str, actor_version: str, domain: str,
                event_type: str, aggregate_id: str, correlation_id: str,
                payload: dict[str, Any], timestamp_utc: str | None = None) -> LedgerEvent:
-        """Append an event in its own transaction; use append_in_transaction to compose atomically."""
+        """Append caller-attributed metadata in a ledger-owned transaction.
+
+        actor_id and actor_version are not authentication credentials. This convenience
+        method cannot prove who the caller is and must not be used as an authorization
+        boundary for Owner, runtime-agent or privileged service actions.
+        """
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             return self.append_in_transaction(db, actor_id=actor_id, actor_version=actor_version,
