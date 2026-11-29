@@ -153,6 +153,13 @@ class GitHubAppInstallationTokenProvider:
         except (TypeError, ValueError):
             raise WhetzySourceReadDenied("GitHub App token expiry is invalid") from None
 
+    def clear_cached_credential(self) -> bool:
+        """Discard the in-memory installation token without making a network request."""
+        with self._lock:
+            had_cached_credential = self._cached_credential is not None
+            self._cached_credential = None
+            return had_cached_credential
+
     def get_read_only_credential(self, *, repository: str) -> GitHubReadOnlyCredential:
         if repository != self.REPOSITORY:
             raise WhetzySourceReadDenied("GitHub App provider is restricted to Neopram/whetzy")
