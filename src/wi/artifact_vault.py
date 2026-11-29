@@ -82,7 +82,8 @@ class EncryptedArtifactVault:
         if not isinstance(storage_scope_id, str) or not storage_scope_id.strip():
             raise ValueError("A storage budget scope identifier is required")
         self.storage_scope_id = storage_scope_id
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS protected_artifacts (
                 digest TEXT PRIMARY KEY, relative_path TEXT NOT NULL,
                 department TEXT NOT NULL, data_class TEXT NOT NULL,
@@ -107,29 +108,29 @@ class EncryptedArtifactVault:
                 status TEXT NOT NULL CHECK(status IN ('DISCOVERED','DELETED')),
                 created_at TEXT NOT NULL, deleted_at TEXT)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_file_recovery_status ON artifact_file_recovery(status,created_at)")
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS artifact_review_grants(
-                    grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
-                    assessor_id TEXT NOT NULL,department TEXT NOT NULL,review_case_id TEXT NOT NULL,
-                    data_class TEXT NOT NULL,expires_at TEXT NOT NULL,granted_by TEXT NOT NULL,
-                    granted_at TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS idx_artifact_review_grant_lookup
-                    ON artifact_review_grants(digest,assessor_id,learner_id,review_case_id);
-                CREATE TABLE IF NOT EXISTS artifact_review_grant_events(
-                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,grant_id TEXT NOT NULL,
-                    event_type TEXT NOT NULL CHECK(event_type IN ('GRANTED','REVOKED')),
-                    actor_id TEXT NOT NULL,reason_ref TEXT NOT NULL,created_at TEXT NOT NULL
-                );
-                CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_update
-                    BEFORE UPDATE ON artifact_review_grants BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END;
-                CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_delete
-                    BEFORE DELETE ON artifact_review_grants BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END;
-                CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_update
-                    BEFORE UPDATE ON artifact_review_grant_events BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END;
-                CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_delete
-                    BEFORE DELETE ON artifact_review_grant_events BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END;
-            """)
+            db.execute("""CREATE TABLE IF NOT EXISTS artifact_review_grants(
+                grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
+                assessor_id TEXT NOT NULL,department TEXT NOT NULL,review_case_id TEXT NOT NULL,
+                data_class TEXT NOT NULL,expires_at TEXT NOT NULL,granted_by TEXT NOT NULL,
+                granted_at TEXT NOT NULL)""")
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_artifact_review_grant_lookup
+                ON artifact_review_grants(digest,assessor_id,learner_id,review_case_id)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS artifact_review_grant_events(
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT,grant_id TEXT NOT NULL,
+                event_type TEXT NOT NULL CHECK(event_type IN ('GRANTED','REVOKED')),
+                actor_id TEXT NOT NULL,reason_ref TEXT NOT NULL,created_at TEXT NOT NULL)""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_update
+                BEFORE UPDATE ON artifact_review_grants
+                BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS artifact_review_grants_no_delete
+                BEFORE DELETE ON artifact_review_grants
+                BEGIN SELECT RAISE(ABORT,'review grants are append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_update
+                BEFORE UPDATE ON artifact_review_grant_events
+                BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_delete
+                BEFORE DELETE ON artifact_review_grant_events
+                BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END""")
 
     @property
     def protection_ready(self) -> bool:
