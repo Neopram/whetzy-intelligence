@@ -236,3 +236,8 @@ This supersedes the earlier snapshot's statement that WHT-01's approval referenc
 ## Whetzy GitHub App credential provider — follow-up to 2026-11-30 snapshot
 
 A subsequent implementation branch now provides a dedicated GitHub App installation-token provider and current-user Windows DPAPI credential vault. The provider requests one-repository, read-only tokens, validates repository/permissions/expiry, caches them in memory only and is exposed through explicit RuntimeHost opt-in. The config remains disabled and NOT_CONFIGURED. No App/installation/PEM/token was created or connected, no Whetzy source read occurred, and no Mission Control read route or staging test was added.
+
+
+## Credential-vault and token-provider hardening addendum — 2026-11-30
+
+The GitHub App provider implementation adds explicit in-memory token-cache invalidation, strict profile/scope validation, Windows-only DPAPI enforcement, vault-path isolation outside the repository, and source PEM ACL restriction before local import. The default profile remains disabled/not configured. This is a prepared capability and not a Whetzy connection.
