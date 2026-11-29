@@ -50,6 +50,12 @@ class OpportunityRegistry:
         "activity_scope": "IN_SCOPE",
     }
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, ledger: EventLedger,
                  owner_sessions: Any, runtime_sessions: Any, owner_id: str = "FGT"):
         if owner_id != "FGT":
@@ -66,7 +72,7 @@ class OpportunityRegistry:
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("Opportunity registry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS opportunity_records(
                     opportunity_id TEXT PRIMARY KEY,
@@ -171,7 +177,7 @@ class OpportunityRegistry:
         if expires <= discovered:
             raise OpportunityValidationError("Opportunity expiry must follow discovery time")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO opportunity_records
                 VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
@@ -209,7 +215,7 @@ class OpportunityRegistry:
             state = "BLOCKED"
         else:
             state = "ELIGIBLE"
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT category,expires_at FROM opportunity_records WHERE opportunity_id=?",
                              (opportunity_id,)).fetchone()
@@ -261,7 +267,7 @@ class OpportunityRegistry:
     def get(self, *, opportunity_id: str,
             agent_token: str | None = None, owner_token: str | None = None) -> dict[str, Any]:
         actor = self._actor(owner_token=owner_token, agent_token=agent_token)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             row = db.execute("""SELECT opportunity_id,category,title,jurisdiction,source_ref,
                 source_sha256,evidence_refs_json,discovered_at,expires_at,created_by
                 FROM opportunity_records WHERE opportunity_id=?""", (opportunity_id,)).fetchone()
@@ -289,7 +295,7 @@ class OpportunityRegistry:
         actor = self._actor(owner_token=owner_token, agent_token=agent_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("limit must be 1..500")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             if actor == self.owner_id:
                 rows = db.execute("SELECT opportunity_id FROM opportunity_records ORDER BY created_at DESC LIMIT ?",
                                   (limit,)).fetchall()
