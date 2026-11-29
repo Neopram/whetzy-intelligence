@@ -236,6 +236,15 @@ class AgentOperatingSystemTests(unittest.TestCase):
             build_context_manifest(
                 mission_id="m", task_id="t", agent_id="a", identity_version="v1",
                 configuration_generation=GENERATION, composer_version="c1",
+                model_configuration={"provider_api_key": "must-not-be-here"},
+                references=[], tools=[], policy_constraints=[],
+                data_classification="PUBLIC", max_data_class="PUBLIC",
+                token_budget=10, estimated_tokens=1, created_at=NOW,
+            )
+        with self.assertRaises(ValueError):
+            build_context_manifest(
+                mission_id="m", task_id="t", agent_id="a", identity_version="v1",
+                configuration_generation=GENERATION, composer_version="c1",
                 model_configuration={}, references=[], tools=[], policy_constraints=[],
                 data_classification="CONFIDENTIAL", max_data_class="PUBLIC",
                 token_budget=10, estimated_tokens=1, created_at=NOW,
