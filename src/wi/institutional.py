@@ -328,6 +328,61 @@ class DecisionJournal:
                          "execution_authorized": False})
         return self.get(decision_id) | {"envelope_digest": digest, "event_id": event.event_id}
 
+    def create_from_envelope_authenticated(self, envelope: dict[str, Any], *,
+                                           runtime_sessions: Any,
+                                           runtime_session: str) -> dict[str, Any]:
+        """Persist an envelope only when its proposer matches a live runtime session."""
+        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        normalized = validate_decision_envelope(envelope)
+        digest = decision_envelope_digest(normalized)
+        proposer = next(item for item in normalized["opinions"] if item["role"] == "PROPOSER")
+        decision_id = normalized["envelope_id"]
+        evidence_refs = [
+            f'{item["evidence_id"]}:{item["content_sha256"]}'
+            for item in normalized["evidence"]
+        ]
+        assumptions = {
+            "decision_envelope": normalized,
+            "decision_envelope_digest": digest,
+            "mission_id": normalized["mission_id"],
+            "compartment": normalized["compartment"],
+            "risk_level": normalized["risk_level"],
+            "assumptions": normalized["assumptions"],
+            "unknowns": normalized["unknowns"],
+        }
+        created = normalized["created_at"]
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            _, principal = runtime_sessions.verify(runtime_session, _connection=db)
+            actor_id = _required(principal.agent_id, "authenticated agent_id")
+            runtime_version = _required(principal.runtime_version, "authenticated runtime_version")
+            if actor_id != proposer["agent_id"] or runtime_version != proposer["model_version"]:
+                raise PermissionError("Decision envelope proposer does not match the authenticated runtime principal")
+            db.execute("""INSERT INTO decisions
+                (decision_id,question,decision_owner,status,options_json,evidence_json,
+                 assumptions_json,created_at,outcome,outcome_evidence_ref,resolved_at)
+                VALUES (?,?,?,'PROPOSED',?,?,?,?,NULL,NULL,NULL)""",
+                (decision_id, normalized["proposal"]["question"], actor_id,
+                 json.dumps(normalized["proposal"]["options"], sort_keys=True),
+                 json.dumps(evidence_refs, sort_keys=True),
+                 json.dumps(assumptions, sort_keys=True, separators=(",", ":")), created))
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version=runtime_version, domain=normalized["compartment"],
+                event_type="decision.envelope.recorded", aggregate_id=decision_id,
+                correlation_id=normalized["mission_id"],
+                payload={"envelope_digest": digest, "schema_version": normalized["schema_version"],
+                         "mission_id": normalized["mission_id"], "state": normalized["state"],
+                         "claim_count": len(normalized["claims"]),
+                         "evidence_count": len(normalized["evidence"]),
+                         "opinion_count": len(normalized["opinions"]),
+                         "objection_count": len(normalized["objections"]),
+                         "execution_authorized": False,
+                         "authorization": "transaction-bound-runtime-session"})
+        return self.get(decision_id) | {"envelope_digest": digest, "event_id": event.event_id}
+
     def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
                      runtime_version: str, probability: float, forecast_key: str,
                      evidence_ref: str) -> dict[str, Any]:
