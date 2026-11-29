@@ -37,7 +37,7 @@ The output path is an optional local artifact and is not committed by the script
 The regression source can be run with:
 
 ```powershell
-python -m unittest tests.test_gdi_consumer_inventory -v
+python -m unittest discover -s tests -p test_gdi_consumer_inventory.py -v
 ```
 
 **Neither command was executed in this continuation.** The tests are AUTHORED / NOT EXECUTED; no pass claim is made.
