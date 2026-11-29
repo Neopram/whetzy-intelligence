@@ -91,7 +91,7 @@ class InstitutionalGovernanceEngine:
 
     def _initialize(self) -> None:
         with self._connect() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS governance_bodies(
                 body_id TEXT PRIMARY KEY, name TEXT NOT NULL, body_type TEXT NOT NULL,
                 policy_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
@@ -191,8 +191,7 @@ class InstitutionalGovernanceEngine:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(governance_resolutions)")}
             if "owner_ratified_at" not in columns:
                 db.execute("ALTER TABLE governance_resolutions ADD COLUMN owner_ratified_at TEXT")
-            db.executescript("""
-            CREATE TRIGGER IF NOT EXISTS governance_resolutions_ratification_once
+            db.execute("""CREATE TRIGGER IF NOT EXISTS governance_resolutions_ratification_once
                 BEFORE UPDATE ON governance_resolutions
                 WHEN OLD.owner_decision IS NOT NULL
                   OR NEW.docket_id IS NOT OLD.docket_id
@@ -209,11 +208,10 @@ class InstitutionalGovernanceEngine:
                       (NEW.outcome!='OWNER_REJECTED' OR NEW.owner_ratified_at IS NOT NULL))
                   OR (NEW.owner_decision='REQUEST_REASSESSMENT' AND
                       (NEW.outcome!='REASSESSMENT_REQUESTED' OR NEW.owner_ratified_at IS NOT NULL))
-                BEGIN SELECT RAISE(ABORT,'governance resolution ratification is immutable'); END;
-            CREATE TRIGGER IF NOT EXISTS governance_resolutions_no_delete
+                BEGIN SELECT RAISE(ABORT,'governance resolution ratification is immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS governance_resolutions_no_delete
                 BEFORE DELETE ON governance_resolutions
-                BEGIN SELECT RAISE(ABORT,'governance resolutions are immutable'); END;
-            """)
+                BEGIN SELECT RAISE(ABORT,'governance resolutions are immutable'); END""")
 
     def _register_configured_bodies(self) -> None:
         configured = self.policy.get("chambers", [])
