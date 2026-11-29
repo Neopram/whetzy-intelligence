@@ -443,3 +443,13 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Recovery history is reusable: if a previously deleted content-addressed path reappears after restore and later expires, its journal row can return from DELETED to DISCOVERED with fresh size/mtime evidence.
 - Regression fixture now covers both an unreferenced stale ciphertext file and an expired disabled artifact, while preserving a fresh file and a live protected artifact.
 - Source implementation and documentation are updated; tests remain authored, NOT EXECUTED.
+
+
+### ArtifactVault backup/restore hardening — 2026-11-29
+
+- Added strict digest-to-relative-path validation for backup/restore, rejecting traversal, malformed content-addressed paths, symlink components and non-regular files.
+- Backup artifact copies and manifest publication use temporary files and atomic replacement; manifest symlinks are rejected.
+- Restore verifies and stages ciphertext first, then promotes files and commits metadata plus ledger events inside a short `BEGIN IMMEDIATE` transaction. Temporary staging files are cleaned on exceptions.
+- Existing destination ciphertext must match the verified backup hash. A promoted file left by a failed metadata/audit transaction is recoverable through the Owner orphan reconciler.
+- Added two regression methods for digest/path mismatch and restore-audit failure followed by orphan recovery. ArtifactVault test module now has 15 source methods, AUTHORED / NOT EXECUTED.
+- Canonical transaction audit updated. Implementation status: IMPLEMENTED for the reviewed backup/restore path and transaction gaps; final filesystem fault/concurrency verification remains reserved for local final phase.
