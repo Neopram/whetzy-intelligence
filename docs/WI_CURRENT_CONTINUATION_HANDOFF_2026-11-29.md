@@ -1036,3 +1036,10 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Rechecked the seven provider-readiness regression fixtures and corrected two fixtures that inadvertently left the catalog enablement flag false while intending to exercise the all-prerequisites-satisfied path.
 - The complete Gemini and Ollama fixtures now set enabled/available true, assert that configuration is eligible for Owner review, and still assert that no network probe occurred. A separate negative test retains the disabled-catalog denial.
 - Test source remains AUTHORED / NOT EXECUTED.
+
+
+### Preflight output semantics hardening
+
+- Retained legacy status fields for Mission Control compatibility, but tightened free_quota_verified so it requires a positive quota plus a current timestamped quota evidence reference and SHA-256, not just a catalog boolean.
+- Both model and research-provider rows now explicitly return connectivity_verified=false; a ready catalog is not treated as a live connection.
+- Added regression assertions for non-connectivity and evidence-backed free-quota status. Authored / not executed.
