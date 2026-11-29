@@ -671,3 +671,23 @@ The Windows bootstrap and private Cloudflare Tunnel software are integrated. The
 6. Revisit W11 / WI-OS-12 only after the local core, security review, E2E and recovery evidence are available.
 
 **No tests were executed by this addendum. No acceptance status or functional coverage percentage is promoted.**
+
+
+## 26. Whetzy grant authorization evidence hardening — 2026-11-30
+
+**Branch:** `security/whetzy-owner-grant-evidence-2026-11-30`  
+**Base:** `main@6b097f8e02bde6a08bc29075ceacd027e83cbc0c`  
+**Status:** source and regression tests authored in review branch; not merged at this checkpoint.
+
+### Source changes
+- Whetzy governance policy version advanced to `whetzy-read-v2`; existing v1/unbound grants fail closed.
+- The grant table gains `owner_approval_event_id` and `approval_digest`; migration defaults keep old rows unbound.
+- FGT Owner session verification, grant insert, creation EventLedger append and event-ID binding occur in one SQLite transaction.
+- The exact immutable grant payload is hashed and written into the Owner-authenticated creation event. `reason_ref` is now rationale metadata, not an opaque approval proof.
+- Read authorization resolves and verifies that exact ledger event, Owner actor, scope, digest, event hash and immediate predecessor link before request insertion/quota use. The read authorization event, request and quota remain transaction-bound.
+- The split-database test's undefined `self.root` reference is corrected.
+
+### New regression coverage
+Exact Owner event binding, approval digest mismatch, missing event, event-payload tampering, and no-quota/no-request behavior when approval verification fails.
+
+**Verification:** tests remain AUTHORED / NOT EXECUTED. No external Whetzy access, credential, staging test, route, deployment or runtime activation occurred. The gateway still only authorizes reads; it does not fetch Whetzy data by itself.
