@@ -664,10 +664,10 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 
 - Added KnowledgeStore._get_reviewed_document_bytes_in_transaction() to centralize the existing document/source join and review/rights checks on a caller-owned SQLite transaction.
 - Kept get_reviewed_document_bytes() as an explicitly internal-only raw primitive. It still does not authenticate a caller or enforce department, compartment, claim or purpose scope.
-- Added get_reviewed_document_bytes_authenticated(document_id, owner_token). It begins a read transaction, verifies the Owner credential through the existing _authorize_owner_read helper on that exact connection, and then calls the shared transaction-local rights/review helper.
+- Added get_reviewed_document_bytes_authenticated(document_id, owner_token). It requires persistent OwnerSessionAuthority, begins a read transaction, rejects the legacy bootstrap bearer fallback, verifies the live revocable Owner session on that exact connection, and then calls the shared transaction-local rights/review helper.
 - The authenticated facade is Owner-only. It is not a departmental or agent reader, and no Mission Control HTTP route was added.
-- Clarified KnowledgeStore authorization documentation: when persistent OwnerSessionAuthority is configured, the helper verifies a live revocable session on the same connection; the compatibility bootstrap bearer-token fallback does not provide per-session revocation.
-- Added test_authenticated_reviewed_bytes_require_live_owner_session to tests/test_knowledge.py. The real OwnerSessionAuthority is instrumented to prove transaction-bound verification; the test covers successful retrieval and rejection after revocation. AUTHORED / NOT EXECUTED.
+- Clarified KnowledgeStore authorization documentation: the shared helper retains a bootstrap bearer fallback for legacy governance paths, but the new full-byte reader requires persistent OwnerSessionAuthority and rejects that fallback.
+- Added test_authenticated_reviewed_bytes_require_live_owner_session and test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions to tests/test_knowledge.py. The real OwnerSessionAuthority is instrumented to prove transaction-bound verification; the tests cover successful retrieval, rejection after revocation and denial when persistent session authority is absent. AUTHORED / NOT EXECUTED.
 
 ### Inventory and documentation
 
@@ -686,8 +686,8 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 
 ### Commit and blob evidence
 
-- KnowledgeStore code: commit ae52430c2cf76c44a506fb43cd80651af061e142, blob 0b370aa3ad23bdd58adfedaac15e35ade60c654d.
-- KnowledgeStore byte-read test: commit afde8fc2488701961f0c13066a55d405defef29a, blob ef3eed79aa47fcc81b861be4223a73f3d659b896.
+- KnowledgeStore Owner byte-reader code (including persistent-session requirement): commit c1bf5282344f98023ac6654dc3f3b1ba186e8b15, blob e0ee2cdfa0b0dc490efda9cc1ad99899149da72a.
+- KnowledgeStore byte-read tests: commit 3ae66aeddba55dfbda533c5c6e65373a73204d8e, blob 6438319ea6cb776e4ddb46355f885faab5c841c1.
 - GDI consumer scanner target: commit 762b92fd8daab91d7a653591df36920603045f13, blob 2aea81adf9bb40cf23aaa1730e97f88dbaec60e3.
 - GDI consumer scanner regression: commit 673526eccd21ad4e41dada12865f75cb36f6b675, blob b089ca2d5622d8175b4e89589ae22394db214efa.
 - KnowledgeStore regression report: commit c4552ec1ef5d4fbee44c306546c64f96b442c878, blob c94d0dbfab9e8c17473ca8b4b118c095650c29c5.
