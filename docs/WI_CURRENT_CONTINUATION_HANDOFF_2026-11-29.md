@@ -690,6 +690,6 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 - KnowledgeStore byte-read tests (source-disablement, Owner revocation and missing persistent authority included): commit 4e21944d51fd94c4c75ba0366da325fa811b069e, blob 8a9dc1b94eef7ec9756c33ea42aed21284c92493.
 - GDI consumer scanner target: commit 762b92fd8daab91d7a653591df36920603045f13, blob 2aea81adf9bb40cf23aaa1730e97f88dbaec60e3.
 - GDI consumer scanner regression: commit 673526eccd21ad4e41dada12865f75cb36f6b675, blob b089ca2d5622d8175b4e89589ae22394db214efa.
-- KnowledgeStore regression report: commit c4552ec1ef5d4fbee44c306546c64f96b442c878, blob c94d0dbfab9e8c17473ca8b4b118c095650c29c5.
-- KnowledgeStore boundary matrix: commit 9175124be9954d7a71a5b03759c38efe4befd049, blob 25ea17d570b2f83828e4b3087f37a9a51ae6e024.
+- KnowledgeStore regression report (Owner-only byte reader, revocation and rights revalidation): commit 79ecfab082999404d51b76451ed3e8bc20783993, blob 740c201c8a145daf0bf3a4bbb6a8a4d7736873d1.
+- KnowledgeStore boundary matrix (raw vs Owner-only byte reader and persistent-session requirement): commit 82374db0bb62619e2201ad594c4bc9b485c958d4, blob d9c29c5e4844dee41faddd22ec050653ec447c78.
 - Repeatable inventory documentation: commit caccd8c7d78f71bbb63ade5b565fabad1e34b508, blob 87e9b21dede8b2d35073fff714c932dbf1099492.
