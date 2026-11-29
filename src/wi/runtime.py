@@ -404,6 +404,11 @@ class AgentRuntime:
         task=self.scheduler.claim_next(agent_id=principal.agent_id,runtime_version=principal.runtime_version)
         if task is None:return None
         security_denial_event = None
+        # Once the provider adapter is invoked, a transport exception may mean
+        # the remote side processed/billed the request. Never infer safe retry.
+        provider_invoked = False
+        provider_response_received = False
+        provider_request_id = None
         try:
             # The task claim is a separate store operation. Recheck the live session
             # immediately after claim so a concurrent revocation cannot reach preflight.
@@ -538,7 +543,13 @@ class AgentRuntime:
                     "prompt":prompt,"max_output_tokens":max_output_tokens}
                 if getattr(adapter,"supports_cancellation_event",False) is True:
                     provider_kwargs["cancellation_event"]=cancellation_event
+                provider_invoked = True
                 result=adapter.generate(**provider_kwargs)
+                provider_response_received = True
+                if isinstance(result, dict):
+                    request_id = result.get("provider_request_id")
+                    if isinstance(request_id, str) and request_id.strip():
+                        provider_request_id = request_id[:128]
             except Exception:
                 if self.resource_budgets is not None:
                     self.resource_budgets.settle(request_id=budget_request_id,
@@ -597,21 +608,38 @@ class AgentRuntime:
                 "artifact_ref":ref,"artifact_hash":digest,
                 "context_manifest_hash":context_manifest["manifest_hash"]}
         except Exception as exc:
-            code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
-                else "qualification_stale" if isinstance(exc,RuntimeQualificationChanged)
-                else "context_changed" if isinstance(exc,RuntimeContextChanged)
-                else "no_eligible_model" if isinstance(exc,NoEligibleModel)
-                else "runtime_denied" if isinstance(exc,PermissionError)
-                else "provider_timeout" if isinstance(exc,TimeoutError)
-                else "provider_unavailable" if isinstance(exc,ConnectionError)
-                else "execution_error")
+            if provider_invoked and not provider_response_received:
+                code = "provider_outcome_unknown"
+            elif provider_invoked and provider_response_received:
+                code = "provider_result_uncommitted"
+            else:
+                code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
+                    else "qualification_stale" if isinstance(exc,RuntimeQualificationChanged)
+                    else "context_changed" if isinstance(exc,RuntimeContextChanged)
+                    else "no_eligible_model" if isinstance(exc,NoEligibleModel)
+                    else "runtime_denied" if isinstance(exc,PermissionError)
+                    else "provider_timeout" if isinstance(exc,TimeoutError)
+                    else "provider_unavailable" if isinstance(exc,ConnectionError)
+                    else "execution_error")
+            failure_payload = {"error_code":code}
+            if provider_invoked:
+                failure_payload.update({
+                    "provider_invoked": True,
+                    "provider_outcome": ("UNKNOWN" if not provider_response_received
+                                         else "RESPONSE_RECEIVED_NOT_COMMITTED"),
+                    "provider": choice.provider,
+                    "model_id": choice.model_id,
+                    "attempt_count": task["attempt_count"],
+                })
+                if provider_request_id is not None:
+                    failure_payload["provider_request_id"] = provider_request_id
             if self.scheduler.get(task["task_id"])["status"]=="RUNNING":
                 self.scheduler.fail(task_id=task["task_id"],agent_id=principal.agent_id,
                     runtime_version=principal.runtime_version,lease_token=task["lease_token"],error_code=code,
                     runtime_failure_event={"actor_id":principal.agent_id,
                         "actor_version":principal.runtime_version,"domain":task["department"],
                         "event_type":"runtime.execution.failed","aggregate_id":task["task_id"],
-                        "correlation_id":task["mission_id"],"payload":{"error_code":code}},
+                        "correlation_id":task["mission_id"],"payload":failure_payload},
                     additional_event_kwargs=[security_denial_event] if security_denial_event else None)
             else:
                 with sqlite3.connect(self.database, timeout=10) as db:
