@@ -7,6 +7,8 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -43,7 +45,7 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
-from wi.mission_control import Handler
+from wi.mission_control import Handler, attach_runtime_host
 from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
@@ -2540,6 +2542,46 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request_json("/api/owner/mailbox/retention-sweep",{"limit":10},token=revoked)
         self.assertEqual(denied.exception.code,401)
 
+
+
+    def test_runtime_host_attach_wires_only_matching_research_reviewer_authority(self):
+        sessions = object()
+        reviewer = SimpleNamespace(
+            database="/tmp/wi-reviewer-test.sqlite3",
+            owner_id="FGT",
+            runtime_sessions=sessions,
+        )
+        research = SimpleNamespace(database="/tmp/wi-reviewer-test.sqlite3")
+        server = SimpleNamespace(
+            runtime_host=None,
+            verify_principal=lambda token: {"actor_id": "FGT", "role": "OWNER"},
+            coordination=SimpleNamespace(owner_id="FGT", verify_token=None),
+            research_intelligence=research,
+        )
+        host = {"sessions": sessions, "reviewer_authority": reviewer, "agent_ids": []}
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            result = attach_runtime_host(server, host)
+        self.assertIs(research.reviewer_authority, reviewer)
+        self.assertIs(server.runtime_host, host)
+        self.assertEqual(result["status"], "PREPARED_NOT_STARTED")
+
+    def test_runtime_host_attach_rejects_split_research_reviewer_database(self):
+        sessions = object()
+        reviewer = SimpleNamespace(
+            database="/tmp/other-wi.sqlite3",
+            owner_id="FGT",
+            runtime_sessions=sessions,
+        )
+        server = SimpleNamespace(
+            runtime_host=None,
+            verify_principal=lambda token: {"actor_id": "FGT", "role": "OWNER"},
+            coordination=SimpleNamespace(owner_id="FGT", verify_token=None),
+            research_intelligence=SimpleNamespace(database="/tmp/wi-reviewer-test.sqlite3"),
+        )
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            with self.assertRaises(RuntimeError):
+                attach_runtime_host(server, {"sessions": sessions, "reviewer_authority": reviewer, "agent_ids": []})
+        self.assertFalse(hasattr(server.research_intelligence, "reviewer_authority"))
 
 
 if __name__ == "__main__":
