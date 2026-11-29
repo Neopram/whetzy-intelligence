@@ -37,6 +37,11 @@ if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) {
     throw "Tunnel credential file not found. Keep the Cloudflare credentials in the protected WI cloudflared directory."
 }
 
+# Restrict the credential file to the current Windows user before starting cloudflared.
+$Identity = "$env:USERDOMAIN\$env:USERNAME"
+& icacls $CredentialPath /inheritance:r /grant:r "$($Identity):F" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare tunnel credentials." }
+
 # Validate ingress first. This command does not create DNS routes or modify Cloudflare settings.
 & $Cloudflared tunnel --config $Config ingress validate
 if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
