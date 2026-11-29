@@ -38,6 +38,16 @@ class ContextRegistryTests(unittest.TestCase):
         self.assertEqual(rows[0]["trust"], "UNTRUSTED_EVIDENCE")
         self.assertEqual(rows[0]["provenance"]["origin"], "approved-source")
 
+    def test_retrieval_emits_effective_acl_policy_fingerprint(self):
+        rows=self.registry.retrieve(agent_id="agent-a",department="research",
+            compartment="PUBLIC",max_data_class="INTERNAL",context_refs=["ctx:one"])
+        digest=rows[0]["acl_policy_hash"]
+        self.assertRegex(digest,r"^[a-f0-9]{64}$")
+        events=self.ledger.list_events(aggregate_id="ctx:one")
+        retrieved=[event for event in events if event.event_type=="context.retrieved"]
+        self.assertTrue(retrieved)
+        self.assertEqual(retrieved[-1].payload["acl_policy_hash"],digest)
+
     def test_denies_wrong_agent_department_compartment_and_data_class(self):
         for args in [
             {"agent_id":"agent-b","department":"research","compartment":"PUBLIC","max_data_class":"INTERNAL"},
