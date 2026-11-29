@@ -211,3 +211,12 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI-AOS free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md) — Higgsfield, Hugging Face ZeroGPU, Kaggle, Colab and credit/overage risk; no account or GPU job activated.
 - [ADR-0009 — WI-AOS evolutionary architecture](adr/0009-wi-agent-operating-system-evolution.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
 - [AOS planning primitives](../src/wi/agent_operating_system.py) and [regressions](../tests/test_agent_operating_system.py) — side-effect-free team-proposal planner and integrity-checked ContextManifest builder; tests authored, not executed.
+
+ 
+## WI 3.0 — Institutional Agent Operating System (2026-11-29)
+- [WI 3.0 master activation and evolution programme](WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md)
+- [JARVIS executive operating contract](WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md)
+- [Virtual Infrastructure Layer architecture](WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md)
+- [AOS implementation wave roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md)
+- [Agent Operating System master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md)
+- [Free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md)
