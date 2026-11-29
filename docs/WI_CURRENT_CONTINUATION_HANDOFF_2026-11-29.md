@@ -1376,7 +1376,7 @@ No defect was confirmed by executing these paths; those are explicitly open revi
 - The local verification container has Python 3.13 and Node 22, meeting the verifier's minimum versions, but DNS/network resolution for GitHub failed; a complete exact-SHA clone could not be fetched.
 - The official `scripts/verify_wi.py` requires a complete Git checkout to record the exact HEAD and clean working tree. A partial set of downloaded files would not be a valid substitute.
 - The verifier currently reports browser E2E as `NOT_CONFIGURED` unless a Playwright dependency, config and browser tests exist. No such E2E harness is evidenced on this candidate.
-- No GitHub Actions run was returned for the exact PR #29 head `23332699323fc0458bdf2de8e5529df546a96768`.
+- The available workflow-run lookup is filtered to PR-triggered runs and returned an empty list for the reviewed SHA. Because this candidate workflow is `workflow_dispatch`-only, that lookup cannot confirm whether a manual run exists; the current connection exposes no manual dispatch action or general manual-run listing. This session did not launch a workflow.
 
 Therefore focused tests, the full Python/HTTP suite, Node contract tests and the unified verifier remain **NOT EXECUTED**. No PASS/FAIL count, acceptance promotion or release readiness is inferred.
 
