@@ -150,7 +150,8 @@ class InferenceUsageLedger:
     """Stores operational metadata only: never prompts, completions, keys or raw provider errors."""
     def __init__(self,database:str|Path):
         self.database=str(database); Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS inference_usage(
               request_id TEXT PRIMARY KEY,occurred_at TEXT,day TEXT,agent_id TEXT,department_id TEXT,
               project_id TEXT,task_id TEXT,urgency TEXT,importance TEXT,provider_id TEXT,model_id TEXT,
