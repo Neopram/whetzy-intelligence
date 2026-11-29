@@ -117,6 +117,11 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         contract = first["contract"]
         self.assertEqual(contract["status"], "READY_FOR_OWNER_REVIEW")
         self.assertEqual(contract["contract_digest"], second["contract"]["contract_digest"])
+        self.assertEqual(contract["mission_id"], second["contract"]["mission_id"])
+        alternate = self.service.prepare(owner_token="owner-token",
+            founder_request_id="founder-request-1",
+            proposal=self.proposal(title="A revised research scope"))
+        self.assertNotEqual(contract["mission_id"], alternate["contract"]["mission_id"])
         self.assertEqual(contract["founder_request"]["request_sha256"],
             second["contract"]["founder_request"]["request_sha256"])
         self.assertNotIn("body", contract["founder_request"])
@@ -159,6 +164,16 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(JarvisMissionContractError, "digest failed"):
             self.service.prepare(owner_token="owner-token",
                 founder_request_id="founder-request-1", proposal=self.proposal())
+
+    def test_malformed_founder_evidence_metadata_fails_closed(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE coordination_messages SET evidence_json=? WHERE message_id=?",
+                ('{"not":"a list"}',"founder-request-1"))
+            db.execute("UPDATE coordination_messages SET payload_digest=NULL WHERE message_id=?",
+                ("founder-request-1",))
+        with self.assertRaisesRegex(JarvisMissionContractError, "evidence references are malformed"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1",proposal=self.proposal())
 
     def test_client_cannot_supply_request_hash_or_unrecognized_fields(self):
         proposal = self.proposal()
