@@ -90,7 +90,7 @@ def scan(root: Path) -> dict[str, Any]:
                 imports[rel] = sorted(set(a or b for a, b in PY_IMPORT.findall(source) if a or b))
                 sqlite_module_aliases = set()
                 sqlite_connect_aliases = set()
-                for import_node in parsed_tree.body:
+                for import_node in ast.walk(parsed_tree):
                     if isinstance(import_node, ast.Import):
                         for imported in import_node.names:
                             if imported.name in {"sqlite3", "sqlite"}:
