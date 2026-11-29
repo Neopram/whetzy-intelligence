@@ -24,6 +24,7 @@ These distinctions must remain explicit. An actor field in a ledger event or dom
 | `create_claim` | Caller-supplied `created_by`; no principal authentication | Research intake primitive only; adapter identity contract remains open |
 | `attach_evidence` | Caller-supplied `actor_id`; checks reviewed document state and writes evidence + ledger atomically, but does not authenticate the researcher | Research intake primitive only; adapter identity contract remains open |
 | `get_reviewed_document_bytes` | Enforces REVIEWED state and current source/document rights in one read snapshot; no caller auth or department/compartment/claim/purpose scope | Internal primitive only; no direct agent/API exposure |
+| `get_reviewed_document_bytes_authenticated` | Verifies Owner credential in the same read transaction, then reuses the same REVIEWED/current-rights helper | Owner-only read facade; no department/agent scope and no HTTP route |
 | Raw `get_*`, `list_*`, `summary` methods | Unauthenticated service-level reads | Internal only; use the transaction-authenticated Owner read facades for Mission Control |
 | `summary_authenticated`, `list_sources_authenticated`, `list_documents_authenticated`, `list_claims_authenticated` | Verify Owner session in the same read transaction | Current Owner read facade |
 
@@ -43,7 +44,7 @@ No KnowledgeStore write route was found in the inspected Mission Control handler
 - Clarified the module-level security contract in `src/wi/knowledge.py`.
 - Documented that `_require_owner(actor_id)` is a legacy identity-string comparison, not live session authentication.
 - Marked connector actor attribution, research claim authorship and evidence attachment attribution as non-authenticating.
-- Marked reviewed document-byte retrieval as internal-only because rights/review checks do not provide caller identity or compartment scoping.
+- Kept the raw reviewed-byte primitive internal-only and added a separate Owner-authenticated byte-read facade; neither rights/review checks nor Owner-wide access establishes department/agent compartment entitlement.
 - No runtime behavior, schema, database, migration, route, connector or permission was changed.
 
 ## Required next work
