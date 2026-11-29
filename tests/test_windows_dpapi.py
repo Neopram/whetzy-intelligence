@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from wi.windows_dpapi import WindowsDPAPIEncryptionProvider, WindowsDPAPISecretManager
+from wi.windows_dpapi import (WindowsDPAPIEncryptionProvider, WindowsDPAPISecretManager,\n    WindowsDPAPICredentialVault)
 
 
 class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
@@ -95,6 +95,57 @@ class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
             self.assertTrue(after["profile_bound"])
             self.assertFalse(after["portable_backup_supported"])
             self.assertFalse(after["secret_material_exposed"])
+
+
+    def test_named_credential_vault_encrypts_and_never_stores_plaintext(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        class TestCipher:
+            def encrypt(self, value):
+                return b"cipher:" + bytes(byte ^ 0x4C for byte in value)
+            def decrypt(self, value):
+                if not value.startswith(b"cipher:"):
+                    raise ValueError("invalid test ciphertext")
+                return bytes(byte ^ 0x4C for byte in value[7:])
+
+        secret = b"-----BEGIN PRIVATE KEY-----\nSYNTHETIC-TEST-KEY\n"
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "whetzy-credentials.json"
+            vault = WindowsDPAPICredentialVault(path, encryption_provider=TestCipher())
+            receipt = vault.put_secret("whetzy-github-app-private-key", secret)
+            self.assertTrue(receipt["stored"])
+            self.assertFalse(receipt["secret_material_returned"])
+            raw = path.read_text("utf-8")
+            self.assertNotIn(secret.decode("utf-8"), raw)
+            self.assertEqual(secret, vault.get_secret("whetzy-github-app-private-key"))
+            self.assertEqual(1, vault.status()["secret_count"])
+            self.assertFalse(vault.status()["secret_material_exposed"])
+            self.assertTrue(vault.delete_secret("whetzy-github-app-private-key"))
+            self.assertFalse(vault.delete_secret("whetzy-github-app-private-key"))
+
+    def test_named_credential_vault_requires_explicit_replace_and_bounded_ids(self):
+        import tempfile
+        from pathlib import Path
+
+        class TestCipher:
+            def encrypt(self, value): return b"x" + value
+            def decrypt(self, value):
+                if not value.startswith(b"x"): raise ValueError("invalid")
+                return value[1:]
+
+        with tempfile.TemporaryDirectory() as td:
+            vault=WindowsDPAPICredentialVault(Path(td)/"vault.json",encryption_provider=TestCipher())
+            vault.put_secret("whetzy-github-app-private-key",b"key-one")
+            with self.assertRaises(FileExistsError):
+                vault.put_secret("whetzy-github-app-private-key",b"key-two")
+            vault.put_secret("whetzy-github-app-private-key",b"key-two",replace_existing=True)
+            self.assertEqual(b"key-two",vault.get_secret("whetzy-github-app-private-key"))
+            with self.assertRaises(ValueError):
+                vault.put_secret("../private-key",b"key")
+            with self.assertRaises(ValueError):
+                vault.put_secret("empty",b"")
 
 
 if __name__ == "__main__":
