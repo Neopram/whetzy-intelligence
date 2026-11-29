@@ -226,13 +226,8 @@ class KnowledgeStore:
                         metadata: dict[str, Any] | None = None,
                         expected_sha256: str | None = None) -> dict[str, Any]:
         """Persist connector-fetched content as QUARANTINED; never auto-publish."""
-        source = self.get_source(source_id)
-        if not source.enabled:
-            raise PermissionError("Source is disabled or has not passed owner rights approval")
         requested_url, requested_host = _safe_url(requested_url)
         canonical_url, canonical_host = _safe_url(canonical_url)
-        if requested_host != source.host or canonical_host != source.host:
-            raise PermissionError("Document URL host must exactly match its registered source host")
         raw = content.encode("utf-8") if isinstance(content,str) else content
         if not isinstance(raw,bytes) or not raw or len(raw)>self.max_document_bytes:
             raise ValueError("Document content is empty, invalid or exceeds configured size")
@@ -253,9 +248,21 @@ class KnowledgeStore:
         metadata_json = canonical_json(metadata or {})
         document_id = "doc-" + hashlib.sha256((source_id + ":" + digest).encode("utf-8")).hexdigest()[:24]
         retrieved_at = _now()
-        rights_status = source.license_status
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            # Re-read source status after acquiring the write lock; a stale pre-read
+            # must not authorize ingestion after Owner disablement or rights changes.
+            source = db.execute("""SELECT host,enabled,license_status
+                FROM knowledge_sources WHERE source_id=?""", (source_id,)).fetchone()
+            if source is None:
+                raise KeyError(source_id)
+            if not source["enabled"]:
+                raise PermissionError("Source is disabled or has not passed owner rights approval")
+            if requested_host != source["host"] or canonical_host != source["host"]:
+                raise PermissionError("Document URL host must exactly match its registered source host")
+            rights_status = source["license_status"]
+            if rights_status in {"unknown", "permission_required"}:
+                raise PermissionError("Current source rights do not permit document ingestion")
             db.execute("""INSERT OR IGNORE INTO knowledge_documents
                 (document_id,source_id,requested_url,canonical_url,title,publisher,published_at,
                  retrieved_at,content_type,byte_count,sha256,extracted_text,metadata_json,
