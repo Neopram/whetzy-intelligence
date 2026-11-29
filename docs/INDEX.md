@@ -141,3 +141,5 @@ Before declaring any branch complete:
 - [External project security review — 2026-11-29](WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md) — threat model and mandatory sandbox controls.
 
 - [Global open-source discovery wave B — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — protocols, evaluation, policy, data, quant, blockchain and ERP candidates with license cautions.
+
+- [MissionPlanDispatcher approval authorization audit — 2026-11-29](WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md) — service-level Owner session verification for exact-plan approval and dispatch.
