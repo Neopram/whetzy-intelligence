@@ -30,7 +30,7 @@ class TokenParticipationRegistry:
         self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_agent_interest_declarations(
                 declaration_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,agent_id TEXT NOT NULL,
                 version INTEGER NOT NULL,interested INTEGER NOT NULL CHECK(interested IN (0,1)),
