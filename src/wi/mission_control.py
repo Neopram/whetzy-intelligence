@@ -2199,10 +2199,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self._origin_allowed():
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
-        # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
-        # Fail closed before any generic POST/message fallback can interpret its body.
+        # Read-only observability namespaces must fail closed before generic
+        # coordination-message dispatch. The sole explicitly implemented Whetzy
+        # POST is the FGT-invoked, one-file source-read route below.
         if request_path == "/api/knowledge" or request_path.startswith("/api/knowledge/"):
             self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
+            return
+        if (request_path == "/api/whetzy" or request_path.startswith("/api/whetzy/")
+                ) and request_path != "/api/whetzy/source-read":
+            self._send(405,"Whetzy endpoints are read-only","text/plain; charset=utf-8")
             return
         if request_path=="/api/whetzy/source-read":
             try:
@@ -4838,6 +4843,8 @@ class Handler(BaseHTTPRequestHandler):
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
                 result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter,owner_session=token)
                 self._json(result);return
+            if request_path != "/api/owner/coordination/messages":
+                self._send(404,"Unknown Mission Control operation","text/plain; charset=utf-8"); return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
             if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
