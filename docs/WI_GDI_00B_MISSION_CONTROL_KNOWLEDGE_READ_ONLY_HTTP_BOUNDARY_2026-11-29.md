@@ -24,7 +24,7 @@ Mission Control's POST handler has a generic coordination/message dispatch fallb
 
 Added an early guard immediately after request-path normalization and before the route-specific POST branches:
 
-- Any path beginning `/api/knowledge/` returns HTTP 405 with a read-only response.
+- The exact `/api/knowledge` base path and every nested `/api/knowledge/*` path return HTTP 405 with a read-only response.
 - The body is not interpreted as an Owner action, connector ingestion, research intake, or generic coordination message.
 - This is intentionally a namespace-wide deny rule. A future KnowledgeStore mutation API would require a separately designed route, authenticated bounded principal, scope, audit contract and explicit allowlist change.
 
@@ -34,7 +34,7 @@ Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` to `tests
 
 The test:
 1. Captures counts for EventLedger events, coordination messages, KnowledgeStore sources, documents and claims.
-2. Sends Owner-authenticated POST requests to source registration, document-byte and claim-review-shaped KnowledgeStore paths, with a payload that could otherwise resemble generic coordination messaging.
+2. Sends Owner-authenticated POST requests to the exact namespace base, source registration, document-byte and claim-review-shaped KnowledgeStore paths, with a payload that could otherwise resemble generic coordination messaging.
 3. Requires HTTP 405 for every POST path.
 4. Requests a hypothetical document-byte GET route using a valid Owner session and requires HTTP 404.
 5. Re-reads the counters and requires exact equality with the pre-request snapshot.
