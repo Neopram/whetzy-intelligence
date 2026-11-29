@@ -187,8 +187,30 @@ No installation should download models or spin up Docker/WSL2 automatically with
 
 ## 9. Free compute and remote GPU
 
-Shared GPU notebook/Space services are experimental. Hugging Face ZeroGPU's published free-account quota is finite (the documentation currently describes five minutes per day for eligible free accounts); it is not suitable for persistent workers or service availability. Terms and quotas can change and must be rechecked before a run. [Hugging Face ZeroGPU documentation](https://huggingface.co/docs/hub/main/spaces-zerogpu)
+Shared GPU notebook/Space services are experimental. Current official documentation checked on 2026-11-29 supports this classification:
 
+| Candidate | What it offers | Why it is not a WI production worker |
+|---|---|---|
+| Hugging Face ZeroGPU | Shared, on-demand GPU inside eligible Spaces. The published quota table lists 5 GPU minutes/day for Free accounts; existing ZeroGPU Spaces are publicly usable without payment. A WI-owned MCP wrapper would need to call a compatible Space/application; it would not expose arbitrary SSH/root compute. | Tiny daily quota, shared queue, Space/application constraints, and no persistent host guarantee. Use for brief synthetic/public inference or benchmarks only. |
+| Kaggle Notebooks | Free notebook sessions with optional GPU/TPU accelerators; official docs list a P100 option and warn that free GPU availability is limited and can queue. Sessions are notebook jobs, not a durable WI node. | Interactive/batch notebook lifecycle, limited availability, session/runtime limits and no production SLA. Use for manually launched evaluation batches with synthetic/public data. |
+| Google Colab Free | Free GPU/TPU may be available, but resource limits, hardware type, VM lifetime and availability fluctuate; Colab says resources are not guaranteed and free sessions may run up to 12 hours depending on availability/usage. | Session is ephemeral and availability variable; not an always-on API endpoint or durable worker. Use as an occasional manual experiment only. |
+| GPU.ai MCP | MCP tools can inspect and manage a GPU.ai account and provision compute. The surfaced documentation describes paid GPU provisioning / price confirmation, not a free allocation. | MCP protocol is not a GPU grant; provisioning can incur charges. Do not enable money/provisioning tools under a EUR 0 mandate. |
+| gpyou MCP | Read-only GPU inventory and live hourly pricing, no account/key required according to its page. | Discovery/pricing only; it does not provision free compute. It may help compare options but is not a WI compute backend. |
+| Higgsfield | Creative generation / paid GPU product positioning, not a general-purpose free GPU worker contract identified for WI. | Not a free general compute host; no integration is authorized or required. |
+
+Sources: [Hugging Face ZeroGPU quotas and hosting](https://huggingface.co/docs/hub/main/spaces-zerogpu), [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks), [Google Colab resource limits](https://research.google.com/colaboratory/faq.html), [GPU.ai MCP](https://install.gpu.ai/docs/mcp), [gpyou MCP](https://gpyou.ai/mcp).
+
+**Decision:** keep all remote GPU services disconnected by default. If a later FGT-approved experiment is justified, use a small opt-in adapter on the existing Provider/HAL registry with:
+- explicit human launch and per-run quota preflight;
+- public/synthetic data only, no Whetzy, customer, financial, wallet or confidential WI data;
+- ephemeral payloads, strict wall-time/output limits and no filesystem/network tunnel into the private host;
+- exact model/Space/notebook revision and benchmark manifest;
+- no remote credentials beyond a scoped token, never copied into logs or model context;
+- no automatic retries after an ambiguous remote execution result;
+- no automatic provider fallback, paid conversion, billing or resource provisioning;
+- a durable local record of quota, run ID, source hash, output hash and estimated/measured units.
+
+A generic "GPU MCP" is not a compute provider by itself. MCP is an interoperability protocol; hardware, quota, price and legal/data terms belong to the separately verified provider. Free shared environments remain experimental even if exposed through MCP.
 Rules:
 - No GPU service is considered connected until an actual owner-controlled account, endpoint, terms, quota and test request are verified.
 - No credit card, billing switch or paid fallback.
