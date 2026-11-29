@@ -21,7 +21,7 @@ class SubscriptionOperations:
         self.database=str(database); self.event_verifier=event_verifier; self.owner_sessions=owner_sessions; self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS commercial_subscriptions(
               subscription_id TEXT PRIMARY KEY, order_id TEXT NOT NULL UNIQUE,
               provider TEXT NOT NULL, provider_subscription_ref TEXT NOT NULL,
