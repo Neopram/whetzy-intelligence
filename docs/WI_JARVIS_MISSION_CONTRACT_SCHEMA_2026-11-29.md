@@ -152,3 +152,9 @@ HTTP result handling: malformed proposal 400; missing Founder request 404; sourc
 The service creates no MissionStore record and does not invoke MissionPlanDispatcher, RuntimeHost, ModelGateway or provider adapters. Its only write is the pre-existing append-only ExecutiveAuthority audit check. A successful response is an Owner-review proposal, never a dispatch confirmation.
 
 Regression tests exist in `tests/test_jarvis_mission_contracts.py`, but remain AUTHORED / NOT EXECUTED. This API still expects structured fields and does not interpret free-form Founder text.
+
+ 
+### Source verification precision
+The implementation requires an authenticated current FGT Owner session, a Founder Direct Line message whose stored sender is FGT and recipient is JARVIS, a mandatory stored payload digest matching the canonical message payload, exactly one corresponding `coordination.message_sent` ledger record, matching event metadata, and a valid full EventLedger hash chain on the same SQLite read snapshot. The pure builder itself always marks source verification false; only the authenticated service changes it to true.
+
+The EventLedger chain provides tamper-evident audit integrity and actor attribution. It is not a cryptographic signature of actor identity and is not, by itself, an authentication mechanism. Identity comes from the current Owner session and the trusted CoordinationFabric send path; the ledger provides correlated provenance/integrity evidence. A chain failure or missing/mismatched source record fails closed.
