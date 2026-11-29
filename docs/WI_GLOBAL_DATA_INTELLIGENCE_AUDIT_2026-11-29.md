@@ -166,3 +166,8 @@ Newly verified source-level distinctions:
 Authorization hardening now binds Owner verification to the active SQLite transaction for AQIL market-data provider/instrument/dataset registration and snapshots, experiment preregistration and snapshots, and research-run preparation, status reads and snapshots. Authority/database path mismatch is rejected when the authority exposes its database path.
 
 Regression tests were added and are **NOT EXECUTED**. No connector activation, payload ingestion, research execution, merge or deployment occurred.
+
+
+### Additional GDI provider-registry hardening — 2026-11-29
+
+The external provider dossier registry is now included in the transaction-bound authorization tranche. Owner dossier creation, capability recording, provider/capability inventory reads, capability Owner approval and provider revocation verify the session on the active SQLite transaction. Independent reviewer qualification remains a distinct runtime-principal check. Regression tests were authored, not executed.
