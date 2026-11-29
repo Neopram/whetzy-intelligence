@@ -2,7 +2,6 @@ import base64
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
 
 from wi.whetzy_github_reader import (
     GitHubAppInstallationTokenProvider,
@@ -162,6 +161,22 @@ class GitHubAppInstallationTokenProviderTests(unittest.TestCase):
     def test_invalid_key_material_fails_closed_before_network(self):
         provider = GitHubAppInstallationTokenProvider(
             secret_manager=FakeSecretManager(b"not-a-private-key"),
+            app_client_id="Iv1.synthetic-client-id",
+            installation_id=12345,
+            private_key_secret_id="whetzy-github-app-private-key",
+            opener=lambda *args, **kwargs: self.fail("network must not be called"),
+            clock=self.clock,
+        )
+        with self.assertRaises(WhetzySourceReadDenied):
+            provider._create_app_jwt()
+
+
+    def test_missing_vault_secret_fails_closed_before_network(self):
+        class MissingSecretManager:
+            def get_secret(self, secret_id):
+                raise KeyError(secret_id)
+        provider = GitHubAppInstallationTokenProvider(
+            secret_manager=MissingSecretManager(),
             app_client_id="Iv1.synthetic-client-id",
             installation_id=12345,
             private_key_secret_id="whetzy-github-app-private-key",
