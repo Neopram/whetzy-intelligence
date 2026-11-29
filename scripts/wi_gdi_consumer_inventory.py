@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 TARGET_MODULES = {
-    "knowledge": "KnowledgeStore",
-    "research_intelligence": "ResearchIntelligence",
-    "institutional": "InstitutionalGraph",
+    "knowledge": ("KnowledgeStore",),
+    "research_intelligence": ("ResearchIntelligence",),
+    "institutional": ("InstitutionalGraph", "InstitutionalGraphOwnerAccess"),
 }
 
 TARGETS = {
@@ -125,7 +125,7 @@ class InventoryVisitor(ast.NodeVisitor):
             receiver = func.value
             if isinstance(receiver, ast.Name):
                 module_name = self.module_aliases.get(receiver.id)
-                if module_name and func.attr == TARGET_MODULES[module_name]:
+                if module_name and func.attr in TARGET_MODULES[module_name]:
                     self.constructor_calls.append({
                         "class": func.attr, "file": self.path, "line": node.lineno,
                         "scope": ".".join(self._scope),
