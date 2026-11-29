@@ -372,3 +372,17 @@ A phase does not close because code, tests, documentation or UI exist separately
 9. Revisit Academy cohort, JARVIS orchestration, reviewer flow, context manifest and VM adapter in dependency order.
 
 **No exact-SHA verification, production readiness, service connectivity, worker activation, VM provisioning or deployment is claimed by this plan.**
+
+ 
+## 10. Execution update — 2026-11-29
+
+The following bounded implementation tranche is now on the evolution branch:
+- P0 skill invalidation scan uses a streaming query with no arbitrary 1,000-row cap.
+- Dispatch stores selected skill assessment ID, score, sample size, evidence reference, rubric and runtime generation in the canonical task payload and task.queued event.
+- AgentRuntime requires same-database KnowledgeRegistry, validates current evidence after claim and again immediately before provider call; invalid evidence blocks to BLOCKED_RECONCILIATION.
+- TaskScheduler independent reviewer validation uses the same canonical KnowledgeRegistry in the active review transaction; stale reviewer evidence cannot accept/reject.
+- ContextRegistry returns and audits an effective ACL/freshness/class-ceiling fingerprint.
+- Runtime re-fetches context at the final provider boundary, compares content/source/ACL/policy/freshness identity, writes a verifiable hash-only ContextManifest into the artifact and correlates manifest hash + skill assessment ID in runtime.result.persisted.
+- FGT Executive Directive and IP/Supply Chain Assurance Programme are recorded as internal governance work products.
+
+Regression tests are AUTHORED / NOT EXECUTED. AOS-2/4/5/6/7 acceptance gates remain open. No worker/provider/VM/host/external channel/deployment is active. The exact branch SHA and Draft child PR are recorded in the continuation handoff once created.
