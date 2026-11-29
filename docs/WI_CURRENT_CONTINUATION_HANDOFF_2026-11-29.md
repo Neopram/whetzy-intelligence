@@ -399,14 +399,9 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - No merge, rebase, cherry-pick or force-push was performed. The PR remains diverged and GitHub reports `mergeable=false`.
 - Exact-HEAD PR-triggered workflow runs returned zero. Tests and scripts remain unexecuted.
 
-## 21. Latest live candidate snapshot — 2026-11-29
+## 21. Prior live candidate snapshot — superseded
 
-- PR #25: OPEN / DRAFT / UNMERGED; branch `integration/wi-single-release-2026-11-28`.
-- Latest snapshot before this handoff edit: 3,746 commits; 569 changed files; +111,550 / -1,507.
-- Comparison against current `main`: 3,746 ahead / 4 behind; status `diverged`.
-- Exact-HEAD PR-triggered workflow runs: 0. No CI PASS is claimed.
-- Refresh the live PR metadata after this handoff commit; the recorded counts are a pre-edit snapshot, not the final HEAD.
-- GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted.
+The earlier snapshot in this section is historical and superseded by section 27. Always re-fetch PR #25 metadata and compare current `main` before making merge or release decisions.
 
 ## 22. Canonical DecisionJournal RuntimeHost authority binding — 2026-11-29
 
@@ -456,3 +451,17 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Removed the post-commit call to raw `get()` from both authenticated creation paths. The raw projection includes forecasts from all agents; a concurrent forecast could otherwise be disclosed to a proposal creator.
 - Strengthened the existing regression methods by patching raw `get()` to raise during authenticated creation. The ten-method authenticated-write test inventory remains unchanged; no new method count is claimed.
 - Tests and scripts remain NOT EXECUTED. GDI-00B remains IN_PROGRESS.
+
+
+## 27. Live PR #25 snapshot before handoff refresh — 2026-11-29
+
+- PR #25 remains OPEN / DRAFT / UNMERGED; branch `integration/wi-single-release-2026-11-28`.
+- Exact candidate HEAD observed: `cb02381ab9181fba27bf9c2525293ffd6d24c8a1`.
+- PR metadata: 3,774 commits; 573 changed files; +111,944 / -1,508.
+- Comparison against current `main`: 3,774 ahead / 4 behind; status `diverged`.
+- GitHub reports `mergeable=false`.
+- Exact-HEAD PR-triggered workflow runs: 0.
+- Static source-presence checks passed for the canonical DecisionJournal binding, all three authenticated writes, fail-closed unbound behavior, minimized authenticated write responses, RuntimeHost injection, Mission Control identity gate, corrected AST target map, EventLedger inventory artifacts and documentation index references. These checks are not execution tests.
+- Authored regression methods: seven DecisionJournal tests in `tests/test_institutional.py`, three envelope tests in `tests/test_decision_envelope.py`, plus Mission Control and inventory-tool tests. None were executed.
+- This is a pre-handoff-commit snapshot; refresh live PR metadata after this file update. No merge, rebase, deployment, runtime/worker/provider activation, financial operation or Whetzy write occurred.
+- GDI-00B remains IN_PROGRESS. No acceptance control, wave or release is promoted.
