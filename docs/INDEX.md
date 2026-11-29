@@ -23,6 +23,13 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 **Authority rule:** current PR state and verification claims come from the live PR head, the latest continuation handoff and the local verification report for that exact SHA. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
 
+## Global Data Intelligence
+
+- [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
+- [Global Data Intelligence master plan](WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — global source strategy, phases and rights-first architecture.
+- [GDI-00B technical crosswalk and authorization hardening](WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md) — component boundaries, AQIL transaction-bound Owner authorization and next gates.
+- [Global data source catalog](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — candidate source directory; entries are not approved or activated connectors.
+
 ## Architecture and governance
 
 - [Single-release integration ledger](WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md) — source PR disposition, branch provenance, conflict decisions, integrated batches and remaining release gates.
