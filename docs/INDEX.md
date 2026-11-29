@@ -1,0 +1,175 @@
+# WI documentation index
+
+This index separates live operational guidance from architecture, domain specifications and historical snapshots. It is a navigation aid, not an authority override.
+
+- [GDI-00B Runtime reviewer composition and authenticated evidence review](WI_GDI_00B_RUNTIME_REVIEWER_COMPOSITION_AND_EVIDENCE_REVIEW_2026-11-29.md)
+## Current operational authority
+
+- [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest WI branch snapshot, GDI-00B progress, transaction-bound AQIL/provider authorization and next work.
+
+Read these first when reviewing the live implementation or deciding whether a change is safe:
+
+- [Current continuation handoff — 2026-11-28](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-28.md) — live PR #25 baseline, WI-only scope extraction, interrupted governance recovery and next critical path.
+- [Historical continuation handoff — 2026-11-28](WI_CONTINUATION_STATUS_2026-11-28.md) — earlier PR #24 snapshot and historical implementation notes; not the live PR #25 state.
+- [E2E coverage and looping audit — 2026-11-28](WI_E2E_COVERAGE_AND_LOOP_AUDIT_2026-11-28.md) — code/test/documentation coverage, real versus specified loops, browser E2E gap and acceptance work.
+- [Local exact-SHA verification runbook](LOCAL_VERIFICATION.md) — unified zero-cost local verification, Windows commands, report location and evidence rules.
+- [Unified local verifier](../scripts/verify_wi.py) — common local/CI runner; reports Git SHA and stages under `.wi-verification/`.
+- [Current continuation status — 2026-11-27](WI_CONTINUATION_STATUS_2026-11-27.md) — historical operational snapshot; do not treat its SHA as the live branch head.
+- [Scheduler call graph and budget recovery audit](WI_SCHEDULER_CALL_GRAPH_AND_BUDGET_RECOVERY_AUDIT_2026-11-27.md) — repository-wide scheduler callers, queue writers, reservation lifecycle, recovery routes and acceptance gaps.
+- [Repeatable scheduler inventory](../scripts/wi_scheduler_call_graph.py) — read-only AST inventory of scheduler calls and direct task_queue SQL writers; output must be reviewed and is not runtime proof.
+- [Runtime and Mission Control integration assessment](WI_RUNTIME_AND_MISSION_CONTROL_INTEGRATION_ASSESSMENT_2026-11-27.md) — lifecycle, routes, runtime integration and historical-versus-current findings.
+- [Durable task scheduler contract](WI_RUNTIME_SCHEDULER.md) — queue, leases, acceptance and Owner reconciliation invariants.
+- [Resource and budget governance](RESOURCE_AND_BUDGET_GOVERNANCE.md) — admission, estimates, measured usage, reservations and recovery.
+- [Owner manual configuration map](OWNER_MANUAL_CONFIGURATION_MAP.md) — declarative settings and Owner-only operational controls.
+- [Task acceptance authorization audit](WI_TASK_ACCEPTANCE_AUTHORIZATION_AUDIT_2026-11-27.md) — independent reviewer/session requirements and source-level call paths.
+- [Headquarters guide](WI_HEADQUARTERS_GUIDE.md) — office projection, presence and Mission Control integration.
+
+**Authority rule:** current PR state and verification claims come from the live PR head, the latest continuation handoff and the local verification report for that exact SHA. Historical documents below must not be used as evidence that the current branch passes tests or is production-ready.
+
+## Global Data Intelligence
+- [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations.
+- [GDI-00B InstitutionalGraph and DecisionJournal trust-boundary follow-up — 2026-11-29](WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md) — raw primitive exposure, compartment policy, authenticated journal writes and EventLedger actor attribution.
+
+
+- [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
+- [Global Data Intelligence master plan](WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — global source strategy, phases and rights-first architecture.
+- [GDI-00B technical crosswalk and authorization hardening](WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md) — component boundaries, AQIL transaction-bound Owner authorization and next gates.
+- [GDI-00B research and graph trust-boundary audit](WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md) — ResearchIntelligence, KnowledgeStore and InstitutionalGraph internal trust boundaries, caller-proof requirements and next tranche.
+- [GDI-00B consumer and authorization continuation audit](WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md) — live-ref source inspection of ResearchIntelligence promotion, KnowledgeStore lifecycle and InstitutionalGraph/DecisionJournal consumer boundaries; no tests executed.
+- [Global data source catalog](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — candidate source directory; entries are not approved or activated connectors.
+
+## Architecture and governance
+
+- [Single-release integration ledger](WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md) — source PR disposition, branch provenance, conflict decisions, integrated batches and remaining release gates.
+- [Single-release cutover runbook](WI_SINGLE_RELEASE_CUTOVER_RUNBOOK.md) — one deployment sequence, topology blocker, smoke tests, Owner approvals and rollback.
+- [Virtual Headquarters roadmap](WI_VIRTUAL_HEADQUARTERS_ROADMAP.md) — isometric renderer, staged interaction roadmap and production exclusions.
+
+
+
+- [Institutional structure and Business Ventures & Revenue](WI_INSTITUTIONAL_STRUCTURE_AND_BUSINESS_VENTURES_REVENUE.md) — division mandate, six commercial studios, venture accountability and Whetzy/financial separation.
+- [Exhaustive PR consolidation and single-release plan](WI_PR_CONSOLIDATION_AND_SINGLE_RELEASE_PLAN_2026-11-28.md) — live open-PR inventory, dependency topology, one integration PR strategy and release gates.
+
+- [Architecture](ARCHITECTURE.md)
+- [Master blueprint](MASTER_BLUEPRINT.md)
+- [WI system architecture V2](WI_SYSTEM_ARCHITECTURE_V2.md)
+- [Implementation contract](IMPLEMENTATION_CONTRACT.md)
+- [Enterprise operating model](ENTERPRISE_OPERATING_MODEL.md)
+- [Clearance and compartmental security](CLEARANCE_AND_COMPARTMENTAL_SECURITY.md)
+- [Founder-gated release readiness](FOUNDER_GATED_RELEASE_READINESS.md)
+- [Independent review and quality assurance](INDEPENDENT_REVIEW_QUALITY_ASSURANCE.md)
+- [Architecture decision records](adr/) — numbered decisions that explain durable design constraints.
+
+## Runtime, agents and institutional services
+
+- [Agent runtime execution kernel](AGENT_RUNTIME_EXECUTION_KERNEL.md)
+- [Academy artifact review access contract](WI_ACADEMY_ARTIFACT_REVIEW_ACCESS_2026-11-28.md) — FGT-only, expiring, review-case-bound artifact grants and audited revocation.
+- [Agent institution, Academy and venture staffing — 2026-11-28](WI_AGENT_INSTITUTION_AND_ACADEMY_IMPLEMENTATION_2026-11-28.md)
+- [Institutional governance docket Mission Control integration — 2026-11-28](WI_GOVERNANCE_DOCKET_MISSION_CONTROL_INTEGRATION_2026-11-28.md)
+- [Business Ventures & Revenue Mission Control integration — 2026-11-28](WI_BUSINESS_VENTURES_MISSION_CONTROL_INTEGRATION_2026-11-28.md)
+- [Governance decision gates for Ventures and releases — 2026-11-28](WI_GOVERNANCE_DECISION_GATES_VENTURES_RELEASES_2026-11-28.md) — FGT-ratified docket ID/digest required for sensitive venture stages and product releases. — FGT-only division projection, six studios and non-fabricating staffing/revenue state. — FGT-only docket register/detail, recorded events and frontend asset delivery correction. — 39-profile roster, 46 curricula, six commercial studios and activation blockers.
+- [Agent qualification and controlled activation runbook](WI_AGENT_QUALIFICATION_AND_ACTIVATION_RUNBOOK.md) — evidence, principal grants, shadow activation and kill switch.
+- [Agent mailbox](AGENT_MAILBOX.md)
+- [Agent capability ecosystem](AGENT_CAPABILITY_ECOSYSTEM.md)
+- [Agent metrics and evaluation](AGENT_METRICS_AND_EVALUATION.md)
+- [Agent lifetime, career and CV](AGENT_LIFETIME_CAREER_AND_CV.md)
+- [Continuous intelligence coordination](CONTINUOUS_INTELLIGENCE_COORDINATION.md)
+- [Autonomous operations layer](AUTONOMOUS_OPERATIONS_LAYER.md)
+- [Connector registry](CONNECTOR_REGISTRY.md)
+- [External model adapters](EXTERNAL_MODEL_ADAPTERS.md)
+- [Historical memory and model continuity](HISTORICAL_MEMORY_AND_MODEL_CONTINUITY.md)
+
+## Whetzy integration
+
+- [Whetzy independent business unit](WI_WHETZY_INDEPENDENT_BUSINESS_UNIT.md)
+- [Whetzy product stewardship](WI_WHETZY_PRODUCT_STEWARDSHIP.md)
+- [Whetzy read-only integration inventory](WI_WHETZY_READ_ONLY_INTEGRATION_INVENTORY.md)
+- [Whetzy admin / WI gap audit](WHETZY_ADMIN_WI_GAP_AUDIT.md)
+
+Whetzy remains a separate product/security compartment. The integration inventory and stewardship rules do not grant permission for production writes.
+
+## Financial, commercial and venture domains
+
+- [Financial intelligence superdesk](FINANCIAL_INTELLIGENCE_SUPERDESK.md)
+- [Financial operations accounting core](FINANCIAL_OPERATIONS_ACCOUNTING_CORE.md)
+- [Treasury and Owner communication](WI_TREASURY_AND_OWNER_COMMUNICATION.md)
+- [Venture Foundry and revenue discovery](WI_VENTURE_FOUNDRY_AND_REVENUE_DISCOVERY.md)
+- [Commercial evidence ledger](COMMERCIAL_EVIDENCE_LEDGER.md)
+- [Commercial channel governance](COMMERCIAL_CHANNEL_GOVERNANCE.md)
+- [Commercial orders and payment integrity](COMMERCIAL_ORDERS_PAYMENT_INTEGRITY.md)
+- [Zero-cost model strategy](ZERO_COST_MODEL_STRATEGY.md)
+- [Free and local provider setup](FREE_AND_LOCAL_PROVIDER_SETUP.md)
+
+These are specifications and control designs. They do not prove a provider is active, a business is live, or a financial operation is authorized.
+
+## Roadmaps and historical snapshots
+
+- [Canonical WI transformation roadmap (phases 00–20)](ROADMAP.md)
+- [WI-only master transformation execution chain and interrupted-work handoff](WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md)
+- [Ten-leap status](TEN_LEAP_STATUS.md)
+- [WI ten-leap completion roadmap](WI_TEN_LEAP_COMPLETION_ROADMAP.md)
+- [WI V2 implementation status](WI_V2_IMPLEMENTATION_STATUS.md)
+- [Master continuation execution program](MASTER_CONTINUATION_EXECUTION_PROGRAM.md)
+- [Engineering execution tranche](WI_ENGINEERING_EXECUTION_TRANCHE_2026-11-27.md) — historical execution log; not live branch status.
+- [JARVIS executive runtime](JARVIS_EXECUTIVE_RUNTIME.md) — W2 baseline and historical test notes; current verification is controlled by the live continuation status.
+- [Runtime readiness guard](WI_RUNTIME_READINESS_GUARD_2026-11-27.md) — dated integration snapshot.
+- [W1 continuation packages](W1_CONTINUATION_PACKAGES_1_TO_6.md) — historical package plan.
+- Baseline audits and dated wave plans preserve the state and assumptions at their review dates. Do not copy their old SHAs, run IDs, completion claims or test results into a current acceptance report.
+
+## Review checklist
+
+Before declaring any branch complete:
+
+1. Verify the exact live commit SHA and PR base.
+2. Run `scripts/verify_wi.py` on a clean checkout and retain the generated report.
+3. Run browser E2E and integration/recovery tests required by the relevant roadmap exit criteria.
+4. Review the code diff and test coverage; source presence alone is not acceptance.
+5. Confirm security, cost, rollback, lifecycle, audit and data-isolation requirements.
+6. Keep high-risk changes Draft until all required evidence and Owner approvals exist.
+
+## Current governance hardening
+
+- [Governance ratification freshness and invalidation](WI_GOVERNANCE_RATIFICATION_FRESHNESS_2026-11-28.md) — GOV-13 / WI-GOV-001 policy, migration, invalidation and pending verification.
+
+- [SQLite multi-process, crash-boundary and audit-failure continuation](WI_SQLITE_MULTIPROCESS_AND_AUDIT_FAILURE_CONTINUATION_2026-11-28.md) — authored regression coverage and outstanding verification gates; no test-pass claim.
+
+- [SQLite historical migration matrix](WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md) — explicit legacy schema fixtures, additive columns, row preservation and idempotent initialization; tests authored, not executed.
+
+
+- [MissionStore consumer and shared SQLite contract audit — 2026-11-28](WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md)
+
+## Global technology intelligence and institutional cognition
+- [Global open-source landscape — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md) — source-checked initial technology shortlist, limitations and WI dispositions.
+- [Repository discovery catalog — 2026-11-29](WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json) — machine-readable repository, branch, license and verification records.
+- [Collective Intelligence Fabric — 2026-11-29](WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) — proposed governed multi-agent council, dynamic swarms, temporal world model and evidence-carrying decisions; not implemented.
+- [Non-destructive integration blueprint — 2026-11-29](WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md) — candidate review, sandbox, adapter, migration, rollback and approval gates.
+- [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md) — standing technology acquisition lifecycle and selection policy.
+
+- [Executive Intelligence read-authorization audit — 2026-11-29](WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner checks for briefing/telemetry snapshots and remaining direct-consumer review.
+
+- [Institutional Governance read-authorization audit — 2026-11-29](WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner reads for dockets, decision journal, bodies and seats; legacy service disposition.
+
+- [Technology scorecard — 2026-11-29](WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — evidence-gated scoring; unknown dimensions remain null.
+- [Global capability matrix — 2026-11-29](WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — existing WI capability states and genuine gaps.
+- [Research evidence ledger — 2026-11-29](WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json) — primary-source observations and limitations.
+- [Reverse-engineering report — 2026-11-29](WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped static architecture lessons from the first shortlist.
+- [License and dependency audit — 2026-11-29](WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md) — license findings and outstanding component/SBOM review.
+- [External project security review — 2026-11-29](WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md) — threat model and mandatory sandbox controls.
+
+- [Global open-source discovery wave B — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — protocols, evaluation, policy, data, quant, blockchain and ERP candidates with license cautions.
+
+- [MissionPlanDispatcher approval authorization audit — 2026-11-29](WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md) — service-level Owner session verification for exact-plan approval and dispatch.
+
+- [Institutional Graph and DecisionJournal authorization audit — 2026-11-29](WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md) — reuses existing temporal graph/forecast foundations and closes Owner check/use gaps.
+
+- [OpportunityRegistry approval authorization audit — 2026-11-29](WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md) — replaces caller-supplied Owner ID with transaction-bound Owner session verification.
+
+- [WI-CIF 1 Evidence Envelope implementation — 2026-11-29](WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md) — pure typed evidence contract and atomic DecisionJournal persistence; not yet RuntimeHost-integrated.
+
+## Global Data Intelligence
+
+- [Global Data Intelligence master plan — 2026-11-29](WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — the cross-institutional, free-first architecture, 20-domain coverage model, rights model, data contracts, department gateway and adaptive GDI work packages.
+- [Global Data Intelligence repository reality audit — 2026-11-29](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — live PR #25 snapshot, current code and call-path findings, rights/ingestion gaps, Signal Lab assessment and release constraints.
+- [Global source discovery seed catalog — 2026-11-29](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — machine-readable 20-domain candidate inventory. Entries are discovery records, not approvals or active connectors.
+- [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — current GDI integration and next safe work order.
+
+GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17, 18 and 19. It does not create a second wave denominator.
