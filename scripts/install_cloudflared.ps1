@@ -24,12 +24,17 @@ try {
     }
 
     $Signature = Get-AuthenticodeSignature -FilePath $MsiPath
-    if ($Signature.Status -ne "Valid") {
-        throw "The downloaded MSI does not have a valid Authenticode signature (status: $($Signature.Status))."
-    }
-    $SignerSubject = [string]$Signature.SignerCertificate.Subject
-    if ($SignerSubject -notmatch "(?i)Cloudflare") {
-        throw "The MSI signer is not identified as Cloudflare: $SignerSubject"
+    $SignatureStatus = [string]$Signature.Status
+    if ($SignatureStatus -eq "Valid") {
+        $SignerSubject = [string]$Signature.SignerCertificate.Subject
+        if ($SignerSubject -notmatch "(?i)Cloudflare") {
+            throw "The MSI is signed, but its publisher is not identified as Cloudflare: $SignerSubject"
+        }
+        Write-Host "Authenticode signature is valid; publisher: $SignerSubject"
+    } elseif ($SignatureStatus -eq "NotSigned") {
+        Write-Warning "This Cloudflare MSI release is not Authenticode-signed. The pinned SHA-256 was verified against the official GitHub release before continuing."
+    } else {
+        throw "The MSI Authenticode status is neither Valid nor NotSigned (status: $SignatureStatus). Installation is blocked."
     }
 
     $Identity = "$env:USERDOMAIN\$env:USERNAME"
