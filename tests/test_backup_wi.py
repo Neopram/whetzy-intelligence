@@ -27,6 +27,7 @@ class WIDatabaseBackupTests(unittest.TestCase):
             destination = root / "backup" / "wi-copy.sqlite3"
             report = backup_database(source, destination)
             self.assertEqual(report["integrity_check"], "ok")
+            self.assertTrue(report["ledger_chain_valid"])
             self.assertGreater(int(report["event_count"]), 0)
             with sqlite3.connect(destination) as db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
