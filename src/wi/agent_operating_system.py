@@ -273,7 +273,12 @@ def build_team_proposal(
             continue
         author_id = assignments[task_id]["agent_id"]
         author = candidate_by_id[author_id]
-        author_group = task["author_independence_group"] or author.get("independence_group")
+        author_group = author.get("independence_group")
+        declared_author_group = task["author_independence_group"]
+        if (not isinstance(author_group, str) or not author_group.strip()
+                or (declared_author_group is not None and declared_author_group != author_group)):
+            unresolved_reviews.append(task_id)
+            continue
         floor = high_risk_sample_size if _RISK[task["risk_level"]] >= 3 else minimum_sample_size
         reviewers = []
         for reviewer_id, candidate in candidate_by_id.items():
