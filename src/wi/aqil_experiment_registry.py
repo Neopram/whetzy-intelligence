@@ -64,13 +64,12 @@ class AQILExperimentRegistry:
    CREATE TRIGGER IF NOT EXISTS aqil_experiment_events_no_delete BEFORE DELETE ON aqil_experiment_events
     BEGIN SELECT RAISE(ABORT,'AQIL experiment events are immutable'); END;
    """)
- def _owner(self,t):
-  identity=self.owner_sessions.verify(t)
+ def _owner(self,t,*,_connection=None):
+  identity=self.owner_sessions.verify(t,_connection=_connection)
   if getattr(identity,"owner_id",None)!=self.OWNER_ID:raise PermissionError("Constitutional FGT Owner authorization required")
  def preregister(self,*,owner_session,experiment_key,version,hypothesis,universe,benchmark,horizon,signal,
   feature_set,data_cutoff,target,costs,capacity,failure_modes,kill_criteria,dataset_ids,source_hashes,
   code_commit,holdout_commitment_sha256):
-  self._owner(owner_session)
   key=_text(experiment_key,"experiment_key",100)
   if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}",key):raise AQILExperimentError("experiment_key contains unsupported characters")
   if isinstance(version,bool) or not isinstance(version,int) or version<1:raise AQILExperimentError("version must be positive")
@@ -97,6 +96,7 @@ class AQILExperimentRegistry:
   holdout=_digest(holdout_commitment_sha256,"holdout_commitment_sha256")
   with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    for dataset_id in dataset_ids:
     if db.execute("SELECT 1 FROM aqil_dataset_manifests WHERE dataset_id=?",(dataset_id,)).fetchone() is None:
      raise AQILExperimentError("Each dataset_id must exist in the AQIL catalog")
@@ -120,9 +120,10 @@ class AQILExperimentRegistry:
    "status":"PREREGISTERED_NOT_EXECUTED","holdout_access":"NOT_ACCESSED",
    "data_rights":"NOT_INDEPENDENTLY_VERIFIED","research_execution":"DISABLED"}
  def snapshot(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILExperimentError("limit must be between 1 and 200")
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("SELECT experiment_id,experiment_key,version,manifest_sha256,status,holdout_access,data_rights,created_at FROM aqil_experiment_manifests ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
   return {"compartment":"WI_INSTITUTIONAL_RESEARCH","read_only":True,"experiments":rows,
