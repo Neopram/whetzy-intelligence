@@ -145,7 +145,7 @@ Railway private networking is not a browser ingress method. Select and configure
 
 Do not deploy the gateway as a public unauthenticated reverse proxy. Do not expose the backend's Railway service domain.
 
-Gateway selection remains an explicit infrastructure decision because WI's available account inventory did not establish a configured Tailscale tailnet, Cloudflare Access application, DNS zone connection or approved WI console hostname. The project is therefore prepared without guessing a public hostname or borrowing `whetzy.com`.
+Cloudflare Tunnel + Access is now the recommended zero-cost-first remote-access option for the Windows pilot, provided the Owner's Cloudflare account has an active DNS zone and the Access application is configured. The proposed hostname is `wi-console.whetzy.com` only if `whetzy.com` is active in that account; otherwise replace it with a Founder-controlled hostname in an active zone. No Cloudflare zone, Access application, DNS route or credentials have been verified or configured by this repository work.
 
 Before the gateway is configured, replace the reserved placeholder origin with the actual HTTPS origin and confirm the gateway preserves Origin while setting the upstream Host to the private service endpoint. Run negative tests for unauthenticated gateway access, wrong Host, wrong Origin, expired/revoked Owner sessions and direct backend reachability.
 
