@@ -1,7 +1,8 @@
 import os
 import unittest
 
-from wi.windows_dpapi import (WindowsDPAPIEncryptionProvider, WindowsDPAPISecretManager,\n    WindowsDPAPICredentialVault)
+from wi.windows_dpapi import (WindowsDPAPIEncryptionProvider, WindowsDPAPISecretManager,
+    WindowsDPAPICredentialVault)
 
 
 class WindowsDPAPIEncryptionProviderTests(unittest.TestCase):
