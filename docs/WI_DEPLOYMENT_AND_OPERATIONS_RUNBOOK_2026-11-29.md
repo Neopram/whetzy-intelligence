@@ -174,7 +174,7 @@ Official references: [Publish a self-hosted application](https://developers.clou
 
 ### 6.2 Install and prepare the Windows Tunnel client
 
-Install the latest 64-bit MSI using the repository helper:
+Install the pinned 64-bit MSI using the repository helper (Cloudflare release `2026.11.2`):
 
 ```powershell
 .\scripts\install_cloudflared.ps1
@@ -182,7 +182,7 @@ Install the latest 64-bit MSI using the repository helper:
 cloudflared.exe --version
 ```
 
-The installer downloads Cloudflare's official latest Windows AMD64 MSI, checks for a valid Authenticode signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
+The installer downloads the official Windows AMD64 MSI for Cloudflare release `2026.11.2`, verifies its published SHA-256 (`b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836`), checks for a valid Authenticode signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. The version and checksum are intentionally pinned; update them together from a reviewed Cloudflare release. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
 
 Authenticate and create the locally managed Tunnel:
 
