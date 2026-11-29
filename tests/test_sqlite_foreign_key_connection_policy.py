@@ -8,6 +8,9 @@ import unittest
 from pathlib import Path
 
 from wi.accounting import DoubleEntryBook
+from wi.accounting_document_registry import AccountingDocumentRegistry
+from wi.channel_governance import ChannelGovernanceService
+from wi.customer_success import CustomerSuccessService
 from wi.aqil_experiment_registry import AQILExperimentRegistry
 from wi.aqil_paper_portfolio import AQILPaperPortfolio
 from wi.aqil_research_pipeline import AQILResearchPipeline
@@ -24,6 +27,9 @@ from wi.knowledge import KnowledgeStore
 from wi.ledger import EventLedger
 from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.opportunity_registry import OpportunityRegistry
+from wi.review_authorities import OwnerGrantedReviewerAuthority
+from wi.schedule_registry import ScheduleRegistry
+from wi.succession import SuccessionRegistry
 from wi.venture import VentureFoundry
 from wi.token_readiness import TokenReadinessRegistry
 from wi.token_disclosures import TokenDisclosureRegistry
@@ -42,6 +48,12 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
         source_root = Path(__file__).resolve().parents[1] / "src" / "wi"
         contracts = {
             "ledger.py": {"EventLedger"},
+            "accounting_document_registry.py": {"AccountingDocumentRegistry"},
+            "channel_governance.py": {"ChannelGovernanceService"},
+            "customer_success.py": {"CustomerSuccessService"},
+            "review_authorities.py": {"OwnerGrantedReviewerAuthority"},
+            "schedule_registry.py": {"ScheduleRegistry"},
+            "succession.py": {"SuccessionRegistry"},
             "institutional.py": {"InstitutionalGraph", "DecisionJournal"},
             "institutional_governance.py": {"InstitutionalGovernanceEngine"},
             "opportunity_registry.py": {"OpportunityRegistry"},
@@ -98,6 +110,12 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
     def test_every_foreign_key_store_enables_enforcement_on_each_connection(self):
         stores = (
             EventLedger,
+            AccountingDocumentRegistry,
+            ChannelGovernanceService,
+            CustomerSuccessService,
+            OwnerGrantedReviewerAuthority,
+            ScheduleRegistry,
+            SuccessionRegistry,
             InstitutionalGraph,
             DecisionJournal,
             InstitutionalGovernanceEngine,
