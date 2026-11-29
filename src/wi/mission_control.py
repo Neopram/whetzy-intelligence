@@ -97,7 +97,6 @@ def attach_runtime_host(server, runtime_host):
         research.reviewer_authority=reviewer_authority
     server.institutional_graph_access=graph_access
     server.decision_journal=decision_journal
-    server.decision_journal_runtime_sessions=sessions if decision_journal is not None else None
     server.owner_coordination_bridge=owner_bridge
     return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
         "owner_bridge":"ATTACHED","workers_started":False}
