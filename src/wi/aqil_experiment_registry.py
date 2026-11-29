@@ -41,6 +41,8 @@ class AQILExperimentRegistry:
   database=str(Path(database).resolve())
   if database!=str(Path(market_data_catalog.database).resolve()):raise ValueError("Experiments must use the dedicated AQIL database")
   self.database=database;self.owner_sessions=owner_sessions
+  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("AQIL experiment registry and OwnerSessionAuthority must share one database")
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_experiment_manifests(
