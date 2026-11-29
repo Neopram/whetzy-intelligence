@@ -1,0 +1,145 @@
+# WI current continuation handoff — 2026-11-29
+## Global Data Intelligence documentation integration
+
+**Owner / final authority:** Founder / Owner (FGT)  
+**Repository:** Neopram/whetzy-intelligence  
+**Canonical release PR:** #25  
+**Branch:** integration/wi-single-release-2026-11-28  
+**Scope:** WI only. Whetzy remains an independent business/security compartment.
+
+## 1. Baseline recovered before documentation integration
+
+- PR #25 was OPEN / DRAFT / unmerged; GitHub reported mergeable=true.
+- Audit-start HEAD: 4582abf1f865f53ff1d04b186030979687e504a7.
+- Base: main at bb51d49097b9f0c00734f32b4b05570a9b5349ec.
+- Compare: 3,586 commits ahead, 0 behind.
+- Changed files at audit start: 555.
+- Exact-HEAD workflow runs returned: 0.
+- Combined status lookup returned 403; CI status is UNKNOWN, not PASS.
+- PR #25 reviews: none; inline review threads: none.
+- PR #24 and #26 remain open/unmerged; PR #26 roadmap changes are present in PR #25's tree.
+- The candidate acceptance registry contains 214 unique controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED.
+- Legacy wave gates W0–W11: W0–W10 IN_PROGRESS, W11 BLOCKED; all 12 remain unclosed.
+- Canonical phases 00–20 are a separate roadmap taxonomy. Ten-leap status is another taxonomy. Never add their denominators together.
+
+Refresh live PR metadata after this handoff commit; the audit-start SHA is not the final documentation HEAD.
+
+## 2. GDI documentation now present in the candidate
+
+1. docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md
+2. docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md
+3. docs/WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json
+4. This handoff.
+
+Updated:
+- docs/INDEX.md
+- docs/ROADMAP.md
+- docs/WI_MASTER_TRANSFORMATION_EXECUTION_CHAIN_2026-11-28.md
+- docs/WI_SINGLE_RELEASE_INTEGRATION_LEDGER_2026-11-28.md
+- docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json
+- README.md
+
+GDI is recorded as DOCUMENTED_ONLY at the unified capability level. Existing fragments retain their individual implementation states. No new GDI acceptance control was inserted into the canonical 214-control registry.
+
+## 3. What is actually implemented
+
+- AQIL metadata catalog with immutable provider/instrument/dataset records and Owner authentication.
+- Provider rights remain OWNER_RECORDED_UNVERIFIED; providers disabled; datasets QUARANTINED_NOT_RESEARCH_READY; no market payload stored.
+- ExternalProviderRegistry records provider legal/capability dossiers, independent review, FGT approval and revocation; it does not grant data acquisition authority.
+- KnowledgeStore manages source registration, rights-gated enablement, quarantined documents, claims and evidence review.
+- PublicWebResearch performs bounded public search intake, persistent quota, deduplication, hashing, quarantine and audit.
+- SafeWebFetcher provides bounded allowlisted HTTPS retrieval with DNS pinning and redirect validation.
+- feed_ingestion parses bounded RSS/Atom; it is not a scheduler.
+- ResearchIntelligence records source/claim/evidence metadata; it does not fetch URLs.
+- InstitutionalGraph stores sourced time-bounded relations; RuntimeHost wiring remains pending per capability matrix.
+- AQILResearchPipeline blocks execution until rights and point-in-time payload gates pass.
+
+These foundations are not a global data platform. No common ingestion orchestrator, canonical source/dataset/entitlement registry, normalized global archive, global quality engine, temporal snapshot service or departmental data gateway has been demonstrated.
+
+## 4. External source research status
+
+The initial machine-readable catalog maps 20 domains and seed candidates. This is a discovery inventory, not an exhaustive provider dossier.
+
+Public documentation was checked for Signal Lab, World Bank dataset licensing, Eurostat API behavior, ECB SDMX, SEC EDGAR fair-access rules and OpenAlex API rate limits. Individual terms, quotas, historical coverage, commercial rights and live sample retrieval remain to be verified for each dataset.
+
+Signal Lab is discovery-only. Its publisher documents a public Streamable HTTP MCP endpoint, 27 tools and two review-queue mutation tools. The MCP handshake and tool schemas have not been independently tested. WI must not call suggest_source or feedback during discovery. Catalog licenses do not transfer rights to listed providers' data.
+
+## 5. Immediate work order — challenge before building
+
+### GDI-00A — Repository reality audit
+**Status: completed at static-source level.**  
+Exact PR/branch snapshot, current modules, core test files, key RuntimeHost/Mission Control call paths, AQIL storage boundary, provider status and initial gaps are recorded.
+
+### GDI-00B — Finish the source/caller/contract crosswalk
+**Status: NOT_STARTED.**
+- Inspect training-side KnowledgeRegistry versus KnowledgeStore and document their distinct schemas and responsibilities.
+- Inspect SafePdfFetcher versus SafeWebFetcher; decide whether they share transport policy or intentionally remain format-specific.
+- Trace every callsite and route for feed, PDF, web, search, research, AQIL and external-provider modules.
+- Inspect all database ownership, EventLedger boundaries, migrations, retention and backup contracts.
+- Inspect source allowlists, config defaults, provider enablement paths and negative authorization tests.
+- Reconcile institutional graph, context registry, agent memory and research evidence without duplicating entity/claim stores.
+
+### GDI-00C — Complete source discovery and legal dossiers
+**Status: IN_PROGRESS / initial seed only.**
+- Expand candidates across all 20 domains and regional/national open-data portals.
+- For every provider, verify official operator, API/docs, endpoint, auth, limits, update cadence, history, schema, price, terms, license, commercial use, storage, redistribution, attribution, AI use and revocation.
+- Record separate evidence for the catalog compilation and the underlying provider data.
+- Verify MCP endpoint handshake/tool schemas without calling mutation tools.
+- Test only explicitly permitted public read-only endpoints; no accounts, credentials or paid requests.
+- Record unknowns rather than infer them.
+
+### GDI-01 — Architecture decision and contracts
+**Blocked pending GDI-00B/00C and FGT design approval.**
+- Decide canonical source and dataset IDs and relationships to existing stores.
+- Decide whether the global registry extends current tables or is a new bounded module.
+- Define dataset-purpose entitlements, rights evidence, expiry and revocation.
+- Define temporal/provenance/quality contracts and storage compartments.
+- Define migration and rollback strategy before implementation.
+
+### GDI-02 — Registry and gateway
+**Not started; requires express implementation approval.**
+Build only the minimal source/dataset registry, entitlement evaluator, adapter interface, audit boundary and read-only department gateway justified by the ADR.
+
+### GDI-03 — First end-to-end vertical slice
+Select one official macro dataset (World Bank or Eurostat) only after dataset-level rights, history, schema and terms are verified. Demonstrate discovery → entitlement → bounded acquisition → schema validation → provenance → quality → authorized storage → department read → revocation → reproducibility.
+
+### GDI-04 to GDI-10 — Controlled expansion
+Companies/markets; blockchain/DeFi; news/events; climate/geospatial/energy/agriculture; science/technology/cyber/regulation; entity resolution/graph/signals; departmental distribution/resilience. The master plan defines the exit criteria. Expand by measured value, not connector count.
+
+## 6. Questions every tranche must answer
+
+1. Why does this component need to exist if an existing module already has similar responsibility?
+2. Which exact caller uses it, under which authenticated identity and compartment?
+3. What data does it own, and which other service owns the source of truth?
+4. Which exact legal clause permits this exact operation and retention?
+5. What happens when rights expire after data has been cached or derived?
+6. Can a provider's response alter instructions, permissions or routing? It must not.
+7. What prevents a direct API call from bypassing the gateway?
+8. Are two providers semantically comparable before failover?
+9. Can the historical answer be reproduced with the exact dataset version known at that time?
+10. What is the measured CPU/RAM/disk/network cost on the current laptop?
+11. What happens on duplicate delivery, 429, schema drift, partial page, timeout, disk full and process death?
+12. How is Whetzy isolated if WI is compromised or unavailable?
+13. What evidence proves the feature works beyond a class, file, route or dashboard?
+14. What is the rollback, and can it preserve audit history and prior data?
+15. What is the smallest version that proves value without creating permanent maintenance debt?
+
+## 7. Existing WI critical path remains active
+
+GDI does not supersede the release-critical work already in PR #25:
+- Governance and exact target/digest/time-bound ratification.
+- Scheduler, queue-writer parity, budget reconciliation and crash recovery.
+- SQLite transaction, multi-process, migration and restore verification.
+- Academy evidence/certificate/artifact authorization.
+- Mission Control and Headquarters browser E2E.
+- Financial compartment isolation and paper-only research.
+- Whetzy read-only boundary.
+- Exact-HEAD Python/Node/HTTP/integration suite, independent review and cutover gates.
+
+No tests were executed in this documentation tranche. No exact-HEAD Actions run is claimed. Do not mark any control, wave or phase PASS because the documents now exist.
+
+## 8. Safety and approval boundary
+
+This continuation changed documentation only. No application code, schema, migration, database, dependency, provider setting, credential, allowlist, worker, runtime activation, external account, wallet, trading, payment, deployment or Whetzy repository state was changed.
+
+PR #25 remains Draft. No merge or deployment. The next code change requires a separately approved implementation tranche after the GDI contract/overlap review.
