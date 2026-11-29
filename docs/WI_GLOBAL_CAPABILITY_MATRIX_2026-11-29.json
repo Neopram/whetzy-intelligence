@@ -82,7 +82,7 @@
         "src/wi/agent_memory.py",
         "src/wi/context_registry.py"
       ],
-      "gap": "world-model temporal graph not implemented"
+      "gap": "Temporal graph exists as a separate implemented projection but is not RuntimeHost-wired; cross-compartment projection and graph/memory integration remain pending."
     },
     {
       "domain": "agent_os",
