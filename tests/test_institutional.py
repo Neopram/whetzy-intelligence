@@ -193,12 +193,14 @@ class DecisionJournalTests(unittest.TestCase):
             return original(value, _connection=_connection)
         sessions.verify = verify_in_transaction
         try:
-            decision = self.journal.create_authenticated(
-                decision_id="d-auth", question="Authenticated proposal?",
-                options=["yes", "no"], evidence_refs=["source:auth"],
-                assumptions={"scope": "test"}, runtime_sessions=sessions,
-                runtime_session=token,
-            )
+            with patch.object(self.journal, "get",
+                              side_effect=AssertionError("authenticated write must not use raw get")):
+                decision = self.journal.create_authenticated(
+                    decision_id="d-auth", question="Authenticated proposal?",
+                    options=["yes", "no"], evidence_refs=["source:auth"],
+                    assumptions={"scope": "test"}, runtime_sessions=sessions,
+                    runtime_session=token,
+                )
         finally:
             sessions.verify = original
         self.assertEqual(decision["decision_owner"], "research-agent")
