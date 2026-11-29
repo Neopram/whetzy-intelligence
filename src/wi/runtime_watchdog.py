@@ -22,7 +22,8 @@ class RuntimeWatchdog:
         self.lifecycle = lifecycle
         self.failure_threshold = failure_threshold
         self.heartbeat_max_age_seconds = heartbeat_max_age_seconds
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_watchdog_state (
                 singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
                 consecutive_failures INTEGER NOT NULL, last_status TEXT NOT NULL,
