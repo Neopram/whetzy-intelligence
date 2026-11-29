@@ -47,6 +47,12 @@ def _pointer(payload,path):
 
 class FounderPortfolioReconciliationRegistry:
  OWNER_ID="FGT"; DEPARTMENT="founder-personal-portfolio"
+ def _connect(self) -> sqlite3.Connection:
+  db=sqlite3.connect(self.database,timeout=10)
+  db.execute("PRAGMA foreign_keys=ON")
+  db.execute("PRAGMA busy_timeout=10000")
+  return db
+
  def __init__(self,database:str,*,owner_sessions:Any,snapshot_registry:Any,artifact_vault:Any,owner_id="FGT"):
   if owner_sessions is None or snapshot_registry is None or artifact_vault is None or owner_id!=self.OWNER_ID:
    raise ValueError("FGT Owner, source snapshot registry and encrypted vault are required")
@@ -55,7 +61,7 @@ class FounderPortfolioReconciliationRegistry:
    raise ValueError("Reconciliation must use the dedicated Founder personal database and vault")
   self.database=personal_path;self.owner_sessions=owner_sessions;self.snapshots=snapshot_registry
   self.vault=artifact_vault;self.owner_id=owner_id
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS founder_portfolio_reconciliations(
     reconciliation_id TEXT PRIMARY KEY,snapshot_id TEXT NOT NULL REFERENCES founder_portfolio_snapshots(snapshot_id),
@@ -160,7 +166,7 @@ class FounderPortfolioReconciliationRegistry:
   artifact=self.vault.put(report,actor_id=self.OWNER_ID,department=self.DEPARTMENT,
    allowed_agents=[self.OWNER_ID],data_class="RESTRICTED",retention_days=retention_days)
   unknown_count=counts["UNKNOWN"]+counts["DISPUTED"]
-  with sqlite3.connect(self.database,timeout=10) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    db.execute("INSERT INTO founder_portfolio_reconciliations VALUES(?,?,?,?,?,?,?,?,?)",
     (report["reconciliation_id"],snapshot_id,artifact["artifact_ref"],snapshot["source_sha256"],
@@ -176,7 +182,7 @@ class FounderPortfolioReconciliationRegistry:
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
    raise FounderPortfolioReconciliationError("limit must be between 1 and 200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("""SELECT reconciliation_id,snapshot_id,source_sha256,
     report_sha256,record_count,unknown_count,status,created_at FROM founder_portfolio_reconciliations
@@ -184,7 +190,7 @@ class FounderPortfolioReconciliationRegistry:
   return {"compartment":"FOUNDER_PERSONAL","read_only":True,"reports":rows,"raw_records_included":False}
  def read_reconciliation(self,*,owner_session,reconciliation_id):
   self._owner(owner_session)
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    row=db.execute("SELECT artifact_ref,report_sha256 FROM founder_portfolio_reconciliations WHERE reconciliation_id=?",
     (reconciliation_id,)).fetchone()
   if row is None:raise FounderPortfolioReconciliationError("Founder reconciliation is unavailable")
