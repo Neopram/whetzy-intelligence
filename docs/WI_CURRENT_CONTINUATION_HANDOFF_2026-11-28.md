@@ -608,3 +608,11 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Global repo discovery is an initial source-checked shortlist, not a complete global audit. No external dependencies installed or executed. WI-CIF remains a proposal, not operational code.
 - Legacy `CouncilGovernance` is not wired in RuntimeHost/Mission Control; classified LEGACY_NOT_WIRED_IN_CURRENT_RUNTIME / SECURITY_REVIEW_REQUIRED_BEFORE_REUSE.
 - No Whetzy writes, financial operations, wallet actions, merge or deployment. Keep PR #25 Draft pending complete verification, independent review and explicit FGT approval.
+
+
+### Additional global research artifacts — 2026-11-29
+
+- Added `WI_TECHNOLOGY_SCORECARD_2026-11-29.json`; scores remain null until technical quality, security, maturity, compatibility, cost and activity are evidence-backed.
+- Added `WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json`; WI runtime/governance/finance foundations are distinguished from WI-CIF proposal-only capabilities.
+- Added `WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json`, `WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md`, `WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md` and `WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md`.
+- No external package installed or executed; no candidate receives production/security/legal approval from this initial pass.
