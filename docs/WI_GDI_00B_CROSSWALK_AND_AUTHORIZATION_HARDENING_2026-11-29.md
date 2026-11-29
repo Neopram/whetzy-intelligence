@@ -156,3 +156,17 @@ The next engineering wave must finish the source-to-consumer crosswalk before in
 - PR #25 was not merged and no deployment occurred.
 
 **Definition of done for this tranche:** source changes and regression tests are present in the integration branch; test execution, exact-SHA verification, independent review and operational validation remain open.
+
+
+## 9. Mission Control call-graph finding — next P0
+
+A source-level read of `src/wi/mission_control.py` confirms that the AQIL GET routes call the service snapshots for:
+- `/api/owner/aqil/research-runs` → `AQILResearchPipeline.snapshot`
+- `/api/owner/aqil/experiments` → `AQILExperimentRegistry.snapshot`
+- `/api/owner/aqil/market-data/catalog` → `InstitutionalMarketDataCatalog.snapshot`
+
+Those service methods now repeat Owner verification inside their own SQLite read transaction. The Mission Control Owner precheck remains an outer boundary, not the sole authorization.
+
+The same source inspection found a separate gap that must not be hidden: `/api/knowledge/summary`, `/api/knowledge/sources`, `/api/knowledge/documents` and `/api/knowledge/claims` are included in the Owner-only path prefix and perform an HTTP Owner precheck, but the current `KnowledgeStore.summary/list_sources/list_documents/list_claims` methods do not accept an Owner session or verify it within the read transaction. `ResearchIntelligence.summary` and `PublicWebResearch.list/get` are likewise exposed behind Mission Control route-level checks without a demonstrated transaction-bound service authorization contract.
+
+This is not evidence of an unauthenticated public endpoint; it is a service-boundary and revocation-race gap. The next wave must add authenticated read facades at the service layer, pass the exact Owner session from Mission Control, preserve trusted internal call paths, and add revoked-session/no-read regressions. Until then, these services must not be described as fully transaction-authenticated.
