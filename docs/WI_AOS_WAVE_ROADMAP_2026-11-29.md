@@ -184,3 +184,39 @@ This programme does not mark a wave complete merely because the roadmap, code, t
 - Whetzy: untouched.
 
 Next update must refresh the exact branch head and append test/CI evidence only if those operations are actually performed.
+
+ 
+## 9. WI 3.0 reconciliation and revised AOS status — 2026-11-29
+
+The prior status rows are historical snapshots. Current implementation state must be read as follows:
+
+| AOS | Updated source-based status | Remaining critical gap |
+|---|---|---|
+| AOS-0 | PARTIAL; major service and route inventories exist | Full exact-SHA call graph, dynamic/non-Python routes, external adapter and test execution |
+| AOS-1 | FOUNDATIONS IMPLEMENTED | Runtime-principal/profiles/HQ consistency; no mass activation |
+| AOS-2 | PARTIAL; canonical Academy evidence is now consumed by the evolution-branch MissionPlanDispatcher | Stale-event scan cap, runtime-time evidence check, skill alias normalization and renewal policy |
+| AOS-3 | PARTIAL; mission plan and Owner-bound approval exist | Full MissionContract fields, deterministic assumption register and cost/resource ceiling integration |
+| AOS-4 | PARTIAL INTEGRATION IMPLEMENTED; candidate selection is no longer alphabetic | Reviewer lifecycle, assignment plan freshness, task evidence payload and exact-SHA execution |
+| AOS-5 | FOUNDATIONS IMPLEMENTED; CoordinationFabric, AgentMailbox and bounded mailbox worker exist | Whole-team lifecycle, conflict model, reviewer authority connection, retry/reconciliation and measured outcomes |
+| AOS-6 | FIRST BUILDERS IMPLEMENTED | Persist manifest, bind to runtime run/artifact, fresh ACL and policy recheck before provider/tool calls |
+| AOS-7 | EXECUTION FOUNDATIONS IMPLEMENTED BUT DORMANT | Runtime-time skill evidence revalidation, host/provider provision, worker supervision drills and verified model connectivity |
+| AOS-8 | ACADEMY FOUNDATIONS IMPLEMENTED | Learning-path enrollment, held-out practical/adversarial tests, qualified pilot cohort and expiry/renewal evidence |
+| AOS-9 | PARTIAL; CIF-1 envelope and existing institutional cognition primitives | Runtime composition, independent evidence diversity, dissent preservation and outcome reconciliation |
+| AOS-10 | PARTIAL; worker/service/watchdog/backup primitives exist | Hard process-kill recovery, multi-process tests, unified task-quality/calibration/reviewer metrics |
+| AOS-11 | PARTIAL; Mission Control and Headquarters projection exist | Exact active state from trusted heartbeats, browser E2E and private deployment topology |
+
+### 9.1 Corrections to previous P0 wording
+
+- The evolution branch's MissionPlanDispatcher does consume transaction-bound independent skill evidence and balances load. The old "first alphabetical candidate" weakness is corrected in this branch.
+- Runtime still needs to revalidate the assessment at execution time immediately before model invocation; dispatch-time validation alone is insufficient.
+- The stale-event reader's 1,000-row cap remains an integrity defect to remove before worker activation.
+- The reviewer compiler in the AOS module remains a proposal and is not the independent-review execution path.
+- ContextManifest is a pure builder/verifier today; it is not yet persisted/bound to AgentRuntime runs and output artifacts.
+
+### 9.2 WI 3.0 programme crosswalk
+
+The larger A–F programme and exit gates now live in WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md. The new detailed contracts are:
+- WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md
+- WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md
+
+No AOS wave or canonical W0–W11 / phase 00–20 wave is closed by this documentation update. Acceptance denominators and exact-SHA verification requirements are unchanged.
