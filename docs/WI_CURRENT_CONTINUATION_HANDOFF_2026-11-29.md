@@ -476,3 +476,13 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Added and indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md`.
 - No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred. No schema or persisted data changed.
 - This closes one composition identity gap only. It does not complete the ResearchIntelligence/KnowledgeStore caller inventory, graph compartment policy or GDI-00B.
+
+
+## 29. KnowledgeStore canonical Owner authority attachment — 2026-11-29
+
+- Extended the RuntimeHost attachment gate to validate an attached KnowledgeStore before any in-memory mutation: its configured Owner ID must match Mission Control's coordination Owner, and its `owner_sessions` must be the exact Mission Control `OwnerSessionAuthority` object.
+- This mirrors the ResearchIntelligence composition guard added in section 28. Normal Mission Control startup already assigns the canonical authority; the attachment gate now independently enforces it.
+- Added `test_runtime_host_attach_rejects_knowledge_owner_authority_substitution_without_partial_mutation`. **AUTHORED / NOT EXECUTED.**
+- Updated and re-indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` to cover both ResearchIntelligence and KnowledgeStore.
+- This is object-identity composition hardening only. It does not authenticate KnowledgeStore's legacy actor-ID methods, authorize connector/reviewer operations, or close GDI-00B.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
