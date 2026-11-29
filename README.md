@@ -92,3 +92,10 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Reverse-engineering, license and security reviews](docs/WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped findings and limitations.
 
 - [Global open-source discovery wave B](docs/WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — A2A, MCP, OTel, evaluation, policy, secrets, data, quant, blockchain and ERP candidates.
+
+## Global Data Intelligence
+
+- [GDI master plan](docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — global source discovery, rights, ingestion, temporal data, quality and department access.
+- [GDI repository audit](docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — existing code reality, integration gaps and Signal Lab review.
+- [GDI source catalog](docs/WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — initial 20-domain discovery inventory; candidates are not authorized or active.
+- [Current continuation handoff](docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — latest work order and release boundary.
