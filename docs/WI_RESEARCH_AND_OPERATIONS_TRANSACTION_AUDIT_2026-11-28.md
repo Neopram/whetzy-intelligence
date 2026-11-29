@@ -207,3 +207,14 @@ Closed the stale orphan-file cleanup gap with an Owner-authenticated, journaled 
 Discovery and deletion each append a hash-chained ledger event. The filesystem unlink remains outside the database transaction; if the process stops after unlink but before the recovery row is finalized, a subsequent Owner pass sees the missing file and safely completes the journal state. Files that change after discovery are retained for manual inspection rather than deleted. The operation is bounded by a caller-supplied limit and defaults to a one-hour minimum age.
 
 Added a regression for Owner-token enforcement, stale orphan deletion, retention of a recent file, preservation of a live referenced artifact, recovery state and ledger-chain integrity. ArtifactVault test source inventory: 13 methods; AUTHORED, NOT EXECUTED. This closes the known orphan ciphertext cleanup implementation gap, but exact-SHA fault injection, concurrent writer races, filesystem permission failures and platform-specific symlink behavior remain in the final verification matrix. No tests or Actions were run; implementation status is distinct from verification status.
+
+
+### AgentRuntime C0–C5 clearance denial transaction parity — 2026-11-29
+
+Closed the split clearance-denial audit path for both task execution and tool invocation.
+
+For task execution, compartment mismatch and C0–C5 denial now produce a structured `security.clearance.denied` event that is passed into TaskScheduler's atomic failure transition. `task.failed`, `runtime.execution.failed` and the security denial event commit in one `BEGIN IMMEDIATE` transaction. If the task has concurrently left RUNNING, the runtime failure and security denial events are still appended together in a short transaction. Ledger failure rolls back the task failure transition; the task remains RUNNING for lease expiry/reconciliation rather than being closed without evidence.
+
+For tool invocation, clearance denial re-verifies the live SessionAuthority token on the same write connection used for `security.clearance.denied`. No idempotency claim, budget reservation or adapter invocation occurs before this denial record. Ledger failure aborts the denial path before any tool side effect.
+
+TaskScheduler's atomic transition helper now supports a bounded list of additional audit events while preserving the existing single-extra-event call contract. Added two Runtime regression methods for task-denial audit rollback and tool-denial audit failure, and strengthened existing denial tests to assert event parity/order and hash-chain integrity. Runtime test source inventory: 42 methods; AUTHORED, NOT EXECUTED. Clearance denial implementation is complete for the reviewed task/tool paths; exact-SHA tests and concurrency/fault verification remain in the final local phase.
