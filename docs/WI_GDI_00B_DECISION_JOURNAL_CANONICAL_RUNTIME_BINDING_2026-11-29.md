@@ -43,3 +43,7 @@ GDI-00B remains IN_PROGRESS. PR #25 remains Draft and unmerged. This change does
 The runtime-authenticated facades now fail closed when `DecisionJournal.runtime_sessions` is unset. A caller cannot turn an unbound journal into an authenticated service by supplying an arbitrary SessionAuthority at call time. The authority must be injected during trusted construction and reused by object identity.
 
 Added a regression test for unbound-journal rejection without persistence. The DecisionJournal authenticated-write regression inventory is ten methods (seven institutional, three envelope); the Mission Control attachment negative-path test is additional. All remain AUTHORED / NOT EXECUTED.
+
+## Authenticated response projection minimization — follow-up
+
+Authenticated decision and envelope creation now return a minimal response derived from the transaction's own write rather than calling raw `DecisionJournal.get()`, which returns all forecasts. This removes a possible cross-agent forecast disclosure in the write response path. Regression methods patch `get()` to raise, confirming these authenticated writes do not call the raw projection. Tests remain AUTHORED / NOT EXECUTED.
