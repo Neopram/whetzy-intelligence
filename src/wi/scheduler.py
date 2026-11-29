@@ -26,6 +26,7 @@ _RETRYABLE_ERROR_CODES = {"transient", "transient_error", "provider_timeout",
                           "provider_unavailable", "rate_limited", "transient_io"}
 _TERMINAL_ERROR_CODES = {"runtime_denied", "no_eligible_model", "execution_cancelled",
                          "invalid_task_payload", "policy_denied"}
+_UNCERTAIN_ERROR_CODES = {"provider_outcome_unknown", "provider_result_uncommitted"}
 
 
 def _validate_task_payload(value: Any, path: str = "payload") -> None:
@@ -543,6 +544,8 @@ class TaskScheduler:
                 next_status = "FAILED"
         elif error_code in _TERMINAL_ERROR_CODES:
             next_status = "FAILED"
+        elif error_code in _UNCERTAIN_ERROR_CODES:
+            next_status = "BLOCKED_RECONCILIATION"
         else:
             # Unknown failure modes are not retried blindly. Owner must reconcile.
             next_status = "BLOCKED_RECONCILIATION"
