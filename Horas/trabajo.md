@@ -560,3 +560,9 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - El perfil de despliegue almacena versión, URL de release y hash para revisión y futuras actualizaciones controladas.
 - El instalador no sigue silenciosamente el alias `latest`; una actualización requiere cambiar explícitamente versión y checksum tras revisar la nueva release.
 - La descarga, hash, firma y MSI siguen sin ejecutarse en el host Windows; evidencia de cuenta GitHub consultada para el asset/checksum, no prueba de instalación.
+
+### 22D. Política de firma del MSI — 2026-11-29
+
+- Se confirmó que el pipeline upstream genera el paquete MSI mediante `wixl`; no se presupone que todo asset MSI lleve firma Authenticode.
+- El instalador exige siempre el SHA-256 publicado del release fijado. Si Authenticode está presente, debe ser válido y el editor debe identificar Cloudflare; si el estado es `NotSigned`, permite continuar únicamente tras validar el hash exacto. Cualquier otro estado bloquea.
+- El runbook, índice y perfil de despliegue ya describen esta política; no afirmar que el MSI necesariamente está firmado.
