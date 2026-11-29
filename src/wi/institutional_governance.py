@@ -237,14 +237,16 @@ class InstitutionalGovernanceEngine:
                     name=excluded.name,body_type=excluded.body_type,policy_json=excluded.policy_json""",
                     (body_id, name, body_type, canonical_json(profile)))
 
-    def _owner(self, token: str) -> str:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None) -> str:
+        identity = (self.owner_sessions.verify(token, _connection=_connection)
+                    if _connection is not None else self.owner_sessions.verify(token))
         if identity.owner_id != self.owner_id:
             raise PermissionError("Authenticated session is not the constitutional Owner")
         return identity.owner_id
 
-    def _agent(self, token: str) -> str:
-        _claims, principal = self.runtime_sessions.verify(token)
+    def _agent(self, token: str, *, _connection: sqlite3.Connection | None = None) -> str:
+        _claims, principal = (self.runtime_sessions.verify(token, _connection=_connection)
+                              if _connection is not None else self.runtime_sessions.verify(token))
         agent_id = getattr(principal, "agent_id", None)
         if not isinstance(agent_id, str) or agent_id not in self.agent_ids:
             raise PermissionError("Runtime principal is not a registered institutional agent")
@@ -265,8 +267,7 @@ class InstitutionalGovernanceEngine:
                      agent_id: str, seat_type: str, voting: bool,
                      appointment_ref: str, scope: list[str] | None = None,
                      starts_at: str | None = None, ends_at: str | None = None) -> None:
-        actor = self._owner(owner_token)
-        if not all(isinstance(x, str) and x.strip() for x in
+                if not all(isinstance(x, str) and x.strip() for x in
                    (seat_id, body_id, agent_id, seat_type, appointment_ref)):
             raise ValueError("Seat, body, agent, type and appointment evidence are required")
         if agent_id not in self.agent_ids:
@@ -280,6 +281,7 @@ class InstitutionalGovernanceEngine:
         start = starts_at or utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             if not db.execute("SELECT 1 FROM governance_bodies WHERE body_id=? AND active=1",
                               (body_id,)).fetchone():
                 raise KeyError(body_id)
@@ -295,11 +297,11 @@ class InstitutionalGovernanceEngine:
                          "appointment_ref":appointment_ref,"scope":scope})
 
     def revoke_seat(self, *, owner_token: str, seat_id: str, reason_ref: str) -> None:
-        actor = self._owner(owner_token)
-        if not isinstance(reason_ref, str) or not reason_ref.strip():
+                if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Revocation evidence is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._owner(owner_token, _connection=db)
             changed = db.execute("UPDATE governance_seats SET active=0 WHERE seat_id=? AND active=1",
                                  (seat_id,)).rowcount
             if changed != 1:
@@ -312,8 +314,7 @@ class InstitutionalGovernanceEngine:
     def create_docket(self, *, agent_token: str, docket_id: str, body_id: str,
                       title: str, question: str, evidence_refs: list[str],
                       impact: str = "ORDINARY", requires_owner: bool = True) -> None:
-        actor = self._agent(agent_token)
-        if not all(isinstance(x, str) and x.strip() for x in
+                if not all(isinstance(x, str) and x.strip() for x in
                    (docket_id, body_id, title, question)):
             raise ValueError("Docket identity, title and question are required")
         if not isinstance(impact, str) or impact not in {"ORDINARY", "HIGH", "CRITICAL"}:
@@ -326,6 +327,7 @@ class InstitutionalGovernanceEngine:
         now = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             body = db.execute("SELECT policy_json FROM governance_bodies WHERE body_id=? AND active=1",
                               (body_id,)).fetchone()
             if body is None:
@@ -343,9 +345,9 @@ class InstitutionalGovernanceEngine:
                          "requires_owner":bool(requires_owner)})
 
     def convene(self, *, agent_token: str, docket_id: str) -> None:
-        actor = self._agent(agent_token)
-        with self._connect() as db:
+                with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                              (docket_id,)).fetchone()
             if row is None:
@@ -362,9 +364,9 @@ class InstitutionalGovernanceEngine:
                 payload={"presiding_seat":seat["seat_id"]})
 
     def attend(self, *, agent_token: str, docket_id: str) -> None:
-        actor = self._agent(agent_token)
-        with self._connect() as db:
+                with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:
@@ -379,11 +381,11 @@ class InstitutionalGovernanceEngine:
                 correlation_id=docket_id,payload={"seat_id":seat["seat_id"]})
 
     def suspend_docket(self, *, agent_token: str, docket_id: str, reason_ref: str) -> None:
-        actor = self._agent(agent_token)
-        if not isinstance(reason_ref, str) or not reason_ref.strip():
+                if not isinstance(reason_ref, str) or not reason_ref.strip():
             raise ValueError("Suspension rationale is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             row = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                              (docket_id,)).fetchone()
             if row is None:
@@ -401,14 +403,14 @@ class InstitutionalGovernanceEngine:
 
     def submit_amendment(self, *, agent_token: str, docket_id: str, motion_id: str,
                          amendment_id: str, text: str, evidence_refs: list[str]) -> None:
-        actor = self._agent(agent_token)
-        if not all(isinstance(x, str) and x.strip() for x in (amendment_id, text)):
+                if not all(isinstance(x, str) and x.strip() for x in (amendment_id, text)):
             raise ValueError("Amendment identity and text are required")
         if not isinstance(evidence_refs, list) or not evidence_refs or any(
             not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Amendment evidence references are required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            actor = self._agent(agent_token, _connection=db)
             docket = db.execute("SELECT body_id,status FROM governance_dockets WHERE docket_id=?",
                                 (docket_id,)).fetchone()
             if docket is None:
