@@ -1346,6 +1346,37 @@ class MissionControlHttpTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
 
+    def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
+        payload = {
+            "recipient_id": "test-agent",
+            "subject": "must not fall through from Whetzy namespace",
+            "body": "Whetzy namespace POST attempt",
+        }
+        with sqlite3.connect(self.database) as db:
+            before = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+
+        expected_statuses = {
+            "/api/whetzy": 405,
+            "/api/whetzy/summary": 405,
+            "/api/whetzy/not-a-route": 405,
+            "/api/unsupported/route": 404,
+        }
+        for endpoint, expected_status in expected_statuses.items():
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request_json(endpoint, payload, token=self.owner_session)
+                self.assertEqual(expected_status, raised.exception.code)
+
+        with sqlite3.connect(self.database) as db:
+            after = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+        self.assertEqual(before, after)
+
     def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/whetzy/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
             summary = json.loads(response.read())
