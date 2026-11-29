@@ -569,9 +569,22 @@ class ResourceBudgetLedger:
                 "reservations": items[:limit],
                 "policy": "No reservation is automatically released or replayed; every disposition requires Owner evidence."}
 
+    def reconcile_reservation_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                            reservation_type: str, request_id: str,
+                                            disposition: str, evidence_ref: str,
+                                            accounted_units: int | None = None) -> dict[str, Any]:
+        """Resolve a reservation with Owner verification bound to its write transaction."""
+        return self.reconcile_reservation(owner_id=self.owner_id,
+            reservation_type=reservation_type,request_id=request_id,
+            disposition=disposition,evidence_ref=evidence_ref,
+            accounted_units=accounted_units,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
     def reconcile_reservation(self, *, owner_id: str, reservation_type: str,
                               request_id: str, disposition: str, evidence_ref: str,
-                              accounted_units: int | None = None) -> dict[str, Any]:
+                              accounted_units: int | None = None,
+                              _owner_sessions: Any = None,
+                              _owner_session: str | None = None) -> dict[str, Any]:
         """Resolve an interrupted reservation with explicit Owner evidence and immutable disposition."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may reconcile resource reservations")
@@ -596,6 +609,11 @@ class ResourceBudgetLedger:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             row = db.execute(f"SELECT * FROM {table} WHERE request_id=?", (request_id,)).fetchone()
             if row is None:
                 raise KeyError(request_id)
