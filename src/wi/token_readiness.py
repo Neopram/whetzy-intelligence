@@ -60,7 +60,7 @@ class TokenReadinessRegistry:
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("PRAGMA foreign_keys=ON")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS token_readiness_proposals(
                     proposal_id TEXT PRIMARY KEY,
                     current_revision INTEGER NOT NULL,
