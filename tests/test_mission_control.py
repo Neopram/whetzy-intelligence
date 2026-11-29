@@ -2258,6 +2258,26 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertEqual(after["count"],0)
 
 
+
+    def test_revoked_owner_session_cannot_reconcile_resource_budget_reservation(self):
+        self.resource_budgets.set_limit(owner_id="owner",dimension="tool",
+            scope_id="revoked-owner-test",period="2026-11-25",max_units=10)
+        self.resource_budgets.reserve_auxiliary(request_id="revoked-owner-budget",
+            actor_id="mail-sender",dimension="tool",scope_id="revoked-owner-test",
+            correlation_id="mission-http",period="2026-11-25",estimated_units=3)
+        token=self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(token)
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/owner/resource-budgets/reconcile",{
+                "reservation_type":"AUXILIARY","request_id":"revoked-owner-budget",
+                "disposition":"RELEASE_CONFIRMED_UNUSED","evidence_ref":"incident:revoked-owner"
+            },token=token)
+        self.assertEqual(denied.exception.code,401)
+        with sqlite3.connect(self.database) as db:
+            status=db.execute("SELECT status FROM resource_dimension_reservations WHERE request_id=?",
+                ("revoked-owner-budget",)).fetchone()[0]
+        self.assertEqual(status,"RESERVED")
+
     def test_owner_http_action_reconciliation_resolves_tool_budget_and_never_replays(self):
         headers={"Authorization":"Bearer "+self.owner_session}
         with self.request("/api/owner/runtime/actions/unresolved",headers=headers) as response:
