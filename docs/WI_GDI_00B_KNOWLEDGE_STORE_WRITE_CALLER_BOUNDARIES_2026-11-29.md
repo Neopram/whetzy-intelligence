@@ -92,3 +92,18 @@ Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` in `tests
 Source review confirms RuntimeHost builds a separate KnowledgeRegistry, not a KnowledgeStore, and no direct RuntimeHost KnowledgeStore ingestion or byte-read call was found in the inspected construction path. This is scoped static inspection, not proof of no dynamic or indirect caller.
 
 See [Mission Control KnowledgeStore read-only HTTP boundary — 2026-11-29](WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md). No write endpoint, connector identity, worker tool, agent capability or document-byte route was added.
+
+
+### Live source/document rights are now revalidated at evidence use — 2026-11-29
+
+Closed a stale-rights gap between initial document review and later evidence operations:
+
+- `attach_evidence()` now uses the shared transaction-local document eligibility check. It requires the document to remain REVIEWED, the source to remain enabled, and both current source license and document rights to remain outside `unknown` / `permission_required` before inserting evidence and its EventLedger event.
+- `assess_claim()` now joins every attached evidence row to its current document and source inside the same `BEGIN IMMEDIATE` transaction. It validates all attached evidence before calculating SUPPORTS/CONTRADICTS counts. Stale/restricted evidence blocks the assessment before claim status, review rows or ledger events are written.
+- The shared eligibility helper is also reused by raw internal byte retrieval and the Owner-authenticated byte-read facade, keeping current review/right checks consistent.
+- Historical evidence, review and ledger records are not rewritten when rights change. The new checks deny their use as currently eligible evidence until the rights state is legitimately restored.
+- Four regression tests were authored in `tests/test_knowledge.py`: attachment after source disablement; assessment after source disablement; assessment after source license restriction; and assessment after document-rights restriction. All are AUTHORED / NOT EXECUTED.
+
+This is a current-rights/domain-integrity check, not a researcher authentication change. `attach_evidence(actor_id=...)` still records caller attribution and remains behind a trusted internal adapter. No connector or intake route was exposed.
+
+See [KnowledgeStore live-rights revalidation for evidence use — 2026-11-29](WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md).
