@@ -172,3 +172,26 @@ Three tests were authored for transaction-bound Owner/reviewer checks, duplicate
 - Add a negative integration test using the real authority for revoked reviewer, out-of-scope grant, same-person reviewer, and concurrent revocation.
 - Complete callsite inventory for all ResearchIntelligence methods and close KnowledgeStore governance/connector/reviewer authority parity.
 - No tests, scripts, Actions or runtime operations were executed in this tranche. No acceptance control or GDI capability is promoted to PASS.
+
+
+## 8. Production reviewer authority extension — code and regression sources added, NOT VERIFIED
+
+**Commits:** `ce49f345556dcc992de80de45b4ddf9d0ea8b3ad`, `57bfff1e561d3964dbb28a88b9e9d9b0af5ab8a7`, `f7833980c6f6264defe2df6aae62cdcd6e01b06a`, `d7ebc64acd07ac12c05f672391236f932e821f6b`, `db1cfdeef3bdd440b21a961021954143a393164f`.
+
+Extended the existing `OwnerGrantedReviewerAuthority` rather than creating another registry:
+
+- Added `RESEARCH` to the existing reviewer category allowlist. It remains an Owner-issued grant; no default reviewer is created.
+- Added `verify_reviewer_in_transaction()`: it requires the caller's active SQLite transaction, verifies the live `SessionAuthority` using that exact connection, and resolves a currently active Owner grant for the exact category and scope.
+- Requires runtime and Owner session authorities to use the same SQLite database as reviewer grants. Split database wiring fails closed.
+- Reviewer grant creation and revocation now acquire `BEGIN IMMEDIATE` before verifying the Owner session; grant creation also verifies the reviewer runtime session on the same connection. This fences concurrent session revocation.
+- ResearchIntelligence now reads the canonical `ReviewerIdentity.reviewer_id` returned by the existing authority.
+
+Added real-authority regression sources in `tests/test_review_authorities.py` for transaction-bound verification, category/scope denial, runtime-session revocation and Owner-session revocation. They are **AUTHORED / NOT EXECUTED**.
+
+### Open integration gates — do not mark GDI-00B complete
+
+- The existing `RuntimeHost` currently imports and constructs asset review authorities, but this tranche has not wired a production `ResearchIntelligence` instance and its `OwnerGrantedReviewerAuthority` into a Research API/service boundary. No production callsite has been changed to use the new method.
+- The ResearchIntelligence promotion tests still use a contract fake; add an integration test that composes the real OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority and ResearchIntelligence over one database.
+- `KnowledgeStore` still has legacy `actor_id`-based governance write methods. Existing authenticated read methods do not prove all write callsites are transaction-bound. Inventory and refactor these paths before claiming authenticated Owner writes.
+- Complete EventLedger principal/event actor consistency checks, InstitutionalGraph consumer inventory, department compartment checks, and concurrent revocation integration tests.
+- No tests, workflows, scripts or runtime services were executed. No wave PASS, production readiness, merge or deployment is claimed.
