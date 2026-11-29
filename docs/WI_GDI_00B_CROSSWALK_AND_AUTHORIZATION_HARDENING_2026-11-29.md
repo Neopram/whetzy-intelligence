@@ -194,3 +194,8 @@ Regression coverage was added in Mission Control, PublicWebResearch and Research
 
 
 A final return-path check was added to PublicWebResearch: after result persistence, the search operation uses the authenticated detail facade before returning the result. Thus a session revoked during the external search or persistence window cannot receive the stored result through the same call. The external read itself may already have occurred; it is not automatically repeated or reversed.
+
+
+## 8. Follow-up trust-boundary audit
+
+The focused ResearchIntelligence / KnowledgeStore / InstitutionalGraph findings and revised execution order are recorded in [WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md](WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md). Owner-ID strings and reviewer-ID strings are not authenticated principals; raw InstitutionalGraph methods remain internal primitives and require a complete caller/facade proof. These are open findings, not closed controls. Tests remain unexecuted.
