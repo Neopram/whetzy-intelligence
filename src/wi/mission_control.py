@@ -1573,7 +1573,8 @@ class Handler(BaseHTTPRequestHandler):
             query=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
             try:
                 limit=int(query.get("limit",["200"])[0])
-                self._json(reconciler.list_unresolved(owner_id=principal.get("actor_id"),limit=limit)); return
+                self._json(reconciler.list_unresolved_authenticated(
+                    owner_sessions=self.server.owner_sessions,owner_session=token,limit=limit)); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/runtime/actions/history":
@@ -1591,8 +1592,8 @@ class Handler(BaseHTTPRequestHandler):
             agent_id=query.get("agent_id",[""])[0]
             idempotency_key=query.get("idempotency_key",[""])[0]
             try:
-                self._json(reconciler.history(agent_id=agent_id,idempotency_key=idempotency_key,
-                    owner_id=principal.get("actor_id"))); return
+                self._json(reconciler.history_authenticated(owner_sessions=self.server.owner_sessions,
+                    owner_session=token,agent_id=agent_id,idempotency_key=idempotency_key)); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/outstanding":
@@ -3921,9 +3922,10 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
                 try:
-                    result=reconciler.resolve(agent_id=payload["agent_id"],
+                    result=reconciler.resolve_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,agent_id=payload["agent_id"],
                         idempotency_key=payload["idempotency_key"],decision=payload["decision"],
-                        evidence_ref=payload["evidence_ref"],owner_id=principal.get("actor_id"))
+                        evidence_ref=payload["evidence_ref"])
                 except KeyError:
                     self._send(404,"Unknown action idempotency key","text/plain; charset=utf-8"); return
                 self._json(result)
