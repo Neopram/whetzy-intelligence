@@ -237,3 +237,10 @@ Each store now routes all of its own SQLite access through _connect(), enabling 
 The regression suite now covers 35 connection factories/stores and includes a dedicated AST guard proving SchedulePoller delegates to the registry factory. The 35-store count is source-level coverage inventory, not executed test evidence. All regression methods remain AUTHORED — NOT EXECUTED.
 
 Scope note: the 126-module scan identified the current set of literal REFERENCES / FOREIGN KEY declarations. Dynamic SQL, external plugins, runtime-generated schemas and databases not represented in those source modules still require separate review. Historical PRAGMA foreign_key_check, orphan remediation and transaction/ledger reconciliation remain open.
+
+
+## Read-only historical foreign-key/integrity auditor — 2026-11-29
+
+Added scripts/audit_sqlite_foreign_key_integrity.py. It accepts explicit database paths, opens each SQLite file using URI mode=ro, and reports PRAGMA integrity_check, PRAGMA foreign_key_check, table columns, declared foreign keys (including ON UPDATE/ON DELETE), indexes and triggers. It does not create, migrate, repair, checkpoint or write to the inspected database. Missing files and SQLite errors are reported as ERROR; integrity failures or orphan references are FAIL. Optional JSON output is a separate report file.
+
+Added tests/test_sqlite_foreign_key_integrity_audit.py for a healthy relational schema, detection of a historical orphan row without modifying it, and missing-file fail-closed behavior. Tests are AUTHORED — NOT EXECUTED. The auditor has not been run against any WI database; database-path discovery and a reviewed inventory of actual local historical files remain prerequisites. This is a diagnostic instrument, not proof of clean data.
