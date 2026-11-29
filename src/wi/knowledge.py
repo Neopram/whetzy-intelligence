@@ -510,7 +510,7 @@ class KnowledgeStore:
             actor_id = identity.owner_id
         if not self.owner_id or actor_id != self.owner_id:
             raise PermissionError("Authenticated session is not the configured KnowledgeStore Owner")
-        return identity.owner_id
+        return actor_id
 
     def summary_authenticated(self, *, owner_token: str) -> dict[str, int]:
         with self._connect() as db:
