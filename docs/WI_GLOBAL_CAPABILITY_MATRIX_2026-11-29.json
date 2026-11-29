@@ -247,6 +247,23 @@
         "src/wi/institutional.py::DecisionJournal.create_from_envelope"
       ],
       "gap": "Not RuntimeHost-integrated; agent identity binding, source-content verification, qualified council assignment and authenticated submission adapter remain pending."
+    },
+    {
+      "domain": "data_intelligence",
+      "capability": "Global Data Intelligence — unified source rights, acquisition, temporal archive, quality and department gateway",
+      "state": "DOCUMENTED_ONLY",
+      "evidence": [
+        "docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md",
+        "docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md",
+        "docs/WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json",
+        "src/wi/institutional_market_data.py",
+        "src/wi/knowledge.py",
+        "src/wi/public_web_research.py",
+        "src/wi/web_ingestion.py",
+        "src/wi/feed_ingestion.py",
+        "src/wi/external_provider_registry.py"
+      ],
+      "gap": "Existing bounded foundations are real, but there is no unified global source/dataset/entitlement registry, common ingestion orchestrator, authorized raw/normalized historical archive, global quality engine or department data gateway. AQIL rights remain OWNER_RECORDED_UNVERIFIED; providers disabled; datasets quarantined. No tests were executed."
     }
   ],
   "external_adoption_status": "No external repositories installed or executed in this tranche."
