@@ -60,3 +60,10 @@
 - Host attachment was made all-or-nothing in memory: all reviewer, graph and journal identity checks plus OwnerCoordinationBridge construction happen before any server verifier/runtime references are mutated. A failed identity check leaves the server unattached.
 - No graph or DecisionJournal HTTP route, agent tool, worker, or runtime start was added. This is dormant composition, not operational graph distribution.
 - Regression tests cover successful façade/journal binding and rejection of split graph identity without partial attachment. **NOT EXECUTED**.
+
+
+### Final attachment guard correction
+
+- Mission Control now also requires the exact same `OwnerSessionAuthority` object in the prepared RuntimeHost and HTTP server, even when optional graph/reviewer services are absent.
+- All reviewer, graph and DecisionJournal identity checks plus OwnerCoordinationBridge construction precede mutation of server references. Failed attachment leaves `runtime_host`, principal verifier, coordination verifier and service attributes unchanged.
+- Added regression coverage for this all-or-nothing graph attachment boundary. Tests remain NOT EXECUTED.
