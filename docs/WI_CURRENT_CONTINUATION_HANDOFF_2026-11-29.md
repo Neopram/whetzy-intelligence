@@ -1440,3 +1440,19 @@ Implemented on this WI OS branch:
 Actions evidence was rechecked through the repository-wide runs endpoint: the latest visible run on PR #28 (`7f2c11f9e9f381f9231a979ff8d0b75cc740fd82`, run `46278610352`) concluded `failure`, but its `unit-tests` job had zero steps and an empty log. This is a pre-step runner/workflow failure, not evidence that the test suite failed or passed. The child WI OS branch's `ci.yml` is manual `workflow_dispatch` only; no dispatch capability is exposed by this connection.
 
 At this checkpoint: WI OS branch is 64 commits ahead / 0 behind PR #27, with merge base `a29b01b23cb88a72d41b2876898a835337810fc3` and 21 changed paths. `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25, #27, #28 and #29 remain OPEN / DRAFT / unmerged; Whetzy remains untouched.
+
+
+## 69. Task-scoped reviewer clearance enforcement — 2026-11-29
+
+Static review of the submission-review and final-acceptance paths found that authenticated reviewers were checked for department and Academy review-skill evidence, but the scheduler did not explicitly require their C0–C5 clearance/compartment to cover the task's own security scope.
+
+Implemented on the WI OS child branch:
+- Imported the canonical `authorize_clearance` policy into `src/wi/scheduler.py`.
+- `review_submission` now reads the authoritative task `payload_json` inside its existing `BEGIN IMMEDIATE` transaction and passes that scope to `_resolve_independent_reviewer`.
+- The shared reviewer resolver (also used by final `complete`) validates the principal's clearance level and explicit compartment grant against task compartment, risk and data class. Missing/invalid task scope or missing/mismatched reviewer grants fails closed before status mutation.
+- Review qualification metadata includes required/effective clearance and the evaluated task scope; no sensitive context content is added.
+- Added regression `test_reviewer_without_task_compartment_is_denied_before_acceptance`; it checks the decision is denied, the task remains AWAITING_REVIEW, the submission remains PENDING and the ledger chain remains valid.
+- Updated scheduler/runtime test fixtures to express explicit reviewer clearance grants.
+- Updated `docs/WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md` to distinguish this implemented safeguard from still-missing named reservations and organizational conflict controls.
+
+**Verification status:** these tests are authored, not executed. Exact-SHA Python tests and unified verifier remain outstanding. This does not claim named reviewer assignment, reservation/capacity/expiry/reassignment, conflict clearance or full independent-review completion.
