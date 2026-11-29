@@ -611,3 +611,6 @@ The exact candidate HEAD and PR counts must be refreshed after the documentation
 - Mission Control passes the exact Owner token to these service facades; tests cover active transaction verification and revoked-session denial.
 - Persistent OwnerSessionAuthority is preferred. A bootstrap bearer fallback is verified inside the transaction when persistent sessions are not configured, but has no per-session revocation semantics.
 - Tests authored, NOT EXECUTED. No external provider activation, ingestion, merge or deployment.
+
+
+- PublicWebResearch now re-verifies Owner in the final authenticated detail read before returning a just-persisted search result. A remote search already in flight cannot be undone if revocation occurs during that external read; no retry is introduced.
