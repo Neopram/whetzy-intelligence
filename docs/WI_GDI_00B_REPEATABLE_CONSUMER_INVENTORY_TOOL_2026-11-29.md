@@ -93,3 +93,16 @@ The GDI consumer inventory now traverses three Python roots: src/, tests/ and sc
 This closes a source-scope omission in the discovery tool; it does not mean that all dynamic or indirect callers are discoverable. AST receiver classification remains heuristic, and every candidate still requires manual reconciliation against the owning service, actual imports, composition and authorization boundary.
 
 The test fixture is AUTHORED / NOT EXECUTED. Neither the inventory script nor its regression suite has been run in this tranche.
+
+
+## Module-alias constructor discovery follow-up — 2026-11-29
+
+The initial visitor recognized `from wi.knowledge import KnowledgeStore as Store`, but it did not recognize an explicitly aliased module import such as `import wi.knowledge as knowledge_module` followed by `knowledge_module.KnowledgeStore(db)`. This could omit a real service-construction candidate from the report.
+
+The visitor now records explicit aliases for the three target modules and reports constructor candidates when the imported module alias is used to access its target class. The result remains a static candidate: it does not infer the runtime type of the returned object or prove that the constructor is reachable.
+
+A regression fixture covers the module-alias form and asserts the discovered class, file and import style. The existing direct-import, operational-script and parse-error fixtures remain unchanged.
+
+**Limitations:** unaliased dotted imports, aliases passed through attributes or assignments, dependency injection, reflection and runtime reachability remain unresolved. The tool still scans all Python files under `src/`, `tests/` and `scripts/`; a recursive Git tree inventory at the exact candidate SHA contained 322 Python files across those three roots (144 `src/`, 168 `tests/`, 10 `scripts/`). This is repository-tree evidence, not proof that every dynamic caller is found.
+
+**Verification:** regression authored / not executed. No inventory report was generated. No tests, workflows, runtime, worker, provider, connector, financial service, deployment or Whetzy write was activated. No acceptance control is promoted.
