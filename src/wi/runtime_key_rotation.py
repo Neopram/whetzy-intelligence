@@ -194,20 +194,35 @@ class RuntimeKeyRotationCoordinator:
                 aggregate_id=operation_id, correlation_id=operation_id,
                 payload={"secret_version": version, "revoked_session_count": revoked,
                          "all_previous_sessions_revoked": True})
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""UPDATE runtime_key_rotation_operations
+                SET status='RESTARTING' WHERE operation_id=? AND status='KEY_ROTATED'""",
+                (operation_id,)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable("Restart claim changed; Owner reconciliation required")
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.restart_started",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "automatic_replay": False})
+        restart_error = False
         try:
             raw_restart = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
                                                                timeout_seconds=timeout_seconds)
-            if not isinstance(raw_restart, dict):
+            if not isinstance(raw_restart, dict) or not isinstance(raw_restart.get("accepted"), bool):
                 raise RuntimeError("Process manager returned an invalid restart result")
-            restart = {"accepted": raw_restart.get("accepted") is True,
+            restart = {"accepted": raw_restart["accepted"],
                        "manager": str(raw_restart.get("manager", "unknown"))[:64]}
-        except Exception:
-            restart = {"accepted": False, "manager": "adapter_error"}
-        final_status = "RESTART_REQUESTED" if restart["accepted"] else "RESTART_PENDING"
+        except Exception as exc:
+            restart_error = True
+            restart = {"accepted": None, "manager": "adapter_error",
+                       "error_type": type(exc).__name__}
+        final_status = ("RESTART_OUTCOME_UNCERTAIN" if restart_error else
+            "RESTART_REQUESTED" if restart["accepted"] else "RESTART_PENDING")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
-                restart_result_json=? WHERE operation_id=? AND status='KEY_ROTATED'""",
+                restart_result_json=? WHERE operation_id=? AND status='RESTARTING'""",
                 (final_status, json.dumps(restart, sort_keys=True), operation_id)).rowcount
             if changed != 1:
                 raise RuntimeKeyRotationUnavailable(
@@ -429,21 +444,27 @@ class RuntimeKeyRotationCoordinator:
             if changed != 1:
                 raise ValueError("Restart retry was claimed concurrently")
             version = row["secret_version"]
+        restart_error = False
         try:
             raw = self.process_manager.request_restart(reason_code="runtime_signing_key_rotated",
                                                        timeout_seconds=timeout_seconds)
-            if not isinstance(raw, dict):
+            if not isinstance(raw, dict) or not isinstance(raw.get("accepted"), bool):
                 raise RuntimeError("Invalid process manager response")
-            result = {"accepted": raw.get("accepted") is True,
+            result = {"accepted": raw["accepted"],
                       "manager": str(raw.get("manager", "unknown"))[:64]}
-        except Exception:
-            result = {"accepted": False, "manager": "adapter_error"}
-        status = "RESTART_REQUESTED" if result["accepted"] else "RESTART_PENDING"
+        except Exception as exc:
+            restart_error = True
+            result = {"accepted": None, "manager": "adapter_error",
+                      "error_type": type(exc).__name__}
+        status = ("RESTART_OUTCOME_UNCERTAIN" if restart_error else
+            "RESTART_REQUESTED" if result["accepted"] else "RESTART_PENDING")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=?
+            changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=?
                 WHERE operation_id=? AND status='RESTARTING'""",
-                (status, json.dumps(result, sort_keys=True), operation_id))
+                (status, json.dumps(result, sort_keys=True), operation_id)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable("Restart retry outcome could not be committed; reconcile manually")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.restart_retry",
                 aggregate_id=operation_id, correlation_id=operation_id,
