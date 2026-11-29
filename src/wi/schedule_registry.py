@@ -12,6 +12,7 @@ import time
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from typing import Any
 
 from .ledger import EventLedger, utc_now
 
@@ -25,7 +26,10 @@ class ScheduleRegistry:
         db.execute("PRAGMA busy_timeout = 10000")
         return db
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, missions=None, scheduler=None):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, missions=None, scheduler=None, owner_id: str = "FGT"):
+        if not isinstance(owner_id,str) or not owner_id.strip():
+            raise ValueError("A configured schedule Owner identity is required")
+        self.owner_id = owner_id
         self.database = str(database)
         self.ledger = ledger
         self.missions = missions
