@@ -276,6 +276,22 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertNotIn("task.independent_review.accept",events)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+    def test_task_author_cannot_certify_final_acceptance_evaluator(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],evaluator_session="reviewer-session",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        task=self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.assertEqual(task["lease_owner"],"agent-a")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.accepted",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_final_acceptance_rejects_evaluator_without_task_compartment(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
