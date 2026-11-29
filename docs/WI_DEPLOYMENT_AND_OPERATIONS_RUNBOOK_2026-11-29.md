@@ -459,3 +459,16 @@ The generated Tunnel configuration requires origin-side Access JWT validation us
 Railway is still a separate future always-on cloud-hosting path and remains blocked until its expired trial/plan issue is deliberately resolved. The Whetzy Railway project remains untouched.
 
 **Current state:** software integrated, not deployed; all autonomous and financial capabilities remain disabled.
+
+
+## 16. Windows first-run bootstrap prepared — 2026-11-29
+
+The new scripts/setup_wi_windows.ps1 provides one local entry point for Windows preparation. It checks the Python runtime and WI imports, creates current-user-restricted data and backup directories, checks the loopback port, registers the daily SQLite backup task, and can optionally install the checksum-pinned Cloudflare Tunnel MSI. Mission Control starts only when the Owner supplies -Start.
+
+The complete command reference and optional Tunnel + Access sequence are in [WI Windows first-run bootstrap](WI_WINDOWS_FIRST_RUN_BOOTSTRAP.md).
+
+The bootstrap defaults to 127.0.0.1:8765. It does not create Cloudflare account resources or publish DNS. Remote access still requires the Owner to configure a Self-hosted Access application and Owner-only Allow rule first, authenticate Cloudflare locally, create the Tunnel, generate its protected config, add the DNS route, and explicitly attest the Access policy before the runner starts.
+
+A daily 03:00 local-time backup task is registered by default and runs only while the current Windows user is signed in. Backups are outside the live database directory and are checked with SQLite integrity and the event-ledger hash-chain verifier.
+
+**Status:** scripts and documentation integrated on the deployment-readiness branch; not executed on the Windows host. No Mission Control process, Tunnel, Access app, DNS route or cloud project was created. All runtime and financial activation switches remain disabled.
