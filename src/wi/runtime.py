@@ -216,6 +216,7 @@ class AgentRuntime:
         self.department_compartments=dict(department_compartments or {})
         # The scheduler and runtime must share the same live session verifier.
         self.scheduler.runtime_sessions=self.sessions
+        self.scheduler.knowledge_registry=self.knowledge_registry
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_runs(
