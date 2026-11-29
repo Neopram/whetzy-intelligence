@@ -1595,6 +1595,31 @@ class MissionControlHttpTests(unittest.TestCase):
                 "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
             }
         self.assertEqual(after, before)
+    def test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch(self) -> None:
+        payload = {
+            "recipient_id": "test-agent",
+            "subject": "must not fall through from Whetzy namespace",
+            "body": "Whetzy namespace POST attempt",
+        }
+        with sqlite3.connect(self.database) as db:
+            before = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+
+        for endpoint in ("/api/whetzy", "/api/whetzy/summary", "/api/whetzy/not-a-route"):
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request_json(endpoint, payload, token=self.owner_session)
+                self.assertEqual(raised.exception.code, 405)
+
+        with sqlite3.connect(self.database) as db:
+            after = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
+            }
+        self.assertEqual(after, before)
+
     def test_revoked_owner_session_cannot_read_knowledge_projection(self) -> None:
         revoked = self.server.owner_sessions.issue()
         self.server.owner_sessions.revoke(revoked)
