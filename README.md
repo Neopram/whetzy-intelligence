@@ -17,6 +17,8 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 For local Windows operation, use `scripts/deploy_local.ps1`; optional private daily backups are available through `scripts/backup_local.ps1` and `scripts/register_backup_task.ps1`.
 
+Local remote access can optionally use the loopback-bound Cloudflare Access tunnel described in that runbook; the Access application must be configured before publishing its DNS route.
+
 - [Private deployment and operations runbook](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — loopback default, private gateway mode, Railway topology, persistence, backups and future gated activation stages.
 
 ## Documentation
