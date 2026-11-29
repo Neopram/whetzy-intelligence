@@ -50,7 +50,7 @@ class CommercialSettlementReconciliation:
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_bank_statement_lines(
                     statement_line_id TEXT PRIMARY KEY,
                     statement_ref TEXT NOT NULL,
