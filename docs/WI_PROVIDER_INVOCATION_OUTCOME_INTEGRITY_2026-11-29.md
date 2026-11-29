@@ -3,7 +3,7 @@
 Date: 2026-11-29  
 Work item: WI-OS-02 / WI-OS-09 / AOS-7, P0  
 Baseline source: PR27 head ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8  
-Status: design completed before source change; implementation pending.  
+Status: design completed before source change; source implementation added on WI OS child branch; verification pending.  
 Scope: model-provider inference calls made by AgentRuntime.execute_one.
 
 ## 1. Problem and evidence
@@ -108,7 +108,7 @@ The design has now been implemented in the child evolution branch:
 Source commits in this child branch:
 - runtime classification: 04f1746012a6138ec7fcc2c2c1fde5913192fb21
 - scheduler disposition: 2946257883ba803894581314ae2714a634680908
-- initial runtime regressions: 1901a2d588cc3cdb76e4c604ca294da00bc50c20
+- runtime regressions: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5; ProviderUnavailable regression: 5104eae2539a4906336a47003a36865f0448ebaf
 - timeout expectation and event payload test corrections: 51969ef0fcfb3dffd96c618c398a6505784ec7b0
 
 **Verification status:** IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No external provider was called and no production behavior was observed.
