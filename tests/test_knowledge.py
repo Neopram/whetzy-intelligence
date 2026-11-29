@@ -478,6 +478,102 @@ class KnowledgeStoreTests(unittest.TestCase):
             self.store.get_reviewed_document_bytes_authenticated(
                 document_id="missing-document", owner_token="bootstrap-token")
 
+    def test_attach_evidence_rechecks_current_source_rights(self):
+        self.register_enabled_source()
+        doc = self.ingest("reviewed but subsequently disabled")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights checked", evidence_refs=["rights:approved"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-disabled-attach",
+            normalized_claim="Claim must not accept disabled-source evidence",
+            claim_type="FACTUAL", scope="test", time_window="2026",
+            created_by="researcher")
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="rights review suspended")
+        with sqlite3.connect(self.db) as db:
+            before_events = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.evidence_attached'"
+            ).fetchone()[0]
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.attach_evidence(claim_id="c-disabled-attach",
+                document_id=doc["document_id"], relation="SUPPORTS",
+                excerpt="A previously reviewed excerpt", locator="paragraph:1",
+                actor_id="researcher")
+        with sqlite3.connect(self.db) as db:
+            evidence_count = db.execute(
+                "SELECT COUNT(*) FROM claim_evidence WHERE claim_id='c-disabled-attach'"
+            ).fetchone()[0]
+            after_events = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.evidence_attached'"
+            ).fetchone()[0]
+        self.assertEqual(0, evidence_count)
+        self.assertEqual(before_events, after_events)
+
+    def test_assess_claim_rejects_evidence_after_source_disablement(self):
+        self.register_enabled_source()
+        doc = self.ingest("supporting evidence before suspension")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights checked", evidence_refs=["rights:approved"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-disabled-assess",
+            normalized_claim="Claim must not rely on disabled-source evidence",
+            claim_type="FACTUAL", scope="test", time_window="2026",
+            created_by="researcher")
+        self.store.attach_evidence(claim_id="c-disabled-assess",
+            document_id=doc["document_id"], relation="SUPPORTS",
+            excerpt="Previously reviewed support", locator="paragraph:1",
+            actor_id="researcher")
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="rights review suspended")
+        with sqlite3.connect(self.db) as db:
+            before = {
+                "status": db.execute("SELECT status FROM knowledge_claims WHERE claim_id='c-disabled-assess'").fetchone()[0],
+                "reviews": db.execute("SELECT COUNT(*) FROM knowledge_reviews WHERE target_id='c-disabled-assess'").fetchone()[0],
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.assessed' AND aggregate_id='c-disabled-assess'").fetchone()[0],
+            }
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.assess_claim(claim_id="c-disabled-assess", status="SUPPORTED",
+                confidence_rationale="A previously accepted source exists",
+                assessment_reason="Attempt after source disablement",
+                next_review_at=None, reviewer_id="owner", actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            after = {
+                "status": db.execute("SELECT status FROM knowledge_claims WHERE claim_id='c-disabled-assess'").fetchone()[0],
+                "reviews": db.execute("SELECT COUNT(*) FROM knowledge_reviews WHERE target_id='c-disabled-assess'").fetchone()[0],
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.assessed' AND aggregate_id='c-disabled-assess'").fetchone()[0],
+            }
+        self.assertEqual(before, after)
+        self.assertEqual("UNVERIFIED", after["status"])
+
+    def test_assess_claim_rejects_evidence_after_source_license_restriction(self):
+        self.register_enabled_source()
+        doc = self.ingest("supporting evidence before license restriction")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights checked", evidence_refs=["rights:approved"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-restricted-assess",
+            normalized_claim="Claim must not rely on newly restricted evidence",
+            claim_type="FACTUAL", scope="test", time_window="2026",
+            created_by="researcher")
+        self.store.attach_evidence(claim_id="c-restricted-assess",
+            document_id=doc["document_id"], relation="SUPPORTS",
+            excerpt="Previously reviewed support", locator="paragraph:1",
+            actor_id="researcher")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE knowledge_sources SET license_status='permission_required' WHERE source_id='source-one'")
+        with self.assertRaisesRegex(PermissionError, "Current source rights"):
+            self.store.assess_claim(claim_id="c-restricted-assess", status="SUPPORTED",
+                confidence_rationale="A previously accepted source exists",
+                assessment_reason="Attempt after license restriction",
+                next_review_at=None, reviewer_id="owner", actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM knowledge_claims WHERE claim_id='c-restricted-assess'").fetchone()[0]
+            reviews = db.execute("SELECT COUNT(*) FROM knowledge_reviews WHERE target_id='c-restricted-assess'").fetchone()[0]
+            events = db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.assessed' AND aggregate_id='c-restricted-assess'").fetchone()[0]
+        self.assertEqual("UNVERIFIED", status)
+        self.assertEqual(0, reviews)
+        self.assertEqual(0, events)
+
 
 if __name__ == "__main__":
     unittest.main()
