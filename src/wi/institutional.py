@@ -32,13 +32,19 @@ def _probability(value: float, label: str = "probability") -> float:
 class InstitutionalGraph:
     """Temporal provenance-aware graph projection for institutional knowledge."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, ledger: EventLedger):
         self.database = str(Path(database).resolve())
         self.ledger = ledger
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("InstitutionalGraph and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS graph_nodes (
@@ -68,7 +74,7 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_nodes VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (node_id, node_type, label, compartment, source_ref, confidence,
@@ -97,7 +103,7 @@ class InstitutionalGraph:
         if valid_until is not None and valid_until < start:
             raise ValueError("valid_until cannot precede valid_from")
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO graph_edges VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -115,7 +121,7 @@ class InstitutionalGraph:
     def neighbors(self, node_id: str, *, relation: str | None = None) -> list[dict[str, Any]]:
         """Return both incoming and outgoing edges with the opposite endpoint."""
         _required(node_id, "node_id")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT e.*, CASE WHEN e.source_node=? THEN e.target_node
                 ELSE e.source_node END AS neighbor_id FROM graph_edges e
@@ -172,6 +178,12 @@ class InstitutionalGraphOwnerAccess:
 class DecisionJournal:
     """Decision records and pre-outcome forecasts for later calibration."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
         self.database = str(Path(database).resolve())
         if Path(ledger.database).resolve() != Path(self.database).resolve():
@@ -179,7 +191,7 @@ class DecisionJournal:
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS decisions (
                 decision_id TEXT PRIMARY KEY, question TEXT NOT NULL, decision_owner TEXT NOT NULL,
@@ -206,7 +218,7 @@ class DecisionJournal:
         if not isinstance(assumptions, dict):
             raise ValueError("assumptions must be an object")
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (decision_id, question, decision_owner, "PROPOSED", json.dumps(options),
@@ -229,7 +241,7 @@ class DecisionJournal:
                 (forecast_key, "forecast_key"), (evidence_ref, "evidence_ref"))]
         probability = _probability(probability)
         created = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
                 (decision_id,)).fetchone()
@@ -261,7 +273,7 @@ class DecisionJournal:
         if actor_id != self.owner_id:
             raise PermissionError("Only the configured owner can resolve a material decision in this prototype")
         resolved = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
                 (decision_id,)).fetchone()
@@ -283,7 +295,7 @@ class DecisionJournal:
 
     def get(self, decision_id: str) -> dict[str, Any]:
         """Return a decision record and its forecasts."""
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
             if row is None:
