@@ -292,7 +292,7 @@ def build_team_proposal(
         for reviewer_id, candidate in candidate_by_id.items():
             group = candidate.get("independence_group")
             if (reviewer_id == author_id or reviewer_id == task["author_agent_id"]
-                    or not group or group == author_group):
+                    or not isinstance(group, str) or not group.strip() or group == author_group):
                 continue
             if task_id not in candidate.get("review_eligible_task_ids", []):
                 continue
