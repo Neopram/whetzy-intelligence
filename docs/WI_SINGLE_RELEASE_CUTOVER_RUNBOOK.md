@@ -160,3 +160,22 @@ PR #33 is merged into canonical `main`.
 - All autonomous workers, agent principals, external providers, wallet connections, live financial execution and payment services remain disabled.
 
 **Current release state:** deployment preparation integrated; local launcher available; no running WI instance; no cloud deployment.
+
+## 12. Cloudflare Access local-tunnel option — 2026-11-29
+
+The WI deployment branch `feat/wi-cloudflare-private-access-2026-11-29` adds an optional Windows-hosted remote access path using Cloudflare Tunnel + Access. The application remains bound to `127.0.0.1`; `cloudflared` is the only process that forwards requests to it. WI enforces the exact loopback upstream Host and exact HTTPS browser Origin.
+
+Recommended hostname: `wi-console.whetzy.com`, only if the `whetzy.com` zone is active in the Owner Cloudflare account. The Access Free plan currently advertises $0/month for teams under 50 users. The Owner must confirm plan and account state; neither Access nor DNS has been configured by this repository work.
+
+Create the Access application and Owner-only Allow policy before publishing the Tunnel DNS route. Cloudflare warns that a published application route without Access protection is available to anyone on the Internet. Enable Protect with Access when supported by the selected tunnel type. See Cloudflare's [self-hosted application guidance](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) and [pricing](https://www.cloudflare.com/sase/products/access/).
+
+Local startup commands after the account setup and configuration-file substitutions:
+
+```powershell
+.\scripts\deploy_local.ps1 -PrivateTunnelOrigin "https://wi-console.whetzy.com"
+.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>"
+```
+
+This is a local Windows host with remote authenticated ingress, not a cloud-hosted always-on WI service. The PC must remain online. It does not activate workers, agent principals, external providers, wallets, live finance or payment services.
+
+Current Cloudflare state: Access application NOT CONFIGURED; DNS route NOT CREATED; tunnel credentials NOT PRESENT; no tunnel process or WI server running from this automation.
