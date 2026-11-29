@@ -266,5 +266,41 @@ class ContextRegistryTests(unittest.TestCase):
         with self.assertRaises(ContextAccessDenied):
             self.registry.retention_preview(owner_id="not-owner")
 
+    def test_authenticated_publish_and_disable_verify_owner_inside_write_transaction(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"context-registry-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        self.registry.publish_authenticated(owner_sessions=auth,owner_session=token,
+            context_ref="ctx:authenticated",department="research",compartment="PUBLIC",
+            data_class="INTERNAL",allowed_agents=["agent-a"],source_ref="source:auth",
+            source_hash=hashlib.sha256(b"authenticated-source").hexdigest(),
+            provenance={"origin":"owner-approved"},content="Authenticated context")
+        self.registry.disable_authenticated(owner_sessions=auth,owner_session=token,
+            context_ref="ctx:authenticated",reason_code="owner-disable")
+        self.assertEqual(observed,[True,True])
+        self.registry.publish(owner_id="FGT",context_ref="ctx:revoked",
+            department="research",compartment="PUBLIC",data_class="INTERNAL",
+            allowed_agents=["agent-a"],source_ref="source:revoked",
+            source_hash=hashlib.sha256(b"revoked-source").hexdigest(),
+            provenance={"origin":"owner-approved"},content="Must remain enabled")
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.disable_authenticated(owner_sessions=auth,owner_session=revoked,
+                context_ref="ctx:revoked",reason_code="revoked-owner")
+        with sqlite3.connect(self.db) as db:
+            enabled=db.execute("SELECT enabled FROM institutional_context WHERE context_ref=?",
+                ("ctx:revoked",)).fetchone()[0]
+        self.assertEqual(enabled,1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
