@@ -92,3 +92,31 @@ Accept only if exact-SHA tests prove:
 - Owner reconciliation still works and worker cannot self-release.
 
 Test status at design time: not executed. No operational provider is active.
+
+
+## 9. Current implementation state — 2026-11-29
+
+The design has now been implemented in the child evolution branch:
+- AgentRuntime tracks whether the adapter was invoked and whether a structured response returned.
+- Any exception after invocation but before a response is classified as provider_outcome_unknown.
+- A returned response that cannot be durably committed is provider_result_uncommitted.
+- The existing TaskScheduler maps both machine codes to BLOCKED_RECONCILIATION.
+- Runtime event metadata records provider/model, attempt, outcome classification and optional bounded provider request ID; no prompt, API key, headers or output body is recorded.
+- Existing estimated budget settlement on post-invocation exceptions remains in place.
+- The tests cover timeout/unknown outcome and successful provider response followed by artifact persistence failure. The former timeout test was updated to expect reconciliation rather than an unsafe retry.
+
+Source commits in this child branch:
+- runtime classification: 04f1746012a6138ec7fcc2c2c1fde5913192fb21
+- scheduler disposition: 2946257883ba803894581314ae2714a634680908
+- initial runtime regressions: 1901a2d588cc3cdb76e4c604ca294da00bc50c20
+- timeout expectation and event payload test corrections: 51969ef0fcfb3dffd96c618c398a6505784ec7b0
+
+**Verification status:** IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No external provider was called and no production behavior was observed.
+
+### Follow-up acceptance work
+- Execute test_runtime.py and focused provider/scheduler suites on an exact SHA.
+- Add ProviderUnavailable and cancellation-after-invocation negative cases if not already covered by transport adapter tests.
+- Verify the task remains blocked after process restart and Owner reconciliation is still required.
+- Verify estimated provider and compute budgets remain settled, not released, after ambiguous invocation.
+- Verify EventLedger payload remains redacted and chain-valid.
+- Preserve the provider's idempotency semantics only if a documented provider-specific idempotency contract exists; do not assume one.
