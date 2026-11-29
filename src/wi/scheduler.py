@@ -483,7 +483,8 @@ class TaskScheduler:
                            "attempt_count":task["attempt_count"],"next_attempt_at":next_attempt_at,
                            "retry_disposition":"BACKOFF_RETRY" if next_status=="QUEUED" else
                                "TERMINAL_FAILURE" if next_status=="FAILED" else "OWNER_RECONCILIATION_REQUIRED"}},
-            mutate=mutate, extra_event_kwargs=runtime_failure_event)
+            mutate=mutate, extra_event_kwargs=runtime_failure_event,
+            additional_event_kwargs=additional_event_kwargs)
         return self.get(task_id) | {"event_id": event.event_id}
 
     def cancel(self, *, task_id: str, owner_id: str, reason_code: str) -> dict[str, Any]:
