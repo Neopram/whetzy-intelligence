@@ -512,3 +512,6 @@ Schedule registration now verifies the configured Owner session inside the sched
 
 
 Agent-memory lifecycle writes (index, review, supersede, revoke) now verify constitutional FGT Owner sessions inside their SQLite write transactions. Revocation and context disablement remain atomic with the memory lifecycle event and EventLedger. Regression coverage authored, not executed.
+
+
+Institutional ContextRegistry publication and disablement now use authenticated service methods that verify the canonical Owner session inside the context/EventLedger write transaction. Mission Control rejects noncanonical identities and unexpected payload fields; revoked sessions cannot publish or disable context. Tests authored, not executed.
