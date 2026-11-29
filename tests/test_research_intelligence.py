@@ -114,7 +114,7 @@ class ResearchIntelligenceTests(unittest.TestCase):
   self.assertEqual("ACCEPTED",result["review_status"])
   with sqlite3.connect(self.db) as db:
    self.assertEqual(("qualified-reviewer",),db.execute(
-    "SELECT actor_id FROM event_ledger WHERE event_type='research.evidence.reviewed' AND aggregate_id='review-auth-evidence'").fetchone())
+    "SELECT actor_id FROM ledger_events WHERE event_type='research.evidence.reviewed' AND aggregate_id='review-auth-evidence'").fetchone())
 
  def test_authenticated_evidence_review_denies_revoked_or_submitter_identity_without_mutation(self):
   self.source("review-deny-source","group-a")
