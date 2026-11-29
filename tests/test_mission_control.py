@@ -45,6 +45,8 @@ from wi.continuity import inspect_history
 from wi.ledger import EventLedger
 from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
+from wi.whetzy_gateway import WhetzyGovernanceGateway
+from wi.whetzy_github_reader import WhetzyGitHubReadAdapter
 from wi.mission_control import Handler, attach_runtime_host
 from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
@@ -1245,6 +1247,79 @@ class MissionControlHttpTests(unittest.TestCase):
             tasks = json.loads(response.read())
         self.assertEqual(tasks, [])
 
+
+
+    def test_fgt_owner_source_read_is_one_file_one_use_audited_and_not_ingested(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class FakeGitHubClient:
+            def __init__(self):self.calls=[]
+            def fetch_file(self,*,repository,path,ref):
+                import hashlib
+                content="print('owner-observation')\\n"
+                encoded=content.encode("utf-8")
+                blob=hashlib.sha1(b"blob "+str(len(encoded)).encode("ascii")+b"\\0"+encoded).hexdigest()
+                self.calls.append((repository,path,ref))
+                return {"path":path,"content":content,"sha":blob}
+        client=FakeGitHubClient()
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=client)
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={
+            "path":"backend/app/main.py",
+            "commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855",
+            "reason":"Review one backend entrypoint",
+        }
+        with self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token) as response:
+            result=json.loads(response.read())
+        self.assertEqual("READ_COMPLETED",result["status"])
+        self.assertEqual("FGT",result["authorization"]["principal_id"])
+        self.assertEqual("owner_invoked",result["authorization"]["authorization_mode"])
+        self.assertFalse(result["model_ingestion_allowed"])
+        self.assertEqual([( "Neopram/whetzy","backend/app/main.py",payload["commit_sha"])],client.calls)
+        with sqlite3.connect(self.database) as db:
+            grant=db.execute("SELECT enabled,calls_used,max_calls,agent_id FROM whetzy_access_grants WHERE grant_id=?",
+                (result["grant_id"],)).fetchone()
+        self.assertEqual((0,1,1,"FGT"),grant)
+        events=self.ledger.list_events(limit=100,latest=True)
+        completed=next(e for e in events if e.event_type=="whetzy.source_read_completed" and e.correlation_id==result["request_id"])
+        self.assertEqual("FGT",completed.actor_id)
+        self.assertEqual("owner-session",completed.actor_version)
+
+    def test_fgt_owner_source_read_is_not_available_without_reader(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":None}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as unavailable:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(503,unavailable.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_non_fgt_owner_cannot_use_whetzy_source_read_route(self):
+        self.server.runtime_host={"whetzy_governance_gateway":object(),"whetzy_github_reader":object()}
+        payload={"path":"backend/app/main.py","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.owner_session)
+        self.assertEqual(403,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
+
+    def test_whetzy_owner_source_read_rejects_path_traversal_before_grant_creation(self):
+        gateway=WhetzyGovernanceGateway(
+            self.database,owner_sessions=self.memory_owner_sessions,
+            runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
+        )
+        class NeverFetch:
+            def fetch_file(self,**kwargs):self.fail("GitHub must not be called for a denied path")
+        reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
+        self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
+        payload={"path":"../.env","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
+        with self.assertRaises(HTTPError) as denied:
+            self.request_json("/api/whetzy/source-read",payload,token=self.memory_owner_token)
+        self.assertEqual(400,denied.exception.code)
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(0,db.execute("SELECT COUNT(*) FROM whetzy_access_grants").fetchone()[0])
 
     def test_whetzy_stewardship_endpoints_are_read_only_and_empty_by_default(self) -> None:
         with self.request("/api/whetzy/summary",headers={"Authorization":"Bearer "+self.owner_session}) as response:
