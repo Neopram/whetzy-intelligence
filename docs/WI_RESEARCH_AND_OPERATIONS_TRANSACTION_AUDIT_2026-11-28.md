@@ -259,3 +259,12 @@ Second-pass review of source files with direct `CREATE TABLE` statements (rather
 ExecutiveAuthority also had a confirmed domain/audit split: it inserted `executive_authority_audit` and appended the ledger event separately. The method now re-verifies the Owner token inside the same write transaction, inserts the audit record, and calls `append_in_transaction`; the constructor rejects split databases against OwnerSessionAuthority and EventLedger. Regressions cover injected ledger failure rollback and database mismatch. Nine test methods in `tests/test_executive_authority.py`; AUTHORED / NOT EXECUTED.
 
 No tests, Actions or runtime operations were executed. The source-level change is implemented; final exact-SHA verification remains pending.
+
+
+### Institutional and Venture domain/audit split remediation — 2026-11-29
+
+A source scan across all 126 changed `src/wi/*.py` modules identified confirmed split commits in DecisionJournal, OpportunityRegistry and VentureFoundry. Their domain writes now share `BEGIN IMMEDIATE` transactions with EventLedger via `append_in_transaction`. Mutable decision/outcome/opportunity/venture stage state is re-read under the write lock; stage updates use conditional row counts. VentureFoundry additionally re-verifies OwnerSessionAuthority on the same connection used for governance proof and decision persistence, and all three services enforce their shared-database contracts.
+
+Regression methods inject EventLedger failures and assert that domain rows/statuses do not survive without their audit event. All new tests are AUTHORED / NOT EXECUTED.
+
+The remaining direct `ledger.append()` call sites observed in the 126-module scan are standalone append-only CareerService events and fail-closed read/rejection audit events in ContextRegistry and the Whetzy source reader. Those call sites do not accompany a separate domain mutation in the reviewed paths; their read/audit failure contracts remain explicit. No Whetzy write access was enabled.
