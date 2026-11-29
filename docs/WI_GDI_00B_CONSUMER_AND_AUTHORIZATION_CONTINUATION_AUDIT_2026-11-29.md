@@ -126,3 +126,14 @@ No acceptance control is promoted. GDI remains `DOCUMENTED_ONLY` at the unified 
 7. Update the capability matrix, GDI crosswalk, handoff and release ledger against the exact resulting branch SHA.
 
 No tests, scripts, workflows, workers, providers, Whetzy writes, paid services, financial operations, merge or deployment were executed or activated in this audit.
+
+
+## 8. KnowledgeStore source-rights revalidation — implemented in this continuation
+
+A narrow, additive hardening was implemented after the static audit:
+
+- `ingest_document` no longer relies on a source-enabled pre-read taken before the write transaction. It acquires `BEGIN IMMEDIATE`, re-reads the source's current host, enabled state and license status, and rejects disabled or `unknown` / `permission_required` rights before persisting the quarantined document.
+- `get_reviewed_document_bytes` now reads document review state and current source state in one SQLite read snapshot. It refuses bytes when the source has been disabled or current/document rights are unknown or permission-required, even if the document was previously marked REVIEWED.
+- Added two targeted regressions: ingestion after source disablement creates no document row; disabling a source suspends retrieval of previously reviewed bytes.
+
+This closes the stale source-state check/use gap for these two paths. It does **not** authenticate connector identity, replace reviewer qualification, or complete the KnowledgeStore write lifecycle audit. The tests are **AUTHORED / NOT EXECUTED**. No acceptance gate is promoted.
