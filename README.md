@@ -19,7 +19,7 @@ For local Windows operation, use `scripts/deploy_local.ps1`; optional private da
 
 For remote Owner access without a dedicated cloud host, the optional [Cloudflare Tunnel + Access path](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) keeps Mission Control bound to `127.0.0.1`; configure Cloudflare Access before publishing its DNS route.
 
-Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the signed client; `scripts/prepare_cloudflare_tunnel.ps1` generates a protected config with origin-side Access JWT validation for the exact application AUD; `scripts/run_cloudflare_tunnel.ps1` validates the config and starts the tunnel only after the Owner attests that the Access policy is active.
+Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the SHA-256-pinned client and verifies Authenticode when present; `scripts/prepare_cloudflare_tunnel.ps1` generates a protected config with origin-side Access JWT validation for the exact application AUD; `scripts/run_cloudflare_tunnel.ps1` validates the config and starts the tunnel only after the Owner attests that the Access policy is active.
 
 - [Private deployment and operations runbook](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — loopback default, private gateway mode, Railway topology, persistence, backups and future gated activation stages.
 
