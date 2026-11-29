@@ -13,7 +13,7 @@ This is a source-level routing vulnerability. No evidence of exploitation or per
 
 ## Remediation
 
-The early POST dispatcher now rejects both the exact `/api/whetzy` namespace and every nested `/api/whetzy/*` path with HTTP 405 before generic message dispatch.
+The early POST dispatcher now rejects both the exact `/api/whetzy` namespace and every nested `/api/whetzy/*` path with HTTP 405. In addition, the generic coordination-message fallback is now reachable only through the exact `/api/owner/coordination/messages` route; every other unmatched POST returns 404.
 
 The existing KnowledgeStore guard remains intact. No Whetzy POST route is currently authorized; any future Owner-invoked read operation must be introduced as a separately specified exact route and must not remove the namespace default-deny behavior.
 
@@ -24,7 +24,7 @@ The existing KnowledgeStore guard remains intact. No Whetzy POST route is curren
 - `POST /api/whetzy/summary`
 - `POST /api/whetzy/not-a-route`
 
-Each request must return 405. The test snapshots EventLedger and coordination-message row counts before and after the requests and requires exact equality, proving that the rejected requests do not create a generic message or ledger event.
+The Whetzy requests must return 405 and an unrelated unsupported route must return 404. The test snapshots EventLedger and coordination-message row counts before and after all requests and requires exact equality, proving that rejected requests do not create a generic message or ledger event.
 
 ## Verification state
 
@@ -37,4 +37,4 @@ Each request must return 405. The test snapshots EventLedger and coordination-me
 
 ## Follow-up
 
-Retain the Whetzy namespace guard as a default-deny invariant when a future narrow Owner source-read route is designed. The future route must be explicitly allowlisted before this guard and must have its own exact payload, FGT identity, service-principal, grant, quota, audit and failure contracts.
+Retain the Whetzy namespace guard and exact generic-message route allowlist as default-deny invariants when future Mission Control routes are designed. The future route must be explicitly allowlisted before this guard and must have its own exact payload, FGT identity, service-principal, grant, quota, audit and failure contracts.
