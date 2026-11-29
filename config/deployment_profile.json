@@ -124,7 +124,8 @@
     "documentation_checkpoint_base_sha": "ba62d7f82417c9ac80038335371f829bebd85f95",
     "windows_bootstrap_merge_sha": "f19b28064a05f3f9bb31f534437b6cdd1bff3ff1",
     "account_configuration": "NOT_CONFIGURED",
-    "windows_execution": "NOT_EXECUTED"
+    "windows_execution": "NOT_EXECUTED",
+    "windows_local_bootstrap": "CODE_PREPARED_NOT_EXECUTED"
   },
   "local_access_gateway": {
     "provider": "Cloudflare Tunnel + Cloudflare Access",
@@ -185,5 +186,18 @@
       "sha256_required": true,
       "authenticode_policy": "IF_PRESENT_MUST_BE_VALID_AND_CLOUDFLARE; NOTSIGNED_ALLOWED_ONLY_WITH_PINNED_SHA256; OTHER_STATUS_BLOCKS"
     }
+  },
+  "local_windows_setup": {
+    "status": "PREPARED_NOT_EXECUTED",
+    "setup_script": "scripts/setup_wi_windows.ps1",
+    "runbook": "docs/WI_WINDOWS_FIRST_RUN_BOOTSTRAP.md",
+    "default_bind_host": "127.0.0.1",
+    "default_data_dir": "%LOCALAPPDATA%/WI/data",
+    "default_backup_dir": "%USERPROFILE%/Documents/WI-Backups",
+    "daily_backup_task": "WI Daily SQLite Backup",
+    "daily_backup_local_time": "03:00",
+    "cloudflared_install": "OPTIONAL_OWNER_INITIATED",
+    "mission_control_start": "OWNER_INITIATED",
+    "exact_sha_validation": "DEFERRED_TO_FINAL_RELEASE_PHASE"
   }
 }
