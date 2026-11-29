@@ -490,3 +490,10 @@ The scheduler's direct `complete()` acceptance path now re-reads the live task l
 
 
 External-action revocation boundaries are extended: task sessions are checked after provider completion before artifact publication; tool sessions are checked immediately before adapter invocation and again after return. Revocation before invocation releases the tool budget; revocation during an invoked external action leaves the request `UNCERTAIN`; provider output generated after revocation is discarded while consumed provider usage remains charged. Regressions authored, not executed.
+
+### Key rotation external side-effect state machine — 2026-11-29
+
+- Staging failure/timeout is now `STAGE_OUTCOME_UNCERTAIN`; Owner records FOUND / NOT_FOUND / UNKNOWN. A found staged secret is held as `STAGED_SECRET_RECOVERY_REQUIRED`, never activated automatically.
+- Activation is claimed as `ACTIVATING` before the external call. Ambiguous adapter failure is held; Owner reconciliation records ACTIVATED / NOT_ACTIVATED / UNKNOWN and leaves every result in a manual recovery state.
+- Restart requests are claimed as `RESTARTING` before process-manager invocation. Transport errors or malformed responses become `RESTART_OUTCOME_UNCERTAIN`; only explicit negative acknowledgement is retryable. The rule applies to initial requests and retries.
+- Regression tests authored for each failure/interruption boundary; NOT EXECUTED.
