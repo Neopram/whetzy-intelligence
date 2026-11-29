@@ -4,6 +4,9 @@ from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.research_intelligence import ResearchIntelligence
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
+from wi.review_authorities import OwnerGrantedReviewerAuthority
 from types import SimpleNamespace
 
 class Owner:
