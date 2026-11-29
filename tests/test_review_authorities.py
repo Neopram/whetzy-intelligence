@@ -10,14 +10,14 @@ from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class FakeOwner:
-    def verify(self, token):
+    def verify(self, token, *, _connection=None):
         if token != "owner":
             raise PermissionError("bad owner session")
         return SimpleNamespace(owner_id="FGT")
 
 
 class FakeRuntime:
-    def verify(self, token):
+    def verify(self, token, *, _connection=None):
         if token not in {"agent-a", "agent-b"}:
             raise PermissionError("bad runtime session")
         return {}, SimpleNamespace(agent_id=token)
