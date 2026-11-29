@@ -298,6 +298,35 @@ class DecisionJournalTests(unittest.TestCase):
                 "SELECT 1 FROM decisions WHERE decision_id='d-split'"
             ).fetchone())
 
+    def test_bound_journal_rejects_same_database_but_different_runtime_authority(self):
+        canonical, canonical_token = self._runtime_research_session()
+        journal = DecisionJournal(
+            self.db, self.ledger, owner_id="owner", runtime_sessions=canonical
+        )
+        attacker = SessionAuthority(
+            b"q" * 32,
+            [AgentPrincipal(agent_id="research-agent", runtime_version="runtime-v1",
+                            departments=("CORE",), skills=("research",))],
+            self.db, ttl_seconds=300,
+        )
+        attacker_token = attacker.issue("research-agent")
+        with self.assertRaisesRegex(PermissionError, "canonical RuntimeHost"):
+            journal.create_authenticated(
+                decision_id="d-authority-substitution", question="Must be denied",
+                options=["yes"], evidence_refs=[], assumptions={},
+                runtime_sessions=attacker, runtime_session=attacker_token,
+            )
+        result = journal.create_authenticated(
+            decision_id="d-canonical-authority", question="Canonical authority",
+            options=["yes"], evidence_refs=[], assumptions={},
+            runtime_sessions=canonical, runtime_session=canonical_token,
+        )
+        self.assertEqual(result["decision_owner"], "research-agent")
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d-authority-substitution'"
+            ).fetchone())
+
     def test_decision_read_projection_verifies_owner_inside_read_transaction(self):
         original=self.owner_sessions.verify
         observed=[]
