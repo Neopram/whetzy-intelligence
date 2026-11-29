@@ -878,3 +878,14 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Production gate: reproducible tests, browser E2E, security review, backup/restore and rollback evidence, runtime health checks and explicit release readiness.
 - Financial gate: service activation may be considered after production readiness, but actual fund movement, custody, signing, trading and irreversible transactions require separate explicit approvals.
 
+
+
+## 47. Exact PR #25 candidate snapshot after expanded authorization — 2026-11-29
+
+- PR #25 remains OPEN, DRAFT and unmerged; branch `integration/wi-single-release-2026-11-28`, base `main`.
+- Exact candidate HEAD before this snapshot record: `50167999c6d5dd8219c44f56a7743d0761ffbdf9`.
+- GitHub metadata: 3906 commits; 584 changed files; +114602 / -1516; mergeable=false.
+- This tranche adds ResearchIntelligence authenticated intake facades and three authored regression methods, including a real OwnerSessionAuthority composition test; updates the GDI consumer scanner and synthetic regression; and records expanded Founder authorization with separate release/financial gates.
+- Tests and inventory scripts remain NOT EXECUTED. No workflow result is being represented as a pass.
+- No merge, production deployment, worker startup, provider activation, financial-service activation, fund movement, custody, signing, trading, external ingestion or Whetzy write was performed.
+- The expanded authorization permits these categories of action when readiness is demonstrated; it does not waive mergeability, security, test, rollback, production health or transaction-specific financial approval gates.
