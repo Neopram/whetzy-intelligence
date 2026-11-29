@@ -294,6 +294,7 @@ class ContextRegistry:
                  max_data_class: str, context_refs: list[str],
                  ranking: str = "caller_order",
                  freshness_max_age_days: int | None = None) -> list[dict[str, Any]]:
+        """Retrieve an explicit bounded batch under one consistent, audited DB transaction."""
         if not self.protection_ready:
             raise RuntimeError("Context encryption is unavailable; refusing plaintext retrieval")
         if not all(isinstance(x, str) and x.strip() for x in (agent_id, department, compartment)):
@@ -314,75 +315,77 @@ class ContextRegistry:
             raise ValueError("freshness_max_age_days must be between 1 and 3650")
         from datetime import datetime, timedelta, timezone
         now=datetime.now(timezone.utc)
-        metadata={}
-        with sqlite3.connect(self.database) as db:
+        now_text=utc_now()
+        results=[]
+        placeholders=",".join("?" for _ in context_refs)
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            rows=db.execute(f"SELECT * FROM institutional_context WHERE context_ref IN ({placeholders})",
+                tuple(context_refs)).fetchall()
+            by_ref={row["context_ref"]:row for row in rows}
+            if len(by_ref)!=len(context_refs):
+                raise ContextAccessDenied("Context reference is unavailable")
+            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
+                FROM context_compartment_policies WHERE department=? AND compartment=?""",
+                (department,compartment)).fetchone()
+            if policy is not None and (not policy["enabled"]
+                    or agent_id not in json.loads(policy["allowed_agents_json"])):
+                raise ContextAccessDenied("Compartment policy denied this principal")
+            metadata={}
             for ref in context_refs:
-                row=db.execute("SELECT published_at FROM institutional_context WHERE context_ref=? AND enabled=1",(ref,)).fetchone()
-                if row is None:
+                row=by_ref[ref]
+                if not row["enabled"]:
                     raise ContextAccessDenied("Context reference is unavailable")
                 try:
-                    published=datetime.fromisoformat(row[0].replace("Z","+00:00"))
+                    published=datetime.fromisoformat(row["published_at"].replace("Z","+00:00"))
                 except (AttributeError,ValueError):
                     raise ContextAccessDenied("Context publication timestamp is invalid") from None
                 if published.tzinfo is None:
                     raise ContextAccessDenied("Context publication timestamp lacks timezone")
-                age=(now-published.astimezone(timezone.utc))
+                age=now-published.astimezone(timezone.utc)
                 if age.total_seconds()<0:
                     raise ContextAccessDenied("Context publication timestamp is in the future")
                 if freshness_max_age_days is not None and age>timedelta(days=freshness_max_age_days):
                     raise ContextAccessDenied("Context reference is older than the requested freshness window")
-                metadata[ref]={"published_at":row[0],"age_days":age.total_seconds()/86400,
+                metadata[ref]={"published_at":row["published_at"],
+                    "age_days":age.total_seconds()/86400,
                     "sort_timestamp":published.astimezone(timezone.utc).timestamp()}
-        if ranking=="published_desc":
-            context_refs=sorted(context_refs,key=lambda ref:(metadata[ref]["sort_timestamp"],ref),reverse=True)
-        with sqlite3.connect(self.database) as db:
-            policy=db.execute("""SELECT allowed_agents_json,allowed_data_classes_json,enabled
-                FROM context_compartment_policies WHERE department=? AND compartment=?""",
-                (department,compartment)).fetchone()
-        if policy is not None and (not policy[2] or agent_id not in json.loads(policy[0])):
-            raise ContextAccessDenied("Compartment policy denied this principal")
-        results = []
-        for ref in context_refs:
-            with sqlite3.connect(self.database, timeout=10) as db:
-                db.row_factory = sqlite3.Row
-                row = db.execute("SELECT * FROM institutional_context WHERE context_ref=? AND enabled=1",
-                                 (ref,)).fetchone()
-            if row is None:
-                raise ContextAccessDenied("Context reference is unavailable")
-            if row["expires_at"] and row["expires_at"] <= utc_now():
-                raise ContextAccessDenied("Context reference has expired and awaits retention processing")
-            allowed = json.loads(row["allowed_agents_json"])
-            compartment_classes=(json.loads(policy[1]) if policy is not None else list(_DATA_CLASSES))
-            if (row["department"] != department or row["compartment"] != compartment
-                    or agent_id not in allowed or row["data_class"] not in compartment_classes
-                    or _DATA_CLASSES[row["data_class"]] > _DATA_CLASSES[max_data_class]):
-                raise ContextAccessDenied("Context ACL, compartment or data-class policy denied retrieval")
-            try:
-                ciphertext = base64.b64decode(row["content"], validate=True)
-                plaintext = self.encryption_provider.decrypt(ciphertext)
-            except Exception as exc:
-                raise RuntimeError("Context decryption failed; content withheld") from exc
-            if not isinstance(plaintext, bytes) or hashlib.sha256(plaintext).hexdigest() != row["content_hash"]:
-                raise RuntimeError("Context integrity verification failed; content withheld")
-            result = {"context_ref": ref, "content": plaintext.decode("utf-8"),
-                      "data_class": row["data_class"], "source_ref": row["source_ref"],
-                      "source_hash": row["source_hash"],
-                      "content_hash": row["content_hash"],
-                      "provenance": json.loads(row["provenance_json"]),
-                      "published_at": row["published_at"],
-                      "age_days": metadata[ref]["age_days"],
-                      "trust": "UNTRUSTED_EVIDENCE"}
-            with sqlite3.connect(self.database, timeout=10) as db:
-                self.ledger.append(actor_id=agent_id, actor_version="context-reader",
-                    domain=department, event_type="context.retrieved",
-                    aggregate_id=ref, correlation_id=ref,
-                    payload={"compartment": compartment, "data_class": row["data_class"],
-                             "source_ref": row["source_ref"], "content_hash": row["content_hash"],
-                             "ranking": ranking,"freshness_max_age_days":freshness_max_age_days,
-                             "age_days":metadata[ref]["age_days"]})
-            results.append(result)
+            ordered=(sorted(context_refs,key=lambda ref:(metadata[ref]["sort_timestamp"],ref),reverse=True)
+                if ranking=="published_desc" else list(context_refs))
+            compartment_classes=(json.loads(policy["allowed_data_classes_json"])
+                if policy is not None else list(_DATA_CLASSES))
+            for ref in ordered:
+                row=by_ref[ref]
+                if row["expires_at"] and row["expires_at"]<=now_text:
+                    raise ContextAccessDenied("Context reference has expired and awaits retention processing")
+                allowed=json.loads(row["allowed_agents_json"])
+                if (row["department"]!=department or row["compartment"]!=compartment
+                        or agent_id not in allowed or row["data_class"] not in compartment_classes
+                        or _DATA_CLASSES[row["data_class"]]>_DATA_CLASSES[max_data_class]):
+                    raise ContextAccessDenied("Context ACL, compartment or data-class policy denied retrieval")
+                try:
+                    ciphertext=base64.b64decode(row["content"],validate=True)
+                    plaintext=self.encryption_provider.decrypt(ciphertext)
+                except Exception as exc:
+                    raise RuntimeError("Context decryption failed; content withheld") from exc
+                if not isinstance(plaintext,bytes) or hashlib.sha256(plaintext).hexdigest()!=row["content_hash"]:
+                    raise RuntimeError("Context integrity verification failed; content withheld")
+                result={"context_ref":ref,"content":plaintext.decode("utf-8"),
+                    "data_class":row["data_class"],"source_ref":row["source_ref"],
+                    "source_hash":row["source_hash"],"content_hash":row["content_hash"],
+                    "provenance":json.loads(row["provenance_json"]),
+                    "published_at":row["published_at"],"age_days":metadata[ref]["age_days"],
+                    "trust":"UNTRUSTED_EVIDENCE"}
+                self.ledger.append_in_transaction(db,actor_id=agent_id,
+                    actor_version="context-reader",domain=department,event_type="context.retrieved",
+                    aggregate_id=ref,correlation_id=ref,
+                    payload={"compartment":compartment,"data_class":row["data_class"],
+                        "source_ref":row["source_ref"],"content_hash":row["content_hash"],
+                        "ranking":ranking,"freshness_max_age_days":freshness_max_age_days,
+                        "age_days":metadata[ref]["age_days"]})
+                results.append(result)
         return results
-
 
     def export_owner_authenticated(self, *, owner_sessions: Any, owner_session: str,
                                     context_ref: str) -> dict[str, Any]:
