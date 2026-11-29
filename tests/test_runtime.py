@@ -139,6 +139,31 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_revocation_during_provider_call_prevents_artifact_publication(self):
+        class RevokingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self,sessions,token):
+                self.sessions=sessions
+                self.token=token
+                self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                self.sessions.revoke_session(self.token)
+                return {"text":"must not be published","usage":{"prompt_tokens":10,"completion_tokens":5}}
+        model=RevokingModel(self.sessions,self.worker)
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,1)
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT requests FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],1)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM runtime_runs WHERE task_id='t1'").fetchone()[0],0)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
