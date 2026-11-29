@@ -261,3 +261,6 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 - The tests are AUTHORED / NOT EXECUTED. No test or script was run.
 - This is a focused rights-lifecycle correction. Full KnowledgeStore actor/reviewer authorization, ResearchIntelligence authenticated promotion and graph consumer/compartment proof remain OPEN.
 
+
+- Follow-on correction: `review_document(ACCEPT)` rechecks source enablement and current license status under the same write transaction. An already-ingested document cannot become REVIEWED after its source is disabled; the denial leaves it QUARANTINED.
+- Added the third regression in `tests/test_knowledge.py`. All three rights-lifecycle regressions remain AUTHORED / NOT EXECUTED.
