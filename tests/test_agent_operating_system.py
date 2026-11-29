@@ -5,6 +5,7 @@ import unittest
 from wi.agent_operating_system import (
     build_context_manifest,
     build_team_proposal,
+    select_context_references,
     verify_context_manifest,
 )
 
@@ -154,6 +155,41 @@ class AgentOperatingSystemTests(unittest.TestCase):
             configuration_generation=GENERATION, now=NOW,
         )
         self.assertEqual(result["status"], "NO_ELIGIBLE_AGENT")
+
+    def test_context_selector_enforces_acl_freshness_and_token_budget(self):
+        result = select_context_references(
+            candidates=[
+                {"ref": "knowledge:1", "allowed": True, "fresh": True,
+                 "data_class": "PUBLIC", "relevance_score": 0.9, "estimated_tokens": 400,
+                 "sha256": "a" * 64, "kind": "KNOWLEDGE", "version": "v1",
+                 "trust_status": "UNTRUSTED_EVIDENCE"},
+                {"ref": "knowledge:2", "allowed": False, "fresh": True,
+                 "data_class": "PUBLIC", "relevance_score": 1.0, "estimated_tokens": 100,
+                 "sha256": "b" * 64, "kind": "KNOWLEDGE", "version": "v1",
+                 "trust_status": "UNTRUSTED_EVIDENCE"},
+                {"ref": "knowledge:3", "allowed": True, "fresh": False,
+                 "data_class": "PUBLIC", "relevance_score": 0.8, "estimated_tokens": 100,
+                 "sha256": "c" * 64, "kind": "KNOWLEDGE", "version": "v1",
+                 "trust_status": "UNTRUSTED_EVIDENCE"},
+                {"ref": "knowledge:4", "allowed": True, "fresh": True,
+                 "data_class": "CONFIDENTIAL", "relevance_score": 0.7, "estimated_tokens": 100,
+                 "sha256": "d" * 64, "kind": "KNOWLEDGE", "version": "v1",
+                 "trust_status": "UNTRUSTED_EVIDENCE"},
+                {"ref": "knowledge:5", "allowed": True, "fresh": True,
+                 "data_class": "PUBLIC", "relevance_score": 0.6, "estimated_tokens": 700,
+                 "sha256": "e" * 64, "kind": "RESEARCH", "version": "v1",
+                 "trust_status": "VERIFIED_SOURCE"},
+            ],
+            max_data_class="PUBLIC",
+            token_budget=500,
+        )
+        self.assertEqual([item["ref"] for item in result["selected_references"]], ["knowledge:1"])
+        reasons = {item["ref"]: item["reason"] for item in result["excluded_references"]}
+        self.assertEqual(reasons["knowledge:2"], "ACL_OR_POLICY_DENIED")
+        self.assertEqual(reasons["knowledge:3"], "STALE_OR_EXPIRED")
+        self.assertEqual(reasons["knowledge:4"], "DATA_CLASS_EXCEEDS_CEILING")
+        self.assertEqual(reasons["knowledge:5"], "TOKEN_BUDGET")
+        self.assertEqual(result["authorization_effect"], "NONE")
 
     def test_context_manifest_is_deterministic_and_detects_tampering(self):
         args = {
