@@ -625,6 +625,7 @@ class AgentRuntime:
             if provider_invoked:
                 failure_payload.update({
                     "provider_invoked": True,
+                    "provider_response_received": provider_response_received,
                     "provider_outcome": ("UNKNOWN" if not provider_response_received
                                          else "RESPONSE_RECEIVED_NOT_COMMITTED"),
                     "provider": choice.provider,
