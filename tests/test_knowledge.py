@@ -419,5 +419,50 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual("owner", perspective_actor)
 
 
+    def test_authenticated_reviewed_bytes_require_live_owner_session(self):
+        sessions = OwnerSessionAuthority(
+            b"knowledge-bytes-owner-session-secret-32bytes", self.db, owner_id="owner")
+        self.store.owner_sessions = sessions
+        token = sessions.issue()
+        self.store.register_source(
+            source_id="owner-bytes-source", url="https://docs.example.org/owner-bytes",
+            publisher="Example", license_status="open_license", purpose="Research",
+            department="knowledge-source", owner_token=token)
+        self.store.enable_source(
+            source_id="owner-bytes-source", rights_evidence_ref="rights:verified",
+            owner_token=token)
+        document = self.store.ingest_document(
+            source_id="owner-bytes-source",
+            requested_url="https://docs.example.org/owner-bytes",
+            canonical_url="https://docs.example.org/owner-bytes",
+            title="Owner byte-read fixture", publisher="Example",
+            content="Owner-only reviewed source bytes",
+            content_type="text/plain", actor_id="connector")
+        self.store.review_document(
+            document_id=document["document_id"], decision="ACCEPT",
+            reason="Rights and source checked",
+            evidence_refs=["rights:verified"], owner_token=token)
+
+        observed = []
+        original_verify = sessions.verify
+
+        def verify_in_transaction(value, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original_verify(value, _connection=_connection)
+
+        sessions.verify = verify_in_transaction
+        summary, content = self.store.get_reviewed_document_bytes_authenticated(
+            document_id=document["document_id"], owner_token=token)
+        self.assertEqual("REVIEWED", summary["review_status"])
+        self.assertEqual(b"Owner-only reviewed source bytes", content)
+        self.assertEqual([True], observed)
+
+        sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.store.get_reviewed_document_bytes_authenticated(
+                document_id=document["document_id"], owner_token=token)
+        self.assertEqual([True, True], observed)
+
+
 if __name__ == "__main__":
     unittest.main()
