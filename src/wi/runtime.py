@@ -13,6 +13,7 @@ from .clearance import COMPARTMENT_MINIMUM_CLEARANCE, authorize_clearance, valid
 from .model_gateway import ModelGateway,NoEligibleModel
 
 class RuntimeDenied(PermissionError): pass
+class RuntimeQualificationChanged(RuntimeDenied): pass
 class RuntimeCancelled(RuntimeError): pass
 
 @dataclass(frozen=True)
@@ -195,7 +196,7 @@ class AgentRuntime:
     def __init__(self,*,database:str|Path,ledger:EventLedger,missions:MissionStore,scheduler:TaskScheduler,
                  policy:PolicyEngine,gateway:ModelGateway,sessions:SessionAuthority,
                  model_adapters:dict[str,ModelAdapter],artifacts:ArtifactStore,tools:dict[str,ToolDefinition]|None=None,resource_budgets=None,context_registry=None,
-                 department_compartments:dict[str,str]|None=None):
+                 knowledge_registry=None,department_compartments:dict[str,str]|None=None):
         self.database=str(Path(database).resolve()); self.ledger=ledger; self.missions=missions; self.scheduler=scheduler
         for component_name, component in (("EventLedger",ledger),("MissionStore",missions),
                 ("TaskScheduler",scheduler),("SessionAuthority",sessions)):
@@ -204,6 +205,12 @@ class AgentRuntime:
                 raise ValueError(f"AgentRuntime and {component_name} must share one SQLite database")
         self.policy=policy; self.gateway=gateway; self.sessions=sessions; self.adapters=model_adapters
         self.artifacts=artifacts; self.tools=tools or {}; self.resource_budgets=resource_budgets; self.context_registry=context_registry
+        if knowledge_registry is None or not callable(getattr(knowledge_registry,"latest_assessment_in_transaction",None)):
+            raise ValueError("Canonical KnowledgeRegistry is required for runtime skill revalidation")
+        knowledge_database=getattr(knowledge_registry,"database",None)
+        if knowledge_database is None or Path(knowledge_database).resolve()!=Path(self.database).resolve():
+            raise ValueError("AgentRuntime and KnowledgeRegistry must use the same canonical SQLite database")
+        self.knowledge_registry=knowledge_registry
         self.department_compartments=dict(department_compartments or {})
         # The scheduler and runtime must share the same live session verifier.
         self.scheduler.runtime_sessions=self.sessions
@@ -250,6 +257,61 @@ class AgentRuntime:
                     raise RuntimeError(f"Legacy {table} schema is missing required columns: "
                         + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_mailbox_status ON runtime_mailbox_replies(status,updated_at)")
+    def _validate_task_skill_evidence(self, *, session_token:str, principal:AgentPrincipal,
+                                      task:dict[str,Any], record_event:bool=False)->dict[str,Any]:
+        """Revalidate current independent Academy evidence inside a session-bound transaction.
+
+        Dispatch evidence is pinned in the durable task payload when MissionPlanDispatcher
+        created the task. Legacy/manual queue writers may omit that pin, but they still
+        need a current canonical independent assessment for the exact runtime generation.
+        """
+        payload=task.get("payload")
+        if not isinstance(payload,dict):
+            raise RuntimeQualificationChanged("Task payload is unavailable for skill-evidence validation")
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.sessions.verify(session_token,_connection=db)
+            evidence=self.knowledge_registry.latest_assessment_in_transaction(
+                db,learner_id=principal.agent_id,skill_id=task["required_skill"],
+                runtime_version=principal.runtime_version)
+            if evidence is None:
+                raise RuntimeQualificationChanged(
+                    "Current independent skill evidence is missing, stale, expired or runtime-version mismatched")
+            pinned_fields={
+                "skill_assessment_id":evidence["assessment_id"],
+                "skill_score":evidence["score"],
+                "skill_sample_size":evidence["sample_size"],
+                "skill_evidence_ref":evidence["evidence_ref"],
+                "skill_rubric_version":evidence["rubric_version"],
+                "skill_runtime_version":evidence["runtime_version"],
+            }
+            present=set(pinned_fields).intersection(payload)
+            if present and present!=set(pinned_fields):
+                raise RuntimeQualificationChanged("Dispatched skill-evidence snapshot is incomplete")
+            for key,expected in pinned_fields.items():
+                if key not in payload:
+                    continue
+                actual=payload[key]
+                if key=="skill_score":
+                    if isinstance(actual,bool) or not isinstance(actual,(int,float)) or float(actual)!=float(expected):
+                        raise RuntimeQualificationChanged("Dispatched skill score no longer matches canonical evidence")
+                elif actual!=expected:
+                    raise RuntimeQualificationChanged("Dispatched skill-evidence snapshot no longer matches canonical evidence")
+            if record_event:
+                self.ledger.append_in_transaction(db,actor_id=principal.agent_id,
+                    actor_version=principal.runtime_version,domain=task["department"],
+                    event_type="runtime.skill_evidence.validated",aggregate_id=task["task_id"],
+                    correlation_id=task["mission_id"],payload={
+                        "assessment_id":evidence["assessment_id"],
+                        "skill_id":evidence["skill_id"],
+                        "evidence_ref":evidence["evidence_ref"],
+                        "rubric_version":evidence["rubric_version"],
+                        "score":evidence["score"],
+                        "sample_size":evidence["sample_size"],
+                        "runtime_version":evidence["runtime_version"],
+                        "validation_boundary":"IMMEDIATELY_BEFORE_PROVIDER_INVOCATION"})
+        return evidence
+
     def execute_one(self,*,session_token:str,cancellation_event=None)->dict[str,Any]|None:
         if self.resource_budgets is None:
             raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing task execution before claim")
@@ -295,6 +357,9 @@ class AgentRuntime:
                         "required_clearance":clearance.required_clearance,
                         "effective_clearance":clearance.effective_clearance}}
                 raise RuntimeDenied("Task denied by C0-C5 clearance: " + clearance.reason)
+            # Dispatch-time approval can become stale while a task waits in the queue.
+            qualification=self._validate_task_skill_evidence(
+                session_token=session_token,principal=principal,task=task,record_event=False)
             choice=self.gateway.select(task_category=payload.get("task_category","general"),
                 required_context=int(payload.get("required_context",4096)),data_class=payload.get("data_class","PUBLIC"),
                 required_capabilities=set(payload.get("required_capabilities",["reasoning"])))
@@ -362,9 +427,10 @@ class AgentRuntime:
                 raise
             try:
                 self._raise_if_cancelled(cancellation_event)
-                # Revalidate after budget/quota reservation and immediately before
-                # provider invocation; revoked sessions must not consume a new call.
-                self.sessions.verify(session_token)
+                # Revalidate session and Academy qualification after budget/quota
+                # reservation and at the final boundary before model invocation.
+                qualification=self._validate_task_skill_evidence(
+                    session_token=session_token,principal=principal,task=task,record_event=True)
             except (RuntimeCancelled, RuntimeDenied):
                 with sqlite3.connect(self.database) as db:
                     db.execute("UPDATE provider_daily_usage SET requests=MAX(requests-1,0) WHERE provider=? AND usage_date=?",
@@ -412,7 +478,12 @@ class AgentRuntime:
                 raise ValueError("Model adapter returned invalid output")
             artifact={"task_id":task["task_id"],"agent_id":principal.agent_id,"runtime_version":principal.runtime_version,
                 "provider":choice.provider,"model_id":choice.model_id,"benchmark_version":choice.benchmark_version,
-                "result":result["text"],"citations":result.get("citations",[]),"created_at":utc_now()}
+                "result":result["text"],"citations":result.get("citations",[]),
+                "skill_qualification":{"assessment_id":qualification["assessment_id"],
+                    "skill_id":qualification["skill_id"],"evidence_ref":qualification["evidence_ref"],
+                    "rubric_version":qualification["rubric_version"],"score":qualification["score"],
+                    "sample_size":qualification["sample_size"],"runtime_version":qualification["runtime_version"]},
+                "created_at":utc_now()}
             self._raise_if_cancelled(cancellation_event)
             if callable(getattr(self.artifacts,"put_runtime",None)):
                 ref,digest=self.artifacts.put_runtime(artifact,actor_id=principal.agent_id,
@@ -430,6 +501,7 @@ class AgentRuntime:
             return {"run_id":run_id,"task_id":task["task_id"],"status":"AWAITING_REVIEW","artifact_ref":ref,"artifact_hash":digest}
         except Exception as exc:
             code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
+                else "qualification_stale" if isinstance(exc,RuntimeQualificationChanged)
                 else "no_eligible_model" if isinstance(exc,NoEligibleModel)
                 else "runtime_denied" if isinstance(exc,PermissionError)
                 else "provider_timeout" if isinstance(exc,TimeoutError)
