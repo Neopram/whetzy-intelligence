@@ -4,15 +4,15 @@
   "timezone": "Europe/Athens",
   "repository": "Neopram/whetzy-intelligence",
   "branch": "main",
-  "exact_head": "fd4426fec9915e9290241a9a5d956c6a1996d83e",
+  "exact_head": "fb911f835606c5fb243af73c59e73a2acfe83dab",
   "inventory": {
-    "tracked_paths": 802,
-    "python_files_including_tests": 332,
-    "python_test_files": 173,
+    "tracked_paths": 810,
+    "python_files_including_tests": 334,
+    "python_test_files": 174,
     "javascript_typescript_tsx_files": 5,
     "javascript_test_files": 1,
-    "json_files": 76,
-    "markdown_files": 345,
+    "json_files": 79,
+    "markdown_files": 347,
     "note": "Repository tree counts only; not feature, test-pass or operational counts."
   },
   "pull_requests": {
@@ -24,6 +24,18 @@
       {
         "number": 42,
         "merge_sha": "fd4426fec9915e9290241a9a5d956c6a1996d83e"
+      },
+      {
+        "number": 43,
+        "merge_sha": "6b097f8e02bde6a08bc29075ceacd027e83cbc0c"
+      },
+      {
+        "number": 44,
+        "merge_sha": "4231a6d0d510e570cd1822ce1c3c2b409779aecc"
+      },
+      {
+        "number": 45,
+        "merge_sha": "fb911f835606c5fb243af73c59e73a2acfe83dab"
       }
     ],
     "only_open_observed": {
@@ -37,8 +49,8 @@
     }
   },
   "ci": {
-    "latest_main_run_id": 46312341507,
-    "head_sha": "fd4426fec9915e9290241a9a5d956c6a1996d83e",
+    "latest_main_run_id": 46322420282,
+    "head_sha": "fb911f835606c5fb243af73c59e73a2acfe83dab",
     "conclusion": "failure_before_steps",
     "runner_id": 0,
     "runner_name": "",
@@ -46,7 +58,7 @@
     "verifier_executed": false,
     "docker_build_executed": false,
     "test_result": "NOT_EXECUTED",
-    "note": "Runner provisioning failure; not a test assertion failure and not a pass."
+    "note": "Both hosted jobs completed before any step because no runner was allocated; this is not a test assertion failure and not a pass."
   },
   "acceptance": {
     "master_controls": {
@@ -92,9 +104,16 @@
   "whetzy": {
     "effective_autonomy_level": 1,
     "status": "NOT_CONNECTED",
-    "gateway": "IMPLEMENTED_FOUNDATION",
+    "gateway": "IMPLEMENTED_POLICY_V2",
     "github_reader": "IMPLEMENTED_FOUNDATION",
-    "token_provider": "CONTRACT_ONLY_NOT_IMPLEMENTED",
+    "token_provider": "IMPLEMENTED_NOT_CONFIGURED",
+    "credential_vault": "IMPLEMENTED_NOT_CONFIGURED_WINDOWS_DPAPI",
+    "github_app_profile": {
+      "enabled": false,
+      "status": "NOT_CONFIGURED",
+      "app_client_id": null,
+      "installation_id": null
+    },
     "mission_control_read_route": "NOT_IMPLEMENTED",
     "synthetic_staging_read": "NOT_EXECUTED",
     "live_data_or_metrics": "NOT_AVAILABLE",
@@ -122,6 +141,13 @@
     "docs/WI_AOS_WAVE_ROADMAP_2026-11-29.md",
     "docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md",
     "docs/WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md",
-    "Horas/trabajo.md"
-  ]
+    "Horas/trabajo.md",
+    "docs/WI_WHETZY_GITHUB_APP_CREDENTIAL_SETUP.md"
+  ],
+  "latest_merge": {
+    "pr": 45,
+    "merge_sha": "fb911f835606c5fb243af73c59e73a2acfe83dab",
+    "ci_run_id": 46322420282,
+    "ci_result": "runner_unavailable_no_steps"
+  }
 }
