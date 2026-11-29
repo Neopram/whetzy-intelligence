@@ -121,3 +121,10 @@ Before declaring any branch complete:
 
 
 - [MissionStore consumer and shared SQLite contract audit — 2026-11-28](WI_MISSION_STORE_CONSUMER_DATABASE_CONTRACT_2026-11-28.md)
+
+## Global technology intelligence and institutional cognition
+- [Global open-source landscape — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md) — source-checked initial technology shortlist, limitations and WI dispositions.
+- [Repository discovery catalog — 2026-11-29](WI_REPOSITORY_DISCOVERY_CATALOG_2026-11-29.json) — machine-readable repository, branch, license and verification records.
+- [Collective Intelligence Fabric — 2026-11-29](WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) — proposed governed multi-agent council, dynamic swarms, temporal world model and evidence-carrying decisions; not implemented.
+- [Non-destructive integration blueprint — 2026-11-29](WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md) — candidate review, sandbox, adapter, migration, rollback and approval gates.
+- [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md) — standing technology acquisition lifecycle and selection policy.
