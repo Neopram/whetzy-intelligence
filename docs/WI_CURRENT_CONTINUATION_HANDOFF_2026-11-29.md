@@ -306,3 +306,13 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - GDI-00B remains IN_PROGRESS. KnowledgeStore's legacy actor-ID governance writes, complete research caller inventory, graph/DecisionJournal consumer confinement and actor consistency remain open. No acceptance PASS is claimed.
 - No tests, scripts, Actions, runtime, workers, providers, paid operations, financial actions, merge, deployment or Whetzy writes occurred.
 
+
+
+## 12. KnowledgeStore Owner-governance transaction continuation — 2026-11-29
+
+- Added optional Owner-session authorization to the six existing governance mutations: source registration, enablement, disablement, document review, claim assessment and source-perspective review.
+- On the authenticated path, each mutation begins `BEGIN IMMEDIATE`, verifies the live Owner session on that same SQLite connection, derives the canonical actor/reviewer identity from the verified session, and commits the domain mutation with its EventLedger event.
+- Legacy actor-ID invocation remains for trusted internal compatibility and is not an HTTP authorization contract.
+- Added regression tests for transaction-bound verification, revoked-session denial without mutation, and canonical Owner attribution despite a spoofed reviewer ID. **NOT EXECUTED**.
+- No new HTTP write routes were exposed. Caller inventory and separation of trusted internal primitives from public service boundaries remain required.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS is claimed.
