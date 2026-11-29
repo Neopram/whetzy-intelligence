@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "wi-private-control-plane-v1",
+  "status": "PREPARED_NOT_PROVISIONED",
+  "target": {
+    "provider": "Railway",
+    "project_name": "Whetzy Intelligence (WI)",
+    "environment": "production",
+    "service_name": "wi-control-plane",
+    "repository": "Neopram/whetzy-intelligence",
+    "source_branch": "deploy/wi-private-readiness-2026-11-29",
+    "builder": "DOCKERFILE",
+    "dockerfile": "Dockerfile",
+    "container_port": 8765,
+    "replicas": 1,
+    "sleep_application": false,
+    "restart_policy": "ALWAYS",
+    "private_network_endpoint": "wi-core",
+    "public_domain": false,
+    "public_tcp_proxy": false
+  },
+  "storage": {
+    "engine": "SQLite",
+    "database_path": "/data/wi.sqlite3",
+    "volume_name": "wi-control-plane-data",
+    "mount_path": "/data",
+    "initial_size_mb": 1024,
+    "single_writer": true,
+    "multi_replica_allowed": false,
+    "backup_command": "python scripts/backup_wi.py --data-dir /data"
+  },
+  "network": {
+    "default_mode": "LOOPBACK_ONLY",
+    "private_mode_opt_in": true,
+    "private_bind_host": "0.0.0.0",
+    "allowed_upstream_host": "wi-core.railway.internal:8765",
+    "allowed_browser_origin": "OWNER_GATEWAY_ORIGIN_REQUIRED",
+    "direct_public_ingress": false,
+    "gateway_required": true,
+    "gateway_authentication_required": true,
+    "tls_required": true,
+    "allowed_forwarded_headers": [],
+    "notes": "Do not publish the backend. The private Railway hostname is service-to-service only; browser access must use an authenticated private gateway."
+  },
+  "startup": {
+    "data_dir": "/data",
+    "bind_host": "0.0.0.0",
+    "port": 8765,
+    "owner_id": "FGT",
+    "private_deployment": true,
+    "prepare_runtime_host": false,
+    "runtime_host_expected": "NOT_ATTACHED",
+    "owner_access_token": "SECRET_REQUIRED_AT_DEPLOY",
+    "owner_session_secret": "SECRET_REQUIRED_AT_DEPLOY",
+    "runtime_session_secret": "NOT_REQUIRED_FOR_INITIAL_CONTROL_PLANE"
+  },
+  "capabilities": {
+    "runtime_host": {
+      "enabled": false,
+      "activation": "SEPARATE_OWNER_APPROVAL"
+    },
+    "workers": {
+      "enabled": false,
+      "activation": "SEPARATE_OWNER_APPROVAL"
+    },
+    "agent_principals": {
+      "enabled": false,
+      "manifest": "config/runtime_principals.json",
+      "expected_count": 0,
+      "activation": "ACADEMY_EVIDENCE_AND_OWNER_APPROVAL"
+    },
+    "model_providers": {
+      "enabled": false,
+      "catalog": "config/model_catalog.json",
+      "activation": "TERMS_QUOTA_PRIVACY_BENCHMARK_AND_OWNER_APPROVAL"
+    },
+    "research_providers": {
+      "enabled": false,
+      "catalog": "config/research_provider_catalog.json",
+      "activation": "TERMS_QUOTA_SECRET_AND_OWNER_APPROVAL"
+    },
+    "wallet_connections": {
+      "enabled": false,
+      "manifest": "config/wallet_connection_manifest.json",
+      "mode": "DISCONNECTED",
+      "activation": "READ_ONLY_REVIEW_FIRST"
+    },
+    "live_financial_operations": {
+      "enabled": false,
+      "default_mode": "RESEARCH_AND_PAPER_ONLY",
+      "activation": "SEPARATE_RISK_AND_OWNER_APPROVAL"
+    },
+    "payments": {
+      "enabled": false,
+      "activation": "SEPARATE_BUSINESS_LEGAL_BUDGET_AND_OWNER_APPROVAL"
+    },
+    "external_publication": {
+      "enabled": false,
+      "activation": "PER_ACTION_OWNER_APPROVAL"
+    }
+  },
+  "release_gates": {
+    "exact_sha_verification": "PENDING",
+    "independent_security_review": "PENDING",
+    "browser_e2e": "PENDING",
+    "backup_restore_drill": "PENDING",
+    "private_gateway": "NOT_CONFIGURED",
+    "owner_secrets": "NOT_CONFIGURED",
+    "railway_project": "BLOCKED_TRIAL_EXPIRED",
+    "deployment": "NOT_STARTED",
+    "post_deployment_smoke": "NOT_STARTED"
+  }
+}
