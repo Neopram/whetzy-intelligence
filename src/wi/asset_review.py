@@ -93,7 +93,7 @@ class AssetReviewService:
         self.authorship_authority = authorship_authority
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS asset_review_cases (
                     case_id TEXT PRIMARY KEY,
                     asset_id TEXT NOT NULL,
