@@ -166,12 +166,14 @@ class ResearchIntelligence:
         return {"id":r[0],"statement":r[1],"domain":r[2],"created_by":r[3],"status":r[4],"created_at":r[5],"updated_at":r[6]}
 
     def summary_authenticated(self, *, owner_token: str)->dict:
-        if self.owner_sessions is None:
-            raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN")
-            identity=self.owner_sessions.verify(owner_token,_connection=db)
-            if identity.owner_id!=self.owner_id:
+            if self.owner_sessions is None:
+                from .owner_auth import verify_owner_token
+                actor_id=verify_owner_token(owner_token)["actor_id"]
+            else:
+                actor_id=self.owner_sessions.verify(owner_token,_connection=db).owner_id
+            if actor_id!=self.owner_id:
                 raise PermissionError("Authenticated session is not the configured ResearchIntelligence Owner")
             sources=db.execute("SELECT COUNT(*) FROM research_sources").fetchone()[0]
             claims=db.execute("SELECT status,COUNT(*) FROM research_claims GROUP BY status").fetchall()
