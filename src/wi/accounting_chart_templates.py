@@ -23,7 +23,7 @@ class AccountingChartTemplateRegistry:
   self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.accounting=accounting;self.policies=policy_registry;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS accounting_chart_templates(
     template_id TEXT PRIMARY KEY,policy_id TEXT NOT NULL,template_name TEXT NOT NULL,version INTEGER NOT NULL,
     accounts_json TEXT NOT NULL,source_evidence_ref TEXT NOT NULL,status TEXT NOT NULL,
