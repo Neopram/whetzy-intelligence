@@ -225,3 +225,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 ## WI 3.0 governance and asset assurance
 - [FGT executive directive — WI 3.0 development authorization](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md)
 - [WI IP and supply-chain assurance programme](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md)
+
+ 
+- [JARVIS MissionContract v1 schema](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) and [pure builder implementation](../src/wi/agent_operating_system.py) — deterministic non-authorizing contract, structured input only; tests authored / not executed.
