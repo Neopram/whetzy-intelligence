@@ -149,8 +149,9 @@ class KnowledgeStore:
 
     def register_source(self, *, source_id: str, url: str, publisher: str,
                         license_status: str, purpose: str, department: str,
-                        actor_id: str) -> Source:
-        self._require_owner(actor_id)
+                        actor_id: str | None = None, owner_token: str | None = None) -> Source:
+        if owner_token is None:
+            self._require_owner(actor_id)
         source_id = _text(source_id, "source_id", 63)
         if not SOURCE_ID.fullmatch(source_id):
             raise ValueError("source_id must be lowercase alphanumeric with hyphens")
@@ -163,6 +164,8 @@ class KnowledgeStore:
         now = _now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
             db.execute("""INSERT INTO knowledge_sources
                 (source_id,url,host,publisher,license_status,purpose,department,enabled,
                  approved_by,created_at,updated_at)
@@ -174,11 +177,14 @@ class KnowledgeStore:
                     "license_status":license_status,"enabled":False})
         return self.get_source(source_id)
 
-    def enable_source(self, *, source_id: str, rights_evidence_ref: str, actor_id: str) -> Source:
-        self._require_owner(actor_id)
+    def enable_source(self, *, source_id: str, rights_evidence_ref: str, actor_id: str | None = None, owner_token: str | None = None) -> Source:
+        if owner_token is None:
+            self._require_owner(actor_id)
         rights_evidence_ref = _text(rights_evidence_ref, "rights_evidence_ref", 300)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
             row = db.execute("SELECT * FROM knowledge_sources WHERE source_id=?", (source_id,)).fetchone()
             if not row:
                 raise KeyError(source_id)
@@ -191,11 +197,14 @@ class KnowledgeStore:
                 correlation_id=source_id, payload={"rights_evidence_ref":rights_evidence_ref})
         return self.get_source(source_id)
 
-    def disable_source(self, *, source_id: str, actor_id: str, reason: str) -> Source:
-        self._require_owner(actor_id)
+    def disable_source(self, *, source_id: str, actor_id: str | None = None, reason: str = "", owner_token: str | None = None) -> Source:
+        if owner_token is None:
+            self._require_owner(actor_id)
         reason = _text(reason, "reason", 1000)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
             cur = db.execute("UPDATE knowledge_sources SET enabled=0, updated_at=? WHERE source_id=?",
                              (_now(),source_id))
             if cur.rowcount != 1:
@@ -323,19 +332,24 @@ class KnowledgeStore:
         return [self._document_summary(row) for row in rows]
 
     def review_document(self, *, document_id: str, decision: str, reason: str,
-                        evidence_refs: list[str], reviewer_id: str, actor_id: str) -> dict[str, Any]:
-        self._require_owner(actor_id)
-        if reviewer_id != actor_id:
-            raise PermissionError("Authenticated actor must be the document reviewer")
+                        evidence_refs: list[str], reviewer_id: str | None = None, actor_id: str | None = None,
+                        owner_token: str | None = None) -> dict[str, Any]:
+        if owner_token is None:
+            self._require_owner(actor_id)
+            if reviewer_id != actor_id:
+                raise PermissionError("Authenticated actor must be the document reviewer")
         if decision not in {"ACCEPT","REJECT"}:
             raise ValueError("decision must be ACCEPT or REJECT")
         reason = _text(reason,"reason",2000)
         if not evidence_refs or any(not isinstance(x,str) or not x.strip() for x in evidence_refs):
             raise ValueError("At least one review evidence reference is required")
-        if not reviewer_id.strip() or reviewer_id == "unknown":
+        if owner_token is None and (not isinstance(reviewer_id, str) or not reviewer_id.strip() or reviewer_id == "unknown"):
             raise ValueError("A named reviewer is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
+                reviewer_id = actor_id
             row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
                     s.license_status AS current_license_status
                 FROM knowledge_documents d
@@ -414,16 +428,21 @@ class KnowledgeStore:
 
     def assess_claim(self, *, claim_id: str, status: str, confidence_rationale: str,
                      assessment_reason: str, next_review_at: str | None,
-                     reviewer_id: str, actor_id: str) -> dict[str, Any]:
-        self._require_owner(actor_id)
-        if reviewer_id != actor_id:
-            raise PermissionError("Authenticated actor must be the claim assessor")
+                     reviewer_id: str | None = None, actor_id: str | None = None,
+                     owner_token: str | None = None) -> dict[str, Any]:
+        if owner_token is None:
+            self._require_owner(actor_id)
+            if reviewer_id != actor_id:
+                raise PermissionError("Authenticated actor must be the claim assessor")
         if status not in CLAIM_STATUSES - {"UNVERIFIED"}:
             raise ValueError("Unsupported assessed claim status")
         rationale = _text(confidence_rationale,"confidence_rationale",2000)
         reason = _text(assessment_reason,"assessment_reason",2000)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
+                reviewer_id = actor_id
             claim = db.execute("SELECT * FROM knowledge_claims WHERE claim_id=?", (claim_id,)).fetchone()
             if not claim:
                 raise KeyError(claim_id)
@@ -471,10 +490,12 @@ class KnowledgeStore:
 
     def record_source_perspective(self, *, publisher_key: str, publisher: str, label: str,
                                   description: str, evidence_refs: list[str],
-                                  reviewer_id: str, actor_id: str) -> dict[str, Any]:
-        self._require_owner(actor_id)
-        if reviewer_id != actor_id:
-            raise PermissionError("Authenticated actor must review publisher perspective metadata")
+                                  reviewer_id: str | None = None, actor_id: str | None = None,
+                                  owner_token: str | None = None) -> dict[str, Any]:
+        if owner_token is None:
+            self._require_owner(actor_id)
+            if reviewer_id != actor_id:
+                raise PermissionError("Authenticated actor must review publisher perspective metadata")
         publisher_key = _text(publisher_key,"publisher_key",120)
         publisher = _text(publisher,"publisher",300)
         description = _text(description,"description",2000)
@@ -482,10 +503,13 @@ class KnowledgeStore:
             raise ValueError("Unsupported perspective label")
         if not evidence_refs:
             raise ValueError("Perspective metadata requires cited evidence")
-        if not reviewer_id.strip():
+        if owner_token is None and (not isinstance(reviewer_id, str) or not reviewer_id.strip()):
             raise ValueError("reviewer_id is required")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if owner_token is not None:
+                actor_id = self._authorize_owner_read(db, owner_token)
+                reviewer_id = actor_id
             for ref in evidence_refs:
                 exists = db.execute("SELECT 1 FROM knowledge_documents WHERE document_id=? AND review_status='REVIEWED'",
                                     (ref,)).fetchone()
