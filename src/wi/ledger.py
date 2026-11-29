@@ -140,7 +140,6 @@ class EventLedger:
     def list_events(self, *, aggregate_id: str | None = None, limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
-        order = "DESC" if latest else "ASC"
         with self._connect() as db:
             return self.list_events_in_transaction(db, aggregate_id=aggregate_id, limit=limit, latest=latest)
 
