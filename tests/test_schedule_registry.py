@@ -241,5 +241,65 @@ class ScheduleRegistryTests(unittest.TestCase):
         self.assertTrue(metrics["read_only"])
         self.assertFalse(metrics["automatic_dispatch"])
 
+    def test_authenticated_schedule_registration_binds_owner_to_write_transaction(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"schedule-owner-auth-secret-at-least-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=self.registry.register_daily_authenticated(owner_sessions=auth,
+            owner_session=token,schedule_id="authenticated",department="operations",
+            local_time="09:00",timezone_name="UTC",misfire_policy="SKIP")
+        self.assertEqual(result["owner_id"],"FGT")
+        self.assertEqual(observed,[True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.registry.register_daily_authenticated(owner_sessions=auth,
+                owner_session=revoked,schedule_id="revoked",department="operations",
+                local_time="09:00",timezone_name="UTC")
+        with self.registry._connect() as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM scheduled_jobs WHERE schedule_id='revoked'").fetchone())
+
+    def test_authenticated_schedule_dispatch_rechecks_owner_before_enqueue(self):
+        from wi.owner_auth import OwnerSessionAuthority
+        missions=MissionStore(self.db,self.ledger,owner_id="FGT")
+        missions.create(mission_id="mission-auth",title="Approved",
+            department="operations",acceptance=["review"],created_by="FGT",
+            owner_approval_required=False)
+        missions.transition("mission-auth","PLANNED",actor_id="FGT")
+        missions.transition("mission-auth","QUEUED",actor_id="FGT")
+        scheduler=TaskScheduler(self.db,self.ledger,missions,owner_id="FGT")
+        registry=ScheduleRegistry(self.db,self.ledger,missions=missions,
+            scheduler=scheduler,owner_id="FGT")
+        registry.register_daily(schedule_id="auth-dispatch",owner_id="FGT",
+            department="operations",local_time="09:00",timezone_name="UTC")
+        occurrence=registry.materialize_due(
+            now=datetime(2026,11,24,10,0,tzinfo=timezone.utc))[0]
+        auth=OwnerSessionAuthority(b"schedule-owner-auth-secret-at-least-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=registry.dispatch_occurrence_authenticated(owner_sessions=auth,
+            owner_session=token,occurrence_id=occurrence["occurrence_id"],
+            mission_id="mission-auth",title="Scheduled",assigned_agent_id="agent-a",
+            required_skill="operations",payload={"objective":"approved work",
+            "compartment":"OPERATIONS","risk_level":"R1","data_class":"PUBLIC"})
+        self.assertEqual(result["status"],"QUEUED")
+        self.assertEqual(observed,[True,True])
+
+
+
 if __name__ == "__main__":
     unittest.main()
