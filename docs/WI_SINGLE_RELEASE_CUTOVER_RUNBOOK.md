@@ -194,7 +194,8 @@ Before public DNS routing, create the Access application and Owner-only Allow po
 
 > **Historical snapshot:** this section documents the pre-merge preparation branch. PR #37 is now integrated in `main`; section 15 below records the canonical merged state.
 
-The follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extends the already-integrated `LOCAL_TRUSTED_TUNNEL` path with:
+At the time of this historical snapshot, the follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extended the already-integrated `LOCAL_TRUSTED_TUNNEL` path with those capabilities. PR #37 later merged the code into `main`; section 15 below is the current integration record.
+
 
 - Signed Windows AMD64 MSI installer helper that checks Authenticode status and Cloudflare publisher identity before requesting UAC installation.
 - Config generation from the locally managed Tunnel UUID and credentials JSON, with Windows user-only ACLs for the credential, account certificate and config.
