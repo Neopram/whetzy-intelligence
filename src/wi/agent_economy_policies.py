@@ -17,7 +17,7 @@ class AgentEconomyPolicyRegistry:
   self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS agent_economy_policies(
     policy_id TEXT PRIMARY KEY,policy_name TEXT NOT NULL,version INTEGER NOT NULL,
     max_agent_share_percent INTEGER NOT NULL,min_assessments INTEGER NOT NULL,
