@@ -82,6 +82,13 @@ class EventLedger:
                 previous_hash TEXT NOT NULL,
                 event_hash TEXT NOT NULL UNIQUE
             )""")
+            required = {"event_id","timestamp_utc","actor_id","actor_version","domain",
+                "event_type","aggregate_id","correlation_id","payload_json","previous_hash","event_hash"}
+            actual = {row[1] for row in db.execute("PRAGMA table_info(ledger_events)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy ledger_events schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_aggregate ON ledger_events(aggregate_id, event_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON ledger_events(event_type, event_id)")
 
