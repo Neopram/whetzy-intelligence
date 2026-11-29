@@ -327,5 +327,25 @@ class ScheduleRegistryTests(unittest.TestCase):
                 now=datetime(2026,11,25,10,1,tzinfo=timezone.utc))
         self.assertEqual(poller.status()["metrics"]["poll_count"],before)
 
+    def test_authenticated_schedule_metrics_verify_owner_inside_read_transaction(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"schedule-metrics-owner-auth-secret-32bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=self.registry.metrics_authenticated(owner_sessions=auth,owner_session=token,
+            now=datetime(2026,11,29,12,0,tzinfo=timezone.utc))
+        self.assertTrue(result["read_only"])
+        self.assertEqual(observed,[True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.registry.metrics_authenticated(owner_sessions=auth,owner_session=revoked)
+
 if __name__ == "__main__":
     unittest.main()
