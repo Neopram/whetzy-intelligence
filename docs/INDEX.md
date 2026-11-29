@@ -132,3 +132,10 @@ Before declaring any branch complete:
 - [Executive Intelligence read-authorization audit — 2026-11-29](WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner checks for briefing/telemetry snapshots and remaining direct-consumer review.
 
 - [Institutional Governance read-authorization audit — 2026-11-29](WI_INSTITUTIONAL_GOVERNANCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner reads for dockets, decision journal, bodies and seats; legacy service disposition.
+
+- [Technology scorecard — 2026-11-29](WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — evidence-gated scoring; unknown dimensions remain null.
+- [Global capability matrix — 2026-11-29](WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — existing WI capability states and genuine gaps.
+- [Research evidence ledger — 2026-11-29](WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json) — primary-source observations and limitations.
+- [Reverse-engineering report — 2026-11-29](WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped static architecture lessons from the first shortlist.
+- [License and dependency audit — 2026-11-29](WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md) — license findings and outstanding component/SBOM review.
+- [External project security review — 2026-11-29](WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md) — threat model and mandatory sandbox controls.
