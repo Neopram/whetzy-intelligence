@@ -512,3 +512,11 @@ Counts are source-level method inventories only. None of these tests have been e
 - Added a repository-wide static contract in `tests/test_sqlite_migration_matrix.py` scanning all `src/wi/*.py` modules and checking every recognized schema script begins with the explicit transaction marker.
 - Additional files changed in this tranche include Accounting, Agent Economy, AQIL, Asset, Commercial, Customer Success, Experiment Governance, External Provider Registry, Founder Portfolio, Institutional, Knowledge, Mailbox, Marketplace, Opportunity, Prototype, Release Readiness, Review Authorities, Subscription Operations, Tax, Token, Treasury and Venture subsystems.
 - This is schema-bootstrap transaction fencing, not full migration certification. Historical snapshot compatibility, required-column validation for all 48 modules, foreign-key/index/trigger parity, and runtime fault/concurrency verification remain open. Tests are AUTHORED / NOT EXECUTED.
+
+
+## 44. Remaining direct-DDL stores and JARVIS authority audit — 2026-11-29
+
+- Added `BEGIN IMMEDIATE` around direct constructor DDL in FinancialRecoveryControlPlane, InstitutionalGraph, DecisionJournal, OpportunityRegistry, ExecutiveAuthority, QuotaManager and InferenceUsageLedger.
+- Found and fixed a domain/audit split in ExecutiveAuthority: the local authority audit row and EventLedger event now commit atomically on the same connection. The Owner token is re-verified inside that transaction, and the constructor enforces a shared database with OwnerSessionAuthority and EventLedger.
+- Added ExecutiveAuthority regressions for ledger-failure rollback and split-database rejection. Its test module now has 9 methods, AUTHORED / NOT EXECUTED.
+- Canonical historical migration matrix updated. The repository-wide static guard covers the 48 discovered executescript modules; this tranche additionally closes direct-DDL initialization paths that do not use executescript.
