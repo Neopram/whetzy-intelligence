@@ -81,6 +81,7 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
     if value["schema_version"] != SCHEMA_VERSION:
         raise ValueError("Unsupported decision-envelope schema version")
 
+    envelope_compartment = _required(value["compartment"], "compartment", max_length=128)
     created = _timestamp(value["created_at"], "created_at")
     expires = _timestamp(value["expires_at"], "expires_at")
     if expires <= created:
@@ -114,6 +115,8 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
         if not HASH_RE.fullmatch(digest):
             raise ValueError("Evidence content_sha256 must be a lowercase SHA-256 digest")
         _timestamp(item["retrieved_at"], "evidence.retrieved_at")
+        if item["compartment"] != envelope_compartment:
+            raise ValueError("Evidence compartment must match the decision envelope compartment")
         normalized_evidence.append({
             "evidence_id": evidence_id,
             "source_ref": _required(item["source_ref"], "evidence.source_ref", max_length=2048),
@@ -208,6 +211,17 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
             "independence_basis": sorted(set(bases)),
         })
 
+    proposer_opinions = [item for item in normalized_opinions if item["role"] == "PROPOSER"]
+    if len(proposer_opinions) != 1:
+        raise ValueError("A decision envelope requires exactly one proposer opinion")
+    proposer = proposer_opinions[0]
+    for item in normalized_opinions:
+        if item["role"] in {"DOMAIN_REVIEWER", "RED_TEAM", "EVIDENCE_REVIEWER"}:
+            if "different_model_family" in item["independence_basis"] and item["model_family"] == proposer["model_family"]:
+                raise ValueError("Different-model-family independence claim does not match model metadata")
+            if "different_provider" in item["independence_basis"] and item["model_provider"] == proposer["model_provider"]:
+                raise ValueError("Different-provider independence claim does not match provider metadata")
+
     objections = _bounded_list(value.get("objections", []), "objections", maximum=100)
     normalized_objections = []
     objection_ids: set[str] = set()
@@ -222,6 +236,10 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
         objection_ids.add(objection_id)
         if objection["reviewer_agent_id"] not in agent_ids:
             raise ValueError("Objection reviewer must be a registered council participant")
+        reviewer = next(item for item in normalized_opinions
+                        if item["agent_id"] == objection["reviewer_agent_id"])
+        if reviewer["role"] not in {"DOMAIN_REVIEWER", "RED_TEAM", "EVIDENCE_REVIEWER"}:
+            raise ValueError("The proposer/observer cannot author a formal adversarial objection")
         if objection["claim_id"] not in claim_ids:
             raise ValueError("Objection references a missing claim")
         severity = _required(objection["severity"], "objection.severity", max_length=16)
@@ -233,8 +251,8 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
                                         "objection.resolution_evidence_ids", maximum=50)
         if any(ref not in evidence_ids for ref in list(refs) + list(resolution_refs)):
             raise ValueError("Objection references missing evidence")
-        if status == "REJECTED_WITH_EVIDENCE" and not resolution_refs:
-            raise ValueError("Rejected objections require resolution evidence")
+        if status != "OPEN" and not resolution_refs:
+            raise ValueError("Resolved objections require resolution evidence")
         normalized_objections.append({
             "objection_id": objection_id,
             "reviewer_agent_id": objection["reviewer_agent_id"],
@@ -265,7 +283,7 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         "envelope_id": _required(value["envelope_id"], "envelope_id", max_length=128),
         "mission_id": _required(value["mission_id"], "mission_id", max_length=128),
-        "compartment": _required(value["compartment"], "compartment", max_length=128),
+        "compartment": envelope_compartment,
         "risk_level": _required(value["risk_level"], "risk_level", max_length=32),
         "state": state,
         "created_at": value["created_at"], "expires_at": value["expires_at"],
