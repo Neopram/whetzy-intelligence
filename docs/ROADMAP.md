@@ -110,3 +110,21 @@ La actualización es documental. No certifica que las fases estén implementadas
 - Exact-HEAD GitHub workflow runs: none returned.
 - Source PR #26 remains OPEN and unmerged; its two roadmap documents are ported to PR #25, preserving the source PR for provenance.
 - No tests executed. All newly added tests remain TEST_AUTHORED. No merge/deploy or runtime/provider/agent/financial activation occurred. Whetzy repository was not modified.
+
+## Addendum — Global Data Intelligence (2026-11-29)
+
+GDI is now a cross-cutting institutional workstream, not a new department or an additional roadmap denominator. It extends existing data/knowledge/market foundations and maps to:
+
+- **W0 / phase 00:** repository reality, source overlap, evidence and contract audit.
+- **W1 / phases 02–04:** identity, gateway, policy enforcement, quotas, scheduler and recovery.
+- **W10 / phases 12–13:** AQIL market-data provenance, point-in-time datasets, institutional graph, paper-only research and model-risk controls.
+- **Phase 14:** provider vault, connector catalog, source entitlements, endpoint allowlists and revocation.
+- **Phase 17:** optional data providers, terms, quotas, cost and ROI review.
+- **Phase 18:** any future production data capability, requiring independent review and explicit FGT approval.
+- **Phase 19:** Whetzy read-only data boundary and end-to-end isolation.
+
+The detailed work packages are in WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md. These work packages are subordinate execution units, not extra canonical phases or legacy waves. The 12 legacy gates W0–W11 and canonical phases 00–20 retain their existing denominators.
+
+**Current reality:** GDI is not operational. Existing source/knowledge/search/feed/fetch/market-data/graph components are bounded foundations. AQIL provider rights remain OWNER_RECORDED_UNVERIFIED, providers disabled, and datasets QUARANTINED_NOT_RESEARCH_READY. No global acquisition scheduler, normalized historical archive, unified entitlement gateway or department-wide dataset distribution has been proven.
+
+**Immediate order:** finish the source/caller/rights crosswalk; approve the canonical dataset and entitlement contracts; then implement a minimal registry/gateway and one official, rights-reviewed macro dataset end-to-end before expanding connector breadth. Do not activate sources, credentials, workers or paid fallbacks as part of documentation work.
