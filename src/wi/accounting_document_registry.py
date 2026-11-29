@@ -31,7 +31,7 @@ class AccountingDocumentRegistry:
   self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS accounting_documents(
     document_id TEXT PRIMARY KEY,entity_key TEXT NOT NULL CHECK(entity_key='WI_OPERATING'),
     document_type TEXT NOT NULL,counterparty_ref_hash TEXT NOT NULL,
