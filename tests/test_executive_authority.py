@@ -82,5 +82,21 @@ class ExecutiveAuthorityTests(unittest.TestCase):
                 db.execute("DELETE FROM executive_authority_audit WHERE audit_id=1")
         self.assertTrue(self.ledger.verify_chain()[0])
 
+
+    def test_snapshot_verifies_owner_inside_read_transaction(self):
+        original=self.sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.sessions.verify=verify_in_transaction
+        self.authority.snapshot(owner_token=self.token)
+        self.assertEqual(observed,[True])
+        revoked=self.sessions.issue()
+        original(revoked)
+        self.sessions.revoke(revoked)
+        with self.assertRaises(ExecutiveAuthorityError):
+            self.authority.snapshot(owner_token=revoked)
+
 if __name__ == "__main__":
     unittest.main()
