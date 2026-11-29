@@ -22,6 +22,17 @@ PY_IMPORT = re.compile(r"^(?:from\s+([\w.]+)|import\s+([\w.]+))", re.MULTILINE)
 SQLITE_DDL = re.compile(r"\b(CREATE\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX|CREATE\s+TRIGGER|ALTER\s+TABLE|DROP\s+TABLE)\b", re.IGNORECASE)
 SQLITE_PRAGMA = re.compile(r"\bPRAGMA\s+(user_version|table_info|foreign_keys|journal_mode|integrity_check)\b", re.IGNORECASE)
 SQLITE_TRANSACTION = re.compile(r"\bBEGIN\s+IMMEDIATE\b|append_in_transaction", re.IGNORECASE)
+SQLITE_SCHEMA_FACT_PATTERNS = {
+    "table": re.compile(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "index": re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "trigger": re.compile(r"\bCREATE\s+TRIGGER\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "foreign_key": re.compile(r"\bFOREIGN\s+KEY\b", re.IGNORECASE),
+    "references": re.compile(r"\bREFERENCES\s+([A-Za-z_][\w]*)", re.IGNORECASE),
+    "check": re.compile(r"\bCHECK\s*\(", re.IGNORECASE),
+    "unique": re.compile(r"\bUNIQUE\b", re.IGNORECASE),
+    "not_null": re.compile(r"\bNOT\s+NULL\b", re.IGNORECASE),
+    "primary_key": re.compile(r"\bPRIMARY\s+KEY\b", re.IGNORECASE),
+}
 
 
 
@@ -71,6 +82,7 @@ def scan(root: Path) -> dict[str, Any]:
     file_records: list[dict[str, Any]] = []
     sqlite_connections: list[dict[str, Any]] = []
     sqlite_schema_operations: list[dict[str, Any]] = []
+    sqlite_schema_facts: list[dict[str, Any]] = []
     sqlite_transaction_sites: list[dict[str, Any]] = []
 
     for path in files:
@@ -118,6 +130,12 @@ def scan(root: Path) -> dict[str, Any]:
                             sqlite_schema_operations.append({"path": rel, "line": getattr(node, "lineno", 1), "operation": re.sub(r"\s+", " ", match.group(1).upper())})
                         for match in SQLITE_PRAGMA.finditer(node.value):
                             sqlite_schema_operations.append({"path": rel, "line": getattr(node, "lineno", 1), "operation": "PRAGMA " + match.group(1).upper()})
+                        facts = []
+                        for fact_name, pattern in SQLITE_SCHEMA_FACT_PATTERNS.items():
+                            for match in pattern.finditer(node.value):
+                                facts.append({"kind": fact_name, "name": match.group(1) if match.lastindex else None})
+                        if facts:
+                            sqlite_schema_facts.append({"path": rel, "line": getattr(node, "lineno", 1), "facts": facts})
                 for line_number, line in enumerate(source.splitlines(), start=1):
                     if SQLITE_TRANSACTION.search(line):
                         sqlite_transaction_sites.append({"path": rel, "line": line_number, "kind": line.strip()[:160]})
@@ -163,6 +181,7 @@ def scan(root: Path) -> dict[str, Any]:
             "python_syntax_errors": len(python_errors),
             "sqlite_connection_sites": len(sqlite_connections),
             "sqlite_schema_operations": len(sqlite_schema_operations),
+            "sqlite_schema_fact_blocks": len(sqlite_schema_facts),
             "sqlite_transaction_sites": len(sqlite_transaction_sites),
         },
         "python_modules": python_modules,
@@ -173,7 +192,7 @@ def scan(root: Path) -> dict[str, Any]:
         "python_syntax_errors": python_errors,
         "ui_api_literals": sorted(api_literals),
         "imports": imports,
-        "sqlite_inventory": {"connections": sqlite_connections, "schema_operations": sqlite_schema_operations, "transaction_sites": sqlite_transaction_sites, "limitations": ["Static AST/string-literal discovery only; dynamically constructed SQL and indirect connection factories may be missed.", "Connection expressions are not proof of the effective on-disk database path.", "DDL discovery does not establish historical schema compatibility or migration correctness.", "Every discovered database path and schema operation requires human review against runtime wiring and supported data snapshots."]},
+        "sqlite_inventory": {"connections": sqlite_connections, "schema_operations": sqlite_schema_operations, "schema_facts": sqlite_schema_facts, "transaction_sites": sqlite_transaction_sites, "limitations": ["Static AST/string-literal discovery only; dynamically constructed SQL and indirect connection factories may be missed.", "Connection expressions are not proof of the effective on-disk database path.", "DDL discovery does not establish historical schema compatibility or migration correctness.", "Every discovered database path and schema operation requires human review against runtime wiring and supported data snapshots."]},
         "files": file_records,
         "limitations": [
             "Filesystem inventory is not proof that code is reachable or operational.",
