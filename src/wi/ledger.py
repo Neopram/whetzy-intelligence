@@ -148,6 +148,8 @@ class EventLedger:
         """Read events through a caller-owned transaction for a consistent authorized snapshot."""
         if not 1 <= limit <= 10000:
             raise ValueError("limit must be between 1 and 10000")
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
         order = "DESC" if latest else "ASC"
         if aggregate_id is None:
             rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
@@ -169,6 +171,8 @@ class EventLedger:
 
     def verify_chain_in_transaction(self, db: sqlite3.Connection) -> tuple[bool, int | None]:
         """Verify the complete chain using the caller's read/write snapshot."""
+        if db.row_factory is None:
+            db.row_factory = sqlite3.Row
         rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
         previous_hash = "GENESIS"
         for row in rows:
