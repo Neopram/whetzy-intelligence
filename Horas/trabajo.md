@@ -566,3 +566,17 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Se confirmó que el pipeline upstream genera el paquete MSI mediante `wixl`; no se presupone que todo asset MSI lleve firma Authenticode.
 - El instalador exige siempre el SHA-256 publicado del release fijado. Si Authenticode está presente, debe ser válido y el editor debe identificar Cloudflare; si el estado es `NotSigned`, permite continuar únicamente tras validar el hash exacto. Cualquier otro estado bloquea.
 - El runbook, índice y perfil de despliegue ya describen esta política; no afirmar que el MSI necesariamente está firmado.
+
+## 23. Windows Cloudflare bootstrap integrated — 2026-11-29
+
+- PR #37 — [Windows Cloudflare Tunnel bootstrap with Access JWT validation](https://github.com/Neopram/whetzy-intelligence/pull/37) — MERGED.
+- Merge commit: `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`.
+- Canonical `main` checkpoint: `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`.
+- Integrado el instalador Windows `cloudflared 2026.11.2` con SHA-256 fijado y política Authenticode condicional.
+- Integrados los scripts para preparar el Tunnel y generar `originRequest.access.required: true` con `teamName` y AUD exactos, y para iniciarlo solo tras confirmación Owner de Access.
+- Integrado el cierre del bypass Host en `/api/health` para que solo `PRIVATE_GATEWAY` lo use; el modo `LOCAL_TRUSTED_TUNNEL` mantiene Host exacto.
+- Los trabajadores, agentes, providers, wallets, finance real y pagos continúan apagados.
+- Cloudflare account-side sigue sin configurar: no Access app/Allow policy, login, Tunnel UUID/credentials, DNS route ni proceso `cloudflared`.
+- Windows: no se instaló MSI ni se ejecutó el launcher. PowerShell, hash, Authenticode, `cloudflared ingress validate` y tests exact-SHA están pendientes para el cierre.
+
+**Resultado:** código y bootstrap Windows integrados en `main`; ninguna instancia WI está ejecutándose y el acceso remoto no está publicado.
