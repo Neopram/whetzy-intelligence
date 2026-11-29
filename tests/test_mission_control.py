@@ -2704,5 +2704,35 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIsNone(coordination.verify_token)
         self.assertFalse(hasattr(research, "reviewer_authority"))
 
+    def test_runtime_host_attach_rejects_knowledge_owner_authority_substitution_without_partial_mutation(self):
+        sessions = object()
+        canonical_owner_sessions = object()
+        substituted_owner_sessions = object()
+        database = "/tmp/wi-knowledge-owner-test.sqlite3"
+        knowledge = SimpleNamespace(
+            database=database,
+            owner_id="FGT",
+            owner_sessions=substituted_owner_sessions,
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None,
+            database=database,
+            owner_sessions=canonical_owner_sessions,
+            knowledge=knowledge,
+            verify_principal=verifier,
+            coordination=coordination,
+        )
+        with self.assertRaisesRegex(RuntimeError, "KnowledgeStore must use"):
+            attach_runtime_host(server, {
+                "sessions": sessions,
+                "owner_sessions": canonical_owner_sessions,
+                "agent_ids": [],
+            })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+
 if __name__ == "__main__":
     unittest.main()
