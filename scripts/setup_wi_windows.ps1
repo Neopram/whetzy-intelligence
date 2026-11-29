@@ -6,7 +6,8 @@ param(
     [string]$PrivateTunnelOrigin = "",
     [switch]$InstallCloudflared,
     [switch]$SkipBackupTask,
-    [switch]$Start
+    [switch]$Start,
+    [switch]$EnableWhetzyGitHubApp
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,6 +20,9 @@ if (-not [Environment]::Is64BitOperatingSystem) {
 }
 if ($Port -lt 1 -or $Port -gt 65535) {
     throw "Port must be between 1 and 65535."
+}
+if ($EnableWhetzyGitHubApp -and -not $Start) {
+    throw "-EnableWhetzyGitHubApp requires -Start; the provider is prepared only as part of an explicit Mission Control launch."
 }
 if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin) -and
     $PrivateTunnelOrigin -notmatch '^https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?$') {
@@ -148,6 +152,9 @@ if ($Start) {
     }
     if (-not [string]::IsNullOrWhiteSpace($PrivateTunnelOrigin)) {
         $DeployArguments["PrivateTunnelOrigin"] = $PrivateTunnelOrigin
+    }
+    if ($EnableWhetzyGitHubApp) {
+        $DeployArguments["EnableWhetzyGitHubApp"] = $true
     }
     Write-Host ""
     Write-Host "Starting WI Mission Control. The initial Owner token is shown once by deploy_local.ps1."
