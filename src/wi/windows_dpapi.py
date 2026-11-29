@@ -332,6 +332,13 @@ class WindowsDPAPICredentialVault:
             self._write(state)
         return {"secret_id": secret_id, "stored": True, "secret_material_returned": False}
 
+    def has_secret(self, secret_id):
+        """Check whether a named secret exists without decrypting or exposing it."""
+        secret_id = self._validate_secret_id(secret_id)
+        with self._lock:
+            state = self._read()
+            return secret_id in state["secrets"]
+
     def get_secret(self, secret_id):
         """Return one explicitly requested secret to a trusted adapter in process memory."""
         import base64
