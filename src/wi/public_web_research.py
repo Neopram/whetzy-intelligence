@@ -21,12 +21,15 @@ class PublicWebResearch:
     search_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,query_hash TEXT NOT NULL,query_text TEXT NOT NULL,
     result_count INTEGER NOT NULL,results_json TEXT NOT NULL,results_hash TEXT NOT NULL,status TEXT NOT NULL,
     created_at TEXT NOT NULL)""")
- def search(self,*,query:str,actor_id:str,adapter)->dict:
+ def search(self,*,query:str,actor_id:str,adapter,owner_session:str|None=None)->dict:
   if not isinstance(query,str) or not query.strip() or len(query)>1000:raise ValueError("Public query must be 1–1000 characters")
   if not isinstance(actor_id,str) or not actor_id.strip():raise ValueError("Authenticated actor is required")
   day=utc_now()[:10]
-  with sqlite3.connect(self.database) as db:
+  with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
+   if self.owner_sessions is not None:
+    if not owner_session:raise PermissionError("Owner session required for public web research")
+    self._authorize_owner_read(db,owner_session)
    row=db.execute("SELECT requests FROM web_research_quota WHERE day=?",(day,)).fetchone()
    used=row[0] if row else 0
    if used>=self.daily_limit:raise PermissionError("WI daily public research budget exhausted")
@@ -54,6 +57,7 @@ class PublicWebResearch:
   digest=hashlib.sha256(payload.encode()).hexdigest()
   with sqlite3.connect(self.database,timeout=10) as db:
    db.execute("BEGIN IMMEDIATE")
+   if self.owner_sessions is not None:self._authorize_owner_read(db,owner_session)
    db.execute("INSERT INTO web_research_runs VALUES(?,?,?,?,?,?,?,?,?)",
     (search_id,actor_id,hashlib.sha256(query.encode()).hexdigest(),query.strip(),len(cleaned),payload,digest,"QUARANTINED",utc_now()))
    self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="public-web-search-v1",domain="knowledge-source",
