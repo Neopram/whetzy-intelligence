@@ -385,3 +385,40 @@ Regression tests AUTHORED / NOT EXECUTED:
 - No exact-SHA tests, CI run, provider invocation, runtime startup, worker activation or independent review is claimed.
 
 The P0 code changes do not close AOS-2/AOS-4/AOS-7 acceptance gates. They make the qualification invariant stronger; test execution, review and end-to-end integration are still required.
+
+ 
+## 14. Runtime context provenance and reviewer qualification — 2026-11-29
+
+### 14.1 ContextManifest is now bound to the task result path
+
+The first runtime binding tranche now:
+- re-retrieves the exact task context references immediately before provider invocation under current ContextRegistry ACL, department, compartment, data-class, expiry and freshness rules;
+- computes a per-reference effective ACL fingerprint covering record state, allowed agents, compartment policy, data class ceiling, expiry and request freshness scope;
+- compares the second retrieval with the metadata used to construct the prompt (source ref/hash, content hash, ACL hash, class and publication version);
+- fails closed to BLOCKED_RECONCILIATION if a reference disappears, is revoked, expires, fails integrity, changes source/content/policy or exceeds freshness;
+- stores a hash-addressed ContextManifest in ArtifactVault metadata, with content SHA, source SHA, ACL-policy SHA, data class, trust state, model/config generation, policy constraints, token budget and exact task/principal identity;
+- records the manifest hash and skill assessment ID in runtime.result.persisted ledger metadata while the artifact itself retains the full hash-only manifest;
+- does not copy retrieved content or credentials into the manifest or append raw confidential context to audit events.
+
+The manifest's authorization_effect is NONE. It is an integrity/provenance record, never an authorization token. Retrieved records remain UNTRUSTED_EVIDENCE. The provider interface currently has no tool-schema invocation in this task path, so the manifest records an empty tool list rather than claiming tool schemas were passed to the model.
+
+Context reads use an explicit default freshness ceiling of 365 days if a task does not carry a narrower limit. Explicit windows are bounded to 1–3650 days. Token estimation is conservative byte-length/4 approximation over composed context text; it is not a provider-tokenizer guarantee.
+
+### 14.2 Independent review now shares the canonical skill evidence gate
+
+TaskScheduler already required an authenticated reviewer session, department membership, identity distinct from the author, an audit/independent-review declared skill and an assessment meeting score/sample/runtime-version thresholds. The prior SQL-only reviewer read did not consume Career invalidation events.
+
+The evolution branch now injects the same KnowledgeRegistry into TaskScheduler from AgentRuntime and resolves reviewer qualification through latest_assessment_in_transaction inside the active review transaction. The review ledger event now carries assessment ID, rubric, evidence reference, evaluator, score, sample size and runtime version. Missing, stale, malformed, self-assessed or runtime-mismatched review evidence fails closed before task_submissions/task_queue acceptance is committed.
+
+A regression test stales reviewer audit evidence and confirms acceptance remains PENDING/AWAITING_REVIEW. The dynamic independent-review path is therefore evidence-aware; advance assignment/reservation of a specific named reviewer, reviewer load, conflict groups, and a proposal-to-scheduler reviewer lifecycle remain open.
+
+### 14.3 Tests and activation
+
+New tests are AUTHORED / NOT EXECUTED:
+- context retrieval emits ACL policy hashes in results and context.retrieved events;
+- ContextManifest includes source and ACL digests and verifies deterministically;
+- runtime artifact and runtime.result.persisted event carry the manifest hash;
+- context revocation injected after prompt composition suppresses provider execution and releases budget/quota;
+- stale reviewer evidence blocks independent acceptance without changing the pending submission.
+
+The implementation has not been run on this branch in a local test environment. No suite, CI, provider, worker, VM, external channel, deployment or security certification is claimed.
