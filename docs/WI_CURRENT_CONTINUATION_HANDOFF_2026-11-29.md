@@ -927,3 +927,14 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Static review of Mission Control still shows KnowledgeStore GET facades Owner-authenticated, POST namespace fail-closed at 405, and ResearchIntelligence exposed only through Owner-authenticated summary in inspected routes. This is source inspection only, not a dynamic HTTP test.
 - RuntimeHost creates and attaches canonical graph / DecisionJournal services; raw graph and DecisionJournal methods remain trusted-internal primitives. No agent-scoped DecisionJournal forecast reader was identified in inspected source.
 - Next: use the receiver-aware report from an exact local checkout, manually reconcile all consumers, and then add missing authenticated façades or prevent accidental public exposure where evidence warrants. Keep PR #25 Draft/unmerged pending tests and CI.
+
+
+## 51. Final exact-head snapshot — receiver-aware inventory and fixture correction — 2026-11-29
+
+- PR #25 exact HEAD: `15a3e488d08e86f6ca2cb038beaf072f1ebcdb3b`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR state: OPEN, merged=false, draft=true, mergeable=false; 3925 commits; 584 changed files; +114824 / -1516.
+- Final scanner implementation commit: `bb164a4aaed32e328a428496e9d3cbac3cc5296c`.
+- Receiver-aware regression commit: `68c2a561c94ca8cc2b1ecb976993850b3924b93b`; fixture newline correction commit: `15a3e488d08e86f6ca2cb038beaf072f1ebcdb3b`. The final test source was re-fetched at this exact HEAD and the fixture now contains valid Python newline escapes.
+- Latest exact-HEAD workflow runs: 0. No tests were executed. The source correction is not a test result.
+- Report and boundary matrix now explain that method-name-only matches are unresolved candidates, not confirmed consumers. No consumer is promoted to a confirmed runtime caller based only on AST output.
+- GDI-00B remains IN_PROGRESS. No acceptance control promoted. No merge, deployment, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred.
