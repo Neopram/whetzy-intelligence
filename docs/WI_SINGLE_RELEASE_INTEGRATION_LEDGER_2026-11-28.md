@@ -503,3 +503,6 @@ External-action and resource-budget reconciliation HTTP routes now verify Owner 
 
 
 Task-lease release and interrupted supervisor-tick reconciliation routes now use service methods that verify the live Owner session inside the same write transaction as their state transitions and EventLedger entries. Both enforce the configured Owner identity and strict request fields; revoked sessions are denied without mutation. Regressions authored, not executed.
+
+
+Resource budget limit and alert-policy changes now use authenticated service methods that verify the Owner session inside the SQLite/EventLedger transaction. Provider usage calibration evidence recording has the same authenticated method. Mission Control rejects revoked sessions and unexpected fields on the budget configuration routes. Regressions authored, not executed.
