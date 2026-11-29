@@ -143,3 +143,5 @@ Before declaring any branch complete:
 - [Global open-source discovery wave B — 2026-11-29](WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md) — protocols, evaluation, policy, data, quant, blockchain and ERP candidates with license cautions.
 
 - [MissionPlanDispatcher approval authorization audit — 2026-11-29](WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md) — service-level Owner session verification for exact-plan approval and dispatch.
+
+- [Institutional Graph and DecisionJournal authorization audit — 2026-11-29](WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md) — reuses existing temporal graph/forecast foundations and closes Owner check/use gaps.
