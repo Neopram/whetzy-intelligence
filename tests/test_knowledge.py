@@ -574,6 +574,36 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual(0, reviews)
         self.assertEqual(0, events)
 
+    def test_assess_claim_rejects_evidence_after_document_rights_restriction(self):
+        self.register_enabled_source()
+        doc = self.ingest("supporting evidence before document-rights restriction")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights checked", evidence_refs=["rights:approved"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.create_claim(claim_id="c-document-restricted",
+            normalized_claim="Claim must not rely on document-restricted evidence",
+            claim_type="FACTUAL", scope="test", time_window="2026",
+            created_by="researcher")
+        self.store.attach_evidence(claim_id="c-document-restricted",
+            document_id=doc["document_id"], relation="SUPPORTS",
+            excerpt="Previously reviewed support", locator="paragraph:1",
+            actor_id="researcher")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE knowledge_documents SET rights_status='permission_required' WHERE document_id=?",
+                (doc["document_id"],))
+        with self.assertRaisesRegex(PermissionError, "Document rights are not cleared"):
+            self.store.assess_claim(claim_id="c-document-restricted", status="SUPPORTED",
+                confidence_rationale="A previously accepted document exists",
+                assessment_reason="Attempt after document-rights restriction",
+                next_review_at=None, reviewer_id="owner", actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute("SELECT status FROM knowledge_claims WHERE claim_id='c-document-restricted'").fetchone()[0]
+            reviews = db.execute("SELECT COUNT(*) FROM knowledge_reviews WHERE target_id='c-document-restricted'").fetchone()[0]
+            events = db.execute("SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.claim.assessed' AND aggregate_id='c-document-restricted'").fetchone()[0]
+        self.assertEqual("UNVERIFIED", status)
+        self.assertEqual(0, reviews)
+        self.assertEqual(0, events)
+
 
 if __name__ == "__main__":
     unittest.main()
