@@ -519,7 +519,7 @@ def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whe
  institutional_graph=(InstitutionalGraph(database,ledger) if owner_sessions is not None else None)
  institutional_graph_access=(InstitutionalGraphOwnerAccess(institutional_graph,owner_sessions)
   if institutional_graph is not None else None)
- decision_journal=(DecisionJournal(database,ledger,owner_id=owner_id)
+ decision_journal=(DecisionJournal(database,ledger,owner_id=owner_id,runtime_sessions=sessions)
   if owner_sessions is not None else None)
  authorship_authority=RuntimeArtifactAuthorshipAuthority(database)
  product_lifecycle=(ProductLifecycle(database,registry=asset_registry,
