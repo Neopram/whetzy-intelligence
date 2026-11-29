@@ -178,6 +178,7 @@ Install the latest 64-bit MSI using the repository helper:
 
 ```powershell
 .\scripts\install_cloudflared.ps1
+# Open a new PowerShell window after MSI setup to refresh PATH.
 cloudflared.exe --version
 ```
 
@@ -254,7 +255,7 @@ The script refuses to run unless the operator passes `-AccessAppAndOwnerPolicyVe
 
 First prove the interactive Tunnel works and confirm Access policy behavior. Only then consider installing `cloudflared` as a Windows service, following [Cloudflare's Windows service guide](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/as-a-service/windows/). Keep the service's certificate, tunnel JSON and config ACL-restricted; do not put Tunnel tokens in command history, scripts or Git.
 
-## 6. Local Windows deployment
+## 7. Local Windows deployment
 
 For a private local instance, use:
 
@@ -276,9 +277,9 @@ The launcher:
 
 The local launcher is the current usable private-first deployment path. It is not a cloud deployment and does not establish a cloud backup.
 
-## 7. Backups and recovery
+## 8. Backups and recovery
 
-### 7.1 Windows local backup
+### 8.1 Windows local backup
 
 From the repository root, create a private backup outside the live data directory:
 
@@ -314,7 +315,7 @@ The backup script verifies `PRAGMA integrity_check` and emits the backup path, s
 
 A backup on the same volume is not disaster recovery. Before production, copy an encrypted backup to a separate access-controlled location, verify that it can be restored into a separate test directory, inspect the ledger hash chain and record the recovery point. Do not overwrite the live database during a restore. Stop the application first and use a reviewed restore procedure.
 
-## 8. Staged capability activation — later phases
+## 9. Staged capability activation — later phases
 
 The architecture is prepared to evolve, but each subsystem remains separately gated. No subsystem below is turned on by deploying the control plane.
 
@@ -340,7 +341,7 @@ The architecture is prepared to evolve, but each subsystem remains separately ga
 - Paid model fallback and unbounded spend remain prohibited.
 - External publication, customer contact, payment collection, production Whetzy writes and irreversible actions require separate exact-scope Owner approval.
 
-## 9. Pre-deploy checklist
+## 10. Pre-deploy checklist
 
 Before committing staged Railway changes:
 
@@ -362,7 +363,7 @@ Before committing staged Railway changes:
 - [ ] Exact-SHA verifier, security review and smoke tests are recorded.
 - [ ] FGT has approved the environment patch and one controlled deployment.
 
-## 10. Post-deploy smoke checks
+## 11. Post-deploy smoke checks
 
 After a separately approved deployment:
 
@@ -382,7 +383,7 @@ After a separately approved deployment:
 Record the deployed SHA, image digest, environment, gateway, volume, backup references, smoke-test result and approver. Do not report production readiness from a successful container boot alone.
 
 
-## 11. Live infrastructure checkpoint — 2026-11-29
+## 12. Live infrastructure checkpoint — 2026-11-29
 
 ### Railway account result
 
@@ -423,7 +424,7 @@ The machine-readable intent is recorded in `config/deployment_profile.json`. Its
 
 No project creation retry should be made until the Owner has deliberately resolved the expired-trial/plan decision.
 
-## 12. Cloudflare integration checkpoint — 2026-11-29
+## 13. Cloudflare integration checkpoint — 2026-11-29
 
 PR #35 has been merged to canonical `main` as `d6b2e40f9e7b2926ce1765c9292865374e30be79`. The `LOCAL_TRUSTED_TUNNEL` support is now part of the integrated application.
 
