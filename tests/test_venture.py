@@ -119,7 +119,7 @@ class VentureFoundryTests(unittest.TestCase):
                 self.foundry.attach_prototype(venture_id="v1",
                     prototype_ref="artifact:atomic", actor_id="engineer", cost_eur=0)
         self.assertIsNone(self.foundry.get("v1")["prototype_ref"])
-        self.assertEqual(len(self.ledger.list_events()), before + 3)
+        self.assertEqual(len(self.ledger.list_events()), before + 4)
 
     def test_paid_prototype_is_rejected(self):
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
