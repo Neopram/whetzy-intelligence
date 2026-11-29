@@ -96,6 +96,46 @@ class ResearchIntelligenceTests(unittest.TestCase):
   with sqlite3.connect(self.db) as db:
    self.assertEqual("UNVERIFIED",db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone()[0])
 
+ def test_authenticated_evidence_review_uses_claim_scope_and_canonical_reviewer(self):
+  self.source("review-auth-source","group-a")
+  self.r.add_evidence(evidence_id="review-auth-evidence",claim_id="claim-1",source_id="review-auth-source",
+   relation="SUPPORTS",excerpt="Evidence",locator="paragraph:review-auth",reviewer_id="submitter")
+  class ReviewerAuthority:
+   def __init__(self):self.checked=False
+   def verify_reviewer_in_transaction(self,token,*,category,scope,_connection):
+    self.checked=_connection.in_transaction and token=="reviewer-session" and category=="RESEARCH" and scope=="claim:claim-1"
+    if not self.checked:raise PermissionError()
+    return SimpleNamespace(reviewer_id="qualified-reviewer")
+  authority=ReviewerAuthority()
+  result=self.r.review_evidence_authenticated(evidence_id="review-auth-evidence",
+   reviewer_session="reviewer-session",reviewer_authority=authority,accept=True)
+  self.assertTrue(authority.checked)
+  self.assertEqual("qualified-reviewer",result["reviewer_id"])
+  self.assertEqual("ACCEPTED",result["review_status"])
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(("qualified-reviewer",),db.execute(
+    "SELECT actor_id FROM event_ledger WHERE event_type='research.evidence.reviewed' AND aggregate_id='review-auth-evidence'").fetchone())
+
+ def test_authenticated_evidence_review_denies_revoked_or_submitter_identity_without_mutation(self):
+  self.source("review-deny-source","group-a")
+  self.r.add_evidence(evidence_id="review-deny-evidence",claim_id="claim-1",source_id="review-deny-source",
+   relation="SUPPORTS",excerpt="Evidence",locator="paragraph:review-deny",reviewer_id="submitter")
+  class ReviewerAuthority:
+   def __init__(self,identity):self.identity=identity
+   def verify_reviewer_in_transaction(self,token,*,category,scope,_connection):
+    if token!="live-session" or not _connection.in_transaction or category!="RESEARCH" or scope!="claim:claim-1":
+     raise PermissionError()
+    return SimpleNamespace(agent_id=self.identity)
+  with self.assertRaises(PermissionError):
+   self.r.review_evidence_authenticated(evidence_id="review-deny-evidence",
+    reviewer_session="revoked-session",reviewer_authority=ReviewerAuthority("qualified"),accept=True)
+  with self.assertRaises(PermissionError):
+   self.r.review_evidence_authenticated(evidence_id="review-deny-evidence",
+    reviewer_session="live-session",reviewer_authority=ReviewerAuthority("submitter"),accept=True)
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(("PENDING",),db.execute(
+    "SELECT review_status FROM claim_evidence WHERE evidence_id='review-deny-evidence'").fetchone())
+
  def test_promotion_row_rolls_back_when_promotion_audit_fails(self):
   self.source("promotion-a","group-a");self.source("promotion-b","group-b")
   self.evidence("promotion-e1","promotion-a","SUPPORTS")
