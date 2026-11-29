@@ -36,7 +36,8 @@ The default remains research/paper-only. The Owner must approve each consequenti
 ## 4. Immediate prerequisites and fail-closed requirements
 
 - **Runtime:** `config/runtime_principals.json` is empty. The host requires enabled principals matching registered profiles, assigned runtime versions, independent skill assessments (score ≥0.80, sample ≥3, evaluator different from learner), clearance/compartment grants, Owner approval references and `WI_RUNTIME_SESSION_SECRET`. No principal or secret may be fabricated.
-- **Model providers:** the catalog candidates are disabled; quota, terms and benchmark evidence are absent or stale. Ollama requires installation and a pulled local model on the actual WI host. Cloud model credentials must be entered only into that host's secret manager.
+- **Model providers:** the catalog candidates are disabled; quota, terms and benchmark evidence are absent or stale. Ollama requires installation and a pulled local model on the actual WI host. Cloud model credentials must be entered only into that host's secret manager. The read-only Owner status route now returns evidence/freshness blockers at GET /api/providers/status; it does not connect or activate a model.
+- **Provider preflight:** GET /api/providers/status and GET /api/research/providers/status now report whether configuration and current evidence are sufficient for Owner activation review. They expose only credential presence, never secret values, and explicitly do not probe network or account connectivity. See docs/WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md.
 - **Research provider:** Tavily remains disabled and requires `WI_TAVILY_API_KEY`, current account/quota/terms review and public-only use. The key must never be committed or pasted into chat.
 - **Financial connectivity:** wallet manifest is disabled/read-only design only; no chain, token or account allowlists or live adapters are configured. Read-only research and paper simulation are distinct from custody or execution.
 - **Deployment:** Mission Control enforces loopback binding. A remote deployment requires a documented private access topology, TLS, secure secret management, persistent SQLite storage/backup, trusted-origin and CSRF controls, rate limits, secure headers, monitoring, recovery and a reviewed threat model.
@@ -71,10 +72,11 @@ The canonical PR remains Draft until those gates are evidenced. No production de
 1. Continue code and documentation consolidation on PR #25; inspect and close only evidence-backed blockers.
 2. Connect Railway to establish the actual project/team and persistent private runtime target; do not expose Mission Control publicly.
 3. Provision the private host, persistent data volume, backup/restore and secrets through the Owner's own provider console/secret manager.
-4. Qualify a small agent pilot and a free/local model; then start only bounded worker scopes.
-5. Enable public research only after provider terms/quota and secret prerequisites are satisfied.
-6. Retain all financial activity in accounting/research/paper mode until separate live-execution review and per-action Owner approval.
-7. Complete exact-SHA tests/security gates, then merge and perform one controlled deployment.
-8. Conduct the requested demonstrations last, using the deployed SHA and auditable evidence.
+4. Read the Owner-only provider preflight endpoints; remediate every evidence blocker and verify terms, quota, benchmark and host credential/local-host evidence from the actual account/host.
+5. Qualify a small agent pilot and a free/local model; then start only bounded worker scopes.
+6. Enable public research only after provider terms/quota and secret prerequisites are satisfied.
+7. Retain all financial activity in accounting/research/paper mode until separate live-execution review and per-action Owner approval.
+8. Complete exact-SHA tests/security gates, then merge and perform one controlled deployment.
+9. Conduct the requested demonstrations last, using the deployed SHA and auditable evidence.
 
 **No activation is claimed merely because this order was issued.** The state ledger above is authoritative until updated with concrete provider/runtime/deployment evidence.
