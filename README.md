@@ -17,7 +17,7 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 
 For the guided local Windows first run, use `scripts/setup_wi_windows.ps1` (preflight only) and add `-Start` to launch Mission Control. The lower-level `scripts/deploy_local.ps1` remains available for direct launches. Optional private daily backups are prepared by the bootstrap and can be managed through `scripts/backup_local.ps1` and `scripts/register_backup_task.ps1`.
 
-For remote Owner access without a dedicated cloud host, the optional [Cloudflare Tunnel + Access path](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) keeps Mission Control bound to `127.0.0.1`; configure Cloudflare Access before publishing its DNS route.
+For remote Owner access without a dedicated cloud host, the optional [Cloudflare Tunnel + Access path](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) keeps Mission Control bound to `127.0.0.1`; configure Cloudflare Access before publishing its DNS route. Whetzy GitHub source observation is a separate, disabled-by-default integration; see the [GitHub App read-only credential setup](docs/WI_WHETZY_GITHUB_APP_CREDENTIAL_SETUP.md).
 
 Windows Cloudflare setup: `scripts/install_cloudflared.ps1` installs the SHA-256-pinned client and verifies Authenticode when present; `scripts/prepare_cloudflare_tunnel.ps1` generates a protected config with origin-side Access JWT validation for the exact application AUD; `scripts/run_cloudflare_tunnel.ps1` validates the config and starts the tunnel only after the Owner attests that the Access policy is active.
 
