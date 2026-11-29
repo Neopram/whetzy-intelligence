@@ -371,3 +371,14 @@ Added regression coverage for transaction-bound inventory/history reads and revo
 ### Resource-budget reconciliation Owner-session binding — 2026-11-29
 
 Extended the reconciliation trust-boundary audit to the separate resource-budget recovery endpoint. The prior route authenticated a principal and then called `reconcile_reservation(owner_id=...)`, leaving a revocation window before the reservation/audit transaction. Added `reconcile_reservation_authenticated()`, which verifies the live Owner session on the same `BEGIN IMMEDIATE` connection used to mutate the reservation, write immutable reconciliation evidence, and append EventLedger. Mission Control now uses that method and maps a revoked session to HTTP 401. Regression coverage verifies the session check is transaction-bound and a revoked session leaves the reservation unchanged. Tests authored, not executed.
+
+
+### Task-lease and supervisor-tick reconciliation HTTP authorization — 2026-11-29
+
+The reconciliation trust-boundary review found two more Owner recovery endpoints that accepted a principal snapshot but did not revalidate the session in the state-transition transaction. Closed both:
+
+- `TaskScheduler.owner_release_after_reconciliation_authenticated()` is now used by `POST /api/owner/tasks/reconcile-expired`. The route enforces the scheduler's configured Owner identity, exact payload fields, and session verification inside the task-queue/evidence/EventLedger transaction.
+- Added `RuntimeSupervisor.resolve_interrupted_authenticated()`; `POST /api/owner/runtime/reconcile` now uses it, enforcing the supervisor's configured Owner identity and transaction-bound session verification while closing the interrupted tick.
+- Revoked sessions return 401 and cannot mutate either state machine.
+
+Regression coverage was added for both service-level transaction binding and HTTP dispatch/revocation. Tests authored, not executed.
