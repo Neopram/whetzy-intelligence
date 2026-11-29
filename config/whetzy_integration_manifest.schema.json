@@ -7,12 +7,14 @@
     "integration_mode",
     "service_principal",
     "allowed_scopes",
+    "future_scopes",
+    "deferred_mutation_scopes",
     "forbidden_scopes",
     "enabled"
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "integration_mode": {
       "enum": [
@@ -20,29 +22,63 @@
       ]
     },
     "service_principal": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "allowed_scopes": {
       "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
       "items": {
-        "type": "string"
+        "enum": [
+          "github.repository.metadata:read",
+          "github.repository.source:read"
+        ]
+      }
+    },
+    "future_scopes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "deferred_mutation_scopes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     },
     "forbidden_scopes": {
       "type": "array",
+      "uniqueItems": true,
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       }
     },
     "synthetic_learner_tenant_required": {
       "const": true
     },
+    "real_learner_data_minimized": {
+      "const": true
+    },
     "owner_2fa_mutations_remain_owner_only": {
       "const": true
     },
+    "contract_version": {
+      "const": "1.1.0"
+    },
     "enabled": {
       "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
     }
   },
-  "additionalProperties": true
+  "additionalProperties": false
 }
