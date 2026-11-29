@@ -804,3 +804,16 @@ All five methods are AUTHORED / NOT EXECUTED.
 - Index update: commit `cb361b7cf5eb2f58f1c2b54f99414929074feeea`, blob `ffa81b0f707986620530f0d9be48cd5f28155e9c`.
 
 Fetch exact live PR #25 metadata after this section commit; do not reuse the previous HEAD snapshot.
+
+
+## 44. Exact candidate snapshot after KnowledgeStore evidence-rights revalidation — 2026-11-29
+
+- Canonical PR: [#25](https://github.com/Neopram/whetzy-intelligence/pull/25), branch `integration/wi-single-release-2026-11-28`, target `main`.
+- Exact candidate HEAD after the KnowledgeStore evidence, perspective and documentation commits: `baae1819cbe36966f378b8a40f4fc0219c7c4dad`.
+- PR metadata: OPEN, DRAFT, unmerged, `mergeable=false`; 3,895 commits; 583 changed files; +114,317 / -1,516.
+- Pull-request workflow runs returned for this exact HEAD: 0. No green CI or executed-test evidence is inferred.
+- Canonical continuation acceptance registry: 214 controls — 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED. This tranche promoted no control.
+- The five current-rights regressions in `tests/test_knowledge.py`, the shared KnowledgeStore eligibility helper and its use by byte retrieval, evidence attachment, claim assessment and source-perspective creation are present at this candidate ref. They remain AUTHORED / NOT EXECUTED.
+- Mission Control's read-only KnowledgeStore POST guard and its no-fall-through regression are also present. The guard refuses the exact `/api/knowledge` base path and nested paths before generic coordination dispatch.
+- No tests, scripts, AST inventories or Actions were run. No runtime, HTTP service, workers, providers, connectors, external ingestion, paid service, financial operation, merge, deployment or Whetzy write occurred.
+- This remains an implementation candidate, not an accepted or production-verified release. GDI-00B and all twelve legacy wave gates remain open.
