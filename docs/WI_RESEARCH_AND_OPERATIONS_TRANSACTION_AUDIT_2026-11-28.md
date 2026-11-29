@@ -404,3 +404,14 @@ The schedule registration and dispatch routes previously relied on a principal s
 - Mission Control now enforces canonical Owner identity and strict payload fields for schedule registration and dispatch. Invalid sessions return 401; noncanonical Owner sessions are forbidden.
 - The one-shot materialize route still has an HTTP Owner precheck but its poller is also used by the explicitly started background loop. It is not described as transaction-bound by this change; its lifecycle/authorization boundary remains a separate review item.
 - Added service regression coverage for transaction-bound registration, revoked-session no-mutation, and dispatch revalidation before enqueue. Tests authored, not executed.
+
+
+### Agent-memory Owner authorization transaction binding — 2026-11-29
+
+The AgentMemoryIndex write paths previously verified FGT Owner authority before opening their write transactions. Updated the shared `_owner()` verifier to accept a caller-owned SQLite connection and moved live session verification inside each `BEGIN IMMEDIATE` transaction for:
+- context indexing and pending-review event creation;
+- Owner review/approval or rejection;
+- memory supersession;
+- memory revocation and linked context disablement.
+
+The Owner identity check remains explicitly pinned to constitutional FGT. Session revocation therefore serializes against the memory lifecycle write rather than relying on a stale pre-transaction principal snapshot. Added regression coverage for transaction-bound verification and no state change after revocation. Tests authored, not executed.
