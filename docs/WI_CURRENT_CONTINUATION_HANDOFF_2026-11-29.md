@@ -333,3 +333,18 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Mission Control now requires RuntimeHost and the HTTP server to share the exact same OwnerSessionAuthority object before attachment.
 - Reviewer, graph, DecisionJournal and OwnerCoordinationBridge dependencies are validated/constructed before any in-memory server reference is changed. Identity failure leaves the server unattached.
 - Added tests for canonical Owner authority, graph/journal attachment and no partial mutation on identity mismatch. **NOT EXECUTED**.
+
+
+## 15. Repeatable GDI-00B consumer inventory — 2026-11-29
+
+- Added `scripts/wi_gdi_consumer_inventory.py`, a standard-library AST discovery tool covering `src/` and `tests/` for KnowledgeStore, ResearchIntelligence, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- The report includes target class definitions, imported constructor aliases, constructor calls, candidate method-call references and parse errors. Candidate references require manual triage; they are not proof of receiver type, runtime reachability, authorization or compartment enforcement.
+- Added `tests/test_gdi_consumer_inventory.py` for import-alias/constructor/method discovery and explicit parse-error reporting.
+- Added `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Reproduction commands:
+  - `python scripts/wi_gdi_consumer_inventory.py --output .wi-verification/gdi-consumer-inventory.json`
+  - `python -m unittest tests.test_gdi_consumer_inventory -v`
+- **Neither command was executed.** The regression source is AUTHORED / NOT EXECUTED. No output inventory, test pass, runtime proof or GDI-00B closure is claimed.
+- This is audit tooling only: no application service behavior, schema, database, dependency, provider setting, credential, allowlist, worker, financial operation or Whetzy repository state changed.
+- Next: run against the exact candidate checkout in the clean local verification phase; manually reconcile every candidate with RuntimeHost construction, Mission Control routes, worker/agent composition and trusted internal callers. Continue with EventLedger actor consistency, graph/journal confinement and compartment policy.
+- GDI-00B remains IN_PROGRESS; no acceptance control or wave is promoted. PR #25 remains Draft, unmerged and undeployed.
