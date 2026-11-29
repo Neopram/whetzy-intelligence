@@ -43,45 +43,59 @@ _OWNER_AUTH_LOCK=threading.Lock()
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
 
 
-def resolve_deployment_network_policy(bind_host: str, environ=None) -> dict:
-    """Resolve the default loopback policy or an exact-origin private-gateway policy.
+def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 8765) -> dict:
+    """Resolve loopback, trusted local-tunnel, or private-service ingress policies.
 
-    Private mode is an explicit opt-in for a service with no public domain, reachable
-    only through a separately authenticated private gateway. The gateway must preserve
-    the browser Origin and set the upstream Host to WI_PRIVATE_ALLOWED_HOST.
+    LOCAL_TUNNEL keeps the WI origin bound to loopback on the Windows host. A local
+    cloudflared process forwards one protected HTTPS hostname to that loopback address,
+    overriding the upstream Host header and preserving the browser HTTPS Origin.
+    PRIVATE_GATEWAY is for a service listening on its private container interface.
     """
     env = os.environ if environ is None else environ
     private_mode = str(env.get("WI_PRIVATE_DEPLOYMENT", "false")).strip().lower() == "true"
-    if not private_mode:
+    local_tunnel_mode = str(env.get("WI_LOCAL_TUNNEL_MODE", "false")).strip().lower() == "true"
+    if private_mode and local_tunnel_mode:
+        raise ValueError("WI_PRIVATE_DEPLOYMENT and WI_LOCAL_TUNNEL_MODE cannot both be enabled")
+
+    if not private_mode and not local_tunnel_mode:
         if bind_host not in {"127.0.0.1", "localhost"}:
-            raise ValueError("Mission Control must bind to loopback unless WI_PRIVATE_DEPLOYMENT=true")
+            raise ValueError("Mission Control must bind to loopback unless a trusted private mode is explicitly enabled")
         return {
             "private_deployment_mode": False,
+            "private_access_mode": "LOOPBACK_ONLY",
             "private_allowed_host": "",
             "private_allowed_origin": "",
         }
 
-    if bind_host != "0.0.0.0":
-        raise ValueError("Private deployment mode must bind to 0.0.0.0 inside the private service network")
-
     raw_host = str(env.get("WI_PRIVATE_ALLOWED_HOST", ""))
     if not raw_host or raw_host != raw_host.strip() or any(ch.isspace() for ch in raw_host):
-        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be an exact private upstream Host value")
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be an exact upstream Host value")
     parsed_host = urlsplit("//" + raw_host)
     try:
-        port = parsed_host.port
+        host_port = parsed_host.port
     except ValueError as exc:
         raise ValueError("WI_PRIVATE_ALLOWED_HOST contains an invalid port") from exc
     hostname = parsed_host.hostname
     if (not hostname or parsed_host.netloc.lower() != raw_host.lower()
             or parsed_host.username or parsed_host.password or parsed_host.path
             or parsed_host.query or parsed_host.fragment
-            or hostname.lower() in {"localhost", "127.0.0.1", "::1"}
             or any(ch in raw_host for ch in "/?#@")):
-        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be one exact non-loopback hostname with an optional port")
-    if port is not None and not 1 <= port <= 65535:
-        raise ValueError("WI_PRIVATE_ALLOWED_HOST port must be between 1 and 65535")
-    allowed_host = raw_host.lower()
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be one exact hostname with an optional port")
+    if host_port != port:
+        raise ValueError(f"WI_PRIVATE_ALLOWED_HOST must include the application port {port}")
+
+    if local_tunnel_mode:
+        if bind_host not in {"127.0.0.1", "localhost"}:
+            raise ValueError("WI_LOCAL_TUNNEL_MODE must keep Mission Control bound to loopback")
+        if hostname.lower() not in {"127.0.0.1", "localhost"}:
+            raise ValueError("WI_LOCAL_TUNNEL_MODE must use a loopback upstream Host header")
+        access_mode = "LOCAL_TRUSTED_TUNNEL"
+    else:
+        if bind_host != "0.0.0.0":
+            raise ValueError("Private service deployment mode must bind to 0.0.0.0 inside its private network")
+        if hostname.lower() in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("WI_PRIVATE_DEPLOYMENT requires a non-loopback private service Host")
+        access_mode = "PRIVATE_GATEWAY"
 
     raw_origin = str(env.get("WI_PRIVATE_ALLOWED_ORIGIN", ""))
     if not raw_origin or raw_origin != raw_origin.strip() or any(ch.isspace() for ch in raw_origin):
@@ -109,7 +123,8 @@ def resolve_deployment_network_policy(bind_host: str, environ=None) -> dict:
 
     return {
         "private_deployment_mode": True,
-        "private_allowed_host": allowed_host,
+        "private_access_mode": access_mode,
+        "private_allowed_host": raw_host.lower(),
         "private_allowed_origin": allowed_origin,
     }
 
@@ -4730,7 +4745,7 @@ def main():
     parser.add_argument("--port",type=int,default=8765)
     args=parser.parse_args()
     try:
-        network_policy=resolve_deployment_network_policy(args.host)
+        network_policy=resolve_deployment_network_policy(args.host, port=args.port)
     except ValueError as exc:
         parser.error(str(exc))
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
@@ -4739,6 +4754,7 @@ def main():
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
     httpd.private_deployment_mode=network_policy["private_deployment_mode"]
+    httpd.private_access_mode=network_policy["private_access_mode"]
     httpd.private_allowed_host=network_policy["private_allowed_host"]
     httpd.private_allowed_origin=network_policy["private_allowed_origin"]
     httpd.ledger=EventLedger(database)
@@ -4781,8 +4797,11 @@ def main():
         prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
-    network_label=("private-gateway-only, Owner-gated" if httpd.private_deployment_mode
-                   else "loopback-only, Owner-gated")
+    network_label={
+        "LOOPBACK_ONLY":"loopback-only, Owner-gated",
+        "LOCAL_TRUSTED_TUNNEL":"loopback-bound, Cloudflare Access tunnel, Owner-gated",
+        "PRIVATE_GATEWAY":"private-gateway-only, Owner-gated",
+    }[httpd.private_access_mode]
     print(f"WI Mission Control ({network_label}) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
