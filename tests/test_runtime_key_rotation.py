@@ -350,6 +350,52 @@ class RuntimeKeyRotationTests(unittest.TestCase):
                 owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-owner",
                 observed_outcome="NOT_ACTIVATED",evidence_refs=["secret-manager:status"])
 
+
+    def test_restart_transport_error_is_uncertain_and_cannot_be_retried(self):
+        class LostResponseProcessManager:
+            def request_restart(self, *, reason_code, timeout_seconds):
+                raise TimeoutError("request may have reached process manager")
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=LostResponseProcessManager())
+        result=coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-restart-lost-response")
+        self.assertEqual(result["status"],"RESTART_OUTCOME_UNCERTAIN")
+        with self.assertRaises(ValueError):
+            coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-restart-lost-response")
+        reconciled=coordinator.reconcile_interrupted_restart(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-restart-lost-response",
+            observed_outcome="UNKNOWN",evidence_refs=["process-manager:request-timeout"])
+        self.assertEqual(reconciled["status"],"RESTART_OUTCOME_UNCERTAIN")
+        self.assertFalse(reconciled["automatic_retry"])
+
+    def test_retry_transport_error_becomes_uncertain_not_pending(self):
+        class FirstDeclinesThenLosesResponse:
+            def __init__(self): self.calls=0
+            def request_restart(self, *, reason_code, timeout_seconds):
+                self.calls+=1
+                if self.calls==1: return {"accepted":False,"manager":"test"}
+                raise TimeoutError("restart may have been accepted")
+        manager=FirstDeclinesThenLosesResponse()
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),process_manager=manager)
+        first=coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-retry-uncertain")
+        self.assertEqual(first["status"],"RESTART_PENDING")
+        second=coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-retry-uncertain")
+        self.assertEqual(second["status"],"RESTART_OUTCOME_UNCERTAIN")
+        with self.assertRaises(ValueError):
+            coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-retry-uncertain")
+        reconciled=coordinator.reconcile_interrupted_restart(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-retry-uncertain",
+            observed_outcome="UNKNOWN",evidence_refs=["process-manager:retry-timeout"])
+        self.assertEqual(reconciled["status"],"RESTART_OUTCOME_UNCERTAIN")
+
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
             owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
