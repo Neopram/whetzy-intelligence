@@ -175,3 +175,14 @@ The regression is authored and has not been executed on the current exact SHA.
 The new production reviewer resolver requires explicit clearance/compartment attributes. Existing test-only SessionAuthority doubles were updated to model explicit grants instead of relying on absent fields; negative fixtures remain explicitly compartment-less. The positive review regression now also asserts the exact clearance decision is persisted in reviewer qualification audit metadata (`required_clearance`, `effective_clearance`, compartment, risk and data class).
 
 This is test-contract alignment and audit-coverage improvement, not a relaxation of production checks. The new and updated tests remain authored, not executed.
+
+
+## 14. Author identity binding for reviewer conflict checks — 2026-11-29
+
+The reviewer resolver now receives an explicit verified task-author identity rather than relying exclusively on the task queue's current assignment:
+- For `review_submission`, the scheduler reads the current PENDING `task_submissions.agent_id` inside the same `BEGIN IMMEDIATE` transaction before resolving the reviewer. That persisted submission author is used for self-review and Academy-evaluator conflict exclusions.
+- For final `complete`, the verified task lease owner (`agent_id`) is passed as the task author.
+- The reviewer and the reviewer-qualification evaluator must each be distinct from the artifact author. This remains separate from organization-wide conflict-of-interest assessment.
+- The regression now simulates `task_queue.assigned_agent_id` changing after submission while the persisted submission author remains `agent-a`; an assessment by that original author must still be rejected.
+
+This closes a queue-assignment-vs-artifact-authorship ambiguity on the existing review path. The regression remains authored, not executed.
