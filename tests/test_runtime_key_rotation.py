@@ -55,6 +55,16 @@ class RuntimeKeyRotationTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_key_rotation_rejects_split_authority_databases(self):
+        other_db = Path(self.tmp.name) / "owner-auth.sqlite3"
+        other_owner = OwnerSessionAuthority(b"q" * 32, other_db,
+            owner_id="owner", ttl_seconds=300)
+        with self.assertRaisesRegex(ValueError, "must share one SQLite database"):
+            RuntimeKeyRotationCoordinator(self.db,self.ledger,
+                owner_sessions=other_owner,runtime_sessions=self.runtime_sessions,
+                owner_id="owner",secret_manager=FakeSecretManager(),
+                process_manager=FakeProcessManager())
+
     def test_missing_adapters_fail_closed(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
             owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
