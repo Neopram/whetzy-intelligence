@@ -420,3 +420,18 @@ The Owner identity check remains explicitly pinned to constitutional FGT. Sessio
 ### Institutional ContextRegistry Owner-session binding — 2026-11-29
 
 Context publication and disablement now expose authenticated service methods that verify the live canonical Owner session inside the same `BEGIN IMMEDIATE` transaction as the context row and EventLedger mutation. Mission Control's publish/disable routes enforce the configured registry Owner identity, exact payload contracts, and call these authenticated methods. A session revoked between the HTTP principal check and the write transaction is denied without changing context state. Encryption and provenance validation remain prerequisites; plaintext publication remains prohibited when encryption is unavailable. Regression coverage added for transaction binding and revoked-session no-mutation. Tests authored, not executed.
+
+
+### Institutional context, memory, pilot and executive authorization wave — 2026-11-29
+
+ContextRegistry Owner administration now has authenticated service methods for compartment-policy changes, legal-hold placement/release, legacy-expiry inventory/migration, retention preview/sweep, and encrypted export. Each verifies the live canonical Owner session inside the same SQLite transaction as the associated read or mutation. Export now holds one immediate transaction across authorization, record selection, decrypt/integrity verification, and EventLedger append. Context batch retrieval was consolidated into one immediate transaction covering ACL/policy/freshness checks, decryption/integrity verification, and per-record retrieval audit events; a failed batch does not leave partial access-audit events.
+
+AgentMemory indexing now acquires its immediate transaction before reading the referenced context and verifying source metadata, removing the earlier pre-lock context TOCTOU window. Owner get/list/review-queue/summary/export reads verify the Owner session inside their read transaction; export also invokes the authenticated ContextRegistry export path.
+
+ReadOnlyPilot now verifies Owner sessions inside prepare/acceptance transactions and independent reviewer sessions inside the independent-review transaction. Pilot list/detail methods and Mission Control GET routes now use transaction-authenticated Owner service methods.
+
+ExecutiveAlertQueue list/summary reads and acknowledge/assign/resolve/lifecycle writes now verify the live FGT Owner session inside their read/write transaction. ExecutiveAuthority snapshot similarly verifies FGT inside the read transaction; authority decisions already reverified inside the audit transaction.
+
+Mission Control now resolves an OwnerSessionAuthority by matching the target service's configured Owner identity rather than relying on a shared ambient variable. This also fixes previously unresolved references in action reconciliation, supervisor reconciliation, resource-budget, schedule and task reconciliation handlers. Context routes resolve the authority after attaching the registry, including distinct Owner IDs.
+
+Regression tests were added for context governance/retention/export, context HTTP routes, AgentMemory read/export, pilot Owner/reviewer/read paths, executive alerts and executive-authority snapshots. Tests are authored, not executed. No runtime, retention sweep, pilot execution, provider, financial action, deployment or merge was performed.
