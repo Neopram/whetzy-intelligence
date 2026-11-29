@@ -1018,3 +1018,14 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Vercel workspace has no WI project (search by repo and "whetzy" both returned zero). Railway integration has been suggested but is not connected. No deployment target or persistent volume exists.
 - Workers/providers/financial integrations remain dormant due absent runtime principals, signing secret, provider credentials/terms/quota/benchmarks and secure host. No live wallet, custody, signing, transfer or trade is enabled.
 - Final merge/deployment remain blocked by missing exact-SHA verification, independent reviews and private topology. The explicit FGT approval itself is no longer pending.
+
+
+## 57. Provider activation preflight hardening — 2026-11-29
+
+- Reused the existing provider_readiness module and Mission Control Owner-only GET routes; no duplicate provisioning or activation subsystem was introduced.
+- Strengthened model-catalog readiness with host credential presence, local Ollama host evidence, terms/quota/benchmark references and SHA-256 hashes, 24-hour default freshness, positive quota, benchmark version and PUBLIC data-class checks.
+- Strengthened research-provider readiness with enabled status, host credential presence, positive quota, fresh terms/quota evidence and PUBLIC data allowance.
+- Both reports explicitly state CONFIGURATION_ONLY, network_probed=false, and secret_values_exposed=false. They do not connect or start providers.
+- Added seven regression methods for secret redaction, fail-closed disabled entries, fresh evidence, stale evidence, local Ollama evidence, research setup blockers and a review-ready research-provider record.
+- Added WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md, indexed it, and recorded it here.
+- Tests are AUTHORED / NOT EXECUTED. No provider, runtime, worker, external connector, wallet, live financial operation, merge, or deployment was activated.
