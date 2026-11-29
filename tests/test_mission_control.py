@@ -1311,7 +1311,7 @@ class MissionControlHttpTests(unittest.TestCase):
             runtime_sessions=self.agent_sessions,ledger=self.ledger,owner_id="FGT"
         )
         class NeverFetch:
-            def fetch_file(self,**kwargs):self.fail("GitHub must not be called for a denied path")
+            def fetch_file(self,**kwargs):raise AssertionError("GitHub must not be called for a denied path")
         reader=WhetzyGitHubReadAdapter(gateway=gateway,client=NeverFetch())
         self.server.runtime_host={"whetzy_governance_gateway":gateway,"whetzy_github_reader":reader}
         payload={"path":"../.env","commit_sha":"ea3e11b59f472bb0e8842dd56ab1f740af5a4855","reason":"Review"}
