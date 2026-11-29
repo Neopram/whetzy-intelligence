@@ -407,7 +407,8 @@ class RuntimeKeyRotationCoordinator:
             status = {"ACCEPTED": "RESTART_REQUESTED",
                       "NOT_ACCEPTED": "RESTART_PENDING",
                       "UNKNOWN": "RESTART_OUTCOME_UNCERTAIN"}[observed_outcome]
-            result = {"accepted": observed_outcome == "ACCEPTED",
+            result = {"accepted": (True if observed_outcome == "ACCEPTED" else
+                    False if observed_outcome == "NOT_ACCEPTED" else None),
                 "manager": "owner_reconciled", "reconciled_outcome": observed_outcome,
                 "evidence_refs": evidence_refs, "automatic_retry": False}
             changed = db.execute("""UPDATE runtime_key_rotation_operations
