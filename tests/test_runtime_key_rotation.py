@@ -166,7 +166,7 @@ class RuntimeKeyRotationTests(unittest.TestCase):
                 "SELECT status FROM runtime_key_rotation_operations WHERE operation_id=?",
                 ("rotation-activation-failure",),
             ).fetchone()[0]
-        self.assertEqual(status, "ACTIVATION_FAILED")
+        self.assertEqual(status, "ACTIVATION_OUTCOME_UNCERTAIN")
         self.assertEqual(self.runtime_sessions.verify(self.old_token)[1].agent_id, "agent-a")
 
     def test_failed_rollback_requires_owner_intervention(self):
@@ -288,6 +288,67 @@ class RuntimeKeyRotationTests(unittest.TestCase):
             coordinator.reconcile_interrupted_stage(owner_session=self.owner_sessions.issue(),
                 operation_id="rotation-stage-owner",observed_outcome="NOT_FOUND",
                 evidence_refs=[])
+
+
+    def test_interrupted_activation_unknown_outcome_is_held_without_replay(self):
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-activation-interrupted','v2','ACTIVATING',
+                '2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        evidence=["secret-manager:activation-status-unknown"]
+        result=coordinator.reconcile_interrupted_activation(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-interrupted",
+            observed_outcome="UNKNOWN",evidence_refs=evidence)
+        self.assertEqual(result["status"],"ACTIVATION_OUTCOME_UNCERTAIN")
+        replay=coordinator.reconcile_interrupted_activation(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-interrupted",
+            observed_outcome="UNKNOWN",evidence_refs=evidence)
+        self.assertTrue(replay["idempotent_replay"])
+        with self.assertRaises(ValueError):
+            coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-activation-interrupted")
+
+    def test_confirmed_activation_requires_recovery_not_automatic_key_sync(self):
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-activation-found','v2','ACTIVATING',
+                '2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        result=coordinator.reconcile_interrupted_activation(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-found",
+            observed_outcome="ACTIVATED",evidence_refs=["secret-manager:active:v2"])
+        self.assertEqual(result["status"],"ACTIVATION_CONFIRMED_ACTIVE_REQUIRES_RECOVERY")
+        self.assertEqual(self.runtime_sessions.verify(self.old_token)[1].agent_id,"agent-a")
+        with self.assertRaises(ValueError):
+            coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-activation-found")
+
+    def test_activation_reconciliation_rejects_noncanonical_owner(self):
+        coordinator=RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="canonical",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_key_rotation_operations
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES('rotation-activation-owner','v2','ACTIVATING',
+                '2026-11-29T00:00:00Z',NULL,NULL,NULL)""")
+        with self.assertRaises(PermissionError):
+            coordinator.reconcile_interrupted_activation(
+                owner_session=self.owner_sessions.issue(),operation_id="rotation-activation-owner",
+                observed_outcome="NOT_ACTIVATED",evidence_refs=["secret-manager:status"])
 
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
