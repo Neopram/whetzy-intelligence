@@ -664,3 +664,13 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - OpportunityRegistry now provides Owner-authenticated `get_authenticated`, verifying Owner within the same read transaction as opportunity detail retrieval.
 - Raw `get`/Brier projection methods remain internal service primitives; do not expose them as external tools/routes without an authenticated façade.
 - Regression tests added for transaction-bound reads and revoked-session denial. AUTHORED / NOT EXECUTED.
+
+
+
+## WI-CIF 1 — evidence-carrying decision envelope foundation — 2026-11-29
+
+- Added `src/wi/decision_envelope.py`: strict deterministic schema validation, evidence/claim cross-reference validation, same-compartment enforcement, explicit model/agent provenance, conflict and independence metadata, adversarial objection handling, expiry and secret/permission-field rejection, canonical SHA-256 digest.
+- Added `DecisionJournal.create_from_envelope()`: stores the normalized envelope and digest in the existing DecisionJournal and appends `decision.envelope.recorded` in the same `BEGIN IMMEDIATE` transaction. No new database or second ledger.
+- Added `tests/test_decision_envelope.py` for contract validation, policy readiness, compartment isolation, deterministic digest, atomic persistence, ledger rollback and duplicate IDs. AUTHORED / NOT EXECUTED.
+- This is a pure contract/service adapter, not RuntimeHost-integrated. It does not authenticate agent identity; the trusted orchestrator must bind each opinion to an authenticated runtime session before calling the internal persistence primitive. It cannot grant permissions or execute actions.
+- Audit: `docs/WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md`.
