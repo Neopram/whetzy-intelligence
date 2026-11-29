@@ -1,0 +1,76 @@
+# WI GDI-00B — Repeatable consumer inventory tooling
+**Date:** 2026-11-29  
+**Repository:** `Neopram/whetzy-intelligence`  
+**Canonical line:** PR #25 — `integration/wi-single-release-2026-11-28`  
+**Work type:** static-audit tooling and regression source; no runtime behavior change.
+
+## 1. Why this tranche was added
+
+The GDI-00B handoff requires a complete method-to-caller and object-construction inventory for KnowledgeStore, ResearchIntelligence, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal. A prose-only audit is difficult to repeat after subsequent commits and can silently become stale.
+
+This tranche adds a deterministic, standard-library-only AST discovery tool so future audits can regenerate a candidate inventory from the exact checkout being reviewed.
+
+## 2. Files added
+
+- `scripts/wi_gdi_consumer_inventory.py`
+- `tests/test_gdi_consumer_inventory.py`
+
+The tool scans Python files under `src/` and `tests/`, records target class definitions, imported constructor aliases, constructor calls and method-name call candidates, and reports syntax/read errors instead of silently omitting those files.
+
+Target services:
+- KnowledgeStore
+- ResearchIntelligence
+- InstitutionalGraph
+- InstitutionalGraphOwnerAccess
+- DecisionJournal
+
+## 3. Reproduction
+
+From the repository root:
+
+```powershell
+python scripts/wi_gdi_consumer_inventory.py --output .wi-verification/gdi-consumer-inventory.json
+```
+
+The output path is an optional local artifact and is not committed by the script. It is not a production database, runtime activation or provider operation.
+
+The regression source can be run with:
+
+```powershell
+python -m unittest tests.test_gdi_consumer_inventory -v
+```
+
+**Neither command was executed in this continuation.** The tests are AUTHORED / NOT EXECUTED; no pass claim is made.
+
+## 4. Interpretation contract and limitations
+
+The report intentionally calls its results *candidate* method calls. AST matching does not prove that a call is reachable, that a receiver is an instance of the named service, or that a route/worker/agent can invoke it. Method-name matches can include unrelated objects.
+
+The tool does not fully resolve:
+- dynamic imports, reflection or runtime monkey-patching;
+- dependency injection and service aliases stored through object attributes;
+- indirect wrappers, decorators or callbacks;
+- calls outside `src/` and `tests/`;
+- runtime reachability, authentication state, transaction ownership or compartment authorization.
+
+A missing candidate is not evidence that a method has no caller. The output must be manually triaged against imports, constructors, RuntimeHost composition, Mission Control routes, worker registration, agent tools and tests. The tool is a repeatable discovery aid, not a substitute for the security audit or integration tests.
+
+## 5. Existing security boundary preserved
+
+No service API, schema, migration, database, dependency, provider setting, credential, allowlist, worker, runtime state, agent assignment, financial operation or Whetzy repository was changed. No ingestion or external request was initiated. No Actions workflow, test suite, script or deployment was run.
+
+No acceptance control or wave is promoted. GDI-00B remains IN_PROGRESS; PR #25 remains Draft and must not be merged or deployed without exact-SHA verification and explicit FGT approval.
+
+## 6. Next implementation order
+
+1. Run this inventory on the exact candidate SHA and triage every constructor/call candidate.
+2. Add explicit object-identity maps for Mission Control and RuntimeHost dependencies; trace each route to the exact service method.
+3. Distinguish authenticated public/service facades from trusted internal primitives; do not break legacy internal callers before their inventory is complete.
+4. Verify ResearchIntelligence actor attribution and ReviewerAuthority scope/revocation against the real RuntimeHost composition.
+5. Verify KnowledgeStore's six Owner-governance write paths, connector ingestion identity, reviewed-byte retrieval and read projections.
+6. Verify InstitutionalGraph/DecisionJournal raw primitive confinement and departmental compartment policy.
+7. Reconcile EventLedger actor identity, transaction boundaries and cross-store outbox/inbox requirements.
+8. Add exact negative tests for revoked sessions, wrong database/authority objects, unauthorized compartments, rollback and concurrent revocation.
+9. Execute only in the separately planned clean local verification phase; preserve exact-SHA reports.
+
+This tranche makes the caller audit repeatable; it does not close GDI-00B.
