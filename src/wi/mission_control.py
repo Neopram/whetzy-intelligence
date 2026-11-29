@@ -1578,7 +1578,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 limit=int(query.get("limit",["200"])[0])
                 self._json(reconciler.list_unresolved_authenticated(
-                    owner_sessions=self.server.owner_sessions,owner_session=token,limit=limit)); return
+                    owner_sessions=context_owner_sessions,owner_session=token,limit=limit)); return
             except OwnerAuthenticationError:
                 self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
@@ -3949,7 +3949,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Action reconciliation requires exactly agent_id, idempotency_key, decision and evidence_ref")
                 try:
-                    result=reconciler.resolve_authenticated(owner_sessions=self.server.owner_sessions,
+                    result=reconciler.resolve_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,agent_id=payload["agent_id"],
                         idempotency_key=payload["idempotency_key"],decision=payload["decision"],
                         evidence_ref=payload["evidence_ref"])
@@ -3975,7 +3975,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Supervisor reconciliation requires exactly request_id, decision, evidence_refs and uncertain_side_effects_disposition")
                 try:
                     result=supervisor.resolve_interrupted_authenticated(
-                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        owner_sessions=context_owner_sessions,owner_session=token,
                         request_id=payload["request_id"],decision=payload["decision"],
                         evidence_refs=payload["evidence_refs"],
                         uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
@@ -4078,6 +4078,11 @@ class Handler(BaseHTTPRequestHandler):
                     decision=payload.get("decision"),reason_ref=payload.get("reason_ref"))
                 self._json(result); return
             if request_path=="/api/owner/context/publish":
+                context_owner_sessions=getattr(self.server,"owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
                 registry=host.get("context_registry") if host else None
                 if registry is None:
@@ -4094,7 +4099,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not required.issubset(payload) or not set(payload).issubset(allowed):
                     raise ValueError("Context publication contains missing or unknown fields")
                 try:
-                    result=registry.publish_authenticated(owner_sessions=self.server.owner_sessions,
+                    result=registry.publish_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,context_ref=payload["context_ref"],
                         department=payload["department"],compartment=payload["compartment"],
                         data_class=payload["data_class"],allowed_agents=payload["allowed_agents"],
@@ -4106,6 +4111,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result)
                 return
             if request_path=="/api/owner/context/disable":
+                context_owner_sessions=getattr(self.server,"owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
                 registry=host.get("context_registry") if host else None
                 if registry is None:
@@ -4119,7 +4129,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!={"context_ref","reason_code"}:
                     raise ValueError("Context disable requires exactly context_ref and reason_code")
                 try:
-                    registry.disable_authenticated(owner_sessions=self.server.owner_sessions,
+                    registry.disable_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,context_ref=payload["context_ref"],
                         reason_code=payload["reason_code"])
                 except ContextAccessDenied:
@@ -4128,6 +4138,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if request_path.startswith("/api/owner/context/") and request_path not in {
                     "/api/owner/context/publish","/api/owner/context/disable"}:
+                context_owner_sessions=getattr(self.server,"owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    context_owner_sessions=getattr(self.server,"memory_owner_sessions",None)
+                if getattr(context_owner_sessions,"owner_id",None)!=registry.owner_id:
+                    self._send(503,"Matching OwnerSessionAuthority is not attached","text/plain; charset=utf-8"); return
                 host=getattr(self.server,"runtime_host",None)
                 registry=host.get("context_registry") if host else None
                 if registry is None:
@@ -4148,7 +4163,7 @@ class Handler(BaseHTTPRequestHandler):
                         if not required.issubset(payload) or not set(payload).issubset(required|{"enabled"}):
                             raise ValueError("Compartment policy contains missing or unknown fields")
                         result=registry.set_compartment_policy_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             department=payload["department"],compartment=payload["compartment"],
                             allowed_agents=payload["allowed_agents"],
                             allowed_data_classes=payload["allowed_data_classes"],
@@ -4157,36 +4172,36 @@ class Handler(BaseHTTPRequestHandler):
                         if set(payload)!={"context_ref","hold_ref","reason_ref"}:
                             raise ValueError("Legal hold placement requires context_ref, hold_ref and reason_ref")
                         result=registry.place_legal_hold_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             context_ref=payload["context_ref"],hold_ref=payload["hold_ref"],
                             reason_ref=payload["reason_ref"])
                     elif request_path=="/api/owner/context/legal-hold/release":
                         if set(payload)!={"context_ref","hold_ref","release_ref"}:
                             raise ValueError("Legal hold release requires context_ref, hold_ref and release_ref")
                         result=registry.release_legal_hold_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             context_ref=payload["context_ref"],hold_ref=payload["hold_ref"],
                             release_ref=payload["release_ref"])
                     elif request_path=="/api/owner/context/retention/preview":
                         if not set(payload).issubset({"limit"}): raise ValueError("Unexpected retention preview fields")
                         result=registry.retention_preview_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             limit=payload.get("limit",500))
                     elif request_path=="/api/owner/context/retention/sweep":
                         if not set(payload).issubset({"limit"}): raise ValueError("Unexpected retention sweep fields")
                         result={"disabled_count":registry.retention_sweep_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             limit=payload.get("limit",500))}
                     elif request_path=="/api/owner/context/legacy/inventory":
                         if not set(payload).issubset({"limit"}): raise ValueError("Unexpected legacy inventory fields")
                         result=registry.legacy_expiry_inventory_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             limit=payload.get("limit",500))
                     elif request_path=="/api/owner/context/legacy/migrate":
                         if set(payload)!={"retention_days","context_refs"}:
                             raise ValueError("Legacy migration requires retention_days and context_refs")
                         result=registry.migrate_legacy_expiry_authenticated(
-                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            owner_sessions=context_owner_sessions,owner_session=token,
                             retention_days=payload["retention_days"],context_refs=payload["context_refs"])
                     else:
                         self._send(404,"Unknown context administration route","text/plain; charset=utf-8"); return
@@ -4279,7 +4294,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Reservation reconciliation requires reservation_type, request_id, disposition, evidence_ref and optional accounted_units")
                 try:
                     result=budgets.reconcile_reservation_authenticated(
-                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        owner_sessions=context_owner_sessions,owner_session=token,
                         reservation_type=payload["reservation_type"],request_id=payload["request_id"],
                         disposition=payload["disposition"],evidence_ref=payload["evidence_ref"],
                         accounted_units=payload.get("accounted_units"))
@@ -4304,7 +4319,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Alert policy requires exactly dimension, scope_id, period, warning_percent and critical_percent")
                 try:
-                    result=budgets.set_alert_policy_authenticated(owner_sessions=self.server.owner_sessions,
+                    result=budgets.set_alert_policy_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
                         period=payload["period"],warning_percent=payload["warning_percent"],
                         critical_percent=payload["critical_percent"])
@@ -4327,7 +4342,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload)!=expected:
                     raise ValueError("Budget limit requires exactly dimension, scope_id, period and max_units")
                 try:
-                    result=budgets.set_limit_authenticated(owner_sessions=self.server.owner_sessions,
+                    result=budgets.set_limit_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,dimension=payload["dimension"],scope_id=payload["scope_id"],
                         period=payload["period"],max_units=payload["max_units"])
                 except OwnerAuthenticationError:
@@ -4349,7 +4364,7 @@ class Handler(BaseHTTPRequestHandler):
                 if set(payload) not in (expected,expected-{"misfire_policy"}):
                     raise ValueError("Schedule registration contains missing or unknown fields")
                 try:
-                    result=registry.register_daily_authenticated(owner_sessions=self.server.owner_sessions,
+                    result=registry.register_daily_authenticated(owner_sessions=context_owner_sessions,
                         owner_session=token,schedule_id=payload["schedule_id"],
                         department=payload["department"],local_time=payload["local_time"],
                         timezone_name=payload["timezone_name"],
@@ -4388,7 +4403,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Schedule dispatch contains missing or unknown fields")
                 try:
                     result=registry.dispatch_occurrence_authenticated(
-                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        owner_sessions=context_owner_sessions,owner_session=token,
                         occurrence_id=payload["occurrence_id"],mission_id=payload["mission_id"],
                         title=payload["title"],assigned_agent_id=payload["assigned_agent_id"],
                         required_skill=payload["required_skill"],payload=payload["task_payload"],
@@ -4413,7 +4428,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Expired task reconciliation requires exactly task_id, decision, evidence_refs and uncertain_side_effects_disposition")
                 try:
                     result=scheduler.owner_release_after_reconciliation_authenticated(
-                        owner_sessions=self.server.owner_sessions,owner_session=token,
+                        owner_sessions=context_owner_sessions,owner_session=token,
                         task_id=payload["task_id"],decision=payload["decision"],
                         evidence_refs=payload["evidence_refs"],
                         uncertain_side_effects_disposition=payload["uncertain_side_effects_disposition"])
