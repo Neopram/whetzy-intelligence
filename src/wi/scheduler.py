@@ -96,7 +96,6 @@ class TaskScheduler:
                 db.execute("ALTER TABLE task_queue ADD COLUMN depends_on_json TEXT NOT NULL DEFAULT '[]'")
             if "next_attempt_at" not in columns:
                 db.execute("ALTER TABLE task_queue ADD COLUMN next_attempt_at TEXT")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS task_submissions(
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, agent_id TEXT NOT NULL, artifact_ref TEXT NOT NULL,
                 artifact_hash TEXT NOT NULL, submitted_at TEXT NOT NULL, review_status TEXT NOT NULL,
@@ -105,6 +104,23 @@ class TaskScheduler:
                 task_id TEXT NOT NULL, attempt_count INTEGER NOT NULL, decision TEXT NOT NULL,
                 disposition TEXT NOT NULL, evidence_refs_json TEXT NOT NULL, recorded_at TEXT NOT NULL,
                 PRIMARY KEY(task_id,attempt_count))""")
+            expected = {
+                "task_queue": {"task_id","mission_id","title","department","assigned_agent_id",
+                    "required_skill","status","payload_json","checkpoint_ref","checkpoint_hash",
+                    "attempt_count","max_attempts","lease_owner","lease_expires_at","lease_token",
+                    "evidence_refs_json","depends_on_json","next_attempt_at","last_error","created_at","updated_at"},
+                "task_submissions": {"task_id","attempt_count","agent_id","artifact_ref","artifact_hash",
+                    "submitted_at","review_status"},
+                "task_lease_reconciliations": {"task_id","attempt_count","decision","disposition",
+                    "evidence_refs_json","recorded_at"},
+            }
+            for table, required in expected.items():
+                actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+                missing = required - actual
+                if missing:
+                    raise RuntimeError(f"Legacy {table} schema is missing required columns: "
+                        + ", ".join(sorted(missing)))
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_queue_claim ON task_queue(status, assigned_agent_id, created_at)")
 
     def enqueue(self, *, task_id: str, mission_id: str, title: str, department: str,
                 assigned_agent_id: str, required_skill: str, payload: dict[str, Any],
