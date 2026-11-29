@@ -28,6 +28,8 @@ Read these first when reviewing the live implementation or deciding whether a ch
 
 ## Global Data Intelligence
 - [GDI-00B repeatable consumer inventory tooling — 2026-11-29](WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md) — standard-library AST discovery tool, regression source and explicit static-analysis limitations.
+- [GDI-00B InstitutionalGraph and DecisionJournal trust-boundary follow-up — 2026-11-29](WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md) — raw primitive exposure, compartment policy, authenticated journal writes and EventLedger actor attribution.
+- [GDI-00B DecisionJournal runtime-authenticated write facades — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md) — canonical runtime actor attribution for decision and forecast writes; tests authored, not executed.
 
 
 - [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
