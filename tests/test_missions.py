@@ -181,5 +181,40 @@ class MissionTests(unittest.TestCase):
                 acceptance=["x"], created_by="owner")
 
 
+
+    def test_legacy_mission_schema_migrates_additively_and_preserves_rows(self):
+        legacy_db = self.root / "legacy-missions.sqlite3"
+        legacy_ledger = EventLedger(legacy_db)
+        with sqlite3.connect(legacy_db) as db:
+            db.execute("""CREATE TABLE missions(
+                mission_id TEXT PRIMARY KEY,title TEXT NOT NULL,department TEXT NOT NULL,
+                status TEXT NOT NULL,acceptance_json TEXT NOT NULL,created_by TEXT NOT NULL)""")
+            db.execute("INSERT INTO missions VALUES(?,?,?,?,?,?)",
+                ("legacy-1","Legacy mission","core","PLANNED",'["review"]',"owner"))
+            db.execute("""CREATE TABLE mission_approvals(
+                approval_ref TEXT PRIMARY KEY,mission_id TEXT NOT NULL,
+                approved_by TEXT NOT NULL,approved_at TEXT NOT NULL)""")
+            db.execute("INSERT INTO mission_approvals VALUES(?,?,?,?)",
+                ("legacy-approval","legacy-1","owner","2026-01-01T00:00:00Z"))
+        migrated = MissionStore(legacy_db, legacy_ledger, owner_id="owner")
+        mission = migrated.get("legacy-1")
+        self.assertEqual(mission.status,"PLANNED")
+        self.assertTrue(mission.owner_approval_required)
+        self.assertIsNone(mission.approval_ref)
+        with sqlite3.connect(legacy_db) as db:
+            legacy_approval = db.execute("""SELECT mission_id,approved_by,action_digest,approved_at
+                FROM mission_approvals WHERE approval_ref='legacy-approval'""").fetchone()
+            columns = {row[1] for row in db.execute("PRAGMA table_info(missions)")}
+        self.assertEqual(legacy_approval,("legacy-1","owner","","2026-01-01T00:00:00Z"))
+        self.assertTrue({"owner_approval_required","approval_ref","updated_at"} <= columns)
+        migrated.record_owner_approval(mission_id="legacy-1",approval_ref="new-approval",
+            owner_id="owner",action_digest="sha256:exact-action")
+        queued = migrated.transition("legacy-1","QUEUED",actor_id="owner",
+            approval_ref="new-approval",action_digest="sha256:exact-action")
+        self.assertEqual(queued.status,"QUEUED")
+        self.assertTrue(legacy_ledger.verify_chain()[0])
+
+
+
 if __name__ == "__main__":
     unittest.main()
