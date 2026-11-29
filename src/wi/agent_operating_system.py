@@ -347,6 +347,97 @@ def build_team_proposal(
     return result
 
 
+def select_context_references(
+    *,
+    candidates: list[dict[str, Any]],
+    max_data_class: str,
+    token_budget: int,
+    max_references: int = 40,
+    relevance_floor: float = 0.05,
+) -> dict[str, Any]:
+    """Select a bounded, deterministic subset from an ACL-filtered candidate set.
+
+    The caller must retrieve candidate metadata through ContextRegistry and supply
+    policy-derived allowed/fresh booleans. This helper never fetches content and
+    cannot turn a denied or stale item into an eligible reference. ACL and policy
+    must still be rechecked by Runtime immediately before retrieval/use.
+    """
+    if max_data_class not in _DATA_CLASS:
+        raise ValueError("Unsupported maximum data classification")
+    token_budget = _positive_int(token_budget, "token_budget", 1_000_000)
+    max_references = _positive_int(max_references, "max_references", 200)
+    if isinstance(relevance_floor, bool) or not isinstance(relevance_floor, (int, float)) or not 0 <= relevance_floor <= 1:
+        raise ValueError("relevance_floor must be between zero and one")
+    if not isinstance(candidates, list) or len(candidates) > 1000:
+        raise ValueError("candidates must be a bounded list")
+
+    eligible = []
+    excluded = []
+    seen = set()
+    for item in candidates:
+        if not isinstance(item, dict):
+            raise ValueError("Every context candidate must be an object")
+        ref = _text(item.get("ref"), "candidate.ref")
+        if ref in seen:
+            raise ValueError("Context candidate references must be unique")
+        seen.add(ref)
+        if item.get("allowed") is not True:
+            excluded.append({"ref": ref, "reason": "ACL_OR_POLICY_DENIED"})
+            continue
+        if item.get("fresh") is not True:
+            excluded.append({"ref": ref, "reason": "STALE_OR_EXPIRED"})
+            continue
+        data_class = item.get("data_class")
+        if data_class not in _DATA_CLASS or _DATA_CLASS[data_class] > _DATA_CLASS[max_data_class]:
+            excluded.append({"ref": ref, "reason": "DATA_CLASS_EXCEEDS_CEILING"})
+            continue
+        score = item.get("relevance_score")
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1:
+            raise ValueError("relevance_score must be between zero and one")
+        if score < relevance_floor:
+            excluded.append({"ref": ref, "reason": "BELOW_RELEVANCE_FLOOR"})
+            continue
+        tokens = _positive_int(item.get("estimated_tokens"), "estimated_tokens", 1_000_000)
+        digest = item.get("sha256")
+        if not isinstance(digest, str) or not _HASH.fullmatch(digest):
+            raise ValueError("Eligible context candidates require a SHA-256 digest")
+        kind = _text(item.get("kind"), "kind", 32)
+        version = _text(item.get("version"), "version", 128)
+        trust = _text(item.get("trust_status"), "trust_status", 48)
+        if kind not in {"KNOWLEDGE", "MEMORY", "DECISION", "ARTIFACT", "RESEARCH"}:
+            raise ValueError("Unsupported context reference kind")
+        if trust not in {"UNTRUSTED_EVIDENCE", "VERIFIED_SOURCE", "OWNER_DECISION", "ASSESSED_MEMORY"}:
+            raise ValueError("Unsupported context trust status")
+        eligible.append({
+            "ref": ref, "sha256": digest, "kind": kind, "version": version,
+            "trust_status": trust, "data_class": data_class,
+            "estimated_tokens": tokens, "relevance_score": float(score),
+        })
+
+    eligible.sort(key=lambda item: (-item["relevance_score"], item["ref"]))
+    selected = []
+    used_tokens = 0
+    for item in eligible:
+        if len(selected) >= max_references:
+            excluded.append({"ref": item["ref"], "reason": "REFERENCE_LIMIT"})
+        elif used_tokens + item["estimated_tokens"] > token_budget:
+            excluded.append({"ref": item["ref"], "reason": "TOKEN_BUDGET"})
+        else:
+            selected.append({key: value for key, value in item.items() if key != "relevance_score"})
+            used_tokens += item["estimated_tokens"]
+
+    result = {
+        "selected_references": selected,
+        "excluded_references": sorted(excluded, key=lambda item: (item["reason"], item["ref"])),
+        "token_budget": token_budget,
+        "estimated_tokens": used_tokens,
+        "selection_policy": "TRUSTED_ACL_AND_FRESHNESS_PREFILTER_REQUIRED",
+        "authorization_effect": "NONE",
+    }
+    result["selection_digest"] = _digest(result)
+    return result
+
+
 def build_context_manifest(
     *,
     mission_id: str,
