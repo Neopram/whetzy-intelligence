@@ -1043,3 +1043,20 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Retained legacy status fields for Mission Control compatibility, but tightened free_quota_verified so it requires a positive quota plus a current timestamped quota evidence reference and SHA-256, not just a catalog boolean.
 - Both model and research-provider rows now explicitly return connectivity_verified=false; a ready catalog is not treated as a live connection.
 - Added regression assertions for non-connectivity and evidence-backed free-quota status. Authored / not executed.
+
+
+## 58. Exact candidate after provider activation preflight hardening — 2026-11-29
+
+- Exact PR #25 HEAD at this handoff: `c8c89dc12aaf0f6d3b70a4ae59418745f7686fad`.
+- Branch: `integration/wi-single-release-2026-11-28`; base: `main@9365ade014114d50c90f57c3048faf9779199f9d`.
+- PR #25 is OPEN / DRAFT / unmerged / mergeable=true; GitHub compare reports 3,960 commits ahead and 0 behind. Changed files: 586; +114,822 / -1,537.
+- Exact-HEAD workflow runs: 0. PR review count: 0. Exact-SHA tests: NOT EXECUTED.
+- Provider preflight files re-fetched at this exact HEAD:
+  - `src/wi/provider_readiness.py` blob `1332703e88fee1cd721d4d7dfc6fba9e355ab428`.
+  - `tests/test_provider_readiness.py` blob `571169b99da4c69345a1a3e9d8bfa3b18d10a048`.
+  - `docs/WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md` blob `3c3407683ea8998aaa4323da23830e855ecca091`.
+- Seven provider-readiness regression methods exist in source. They distinguish secret presence from secret disclosure, disabled entries, fresh and stale evidence, local Ollama evidence, research setup and non-connectivity. All are AUTHORED / NOT EXECUTED.
+- Readiness API remains configuration-only; model and research rows explicitly return `connectivity_verified=false`; provider quota is not marked verified without positive remaining quota and a fresh timestamped evidence reference plus SHA-256.
+- FGT activation order remains recorded and linked from the cutover runbook, index and PR description. User authorization is RECEIVED; no workers/runtime, providers, external financial connectivity, deployment or PR merge was activated.
+- Deployment blockers persist: Vercel has no WI project, Railway connection has not been confirmed, and Mission Control remains loopback-only. Exact-SHA verification, independent review and private deployment topology remain release gates.
+- Demonstrations remain deferred until the end per FGT direction.
