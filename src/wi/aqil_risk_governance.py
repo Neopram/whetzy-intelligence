@@ -23,7 +23,7 @@ class AQILRiskGovernance:
    raise ValueError("FGT Owner and Agent session authorities are required")
   self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_risk_reviews(
     review_id TEXT PRIMARY KEY,subject_type TEXT NOT NULL,subject_id TEXT NOT NULL,
     subject_sha256 TEXT NOT NULL,review_scope TEXT NOT NULL,decision TEXT NOT NULL,
