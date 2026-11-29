@@ -85,7 +85,7 @@ Regression source now covers successful retrieval, source-disablement denial whi
 
 ### Mission Control HTTP read-only guard — 2026-11-29
 
-Mission Control now rejects every POST below `/api/knowledge/` with HTTP 405 before the generic POST/coordination-message fallback. The four existing GET routes remain Owner-authenticated service projections. Unknown KnowledgeStore GET paths, including a hypothetical document-byte route, remain 404. This prevents a caller-supplied KnowledgeStore-shaped body from being interpreted as an unrelated message action.
+Mission Control now rejects POST to the exact `/api/knowledge` base path and every nested `/api/knowledge/*` path with HTTP 405 before the generic POST/coordination-message fallback. The four existing GET routes remain Owner-authenticated service projections. Unknown KnowledgeStore GET paths, including a hypothetical document-byte route, remain 404. This prevents a caller-supplied KnowledgeStore-shaped body from being interpreted as an unrelated message action.
 
 Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` in `tests/test_mission_control.py`. It asserts 405 for source/document/claim-shaped POSTs, 404 for a hypothetical full-byte GET route, and unchanged counts for EventLedger events, coordination messages, sources, documents and claims. AUTHORED / NOT EXECUTED.
 
