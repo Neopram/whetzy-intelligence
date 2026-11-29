@@ -56,7 +56,8 @@ def _reject_secret_keys(value: Any, path: str = "envelope") -> None:
     if isinstance(value, Mapping):
         for key, child in value.items():
             normalized = str(key).strip().lower().replace("-", "_")
-            if normalized in SECRET_KEYS or normalized.endswith("_secret") or normalized.endswith("_api_key"):
+            if (normalized in SECRET_KEYS or normalized == "token" or normalized.endswith("_token")
+                    or normalized.endswith("_secret") or normalized.endswith("_api_key")):
                 raise ValueError(f"Secret-bearing field is prohibited at {path}.{key}")
             _reject_secret_keys(child, f"{path}.{key}")
     elif isinstance(value, list):
