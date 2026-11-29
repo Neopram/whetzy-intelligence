@@ -81,6 +81,9 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 "from wi.research_intelligence import ResearchIntelligence as ResearchService\n"
                 "def reconcile(database):\n"
                 "    service = ResearchService(database)\n"
+                "    service.register_source_authenticated(source_id='s1', owner_token='t')\n"
+                "    service.create_claim_authenticated(claim_id='c1', owner_token='t')\n"
+                "    service.add_evidence_authenticated(evidence_id='e1', owner_token='t')\n"
                 "    return service.promote_claim_authenticated(claim_id='c1')\n",
                 encoding="utf-8",
             )
@@ -92,6 +95,14 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 and item["file"] == "scripts/research_maintenance.py"
                 for item in report["constructor_calls"]
             ))
+            for method in ("register_source_authenticated", "create_claim_authenticated",
+                           "add_evidence_authenticated"):
+                self.assertTrue(any(
+                    item["candidate_class"] == "ResearchIntelligence"
+                    and item["method"] == method
+                    and item["file"] == "scripts/research_maintenance.py"
+                    for item in report["method_call_candidates"]
+                ))
             self.assertTrue(any(
                 item["candidate_class"] == "ResearchIntelligence"
                 and item["method"] == "promote_claim_authenticated"
