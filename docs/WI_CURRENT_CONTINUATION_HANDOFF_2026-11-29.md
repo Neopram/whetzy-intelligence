@@ -220,3 +220,14 @@ PublicWebResearch re-verifies Owner in its final authenticated detail read befor
 - No tests were executed in this continuation. No passing CI or production readiness is claimed.
 
 This live snapshot supersedes older SHA/count metadata in historical sections above. Re-fetch before the next commit or verification.
+
+
+## 9. Continuation — Research and graph trust-boundary audit
+
+- Inspected exact candidate SHA `9ecba2b493bf0a22d036ad660fd2c3c4c1883fab` from PR #25, plus `ResearchIntelligence`, `KnowledgeStore`, `InstitutionalGraph`, their tests and Mission Control wiring.
+- Added `docs/WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Confirmed Mission Control summary routes call authenticated summary methods. No ResearchIntelligence write route was found in the inspected route/call-site search; no HTTP write bypass is claimed.
+- Identified unresolved service-boundary issues: ResearchIntelligence writer/reviewer methods use caller-supplied identity strings; `promote_claim` does not authenticate Owner/reviewer and assesses outside the promotion transaction; KnowledgeStore `_require_owner` compares an Owner ID string; InstitutionalGraph raw methods remain callable without the optional Owner authority, so all production consumers still need façade proof.
+- This tranche is an audit/documentation change only. No application code, schema, migration or test was modified or executed. No tests, scripts, Actions, runtime, workers, providers, financial actions, Whetzy writes, merge or deployment occurred.
+- GDI-00B remains IN_PROGRESS. GDI remains DOCUMENTED_ONLY at unified capability level. No acceptance control is promoted.
+- Next: complete method-to-caller and object-construction inventory for ResearchIntelligence, KnowledgeStore, InstitutionalGraph and DecisionJournal; then implement the smallest authenticated façade/transaction changes justified by that evidence.
