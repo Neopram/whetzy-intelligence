@@ -5,6 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from wi.review_authorities import OwnerGrantedReviewerAuthority, RuntimeArtifactAuthorshipAuthority
+from wi.owner_auth import OwnerSessionAuthority
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class FakeOwner:
@@ -98,6 +100,63 @@ class ReviewAuthorityTests(unittest.TestCase):
         self.assertEqual("agent-a", result.author_id)
         self.assertEqual(("runtime-run:run-1",), result.evidence_refs)
 
+
+
+class TransactionBoundResearchReviewerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = str(Path(self.tmp.name) / "shared.sqlite")
+        self.owner_sessions = OwnerSessionAuthority(b"o" * 32, self.db, owner_id="FGT")
+        self.runtime_sessions = SessionAuthority(
+            b"r" * 32, [AgentPrincipal("researcher-1", "v1", ("research",), ("review",))],
+            self.db)
+        self.owner_token = self.owner_sessions.issue()
+        self.reviewer_token = self.runtime_sessions.issue("researcher-1")
+        self.auth = OwnerGrantedReviewerAuthority(
+            self.db, owner_sessions=self.owner_sessions,
+            runtime_sessions=self.runtime_sessions, owner_id="FGT")
+        self.grant_id = self.auth.grant(
+            owner_session=self.owner_token, reviewer_session=self.reviewer_token,
+            categories=["RESEARCH"], asset_scopes=["claim:claim-9"],
+            clearance="ASSURANCE-L1", approval_evidence_ref="owner-decision:research-9")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_research_reviewer_is_verified_inside_callers_transaction(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            reviewer = self.auth.verify_reviewer_in_transaction(
+                self.reviewer_token, category="RESEARCH", scope="claim:claim-9", _connection=db)
+            self.assertTrue(db.in_transaction)
+            self.assertEqual("researcher-1", reviewer.reviewer_id)
+            self.assertEqual(("RESEARCH",), reviewer.eligible_categories)
+            self.assertEqual(("claim:claim-9",), reviewer.asset_scopes)
+
+    def test_wrong_category_and_scope_fail_closed(self):
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(PermissionError):
+                self.auth.verify_reviewer_in_transaction(
+                    self.reviewer_token, category="SECURITY", scope="claim:claim-9", _connection=db)
+            with self.assertRaises(Exception):
+                self.auth.verify_reviewer_in_transaction(
+                    self.reviewer_token, category="RESEARCH", scope="claim:other", _connection=db)
+
+    def test_revoked_runtime_session_fails_inside_same_transaction(self):
+        self.runtime_sessions.revoke_session(self.reviewer_token)
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(PermissionError):
+                self.auth.verify_reviewer_in_transaction(
+                    self.reviewer_token, category="RESEARCH", scope="claim:claim-9", _connection=db)
+
+    def test_revoked_owner_cannot_create_reviewer_grant(self):
+        self.owner_sessions.revoke(self.owner_token)
+        with self.assertRaises(Exception):
+            self.auth.grant(owner_session=self.owner_token, reviewer_session=self.reviewer_token,
+                categories=["RESEARCH"], asset_scopes=["claim:claim-10"],
+                clearance="ASSURANCE-L1", approval_evidence_ref="owner-decision:research-10")
 
 if __name__ == "__main__":
     unittest.main()
