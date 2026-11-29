@@ -28,9 +28,13 @@ def opinion(agent_id, role, *, independence="UNKNOWN", bases=None, conflict=Fals
         "opinion_id": f"op:{agent_id}",
         "agent_id": agent_id,
         "role": role,
+        "runtime_run_id": f"run:{agent_id}",
+        "trace_ref": f"trace:{agent_id}",
         "model_provider": model_provider,
         "model_family": model_family,
         "model_version": "test-1",
+        "prompt_sha256": "b" * 64,
+        "output_sha256": "c" * 64,
         "submitted_at": "2026-11-29T10:01:00+00:00",
         "claim_ids": ["claim:1"],
         "position": f"Review from {role}",
@@ -153,6 +157,12 @@ class DecisionEnvelopeTests(unittest.TestCase):
         value = envelope()
         value["permissions"] = ["EXECUTE"]
         with self.assertRaisesRegex(ValueError, "Unexpected decision-envelope fields"):
+            validate_decision_envelope(value)
+
+    def test_opinion_requires_runtime_trace_and_prompt_output_digests(self):
+        value = envelope()
+        value["opinions"][0]["output_sha256"] = "not-a-digest"
+        with self.assertRaisesRegex(ValueError, "prompt/output digests"):
             validate_decision_envelope(value)
 
     def test_timestamps_must_be_timezone_aware_and_expiry_later(self):
