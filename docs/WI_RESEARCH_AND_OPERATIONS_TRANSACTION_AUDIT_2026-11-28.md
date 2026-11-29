@@ -511,3 +511,9 @@ The direct mission-plan approval/dispatch service no longer accepts a canonical 
 ## OpportunityRegistry approval authorization correction — 2026-11-29
 
 Owner approval of an opportunity no longer trusts a caller-supplied `actor_id`. It requires a live OwnerSessionAuthority token verified inside the same write transaction as the status transition and EventLedger append. The service rejects split database wiring. Regression tests are authored, not executed. See `WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## DecisionJournal and OpportunityRegistry authenticated read projections — 2026-11-29
+
+Added transaction-bound Owner read façades for DecisionJournal decision/forecast/Brier projections and OpportunityRegistry detail. Revoked sessions cannot access these projections through the new façades. Tests authored, not executed. Raw reads remain internal primitives pending caller inventory.
