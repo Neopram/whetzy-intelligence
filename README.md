@@ -13,6 +13,10 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Wallets: owner-only custody; agents never receive private keys or signing authority.
 - Whetzy and Financial Intelligence are isolated security compartments.
 
+## Deployment and operations
+
+- [Private deployment and operations runbook](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — loopback default, private gateway mode, Railway topology, persistence, backups and future gated activation stages.
+
 ## Documentation
 
 
