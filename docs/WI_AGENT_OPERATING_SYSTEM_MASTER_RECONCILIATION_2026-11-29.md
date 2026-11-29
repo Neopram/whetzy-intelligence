@@ -309,3 +309,49 @@ Only after exact-SHA tests, independent review, private durable host, secret con
 Adopt WI-AOS as an evolutionary architecture overlay. The first implementation tranche is limited to deterministic proposal planning and context manifest integrity. The next P0 is the evidence-to-assignment boundary and exact Runtime integration, followed by full caller and route reconciliation. The broader roadmap remains gated by exact-SHA verification, independent review and a private, persistent runtime topology.
 
 The institution's objective is not maximum headcount or autonomous self-expansion. It is a measurable increase in verified mission coverage, result quality, reliability, continuity and resource efficiency under Founder-controlled authority.
+
+ 
+## 12. WI 3.0 source reconciliation — executive, messaging, Academy and runtime (2026-11-29)
+
+This section supersedes only outdated status sentences in earlier snapshots; it does not erase historical observations or promote any acceptance control.
+
+### 12.1 Corrected dispatch and qualification baseline
+
+- The AOS evolution branch now integrates Career/Academy skill evidence into MissionPlanDispatcher. Owner approval, mission digest, policy checks and task creation remain in one SQLite transaction.
+- Dispatch filters principals by department, declared skill, clearance, compartment, risk and data class, then reads the canonical latest skill assessment from KnowledgeRegistry using the exact same transaction/database. Evidence must be independently assessed, have score at least 0.80, sample size at least 3, non-empty rubric/evidence reference and exact runtime-version match.
+- Candidate ordering now uses active task load, then evidence score/sample size and stable ID. The earlier statement that the dispatcher still chooses the alphabetically first eligible principal is obsolete for this evolution branch.
+- The reviewer/team logic in agent_operating_system.py is still a proposal primitive. It is not yet a full reviewer lifecycle connected to TaskScheduler's independent review authorities.
+- The AgentRuntime path still checks declared skill membership and clearance, but at this snapshot it does not revalidate the canonical Academy evidence immediately before provider invocation. A skill can become stale after dispatch. Runtime-time evidence revalidation is P0.
+- KnowledgeRegistry.latest_assessment_in_transaction currently scans career.skill.staled events with a fixed 1,000-row cap. This can miss a relevant older stale event when newer unrelated events fill the window. Remove the cap with a streaming query or a proven indexed projection; fail closed on malformed relevant evidence.
+
+### 12.2 JARVIS and communication source reality
+
+- ExecutiveAuthority fixes JARVIS as a principal under constitutional Owner FGT and records mandate checks; the read-only authority route is not an execution or delegation-administration route.
+- Mission Control exposes Owner-authenticated Founder Direct Line inbox, thread, send and acknowledge operations. The process route handles one explicitly selected Owner message through an attached host and returns an agent-authored reply. This is not an always-on autonomous chief-of-staff loop.
+- CoordinationFabric, AgentMailbox and mailbox worker/supervisor exist as distinct internal layers. They must not be collapsed into a duplicate chat store or mistaken for external email/Telegram transport.
+- The mailbox worker/supervisor is explicitly dormant until a ready host and a trusted service runner start it.
+- A complete natural-language-to-MissionContract/AssignmentPlan/dispatch/progress synthesis path is not yet established. See WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md.
+
+### 12.3 Academy and runtime activation
+
+- AcademyService already supports versioned curriculum, authenticated enrollment, independent artifact-backed assessment, certification lifecycle and career evidence. The curriculum manifest and profile learning paths are not proof of completed training.
+- Existing learning-path records remain candidate/proposal states; runtime_principals.json remains empty at the planning snapshot. No production workforce, model connectivity or worker activation is claimed.
+- WorkerSupervisor, mailbox processing, RuntimeOperationsSupervisor and RuntimeServiceRunner are lifecycle mechanisms. Construction/provisioning does not equal process start. start_workers remains an explicit service-runner opt-in.
+
+### 12.4 Virtual infrastructure reality
+
+- RuntimeServiceRunner and systemd/Windows service adapters govern service processes; they are not VM provisioning or cluster management.
+- No complete VM image manager, hypervisor adapter, multi-host placement, guest identity, VM-level network isolation, snapshot/recovery controller or host quarantine manager was identified in the inspected source tree.
+- The Virtual Infrastructure Layer is a new bounded integration layer with provider-neutral contracts and a fake adapter first. It must not replace RuntimeHost or become a source of authority. See WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md.
+
+### 12.5 Updated P0 closure list
+
+1. Remove the skill-stale event scan cap and add a >1,000-unrelated-events regression.
+2. Persist exact dispatch evidence identity in durable task payload/event provenance.
+3. Revalidate qualification in AgentRuntime just before every provider invocation; block and reconcile stale tasks without contacting a provider.
+4. Add exact tests for revocation/staleness after dispatch, runtime-generation mismatch, malformed event, missing KnowledgeRegistry and budget/session rollback.
+5. Connect independent reviewer proposals to the canonical review authority/scheduler lifecycle.
+6. Persist/verify ContextManifest in runtime_runs and artifact provenance; manifest construction alone is not runtime binding.
+7. Refresh exact-SHA suite, migration, crash, concurrency, backup/restore and security evidence; authored tests are not executed tests.
+
+The full strategy and stage gates are maintained in WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md.
