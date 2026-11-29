@@ -15,7 +15,7 @@ This tranche adds a deterministic, standard-library-only AST discovery tool so f
 - `scripts/wi_gdi_consumer_inventory.py`
 - `tests/test_gdi_consumer_inventory.py`
 
-The tool scans Python files under `src/` and `tests/`, records target class definitions, imported constructor aliases, constructor calls and method-name call candidates, and reports syntax/read errors instead of silently omitting those files.
+The tool scans Python files under `src/`, `tests/` and `scripts/`, records target class definitions, imported constructor aliases, constructor calls and method-name call candidates, and reports syntax/read errors instead of silently omitting those files.
 
 Target services:
 - KnowledgeStore
@@ -50,7 +50,7 @@ The tool does not fully resolve:
 - dynamic imports, reflection or runtime monkey-patching;
 - dependency injection and service aliases stored through object attributes;
 - indirect wrappers, decorators or callbacks;
-- calls outside `src/` and `tests/`;
+- calls outside `src/`, `tests/` and `scripts/`;
 - runtime reachability, authentication state, transaction ownership or compartment authorization.
 
 A missing candidate is not evidence that a method has no caller. The output must be manually triaged against imports, constructors, RuntimeHost composition, Mission Control routes, worker registration, agent tools and tests. The tool is a repeatable discovery aid, not a substitute for the security audit or integration tests.
