@@ -44,6 +44,12 @@ class FounderPortfolioSnapshotRegistry:
     DEPARTMENT = "founder-personal-portfolio"
     MAX_SOURCE_BYTES = 1_850_000
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=10000")
+        return db
+
     def __init__(self, database: str | Path, *, operational_database: str | Path,
                  owner_sessions: Any, artifact_vault: Any, owner_id: str = "FGT"):
         personal_path = Path(database).resolve()
@@ -62,7 +68,7 @@ class FounderPortfolioSnapshotRegistry:
         self.vault = artifact_vault
         self.owner_id = owner_id
         personal_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS founder_portfolio_snapshots(
@@ -142,7 +148,7 @@ class FounderPortfolioSnapshotRegistry:
             data_class="RESTRICTED", retention_days=retention_days)
         snapshot_id = "founder-snapshot-" + uuid.uuid4().hex
         now = captured_at
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO founder_portfolio_snapshots VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (snapshot_id, artifact["artifact_ref"], source_digest, captured_at, as_of,
@@ -163,7 +169,7 @@ class FounderPortfolioSnapshotRegistry:
         self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise FounderPortfolioIntakeError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             rows = [dict(row) for row in db.execute(
                 """SELECT snapshot_id,source_sha256,captured_at,source_as_of,currency,
@@ -177,7 +183,7 @@ class FounderPortfolioSnapshotRegistry:
         self._owner(owner_session)
         if not isinstance(snapshot_id, str) or not snapshot_id.startswith("founder-snapshot-"):
             raise FounderPortfolioIntakeError("Invalid snapshot identifier")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             row = db.execute("SELECT artifact_ref,source_sha256 FROM founder_portfolio_snapshots WHERE snapshot_id=?",
                              (snapshot_id,)).fetchone()
         if row is None:
