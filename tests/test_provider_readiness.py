@@ -66,9 +66,9 @@ class ProviderReadinessTests(unittest.TestCase):
             self.assertIn("terms_evidence_missing_or_invalid", row["blockers"])
             self.assertIn("benchmark_not_evaluated", row["blockers"])
 
-    def test_fully_evidenced_model_can_reach_owner_review_but_is_not_activated(self):
+    def test_fully_evidenced_enabled_model_is_config_ready_not_connectivity_verified(self):
         record = model_record(
-            enabled=False, available=True, terms_verified=True, terms_verified_at=STAMP,
+            enabled=True, available=True, terms_verified=True, terms_verified_at=STAMP,
             terms_evidence_ref="review:terms", terms_evidence_sha256=HASH,
             free_quota_remaining=100, quota_observed_at=STAMP,
             quota_evidence_ref="account:quota", quota_evidence_sha256=HASH,
@@ -78,9 +78,9 @@ class ProviderReadinessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             path = self._catalog(td, "catalog.json", {"selection_policy": {"max_evidence_age_hours": 24}, "models": [record]})
             row = provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["providers"][0]
-            self.assertFalse(row["eligible_for_owner_activation_review"])
-            self.assertIn("catalog_entry_disabled", row["blockers"])
-            self.assertEqual("DISABLED_IN_CATALOG", row["activation"])
+            self.assertTrue(row["eligible_for_owner_activation_review"])
+            self.assertEqual("ENABLED", row["activation"])
+            self.assertFalse(provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["network_probed"])
             self.assertFalse(provider_readiness(path, {"WI_GEMINI_API_KEY": "secret"}, now=NOW)["network_probed"])
 
     def test_stale_evidence_is_blocked(self):
@@ -100,7 +100,7 @@ class ProviderReadinessTests(unittest.TestCase):
 
     def test_local_ollama_requires_current_host_evidence_without_cloud_key(self):
         record = model_record(
-            provider="Ollama Local", local_execution=True, enabled=False,
+            provider="Ollama Local", local_execution=True, enabled=True,
             local_host_verified_at=STAMP, local_host_evidence_ref="host:ollama",
             local_host_evidence_sha256=HASH, available=True, terms_verified=True,
             terms_verified_at=STAMP, terms_evidence_ref="terms:local",
@@ -113,10 +113,9 @@ class ProviderReadinessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             path = self._catalog(td, "catalog.json", {"models": [record]})
             row = provider_readiness(path, {}, now=NOW)["providers"][0]
-            self.assertFalse(row["eligible_for_owner_activation_review"])
-            self.assertIn("catalog_entry_disabled", row["blockers"])
+            self.assertTrue(row["eligible_for_owner_activation_review"])
             self.assertIsNone(row["credential_configured"])
-            self.assertEqual("DISABLED_IN_CATALOG", row["activation"])
+            self.assertEqual("ENABLED", row["activation"])
 
     def test_research_provider_readiness_hides_key_values_and_blocks_unverified_setup(self):
         with tempfile.TemporaryDirectory() as td:
