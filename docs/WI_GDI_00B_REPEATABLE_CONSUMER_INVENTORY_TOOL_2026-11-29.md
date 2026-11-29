@@ -74,3 +74,13 @@ No acceptance control or wave is promoted. GDI-00B remains IN_PROGRESS; PR #25 r
 9. Execute only in the separately planned clean local verification phase; preserve exact-SHA reports.
 
 This tranche makes the caller audit repeatable; it does not close GDI-00B.
+
+
+## DecisionJournal target-map correction — 2026-11-29
+
+The AST inventory's DecisionJournal method set previously contained obsolete names (`record_forecast`, `record_outcome`, `list_decisions`, `get_decision`, `resolve_outcome`) and omitted the live service surface. Updated the target set to include:
+- legacy write primitives: `create`, `create_from_envelope`, `add_forecast`;
+- authenticated write facades: `create_authenticated`, `create_from_envelope_authenticated`, `add_forecast_authenticated`;
+- Owner outcome/read and scoring methods: `resolve`, `get`, `get_authenticated`, `brier_scores`, `brier_scores_authenticated`.
+
+Expanded the synthetic AST fixture to assert detection of a DecisionJournal constructor, an authenticated envelope submission candidate and a raw Brier-score projection candidate. The tests remain AUTHORED / NOT EXECUTED; the inventory script itself was not run. This improves the candidate inventory but does not prove runtime reachability or consumer authorization.
