@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "enabled": false,
+  "status": "NOT_CONFIGURED",
+  "provider": "github_app_installation",
+  "repository": "Neopram/whetzy",
+  "repository_owner": "Neopram",
+  "repository_name": "whetzy",
+  "app_client_id": null,
+  "installation_id": null,
+  "private_key_secret_id": "whetzy-github-app-private-key",
+  "credential_vault": {
+    "implementation": "WindowsDPAPICredentialVault",
+    "default_path": "%LOCALAPPDATA%/WI/credentials/whetzy-github-app-vault.json",
+    "protection": "Windows DPAPI current-user",
+    "secret_material_in_repository": false
+  },
+  "token_request": {
+    "endpoint": "POST https://api.github.com/app/installations/{installation_id}/access_tokens",
+    "api_version": "2026-03-10",
+    "repositories": [
+      "whetzy"
+    ],
+    "permissions": {
+      "contents": "read",
+      "metadata": "read"
+    },
+    "maximum_lifetime_seconds": 3600,
+    "cache_in_memory_only": true,
+    "redirects": "DENY"
+  },
+  "activation_requirements": [
+    "Owner creates and installs a GitHub App on the Neopram account with repository selection limited to whetzy",
+    "App grants only Contents: read and Metadata: read",
+    "Owner stores the App private key in the current-user DPAPI credential vault",
+    "Owner records the non-secret App client ID and installation ID",
+    "Owner explicitly injects GitHubAppInstallationTokenProvider into build_runtime_host",
+    "A synthetic or approved source-read test confirms exact repository and permissions before any real source ingestion"
+  ],
+  "notes": "Prepared configuration only. No GitHub App, installation, private key, installation token, Whetzy source connection or Mission Control read route is created or activated by this file."
+}
