@@ -386,15 +386,18 @@ class RuntimeKeyRotationCoordinator:
                 raise KeyError(operation_id)
             if row["status"] in {"RESTART_REQUESTED", "RESTART_PENDING", "RESTART_OUTCOME_UNCERTAIN"}:
                 prior = json.loads(row["restart_result_json"] or "{}")
-                same = (prior.get("reconciled_outcome") == observed_outcome
-                    and prior.get("evidence_refs") == evidence_refs)
-                if same:
-                    return {"operation_id": operation_id, "status": row["status"],
-                        "observed_outcome": observed_outcome, "evidence_refs": evidence_refs,
-                        "automatic_retry": False, "idempotent_replay": True}
-                raise ValueError("Restart reconciliation is immutable; existing outcome or evidence differs")
-            if row["status"] != "RESTARTING":
-                raise ValueError("Only an interrupted RESTARTING operation can be reconciled")
+                if prior.get("reconciled_outcome") is not None:
+                    same = (prior.get("reconciled_outcome") == observed_outcome
+                        and prior.get("evidence_refs") == evidence_refs)
+                    if same:
+                        return {"operation_id": operation_id, "status": row["status"],
+                            "observed_outcome": observed_outcome, "evidence_refs": evidence_refs,
+                            "automatic_retry": False, "idempotent_replay": True}
+                    raise ValueError("Restart reconciliation is immutable; existing outcome or evidence differs")
+                if row["status"] != "RESTART_OUTCOME_UNCERTAIN":
+                    raise ValueError("Only an interrupted or uncertain restart can be reconciled")
+            if row["status"] not in {"RESTARTING", "RESTART_OUTCOME_UNCERTAIN"}:
+                raise ValueError("Only an interrupted or uncertain restart can be reconciled")
             status = {"ACCEPTED": "RESTART_REQUESTED",
                       "NOT_ACCEPTED": "RESTART_PENDING",
                       "UNKNOWN": "RESTART_OUTCOME_UNCERTAIN"}[observed_outcome]
