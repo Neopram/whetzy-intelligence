@@ -102,3 +102,19 @@ The repeatable AST inventory now distinguishes:
 - `method_name_only`: only the method name matches a target method; receiver class is unresolved and must not be treated as a confirmed consumer.
 
 This distinction is a prioritization aid, not authorization evidence or complete data-flow analysis. The matrix's existing service/route conclusions remain source-inspection findings. The inventory output has not yet been generated from a local checkout, and no caller is reclassified solely from the scanner changes.
+
+
+## 9. RuntimeHost composition and exposure reconciliation — 2026-11-29
+
+Manual source inspection at the PR candidate HEAD established the following:
+
+- RuntimeHost constructs `InstitutionalGraph`, wraps it in `InstitutionalGraphOwnerAccess`, and places only the Owner facade in the returned host map. The raw graph object is not included in the host result.
+- RuntimeHost constructs `DecisionJournal` with the exact RuntimeHost `SessionAuthority` and places the service in the internal host result. Mission Control attachment verifies the same canonical database and exact RuntimeHost SessionAuthority object.
+- The host's model-facing `tools` registry is passed into `AgentRuntime`; the inspected tool registration contains the optional public-web research ToolDefinition. Neither InstitutionalGraphOwnerAccess nor DecisionJournal is registered as a model-facing ToolDefinition.
+- Mission Control exposes no graph or DecisionJournal HTTP route in the inspected handler. Its KnowledgeStore routes use Owner-authenticated read facades; ResearchIntelligence exposes Owner-authenticated summary only; KnowledgeStore POST namespace fails closed with 405.
+- DecisionJournal authenticated runtime write methods derive agent identity/version from the live Runtime session in the write transaction. `create_authenticated` and `create_from_envelope_authenticated` return projections with empty forecast lists; `add_forecast_authenticated` returns only the submitted forecast. The all-forecasts `get_authenticated` / `brier_scores_authenticated` paths require OwnerSessionAuthority. Raw `get`, `brier_scores`, `create`, `create_from_envelope` and legacy `add_forecast` remain trusted internal primitives.
+- InstitutionalGraphOwnerAccess requires Owner authentication and an explicit compartment for graph reads; the raw graph methods remain internal primitives. The inspected facade is not exposed as an agent tool or Mission Control route.
+
+**Disposition:** no direct agent or HTTP exposure of raw graph/journal primitives was found in the inspected composition. This is bounded source inspection, not proof about arbitrary future plugins, Python imports or external embedding applications. Keep raw methods private to trusted internal adapters and do not register them as tools.
+
+**Verification:** source inspection only. No tests, runtime, worker, provider or external connector was started.
