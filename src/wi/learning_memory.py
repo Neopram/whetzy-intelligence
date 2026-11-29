@@ -28,6 +28,22 @@ class LearningMemory:
     memory_id TEXT NOT NULL,version INTEGER NOT NULL,proposal_id TEXT NOT NULL,visibility TEXT NOT NULL,
     compartment TEXT NOT NULL,artifact_ref TEXT NOT NULL,artifact_hash TEXT NOT NULL,active INTEGER NOT NULL,
     created_at TEXT NOT NULL,PRIMARY KEY(memory_id,version))""")
+   expected = {
+    "learning_proposals": {"proposal_id","author_id","topic","proposal_type","visibility",
+     "compartment","summary","artifact_ref","artifact_hash","evidence_json","status",
+     "created_at","promoted_at","approval_ref"},
+    "learning_reviews": {"proposal_id","reviewer_id","decision","evaluation_ref","created_at"},
+    "memory_versions": {"memory_id","version","proposal_id","visibility","compartment",
+     "artifact_ref","artifact_hash","active","created_at"},
+   }
+   for table, required in expected.items():
+    actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+    missing = required - actual
+    if missing:
+     raise RuntimeError(f"Legacy {table} schema is missing required columns: " + ", ".join(sorted(missing)))
+   db.execute("CREATE INDEX IF NOT EXISTS idx_learning_proposals_status_created ON learning_proposals(status,created_at)")
+   db.execute("CREATE INDEX IF NOT EXISTS idx_learning_reviews_proposal ON learning_reviews(proposal_id,created_at)")
+   db.execute("CREATE INDEX IF NOT EXISTS idx_memory_versions_active ON memory_versions(memory_id,active,version)")
  def propose(self,*,proposal_id:str,author_id:str,topic:str,proposal_type:str,visibility:str,
              compartment:str,summary:str,artifact_ref:str,artifact_hash:str,evidence_refs:list[str])->dict:
   if any(not isinstance(x,str) or not x.strip() for x in (proposal_id,author_id,topic,compartment,summary,artifact_ref)):
