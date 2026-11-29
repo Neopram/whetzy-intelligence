@@ -41,7 +41,7 @@ class TaxObligationRegistry:
         self.policies=policy_registry;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS tax_obligations(
               obligation_id TEXT PRIMARY KEY,policy_id TEXT NOT NULL,entity_key TEXT NOT NULL CHECK(entity_key='WI_OPERATING'),
               obligation_type TEXT NOT NULL,jurisdiction_code TEXT NOT NULL,period_ref TEXT NOT NULL,
