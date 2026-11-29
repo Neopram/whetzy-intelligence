@@ -371,9 +371,20 @@ class ContextRegistry:
                     raise RuntimeError("Context decryption failed; content withheld") from exc
                 if not isinstance(plaintext,bytes) or hashlib.sha256(plaintext).hexdigest()!=row["content_hash"]:
                     raise RuntimeError("Context integrity verification failed; content withheld")
+                acl_policy_snapshot={
+                    "department":row["department"],"compartment":row["compartment"],
+                    "context_enabled":bool(row["enabled"]),
+                    "record_allowed_agents":sorted(allowed),
+                    "record_data_class":row["data_class"],"expires_at":row["expires_at"],
+                    "compartment_policy_enabled":bool(policy["enabled"]) if policy is not None else True,
+                    "compartment_allowed_agents":sorted(json.loads(policy["allowed_agents_json"])) if policy is not None else ["*"],
+                    "compartment_allowed_data_classes":sorted(compartment_classes),
+                }
+                acl_policy_hash=hashlib.sha256(canonical_json(acl_policy_snapshot).encode("utf-8")).hexdigest()
                 result={"context_ref":ref,"content":plaintext.decode("utf-8"),
                     "data_class":row["data_class"],"source_ref":row["source_ref"],
                     "source_hash":row["source_hash"],"content_hash":row["content_hash"],
+                    "acl_policy_hash":acl_policy_hash,
                     "provenance":json.loads(row["provenance_json"]),
                     "published_at":row["published_at"],"age_days":metadata[ref]["age_days"],
                     "trust":"UNTRUSTED_EVIDENCE"}
@@ -382,6 +393,7 @@ class ContextRegistry:
                     aggregate_id=ref,correlation_id=ref,
                     payload={"compartment":compartment,"data_class":row["data_class"],
                         "source_ref":row["source_ref"],"content_hash":row["content_hash"],
+                        "acl_policy_hash":acl_policy_hash,
                         "ranking":ranking,"freshness_max_age_days":freshness_max_age_days,
                         "age_days":metadata[ref]["age_days"]})
                 results.append(result)
