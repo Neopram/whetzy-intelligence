@@ -25,6 +25,12 @@ _PROPOSAL_FIELDS = {
     "created_at", "deadline", "assumptions", "open_questions", "reserved_actions",
     "work_packages",
 }
+_REQUIRED_PROPOSAL_FIELDS = {
+    "title", "objective", "department", "compartment", "scope_in", "scope_out",
+    "deliverables", "acceptance_tests", "data_classification", "risk_level",
+    "autonomy_tier", "allowed_tools", "prohibited_actions", "resource_limits",
+    "created_at",
+}
 
 
 class JarvisMissionContractError(RuntimeError):
@@ -64,6 +70,10 @@ class JarvisMissionContractService:
             raise ValueError("founder_request_id must be a bounded Founder Direct Line message ID")
         if not isinstance(proposal, dict) or set(proposal) - _PROPOSAL_FIELDS:
             raise ValueError("proposal must contain only structured MissionContract v1 fields")
+        missing_fields=_REQUIRED_PROPOSAL_FIELDS-set(proposal)
+        if missing_fields:
+            raise ValueError("MissionContract proposal is missing required fields: "
+                + ", ".join(sorted(missing_fields)))
         principal = self.coordination._principal(owner_token)
         if principal.get("role") != "OWNER" or principal.get("actor_id") != self.owner_id:
             raise PermissionError("Only authenticated constitutional Owner FGT may prepare a JARVIS MissionContract")
@@ -121,7 +131,10 @@ class JarvisMissionContractService:
                 raise JarvisMissionContractError(
                     "Founder source message digest does not match the append-only CoordinationFabric ledger")
 
-        proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
+        try:
+            proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
+        except (TypeError, ValueError) as exc:
+            raise ValueError("MissionContract proposal must be canonical JSON-safe data") from exc
         mission_id = "jarvis-" + hashlib.sha256(
             (founder_request_id + ":" + proposal_digest).encode("utf-8")
         ).hexdigest()[:32]
