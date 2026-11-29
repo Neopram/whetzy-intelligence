@@ -73,7 +73,7 @@ Added `KnowledgeStore.get_reviewed_document_bytes_authenticated(document_id, own
 - The raw get_reviewed_document_bytes method remains unauthenticated and is explicitly internal-only. It must not be used by HTTP handlers, agent tools, workers or plugins.
 - No Mission Control route was added. This is not a departmental/agent reader: department, compartment, claim, purpose and non-Owner grant scopes remain unimplemented.
 
-Added `test_authenticated_reviewed_bytes_require_live_owner_session` to `tests/test_knowledge.py`. It composes a real OwnerSessionAuthority, checks that byte retrieval uses an active caller transaction, verifies returned bytes only for a reviewed rights-cleared document, and verifies that a revoked Owner session is denied.
+Added `test_authenticated_reviewed_bytes_require_live_owner_session` to `tests/test_knowledge.py`. It composes a real OwnerSessionAuthority, checks active-transaction verification, verifies returned bytes for a reviewed rights-cleared document, proves source disablement suspends retrieval while the Owner session remains valid, and verifies that a revoked Owner session is denied.
 
 The GDI consumer scanner now recognizes `get_reviewed_document_bytes_authenticated`, and its synthetic test asserts discovery of this new facade. These tests are AUTHORED / NOT EXECUTED.
 
