@@ -502,9 +502,13 @@ class KnowledgeStore:
     def _authorize_owner_read(self, db: sqlite3.Connection, owner_token: str) -> str:
         """Verify the live Owner session inside the active read transaction."""
         if self.owner_sessions is None:
-            raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
-        identity = self.owner_sessions.verify(owner_token, _connection=db)
-        if not self.owner_id or identity.owner_id != self.owner_id:
+            from .owner_auth import verify_owner_token
+            identity = verify_owner_token(owner_token)
+            actor_id = identity["actor_id"]
+        else:
+            identity = self.owner_sessions.verify(owner_token, _connection=db)
+            actor_id = identity.owner_id
+        if not self.owner_id or actor_id != self.owner_id:
             raise PermissionError("Authenticated session is not the configured KnowledgeStore Owner")
         return identity.owner_id
 
