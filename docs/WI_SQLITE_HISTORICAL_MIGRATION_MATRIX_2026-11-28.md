@@ -107,3 +107,10 @@ This is a targeted legacy fixture, not a complete supported-release migration ma
 MissionPlanDispatcher now performs its own additive `mission_plans` schema migration inside its existing `BEGIN IMMEDIATE` constructor transaction. It preserves the required identity/data columns and adds the optional `approval_ref`, `created_at` and `updated_at` fields with safe defaults. Missing non-additive identity columns fail closed. The unique mission/digest index is recreated idempotently. This is separate from MissionStore's `missions` / `mission_approvals` migration and does not replace the requirement that MissionStore be initialized for dispatch operations.
 
 Added a legacy fixture containing a pre-migration `mission_plans` table and one persisted plan. The regression verifies row preservation and additive defaults after constructor initialization. Test module inventory is updated in the handoff; tests are AUTHORED, NOT EXECUTED. The wider WI historical schema matrix remains incomplete.
+
+
+## SQLite engineering scanner alias coverage — 2026-11-29
+
+The read-only AST inventory now recognizes both module aliases (`import sqlite3 as sql; sql.connect(...)`) and imported connect aliases (`from sqlite3 import connect as open_db; open_db(...)`). Connection records identify the binding form while retaining the original database expression and source line. Added a dedicated regression for both patterns.
+
+This closes a false-negative class in the static inventory, not the broader limitation that dynamic factories, runtime path indirection, C extensions and other SQLite-compatible drivers may not be recognized. Scanner and tests remain AUTHORED / NOT EXECUTED.
