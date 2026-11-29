@@ -1188,3 +1188,18 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - MissionContract regression tests are AUTHORED / NOT EXECUTED.
 - No natural-language parser, Founder Direct Line route/UI, mission persistence, PolicyEngine approval or dispatcher handoff has been added.
 - No worker/provider/model/channel/VM/deployment activated; no financial operation or Whetzy write.
+
+
+## 17. WI OS constitution child branch — 2026-11-29
+
+The new WI OS architecture and local-first programme are documented in the child branch feat/wi-os-constitution-local-first-2026-11-29, created from the exact PR27 head 18346a40158e12f88b4424f6cc0c6b57a3c36e25. See the dedicated [WI OS continuation handoff](WI_OS_CONTINUATION_HANDOFF_2026-11-29.md) for branch lineage and exact scope.
+
+Added:
+- WI OS Master Architecture & Engineering Constitution 1.0: eight planes, 40 capability families, system laws, identities/lifecycles, local/offline/hybrid, governance, resource ceilings, security, reliability, applications, update servicing and controlled Meta-OS.
+- WI OS Evolutionary Programme: WI-OS-00–WI-OS-12 and crosswalks to existing phases 00–20, W0–W11, AOS-0–11 and WI 3.0 stages A–F, without combining denominators.
+- Local-First, Hybrid & Offline Operations Runbook for the previously reported Windows 11 / Ryzen 5 7530U / 16 GB profile.
+- Master execution prompt for future non-destructive waves.
+
+AOS and WI 3.0 documentation now explicitly corrects prior historical status claims: PR27 has implemented streaming skill-evidence invalidation, dispatch assessment pinning, runtime pre-provider revalidation, context ACL/freshness checks, ContextManifest artifact/ledger linkage and reviewer evidence revalidation. Those changes remain AUTHORED / NOT EXECUTED / NOT ACCEPTED.
+
+Next implementation order: exact-SHA tests and independent review; provider in-flight cancellation/unknown outcome reconciliation; named reviewer reservation/conflict/capacity lifecycle; JARVIS end-to-end authenticated MissionContract-to-dispatch; then local Windows install/offline tests. No runtime, worker, model/provider, GPU, external service, financial operation or deployment is active.
