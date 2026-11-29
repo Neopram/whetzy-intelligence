@@ -938,3 +938,12 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Latest exact-HEAD workflow runs: 0. No tests were executed. The source correction is not a test result.
 - Report and boundary matrix now explain that method-name-only matches are unresolved candidates, not confirmed consumers. No consumer is promoted to a confirmed runtime caller based only on AST output.
 - GDI-00B remains IN_PROGRESS. No acceptance control promoted. No merge, deployment, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred.
+
+
+## 52. GDI-00B DecisionJournal module-alias constructor coverage — 2026-11-29
+
+- Re-inspected the target class registry against `src/wi/institutional.py` and found that DecisionJournal was a method target and direct-import constructor target but missing from the `wi.institutional` module-alias constructor map.
+- Added DecisionJournal to the module-alias class map and expanded the regression fixture to assert detection of all four supported constructors: KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- Updated the inventory report, index and continuation handoff.
+- Tests and scanner remain AUTHORED / NOT EXECUTED. No repository-wide report was generated. No acceptance control promoted.
+- Next: reconcile exact runtime composition and all method callers; static constructor recognition is not an authorization boundary.
