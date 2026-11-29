@@ -13,6 +13,10 @@ Local-first, zero-budget-first, controlled-autonomy corporate operating system f
 - Wallets: owner-only custody; agents never receive private keys or signing authority.
 - Whetzy and Financial Intelligence are isolated security compartments.
 
+## Current repository evidence
+
+The live-main audit is maintained in [WI W0 live-main reconciliation](docs/WI_W0_LIVE_MAIN_RECONCILIATION_2026-11-30.md), with its [machine-readable snapshot](config/wi_current_main_snapshot_2026-11-30.json). Historical continuation documents and scorecards must not be treated as current acceptance evidence unless their SHA and test execution are refreshed.
+
 ## Deployment and operations
 
 For the guided local Windows first run, use `scripts/setup_wi_windows.ps1` (preflight only) and add `-Start` to launch Mission Control. The lower-level `scripts/deploy_local.ps1` remains available for direct launches. Optional private daily backups are prepared by the bootstrap and can be managed through `scripts/backup_local.ps1` and `scripts/register_backup_task.ps1`.
