@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .ledger import EventLedger
 from .continuity import inspect_history
 from .knowledge import KnowledgeStore
+from .context_registry import ContextAccessDenied
 from .whetzy_stewardship import WhetzyStewardship
 from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
