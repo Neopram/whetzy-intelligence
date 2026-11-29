@@ -446,3 +446,34 @@ The API accepts structured fields only. Free-form interpretation, mission persis
  
 ### MissionContract source hardening — 2026-11-29
 The Founder Direct Line preview service now requires sender FGT, recipient JARVIS, mandatory stored digest, exactly one `coordination.message_sent` record with matching actor/domain/correlation and matching duplicate metadata (recipient, message type, priority, subject, evidence count and payload digest). It validates the full EventLedger chain in the same SQLite read snapshot as the source-message row. Missing or divergent source evidence is rejected. The pure builder marks source provenance `UNVERIFIED_BY_PURE_BUILDER`; only the authenticated service can mark it verified. The EventLedger is tamper-evident and carries actor attribution, not a cryptographic signature of actor identity.
+
+
+## 15. WI OS architecture and current status — 2026-11-29
+
+WI OS is adopted as a long-term additive architecture constitution, not a replacement of WI 2.0/3.0 or AOS roadmaps. It defines 40 capability families across eight planes and WI-OS-00–12 programmes. The target is a governed user-space institutional OS on Windows/Linux, with deterministic local control plane and Cloud-Optional/Hybrid/Offline operating profiles.
+
+### Current source corrections
+PR27 already contains:
+- streaming Career skill invalidation validation without arbitrary 1,000-row limit;
+- exact Academy evidence identity and runtime generation pinned at dispatch;
+- post-claim and final pre-provider skill revalidation;
+- context re-fetch and ACL/policy/freshness/content comparison at provider boundary;
+- ContextManifest hash binding to ArtifactVault metadata and runtime result ledger;
+- reviewer skill freshness revalidation in the review transaction;
+- deterministic MissionContract preparation bound to an authenticated Founder Direct Line message.
+
+These are IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No workers or providers are activated.
+
+### New child-tranche P0
+The WI OS child branch adds provider invocation uncertainty handling: adapter-invoked/no-response is provider_outcome_unknown; response-received/not-durably-committed is provider_result_uncommitted. Both are explicitly BLOCKED_RECONCILIATION and not automatically retried. Regression tests are authored but not executed.
+
+### Remaining gaps
+- exact-SHA test execution and independent review;
+- provider cancellation and restart reconciliation proof;
+- named reviewer reservation/capacity/expiry/reassignment plus authoritative conflict declarations;
+- full JARVIS mission-contract-to-plan-to-Owner-approval-to-dispatch lifecycle;
+- local Windows installer and offline safe/reconnect tests;
+- browser E2E, backup restore, fault injection, resource telemetry and private deployment evidence;
+- desktop/app ecosystem, update servicing and controlled Meta-OS implementation.
+
+See WI OS Constitution, Evolutionary Programme, Local-First Runbook, Provider Outcome Integrity, Reviewer Reservation and JARVIS Pipeline integration records.
