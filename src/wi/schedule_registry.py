@@ -165,14 +165,31 @@ class ScheduleRegistry:
             raise KeyError(schedule_id)
         return dict(row)
 
+    def dispatch_occurrence_authenticated(self, *, owner_sessions: Any, owner_session: str,
+            occurrence_id: str, mission_id: str, title: str,
+            assigned_agent_id: str, required_skill: str, payload: dict,
+            max_attempts: int = 3) -> dict:
+        return self.dispatch_occurrence(owner_id=self.owner_id,occurrence_id=occurrence_id,
+            mission_id=mission_id,title=title,assigned_agent_id=assigned_agent_id,
+            required_skill=required_skill,payload=payload,max_attempts=max_attempts,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
     def dispatch_occurrence(self, *, owner_id: str, occurrence_id: str,
                             mission_id: str, title: str, assigned_agent_id: str,
                             required_skill: str, payload: dict,
-                            max_attempts: int = 3) -> dict:
+                            max_attempts: int = 3,
+                            _owner_sessions: Any = None,
+                            _owner_session: str | None = None) -> dict:
         """Explicitly dispatch one occurrence only into an already-approved queued mission."""
         if self.missions is None or self.scheduler is None:
             raise RuntimeError("MissionStore and TaskScheduler must be injected for schedule dispatch")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity=_owner_sessions.verify(_owner_session,_connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id=identity.owner_id
             db.row_factory = sqlite3.Row
             row = db.execute("""SELECT o.*,j.owner_id,j.department FROM schedule_occurrences o
                 JOIN scheduled_jobs j ON j.schedule_id=o.schedule_id
@@ -190,6 +207,12 @@ class ScheduleRegistry:
         if mission.status != "QUEUED" or mission.department != row["department"]:
             raise PermissionError("Dispatch requires an already-approved queued mission in the schedule department")
         task_id = "sched-" + __import__("hashlib").sha256(occurrence_id.encode()).hexdigest()[:32]
+        if _owner_sessions is not None:
+            with self._connect() as auth_db:
+                auth_db.execute("BEGIN IMMEDIATE")
+                identity=_owner_sessions.verify(_owner_session,_connection=auth_db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
         try:
             task = self.scheduler.enqueue(task_id=task_id, mission_id=mission_id,
                 title=title, department=row["department"], assigned_agent_id=assigned_agent_id,
