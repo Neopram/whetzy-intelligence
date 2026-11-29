@@ -37,3 +37,9 @@ Close the authority-substitution gap between the DecisionJournal's authenticated
 No schema or migration changed. No runtime, worker, provider, agent assignment, paid/financial operation, wallet, trading, deployment, merge or Whetzy repository write occurred. No tests or scripts were executed.
 
 GDI-00B remains IN_PROGRESS. PR #25 remains Draft and unmerged. This change does not close a wave or establish release readiness.
+
+## Fail-closed construction requirement — follow-up
+
+The runtime-authenticated facades now fail closed when `DecisionJournal.runtime_sessions` is unset. A caller cannot turn an unbound journal into an authenticated service by supplying an arbitrary SessionAuthority at call time. The authority must be injected during trusted construction and reused by object identity.
+
+Added a regression test for unbound-journal rejection without persistence. The DecisionJournal authenticated-write regression inventory is ten methods (seven institutional, three envelope); the Mission Control attachment negative-path test is additional. All remain AUTHORED / NOT EXECUTED.
