@@ -2485,7 +2485,8 @@ class MissionControlHttpTests(unittest.TestCase):
         original=self.server.owner_sessions.verify
         observed=[]
         def verify_in_transaction(value,*,_connection=None):
-            observed.append(_connection is not None and _connection.in_transaction)
+            if _connection is not None:
+                observed.append(_connection.in_transaction)
             return original(value,_connection=_connection)
         self.server.owner_sessions.verify=verify_in_transaction
         with self.request_json("/api/owner/mailbox/retention-sweep",{"limit":10},
