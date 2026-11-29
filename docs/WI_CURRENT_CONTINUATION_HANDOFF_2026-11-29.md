@@ -1160,3 +1160,8 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Parent PR #25 remains OPEN / DRAFT / unmerged; PR #27 is a child review tranche and not a second release target.
 - GitHub Actions workflow runs associated with the PR-creation head: none returned. Combined commit status was not accessible to this integration (403). No test status is inferred.
 - PR #27 has no merge approval. It must remain Draft until full exact-SHA tests, independent security/reliability review, documentation reconciliation, and recovery evidence are supplied.
+
+ 
+### Reviewer selection refinement
+- TaskScheduler now iterates over both eligible review skill types (audit and independent-review) and selects one with current canonical assessment, rather than failing merely because the alphabetically first skill is stale.
+- Added a regression proving that stale audit evidence can fall back to a current independent-review assessment and the audit event records the chosen evidence. This test remains AUTHORED / NOT EXECUTED.
