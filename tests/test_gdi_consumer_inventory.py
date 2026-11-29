@@ -143,12 +143,12 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir(parents=True)
             (scripts / "consumer.py").write_text(
-                "from wi.knowledge import KnowledgeStore\\n"
-                "def build(database):\\n"
-                "    store = KnowledgeStore(database)\\n"
-                "    alias = store\\n"
-                "    alias.summary_authenticated(owner_token='owner')\\n"
-                "    unrelated.summary_authenticated(owner_token='owner')\\n",
+                "from wi.knowledge import KnowledgeStore\n"
+                "def build(database):\n"
+                "    store = KnowledgeStore(database)\n"
+                "    alias = store\n"
+                "    alias.summary_authenticated(owner_token='owner')\n"
+                "    unrelated.summary_authenticated(owner_token='owner')\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
