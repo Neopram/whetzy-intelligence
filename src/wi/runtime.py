@@ -431,7 +431,9 @@ class AgentRuntime:
                 # reservation and at the final boundary before model invocation.
                 qualification=self._validate_task_skill_evidence(
                     session_token=session_token,principal=principal,task=task,record_event=True)
-            except (RuntimeCancelled, RuntimeDenied):
+            except Exception:
+                # Any failed final-boundary check occurs before adapter invocation.
+                # Release both reservations and undo the local provider-request count.
                 with sqlite3.connect(self.database) as db:
                     db.execute("UPDATE provider_daily_usage SET requests=MAX(requests-1,0) WHERE provider=? AND usage_date=?",
                         (choice.provider,usage_date))
