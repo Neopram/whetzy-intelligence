@@ -506,3 +506,6 @@ Task-lease release and interrupted supervisor-tick reconciliation routes now use
 
 
 Resource budget limit and alert-policy changes now use authenticated service methods that verify the Owner session inside the SQLite/EventLedger transaction. Provider usage calibration evidence recording has the same authenticated method. Mission Control rejects revoked sessions and unexpected fields on the budget configuration routes. Regressions authored, not executed.
+
+
+Schedule registration now verifies the configured Owner session inside the schedule/EventLedger transaction. Schedule dispatch revalidates the live Owner session at both the occurrence read and immediately before queue insertion, while preserving the approved-queued-mission gate and deterministic task binding. The one-shot materialize endpoint remains a separately documented lifecycle authorization review item because the same poller also serves the explicitly started background loop. Regressions authored, not executed.
