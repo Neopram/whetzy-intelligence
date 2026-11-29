@@ -518,3 +518,6 @@ Institutional ContextRegistry publication and disablement now use authenticated 
 
 
 Institutional context administration now has transaction-authenticated Owner paths for compartment policies, legal holds, legacy retention, retention preview/sweep and encrypted export. Batch context retrieval and access-ledger events are atomic. AgentMemory indexing and Owner reads/exports verify sessions inside their DB transactions. ReadOnlyPilot prepare, independent review, acceptance, inventory and detail use transaction-bound Owner/reviewer authorization. Executive alert reads and mutations plus ExecutiveAuthority snapshots verify FGT within their transactions. Mission Control now resolves the OwnerSessionAuthority matching each service's configured identity, fixing unresolved ambient-authority references in several authenticated routes. Regression tests authored, not executed.
+
+
+Mailbox retention preview/sweep and Owner outbox reads now require a live Owner session verified inside their SQLite transaction; owner_id strings alone no longer authorize these paths. Mission Control uses the matching mailbox Owner authority. Regression tests authored, not executed.
