@@ -415,3 +415,8 @@ The AgentMemoryIndex write paths previously verified FGT Owner authority before 
 - memory revocation and linked context disablement.
 
 The Owner identity check remains explicitly pinned to constitutional FGT. Session revocation therefore serializes against the memory lifecycle write rather than relying on a stale pre-transaction principal snapshot. Added regression coverage for transaction-bound verification and no state change after revocation. Tests authored, not executed.
+
+
+### Institutional ContextRegistry Owner-session binding — 2026-11-29
+
+Context publication and disablement now expose authenticated service methods that verify the live canonical Owner session inside the same `BEGIN IMMEDIATE` transaction as the context row and EventLedger mutation. Mission Control's publish/disable routes enforce the configured registry Owner identity, exact payload contracts, and call these authenticated methods. A session revoked between the HTTP principal check and the write transaction is denied without changing context state. Encryption and provenance validation remain prerequisites; plaintext publication remains prohibited when encryption is unavailable. Regression coverage added for transaction binding and revoked-session no-mutation. Tests authored, not executed.
