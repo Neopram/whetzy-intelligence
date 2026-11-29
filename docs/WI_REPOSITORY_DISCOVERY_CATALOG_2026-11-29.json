@@ -201,6 +201,276 @@
         "repository identity not established"
       ],
       "verification": "not verified"
+    },
+    {
+      "repo": "google/A2A",
+      "url": "https://github.com/google/A2A",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "UNKNOWN",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "A2A agent-to-agent interoperability protocol"
+      ],
+      "wi_fit": "A2A agent-to-agent interoperability protocol; exact license file not verified.",
+      "decision": "REFERENCE",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "url": "https://github.com/modelcontextprotocol/python-sdk",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MIT",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "MCP Python SDK"
+      ],
+      "wi_fit": "MCP Python SDK; protocol adapter patterns only, no authority.",
+      "decision": "REFERENCE",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "open-telemetry/opentelemetry-python",
+      "url": "https://github.com/open-telemetry/opentelemetry-python",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "Apache-2.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Vendor-neutral tracing and metrics propagation."
+      ],
+      "wi_fit": "Vendor-neutral tracing and metrics propagation.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "UKGovernmentBEIS/inspect_ai",
+      "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MIT",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Agent evaluation harness"
+      ],
+      "wi_fit": "Agent evaluation harness; offline synthetic benchmarks.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "promptfoo/promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MIT",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Prompt/model regression evaluation"
+      ],
+      "wi_fit": "Prompt/model regression evaluation; transitive license review pending.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "open-policy-agent/opa",
+      "url": "https://github.com/open-policy-agent/opa",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "Apache-2.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Policy evaluation reference"
+      ],
+      "wi_fit": "Policy evaluation reference; cannot replace WI constitution or kernel.",
+      "decision": "REFERENCE",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "openbao/openbao",
+      "url": "https://github.com/openbao/openbao",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MPL-2.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Secrets management boundary"
+      ],
+      "wi_fit": "Secrets management boundary; no credentials integration authorized.",
+      "decision": "REFERENCE",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "pola-rs/polars",
+      "url": "https://github.com/pola-rs/polars",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MIT",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Local analytical dataframe engine"
+      ],
+      "wi_fit": "Local analytical dataframe engine; benchmark against current stack.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "blockscout/blockscout",
+      "url": "https://github.com/blockscout/blockscout",
+      "default_branch": "master",
+      "public": true,
+      "archived": false,
+      "license": "Custom Blockscout Software Licence v1.1",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Custom licence effective 2026-11-20"
+      ],
+      "wi_fit": "Custom licence effective 2026-11-20; not treated as permissive OSS.",
+      "decision": "LEGAL_REVIEW_REQUIRED",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "foundry-rs/foundry",
+      "url": "https://github.com/foundry-rs/foundry",
+      "default_branch": "master",
+      "public": true,
+      "archived": false,
+      "license": "Dual MIT / Apache-2.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Smart-contract testing toolchain"
+      ],
+      "wi_fit": "Smart-contract testing toolchain; sandbox-only research.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "freqtrade/freqtrade",
+      "url": "https://github.com/freqtrade/freqtrade",
+      "default_branch": "develop",
+      "public": true,
+      "archived": false,
+      "license": "GPL-3.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Copyleft implications require legal review before code/dependency use."
+      ],
+      "wi_fit": "Copyleft implications require legal review before code/dependency use.",
+      "decision": "LEGAL_REVIEW_REQUIRED",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "microsoft/qlib",
+      "url": "https://github.com/microsoft/qlib",
+      "default_branch": "main",
+      "public": true,
+      "archived": false,
+      "license": "MIT",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Quant research/evaluation patterns"
+      ],
+      "wi_fit": "Quant research/evaluation patterns; validate data leakage and dataset rights.",
+      "decision": "ADAPT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "QuantConnect/Lean",
+      "url": "https://github.com/QuantConnect/Lean",
+      "default_branch": "master",
+      "public": true,
+      "archived": false,
+      "license": "Apache-2.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Isolated backtest/research engine"
+      ],
+      "wi_fit": "Isolated backtest/research engine; no live execution authority.",
+      "decision": "EXPERIMENT",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "frappe/erpnext",
+      "url": "https://github.com/frappe/erpnext",
+      "default_branch": "develop",
+      "public": true,
+      "archived": false,
+      "license": "GPL-3.0",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "ERP architecture reference"
+      ],
+      "wi_fit": "ERP architecture reference; avoid wholesale adoption and review derivative obligations.",
+      "decision": "REFERENCE",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "default_branch": "master",
+      "public": true,
+      "archived": false,
+      "license": "Sustainable Use License / separate EE license",
+      "license_evidence": "Repository metadata checked 2026-11-29; selected top-level license file inspected where stated; see WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md",
+      "capability": [
+        "Source-available license with internal-use/redistribution limits"
+      ],
+      "wi_fit": "Source-available license with internal-use/redistribution limits; not OSI-approved open source.",
+      "decision": "LEGAL_REVIEW_REQUIRED",
+      "risk": [
+        "Full release/commit pin, SBOM, security advisory and test review pending"
+      ],
+      "verification": "Initial discovery only; no external code execution, dependency install or production approval."
     }
   ],
   "policy": {
