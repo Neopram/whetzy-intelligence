@@ -380,6 +380,7 @@ def load_whetzy_github_app_token_provider(*,root,config_path=None,vault_path=Non
   "repositories":["whetzy"],
   "permissions":{"contents":"read","metadata":"read"},
   "maximum_lifetime_seconds":3600,
+  "expiry_tolerance_seconds":120,
   "cache_in_memory_only":True,
   "redirects":"DENY",
  }
