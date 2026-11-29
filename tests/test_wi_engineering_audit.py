@@ -93,12 +93,15 @@ class EngineeringAuditTests(unittest.TestCase):
                 "def first(path):\n"
                 "    return sql.connect(path)\n"
                 "def second(path):\n"
-                "    return open_db(path)\n",
+                "    return open_db(path)\n"
+                "def third(path):\n"
+                "    import sqlite3 as nested\n"
+                "    return nested.connect(path)\n",
                 encoding="utf-8",
             )
             report = MODULE.scan(root)
             connections = report["sqlite_inventory"]["connections"]
-            self.assertEqual(len(connections), 2)
+            self.assertEqual(len(connections), 3)
             self.assertEqual({item["binding"] for item in connections},
                 {"module_alias", "imported_connect"})
             self.assertEqual({item["expression"] for item in connections}, {"path"})
