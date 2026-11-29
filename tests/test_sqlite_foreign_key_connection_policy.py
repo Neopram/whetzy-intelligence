@@ -17,6 +17,7 @@ from wi.aqil_research_pipeline import AQILResearchPipeline
 from wi.agent_economy import ContributionLedger
 from wi.commercial_orders import CommercialOrderService
 from wi.commercial_catalog import CommercialCatalogService
+from wi.commercial_evidence import CommercialEvidenceLedger
 from wi.commercial_reconciliation import CommercialSettlementReconciliation
 from wi.founder_portfolio_reconciliation import FounderPortfolioReconciliationRegistry
 from wi.founder_portfolio_snapshots import FounderPortfolioSnapshotRegistry
@@ -25,8 +26,10 @@ from wi.institutional import DecisionJournal, InstitutionalGraph
 from wi.institutional_governance import InstitutionalGovernanceEngine
 from wi.knowledge import KnowledgeStore
 from wi.ledger import EventLedger
+from wi.mailbox import AgentMailbox
 from wi.marketplace_job_contracts import MarketplaceJobContracts
 from wi.opportunity_registry import OpportunityRegistry
+from wi.prototype_dossier import PrototypeDossierService
 from wi.review_authorities import OwnerGrantedReviewerAuthority
 from wi.schedule_registry import ScheduleRegistry
 from wi.succession import SuccessionRegistry
@@ -48,6 +51,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
         source_root = Path(__file__).resolve().parents[1] / "src" / "wi"
         contracts = {
             "ledger.py": {"EventLedger"},
+            "commercial_evidence.py": {"CommercialEvidenceLedger"},
+            "mailbox.py": {"AgentMailbox"},
+            "prototype_dossier.py": {"PrototypeDossierService"},
             "accounting_document_registry.py": {"AccountingDocumentRegistry"},
             "channel_governance.py": {"ChannelGovernanceService"},
             "customer_success.py": {"CustomerSuccessService"},
@@ -134,6 +140,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
     def test_every_foreign_key_store_enables_enforcement_on_each_connection(self):
         stores = (
             EventLedger,
+            CommercialEvidenceLedger,
+            AgentMailbox,
+            PrototypeDossierService,
             AccountingDocumentRegistry,
             ChannelGovernanceService,
             CustomerSuccessService,
