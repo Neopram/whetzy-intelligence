@@ -2328,6 +2328,43 @@ class MissionControlHttpTests(unittest.TestCase):
                 ("http-action-key-001",)).fetchone()[0]
         self.assertEqual(status,"UNCERTAIN")
 
+
+    def test_task_and_supervisor_reconciliation_routes_use_owner_session_apis(self):
+        from types import SimpleNamespace
+        calls=[]
+        def record(kind):
+            def invoke(**kwargs):
+                calls.append((kind,kwargs))
+                return {"kind":kind,"status":"RECONCILED"}
+            return invoke
+        self.server.runtime_host["scheduler"]=SimpleNamespace(owner_id="owner",
+            owner_release_after_reconciliation_authenticated=record("task"))
+        self.server.runtime_host["supervisor"]=SimpleNamespace(owner_id="owner",
+            resolve_interrupted_authenticated=record("supervisor"))
+        task_payload={"task_id":"task-http","decision":"CANCEL",
+            "evidence_refs":["owner:task:evidence"],
+            "uncertain_side_effects_disposition":"HOLD_FOR_MANUAL_REVIEW"}
+        with self.request_json("/api/owner/tasks/reconcile-expired",task_payload,
+            token=self.owner_session) as response:
+            self.assertEqual(json.loads(response.read())["kind"],"task")
+        supervisor_payload={"request_id":"tick-http","decision":"CLOSE_WITHOUT_REPLAY",
+            "evidence_refs":["owner:tick:evidence"],
+            "uncertain_side_effects_disposition":None}
+        with self.request_json("/api/owner/runtime/reconcile",supervisor_payload,
+            token=self.owner_session) as response:
+            self.assertEqual(json.loads(response.read())["kind"],"supervisor")
+        self.assertEqual([kind for kind,_ in calls],["task","supervisor"])
+        self.assertTrue(all(call[1]["owner_sessions"] is self.server.owner_sessions for call in calls))
+        revoked=self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(revoked)
+        with self.assertRaises(HTTPError) as task_denied:
+            self.request_json("/api/owner/tasks/reconcile-expired",task_payload,token=revoked)
+        self.assertEqual(task_denied.exception.code,401)
+        with self.assertRaises(HTTPError) as supervisor_denied:
+            self.request_json("/api/owner/runtime/reconcile",supervisor_payload,token=revoked)
+        self.assertEqual(supervisor_denied.exception.code,401)
+        self.assertEqual(len(calls),2)
+
     def test_key_rotation_reconciliation_route_is_fgt_only_and_dispatches_by_phase(self):
         from types import SimpleNamespace
         calls=[]
