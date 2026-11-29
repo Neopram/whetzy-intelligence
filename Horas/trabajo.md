@@ -439,3 +439,15 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Public Mission Control ingress: none.
 
 **Resultado del corte:** WI tiene una ruta de despliegue local preparada y un diseño cloud privado explícito en una rama de revisión. No existe todavía despliegue cloud ejecutable. El siguiente paso externo requiere resolver deliberadamente el plan de Railway y seleccionar el gateway privado, no reutilizar la infraestructura de Whetzy.
+
+## 19. Integración del paquete de despliegue — 2026-11-29
+
+- PR #33 — [WI private deployment preparation and local operations](https://github.com/Neopram/whetzy-intelligence/pull/33) — MERGED.
+- Merge commit: `33ac0112fe2bdeb7c967b24b2818657d7309883a`.
+- `main` ahora contiene el modo privado exact Host/Origin, Dockerfile, healthcheck, lanzador local Windows, backup online SQLite, verificación de ledger, backup local con ACL y registro opcional de tarea diaria.
+- Perfil de despliegue actualizado para que su source branch canónico sea `main`.
+- Railway continúa sin proyecto WI: el intento de creación fue rechazado por expiración de la prueba; no se seleccionó plan y no se modificó Whetzy.
+- No hubo build Docker, test exact-SHA, restore drill ni deployment cloud. Código integrado no equivale a instancia ejecutándose.
+- RuntimeHost, workers, principals/agentes, proveedores, wallets, live finance y pagos permanecen desactivados.
+
+**Estado:** paquete de despliegue integrado; instancia local aún no iniciada por esta sesión; despliegue cloud no provisionado.
