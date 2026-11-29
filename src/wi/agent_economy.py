@@ -42,7 +42,7 @@ class ContributionLedger:
 
     def _initialize(self):
         with self._connect() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS contributions (
                     contribution_id TEXT PRIMARY KEY,
                     contributor_id TEXT NOT NULL,
