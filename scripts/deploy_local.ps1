@@ -97,9 +97,6 @@ try {
     if ($EnableWhetzyGitHubApp) {
         Write-Host "Preparing dormant RuntimeHost and explicit Whetzy GitHub App reader. No token is issued until an FGT source-read request." -ForegroundColor Yellow
     }
-    if ($EnableWhetzyGitHubApp) {
-        Write-Host "Whetzy GitHub App provider opt-in: enabled; Mission Control remains dormant and no token is issued until an FGT source-read request." -ForegroundColor Yellow
-    }
     & $Python -m wi.mission_control --data-dir $DataDir --host 127.0.0.1 --port $Port
     if ($LASTEXITCODE -ne 0) { throw "WI Mission Control exited with code $LASTEXITCODE" }
 }
@@ -110,8 +107,6 @@ finally {
     Remove-Item Env:\WI_LOCAL_TUNNEL_MODE -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_PRIVATE_ALLOWED_HOST -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_PRIVATE_ALLOWED_ORIGIN -ErrorAction SilentlyContinue
-    Remove-Item Env:\WI_ENABLE_WHETZY_GITHUB_APP -ErrorAction SilentlyContinue
-    Remove-Item Env:\WI_PREPARE_RUNTIME_HOST -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_ENABLE_WHETZY_GITHUB_APP -ErrorAction SilentlyContinue
     Remove-Item Env:\WI_PREPARE_RUNTIME_HOST -ErrorAction SilentlyContinue
 }
