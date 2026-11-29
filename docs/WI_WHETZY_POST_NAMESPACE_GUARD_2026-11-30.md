@@ -1,0 +1,40 @@
+# Whetzy Mission Control POST namespace isolation — 2026-11-30
+
+**Status:** source guard and regression authored on a review branch; tests NOT EXECUTED.  
+**Scope:** WI Mission Control only. No Whetzy repository access or connector activation.
+
+## Finding
+
+Mission Control's `do_POST()` had an explicit early 405 guard for `/api/knowledge` and nested paths, preventing those requests from reaching the generic coordination-message fallback. The equivalent guard was absent for the Whetzy observability namespace.
+
+After explicit route handlers, the POST controller has a generic fallback that reads `recipient_id`, `subject` and `body` and calls `CoordinationFabric.send()`. Therefore, an unknown `POST /api/whetzy/...` carrying a valid message-shaped body could be interpreted as a coordination message instead of being rejected as an unsupported Whetzy operation.
+
+This is a source-level routing vulnerability. No evidence of exploitation or persisted side effects was found; no runtime request was sent during this audit.
+
+## Remediation
+
+The early POST dispatcher now rejects both the exact `/api/whetzy` namespace and every nested `/api/whetzy/*` path with HTTP 405 before generic message dispatch.
+
+The existing KnowledgeStore guard remains intact. No Whetzy POST route is currently authorized; any future Owner-invoked read operation must be introduced as a separately specified exact route and must not remove the namespace default-deny behavior.
+
+## Regression contract
+
+`test_whetzy_http_namespace_rejects_posts_before_generic_message_dispatch` submits a message-shaped payload to:
+- `POST /api/whetzy`
+- `POST /api/whetzy/summary`
+- `POST /api/whetzy/not-a-route`
+
+Each request must return 405. The test snapshots EventLedger and coordination-message row counts before and after the requests and requires exact equality, proving that the rejected requests do not create a generic message or ledger event.
+
+## Verification state
+
+- Source and regression changes are authored.
+- GitHub compare and file-level static inspection are pending final PR validation.
+- Tests are NOT EXECUTED; no CI PASS is claimed.
+- No local Mission Control server was started.
+- No Whetzy source, credentials, App, installation token or external endpoint was accessed.
+- No runtime, worker, agent, provider, wallet, finance, deployment or autonomy level was changed.
+
+## Follow-up
+
+Retain the Whetzy namespace guard as a default-deny invariant when a future narrow Owner source-read route is designed. The future route must be explicitly allowlisted before this guard and must have its own exact payload, FGT identity, service-principal, grant, quota, audit and failure contracts.
