@@ -202,3 +202,36 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 - [WI Executive Activation Order — 2026-11-29](WI_EXECUTIVE_ACTIVATION_ORDER_2026-11-29.md) — FGT authorization for controlled runtime, provider, financial-intelligence and single-release execution; current blockers and non-delegable financial controls.
 
 - [Provider activation preflight — 2026-11-29](WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md) — Owner-only status surfaces report evidence blockers, freshness and credential presence without revealing secrets or probing providers; tests authored, not executed.
+
+
+## WI Agent Operating System (WI-AOS) — 2026-11-29
+
+- [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md) — point-by-point source reconciliation of all 16 proposed capabilities, existing code owners, implementation gaps, additional requirements, architecture boundaries and integration gates.
+- [WI-AOS 12-wave evolutionary roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — overlays the AOS work programme on canonical phases 00–20 and legacy W0–W11 without replacing or combining their acceptance registries.
+- [WI-AOS free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md) — Higgsfield, Hugging Face ZeroGPU, Kaggle, Colab and credit/overage risk; no account or GPU job activated.
+- [ADR-0009 — WI-AOS evolutionary architecture](adr/0009-wi-agent-operating-system-evolution.md) — AOS composes existing WI authorities instead of creating duplicate registries, runtimes, task stores or permission engines.
+- [AOS planning primitives](../src/wi/agent_operating_system.py) and [regressions](../tests/test_agent_operating_system.py) — side-effect-free team-proposal planner and integrity-checked ContextManifest builder; tests authored, not executed.
+
+ 
+## WI 3.0 — Institutional Agent Operating System (2026-11-29)
+- [WI 3.0 master activation and evolution programme](WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md)
+- [JARVIS executive operating contract](WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md)
+- [Virtual Infrastructure Layer architecture](WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md)
+- [AOS implementation wave roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md)
+- [Agent Operating System master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md)
+- [Free GPU and MCP compute assessment](WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md)
+
+ 
+## WI 3.0 governance and asset assurance
+- [FGT executive directive — WI 3.0 development authorization](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md)
+- [WI IP and supply-chain assurance programme](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md)
+
+ 
+- [JARVIS MissionContract v1 schema](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) and [pure builder implementation](../src/wi/agent_operating_system.py) — deterministic non-authorizing contract, structured input only; tests authored / not executed.
+
+ 
+- [JARVIS MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) — pure builder, Founder Direct Line source binding, Owner PREPARE audit and non-dispatching preview endpoint.
+- Implementation: [jarvis_mission_contracts.py](../src/wi/jarvis_mission_contracts.py), [Mission Control route](../src/wi/mission_control.py), [service regression tests](../tests/test_jarvis_mission_contracts.py).
+
+- [WI JARVIS Contract-to-Plan Bridge](WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md) — source-verified MissionContract → digest-bound inert plan; includes current integration and resource-limit gaps.
+- [WI AOS Wave Roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md) — 12-wave AOS overlay, wave crosswalk, execution status and evidence gates.

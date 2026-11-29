@@ -1060,3 +1060,228 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - FGT activation order remains recorded and linked from the cutover runbook, index and PR description. User authorization is RECEIVED; no workers/runtime, providers, external financial connectivity, deployment or PR merge was activated.
 - Deployment blockers persist: Vercel has no WI project, Railway connection has not been confirmed, and Mission Control remains loopback-only. Exact-SHA verification, independent review and private deployment topology remain release gates.
 - Demonstrations remain deferred until the end per FGT direction.
+
+ 
+## WI 3.0 plan-first continuation — 2026-11-29
+
+### Exact source baseline before documentation writes
+- Canonical PR #25: OPEN / DRAFT / unmerged; head e136d81d79654f60360cc05530e767b271119689; base main@9365ade014114d50c90f57c3048faf9779199f9d.
+- Evolution branch: feat/wi-aos-evolution-2026-11-29; baseline head 8b11cf503813f3dcd50ca177436d310195bc577c; 27 commits ahead / 0 behind PR #25 at the inspected merge base.
+- The AOS branch changes remain a child evolution line; main and PR #25 were not modified by this planning tranche.
+
+### New documents created before implementation
+- WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md — six stages A–F, 18 work packages, P0/P1/P2 backlog, cross-plane authorities, acceptance matrix, zero-budget policy and exit gates.
+- WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md — role separation, existing surfaces, channel convergence, Founder intent to mission lifecycle, external-channel constraints.
+- WI_VIRTUAL_INFRASTRUCTURE_LAYER_ARCHITECTURE_2026-11-29.md — host/workload/placement/resource/secret/snapshot contracts, adapter design, isolation, recovery and fake-adapter-first rollout.
+
+### Existing documents reconciled
+- WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md: corrected dispatch-time evidence and load-balancing status; recorded runtime-time evidence and stale-event scan gaps; reconciled JARVIS, mailbox, Academy and VM source reality.
+- WI_AOS_WAVE_ROADMAP_2026-11-29.md: AOS-4 updated to evidence-aware dispatcher integration; AOS-5 through AOS-8 status corrected to existing foundations plus current gaps.
+- JARVIS_EXECUTIVE_RUNTIME.md: clarified Chief of Staff / FGT / WI separation, three internal communication planes and non-connected external channels.
+- INDEX.md and ROADMAP.md now link the WI 3.0 programme and contracts.
+
+### Implementation priorities now fixed
+1. Remove the fixed 1,000-row cap from the Career skill-stale event check with a streaming correctness-preserving query.
+2. Persist the exact assessment ID/runtime generation selected at dispatch into the task payload and execution audit.
+3. Revalidate canonical Academy evidence immediately before provider invocation in AgentRuntime; stale/invalid evidence must block before a provider call.
+4. Add negative tests for post-dispatch staleness, generation mismatch, malformed events, missing registry and no-provider-call guarantees.
+5. Connect independent reviewer proposals and ContextManifest to canonical runtime/review lifecycle only after their source contracts are mapped.
+
+### Verification and activation
+- Documentation and code presence do not constitute executed test results.
+- No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
+- No runtime process, worker, external channel, model provider, GPU job, VM, paid service, deployment, merge or Whetzy write was activated.
+- Continue only on the evolution branch until a coherent Draft child PR can target PR #25's integration branch. Keep PR #25 Draft and main unchanged.
+
+ 
+## P0 qualification-integrity implementation — 2026-11-29
+
+### Source changes
+- src/wi/training.py — removed LIMIT 1000 from career.skill.staled validation; cursor streamed; malformed/non-object event payload fails closed.
+- src/wi/mission_plan_dispatcher.py — copied complete selected assessment snapshot into durable task payload in the same transactional dispatch, matching the task.queued event.
+- src/wi/runtime.py — added required same-database KnowledgeRegistry, RuntimeQualificationChanged, post-claim evidence validation, final pre-provider session/evidence validation, audit event and artifact qualification metadata. Stale qualification is blocked for Owner reconciliation, never auto-retried.
+- src/wi/runtime_host.py — injects the canonical KnowledgeRegistry into AgentRuntime.
+- tests/test_training.py — regression beyond previous 1,000-event scan window.
+- tests/test_mission_plan_dispatcher.py — verifies equality between persisted task payload and task.queued evidence.
+- tests/test_runtime.py — Academy evidence fixture, updated AgentRuntime construction to inject canonical registry, stale-after-dispatch and stale-after-model-selection no-provider-call tests, artifact evidence provenance assertions.
+
+### Safety/compatibility note
+- Runtime manually enqueued tasks now also require a current independent assessment for the exact runtime generation, even when they do not carry the full dispatch evidence snapshot. Tasks created by MissionPlanDispatcher carry all pin fields and must match them exactly.
+- The final evidence validation is the last local pre-provider boundary. It cannot retroactively stop a provider request already in flight if revocation arrives after this boundary; that remains a separate in-flight cancellation/reconciliation concern.
+- Final preflight failure releases model/compute budget reservations and local provider request quota before provider invocation.
+
+### Test state and operational state
+- Regression tests have been authored and fixtures updated, but no test suite was executed in this session. Do not mark any test passed.
+- CI remains manual/workflow_dispatch only; no Actions run was dispatched.
+- PR #25 remains Draft and unchanged; main is unchanged.
+- No worker, provider, external channel, GPU, VM, deployment, paid service, live financial capability or Whetzy write was enabled.
+- Continue with independent reviewer lifecycle and ContextManifest runtime binding only after checking current scheduler/reviewer and ContextRegistry contracts.
+
+ 
+## Context provenance and independent reviewer evidence — 2026-11-29
+
+### Source changes in this tranche
+- src/wi/context_registry.py — retrieval results and context.retrieved audit events now include a SHA-256 fingerprint of the effective context ACL, including the requested maximum data class and freshness window.
+- src/wi/agent_operating_system.py — ContextManifest references preserve optional source_sha256 and acl_policy_hash digests.
+- src/wi/runtime.py — revalidates exact context refs immediately before provider invocation; constructs/validates hash-addressed ContextManifest; stores it in the resulting artifact; returns and correlates manifest hash and skill assessment ID; provider is suppressed and task is BLOCKED_RECONCILIATION when context changes.
+- src/wi/scheduler.py — runtime.result.persisted ledger metadata includes context manifest hash and skill assessment ID; reviewer eligibility now uses the canonical KnowledgeRegistry in the same review transaction.
+- tests/test_context_registry.py — checks ACL fingerprint in results and ledger receipt.
+- tests/test_agent_operating_system.py — checks source/ACL digests retained and verified in manifest.
+- tests/test_runtime.py — checks manifest artifact/run correlation and no provider call after context ACL revocation.
+- tests/test_scheduler.py — checks stale reviewer evidence cannot accept submission.
+
+### Reviewer lifecycle boundaries
+- Independent reviewer authentication and evidence validation at the final review boundary now exist.
+- Named reviewer preassignment, load reservation, conflict-of-interest graph and availability fallback are not yet implemented.
+- The AOS team reviewer is still a non-authorizing proposal, not an assignment.
+
+### Remaining operational state
+- All newly authored regression tests are NOT EXECUTED in this environment.
+- No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
+- The branch remains a reviewable feature branch. PR #25 remains Draft and unchanged; main unchanged.
+- No runtime, process, provider, worker, channel, GPU job, VM, paid service, deployment, live financial capability or Whetzy write is enabled.
+
+ 
+## Governance authorization and IP assurance documents — 2026-11-29
+
+- Added FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md. It records the broad development authorization for repository-local, reversible research/code/tests/docs and draft PR activity. It explicitly does not override law, privacy, security, cost, data compartment or the constitutional T4 boundary; it is not itself a statutory instrument or legal ownership agreement.
+- Added WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md covering contributor provenance, signed assignments, dependencies/SBOM, licensing, model/dataset rights, secret controls, data compartment, brand/domain and recovery.
+- INDEX.md and ROADMAP.md link both governance documents.
+
+ 
+## Draft child PR opened — 2026-11-29
+
+- PR #27: https://github.com/Neopram/whetzy-intelligence/pull/27
+- Title: feat(wi): evolve WI 3.0 runtime evidence and context provenance
+- State: OPEN / DRAFT / unmerged.
+- Base: integration/wi-single-release-2026-11-28 at e136d81d79654f60360cc05530e767b271119689 (the head of canonical PR #25 at creation time).
+- Head branch: feat/wi-aos-evolution-2026-11-29 at 12092be1cb4139e02afd38ee794f52d665088dfc (the head at PR creation time).
+- Compare at PR creation: 76 commits ahead, 0 behind, 28 changed files, +3,619 / -81.
+- Parent PR #25 remains OPEN / DRAFT / unmerged; PR #27 is a child review tranche and not a second release target.
+- GitHub Actions workflow runs associated with the PR-creation head: none returned. Combined commit status was not accessible to this integration (403). No test status is inferred.
+- PR #27 has no merge approval. It must remain Draft until full exact-SHA tests, independent security/reliability review, documentation reconciliation, and recovery evidence are supplied.
+
+ 
+### Reviewer selection refinement
+- TaskScheduler now iterates over both eligible review skill types (audit and independent-review) and selects one with current canonical assessment, rather than failing merely because the alphabetically first skill is stale.
+- Added a regression proving that stale audit evidence can fall back to a current independent-review assessment and the audit event records the chosen evidence. This test remains AUTHORED / NOT EXECUTED.
+
+ 
+## JARVIS MissionContract v1 — implementation handoff (2026-11-29)
+
+### Files changed
+- docs/WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md — schema and HOLD/approval/dispatch invariants.
+- docs/WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md — records structured builder and gaps.
+- src/wi/agent_operating_system.py — adds build_mission_contract(), a deterministic side-effect-free structured-input builder.
+- tests/test_agent_operating_system.py — five MissionContract regression groups plus explicit empty-scope-out denial.
+
+### Builder guarantees
+- Does not parse language, authenticate users, create missions, call policy, access a database/network/model or dispatch.
+- Retains only founder_request_id + SHA-256 request fingerprint, not original message content.
+- Requires explicit positive scope_in and non-empty scope_out.
+- Validates unique deliverables, acceptance criteria, risk/data/autonomy, tool allowlist (no wildcard), resource bounds and timezone-aware timestamps.
+- EUR defaults to zero. Positive EUR values are preserved exactly as a float and force HOLD; sub-cent values cannot round to zero and bypass the hold.
+- Always owner_approval_required=true, dispatch_permitted=false, authorization_effect=NONE.
+- HOLD for open questions, reserved actions, T4 or non-zero EUR spend.
+
+### Test and runtime status
+- MissionContract regression tests are AUTHORED / NOT EXECUTED.
+- No natural-language parser, Founder Direct Line route/UI, mission persistence, PolicyEngine approval or dispatcher handoff has been added.
+- No worker/provider/model/channel/VM/deployment activated; no financial operation or Whetzy write.
+
+ 
+## JARVIS structured MissionContract API integration — 2026-11-29
+
+### Files changed
+- `src/wi/jarvis_mission_contracts.py` — Owner/source-bound contract preparation; reads the original coordination message by exact ID, verifies FGT sender, recomputes full payload digest and binds the pure contract.
+- `src/wi/mission_control.py` — Owner-authenticated `POST /api/owner/jarvis/mission-contract/propose`; error classes mapped to 400/403/404/409/503.
+- `tests/test_jarvis_mission_contracts.py` — tests for deterministic response, no dispatch/persistence, EUR spend HOLD, non-Owner, non-Founder source, tampered body, missing message, caller-supplied hash, default-deny authority and database split.
+- `tests/test_agent_operating_system.py` — MissionContract tests also require explicit scope_out.
+
+### Security/side-effect boundary
+- MissionContract source hash is computed from stored CoordinationFabric message content + canonical metadata; the client cannot supply the source hash.
+- Only ExecutiveAuthority's append-only mandate audit is written. No MissionStore/task_queue record is created.
+- No dispatcher, provider, worker, mailbox process or external channel is invoked.
+- The endpoint accepts structured proposal fields only; no LLM is used to parse Founder text.
+- A successful proposal is not an approval and cannot dispatch.
+
+### Test state
+New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration tests, CI or suite passing.
+
+ 
+### Founder Direct Line source integrity hardening
+- MissionContract preparation now verifies the message row and exact `coordination.message_sent` audit event in one SQLite read snapshot, runs full EventLedger hash-chain verification, requires sender FGT and recipient JARVIS, requires a valid stored SHA-256 payload digest and reconciles event metadata with the message row.
+- The pure MissionContract builder now sets `source_verified=false`; only `JarvisMissionContractService` can set it true after Owner-session/source/ledger checks.
+- Added tests for duplicate/mismatched source ledger events, source row versus audit event digest drift, a non-JARVIS recipient, tampered EventLedger chain, and missing required proposal fields. All are AUTHORED / NOT EXECUTED.
+- Important precision: the EventLedger is a tamper-evident hash chain with actor attribution, not an identity signature. Authentication derives from the FGT Owner session and the trusted CoordinationFabric send path; the ledger adds provenance and integrity.
+
+
+## 59. JARVIS Contract-to-Plan integration and persisted-plan integrity — 2026-11-29
+
+**Parent candidate:** PR #25 / `integration/wi-single-release-2026-11-28`  
+**Evolution PR:** #27 / `feat/wi-aos-evolution-2026-11-29`  
+**Baseline before this tranche:** `ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8`
+
+### Implemented in this tranche
+
+- Added `JarvisMissionPlanBridge` to connect the existing source-verified MissionContract service to the existing MissionPlanDispatcher.
+- Added authenticated Mission Control endpoint `POST /api/owner/jarvis/mission-plan/propose`.
+- Required FGT Owner authentication, a stored Founder Direct Line source ID, a structured MissionContract proposal, and a bounded task DAG.
+- Enforced exact department/compartment mapping, objective/mission identity, task risk/data-class ceilings, mandatory acceptance-criteria coverage and a conservative maximum-ready-frontier check against `max_parallel_tasks`.
+- HOLD contracts remain non-persisted. READY contracts create an inert plan in `AWAITING_APPROVAL`; response explicitly reports `dispatch_permitted=false` and `execution_started=false`.
+- Extended the canonical plan document to include the authenticated normalized contract snapshot. Plan SHA-256 binds both the contract and task graph; the proposal ledger event records the contract digest and Founder request ID/hash.
+- Hardened Owner dispatch: recompute the plan document digest, verify the EventLedger hash chain in the same transaction, require exactly one matching proposal event, and revalidate the embedded contract digest/provenance before approval/task inserts.
+- Existing direct plan proposal API remains compatible; legacy unbound plans do not claim a contract binding.
+
+### Tests authored — not executed
+
+- Valid Founder contract compiles into an inert plan and preserves contract/plan digest relationship.
+- HOLD contracts persist no mission or task rows.
+- Task data/risk exceeding contract ceilings is rejected.
+- Missing acceptance criteria are rejected.
+- Parallel DAG frontier above contract cap is rejected.
+- Tampering with persisted plan content prevents dispatch before approval/task creation.
+- Existing non-contract plan and dispatcher tests are retained.
+
+### Verification status and known limitations
+
+- No Python/Node tests were executed in this environment.
+- No exact-HEAD Actions result, CI PASS, browser E2E, migration/recovery drill, load test or independent security review is claimed.
+- The bridge bounds maximum ready-frontier width, but runtime-wide enforcement for `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` remains open; stored ceilings are not active quotas.
+- Natural-language mission interpretation, agent-team optimization, reviewer reservation/conflict graph, live runtime/provider integration and Mission Control UX remain subsequent work.
+- No runtime, worker, provider, external channel, GPU, VM, paid service, deployment, merge, financial operation or Whetzy write was activated. Budget remains EUR 0.
+
+### Next execution order
+
+1. Execute `tests/test_mission_plan_contract_bridge.py` and `tests/test_mission_plan_dispatcher.py` on the exact PR #27 HEAD.
+2. Run the complete Python suite and manual-only Node contract suite; preserve raw reports and exact SHA.
+3. Perform independent review of SQLite hash-chain cost, source-row trust boundary, task acceptance mapping and concurrency frontier.
+4. Add runtime-wide mission resource metering before any worker/provider activation.
+5. Continue AOS-3 natural-language interpretation only after a strict parser / LLM proposal boundary is defined; no free-form text is executable.
+6. Reconcile this tranche into the single release candidate only after tests and review. Keep PR #25, PR #27 and main unchanged in merge state.
+
+
+## 60. Explicit task scope mapping, plan append-only integrity and runtime tool gate — 2026-11-29
+
+### Additional code evolution
+
+- Contract-bound task objects now require an exact `scope_ref` from the MissionContract `scope_in` list and one or more exact `deliverable_refs`.
+- The bridge validates the task DAG using the canonical compiler after removing only these compiler metadata fields; the mapping itself is persisted inside the canonical plan JSON and is covered by the plan SHA-256.
+- Every declared deliverable must be mapped to at least one task, and acceptance criteria must be satisfied by the tasks mapped to that deliverable. Global acceptance tests must also be covered. Contract `scope_in` and `scope_out` overlap is rejected by the pure builder and dispatcher snapshot verifier.
+- MissionPlanDispatcher creates SQLite immutability triggers: plan identity/content fields cannot be changed after proposal and plan rows cannot be deleted. Dispatch still recomputes canonical SHA-256 and checks EventLedger provenance so the trigger is not the only integrity control.
+- AgentRuntime now applies the contract's mission-level `allowed_tools` list in `execute_tool`, verifies the persisted plan and contract digests, requires the plan state to be `DISPATCHED`, and repeats the check immediately before adapter invocation. Legacy missions without a contract snapshot retain their existing policy path.
+
+### Regression additions authored — not executed
+
+- Scope reference must belong to `scope_in`.
+- Every deliverable and its acceptance criteria must be represented by assigned tasks.
+- Overlapping included/excluded scope is rejected.
+- Mission plan rows reject direct content update and deletion.
+- Contract-bound tool invocation is denied when absent from the allowlist and when plan/contract digests are tampered.
+- Existing contract proposal, Owner dispatch, replay, and plan tamper checks are retained.
+
+### Remaining limitations
+
+- Mission-wide `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` still need a shared runtime reservation/reconciliation ledger and exact fault/concurrency tests.
+- Scope mapping is an explicit human/structured assertion; the bridge does not infer semantic equivalence between free-form task text and scope wording. The Owner must review the task-to-scope/deliverable map.
+- Runtime tests are authored, not executed; no CI PASS, exact-SHA suite, E2E, crash recovery or independent security review is claimed.

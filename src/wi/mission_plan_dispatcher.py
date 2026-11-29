@@ -21,7 +21,8 @@ from .scheduler import _validate_task_payload
 
 class MissionPlanDispatcher:
     def __init__(self, *, database: str, ledger: EventLedger, owner_id: str,
-                 principals: list[Any], department_compartments: dict[str, str] | None = None):
+                 principals: list[Any], department_compartments: dict[str, str] | None = None,
+                 knowledge_registry: Any = None):
         if not owner_id.strip():
             raise ValueError("owner_id is required")
         self.database = str(Path(database).resolve())
@@ -31,6 +32,12 @@ class MissionPlanDispatcher:
         self.ledger = ledger
         self.owner_id = owner_id
         self.principals = {p.agent_id: p for p in principals}
+        self.knowledge_registry = knowledge_registry
+        if knowledge_registry is not None and Path(knowledge_registry.database).resolve() != Path(self.database).resolve():
+            raise ValueError("MissionPlanDispatcher and KnowledgeRegistry must use the same SQLite database")
+        if knowledge_registry is not None and not callable(
+                getattr(knowledge_registry, "latest_assessment_in_transaction", None)):
+            raise ValueError("KnowledgeRegistry must expose transaction-bound skill evidence reads")
         self.department_compartments = dict(department_compartments or {})
         if any(not isinstance(k, str) or not k.strip() or not isinstance(v, str)
                or v not in COMPARTMENT_MINIMUM_CLEARANCE
@@ -60,10 +67,116 @@ class MissionPlanDispatcher:
                 if column not in plan_columns:
                     db.execute(f"ALTER TABLE mission_plans ADD COLUMN {column} {definition}")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS wi_mission_plans_content_immutable
+                BEFORE UPDATE OF mission_id,plan_json,plan_digest,department,created_by ON mission_plans
+                BEGIN SELECT RAISE(ABORT,'mission plan content is immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS wi_mission_plans_no_delete
+                BEFORE DELETE ON mission_plans
+                BEGIN SELECT RAISE(ABORT,'mission plans are append-only'); END""")
 
     @staticmethod
-    def _plan_document(plan, *, department: str, compartment: str) -> dict[str, Any]:
-        return {
+    def _validate_contract_snapshot(snapshot: dict[str, Any], *, mission_id: str,
+                                    objective: str, department: str,
+                                    compartment: str) -> dict[str, Any]:
+        """Verify an authenticated, non-authorizing Founder MissionContract snapshot."""
+        if not isinstance(snapshot, dict):
+            raise ValueError("contract_snapshot must be a JSON object")
+        try:
+            normalized = json.loads(canonical_json(snapshot))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("contract_snapshot must be canonical JSON-safe data") from exc
+        digest = normalized.get("contract_digest")
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError("contract_snapshot requires a SHA-256 contract_digest")
+        digest_input = dict(normalized)
+        digest_input.pop("contract_digest", None)
+        calculated = hashlib.sha256(canonical_json(digest_input).encode("utf-8")).hexdigest()
+        if calculated != digest:
+            raise ValueError("MissionContract snapshot digest failed verification")
+        scope_in = normalized.get("scope_in")
+        scope_out = normalized.get("scope_out")
+        if (not isinstance(scope_in, list) or not isinstance(scope_out, list)
+                or set(scope_in) & set(scope_out)):
+            raise ValueError("MissionContract input and excluded scopes must be valid and disjoint")
+        source = normalized.get("founder_request")
+        if (not isinstance(source, dict)
+                or source.get("requester") != "FGT"
+                or source.get("channel") != "FOUNDER_DIRECT_LINE"
+                or source.get("source_verified") is not True
+                or source.get("source_verification") !=
+                    "OWNER_SESSION_COORDINATION_ROW_AND_EVENTLEDGER_HASH_CHAIN"
+                or not isinstance(source.get("request_id"), str)
+                or not source.get("request_id").strip()
+                or not isinstance(source.get("request_sha256"), str)
+                or not re.fullmatch(r"[a-f0-9]{64}", source.get("request_sha256", ""))):
+            raise ValueError("MissionContract Founder Direct Line provenance is not verified")
+        if (normalized.get("schema_version") != "1.0.0"
+                or normalized.get("status") != "READY_FOR_OWNER_REVIEW"
+                or normalized.get("owner_approval_required") is not True
+                or normalized.get("dispatch_permitted") is not False
+                or normalized.get("authorization_effect") != "NONE"
+                or normalized.get("hold_reasons") != []
+                or normalized.get("mission_id") != mission_id
+                or normalized.get("objective") != objective
+                or normalized.get("department") != department
+                or normalized.get("compartment") != compartment):
+            raise ValueError("MissionContract identity, readiness or authority invariants do not match the plan")
+        return normalized
+
+    @staticmethod
+    def _validate_task_contract_bindings(bindings: dict[str, Any], tasks: list[dict[str, Any]],
+                                         contract_snapshot: dict[str, Any]) -> dict[str, Any]:
+        """Bind every task to an included scope item and one or more deliverables."""
+        if not isinstance(bindings, dict):
+            raise ValueError("Contract-bound plans require task_contract_bindings")
+        task_ids = {task["task_id"] for task in tasks}
+        if set(bindings) != task_ids:
+            raise ValueError("Every task must have exactly one contract binding")
+        scope_in = set(contract_snapshot.get("scope_in", []))
+        scope_out = set(contract_snapshot.get("scope_out", []))
+        if scope_in & scope_out:
+            raise ValueError("MissionContract input and excluded scopes overlap")
+        deliverables = {
+            item["deliverable_id"]: set(item["acceptance_criteria"])
+            for item in contract_snapshot.get("deliverables", [])
+        }
+        referenced = set()
+        covered_by_deliverable = {key: set() for key in deliverables}
+        normalized = {}
+        for task in tasks:
+            task_id = task["task_id"]
+            binding = bindings.get(task_id)
+            if not isinstance(binding, dict) or set(binding) != {"scope_ref", "deliverable_refs"}:
+                raise ValueError("Each task contract binding requires exactly scope_ref and deliverable_refs")
+            scope_ref = binding.get("scope_ref")
+            if not isinstance(scope_ref, str) or scope_ref not in scope_in or scope_ref in scope_out:
+                raise ValueError(f"Task {task_id} must reference one explicit included scope item")
+            refs = binding.get("deliverable_refs")
+            if (not isinstance(refs, list) or not refs
+                    or any(not isinstance(ref, str) or ref not in deliverables for ref in refs)
+                    or len(refs) != len(set(refs))):
+                raise ValueError(f"Task {task_id} must reference existing unique deliverables")
+            for ref in refs:
+                referenced.add(ref)
+                covered_by_deliverable[ref].update(task.get("acceptance_criteria", []))
+            normalized[task_id] = {"scope_ref": scope_ref, "deliverable_refs": sorted(refs)}
+        if referenced != set(deliverables):
+            missing = sorted(set(deliverables) - referenced)
+            raise ValueError("Every MissionContract deliverable must be assigned to a task: "
+                             + ", ".join(missing[:10]))
+        for deliverable_id, criteria in deliverables.items():
+            missing = sorted(criteria - covered_by_deliverable[deliverable_id])
+            if missing:
+                raise ValueError(
+                    f"Tasks assigned to deliverable {deliverable_id} omit acceptance criteria: "
+                    + ", ".join(missing[:10]))
+        return normalized
+
+    @staticmethod
+    def _plan_document(plan, *, department: str, compartment: str,
+                       contract_snapshot: dict[str, Any] | None = None,
+                       task_contract_bindings: dict[str, Any] | None = None) -> dict[str, Any]:
+        document = {
             "schema_version": plan.schema_version,
             "mission_id": plan.mission_id,
             "department": department,
@@ -77,9 +190,16 @@ class MissionPlanDispatcher:
                 "risk_level": t.risk_level,
             } for t in plan.tasks],
         }
+        if contract_snapshot is not None:
+            document["contract_snapshot"] = contract_snapshot
+        if task_contract_bindings is not None:
+            document["task_contract_bindings"] = task_contract_bindings
+        return document
 
     def propose(self, *, mission_id: str, objective: str, department: str,
-                tasks: list[dict[str, Any]], actor_id: str) -> dict[str, Any]:
+                tasks: list[dict[str, Any]], actor_id: str,
+                contract_snapshot: dict[str, Any] | None = None,
+                task_contract_bindings: dict[str, Any] | None = None) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Authenticated actor is required")
         if actor_id != self.owner_id:
@@ -94,8 +214,25 @@ class MissionPlanDispatcher:
             raise ValueError("Mission department has no approved clearance compartment mapping")
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
             raise ValueError("A mission plan must contain between 1 and 100 tasks")
+        normalized_contract = None
+        if contract_snapshot is not None:
+            normalized_contract = self._validate_contract_snapshot(
+                contract_snapshot, mission_id=mission_id, objective=objective,
+                department=department, compartment=compartment)
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
-        doc = self._plan_document(plan, department=department, compartment=compartment)
+        normalized_bindings = None
+        if normalized_contract is not None:
+            parsed_tasks = [{
+                "task_id": task.task_id,
+                "acceptance_criteria": list(task.acceptance_criteria),
+            } for task in plan.tasks]
+            normalized_bindings = self._validate_task_contract_bindings(
+                task_contract_bindings, parsed_tasks, normalized_contract)
+        elif task_contract_bindings is not None:
+            raise ValueError("Task contract bindings require an authenticated MissionContract snapshot")
+        doc = self._plan_document(plan, department=department, compartment=compartment,
+                                  contract_snapshot=normalized_contract,
+                                  task_contract_bindings=normalized_bindings)
         raw = canonical_json(doc)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         now = utc_now()
@@ -113,15 +250,24 @@ class MissionPlanDispatcher:
                 (mission_id,plan_json,plan_digest,department,status,created_by,approval_ref,created_at,updated_at)
                 VALUES (?,?,?,?,'AWAITING_APPROVAL',?,NULL,?,?)""",
                 (mission_id, raw, digest, department, actor_id, now, now))
+            proposal_event = {"plan_digest": digest, "task_count": len(plan.tasks),
+                "execution_order": list(plan.execution_order), "execution_started": False}
+            if normalized_contract is not None:
+                proposal_event.update({
+                    "contract_digest": normalized_contract["contract_digest"],
+                    "founder_request_id": normalized_contract["founder_request"]["request_id"],
+                    "founder_request_sha256": normalized_contract["founder_request"]["request_sha256"],
+                })
             self.ledger.append_in_transaction(db, actor_id=actor_id, actor_version="owner",
                 domain=department, event_type="mission.plan.proposed", aggregate_id=mission_id,
-                correlation_id=mission_id,
-                payload={"plan_digest": digest, "task_count": len(plan.tasks),
-                         "execution_order": list(plan.execution_order),
-                         "execution_started": False})
-        return {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
-                "plan_digest": digest, "task_count": len(plan.tasks),
-                "execution_order": list(plan.execution_order), "dispatched": False}
+                correlation_id=mission_id, payload=proposal_event)
+        result = {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
+                  "plan_digest": digest, "task_count": len(plan.tasks),
+                  "execution_order": list(plan.execution_order), "dispatched": False,
+                  "contract_bound": normalized_contract is not None}
+        if normalized_contract is not None:
+            result["contract_digest"] = normalized_contract["contract_digest"]
+        return result
 
     def approve_and_dispatch(self, *, mission_id: str, plan_digest: str,
                              approval_ref: str, owner_sessions: Any,
@@ -151,6 +297,52 @@ class MissionPlanDispatcher:
                 raise KeyError(mission_id)
             if row["plan_digest"] != plan_digest:
                 raise PermissionError("Approval digest does not match the stored plan")
+            doc = json.loads(row["plan_json"])
+            recalculated_plan_digest = hashlib.sha256(
+                canonical_json(doc).encode("utf-8")).hexdigest()
+            if recalculated_plan_digest != row["plan_digest"]:
+                raise PermissionError("Stored mission plan content failed digest verification")
+            chain_valid, first_bad_event_id = self.ledger.verify_chain_in_transaction(db)
+            if not chain_valid:
+                raise PermissionError(
+                    "EventLedger integrity verification failed at event "
+                    + str(first_bad_event_id))
+            proposal_events = db.execute("""SELECT actor_id,domain,correlation_id,payload_json
+                FROM ledger_events WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                ORDER BY event_id""", (mission_id,)).fetchall()
+            if (len(proposal_events) != 1
+                    or proposal_events[0][0] != owner_id
+                    or proposal_events[0][1] != row["department"]
+                    or proposal_events[0][2] != mission_id):
+                raise PermissionError("Mission plan does not have one matching Owner proposal event")
+            try:
+                proposal_event = json.loads(proposal_events[0][3])
+            except (TypeError, ValueError) as exc:
+                raise PermissionError("Mission plan proposal ledger payload is malformed") from exc
+            if (not isinstance(proposal_event, dict)
+                    or proposal_event.get("plan_digest") != row["plan_digest"]
+                    or proposal_event.get("task_count") != len(doc.get("tasks", []))):
+                raise PermissionError("Mission plan proposal ledger digest/count mismatch")
+            current_compartment = self.department_compartments.get(row["department"])
+            if (doc.get("mission_id") != mission_id
+                    or doc.get("department") != row["department"]
+                    or doc.get("compartment") != current_compartment
+                    or current_compartment not in COMPARTMENT_MINIMUM_CLEARANCE):
+                raise PermissionError("Mission identity/department/compartment policy changed after proposal; create a new plan")
+            contract_snapshot = doc.get("contract_snapshot")
+            if contract_snapshot is not None:
+                contract_snapshot = self._validate_contract_snapshot(
+                    contract_snapshot, mission_id=mission_id, objective=doc.get("objective"),
+                    department=row["department"], compartment=current_compartment)
+                source = contract_snapshot["founder_request"]
+                if (proposal_event.get("contract_digest") != contract_snapshot["contract_digest"]
+                        or proposal_event.get("founder_request_id") != source["request_id"]
+                        or proposal_event.get("founder_request_sha256") != source["request_sha256"]):
+                    raise PermissionError("MissionContract and proposal ledger evidence do not match")
+            elif any(key in proposal_event for key in
+                     ("contract_digest", "founder_request_id", "founder_request_sha256")):
+                raise PermissionError("Proposal ledger claims a MissionContract that is absent from the plan")
+            task_by_id = {task["task_id"]: task for task in doc["tasks"]}
             if row["status"] == "DISPATCHED":
                 if row["approval_ref"] == approval_ref:
                     count = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
@@ -160,16 +352,32 @@ class MissionPlanDispatcher:
                 raise ValueError("Plan has already been dispatched under another approval")
             if row["status"] != "AWAITING_APPROVAL":
                 raise ValueError("Plan is not awaiting approval")
-            doc = json.loads(row["plan_json"])
-            task_by_id = {t["task_id"]: t for t in doc["tasks"]}
-            current_compartment = self.department_compartments.get(row["department"])
-            if (doc.get("department") != row["department"]
-                    or doc.get("compartment") != current_compartment
-                    or current_compartment not in COMPARTMENT_MINIMUM_CLEARANCE):
-                raise PermissionError("Mission department/compartment policy changed after proposal; create a new plan")
-            # Resolve assignees exclusively from verified principals, skill evidence,
-            # department grants and the C0-C4/R0-R4 clearance policy.
+            if contract_snapshot is not None:
+                try:
+                    self._validate_task_contract_bindings(
+                        doc.get("task_contract_bindings"), doc["tasks"], contract_snapshot)
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise PermissionError("Persisted task-to-contract scope/deliverable bindings are invalid") from exc
+            elif "task_contract_bindings" in doc:
+                raise PermissionError("Unbound plan contains contract-only task bindings")
+            # The existing host-startup gate is not enough: qualifications can change
+            # while the host remains alive. Re-read the canonical assessment projection
+            # inside the same Owner-authenticated dispatch transaction.
+            if self.knowledge_registry is None:
+                raise LookupError("Canonical KnowledgeRegistry is required for evidence-bound dispatch")
+            required_tables = {"task_queue", "missions", "mission_approvals"}
+            present = {x[0] for x in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if not required_tables.issubset(present):
+                raise RuntimeError("Runtime scheduler schema is not provisioned")
+            active_rows = db.execute("""SELECT assigned_agent_id,COUNT(*) FROM task_queue
+                WHERE assigned_agent_id IS NOT NULL AND status NOT IN ('COMPLETED','CANCELLED')
+                GROUP BY assigned_agent_id""").fetchall()
+            active_load = {entry[0]: int(entry[1]) for entry in active_rows}
+            planned_load: dict[str, int] = {}
             assignments = {}
+            assignment_evidence = {}
+            assignment_load_at_selection = {}
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
                 candidates = []
@@ -181,19 +389,25 @@ class MissionPlanDispatcher:
                         compartments=principal.compartments,
                         required_compartment=doc["compartment"], risk=task["risk_level"],
                         data_class=task["data_class"])
-                    if decision.allowed:
-                        candidates.append(principal.agent_id)
-                candidates.sort()
+                    if not decision.allowed:
+                        continue
+                    evidence = self.knowledge_registry.latest_assessment_in_transaction(
+                        db, learner_id=principal.agent_id, skill_id=task["required_skill"],
+                        runtime_version=principal.runtime_version)
+                    if evidence is None:
+                        continue
+                    current_load = active_load.get(principal.agent_id, 0) + planned_load.get(principal.agent_id, 0)
+                    candidates.append((current_load, -evidence["score"], -evidence["sample_size"],
+                                       principal.agent_id, evidence))
                 if not candidates:
-                    raise LookupError("No provisioned runtime principal satisfies department, skill, compartment and risk clearance")
-                assignments[task_id] = candidates[0]
-            # The runtime host and scheduler share this database. Confirm schema before
-            # entering the transaction; all inserts and state transitions below are atomic.
-            required_tables = {"task_queue", "missions", "mission_approvals"}
-            present = {x[0] for x in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'")}
-            if not required_tables.issubset(present):
-                raise RuntimeError("Runtime scheduler schema is not provisioned")
+                    raise LookupError("No runtime principal has current independent skill evidence and compatible department/compartment/risk clearance")
+                selected_load, _, _, selected_id, evidence = sorted(
+                    candidates, key=lambda item: (item[0], item[1], item[2], item[3])
+                )[0]
+                assignments[task_id] = selected_id
+                assignment_evidence[task_id] = evidence
+                assignment_load_at_selection[task_id] = selected_load
+                planned_load[selected_id] = planned_load.get(selected_id, 0) + 1
             db.execute("""INSERT INTO mission_approvals
                 (approval_ref,mission_id,approved_by,action_digest,approved_at)
                 VALUES (?,?,?,?,?)""",
@@ -205,11 +419,18 @@ class MissionPlanDispatcher:
                 raise ValueError("Mission state changed concurrently")
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
+                evidence = assignment_evidence[task_id]
                 payload = {"objective": task["objective"],
                            "acceptance_criteria": task["acceptance_criteria"],
                            "compartment": doc["compartment"],
                            "data_class": task["data_class"], "risk_level": task["risk_level"],
-                           "plan_digest": plan_digest}
+                           "plan_digest": plan_digest,
+                           "skill_assessment_id": evidence["assessment_id"],
+                           "skill_score": evidence["score"],
+                           "skill_sample_size": evidence["sample_size"],
+                           "skill_evidence_ref": evidence["evidence_ref"],
+                           "skill_rubric_version": evidence["rubric_version"],
+                           "skill_runtime_version": evidence["runtime_version"]}
                 assigned_agent_id = assignments[task_id]
                 if (not isinstance(assigned_agent_id, str) or not assigned_agent_id.strip()
                         or len(assigned_agent_id) > 128):
@@ -234,6 +455,13 @@ class MissionPlanDispatcher:
                     correlation_id=mission_id,
                     payload={"mission_id": mission_id, "assigned_agent_id": assignments[task_id],
                              "required_skill": task["required_skill"],
+                             "skill_assessment_id": assignment_evidence[task_id]["assessment_id"],
+                             "skill_score": assignment_evidence[task_id]["score"],
+                             "skill_sample_size": assignment_evidence[task_id]["sample_size"],
+                             "skill_evidence_ref": assignment_evidence[task_id]["evidence_ref"],
+                             "skill_rubric_version": assignment_evidence[task_id]["rubric_version"],
+                             "skill_runtime_version": assignment_evidence[task_id]["runtime_version"],
+                             "active_load_at_selection": assignment_load_at_selection[task_id],
                              "depends_on": task["depends_on"], "plan_digest": plan_digest})
             db.execute("""UPDATE mission_plans SET status='DISPATCHED',approval_ref=?,updated_at=?
                 WHERE mission_id=? AND status='AWAITING_APPROVAL'""",
@@ -245,4 +473,12 @@ class MissionPlanDispatcher:
                          "task_count": len(doc["tasks"]), "execution_started": False})
         return {"mission_id": mission_id, "status": "QUEUED",
                 "task_count": len(doc["tasks"]), "dispatched": True,
-                "execution_started": False, "approval_ref": approval_ref}
+                "execution_started": False, "approval_ref": approval_ref,
+                "assignments": assignments,
+                "skill_evidence": {task_id: {
+                    "assessment_id": item["assessment_id"],
+                    "evidence_ref": item["evidence_ref"],
+                    "score": item["score"],
+                    "sample_size": item["sample_size"],
+                    "runtime_version": item["runtime_version"],
+                } for task_id, item in assignment_evidence.items()}}

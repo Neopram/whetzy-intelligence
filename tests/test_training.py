@@ -1,4 +1,5 @@
 """Tests for the evidence-led Knowledge Academy registry."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -97,6 +98,73 @@ class KnowledgeRegistryTests(unittest.TestCase):
                 mentor_evidence_ref="unverified", clearance_compatible=True,
                 mentor_evidence_verified=False, actor_id="WI")
 
+    def test_latest_assessment_reader_requires_caller_transaction_and_exact_runtime(self):
+        self.registry.record_assessment(assessment_id="skill-proof-1", learner_id="agent-a",
+            skill_id="python", evaluator_id="reviewer", rubric_version="rubric-1",
+            score=0.91, sample_size=8, evidence_ref="artifact:proof-1",
+            runtime_version="runtime-v1", actor_id="reviewer")
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            evidence=self.registry.latest_assessment_in_transaction(
+                db, learner_id="agent-a", skill_id="python", runtime_version="runtime-v1")
+            denied=self.registry.latest_assessment_in_transaction(
+                db, learner_id="agent-a", skill_id="python", runtime_version="runtime-v2")
+        self.assertEqual(evidence["assessment_id"],"skill-proof-1")
+        self.assertEqual(evidence["sample_size"],8)
+        self.assertIsNone(denied)
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaisesRegex(ValueError,"active caller-owned transaction"):
+                self.registry.latest_assessment_in_transaction(
+                    db, learner_id="agent-a", skill_id="python", runtime_version="runtime-v1")
+
+    def test_latest_assessment_reader_rejects_stale_skill_event(self):
+        self.registry.record_assessment(assessment_id="skill-proof-2", learner_id="agent-b",
+            skill_id="analysis", evaluator_id="reviewer", rubric_version="rubric-2",
+            score=0.95, sample_size=9, evidence_ref="artifact:proof-2",
+            runtime_version="runtime-v1", actor_id="reviewer")
+        self.registry.ledger.append(actor_id="owner",actor_version="owner",
+            domain="ACADEMY",event_type="career.skill.staled",aggregate_id="agent-b",
+            correlation_id="agent-b",payload={"skill_id":"analysis","reason_ref":"review:stale"})
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            evidence=self.registry.latest_assessment_in_transaction(
+                db, learner_id="agent-b", skill_id="analysis", runtime_version="runtime-v1")
+        self.assertIsNone(evidence)
+
+    def test_latest_assessment_reader_finds_stale_event_beyond_previous_scan_cap(self):
+        self.registry.record_assessment(assessment_id="skill-proof-long-history", learner_id="agent-long",
+            skill_id="critical-skill", evaluator_id="reviewer", rubric_version="rubric-long",
+            score=0.94, sample_size=7, evidence_ref="artifact:long-history",
+            runtime_version="runtime-v1", actor_id="reviewer")
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.registry.ledger.append_in_transaction(db,actor_id="owner",actor_version="owner",
+                domain="ACADEMY",event_type="career.skill.staled",aggregate_id="agent-long",
+                correlation_id="agent-long",payload={"skill_id":"critical-skill","reason_ref":"review:critical"})
+            for index in range(1001):
+                self.registry.ledger.append_in_transaction(db,actor_id="owner",actor_version="owner",
+                    domain="ACADEMY",event_type="career.skill.staled",aggregate_id="agent-long",
+                    correlation_id="agent-long",payload={"skill_id":"unrelated-"+str(index),
+                        "reason_ref":"review:unrelated"})
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            evidence=self.registry.latest_assessment_in_transaction(
+                db,learner_id="agent-long",skill_id="critical-skill",runtime_version="runtime-v1")
+        self.assertIsNone(evidence)
+
+    def test_latest_assessment_reader_rejects_missing_or_weak_evidence(self):
+        self.registry.record_assessment(assessment_id="skill-proof-3", learner_id="agent-c",
+            skill_id="sql", evaluator_id="reviewer", rubric_version="rubric-3",
+            score=0.79, sample_size=10, evidence_ref="artifact:proof-3",
+            runtime_version="runtime-v1", actor_id="reviewer")
+        with sqlite3.connect(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            missing=self.registry.latest_assessment_in_transaction(
+                db, learner_id="agent-unknown", skill_id="sql", runtime_version="runtime-v1")
+            weak=self.registry.latest_assessment_in_transaction(
+                db, learner_id="agent-c", skill_id="sql", runtime_version="runtime-v1")
+        self.assertIsNone(missing)
+        self.assertIsNone(weak)
     def test_independent_assessment_required(self):
         with self.assertRaises(PermissionError):
             self.registry.record_assessment(assessment_id="a", learner_id="agent",

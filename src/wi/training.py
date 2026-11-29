@@ -71,6 +71,81 @@ class KnowledgeRegistry:
                 sample_size INTEGER NOT NULL, evidence_ref TEXT NOT NULL, runtime_version TEXT NOT NULL,
                 created_at TEXT NOT NULL)""")
 
+    def latest_assessment_in_transaction(self, db: sqlite3.Connection, *,
+                                         learner_id: str, skill_id: str,
+                                         runtime_version: str,
+                                         minimum_score: float = 0.8,
+                                         minimum_sample_size: int = 3) -> dict | None:
+        """Return the latest currently valid skill assessment in a caller-owned transaction.
+
+        The caller must authenticate/authorize its operation on this same connection.
+        This method only reads the canonical projection and never grants runtime access.
+        """
+        if not db.in_transaction:
+            raise ValueError("Skill evidence read requires an active caller-owned transaction")
+        actual_database = db.execute("PRAGMA database_list").fetchone()[2]
+        if not actual_database or Path(actual_database).resolve() != Path(self.database).resolve():
+            raise ValueError("Skill evidence read must use the KnowledgeRegistry canonical database")
+        learner_id = _required(learner_id, "learner_id")
+        skill_id = _required(skill_id, "skill_id")
+        runtime_version = _required(runtime_version, "runtime_version")
+        if (isinstance(minimum_score, bool) or not isinstance(minimum_score, (int, float))
+                or not 0 <= minimum_score <= 1):
+            raise ValueError("minimum_score must be between zero and one")
+        if (isinstance(minimum_sample_size, bool) or not isinstance(minimum_sample_size, int)
+                or minimum_sample_size < 1):
+            raise ValueError("minimum_sample_size must be positive")
+        table = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='skill_assessments'"
+        ).fetchone()
+        if table is None:
+            raise RuntimeError("Canonical skill_assessments table is not provisioned")
+        row = db.execute("""SELECT assessment_id,evaluator_id,rubric_version,score,
+                sample_size,evidence_ref,runtime_version,created_at
+            FROM skill_assessments WHERE learner_id=? AND skill_id=?
+            ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
+            (learner_id, skill_id)).fetchone()
+        if row is None:
+            return None
+        assessment_id, evaluator_id, rubric_version, score, sample_size, evidence_ref, \
+            assessed_runtime, created_at = row
+        if (evaluator_id == learner_id or assessed_runtime != runtime_version
+                or not isinstance(rubric_version, str) or not rubric_version.strip()
+                or not isinstance(evidence_ref, str) or not evidence_ref.strip()
+                or isinstance(score, bool) or not isinstance(score, (int, float))
+                or float(score) < float(minimum_score)
+                or isinstance(sample_size, bool) or not isinstance(sample_size, int)
+                or sample_size < minimum_sample_size):
+            return None
+        # A later explicit Career stale event invalidates this evidence until a new
+        # assessment is persisted. Revalidation must not be inferred from rank/title.
+        stale_events = db.execute("""SELECT timestamp_utc,payload_json FROM ledger_events
+            WHERE aggregate_id=? AND event_type='career.skill.staled'
+            ORDER BY event_id DESC""", (learner_id,))
+        for stale_timestamp, payload_json in stale_events:
+            try:
+                payload = json.loads(payload_json)
+            except (TypeError, ValueError):
+                # Any malformed invalidation event for this learner makes the
+                # evidence state ambiguous; fail closed rather than skip it.
+                return None
+            if not isinstance(payload, dict):
+                return None
+            if payload.get("skill_id") == skill_id and stale_timestamp > created_at:
+                return None
+        return {
+            "assessment_id": assessment_id,
+            "learner_id": learner_id,
+            "skill_id": skill_id,
+            "evaluator_id": evaluator_id,
+            "rubric_version": rubric_version,
+            "score": float(score),
+            "sample_size": sample_size,
+            "evidence_ref": evidence_ref,
+            "runtime_version": assessed_runtime,
+            "created_at": created_at,
+        }
+
     def register_source(self, *, source_id: str, url: str, title: str, publisher: str,
                         source_kind: str, compartment: str, sha256: str,
                         retrieved_at: str | None = None, published_at: str | None = None,
