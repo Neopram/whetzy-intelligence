@@ -1116,3 +1116,27 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - PR #25 remains Draft and unchanged; main is unchanged.
 - No worker, provider, external channel, GPU, VM, deployment, paid service, live financial capability or Whetzy write was enabled.
 - Continue with independent reviewer lifecycle and ContextManifest runtime binding only after checking current scheduler/reviewer and ContextRegistry contracts.
+
+ 
+## Context provenance and independent reviewer evidence — 2026-11-29
+
+### Source changes in this tranche
+- src/wi/context_registry.py — retrieval results and context.retrieved audit events now include a SHA-256 fingerprint of the effective context ACL, including the requested maximum data class and freshness window.
+- src/wi/agent_operating_system.py — ContextManifest references preserve optional source_sha256 and acl_policy_hash digests.
+- src/wi/runtime.py — revalidates exact context refs immediately before provider invocation; constructs/validates hash-addressed ContextManifest; stores it in the resulting artifact; returns and correlates manifest hash and skill assessment ID; provider is suppressed and task is BLOCKED_RECONCILIATION when context changes.
+- src/wi/scheduler.py — runtime.result.persisted ledger metadata includes context manifest hash and skill assessment ID; reviewer eligibility now uses the canonical KnowledgeRegistry in the same review transaction.
+- tests/test_context_registry.py — checks ACL fingerprint in results and ledger receipt.
+- tests/test_agent_operating_system.py — checks source/ACL digests retained and verified in manifest.
+- tests/test_runtime.py — checks manifest artifact/run correlation and no provider call after context ACL revocation.
+- tests/test_scheduler.py — checks stale reviewer evidence cannot accept submission.
+
+### Reviewer lifecycle boundaries
+- Independent reviewer authentication and evidence validation at the final review boundary now exist.
+- Named reviewer preassignment, load reservation, conflict-of-interest graph and availability fallback are not yet implemented.
+- The AOS team reviewer is still a non-authorizing proposal, not an assignment.
+
+### Remaining operational state
+- All newly authored regression tests are NOT EXECUTED in this environment.
+- No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
+- The branch remains a reviewable feature branch. PR #25 remains Draft and unchanged; main unchanged.
+- No runtime, process, provider, worker, channel, GPU job, VM, paid service, deployment, live financial capability or Whetzy write is enabled.
