@@ -54,3 +54,7 @@ All tests are AUTHORED / NOT EXECUTED. No provider, agent, worker, runtime or ex
 3. Add blinded independent review, conflict declarations and red-team assignment from qualified Agent Academy profiles.
 4. Add exact evidence-source retrieval and artifact content hashing; current contract accepts source metadata but does not fetch or verify remote content itself.
 5. Add replay/expiry/duplicate/revocation tests and independent review before any shadow-mode use.
+
+
+### Provenance refinement
+Each council opinion now requires a runtime run ID, trace reference, model provider/family/version, and prompt/output SHA-256 digests. The contract checks digest format and internal consistency of declared model/provider independence. These values still require trusted-runtime attestation; the schema does not authenticate them itself.
