@@ -8,6 +8,7 @@ from pathlib import Path
 from wi.institutional import DecisionJournal, InstitutionalGraph, InstitutionalGraphOwnerAccess, OpportunityRegistry
 from wi.owner_auth import OwnerSessionAuthority
 from wi.ledger import EventLedger
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 class InstitutionalGraphTests(unittest.TestCase):
@@ -171,6 +172,92 @@ class DecisionJournalTests(unittest.TestCase):
                                       runtime_version="model-a", probability=2.0,
                                       forecast_key="target-hit", evidence_ref="analysis:a")
 
+
+    def _runtime_research_session(self):
+        principal = AgentPrincipal(
+            agent_id="research-agent", runtime_version="runtime-v1",
+            departments=("CORE",), skills=("research",),
+        )
+        sessions = SessionAuthority(
+            b"r" * 32, [principal], self.db, ttl_seconds=300
+        )
+        return sessions, sessions.issue("research-agent")
+
+    def test_authenticated_decision_creation_derives_actor_inside_write_transaction(self):
+        sessions, token = self._runtime_research_session()
+        original = sessions.verify
+        observed = []
+        def verify_in_transaction(value, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value, _connection=_connection)
+        sessions.verify = verify_in_transaction
+        try:
+            decision = self.journal.create_authenticated(
+                decision_id="d-auth", question="Authenticated proposal?",
+                options=["yes", "no"], evidence_refs=["source:auth"],
+                assumptions={"scope": "test"}, runtime_sessions=sessions,
+                runtime_session=token,
+            )
+        finally:
+            sessions.verify = original
+        self.assertEqual(decision["decision_owner"], "research-agent")
+        self.assertEqual(observed, [True])
+        event = self.ledger.list_events(aggregate_id="d-auth", limit=10)[0]
+        self.assertEqual(event.actor_id, "research-agent")
+        self.assertEqual(event.actor_version, "runtime-v1")
+
+    def test_authenticated_forecast_derives_agent_and_runtime_version(self):
+        sessions, token = self._runtime_research_session()
+        result = self.journal.add_forecast_authenticated(
+            forecast_id="f-auth", decision_id="d1", probability=0.65,
+            forecast_key="authenticated-key", evidence_ref="analysis:auth",
+            runtime_sessions=sessions, runtime_session=token,
+        )
+        self.assertEqual(result["forecaster_id"], "research-agent")
+        self.assertEqual(result["runtime_version"], "runtime-v1")
+        forecast = self.journal.get("d1")["forecasts"][-1]
+        self.assertEqual(forecast["forecaster_id"], "research-agent")
+        self.assertEqual(forecast["runtime_version"], "runtime-v1")
+        event = self.ledger.list_events(aggregate_id="d1", limit=20)[-1]
+        self.assertEqual(event.actor_id, "research-agent")
+
+    def test_revoked_runtime_session_cannot_create_decision_or_forecast(self):
+        sessions, token = self._runtime_research_session()
+        sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.journal.create_authenticated(
+                decision_id="d-revoked", question="Must not persist",
+                options=["yes"], evidence_refs=[], assumptions={},
+                runtime_sessions=sessions, runtime_session=token,
+            )
+        with self.assertRaises(PermissionError):
+            self.journal.add_forecast_authenticated(
+                forecast_id="f-revoked", decision_id="d1", probability=0.5,
+                forecast_key="revoked", evidence_ref="analysis:revoked",
+                runtime_sessions=sessions, runtime_session=token,
+            )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d-revoked'"
+            ).fetchone())
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decision_forecasts WHERE forecast_id='f-revoked'"
+            ).fetchone())
+
+    def test_authenticated_decision_write_rolls_back_when_ledger_append_fails(self):
+        sessions, token = self._runtime_research_session()
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaisesRegex(RuntimeError, "injected ledger failure"):
+                self.journal.create_authenticated(
+                    decision_id="d-auth-rollback", question="Rollback?",
+                    options=["yes"], evidence_refs=[], assumptions={},
+                    runtime_sessions=sessions, runtime_session=token,
+                )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d-auth-rollback'"
+            ).fetchone())
 
     def test_decision_read_projection_verifies_owner_inside_read_transaction(self):
         original=self.owner_sessions.verify
