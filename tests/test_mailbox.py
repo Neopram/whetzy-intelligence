@@ -320,5 +320,36 @@ class AgentMailboxTests(unittest.TestCase):
                 subject="Forged task scope",body="No validated task link.",
                 idempotency_key="forged-task-correlation",correlation_id="wi-task:task-1")
 
+
+    def test_owner_mailbox_retention_and_oversight_are_transaction_authenticated(self):
+        from datetime import datetime,timezone
+        message=self.send("owner-retention-auth")
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE agent_messages SET status='EXPIRED' WHERE message_id=?",
+                (message["message_id"],))
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        self.mailbox.retention_preview_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token,now=datetime.now(timezone.utc))
+        self.mailbox.list_owner_outbox_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token)
+        revoked=original and self.owner_sessions.issue()
+        original(revoked)
+        self.owner_sessions.revoke(revoked)
+        with self.assertRaises(RuntimeDenied):
+            self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,
+                owner_session=revoked)
+        with sqlite3.connect(self.database) as db:
+            erased=db.execute("SELECT payload_erased_at FROM agent_messages WHERE message_id=?",
+                (message["message_id"],)).fetchone()[0]
+        self.assertIsNone(erased)
+        self.mailbox.retention_sweep_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token)
+        self.assertEqual(observed,[True]*4)
+
 if __name__ == "__main__":
     unittest.main()
