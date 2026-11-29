@@ -348,14 +348,16 @@ class TaskScheduler:
 
     def _resolve_independent_reviewer(self, *, task: dict[str, Any], session_token: str | None,
                                      supplied_id: str | None, supplied_version: str | None,
-                                     purpose: str) -> tuple[str, str, dict[str, Any]]:
+                                     purpose: str,
+                                     _connection: sqlite3.Connection | None = None) -> tuple[str, str, dict[str, Any]]:
         """Resolve a reviewer from a live signed session, never from caller-supplied labels."""
         if self.runtime_sessions is None:
             raise PermissionError("Task acceptance is disabled until a runtime session authority is configured")
         else:
             if not isinstance(session_token, str) or not session_token:
                 raise PermissionError("A live authenticated reviewer session is required")
-            _, principal = self.runtime_sessions.verify(session_token)
+            _, principal = (self.runtime_sessions.verify(session_token, _connection=_connection)
+                if _connection is not None else self.runtime_sessions.verify(session_token))
             reviewer_id = principal.agent_id
             reviewer_version = principal.runtime_version
             if supplied_id is not None and supplied_id != reviewer_id:
@@ -370,11 +372,17 @@ class TaskScheduler:
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
             review_skill = sorted(review_skills)[0]
-            with sqlite3.connect(self.database) as db:
-                assessment = db.execute("""SELECT score,sample_size,evaluator_id,runtime_version
+            if _connection is not None:
+                assessment = _connection.execute("""SELECT score,sample_size,evaluator_id,runtime_version
                     FROM skill_assessments WHERE learner_id=? AND skill_id=?
                     ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
                     (reviewer_id, review_skill)).fetchone()
+            else:
+                with sqlite3.connect(self.database) as db:
+                    assessment = db.execute("""SELECT score,sample_size,evaluator_id,runtime_version
+                        FROM skill_assessments WHERE learner_id=? AND skill_id=?
+                        ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
+                        (reviewer_id, review_skill)).fetchone()
             if (not assessment or assessment[0] < 0.8 or assessment[1] < 3 or
                 assessment[2] == reviewer_id or assessment[3] != reviewer_version):
                 raise PermissionError("Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
@@ -393,34 +401,56 @@ class TaskScheduler:
             raise ValueError("ACCEPT/REJECT decision required")
         if not evidence_refs or any(not isinstance(x, str) or not x.strip() for x in evidence_refs):
             raise ValueError("Independent review evidence required")
-        task = self.get(task_id)
-        if task["status"] != "AWAITING_REVIEW":
-            raise ValueError("Task is not awaiting review")
-        reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
-            task=task, session_token=reviewer_session, supplied_id=reviewer_id,
-            supplied_version=reviewer_version, purpose="submission_review")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT agent_id,artifact_ref,artifact_hash,review_status FROM task_submissions WHERE task_id=? AND attempt_count=?",
-                             (task_id, task["attempt_count"])).fetchone()
+            current = db.execute("""SELECT status,attempt_count,max_attempts,mission_id,
+                department,assigned_agent_id FROM task_queue WHERE task_id=?""", (task_id,)).fetchone()
+            if current is None:
+                raise KeyError(task_id)
+            if current[0] != "AWAITING_REVIEW":
+                raise ValueError("Task is not awaiting review")
+            task = {"task_id":task_id,"status":current[0],"attempt_count":current[1],
+                "max_attempts":current[2],"mission_id":current[3],"department":current[4],
+                "assigned_agent_id":current[5]}
+            reviewer_id, reviewer_version, reviewer_qualification = self._resolve_independent_reviewer(
+                task=task, session_token=reviewer_session, supplied_id=reviewer_id,
+                supplied_version=reviewer_version, purpose="submission_review",
+                _connection=db)
+            row = db.execute("""SELECT agent_id,artifact_ref,artifact_hash,review_status
+                FROM task_submissions WHERE task_id=? AND attempt_count=?""",
+                (task_id, task["attempt_count"])).fetchone()
             if row is None or row[3] != "PENDING":
                 raise ValueError("Submission missing or already reviewed")
             if row[0] == reviewer_id:
                 raise PermissionError("Author cannot review own submission")
-            status = "COMPLETED" if decision == "ACCEPT" else ("QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED")
+            status = "COMPLETED" if decision == "ACCEPT" else (
+                "QUEUED" if task["attempt_count"] < task["max_attempts"] else "FAILED")
             reviewed_at = utc_now()
-            db.execute("UPDATE task_submissions SET review_status=? WHERE task_id=? AND attempt_count=? AND review_status='PENDING'",
-                       ("ACCEPTED" if decision == "ACCEPT" else "REJECTED", task_id, task["attempt_count"]))
-            changed = db.execute("UPDATE task_queue SET status=?,last_error=?,updated_at=? WHERE task_id=? AND status='AWAITING_REVIEW'",
-                (status, None if decision == "ACCEPT" else "independent_review_rejected", reviewed_at, task_id)).rowcount
-            if not changed:
+            changed = db.execute("""UPDATE task_submissions SET review_status=?
+                WHERE task_id=? AND attempt_count=? AND review_status='PENDING'""",
+                ("ACCEPTED" if decision == "ACCEPT" else "REJECTED",
+                 task_id, task["attempt_count"])).rowcount
+            if changed != 1:
+                raise ValueError("Submission review state changed concurrently")
+            changed = db.execute("""UPDATE task_queue SET status=?,last_error=?,updated_at=?
+                WHERE task_id=? AND status='AWAITING_REVIEW'""",
+                (status, None if decision == "ACCEPT" else "independent_review_rejected",
+                 reviewed_at, task_id)).rowcount
+            if changed != 1:
                 raise ValueError("Task review state changed concurrently")
-            event = self.ledger.append_in_transaction(db,actor_id=reviewer_id,actor_version=reviewer_version,
-                domain=task["department"],event_type="task.independent_review."+decision.lower(),
+            runtime_runs_exists = db.execute("""SELECT 1 FROM sqlite_master
+                WHERE type='table' AND name='runtime_runs'""").fetchone()
+            if runtime_runs_exists:
+                db.execute("UPDATE runtime_runs SET status=? WHERE task_id=?", (status, task_id))
+            event = self.ledger.append_in_transaction(db,actor_id=reviewer_id,
+                actor_version=reviewer_version,domain=task["department"],
+                event_type="task.independent_review."+decision.lower(),
                 aggregate_id=task_id,correlation_id=task["mission_id"],
-                payload={"author_agent_id":row[0],"artifact_hash":row[2],"evidence_refs":evidence_refs,
-                         "reviewer_qualification":reviewer_qualification,"resulting_status":status})
-        return self.get(task_id) | {"review_event_id": event.event_id, "artifact_ref": row[1], "artifact_hash": row[2]}
+                payload={"author_agent_id":row[0],"artifact_hash":row[2],
+                    "evidence_refs":evidence_refs,
+                    "reviewer_qualification":reviewer_qualification,"resulting_status":status})
+        return self.get(task_id) | {"review_event_id": event.event_id,
+            "artifact_ref": row[1], "artifact_hash": row[2]}
 
     def complete(self, *, task_id: str, agent_id: str, runtime_version: str,
                  lease_token: str, evaluator_id: str | None = None, evaluator_version: str | None = None,
