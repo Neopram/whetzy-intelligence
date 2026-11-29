@@ -509,3 +509,6 @@ Resource budget limit and alert-policy changes now use authenticated service met
 
 
 Schedule registration now verifies the configured Owner session inside the schedule/EventLedger transaction. Schedule dispatch revalidates the live Owner session at both the occurrence read and immediately before queue insertion, while preserving the approved-queued-mission gate and deterministic task binding. The one-shot materialize endpoint remains a separately documented lifecycle authorization review item because the same poller also serves the explicitly started background loop. Regressions authored, not executed.
+
+
+Agent-memory lifecycle writes (index, review, supersede, revoke) now verify constitutional FGT Owner sessions inside their SQLite write transactions. Revocation and context disablement remain atomic with the memory lifecycle event and EventLedger. Regression coverage authored, not executed.
