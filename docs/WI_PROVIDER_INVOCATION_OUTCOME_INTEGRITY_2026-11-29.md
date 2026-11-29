@@ -108,7 +108,7 @@ The design has now been implemented in the child evolution branch:
 Source commits in this child branch:
 - runtime classification: 04f1746012a6138ec7fcc2c2c1fde5913192fb21
 - scheduler disposition: 2946257883ba803894581314ae2714a634680908
-- runtime regressions: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5; ProviderUnavailable regression: 5104eae2539a4906336a47003a36865f0448ebaf; cancellation and budget-settlement assertions: b33db6849530330c753ade99911bed5cebdea327
+- runtime regressions: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5; ProviderUnavailable regression: 5104eae2539a4906336a47003a36865f0448ebaf; cancellation and budget-settlement assertions: b33db6849530330c753ade99911bed5cebdea327; timeout/ProviderUnavailable budget checks: 3d8eb6d7d318e46b1a61552ba6f13f0e5cc3b7ba
 - timeout expectation and event payload test corrections: 51969ef0fcfb3dffd96c618c398a6505784ec7b0
 
 **Verification status:** IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No external provider was called and no production behavior was observed.
@@ -128,7 +128,7 @@ The latest test update also covers:
 - provider budget settlement remains SETTLED with actual_is_estimate=1 after timeout/ambiguous completion;
 - auxiliary compute budget is also SETTLED as an estimate rather than released or stranded;
 - ProviderUnavailable after invocation → no automatic claim/retry;
-- direct TaskScheduler regression for both provider_outcome_unknown and provider_result_uncommitted: BLOCKED_RECONCILIATION, no next_attempt_at and no further claim.
+- direct TaskScheduler regression for both provider_outcome_unknown and provider_result_uncommitted: BLOCKED_RECONCILIATION, no next_attempt_at and no further claim. Test commit: ea46d67c0398dd02d7655502f2a93a07e34e34c7.
 
 These are authored assertions only. The repository test runner has not been executed.
 
