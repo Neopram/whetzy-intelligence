@@ -693,3 +693,46 @@ This section must be followed by the exact live PR/HEAD metadata after the conti
 - KnowledgeStore regression report (Owner-only byte reader, revocation and rights revalidation): commit 79ecfab082999404d51b76451ed3e8bc20783993, blob 740c201c8a145daf0bf3a4bbb6a8a4d7736873d1.
 - KnowledgeStore boundary matrix (raw vs Owner-only byte reader and persistent-session requirement): commit 82374db0bb62619e2201ad594c4bc9b485c958d4, blob d9c29c5e4844dee41faddd22ec050653ec447c78.
 - Repeatable inventory documentation: commit caccd8c7d78f71bbb63ade5b565fabad1e34b508, blob 87e9b21dede8b2d35073fff714c932dbf1099492.
+
+
+## 41. Mission Control KnowledgeStore read-only HTTP enforcement — 2026-11-29
+
+### Code hardening
+
+- Added an early guard in `src/wi/mission_control.py` immediately after POST path normalization. Any `POST /api/knowledge/*` returns HTTP 405 before reaching the generic POST/coordination-message fallback.
+- The four existing KnowledgeStore GET routes remain Owner-authenticated service projections: summary, sources, documents and claims.
+- Unknown KnowledgeStore GET paths, including a hypothetical document-byte endpoint, remain 404. The authenticated Owner byte-read service facade is not exposed over HTTP.
+- Source inspection found Mission Control constructs the canonical KnowledgeStore instance and binds the canonical OwnerSessionAuthority. RuntimeHost constructs its separate KnowledgeRegistry; its inspected construction path did not create KnowledgeStore or call the KnowledgeStore raw ingestion/byte APIs. This is static composition evidence only, not a proof against dynamic or indirect callers.
+- No KnowledgeStore write route, connector principal, worker tool, agent tool or byte-read route was added.
+
+### Regression source
+
+- Added `test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes` to `tests/test_mission_control.py`.
+- The test sends Owner-authenticated POST requests to source, document-byte and claim-review-shaped KnowledgeStore paths and requires HTTP 405.
+- It requests a hypothetical raw-byte GET path with a valid Owner session and requires HTTP 404.
+- Before and after the requests, the test compares counts for EventLedger rows, coordination messages, KnowledgeStore sources, documents and claims. All counts must remain equal, so generic message fallback and KnowledgeStore mutation are both guarded.
+- Test is AUTHORED / NOT EXECUTED.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_MISSION_CONTROL_KNOWLEDGE_READ_ONLY_HTTP_BOUNDARY_2026-11-29.md`.
+- Added a route-boundary addendum to `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`.
+- Indexed the new report in `docs/INDEX.md`.
+
+### Verification and safety
+
+- No tests, scripts, AST inventories, Actions, runtime processes or HTTP services were executed or started.
+- No KnowledgeStore rows, coordination messages or historical EventLedger rows were changed by this source-only tranche.
+- No connector, provider, worker, agent, external ingestion, paid service, financial operation, wallet, signing, trading, external publication, merge, external deployment or Whetzy repository write occurred.
+- This closes the HTTP POST fall-through risk for the inspected KnowledgeStore namespace at source/test level. It does not complete the repository-wide caller inventory or authorize a future connector.
+- GDI-00B remains IN_PROGRESS pending generated/manual AST inventory review, real intake-principal requirements, raw primitive confinement, exact-SHA tests, browser E2E and independent security acceptance.
+
+### Commit and blob evidence
+
+- Mission Control read-only POST guard: commit `cbaf2ee15268e783c7e09b4e285d32ad5336d402`, blob `345e189403e098707a0fc756ba91affab7a33fe4`.
+- Mission Control HTTP regression: commit `03ee4fba4b80a1394a13701e227122113dc7135c`, blob `21da2ce0f23e660d5578aed6aefdd43f9881c346`.
+- New route-boundary report: commit `c032055a66e05414c5bb29773d5ca2a8122a5cce`.
+- KnowledgeStore caller-boundary addendum: commit `1a6ac20c87dcb2c4924a71338cea8160eb12e78f`, blob `37fa5984410e1924edd68378196ec5dd37a5a77e`.
+- Index update: commit `8707f182715eb9f2785ba041f4e793ca20d93c30`, blob `c6ff7b80e103b923a0f7858ae9bd72f5f3726d66`.
+
+The exact PR #25 head and acceptance registry snapshot must be fetched after this section is committed; do not reuse the previous HEAD metadata.
