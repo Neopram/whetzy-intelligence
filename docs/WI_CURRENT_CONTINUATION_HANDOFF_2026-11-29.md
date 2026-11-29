@@ -355,19 +355,19 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 
 - Added `docs/WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md` and indexed it.
 - Reconfirmed that InstitutionalGraph raw primitives still permit calls without OwnerSessionAuthority, while the Owner façade verifies FGT inside the transaction. The façade does not yet enforce departmental compartment membership; raw neighbor reads have no compartment filter.
-- Reconfirmed that DecisionJournal Owner-authenticated outcome resolution/read snapshots are transaction-bound, while legacy proposal, forecast and envelope methods rely on trusted-caller identity metadata. Raw projections remain internal-only.
+- Reconfirmed that DecisionJournal Owner-authenticated outcome resolution/read snapshots are transaction-bound. Three explicit runtime-authenticated write alternatives now exist and are bound to the exact RuntimeHost SessionAuthority; legacy write primitives remain trusted-internal only. Raw get/scoring projections remain internal-only.
 - This audit identified the DecisionJournal runtime-authenticated write tranche documented in sections 17–19. It did not expose a route, agent tool or worker.
 - No tests, scripts, Actions, runtime, workers, providers, financial operations, database mutations, merge, deployment or Whetzy writes occurred during the audit itself.
 - GDI-00B remains IN_PROGRESS; graph compartment enforcement, raw primitive confinement and complete EventLedger actor-source reconciliation remain open.
 
 ## 17. DecisionJournal runtime-authenticated write facades — 2026-11-29
 
-- Added `DecisionJournal.create_authenticated()` and `DecisionJournal.add_forecast_authenticated()` in `src/wi/institutional.py`.
+- Added `DecisionJournal.create_authenticated()`, `DecisionJournal.create_from_envelope_authenticated()` and `DecisionJournal.add_forecast_authenticated()` in `src/wi/institutional.py`.
 - Both require the trusted runtime SessionAuthority to share the exact SQLite database, verify the live runtime session after `BEGIN IMMEDIATE`, derive agent ID/runtime version from the verified principal, and append the EventLedger event in the same transaction.
 - The authenticated create path derives `decision_owner`; the authenticated forecast path does not accept caller-supplied forecaster identity or runtime version.
-- Added four regression methods in `tests/test_institutional.py` for transaction-bound verification, canonical attribution, revoked-session denial/no mutation and audit-append rollback.
+- Added six regression methods in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py` for transaction-bound verification, canonical attribution, revocation, authority/database substitution and rollback.
 - Added `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md` and indexed it.
-- **Tests are AUTHORED / NOT EXECUTED.** The new methods are not yet wired to a public route, agent tool or worker. Legacy create/forecast/envelope methods remain trusted internal primitives; authenticated envelope submission and raw read-projection confinement remain open.
+- **Tests are AUTHORED / NOT EXECUTED.** The authenticated facades are not called by a public route, agent tool or worker. Legacy create/forecast/envelope methods remain trusted internal primitives; raw read-projection confinement remains open.
 - No schema, migration, runtime, worker, provider, agent assignment, paid/financial operation, deployment, merge or Whetzy repository state changed. No tests or scripts were executed.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
 
@@ -377,8 +377,8 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added `DecisionJournal.create_from_envelope_authenticated()` in `src/wi/institutional.py`.
 - The method validates the evidence envelope, verifies SessionAuthority inside `BEGIN IMMEDIATE`, and requires the authenticated agent ID and runtime version to match the envelope's PROPOSER opinion. The canonical principal supplies the stored decision owner and EventLedger actor/version.
 - Added three regression methods in `tests/test_decision_envelope.py`: successful proposer/session match with transaction verification, mismatched/revoked principal denial without mutation, and audit-append rollback.
-- Combined with the four authenticated create/forecast tests in `tests/test_institutional.py`, seven new regression methods now cover the three DecisionJournal authenticated write facades. **All remain AUTHORED / NOT EXECUTED.**
-- The methods are not yet wired to Mission Control, an agent tool or a worker. Legacy methods remain internal trusted primitives; raw read projections and graph compartment enforcement remain open.
+- Together with the six DecisionJournal tests in `tests/test_institutional.py`, nine regression methods cover the three authenticated write facades. **All remain AUTHORED / NOT EXECUTED.**
+- The methods are not yet called by Mission Control, an agent tool or a worker. RuntimeHost and Mission Control now enforce exact SessionAuthority object identity during composition; raw read projections and graph compartment enforcement remain open.
 - Added the follow-up to `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`. The document is already indexed.
 - No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
@@ -387,38 +387,26 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 
 - Added two additional tests in `tests/test_institutional.py`: forecast/EventLedger rollback and split-SessionAuthority database rejection.
 - The current DecisionJournal runtime-authenticated write tranche contains nine authored regression methods: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. **None have been executed.**
-- The methods still require production consumer wiring and independent review. This does not close GDI-00B.
+- The methods still require reviewed production consumer wiring and independent review. RuntimeHost/Mission Control authority identity is now bound, but this does not close GDI-00B.
 
 
-## 20. Live PR/base reconciliation snapshot — 2026-11-29
+## 20. PR #25 base divergence reconciliation — 2026-11-29
 
-Re-fetched after the implementation and documentation commits:
-
-- PR #25: OPEN / DRAFT / UNMERGED.
-- Branch: `integration/wi-single-release-2026-11-28`.
-- Exact HEAD: `f16b30f466886fa55875d6e27164c700d546b60a`.
-- PR base SHA remains `bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
-- PR metadata: 3,733 commits ahead of its recorded base; 568 changed files; +111,389 / -1,506.
-- Live comparison against current `main`: 3,733 ahead / 4 behind; compare status `diverged`.
-- GitHub currently reports `mergeable=false`.
-- The four commits on `main` beyond the PR's recorded base affect `docs/INDEX.md`, `docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md`, `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md` and `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md`. The branch and main copies are not byte-identical.
-- No automatic base merge, rebase, force-push, PR merge or deployment was performed. Reconcile these four documentation deltas deliberately before any future merge-readiness claim.
-- Exact-HEAD PR-triggered workflow runs returned: 0. No tests or scripts were executed; CI status is not claimed PASS.
-- GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted.
-
+- Current `main` is four commits ahead of PR #25's recorded base.
+- The four paths are documentation only: `docs/INDEX.md`, this handoff, the DecisionJournal facade note and the repeatable consumer inventory note.
+- The candidate keeps the later, more complete implementation record and corrected test-discovery command; it does not overwrite these with stale main statements.
+- Reconciliation is documented in `WI_PR25_DOCUMENTATION_BASE_DIVERGENCE_RECONCILIATION_2026-11-29.md` and indexed.
+- No merge, rebase, cherry-pick or force-push was performed. The PR remains diverged and GitHub reports `mergeable=false`.
+- Exact-HEAD PR-triggered workflow runs returned zero. Tests and scripts remain unexecuted.
 
 ## 21. Latest live candidate snapshot — 2026-11-29
 
-- PR #25 remains OPEN / DRAFT / UNMERGED.
-- Branch: `integration/wi-single-release-2026-11-28`.
-- Exact HEAD before this handoff refresh: `1fea486fa62ff64eb23cb076f79ce45cfe3efd95`.
-- PR metadata: 3735 commits; 568 changed files; +111416 / -1506.
-- Live comparison against current `main`: 3735 ahead / 4 behind; status `diverged`.
-- GitHub mergeable: `false`.
-- Exact-HEAD PR-triggered workflow runs returned: 0.
-- No tests or scripts were executed. All newly authored regression tests remain NOT EXECUTED; no CI PASS, wave closure, GDI-00B completion or release readiness is claimed.
-- No merge, deployment, provider/worker activation, paid/financial operation or Whetzy write occurred.
-
+- PR #25: OPEN / DRAFT / UNMERGED; branch `integration/wi-single-release-2026-11-28`.
+- Latest snapshot before this handoff edit: 3,746 commits; 569 changed files; +111,550 / -1,507.
+- Comparison against current `main`: 3,746 ahead / 4 behind; status `diverged`.
+- Exact-HEAD PR-triggered workflow runs: 0. No CI PASS is claimed.
+- Refresh the live PR metadata after this handoff commit; the recorded counts are a pre-edit snapshot, not the final HEAD.
+- GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted.
 
 ## 22. Canonical DecisionJournal RuntimeHost authority binding — 2026-11-29
 
@@ -426,7 +414,7 @@ Re-fetched after the implementation and documentation commits:
 - RuntimeHost constructs the journal with the exact `sessions` object used by agent runtime sessions.
 - All three authenticated write methods now reject authority substitution by object identity, even when a substitute authority points to the same SQLite database.
 - Mission Control's attachment gate now requires `decision_journal.runtime_sessions is runtime_host["sessions"]`; the check occurs before in-memory attachment.
-- Added a positive/negative DecisionJournal authority-substitution regression and a Mission Control no-partial-attachment regression. The positive attachment fixture now uses the same canonical object.
+- Added a positive/negative DecisionJournal authority-substitution regression and a Mission Control no-partial-attachment regression. The positive attachment fixture now uses the same canonical object. These additional tests are AUTHORED / NOT EXECUTED.
 - Added and indexed `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
 - The authenticated-write regression tranche remains nine methods total (six in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`); the Mission Control attachment regression is additional. **All new tests remain AUTHORED / NOT EXECUTED.**
 - No route, agent tool or worker was added. Raw DecisionJournal read projections remain internal primitives. InstitutionalGraph compartment enforcement and EventLedger actor-source reconciliation remain open.
