@@ -172,6 +172,17 @@ Use `wi-console.whetzy.com` only if the `whetzy.com` DNS zone is active in the F
 
 Official references: [Publish a self-hosted application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), [Choose an Access application type](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/choose-application-type/).
 
+### 6.2 Install and prepare the Windows Tunnel client
+
+Install the current 64-bit MSI using the repository helper:
+
+```powershell
+.\scripts\install_cloudflared.ps1
+cloudflared.exe --version
+```
+
+The script downloads Cloudflare's official latest Windows AMD64 MSI, checks for a valid Authenticode signature whose publisher identifies Cloudflare, then requests Windows elevation to install it. It does not authenticate, create a Tunnel, publish DNS or start WI. Cloudflare says Windows installations do not auto-update, so rerun the installer when updating. Official sources: [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and [locally-managed Tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/).
+
 ### 6.2 Create the locally managed Tunnel on Windows
 
 Install the latest 64-bit Windows MSI from Cloudflare's official release channel with the repository script:
