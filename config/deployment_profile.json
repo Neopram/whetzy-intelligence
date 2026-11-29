@@ -137,6 +137,12 @@
     "access_policy": "DENY_BY_DEFAULT_ALLOW_OWNER_IDENTITY_ONLY",
     "cloudflare_credentials_path": "%LOCALAPPDATA%/WI/cloudflared",
     "powerShell_launcher": "scripts/run_cloudflare_tunnel.ps1",
-    "notes": "WI stays on the Owner Windows machine; the PC must remain online. Access and DNS are not configured by GitHub code. Create and verify Cloudflare Access before publishing the Tunnel route."
+    "notes": "WI stays on the Owner Windows machine; the PC must remain online. Access and DNS are not configured by GitHub code. Create and verify Cloudflare Access before publishing the Tunnel route.",
+    "install_script": "scripts/install_cloudflared.ps1",
+    "prepare_config_script": "scripts/prepare_cloudflare_tunnel.ps1",
+    "run_script": "scripts/run_cloudflare_tunnel.ps1",
+    "run_requires_attestation": "-AccessAppAndOwnerPolicyVerified",
+    "credentials_acl": "CURRENT_WINDOWS_USER_ONLY",
+    "account_certificate_acl": "CURRENT_WINDOWS_USER_ONLY"
   }
 }
