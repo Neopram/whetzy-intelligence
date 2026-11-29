@@ -434,3 +434,12 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Runtime test source inventory: 42 methods; AUTHORED, NOT EXECUTED. Canonical transaction audit updated.
 - Implementation status: IMPLEMENTED for the reviewed C0–C5 task/tool denial paths. Exact-SHA local execution, concurrent revocation/transition and injected storage failure verification remain in final verification.
 - No tests, scripts, Actions, runtime, workers, providers, Whetzy writes, financial operations, merge or deployment occurred.
+
+
+### ArtifactVault retention recovery correction — 2026-11-29
+
+- Extended orphan discovery to include disabled, non-legal-hold retention tombstones. This closes the case where retention metadata was safely disabled but filesystem unlink failed or the process stopped.
+- Active artifacts and legal-hold records remain excluded. Disabled retention files are eligible only after the configured minimum age and exact file-identity recheck.
+- Recovery history is reusable: if a previously deleted content-addressed path reappears after restore and later expires, its journal row can return from DELETED to DISCOVERED with fresh size/mtime evidence.
+- Regression fixture now covers both an unreferenced stale ciphertext file and an expired disabled artifact, while preserving a fresh file and a live protected artifact.
+- Source implementation and documentation are updated; tests remain authored, NOT EXECUTED.
