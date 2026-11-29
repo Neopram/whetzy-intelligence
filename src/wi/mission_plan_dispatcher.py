@@ -238,8 +238,76 @@ class MissionPlanDispatcher:
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM missions WHERE mission_id=?", (mission_id,)).fetchone():
-                raise ValueError("Mission ID already exists")
+            existing_mission = db.execute(
+                """SELECT status,department,created_by,approval_ref
+                   FROM missions WHERE mission_id=?""", (mission_id,)).fetchone()
+            existing_plan = db.execute(
+                """SELECT plan_json,plan_digest,department,status,created_by,approval_ref
+                   FROM mission_plans WHERE mission_id=?""", (mission_id,)).fetchone()
+            if existing_mission is not None or existing_plan is not None:
+                # A retry after a lost proposal response must return the exact inert
+                # proposal, never create a second mission or silently replace content.
+                if existing_mission is None or existing_plan is None:
+                    raise ValueError("Mission ID collision: mission and plan records are incomplete")
+                if (existing_mission[0] != "AWAITING_APPROVAL"
+                        or existing_plan[3] != "AWAITING_APPROVAL"
+                        or existing_mission[1] != department
+                        or existing_plan[2] != department
+                        or existing_mission[2] != actor_id
+                        or existing_plan[4] != actor_id
+                        or existing_mission[3] is not None
+                        or existing_plan[5] is not None):
+                    raise ValueError("Mission ID already exists or has advanced beyond inert proposal state")
+                stored_json, stored_digest = existing_plan[0], existing_plan[1]
+                if (stored_json != raw or stored_digest != digest
+                        or hashlib.sha256(stored_json.encode("utf-8")).hexdigest() != stored_digest):
+                    raise ValueError("Mission ID already exists with different or altered proposal content")
+                queued_count = db.execute(
+                    "SELECT COUNT(*) FROM task_queue WHERE mission_id=?", (mission_id,)).fetchone()[0]
+                if queued_count:
+                    raise PermissionError("Inert proposal replay found unexpected queued tasks")
+                chain_valid, first_bad_event_id = self.ledger.verify_chain_in_transaction(db)
+                if not chain_valid:
+                    raise PermissionError(
+                        "EventLedger integrity verification failed at event "
+                        + str(first_bad_event_id))
+                proposal_events = db.execute(
+                    """SELECT actor_id,domain,correlation_id,payload_json
+                       FROM ledger_events
+                       WHERE aggregate_id=? AND event_type='mission.plan.proposed'
+                       ORDER BY event_id""", (mission_id,)).fetchall()
+                if (len(proposal_events) != 1
+                        or proposal_events[0][0] != actor_id
+                        or proposal_events[0][1] != department
+                        or proposal_events[0][2] != mission_id):
+                    raise PermissionError("Existing proposal does not have exactly one matching Owner ledger event")
+                try:
+                    existing_event = json.loads(proposal_events[0][3])
+                except (TypeError, ValueError) as exc:
+                    raise PermissionError("Existing proposal ledger payload is malformed") from exc
+                if (not isinstance(existing_event, dict)
+                        or existing_event.get("plan_digest") != digest
+                        or existing_event.get("task_count") != len(plan.tasks)
+                        or existing_event.get("execution_order") != list(plan.execution_order)
+                        or existing_event.get("execution_started") is not False):
+                    raise PermissionError("Existing proposal ledger evidence does not match the exact plan")
+                if normalized_contract is not None:
+                    source = normalized_contract["founder_request"]
+                    if (existing_event.get("contract_digest") != normalized_contract["contract_digest"]
+                            or existing_event.get("founder_request_id") != source["request_id"]
+                            or existing_event.get("founder_request_sha256") != source["request_sha256"]):
+                        raise PermissionError("Existing proposal ledger does not match MissionContract provenance")
+                elif any(key in existing_event for key in
+                         ("contract_digest", "founder_request_id", "founder_request_sha256")):
+                    raise PermissionError("Existing proposal ledger claims an absent MissionContract")
+                result = {"mission_id": mission_id, "status": "AWAITING_APPROVAL",
+                    "plan_digest": digest, "task_count": len(plan.tasks),
+                    "execution_order": list(plan.execution_order), "dispatched": False,
+                    "contract_bound": normalized_contract is not None,
+                    "idempotent_replay": True}
+                if normalized_contract is not None:
+                    result["contract_digest"] = normalized_contract["contract_digest"]
+                return result
             db.execute("""INSERT INTO missions
                 (mission_id,title,department,status,acceptance_json,owner_approval_required,
                  approval_ref,created_by,updated_at)
