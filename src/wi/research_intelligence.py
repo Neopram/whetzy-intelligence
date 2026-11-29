@@ -119,6 +119,45 @@ class ResearchIntelligence:
                 payload={"review_status":status})
         return {"id":evidence_id,"claim_id":r[0],"review_status":status}
 
+    def review_evidence_authenticated(self, *, evidence_id: str, reviewer_session: str,
+                                       reviewer_authority=None, accept: bool) -> dict:
+        """Review evidence using a live, claim-scoped Owner-granted reviewer session."""
+        if not isinstance(accept, bool):
+            raise ValueError("accept must be a boolean")
+        authority = reviewer_authority or getattr(self, "reviewer_authority", None)
+        verify_reviewer = getattr(authority, "verify_reviewer_in_transaction", None)
+        if not callable(verify_reviewer):
+            raise PermissionError("Transaction-bound research reviewer authority is unavailable")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT claim_id,reviewer_id,review_status FROM claim_evidence WHERE evidence_id=?",
+                (evidence_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(evidence_id)
+            if row[2] != "PENDING":
+                raise ValueError("Evidence is already reviewed")
+            reviewer = verify_reviewer(
+                reviewer_session, category="RESEARCH", scope=f"claim:{row[0]}", _connection=db
+            )
+            reviewer_id = getattr(reviewer, "reviewer_id", getattr(reviewer, "agent_id", None))
+            if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+                raise PermissionError("Reviewer authority returned no canonical principal")
+            if reviewer_id == row[1]:
+                raise PermissionError("Evidence submitter cannot review their own evidence")
+            status = "ACCEPTED" if accept else "REJECTED"
+            db.execute("UPDATE claim_evidence SET review_status=? WHERE evidence_id=?",
+                       (status, evidence_id))
+            self.ledger.append_in_transaction(
+                db, actor_id=reviewer_id, actor_version="reviewer-session", domain="knowledge-source",
+                event_type="research.evidence.reviewed", aggregate_id=evidence_id,
+                correlation_id=row[0],
+                payload={"review_status": status, "authorization": "transaction-bound-research-reviewer"},
+            )
+        return {"id": evidence_id, "claim_id": row[0], "review_status": status,
+                "reviewer_id": reviewer_id}
+
     def assess_claim(self,claim_id:str)->dict:
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
