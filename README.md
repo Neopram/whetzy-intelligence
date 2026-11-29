@@ -19,8 +19,6 @@ For local Windows operation, use `scripts/deploy_local.ps1`; optional private da
 
 For remote Owner access without a dedicated cloud host, the optional [Cloudflare Tunnel + Access path](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) keeps Mission Control bound to `127.0.0.1`; configure Cloudflare Access before publishing its DNS route.
 
-Local remote access can optionally use the loopback-bound Cloudflare Access tunnel described in that runbook; the Access application must be configured before publishing its DNS route.
-
 - [Private deployment and operations runbook](docs/WI_DEPLOYMENT_AND_OPERATIONS_RUNBOOK_2026-11-29.md) — loopback default, private gateway mode, Railway topology, persistence, backups and future gated activation stages.
 
 ## Documentation
