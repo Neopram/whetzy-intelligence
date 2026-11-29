@@ -250,3 +250,8 @@ The new authorization regressions are authored, not executed. The source catalog
 ### Provider onboarding authorization boundary
 
 The external provider dossier registry is part of GDI's provider identity/capability onboarding layer, not the dataset-rights authority. Its Owner operations now use transaction-bound session verification. Dataset-level rights remain independently reviewed and unverified until the applicable evidence is assessed. See the GDI-00B crosswalk for exact boundaries and test status.
+
+
+### GDI-00B Mission Control read-boundary finding
+
+Before GDI-01, add service-level transaction-bound Owner authorization to the read-only KnowledgeStore, ResearchIntelligence and PublicWebResearch projections currently protected only by Mission Control's route precheck. Keep their trusted internal APIs backward-compatible where required, but ensure all Owner-facing HTTP routes call authenticated facades. Add revoked-session/no-read tests. This is P0 because a revocation between HTTP authentication and the SQLite read must not leave the service read authorized.
