@@ -677,3 +677,46 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 
 
 CIF-1 provenance refinement: council opinions now require runtime_run_id, trace_ref, model provider/family/version and prompt/output SHA-256 digests. Added a regression for malformed digests. These are provenance claims until authenticated by the trusted orchestrator; the validator is not an identity provider. Tests remain authored, not executed.
+
+
+
+## Consolidated handoff — 2026-11-29 07:45 UTC
+
+### Exact repository snapshot before this handoff update
+- Branch: `integration/wi-single-release-2026-11-28`.
+- Source/doc HEAD before this handoff commit: `2761265f01cf647810d834f4ba40ce982be581a4`.
+- Base: `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR #25: OPEN / DRAFT / unmerged; Pulls API `mergeable=true`, `mergeable_state=clean`.
+- 3,585 commits ahead / 0 behind; 555 changed files; +107,446 / -1,505.
+
+### Technology research and WI-CIF
+- Discovery catalog and evidence ledger contain 25 repository candidates across agent orchestration, memory, observability, durable execution, protocols, policy, local data, quant, blockchain, ERP and automation.
+- Scorecard has 25 candidates; all numeric dimensions remain null where full code/security/benchmark evidence is absent. This is intentional.
+- Global capability matrix has 24 capability records and distinguishes integrated, implemented, documented-only and blocked states.
+- Added landscape waves A/B, scoped reverse-engineering report, license audit, external security review, integration blueprint and evidence ledger.
+- WI-CIF architecture now has CIF-1 evidence envelope implemented in `src/wi/decision_envelope.py` and `DecisionJournal.create_from_envelope()`. It is not RuntimeHost-integrated. It has no policy or execution authority and does not authenticate agent identity; the trusted orchestrator must bind opinions to real runtime sessions.
+- Tests added in `tests/test_decision_envelope.py`; AUTHORED / NOT EXECUTED.
+
+### Authorization/transaction continuation
+- ExecutiveBriefing and ExecutiveTelemetry Owner reads/writes are transaction-bound; budget and schedule telemetry use authenticated read wrappers.
+- InstitutionalGovernance Owner docket/journal/body/seat reads are transaction-bound; Mission Control passes explicit Owner tokens.
+- MissionPlanDispatcher approval/dispatch requires a live Owner session in the same write transaction as mission/task/ledger changes.
+- InstitutionalGraph Owner façade and DecisionJournal outcome/read projections require transaction-bound Owner sessions.
+- OpportunityRegistry approval and Owner detail reads use authenticated service façades.
+- EventLedger exposes connection-bound read helpers for chain verification and event listing.
+- Tests were authored for all these changes; none were executed.
+
+### Remaining gates and next work
+1. Authenticate each CIF opinion against AgentRuntime run/session records before allowing `create_from_envelope` to be called from a runtime path.
+2. Integrate the envelope with the existing governance docket and MissionStore using one authoritative mission/approval/ledger path—no duplicate council database.
+3. Continue direct service-consumer audit for raw internal read methods and legacy CouncilGovernance; do not infer absence of callers from an unindexed code search.
+4. Continue domain-specific source audit for external projects, exact release pins, full dependency/SBOM/security/license review and synthetic benchmark.
+5. Freeze an exact candidate SHA and run the local verification plan only after FGT approves the verification window. Preserve logs, exit codes, environment and artifacts.
+
+### Execution and safety status
+- Tests, scripts, static auditors, migrations and workflows: NOT EXECUTED in this continuation.
+- External repositories: not cloned, installed or executed.
+- Runtime agents/workers/providers: not activated.
+- Whetzy writes: none.
+- Wallet, custody, live trading, token issuance, signing, money movement, paid spend, deployment and merge: none.
+- PR #25 remains Draft. No acceptance gate is promoted based solely on authored code/tests or documentation.
