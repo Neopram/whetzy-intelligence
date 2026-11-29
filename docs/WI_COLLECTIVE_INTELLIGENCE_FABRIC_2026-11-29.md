@@ -113,3 +113,18 @@ No percentage completion. Each phase requires schema contract, threat model, tes
 
 ## 9. Explicit non-goals
 No AGI/sentience claim, no perfect consensus, no majority-vote authority, no autonomous capital movement, no live trading, no key custody, no Whetzy writes, no automatic agent spawning with permissions, no policy self-amendment, no unbounded cloud compute.
+
+
+## 10. External protocol and evaluation adapters (Wave B reconciliation)
+These projects inform adapters; none is adopted as a WI authority:
+- **A2A / MCP:** optional transport/tool interoperability. Every peer, message, tool and artifact remains untrusted until WI validates principal, compartment, clearance, schema, evidence and capability. Protocol-level authentication does not equal WI Owner authorization.
+- **OpenTelemetry:** canonical trace-context propagation across mission, agent, model, tool, artifact and decision spans. Sensitive prompts/tokens are redacted before export; WI EventLedger remains the audit authority.
+- **Inspect AI / Promptfoo:** offline model, prompt, tool and adversarial regression harnesses. Evaluation artifacts are versioned and linked to source data/model versions; a passing benchmark never grants permissions.
+- **OPA:** optional policy evaluation adapter. WI issues a canonical policy request and remains the only source of permission/approval truth. OPA outage or malformed response means deny/hold for sensitive actions.
+- **OpenBao:** optional secret-manager adapter. Secret values never enter agent context, memory or telemetry. Key rotation retains WI's durable intent/uncertain-outcome/reconciliation protocol.
+- **Graphiti / Cognee:** mutually compared temporal knowledge projection candidates; not both mandatory, and neither replaces EventLedger/approved AgentMemory.
+- **Polars / Qlib / LEAN:** local-first data/quant research adapters evaluated against synthetic/reproducible datasets; no live execution.
+- **Foundry / Blockscout:** contract-test and explorer adapters in disposable/paper research only; Blockscout custom license remains a legal blocker.
+
+## 11. Evidence and maturity gates
+CIF implementation cannot advance from proposal to integration based on a design document alone. Each external adapter needs exact source pin, license/SBOM, threat model, offline fixtures, deterministic contract tests, failure-injection tests, bounded resource profile and independent review. The evidence envelope must retain dissent and unknowns. The scorecard's null fields remain null until measured.
