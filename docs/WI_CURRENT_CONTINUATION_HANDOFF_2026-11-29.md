@@ -530,3 +530,14 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - DecisionJournal raw `get()` / `brier_scores()` remain unauthenticated; Owner-authenticated `get_authenticated()` returns all forecasts and is not an agent reader. No HTTP/agent/worker read consumer was established in this inspection.
 - No code behavior changed in this tranche; this was source inspection and documentation only. No AST inventory, tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, database writes, deployment, merge or Whetzy writes occurred.
 - GDI-00B remains IN PROGRESS. The static inventory and full callsite resolution remain reserved for the authorized local verification phase.
+
+
+## 34. EventLedger transaction and actor-attribution hardening — 2026-11-29
+
+- Updated `src/wi/ledger.py`: `append_in_transaction()` now rejects a caller connection whose SQLite main database is not the ledger's canonical database and requires an already active caller-owned transaction.
+- Clarified in code that `actor_id` / `actor_version` are caller-supplied attribution, not authentication. The caller service must verify its Owner/runtime/bounded-system principal on the same connection. The standalone `append()` helper is explicitly not an authorization boundary.
+- Added regressions in `tests/test_ledger.py` for wrong-database connections and missing active transactions. **AUTHORED / NOT EXECUTED.**
+- Extended `docs/WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md` with manual classifications for the inspected DecisionJournal, InstitutionalGraph, ResearchIntelligence and KnowledgeStore service paths; documented why no caller-constructible generic principal token was introduced.
+- Updated `docs/INDEX.md`.
+- No historical ledger rows, actor fields, hashes or databases were modified. No test/script/AST inventory, Actions, runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
+- This is a local write-contract hardening and partial manual provenance classification, not a complete repository-wide callsite reconciliation. GDI-00B remains IN PROGRESS; tests are not executed.
