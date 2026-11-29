@@ -300,11 +300,11 @@ These are code/tree and GitHub metadata observations, not a completed full-suite
 
 | Priority | Work item | Reason / acceptance evidence |
 |---|---|---|
-| P0 | Remove the 1,000-row cap from skill-stale event validation using a streaming per-agent/per-skill-safe query | A stale skill event must never be missed because newer unrelated events filled a fixed result window |
-| P0 | Revalidate canonical Academy skill evidence inside AgentRuntime immediately before model invocation | Dispatch-time evidence may become stale or be revoked while a task waits in queue |
-| P0 | Propagate the exact dispatched assessment ID/runtime generation into the durable task payload and runtime audit | The worker must execute only the qualification that dispatch actually approved |
-| P0 | Add negative tests for missing registry, stale evidence after dispatch, runtime-generation mismatch, malformed event and assessor self-review | Fail closed before provider call and preserve the task's reconciliation state |
-| P0 | Reconcile JARVIS docs, AOS master report and wave overlay with live source | Prevent stale docs from stating that alphabetical selection remains or that integrations do not exist |
+| P0 | Execute and review PR27's implemented streaming stale-evidence check, including >1,000 unrelated events and malformed relevant payloads | The code exists; correctness and performance evidence is not yet executed |
+| P0 | Execute PR27's post-claim and final pre-provider evidence revalidation tests, including no-provider-call guarantees | The code exists; runtime race and failure behavior still need proof |
+| P0 | Verify dispatch-pinned assessment identity and runtime generation across task payload, event ledger, run and artifact | Provenance fields are implemented in PR27; exact-SHA evidence is outstanding |
+| P0 | Execute authored negative tests for missing registry, stale/revoked evidence, generation mismatch, malformed event and assessor conflict | Regression sources exist on PR27; tests have not been executed |
+| P0 | Reconcile stale JARVIS/AOS/README/handoff status statements against exact PR27 source | Documentation correction is underway; no acceptance closure is implied |
 | P1 | Make mission/task contract include all safety, resource and acceptance dimensions | Prevent natural-language intent from becoming under-specified execution |
 | P1 | Integrate independent reviewer proposal with existing review scheduler/authority path | A proposal-only reviewer is not a completed review lifecycle |
 | P1 | Bind ContextManifest into task/run/artifact with fresh ACL and generation checks | Reproducible context and trustworthy artifact provenance |
@@ -363,7 +363,7 @@ A phase does not close because code, tests, documentation or UI exist separately
 
 1. Refresh live branch and PR state; record exact SHA.
 2. Update architecture and runbooks before the next code change.
-3. Implement P0 stale-evidence correctness and runtime evidence revalidation.
+3. Execute and review the already implemented P0 stale-evidence, runtime revalidation and ContextManifest regressions; implement only issues exposed by those tests.
 4. Add exact negative regression cases and document test status as AUTHORED / NOT EXECUTED until actually run.
 5. Reconcile MissionPlanDispatcher, RuntimeHost, AgentRuntime and Academy integration.
 6. Update AOS wave status, INDEX and continuation handoff.
@@ -400,3 +400,33 @@ This is a reviewable proposal, not an accepted release. Its regression tests rem
 The evolution branch now contains `build_mission_contract()` in `src/wi/agent_operating_system.py`, with `tests/test_agent_operating_system.py` coverage. The builder accepts structured fields only, uses the Founder Direct Line request ID/hash (not raw message body), enforces explicit input/output scope, deliverables and acceptance, validates data class/risk/autonomy/tool/resource envelopes, and emits deterministic digest plus HOLD/READY status. Positive EUR spend (including sub-cent values), T4, reserved actions or open questions cannot be promoted to READY. The result always has owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
 
 This does not yet parse natural language, create a MissionStore object, call PolicyEngine, find candidates, call a provider or dispatch tasks. The authenticated Founder Direct Line/mission proposal route and the handoff to existing MissionPlanDispatcher remain subsequent work. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
+
+
+## WI OS — architecture adoption and plan reconciliation (2026-11-29)
+
+WI OS is adopted as a long-term architectural overlay, not a rewrite or a competing roadmap. The governing constitution defines eight planes and 40 capability families; the programme defines WI-OS-00–WI-OS-12 and crosswalks existing phases 00–20, W0–W11, AOS-0–11 and stages A–F. No denominators are added or reset.
+
+New governing documents:
+- WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md
+- WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md
+- WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md
+- WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md
+
+### Source status correction
+
+PR27 already implements the previously listed P0 qualification and context-provenance source changes:
+- streaming skill invalidation validation without arbitrary 1,000-row limit;
+- dispatch-time assessment identity pinning;
+- post-claim and final pre-provider qualification revalidation;
+- provider suppression and reservation cleanup for stale evidence;
+- context ACL fingerprinting and final-boundary context revalidation;
+- ContextManifest artifact storage and runtime result ledger correlation;
+- reviewer skill-evidence freshness check in the review transaction.
+
+These changes are IMPLEMENTED IN SOURCE, but their new regressions remain AUTHORED / NOT EXECUTED. They are not accepted or production-verified. No provider, worker, GPU, private host, public endpoint or deployment is active.
+
+The next critical work is exact-SHA verification, provider in-flight uncertainty/reconciliation, named reviewer reservation/conflict lifecycle, authenticated JARVIS end-to-end mission workflow, local Windows installation/offline acceptance and only then wider Desktop/Hybrid/Meta-OS capabilities.
+
+### Architecture decision
+
+WI OS is a user-space institutional OS on Windows/Linux hosts, not a custom OS kernel or driver stack. Local deterministic authority and storage remain available without LLM/network. Cloud/model/GPU/VM services are optional adapters. One authority per state invariant; reuse existing WI services.
