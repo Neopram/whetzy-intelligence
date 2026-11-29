@@ -140,6 +140,50 @@ class RuntimeKeyRotationTests(unittest.TestCase):
         event = self.ledger.list_events(aggregate_id="rotation-stage-failure")
         self.assertIn("runtime.key_rotation.stage_failed", [item.event_type for item in event])
 
+    def test_activation_failure_is_persisted_without_claiming_rotation(self):
+        class FailingActivationSecretManager(FakeSecretManager):
+            def activate_version(self, version):
+                raise TimeoutError("secret activation failed")
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FailingActivationSecretManager(),
+            process_manager=FakeProcessManager())
+        with self.assertRaises(TimeoutError):
+            coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-activation-failure")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM runtime_key_rotation_operations WHERE operation_id=?",
+                ("rotation-activation-failure",),
+            ).fetchone()[0]
+        self.assertEqual(status, "ACTIVATION_FAILED")
+        self.assertEqual(self.runtime_sessions.verify(self.old_token)[1].agent_id, "agent-a")
+
+    def test_failed_rollback_requires_owner_intervention(self):
+        from unittest.mock import patch
+        class RollbackFailingSecretManager(FakeSecretManager):
+            def rollback_activation(self, version):
+                raise RuntimeError("secret manager rollback unavailable")
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=RollbackFailingSecretManager(),
+            process_manager=FakeProcessManager())
+        with patch.object(self.runtime_sessions, "rotate_secret",
+                          side_effect=RuntimeError("runtime key persistence failed")):
+            with self.assertRaises(RuntimeError):
+                coordinator.rotate(owner_session=self.owner_sessions.issue(),
+                    operation_id="rotation-rollback-failure")
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM runtime_key_rotation_operations WHERE operation_id=?",
+                ("rotation-rollback-failure",),
+            ).fetchone()[0]
+        self.assertEqual(status, "OWNER_INTERVENTION_REQUIRED")
+        self.assertIn("runtime.key_rotation.rollback_failed", [
+            event.event_type for event in self.ledger.list_events(
+                aggregate_id="rotation-rollback-failure")
+        ])
+
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
             owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
