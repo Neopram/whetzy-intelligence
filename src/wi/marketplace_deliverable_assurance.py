@@ -17,7 +17,7 @@ class MarketplaceDeliverableAssurance:
   self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS marketplace_submissions(
     submission_id TEXT PRIMARY KEY,job_id TEXT NOT NULL,provider_id TEXT NOT NULL,capability_id TEXT NOT NULL,
     submission_ref TEXT NOT NULL,artifact_sha256 TEXT NOT NULL,evidence_refs_json TEXT NOT NULL,
