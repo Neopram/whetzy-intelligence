@@ -85,8 +85,10 @@ class PrivateDeploymentPolicyTests(unittest.TestCase):
 
     def test_local_tunnel_mode_rejects_non_loopback_bind_and_upstream_host(self):
         env = self.local_tunnel_env()
-        with self.assertRaisesRegex(ValueError, "loopback"):
+        with self.assertRaisesRegex(ValueError, "127.0.0.1"):
             resolve_deployment_network_policy("0.0.0.0", env, port=8765)
+        with self.assertRaisesRegex(ValueError, "127.0.0.1"):
+            resolve_deployment_network_policy("localhost", env, port=8765)
         for host in ("wi-core.railway.internal:8765", "localhost:8765", "127.0.0.1:8764"):
             env = self.local_tunnel_env()
             env["WI_PRIVATE_ALLOWED_HOST"] = host
