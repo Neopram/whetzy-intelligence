@@ -348,3 +348,15 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - This is audit tooling only: no application service behavior, schema, database, dependency, provider setting, credential, allowlist, worker, financial operation or Whetzy repository state changed.
 - Next: run against the exact candidate checkout in the clean local verification phase; manually reconcile every candidate with RuntimeHost construction, Mission Control routes, worker/agent composition and trusted internal callers. Continue with EventLedger actor consistency, graph/journal confinement and compartment policy.
 - GDI-00B remains IN_PROGRESS; no acceptance control or wave is promoted. PR #25 remains Draft, unmerged and undeployed.
+
+
+## 17. DecisionJournal runtime-authenticated write facades — 2026-11-29
+
+- Added `DecisionJournal.create_authenticated()` and `DecisionJournal.add_forecast_authenticated()` in `src/wi/institutional.py`.
+- Both require the trusted runtime SessionAuthority to share the exact SQLite database, verify the live runtime session after `BEGIN IMMEDIATE`, derive agent ID/runtime version from the verified principal, and append the EventLedger event in the same transaction.
+- The authenticated create path derives `decision_owner`; the authenticated forecast path does not accept caller-supplied forecaster identity or runtime version.
+- Added four regression methods in `tests/test_institutional.py` for transaction-bound verification, canonical attribution, revoked-session denial/no mutation and audit-append rollback.
+- Added `docs/WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md` and indexed it.
+- **Tests are AUTHORED / NOT EXECUTED.** The new methods are not yet wired to a public route, agent tool or worker. Legacy create/forecast/envelope methods remain trusted internal primitives; authenticated envelope submission and raw read-projection confinement remain open.
+- No schema, migration, runtime, worker, provider, agent assignment, paid/financial operation, deployment, merge or Whetzy repository state changed. No tests or scripts were executed.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
