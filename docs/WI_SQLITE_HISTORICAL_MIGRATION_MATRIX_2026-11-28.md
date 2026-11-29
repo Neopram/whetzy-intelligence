@@ -159,3 +159,14 @@ A complete direct-writer scan across the 126 changed `src/wi/*.py` modules found
 - Added injected-ledger-failure regressions for DecisionJournal, OpportunityRegistry and VentureFoundry. `tests/test_institutional.py` and `tests/test_venture.py` are source-only until the final local phase.
 
 Remaining direct `ledger.append()` call sites found in the 126-module scan are standalone append-only career events and explicit fail-closed read/rejection audit events in ContextRegistry and the Whetzy source reader; they do not represent a separately committed domain mutation in the reviewed call paths. Whetzy source reads remain read-only and no Whetzy write capability is enabled.
+
+
+## SQLite schema-object and constraint inventory — 2026-11-29
+
+The read-only scripts/wi_engineering_audit.py inventory now emits sqlite_inventory.schema_facts for schema-bearing SQL string literals. It records recognized table, index and trigger names, plus visible FOREIGN KEY, REFERENCES, CHECK, UNIQUE, NOT NULL and PRIMARY KEY declarations with source path and line.
+
+A regression fixture covers each recognized fact and the summary count. tests/test_wi_engineering_audit.py now includes this additional authored test method.
+
+**Interpretation boundary:** this is a source-text inventory, not a live sqlite_master inspection, migration diff, referential-integrity check or proof that a constraint is valid/enforced. It can miss dynamically assembled SQL, SQL split across variables, helper-generated DDL, migrations executed outside recognized string literals, and schemas created by external libraries. It also does not compare the discovered facts across historical releases. The report must be reconciled against actual initialized databases and supported legacy fixtures during the final local verification phase.
+
+The scanner and its new regression are **AUTHORED — NOT EXECUTED**. No schema acceptance status changes as a result of this inventory extension.
