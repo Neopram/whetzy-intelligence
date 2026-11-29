@@ -62,3 +62,14 @@ No KnowledgeStore write route was found in the inspected Mission Control handler
 - No provider, worker, runtime, paid service, external ingestion, financial operation, wallet, deployment or merge was activated.
 - Whetzy remains untouched and isolated.
 - GDI-00B remains IN PROGRESS. This report does not authorize GDI-01, a universal gateway, or exposure of raw KnowledgeStore primitives.
+
+
+## Owner-token claim/perspective coverage and bootstrap fallback clarification — 2026-11-29
+
+Added `test_authenticated_claim_assessment_and_source_perspective_use_canonical_owner` to `tests/test_knowledge.py`. It composes a real OwnerSessionAuthority with the existing KnowledgeStore token paths for source registration, enablement, document review, claim assessment and publisher-perspective review. The test deliberately passes spoofed actor/reviewer strings and asserts the resulting claim assessor, perspective reviewer and corresponding EventLedger actors are derived from the verified Owner identity. It also asserts the Owner authority receives the active caller-owned transaction for all five token-backed operations. The test is AUTHORED / NOT EXECUTED.
+
+Source review also found that the common Owner authorization helper retains a compatibility fallback when persistent OwnerSessionAuthority is absent: it validates the configured environment bootstrap bearer token. That fallback is distinct from a live, individually revocable OwnerSessionAuthority session. The source docstring now explicitly records this distinction. No behavior or compatibility was changed.
+
+The separate regression report is [WI GDI-00B KnowledgeStore Owner facade regression — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md).
+
+No connector principal, ingestion endpoint, raw document-byte reader or public write route was added. GDI-00B remains IN_PROGRESS; the test is NOT EXECUTED.
