@@ -326,3 +326,10 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Regression tests authored for KnowledgeStore session revocation/canonical actor attribution and Mission Control graph/journal attachment/atomic rejection. **NOT EXECUTED**.
 - These graph/journal services remain dormant: no new HTTP route, agent tool, worker or runtime activation.
 - Remaining GDI-00B work: inventory all KnowledgeStore and ResearchIntelligence callers; prove raw graph and DecisionJournal methods are not exposed to untrusted callers; review compartment policy and EventLedger actor consistency; add real-authority concurrency/revocation coverage; execute exact-SHA verification.
+
+
+## 14. RuntimeHost attachment atomicity correction — 2026-11-29
+
+- Mission Control now requires RuntimeHost and the HTTP server to share the exact same OwnerSessionAuthority object before attachment.
+- Reviewer, graph, DecisionJournal and OwnerCoordinationBridge dependencies are validated/constructed before any in-memory server reference is changed. Identity failure leaves the server unattached.
+- Added tests for canonical Owner authority, graph/journal attachment and no partial mutation on identity mismatch. **NOT EXECUTED**.
