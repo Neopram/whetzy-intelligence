@@ -463,3 +463,12 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Added a legacy-schema regression that preserves old mission/approval rows, checks migration defaults, records a new exact-action approval and successfully transitions the legacy mission.
 - `tests/test_missions.py`: 15 source methods, AUTHORED / NOT EXECUTED. The historical matrix now records this migration; full multi-store historical snapshots remain open.
 - Implementation status: IMPLEMENTED for the identified MissionStore additive migration gap. Exact-SHA migration suite, multi-process startup and full historical schema inventory remain in final verification.
+
+
+## 40. MissionPlanDispatcher additive legacy migration — 2026-11-29
+
+- Added additive migration for legacy `mission_plans` tables, creating missing `approval_ref`, `created_at` and `updated_at` columns under the constructor's `BEGIN IMMEDIATE` transaction.
+- Required identity/data columns are validated and missing non-additive fields fail closed. Existing plan rows are preserved; the unique mission/digest index is recreated idempotently.
+- Added a legacy schema regression with an existing persisted plan and checks for preserved values plus migration defaults.
+- MissionStore and MissionPlanDispatcher now each have targeted additive legacy migration fixtures. Full historical schemas for all WI-owned SQLite stores remain open.
+- Tests are authored, NOT EXECUTED; no acceptance PASS is inferred.
