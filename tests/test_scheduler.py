@@ -234,7 +234,7 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
-        self.ledger.append = original
+        self.ledger.append_in_transaction = original
 
     def test_fail_rolls_back_retry_transition_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
@@ -245,7 +245,7 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
-        self.ledger.append = original
+        self.ledger.append_in_transaction = original
 
     def test_cancel_rolls_back_and_preserves_active_lease_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
@@ -255,7 +255,7 @@ class TaskSchedulerTests(unittest.TestCase):
         task = self.scheduler._get("t1",include_lease_token=True)
         self.assertEqual(task["status"],"RUNNING")
         self.assertEqual(task["lease_token"],claim["lease_token"])
-        self.ledger.append = original
+        self.ledger.append_in_transaction = original
     def test_reap_expired_restores_lease_when_audit_append_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with sqlite3.connect(self.db) as db:
