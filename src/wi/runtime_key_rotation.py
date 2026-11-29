@@ -71,27 +71,59 @@ class RuntimeKeyRotationCoordinator:
         if not self.configured:
             raise RuntimeKeyRotationUnavailable(
                 "Signing-key rollover requires an approved secret manager and process manager adapter")
-        identity = self.owner_sessions.verify(owner_session)
-        if identity.owner_id != self.owner_id:
-            raise PermissionError("Canonical Owner identity required for signing-key rollover")
-        if not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128:
-            raise ValueError("A bounded rotation operation ID is required")
+        if (not isinstance(operation_id, str) or not operation_id.strip()
+                or len(operation_id) > 128
+                or any(ord(ch) < 33 or ord(ch) > 126 for ch in operation_id)):
+            raise ValueError("A bounded printable rotation operation ID is required")
         if isinstance(timeout_seconds, bool) or not 10 <= timeout_seconds <= 600:
             raise ValueError("timeout_seconds must be between 10 and 600")
-        with sqlite3.connect(self.database) as db:
-            prior = db.execute("SELECT status FROM runtime_key_rotation_operations WHERE operation_id=?",
-                               (operation_id,)).fetchone()
-        if prior:
-            raise ValueError("Rotation operation IDs are single-use; inspect the recorded operation")
-        version, new_secret = self.secret_manager.stage_rotation()
-        if (not isinstance(version, str) or not version.strip() or len(version) > 256
-                or not isinstance(new_secret, bytes) or len(new_secret) < 32):
-            raise RuntimeKeyRotationUnavailable("Secret manager returned an invalid staged key version")
+
+        # Claim the operation ID before invoking the external secret manager. This
+        # makes duplicate/concurrent requests fail closed without staging orphan keys.
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Canonical Owner identity required for signing-key rollover")
             db.execute("""INSERT INTO runtime_key_rotation_operations
-                VALUES(?,?, 'STAGED', ?,NULL,NULL,NULL)""",
-                (operation_id, version, utc_now()))
+                (operation_id,secret_version,status,created_at,completed_at,
+                 revoked_session_count,restart_result_json)
+                VALUES(?,'PENDING','STAGING',?,NULL,NULL,NULL)""",
+                (operation_id, utc_now()))
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.requested",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"operation_claimed": True, "secret_material_logged": False})
+
+        try:
+            version, new_secret = self.secret_manager.stage_rotation()
+            if (not isinstance(version, str) or not version.strip() or len(version) > 256
+                    or not isinstance(new_secret, bytes) or len(new_secret) < 32):
+                raise RuntimeKeyRotationUnavailable(
+                    "Secret manager returned an invalid staged key version")
+        except Exception as exc:
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                changed = db.execute("""UPDATE runtime_key_rotation_operations
+                    SET status='STAGE_FAILED',completed_at=?
+                    WHERE operation_id=? AND status='STAGING'""",
+                    (utc_now(), operation_id)).rowcount
+                if changed == 1:
+                    self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                        domain="security", event_type="runtime.key_rotation.stage_failed",
+                        aggregate_id=operation_id, correlation_id=operation_id,
+                        payload={"error_type": type(exc).__name__, "secret_material_logged": False})
+            raise
+
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""UPDATE runtime_key_rotation_operations
+                SET secret_version=?,status='STAGED'
+                WHERE operation_id=? AND status='STAGING'""",
+                (version, operation_id)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable(
+                    "Rotation staging claim changed unexpectedly; manual reconciliation required")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.staged",
                 aggregate_id=operation_id, correlation_id=operation_id,
@@ -106,15 +138,24 @@ class RuntimeKeyRotationCoordinator:
                 try:
                     self.secret_manager.rollback_activation(version)
                 except Exception:
-                    with sqlite3.connect(self.database) as db:
-                        db.execute("UPDATE runtime_key_rotation_operations SET status='OWNER_INTERVENTION_REQUIRED' WHERE operation_id=?",
-                                   (operation_id,))
+                    with sqlite3.connect(self.database, timeout=10) as db:
+                        db.execute("BEGIN IMMEDIATE")
+                        db.execute("""UPDATE runtime_key_rotation_operations
+                            SET status='OWNER_INTERVENTION_REQUIRED'
+                            WHERE operation_id=? AND status='STAGED'""", (operation_id,))
+                        self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                            domain="security", event_type="runtime.key_rotation.rollback_failed",
+                            aggregate_id=operation_id, correlation_id=operation_id,
+                            payload={"secret_version": version, "manual_intervention_required": True})
             raise
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE runtime_key_rotation_operations SET status='KEY_ROTATED',
+            changed = db.execute("""UPDATE runtime_key_rotation_operations SET status='KEY_ROTATED',
                 completed_at=?,revoked_session_count=? WHERE operation_id=? AND status='STAGED'""",
-                (utc_now(), revoked, operation_id))
+                (utc_now(), revoked, operation_id)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable(
+                    "Key rotation state changed unexpectedly after activation; manual reconciliation required")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.completed",
                 aggregate_id=operation_id, correlation_id=operation_id,
@@ -132,9 +173,12 @@ class RuntimeKeyRotationCoordinator:
         final_status = "RESTART_REQUESTED" if restart["accepted"] else "RESTART_PENDING"
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
+            changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
                 restart_result_json=? WHERE operation_id=? AND status='KEY_ROTATED'""",
-                (final_status, __import__("json").dumps(restart, sort_keys=True), operation_id))
+                (final_status, __import__("json").dumps(restart, sort_keys=True), operation_id)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable(
+                    "Restart result could not be committed; owner reconciliation required")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.restart_result",
                 aggregate_id=operation_id, correlation_id=operation_id,
