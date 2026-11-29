@@ -27,7 +27,8 @@
     },
     "maximum_lifetime_seconds": 3600,
     "cache_in_memory_only": true,
-    "redirects": "DENY"
+    "redirects": "DENY",
+    "expiry_tolerance_seconds": 120
   },
   "activation_requirements": [
     "Owner creates and installs a GitHub App on the Neopram account with repository selection limited to whetzy",
