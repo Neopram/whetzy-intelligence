@@ -215,7 +215,7 @@ Design first: [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUT
 ### Next P1 — complete missing workflow integration
 
 7. Independent reviewer lifecycle: named reservation, assignment digest, capacity, conflict-of-interest groups, session/skill revalidation, expiry, cancellation, reassignment, replacement and idempotent audit.
-8. JARVIS end-to-end intake: authenticated Founder Direct Line request → safe untrusted-input interpretation → structured MissionContract → open-question/assumption ledger → plan preview → Owner approval → MissionStore/PolicyEngine/MissionPlanDispatcher handoff. No direct dispatch from natural language.
+8. Continue JARVIS end-to-end intake: authenticated Founder Direct Line request → safe untrusted-input interpretation → structured MissionContract → open-question/assumption ledger → plan preview → Owner approval → existing MissionPlanDispatcher. The structured MissionContract-to-plan bridge, inert AWAITING_APPROVAL persistence, task scope/deliverable binding and separate FGT dispatch gate are implemented on PR #27. Remaining work includes natural-language interpretation, assumption ledger, approval/status/report UX and runtime-wide mission budgets. No direct dispatch from natural language.
 9. Team lifecycle: team proposal versioning, assignment changes, DAG depth/loop bounds, budget distribution, partial failure, cancellation and result integration.
 10. Opportunity pipeline: evidence-backed public research, demand hypotheses, unit economics and adversarial review; no fabricated buyers or revenue and no external outreach without approval.
 11. Unify context and memory only after matching ACL, freshness, classification, token budget, retention and audit behavior.
@@ -307,7 +307,7 @@ The previously documented P0 is now implemented in source on this child branch. 
 ### P1 design records — review and executive mission lifecycle
 
 - [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md): reuse task_submissions/TaskScheduler; add bounded, hash-bound reviewer reservation only after a canonical conflict-declaration source and schema migration inventory are resolved. Existing live-session and Academy evidence checks remain mandatory. No "full conflict-cleared independence" claim until the source exists.
-- [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md): bind Founder request, MissionContract and MissionPlan digests, then use existing MissionPlanDispatcher and FGT ratification. The current prepared-proposal endpoint is not a dispatch endpoint.
+- [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md): the contract preview endpoint itself is non-persisting/non-dispatching; the separate authenticated mission-plan proposal endpoint persists an inert digest-bound AWAITING_APPROVAL plan through MissionPlanDispatcher. Exact FGT Owner dispatch remains separate. Natural-language interpretation and end-to-end progress supervision remain open.
 
 
 ### System-wide assurance overlay

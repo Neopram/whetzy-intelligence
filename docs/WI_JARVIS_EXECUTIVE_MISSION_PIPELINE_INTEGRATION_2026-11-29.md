@@ -129,3 +129,16 @@ No new dispatch service, queue, mission database, executive identity, or approva
 ## 10. Decision
 
 JARVIS becomes the institutional Chief of Staff front-end to the existing mission kernel, not an independent executor. Complete the bridge by binding request, contract, plan, Owner ratification, dispatch, execution and accepted result with immutable provenance and exact digest checks.
+
+
+## 10. Current implementation status — 2026-11-29
+
+The structured path is now implemented through existing WI services:
+
+`Founder Direct Line → authenticated MissionContract preview → source-verified MissionPlan proposal → digest-bound AWAITING_APPROVAL plan → exact FGT Owner dispatch → canonical TaskScheduler queue`.
+
+The preview and plan-proposal endpoints do not invoke workers or providers. Owner dispatch remains a separate authorization boundary. PR #27 adds task scope/deliverable binding, exact DAG antichain concurrency limits, immutable plan content and runtime tool allowlisting. PR #29 adds ambiguous provider outcome reconciliation.
+
+Not yet complete: natural-language interpretation, assumption/question extraction, approval/status/report UX, multi-objective agent-team selection, full reviewer reservation/conflict lifecycle, mission-wide runtime resource reservations and process-restart recovery proof.
+
+All associated tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No runtime, provider, worker, deployment or external operation is activated by these source changes.

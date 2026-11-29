@@ -399,7 +399,7 @@ This is a reviewable proposal, not an accepted release. Its regression tests rem
 
 The evolution branch now contains `build_mission_contract()` in `src/wi/agent_operating_system.py`, with `tests/test_agent_operating_system.py` coverage. The builder accepts structured fields only, uses the Founder Direct Line request ID/hash (not raw message body), enforces explicit input/output scope, deliverables and acceptance, validates data class/risk/autonomy/tool/resource envelopes, and emits deterministic digest plus HOLD/READY status. Positive EUR spend (including sub-cent values), T4, reserved actions or open questions cannot be promoted to READY. The result always has owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
 
-This does not yet parse natural language, create a MissionStore object, call PolicyEngine, find candidates, call a provider or dispatch tasks. The authenticated Founder Direct Line/mission proposal route and the handoff to existing MissionPlanDispatcher remain subsequent work. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
+The pure builder itself does not parse natural language, persist missions, call PolicyEngine, select candidates, call providers or dispatch. The separate authenticated MissionContract preview route and MissionContract-to-MissionPlan proposal bridge are now implemented through the existing MissionPlanDispatcher; see section 14 below. Natural-language interpretation and end-to-end progress UX remain open. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
 
  
 ## 13. JARVIS Founder Direct Line proposal route
@@ -422,3 +422,20 @@ PR27 already implements the source-level P0 qualification and context changes. N
 4. Complete JARVIS request → contract → plan preview → exact FGT ratification → existing dispatcher handoff.
 5. Verify Local Core and Offline Safe.
 6. Expand Desktop, applications, private nodes, servicing and Meta-OS after the above.
+
+
+## 14. JARVIS Contract-to-Plan and dispatch-boundary implementation update — 2026-11-29
+
+The later PR #27 source tranche advances beyond the preview-only state described in sections 12–13:
+
+- `POST /api/owner/jarvis/mission-plan/propose` requires a live FGT Owner session, exact Founder Direct Line request ID, a source-verified structured MissionContract and a bounded task DAG.
+- The bridge validates canonical department/compartment mapping, mission objective identity, risk/data ceilings, task dependencies, task-to-`scope_in` binding, deliverable references and all global/deliverable acceptance criteria.
+- Concurrency limit validation uses the exact maximum antichain width of the task DAG, not a Kahn-layer approximation.
+- The plan document binds the normalized contract snapshot, task DAG and task-to-contract map under a canonical SHA-256 digest. SQLite triggers prevent updates/deletion of immutable plan content.
+- A READY proposal persists an inert `AWAITING_APPROVAL` plan. A HOLD proposal persists no mission/plan. Proposal never queues tasks or invokes a worker/provider.
+- Owner dispatch separately revalidates plan digest, contract snapshot, proposal EventLedger chain, current principal qualification and approval authorization before queue writes.
+- Contract-bound `AgentRuntime.execute_tool` checks the persisted plan/contract digests, requires `DISPATCHED` state and enforces the exact `allowed_tools` allowlist at the runtime boundary and immediately before adapter invocation.
+
+Still open: natural-language interpretation/assumption extraction, complete Founder approval/status/report UX, multi-objective team selection, mission-wide model-call/wall-clock/context/artifact reservations, reviewer reservation/conflict lifecycle and exact-SHA test execution.
+
+**Verification:** tests authored, NOT EXECUTED / NOT ACCEPTED. No CI pass, E2E, recovery proof or production activation is claimed.

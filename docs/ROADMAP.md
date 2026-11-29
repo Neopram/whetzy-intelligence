@@ -150,11 +150,13 @@ WI 3.0 governance and asset protection:
 - [IP and supply-chain assurance plan](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md) defines contributor provenance, dependencies, SBOM, license, secret, brand and recovery evidence.
 
  
-WI 3.0 JARVIS intake now has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. It validates structured request fields and emits a digest-bound Owner-review/HOLD proposal; it does not parse natural language, persist a mission, or dispatch. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). The Founder Direct Line route/UX and authenticated MissionPlanDispatcher handoff remain future work.
+WI 3.0 JARVIS intake has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. The separate authenticated `POST /api/owner/jarvis/mission-contract/propose` route binds structured fields to a verified FGT Founder Direct Line source and returns a non-persisting preview. A second authenticated `POST /api/owner/jarvis/mission-plan/propose` route now validates a bounded task DAG and persists a digest-bound inert plan in `AWAITING_APPROVAL` through the canonical MissionPlanDispatcher. A separate exact-digest FGT Owner dispatch action is required before tasks enter the queue. Natural-language interpretation, end-to-end approval/report UX and runtime-wide mission budgets remain open. Neither proposal endpoint invokes a worker or provider. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) and [Contract-to-Plan Bridge](WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md).
 
  
 JARVIS MissionContract preview API:
-- `POST /api/owner/jarvis/mission-contract/propose` binds a structured proposal to an authenticated FGT Founder Direct Line message, records the bounded `DRAFT_PLAN / PREPARE` audit check, and returns a non-persisting/non-dispatching contract. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). Natural-language parsing, mission persistence and plan-dispatch integration remain open.
+- `POST /api/owner/jarvis/mission-contract/propose` binds a structured proposal to an authenticated FGT Founder Direct Line message, records the bounded `DRAFT_PLAN / PREPARE` audit check, and returns a non-persisting contract preview.
+- `POST /api/owner/jarvis/mission-plan/propose` consumes the source-verified contract and a bounded task DAG, validates task scope/deliverables, acceptance coverage, risk/data ceilings and exact maximum antichain width, then persists an inert digest-bound plan in `AWAITING_APPROVAL`. It creates no queue entries and invokes no runtime/provider.
+- The existing Owner dispatch endpoint remains the sole approval/queue transition and revalidates the plan digest and EventLedger evidence. Natural-language interpretation, progress UX, reviewer reservation and mission-wide runtime budget enforcement remain open.
 
  
 ## WI OS — Local-First Institutional Operating System (2026-11-29)

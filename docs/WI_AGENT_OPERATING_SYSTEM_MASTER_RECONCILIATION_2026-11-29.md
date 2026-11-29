@@ -441,7 +441,7 @@ The deterministic builder has been composed into an authenticated preview API:
 
 New files: `src/wi/jarvis_mission_contracts.py`, `tests/test_jarvis_mission_contracts.py`. Mission Control route: `POST /api/owner/jarvis/mission-contract/propose`.
 
-The API accepts structured fields only. Free-form interpretation, mission persistence, PolicyEngine/team selection composition, digest-bound plan preview, explicit dispatch approval and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
+The API described here is the non-persisting MissionContract preview endpoint and accepts structured fields only. Separately, PR #27 now composes the source-verified contract into the canonical MissionPlanDispatcher through `POST /api/owner/jarvis/mission-plan/propose`; READY plans persist in AWAITING_APPROVAL, and a distinct exact-digest FGT Owner dispatch action is required to queue tasks. Natural-language interpretation, assumption extraction, multi-objective team selection and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
 
  
 ### MissionContract source hardening — 2026-11-29
@@ -477,3 +477,10 @@ The WI OS child branch adds provider invocation uncertainty handling: adapter-in
 - desktop/app ecosystem, update servicing and controlled Meta-OS implementation.
 
 See WI OS Constitution, Evolutionary Programme, Local-First Runbook, Provider Outcome Integrity, Reviewer Reservation and JARVIS Pipeline integration records.
+
+
+## 16. JARVIS Contract-to-Plan implementation correction — 2026-11-29
+
+The current PR #27 parent includes the authenticated MissionContract-to-plan bridge, canonical dispatcher persistence, explicit task-to-scope/deliverable bindings, append-only plan content, exact DAG antichain limit, Owner dispatch-time revalidation and runtime MissionContract tool allowlisting. The earlier section 15 statements that mission persistence, digest-bound plan preview and dispatch handoff remain future work are superseded by this section.
+
+The implementation remains PARTIAL / NOT ACCEPTED until exact-SHA bridge/dispatcher/runtime tests, full suite, independent review, recovery tests and end-to-end approval/status UX are completed. Natural-language interpretation, team optimizer, reviewer reservation, runtime-wide mission resource limits and progress supervision remain open.
