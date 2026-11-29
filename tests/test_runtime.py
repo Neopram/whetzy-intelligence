@@ -134,7 +134,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeDenied):
             self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
-        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        self.assertEqual(self.scheduler.get("t1")["status"],"FAILED")
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
         self.assertTrue(self.ledger.verify_chain()[0])
