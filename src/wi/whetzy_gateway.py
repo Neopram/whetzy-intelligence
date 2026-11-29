@@ -372,7 +372,8 @@ class WhetzyGovernanceGateway:
                     "owner_approval_event_id":approval_event_id,"approval_digest":approval_digest})
         # Authorization only: no connector or data retrieval is performed here.
         return {"authorized":True,"business_unit_id":self.BUSINESS_UNIT,
-            "principal_id":principal.agent_id,"grant_id":grant_id,"request_id":request_id,
+            "principal_id":principal.agent_id,"actor_version":principal.runtime_version,
+            "authorization_mode":"runtime_principal","grant_id":grant_id,"request_id":request_id,
             "target_repository":target_repository,"target_ref":target_ref,"resource":resource,
             "operation":"read","environment":environment,"purpose":purpose,"data_class":data_class,
             "policy_version":self.POLICY_VERSION,"approval_ref":row["approval_ref"],
