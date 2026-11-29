@@ -104,6 +104,14 @@ class GitHubAppInstallationTokenProviderTests(unittest.TestCase):
             self.secret_manager.reads,
         )
 
+    def test_explicit_cache_clear_discards_token_and_forces_new_request(self):
+        first = self.provider.get_read_only_credential(repository="Neopram/whetzy")
+        self.assertTrue(self.provider.clear_cached_credential())
+        self.assertFalse(self.provider.clear_cached_credential())
+        second = self.provider.get_read_only_credential(repository="Neopram/whetzy")
+        self.assertEqual(first.token, second.token)
+        self.assertEqual(2, len(self.seen))
+
     def test_other_repository_is_denied_before_secret_or_network_access(self):
         with self.assertRaises(WhetzySourceReadDenied):
             self.provider.get_read_only_credential(repository="another/repo")
