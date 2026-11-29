@@ -489,3 +489,16 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Required columns are checked for the reviewed tables before dependent indexes/recovery queries. Unknown/incompatible legacy schemas fail closed. Existing known additive migrations are preserved: AgentMemoryIndex claim metadata, runtime action-request mission linkage, ArtifactVault legal hold, Scheduler lease/dependency/retry fields, RuntimeHost process ID and RuntimeOperations context-retention count.
 - Added atomic rollback regressions for incompatible legacy schemas in AgentMemoryIndex, LearningMemory, SessionAuthority and ArtifactVault. Tests remain AUTHORED / NOT EXECUTED.
 - Canonical historical migration matrix and transaction audit updated. Implementation is complete for the identified constructor transaction/validation gaps in these modules; exhaustive supported-release snapshots, external writers, FK/trigger parity, multiprocess startup and exact-SHA fault injection remain open for final local verification.
+
+
+### Updated source test inventory after SQLite bootstrap tranche — 2026-11-29
+
+- `tests/test_agent_memory.py`: 17 methods.
+- `tests/test_learning_memory.py`: 9 methods.
+- `tests/test_runtime.py`: 43 methods.
+- `tests/test_artifact_vault.py`: 16 methods.
+- `tests/test_missions.py`: 15 methods.
+- `tests/test_mission_plan_dispatcher.py`: 13 methods.
+- `tests/test_wi_engineering_audit.py`: 5 methods.
+
+Counts are source-level method inventories only. None of these tests have been executed. A source scan of the reviewed persistence modules found zero direct `ledger.append()` call sites in the modules inventoried in this tranche; their observed audit writes use `append_in_transaction()`. This is not a proof of runtime behavior, transaction coverage for every code path, or correctness of external side effects.
