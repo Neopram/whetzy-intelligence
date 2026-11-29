@@ -37,6 +37,17 @@ class LearningMemoryTests(unittest.TestCase):
  def test_constructor_rejects_in_memory_database(self):
   with self.assertRaisesRegex(ValueError,"file-backed SQLite database"):
    LearningMemory(":memory:",self.ledger,owner_id="owner")
+ def test_constructor_rejects_incompatible_legacy_schema_atomically(self):
+  with tempfile.TemporaryDirectory() as td:
+   db_path=Path(td)/"legacy.db";ledger=EventLedger(db_path)
+   with sqlite3.connect(db_path) as db:
+    db.execute("CREATE TABLE learning_proposals(proposal_id TEXT PRIMARY KEY)")
+   with self.assertRaisesRegex(RuntimeError,"missing required columns"):
+    LearningMemory(db_path,ledger,owner_id="owner")
+   with sqlite3.connect(db_path) as db:
+    tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+   self.assertNotIn("learning_reviews",tables)
+   self.assertNotIn("memory_versions",tables)
  def test_constructor_rejects_split_database(self):
   with tempfile.TemporaryDirectory() as td:
    with self.assertRaises(ValueError):
