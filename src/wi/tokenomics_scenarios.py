@@ -48,7 +48,7 @@ class TokenomicsScenarioEngine:
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("PRAGMA foreign_keys=ON")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS tokenomics_scenarios(
                 scenario_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,proposal_revision INTEGER NOT NULL,
                 scenario_name TEXT NOT NULL,assumptions_json TEXT NOT NULL,assumptions_sha256 TEXT NOT NULL,
