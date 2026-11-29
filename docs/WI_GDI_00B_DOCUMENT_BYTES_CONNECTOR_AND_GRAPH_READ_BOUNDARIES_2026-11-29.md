@@ -102,3 +102,11 @@ No historical ledger events are rewritten. The complete caller-by-caller reconci
 4. Ratify graph cross-compartment edge semantics before implementing graph filters.
 5. Define agent-scoped DecisionJournal read policy before adding any read facade or route.
 6. Reconcile all EventLedger actor call sites without rewriting historical events.
+
+
+
+## 9. Graph read implementation update — 2026-11-29
+
+The prior recommendation to add an explicit compartment predicate to the Owner graph read facade has now been implemented in source. The facade requires one compartment; the query requires the edge and both endpoint nodes to belong to that compartment. Cross-compartment edges are withheld from the scoped result. Raw graph methods remain internal-only, and no agent-scoped facade or HTTP route was added.
+
+Tests were authored but NOT EXECUTED. The multi-compartment semantics, full consumer inventory and independent review remain open. See `WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md`.
