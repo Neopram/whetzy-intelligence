@@ -445,3 +445,15 @@ Mailbox retention preview, destructive retention sweep, and Owner outbox inspect
 ### Schedule one-shot materialization authorization closure — 2026-11-29
 
 The previously tracked one-shot /api/owner/schedules/materialize exception is now closed. SchedulePoller exposes poll_once_authenticated(), which verifies the configured Owner session inside the poll-claim transaction and appends schedule.poll.owner_requested in that same transaction before materialization begins. Mission Control now calls this authenticated method, enforces the poller's registry Owner identity, and rejects request fields. The explicitly started background loop continues to use the internal poll_once() path; it is not exposed as an unauthenticated HTTP action. Regressions cover transaction-bound verification and revoked-session no-poll. Tests authored, not executed.
+
+
+
+## Executive Intelligence read-authorization continuation — 2026-11-29
+
+- Source review found check/use windows in ExecutiveBriefing stored/list reads and ExecutiveTelemetry's ledger/mission snapshot: Owner authorization occurred before opening the protected read connection. ExecutiveBriefing's final write also lacked a same-transaction session recheck.
+- ExecutiveBriefing now verifies Owner sessions inside read transactions for stored briefing lookup, mission/approval projections and `get()`; its final immutable insert revalidates in the write transaction before insert and EventLedger append.
+- ExecutiveTelemetry now verifies Owner in the same read transaction as ledger chain verification, latest-event projection, event count and mission counts. EventLedger added connection-aware `verify_chain_in_transaction` and `list_events_in_transaction` helpers; existing APIs delegate without breaking callers.
+- Both executive services now reject mismatched resolved database paths across service, EventLedger and OwnerSessionAuthority.
+- Added regression coverage for in-transaction session verification and split-database rejection. All tests are AUTHORED / NOT EXECUTED.
+- Detailed audit: `docs/WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`.
+- Remaining: service-specific auth for downstream telemetry adapters; direct-read authorization for InstitutionalGovernanceEngine read methods; legacy CouncilGovernance caller/authority audit. No test, scanner, migration, workflow, runtime or provider was executed.
