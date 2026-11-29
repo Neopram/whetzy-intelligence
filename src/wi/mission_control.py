@@ -4411,9 +4411,17 @@ class Handler(BaseHTTPRequestHandler):
                     principal=self.server.verify_principal(token)
                 except PermissionError:
                     self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
-                if principal.get("role")!="OWNER" or principal.get("actor_id")!="FGT":
-                    self._send(403,"Canonical FGT Owner principal required","text/plain; charset=utf-8"); return
-                self._json(poller.poll_once())
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=poller.registry.owner_id:
+                    self._send(403,"Canonical schedule Owner principal required","text/plain; charset=utf-8"); return
+                if payload:
+                    raise ValueError("Schedule materialization does not accept request fields")
+                try:
+                    result=poller.poll_once_authenticated(
+                        owner_sessions=self._owner_sessions_for(poller.registry.owner_id),
+                        owner_session=token)
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
+                self._json(result)
                 return
             if request_path=="/api/owner/schedules/dispatch":
                 host=getattr(self.server,"runtime_host",None)
