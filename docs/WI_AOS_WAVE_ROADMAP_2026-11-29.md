@@ -283,3 +283,7 @@ AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The builder itself never creat
 | Status observer and JARVIS report loop | NOT IMPLEMENTED | Persisted evidence aggregation, deadlines, pause/cancel and recovery handling |
 
 AOS-3 and JARVIS-1 remain PARTIAL / NOT ACCEPTED. The preview route cannot start a mission or trigger a provider call.
+
+ 
+### MissionContract authenticity refinement
+The preview service now checks the exact FGT-to-JARVIS coordination message and its stored SHA-256 against one matching `coordination.message_sent` audit record and the full EventLedger hash chain in the same SQLite snapshot. It also checks duplicate metadata consistency and refuses legacy or malformed records without a stored digest. The EventLedger remains an integrity/attribution mechanism, not a cryptographic identity signature. Tests are authored, not executed.
