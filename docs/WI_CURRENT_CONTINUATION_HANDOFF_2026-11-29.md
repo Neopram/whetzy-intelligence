@@ -1474,3 +1474,18 @@ Implemented:
 This is scoped identity/clearance enforcement only. It does NOT implement reviewer preassignment, load/capacity reservation, expiry/reassignment or an authoritative organizational conflict source; no claim of full conflict-cleared independence is made.
 
 **Verification remains outstanding:** both regressions and the entire candidate suite are authored, not executed on exact SHA. Continue to hold PR #29 Draft and do not promote acceptance status. Current code/doc branch SHA must be re-read after this handoff write.
+
+
+## 71. Reviewer qualification evaluator conflict guard — 2026-11-29
+
+A further independence review found that Academy qualification already blocks self-certification (the evaluator cannot equal the learner/reviewer), but did not by itself prevent the task author from evaluating the same reviewer's audit qualification for the task they authored.
+
+Implemented in the shared scheduler reviewer resolver:
+- A current assessment is eligible only when its evaluator differs from the reviewer (KnowledgeRegistry invariant) and from the task's assigned author.
+- If all otherwise-current review-skill assessments were evaluated by the task author, reviewer resolution denies the review before any task/submission mutation.
+- Added regression `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: it changes the reviewer's current Academy assessment evaluator to the task author, asserts review rejection, PENDING submission, AWAITING_REVIEW task and valid ledger chain.
+- Updated the reviewer independence control document with the task-specific guard and its boundary.
+
+This closes a known assessment-provenance conflict; it does not prove organizational independence or resolve shared incentives/relationships. Authoritative conflict declarations and named reviewer assignment/capacity/expiry/reassignment remain open.
+
+**Verification remains outstanding:** the regression is authored, NOT EXECUTED. Exact-SHA Python tests, unified verification, browser E2E and independent security/recovery review remain release gates. Keep PR #29 Draft.
