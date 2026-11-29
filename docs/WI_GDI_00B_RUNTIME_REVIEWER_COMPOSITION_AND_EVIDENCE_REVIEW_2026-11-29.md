@@ -40,3 +40,13 @@
 3. Prove InstitutionalGraph and DecisionJournal raw primitives are confined to trusted internal callers; wire the existing facades into RuntimeHost only where there is an actual consumer.
 4. Reconcile EventLedger actor identity across Owner, reviewer, agent, connector and system events.
 5. Add real-authority concurrency/revocation and rollback tests; execute the exact candidate verification locally before any release decision.
+
+
+## KnowledgeStore governance write continuation
+
+- The six existing Owner-governance mutation methods now accept an Owner session token path: source registration, source enablement, source disablement, document review, claim assessment and publisher-perspective review.
+- When `owner_token` is supplied, each method acquires `BEGIN IMMEDIATE` first and verifies the live Owner session using that exact SQLite connection before mutation or EventLedger append.
+- For document review, claim assessment and publisher-perspective review, the persisted reviewer/assessor identity is derived from the verified Owner session; a caller-supplied reviewer ID is not trusted on the authenticated path.
+- Existing `actor_id` calls remain available as trusted internal primitives for compatibility. They are not acceptable as HTTP authorization boundaries and still require caller-inventory reconciliation.
+- Added tests for in-transaction session verification, revoked-session no-mutation behavior, and canonical Owner attribution despite a spoofed reviewer argument. **NOT EXECUTED**.
+- No new public write route was added. Mission Control must continue to expose only operations with an explicit authorization contract and a justified caller.
