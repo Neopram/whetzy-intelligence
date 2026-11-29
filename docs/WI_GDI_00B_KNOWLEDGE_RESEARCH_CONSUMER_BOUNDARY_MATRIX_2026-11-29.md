@@ -1,0 +1,71 @@
+# WI GDI-00B — KnowledgeStore and ResearchIntelligence consumer-boundary matrix
+
+**Date:** 2026-11-29  
+**Repository:** `Neopram/whetzy-intelligence`  
+**Canonical line:** PR #25 — `integration/wi-single-release-2026-11-28`  
+**Method:** manual source/route inspection plus correction of the static AST inventory target list. No inventory script, tests or runtime were executed.
+
+## 1. Scope and confidence
+
+This review examined `src/wi/knowledge.py`, `src/wi/research_intelligence.py`, Mission Control GET/POST routing and the GDI AST inventory definitions. Findings below distinguish the HTTP exposure observed in the inspected source from internal Python primitives. The AST inventory remains candidate discovery only; it is not proof of complete call-graph coverage, runtime reachability, authentication or absence of other consumers.
+
+## 2. KnowledgeStore access matrix
+
+| Method family | Current method(s) | Authorization observed | Boundary / disposition |
+|---|---|---|---|
+| Source governance writes | `register_source`, `enable_source`, `disable_source` | Owner ID equality in legacy path; optional live Owner token verified inside write transaction | Trusted internal primitives. Token path is authenticated; actor-ID-only path must never be exposed to untrusted callers. |
+| Document intake | `ingest_document` | Caller-supplied connector actor ID; source enabled/host/rights rechecked under write lock | Trusted connector primitive, not an authenticated user boundary. Keep connector identity and fetch policy in the host adapter. |
+| Document bytes | `get_reviewed_document_bytes` | Requires REVIEWED document and currently enabled/licensed source | Rights/review gate is not actor authorization. Treat returned bytes as sensitive internal data. |
+| Document review | `review_document` | Legacy Owner ID + reviewer equality; optional Owner token verified in transaction | Owner-governance primitive. The authenticated token path must be used at any future user-facing route. |
+| Claims/evidence writes | `create_claim`, `attach_evidence`, `assess_claim` | Caller-supplied creator/actor IDs; assessment optionally checks Owner ID and reviewer equality / Owner token | Trusted internal primitives; IDs are attribution fields, not proof of identity. |
+| Publisher perspective | `record_source_perspective` | Legacy Owner ID + reviewer equality; optional Owner token path | Owner-governance primitive; now included in AST inventory. |
+| Raw reads | `get_source`, `list_sources`, `list_documents`, `get_claim`, `get_source_perspective`, `list_claims`, `summary` | No method-level caller authentication | Internal/raw read primitives. Do not expose directly to agent or HTTP callers. |
+| Owner read facades | `summary_authenticated`, `list_sources_authenticated`, `list_documents_authenticated`, `list_claims_authenticated` | Owner token verified inside the same read transaction | Appropriate current Owner-facing read facades. |
+| Source perspective writes | `record_source_perspective` | Owner governance path described above | AST target list omission corrected. |
+
+### HTTP exposure observed
+
+Mission Control classifies `/api/knowledge/*` as Owner-only before dispatch. The inspected GET routes call only the authenticated read facades: `summary_authenticated`, `list_sources_authenticated`, `list_documents_authenticated` and `list_claims_authenticated`. Unknown knowledge GET routes return 404. No `/api/knowledge/*` write route was found in the inspected Mission Control POST handler. This is a source snapshot finding, not a guarantee about external adapters or future code.
+
+## 3. ResearchIntelligence access matrix
+
+| Method family | Current method(s) | Authorization observed | Boundary / disposition |
+|---|---|---|---|
+| Source intake | `register_source` | Caller-supplied `registered_by` | Trusted host intake primitive; identity is not verified by the method. |
+| Claim intake | `create_claim` | Caller-supplied `created_by` | Trusted host intake primitive; identity is not verified by the method. |
+| Evidence submission | `add_evidence` | Caller-supplied `reviewer_id` is stored as submitter identity | Trusted host intake primitive; do not treat ID as authenticated principal. |
+| Evidence review | `review_evidence` | Caller-supplied reviewer ID; prevents self-review by comparing stored IDs | Legacy/trusted primitive; equality is not authentication. |
+| Evidence review facade | `review_evidence_authenticated` | Claim-scoped live reviewer authority verified in the same write transaction; rejects self-review | Preferred reviewer boundary. |
+| Assessment | `assess_claim` | Internal deterministic rules; writes fixed `research-assessor` actor attribution | Internal rules primitive, not a human/agent authenticated action. |
+| Legacy promotion | `promote_claim` | Caller-supplied Owner ID and independent reviewer ID | Trusted legacy primitive only; string equality is not Owner or reviewer authentication. Must not be exposed. |
+| Authenticated promotion | `promote_claim_authenticated` | OwnerSessionAuthority + claim-scoped reviewer authority verified on the same DB transaction; checks corroboration, duplicate promotion and reviewer independence | Preferred promotion boundary. |
+| Raw reads | `get_source`, `get_claim`, `summary` | No method-level caller authentication | Internal/raw read primitives. |
+| Owner read facade | `summary_authenticated` | Live Owner session verified in the read transaction | Current Owner-facing read facade. |
+
+### HTTP exposure observed
+
+The inspected Mission Control GET handler exposes only `/api/research/summary`, which calls `summary_authenticated`. It is Owner-only before dispatch. No ResearchIntelligence source, claim, evidence or promotion write route was found in the inspected Mission Control POST handler. Authenticated review/promotion methods are internal service facades and are not currently exposed as HTTP endpoints by this handler.
+
+## 4. Important distinction: attachment identity is not method authorization
+
+The recent Mission Control changes enforce that attached KnowledgeStore and ResearchIntelligence objects share the canonical OwnerSessionAuthority instance and configured Owner identity. This prevents authority-object substitution during composition. It does **not** convert legacy ID-based methods into authenticated methods, nor does it authenticate connector identities, evidence submitters, reviewers or raw reads.
+
+## 5. AST inventory correction
+
+`scripts/wi_gdi_consumer_inventory.py` previously omitted KnowledgeStore's `record_source_perspective` and raw `summary` methods from its target-method set. Both are now included. The fixture in `tests/test_gdi_consumer_inventory.py` now asserts discovery of both candidate calls. These are authored static-tool regressions; they have not been executed.
+
+## 6. Required follow-up before GDI-00B closure
+
+1. Produce a complete repository-wide call-site inventory on the authorized local verification phase, including non-Python entrypoints and dynamic wiring.
+2. Confirm all connector writers supply a canonical, authenticated service identity rather than a free-form actor string.
+3. Keep legacy ID-based mutators and raw reads behind trusted internal adapters; introduce explicit authenticated facades before adding agent/HTTP exposure.
+4. Decide whether document-byte retrieval needs a scoped reader facade (department/compartment/claim scope) before any agent-facing parser or retrieval integration.
+5. For ResearchIntelligence, bind any future intake API to the correct department and clearance policy; do not equate Owner authority with agent permission.
+6. Add negative tests for forged submitter/reviewer IDs and unauthenticated facade calls when the local verification phase is authorized.
+7. Do not claim GDI-00B complete until full caller inventory, tests, and documentation reconciliation are completed.
+
+## 7. Verification status
+
+- Static source inspection and code edits only.
+- Inventory script and tests: **AUTHORED / NOT EXECUTED**.
+- No runtime, scripts, tests, GitHub Actions, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
