@@ -1241,3 +1241,20 @@ Tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI action dispatch, test
 - JARVIS current preview remains non-persisting/non-dispatching; the target binds request, contract and plan digests, then requires exact FGT ratification and existing MissionPlanDispatcher.
 
 Next: review the refreshed diff, refresh child handoff and index all design records, open a Draft child PR targeting the live PR27 branch only after ancestry/file comparison.
+
+
+## 20. PR #29 review tranche — latest status (2026-11-29)
+
+The WI OS evolution work is open for review in Draft PR #29:
+https://github.com/Neopram/whetzy-intelligence/pull/29
+
+Active head branch: feat/wi-os-constitution-local-first-v2-2026-11-29. At the latest pre-handoff check it was 27 commits ahead and 0 behind PR27, with 18 changed files; GitHub reported mergeable=true. PR25/PR27 remain Draft and unmerged, and main is unchanged.
+
+Provider outcome regression scope now covers:
+- timeout after provider invocation;
+- ProviderUnavailable after invocation;
+- successful provider response followed by artifact persistence failure;
+- cancellation after invocation;
+- primary provider budget and auxiliary compute budget settled as estimated units, not released.
+
+All tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI pass, worker/provider/GPU connection, paid resource, private deployment or financial action occurred.
