@@ -594,3 +594,80 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - Runbook y cutover ahora etiquetan las secciones de preparación escritas antes de fusionar PR #37 como snapshots históricos y remiten al checkpoint de merge posterior.
 - La PR documental no habilita Access, DNS, Tunnel, servicios, workers, agentes ni ejecución financiera.
 - Estado real no cambia: ningún MSI instalado; sin Cloudflare login/app/Allow policy/Tunnel credentials/DNS; sin servidor WI iniciado; validación exact-SHA aún pendiente.
+
+
+## 25. Live repository reconciliation — 2026-11-30 (Europe/Athens)
+
+**Exact main HEAD:** `fd4426fec9915e9290241a9a5d956c6a1996d83e`  
+**Scope:** read-only repository reconciliation plus a separate pending PR for a manifest/test consistency correction.  
+**Historical scorecards:** sections 1–24 above remain historical snapshots; no functional coverage percentages or acceptance PASS counts are recalculated by this addendum.
+
+### Exact current-main inventory
+
+The recursive Git tree returned 802 tracked paths at the recorded HEAD:
+- 332 Python files across application and tests.
+- 173 Python test files.
+- 5 JavaScript/TypeScript/TSX files, including one JavaScript test.
+- 76 JSON files.
+- 345 Markdown files.
+
+These are inventory counts only. They are not counts of passing tests, operational services, accepted features or completed requirements.
+
+### PR and workflow reconciliation
+
+- PR #41 — Windows first-run bootstrap and CI workflow — MERGED at `677ccb5444cc6ca193c83b9022b67d7cc7911716`.
+- PR #42 — deployment-profile/runbook reconciliation — MERGED at `fd4426fec9915e9290241a9a5d956c6a1996d83e`.
+- PR #10 remains the only open PR observed. It is Draft, has 62 commits, and its base SHA is the historical `bb51d49097b9f0c00734f32b4b05570a9b5349ec`; it is not a current release candidate and must not be merged as a shortcut.
+- The latest push workflow for the exact current HEAD is run `46312341507`. Both jobs ended before any step: GitHub reported runner ID 0, an empty runner name and empty step arrays. No verifier or Docker build step ran. This is a runner-availability failure, not a passing test result and not an observed test assertion failure.
+
+### Acceptance registries — preserve their historical baselines
+
+The checked-in master continuation registry still contains 214 controls: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED and 2 BLOCKED. Its baseline metadata is dated 2026-11-24 and points to `3390553a993cfed5b0e81482a9c477b0021bdc23`, not the current `main` HEAD. The 4 PASS entries must not be represented as revalidated on the current HEAD.
+
+The WI 2.0 registry still declares 0/18 accepted capabilities; CAP-07 is NOT_STARTED and CAP-14 is BLOCKED. Its own baseline also points to the 2026-11-24 repository snapshot. Legacy W0–W11 statuses remain W0–W10 IN_PROGRESS and W11 BLOCKED. No acceptance count is promoted here.
+
+The 205-record legacy-to-CAP crosswalk remains PROPOSED_NOT_INDEPENDENTLY_ACCEPTED, with 204 unique legacy IDs and one duplicate-ID collision. Do not combine 205 controls, 214 controls, 18 CAPs, 12 legacy waves, 12 AOS waves, 13 WI OS programmes or canonical phases 00–20 into a single denominator.
+
+### Roadmap alignment
+
+- W0–W11: canonical legacy acceptance waves.
+- Canonical phases 00–20: product/institutional capability roadmap; Whetzy read-only intelligence is phases 07–08 and maps to W0/W10.
+- AOS-0–AOS-11: agent-operating-system execution overlay.
+- WI-OS-00–WI-OS-12: operating-system programmes.
+- WI 3.0 Stages A–F: strategic sequencing.
+- The current Windows bootstrap is primarily WI OS Stage B (secure local OS core), with W0 evidence/operations cross-cutting. It does not complete W11, phase 07/08 or AOS-11.
+
+AOS repository status at the 2026-11-29 roadmap snapshot: AOS-0 PARTIAL; AOS-1 foundations implemented; AOS-2/3/5/9/10/11 PARTIAL; AOS-4 has a first proposal primitive; AOS-6 has a first ContextManifest primitive; AOS-7 has dormant foundations; AOS-8 has dormant Academy/Foundry foundations. These remain planning/implementation labels, not acceptance states.
+
+### Whetzy read-only boundary — actual code versus operation
+
+Implemented in `main`: fail-closed read-grant gateway, immutable-ref GitHub source reader, path/extension/sensitive-content controls, fake-client tests, truthful integration status projection and local stewardship proposals. The status projection hard-codes current connectivity as unverified, live Whetzy metrics as unavailable, effective autonomy at level 1 / observer-only, and all write/production/finance/model-ingestion access disabled.
+
+Not operational:
+- No concrete secret-manager-backed GitHub token provider is present or injected.
+- No current Mission Control route invokes `WhetzyGitHubReadAdapter.read_source_file`.
+- No Whetzy repository credential, staging handshake, synthetic tenant or source read has been configured/executed.
+- The gateway's `reason_ref`/approval reference remains an opaque string, not a digest-bound Owner approval object proving the exact grant scope.
+- Product analytics, learner aggregate telemetry, content quality reports, release telemetry and business/finance sources are not connected.
+- The local proposal service is not a remote Whetzy write capability.
+
+The read-only manifest previously listed `improvement_proposals:draft_write` in `allowed_scopes`, despite no corresponding gateway permission or remote write path. This tranche separates the two actual GitHub read scopes from proposed future read scopes and deferred mutation scopes. The integration remains disabled.
+
+### One test-contract defect found
+
+`config/whetzy_integration.json` sets `starting_level=1`, `effective_level=1` and `initial_target_level=2`, consistent with the integration status projection's observer-only default. The existing configuration test incorrectly expected `starting_level=2`. This tranche corrects the test to match the code/configuration truth and asserts the separate level-2 initial target.
+
+### Deployment and local operations
+
+The Windows bootstrap and private Cloudflare Tunnel software are integrated. They remain unexecuted on the Owner's host. Mission Control is not running; Cloudflare Access, Owner-only policy, Tunnel, credentials and DNS route are not configured. No WI cloud project or deployment exists. Workers, principals, agents, providers, wallets, live finance and payments remain disabled.
+
+### Next ordered work
+
+1. Close W0's live inventory and source-to-test/evidence mapping without promoting stale PASS labels.
+2. Finish Whetzy read-only contract hardening: bind FGT approval references to exact grants, implement a verifiable least-privilege credential source, provide a dedicated Owner-invoked read route, and prove a synthetic staging read with quarantine/audit.
+3. Close WI OS Stage B local operation: run bootstrap on the Owner host, prove secrets/ACLs/start/stop, execute backup and restore, and test offline-safe behavior.
+4. Close Stage C's canonical mission loop: Founder request → MissionContract → assumptions/clarification → inert plan → exact FGT ratification → dispatcher → execution → independent review → accepted result/report.
+5. Update the capability and wave crosswalk only from exact-SHA evidence; do not make test execution/CI a code-integration gate, but never label unexecuted checks as passed.
+6. Revisit W11 / WI-OS-12 only after the local core, security review, E2E and recovery evidence are available.
+
+**No tests were executed by this addendum. No acceptance status or functional coverage percentage is promoted.**
