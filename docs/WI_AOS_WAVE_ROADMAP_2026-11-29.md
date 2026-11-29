@@ -1,0 +1,186 @@
+# WI-AOS — evolutionary implementation roadmap
+
+**Date:** 2026-11-29  
+**Parent release candidate:** PR #25 on integration/wi-single-release-2026-11-28  
+**Evolution branch:** feat/wi-aos-evolution-2026-11-29  
+**Status:** roadmap overlay; wave closure is evidence-gated.
+
+## 1. Relationship to the existing WI roadmap
+
+WI-AOS is a capability-oriented overlay on the existing WI roadmap, not a replacement for W0–W11 or canonical phases 00–20. Existing wave IDs, acceptance controls, source PR provenance and owner registries remain authoritative. Do not add denominators or compute a cosmetic combined completion percentage.
+
+WI-AOS introduces 12 work waves to coordinate identity, competence, missions, teams, context, runtime and institutional learning. Each AOS wave maps to one or more existing WI waves/phases. Closing an AOS work package does not automatically close the underlying WI wave or acceptance control.
+
+## 2. Updated 12-wave AOS programme
+
+| AOS wave | Objective | Primary existing owners reused | Current status |
+|---|---|---|---|
+| AOS-0 | Forensic inventory and source-of-truth ownership map | PR #25, INDEX, handoff, schemas, tests, GDI inventory | PARTIAL: source inventory completed for major agent services; non-Python/dynamic and full exact-SHA caller audit open |
+| AOS-1 | Canonical identity and institutional registry alignment | ProfileStore, config/agents.json, departments, institutional divisions, Profile schema | FOUNDATIONS IMPLEMENTED; cross-registry consistency and profile lineage integration open |
+| AOS-2 | Skill ontology, verified evidence and generation transfer | skill_taxonomy, CareerService, AcademyService, SkillCandidateRegistry, EvolutionEvaluator | PARTIAL: core evidence exists; canonical ID normalization and live dispatch join open |
+| AOS-3 | Mission understanding and task contract | MissionStore, build_plan, MissionPlanDispatcher, mission templates | PARTIAL: bounded DAG and approval contract exist; richer structured mission contract and risk/acceptance coverage open |
+| AOS-4 | Evidence-aware individual assignment and team compiler | select_specialist, AgentPrincipal, clearance, task scheduler, new AOS proposal planner | FIRST PROPOSAL PRIMITIVE IMPLEMENTED; integration and dispatch revalidation open |
+| AOS-5 | Dynamic teams, coordination and independent review | CoordinationFabric, AgentMailbox, ReviewerAuthority, governance, scheduler | PARTIAL: communication/review foundations exist; whole-team lifecycle, conflict and reviewer effectiveness open |
+| AOS-6 | Context Composer and ContextManifest | ContextRegistry, AgentMemoryIndex, ArtifactVault, Runtime | FIRST MANIFEST PRIMITIVE IMPLEMENTED; retrieval/ranking, persistence, runtime binding and ACL race tests open |
+| AOS-7 | Governed runtime and model-generation integration | AgentRuntime, RuntimeHost, ModelGateway, UniversalModelOrchestrator, budgets, provider readiness | IMPLEMENTED FOUNDATIONS; dormant configuration; evidence and operational integration open |
+| AOS-8 | Academy, Foundry and career evolution | Academy, CareerService, SkillCandidateRegistry, EvolutionEvaluator, SuccessionRegistry | IMPLEMENTED FOUNDATIONS; cohort remains unqualified and inactive |
+| AOS-9 | Institutional intelligence, memory and councils | EventLedger, AgentMemory, DecisionJournal, InstitutionalGraph, governance, CIF | PARTIAL; CIF-1 evidence envelope implemented but not fully runtime-bound |
+| AOS-10 | Performance, reliability, resilience and continuity | telemetry, usage/budgets, runtime supervisor/watchdog, succession, digital twin | PARTIAL; unified outcome/reviewer/resource scorecard and recovery proof open |
+| AOS-11 | Mission Control and Virtual Headquarters truth projection | Mission Control, presence, Headquarters UI, read-only projections | PARTIAL; exact runtime data and browser E2E are release gates |
+
+### 2.1 Crosswalk to existing WI work
+
+| AOS | Related canonical phases | Related legacy waves |
+|---|---|---|
+| AOS-0 | 00, 01 | W0 |
+| AOS-1 | 01, 01B | W0, W3 |
+| AOS-2 | 01B, 05 | W3, W4 |
+| AOS-3 | 01, 04 | W1, W2 |
+| AOS-4 | 02, 04, 05 | W1, W2, W4 |
+| AOS-5 | 02, 04, 06 | W1, W2, W7 |
+| AOS-6 | 02, 03, 04, 12, 14 | W2, W3, W7 |
+| AOS-7 | 02, 04, 14, 17 | W1, W2, W7, W11 |
+| AOS-8 | 01B, 05, 06 | W3, W4, W6 |
+| AOS-9 | 03, 06, 12 | W2, W3, W5 |
+| AOS-10 | 04, 05, 13, 15 | W1, W4, W8, W10 |
+| AOS-11 | 03, 07–08, 19 | W2, W10, W11 |
+
+This mapping is a planning crosswalk, not acceptance completion.
+
+## 3. Execution order and gates
+
+### AOS-0 — forensic audit
+
+Required outputs: exact-HEAD inventory; module/DB/authority ownership map; method-to-caller map; route/worker/tool/manifest entrypoint map; duplicate registry map; test inventory; unknowns register.
+
+Close only after the remaining non-Python/configuration entrypoints, indirect constructors, external adapters and call paths have been reconciled. Static AST output is discovery, not proof.
+
+### AOS-1 — identity consolidation
+
+Preserve the 39 identities and canonical 22 department IDs. Reconcile config/agents.json, agent_profile.schema.json, ProfileStore, runtime principal manifest and HQ assignment manifest. Maintain immutable IDs and descriptive profile versions. No mass provisioning or principal activation.
+
+### AOS-2 — skill graph and evidence
+
+Normalize canonical IDs and aliases without rewriting historical evidence. Relate skills, prerequisites, rubrics, benchmarks and curricula. Build a deterministic projection from Career/Academy evidence. Add freshness, expiry, assessor independence and configuration-generation transfer. Declared specialties remain DECLARED, not VERIFIED.
+
+### AOS-3 — mission intelligence
+
+Extend MissionStore/build_plan contracts rather than adding a second mission table. Required coverage: objective, include/exclude scope, deliverables, acceptance tests, dependencies, data classification, allowed departments, budget/cost ceiling, deadlines, risk, prohibitions, evidence requirements and Owner approval requirements. Unknown constraints default to hold/deny.
+
+### AOS-4 — assignment engine
+
+Consume evidence, capability, availability, workload, compartment, risk and task projections. Build individual candidates and team proposals. Use conservative confidence bounds and abstain when evidence is weak or coverage is partial. A proposal digest must bind mission, generation, tasks, team, reviewer, resource estimate and limitations. The existing Owner-bound MissionPlanDispatcher remains authoritative.
+
+Immediate P0:
+- define the canonical projection from Career/Academy skill verification into the assignment engine;
+- inspect the origin and lifecycle of AgentPrincipal.skills;
+- correct the first-alphabetical selection weakness only after exact evidence and transaction semantics are mapped;
+- ensure the dispatch transaction revalidates the live principal, skill evidence, task compartment, clearance, risk, workload, budget and plan digest;
+- prevent stale proposal reuse after any relevant policy, evidence or configuration change.
+
+### AOS-5 — dynamic collaboration
+
+Bind communication messages to mission/task IDs, manifest hashes and exact artifacts. Add deterministic delegation limits, DAG-cycle detection, maximum depth, message quotas, deadlines, idempotency, cancellation and handover. Review must be performed by an assessor not authoring the deliverable and not sharing a correlated failure group where independence is required. Preserve dissent and conflicts.
+
+### AOS-6 — Context Composer
+
+Create a task-specific retrieval/composition service over existing ContextRegistry, AgentMemory, ArtifactVault and accepted evidence. Compose the smallest sufficient context; include freshness and relevance ranking, trust labels, provenance, references and hashes, token budgets, data ceilings, tool schemas and configuration generation. Persist the manifest and bind it to runtime_runs and output artifacts. Runtime rechecks ACL and policy before any provider call. No content source may inject instructions or expand permissions.
+
+### AOS-7 — runtime and model intelligence
+
+Retain AgentRuntime, RuntimeHost, ModelGateway and UniversalModelOrchestrator. Model eligibility is determined by privacy class, current terms, quota, price, host credential presence, benchmark, generation and tool support. Use zero-cost/local candidates only when proven eligible. No paid fallback. External provider connectivity is not inferred from a ready catalog.
+
+### AOS-8 — Academy and Foundry
+
+Connect each skill to curriculum versions, prerequisites, rubrics and held-out evaluation sets. New role/persona profiles stay proposal-only until duplication, mission demand, budget, tools, license/IP, privacy, threat model, training and independent assessment pass. Candidate creation does not create a principal.
+
+### AOS-9 — institutional cognition
+
+Build on existing CIF, DecisionJournal, InstitutionalGraph, governance dockets and AgentMemory. Authenticate every agent opinion using actual runtime sessions before recording. Different prompts on the same model/provider/data are not automatically independent. Preserve counter-hypotheses, objections, sources, uncertainty and outcome. World-graph records are projections, not authority or money ledgers.
+
+### AOS-10 — performance and continuity
+
+Measure accepted task outcomes, task difficulty, defect severity, repeatability, reviewer defect detection, calibrated confidence, source quality, cost, resource utilization, latency and safety. Preserve denominators and missingness. Include negative results. Succession and workload planning are read-only recommendations until FGT ratifies exact changes.
+
+### AOS-11 — Mission Control and HQ
+
+All active status must derive from persisted events/telemetry, not UI timers or character animations. Provide a clear distinction between CANDIDATE, QUALIFICATION_PENDING, PROPOSED, OWNER_APPROVED, RUNTIME_ACTIVE, DEGRADED, REVOKED and OFFLINE. Stale heartbeat means last-confirmed/offline. Retain 2D and accessibility paths. Do not deploy publicly or loosen Mission Control loopback protection to make a demonstration work.
+
+## 4. Cross-cutting controls
+
+Every wave has the following mandatory sub-gates:
+
+- **Identity:** authenticated principal and exact runtime version.
+- **Data:** compartment, data class, source ownership, retention and deletion.
+- **Evidence:** provenance, freshness, hashes, assessor and uncertainty.
+- **Policy:** deterministic decision, action risk, clearance, exact-scope permission and human approval.
+- **Reliability:** idempotency, cancellation, bounded retries, timeout, circuit breaker and uncertain-state reconciliation.
+- **Resources:** token, CPU, RAM, GPU, disk, network, concurrency, storage and budget limits.
+- **Observability:** correlation ID, trace reference, redaction and EventLedger evidence.
+- **Supply chain:** license, version pin, dependency hashes, SBOM, build isolation and artifact provenance.
+- **Recovery:** migration, backup, restore, rollback and process-kill tests.
+- **User experience:** accessible status, real data, stale-state labeling and no simulated presence.
+
+A0-A5 autonomy tiers remain independent of C0-C5 clearance and R0-R5 risk. A skill score, XP, title, reputation, department membership or model capability cannot grant authority.
+
+## 5. Zero-budget infrastructure sequence
+
+1. Use source-level work, deterministic tests and synthetic fixtures without external compute first.
+2. Run CPU-friendly property tests and small models locally where the Owner host supports them.
+3. For occasional GPU experiments, use limited free Kaggle notebook quota or eligible Hugging Face ZeroGPU Spaces only after the user logs in and explicitly selects a workload.
+4. Treat Colab free GPU as opportunistic, not guaranteed infrastructure.
+5. Do not use any platform that requires a card, billing switch, paid credits or paid fallback for the proposed task.
+6. No remote GPU becomes an always-on WI worker; free notebook/Space quotas are not reliable production capacity.
+7. Do not send private Whetzy data, user/customer data, wallet data or confidential WI records to a third-party GPU provider. Public synthetic fixtures only.
+
+The provider-specific assessment is in WI_AOS_FREE_GPU_AND_MCP_COMPUTE_ASSESSMENT_2026-11-29.md.
+
+## 6. Definition of done for each AOS wave
+
+A wave closes only when:
+- the owning source modules and callers are mapped;
+- the proposed contract is implemented without duplicate authority;
+- exact schema and migrations are reviewed;
+- unit, integration, negative authorization, failure and recovery tests are authored and executed;
+- the exact-SHA verifier passes;
+- security/privacy/cost/legal implications have been reviewed;
+- browser E2E is present for UI changes;
+- rollback and data recovery are understood;
+- all documentation and INDEX links are current;
+- no activation or production status is inferred from configuration alone;
+- FGT approves any reserved operation or release.
+
+This programme does not mark a wave complete merely because the roadmap, code, tests or UI exist.
+
+## 7. Immediate work queue
+
+**P0**
+1. Finish GDI-00B non-Python and dynamic consumer reconciliation.
+2. Map AgentPrincipal.skills provenance to verified Career/Academy evidence.
+3. Replace alphabetic dispatch choice with evidence-aware candidate and reviewer proposals, with exact transaction revalidation.
+4. Persist and verify ContextManifest against Runtime.run and artifact provenance.
+5. Add negative tests for stale evidence, generation mismatch, cross-compartment context, reviewer conflict and policy change after proposal.
+
+**P1**
+6. Add complete mission contract and resource estimate.
+7. Add team lifecycle and safe re-assignment/recovery.
+8. Add reviewer effectiveness and collective-intelligence outcome metrics.
+9. Add read-only Agent Digital Twin projection based on real events.
+10. Add Mission Control views for the above persisted entities.
+
+**P2**
+11. Evaluate optional A2A/MCP/OTel/Inspect/Promptfoo/OPA/OpenBao adapters under isolated, pinned, license-reviewed contracts.
+12. Run bounded shadow pilot only after all technical and Owner gates.
+
+## 8. Current tranche status
+
+- AOS proposal primitive and ContextManifest builder: code added on evolution branch.
+- Regression tests: authored, not executed.
+- MissionPlanDispatcher integration: not yet performed.
+- Runtime ContextManifest binding: not yet performed.
+- Runtime principals/workers/models/providers: unchanged and disabled.
+- GPU provider: no account connected; no job launched.
+- Merge/deployment: not performed.
+- Whetzy: untouched.
+
+Next update must refresh the exact branch head and append test/CI evidence only if those operations are actually performed.
