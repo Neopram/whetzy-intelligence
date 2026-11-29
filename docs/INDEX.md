@@ -179,5 +179,6 @@ Before declaring any branch complete:
 - [Global source discovery seed catalog — 2026-11-29](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — machine-readable 20-domain candidate inventory. Entries are discovery records, not approvals or active connectors.
 - [Current continuation handoff — 2026-11-29](WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md) — current GDI integration and next safe work order.
 - [KnowledgeStore write and caller-identity boundary — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md) — Owner-token governance writes, caller-supplied connector/research attribution, raw byte/read restrictions and scoped Mission Control route findings.
+- [ResearchIntelligence caller and review authorization boundary — 2026-11-29](WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md) — separates caller attribution, deterministic assessment, legacy ID-based operations and transaction-bound reviewer/Owner facades.
 
 GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17, 18 and 19. It does not create a second wave denominator.
