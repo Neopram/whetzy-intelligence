@@ -508,3 +508,14 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Added and indexed `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md`.
 - No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
 - GDI-00B remains open: full caller inventory, connector identity verification, document-byte scoped-reader decision, graph compartment policy and authorized local test execution remain outstanding.
+
+
+## 32. Canonical KnowledgeStore / ResearchIntelligence database attachment — 2026-11-29
+
+- Extended `attach_runtime_host()` so an attached KnowledgeStore must match Mission Control's canonical database path, OwnerSessionAuthority object and configured Owner ID.
+- Extended the unconditional ResearchIntelligence composition check to require the same canonical database path, OwnerSessionAuthority object and configured Owner ID, even when no reviewer authority is supplied.
+- Preserved the reviewer authority's separate exact database / Owner / OwnerSessionAuthority / RuntimeHost SessionAuthority checks.
+- Added regressions for KnowledgeStore database substitution and ResearchIntelligence database substitution without reviewer service. Updated earlier ResearchIntelligence attachment fixtures to satisfy the now-explicit canonical composition contract. **AUTHORED / NOT EXECUTED.**
+- Updated `WI_GDI_00B_KNOWLEDGE_RESEARCH_CONSUMER_BOUNDARY_MATRIX_2026-11-29.md` with the new composition invariant and limitations.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+- This is fail-closed attachment validation, not a DB migration or a GDI-00B closure.
