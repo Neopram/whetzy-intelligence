@@ -87,8 +87,8 @@ def resolve_deployment_network_policy(bind_host: str, environ=None, port: int = 
     if local_tunnel_mode:
         if bind_host not in {"127.0.0.1", "localhost"}:
             raise ValueError("WI_LOCAL_TUNNEL_MODE must keep Mission Control bound to loopback")
-        if hostname.lower() not in {"127.0.0.1", "localhost"}:
-            raise ValueError("WI_LOCAL_TUNNEL_MODE must use a loopback upstream Host header")
+        if hostname.lower() != "127.0.0.1":
+            raise ValueError("WI_LOCAL_TUNNEL_MODE must use the exact 127.0.0.1 upstream Host header")
         access_mode = "LOCAL_TRUSTED_TUNNEL"
     else:
         if bind_host != "0.0.0.0":
