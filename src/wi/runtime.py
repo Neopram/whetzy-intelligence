@@ -331,7 +331,8 @@ class AgentRuntime:
             raise RuntimeContextChanged("Context ACL, expiry, freshness or integrity changed before provider invocation") from exc
         def snapshot(rows):
             return sorted((item["context_ref"],item["source_ref"],item["source_hash"],
-                item["content_hash"],item["data_class"],item["published_at"]) for item in rows)
+                item["content_hash"],item["acl_policy_hash"],item["data_class"],item["published_at"])
+                for item in rows)
         if snapshot(fresh)!=snapshot(expected_records):
             raise RuntimeContextChanged("Context content or source identity changed after prompt composition")
         return fresh
@@ -358,6 +359,7 @@ class AgentRuntime:
             "data_class":data_class,"model_configuration":model_configuration,
         }
         references=[{"ref":item["context_ref"],"sha256":item["content_hash"],
+            "source_sha256":item["source_hash"],"acl_policy_hash":item["acl_policy_hash"],
             "kind":"KNOWLEDGE","version":item["published_at"],
             "trust_status":item["trust"],"data_class":item["data_class"]} for item in records]
         constraints=["OWNER_SESSION_VERIFIED","SKILL_EVIDENCE_VERIFIED",
@@ -576,8 +578,12 @@ class AgentRuntime:
                 runtime_version=principal.runtime_version,lease_token=task["lease_token"],
                 artifact_ref=ref,artifact_hash=digest,evidence_refs=["artifact:"+digest],
                 runtime_run={"run_id":run_id,"provider":choice.provider,"model_id":choice.model_id,
-                    "status":"AWAITING_REVIEW","created_at":utc_now()})
-            return {"run_id":run_id,"task_id":task["task_id"],"status":"AWAITING_REVIEW","artifact_ref":ref,"artifact_hash":digest}
+                    "status":"AWAITING_REVIEW","created_at":utc_now(),
+                    "context_manifest_hash":context_manifest["manifest_hash"],
+                    "skill_assessment_id":qualification["assessment_id"]})
+            return {"run_id":run_id,"task_id":task["task_id"],"status":"AWAITING_REVIEW",
+                "artifact_ref":ref,"artifact_hash":digest,
+                "context_manifest_hash":context_manifest["manifest_hash"]}
         except Exception as exc:
             code=("execution_cancelled" if isinstance(exc,RuntimeCancelled)
                 else "qualification_stale" if isinstance(exc,RuntimeQualificationChanged)
