@@ -411,3 +411,15 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Added mailbox regression coverage for idempotent completion, message-ID content mismatch, provider timeout, pre-provider budget failure, completion-audit failure, Owner reconciliation and non-Owner denial. Runtime test module source inventory: 40 methods; AUTHORED, NOT EXECUTED.
 - Remaining mailbox limitations: filesystem artifact may be orphaned if final DB transaction fails; no provider-side request ID exists to query/confirm a lost remote response; Owner reconciliation is deliberately terminal and conservative. Continue with orphan artifact inventory/recovery, clearance-denial transaction parity, then full SQLite writer/migration audit.
 - G1-05 remains IN_PROGRESS. No tests/scripts/Actions/runtime operations executed; no merge, deployment, provider/worker activation, Whetzy write or financial action.
+
+
+## 37. ArtifactVault orphan ciphertext recovery — 2026-11-29
+
+- Added `artifact_file_recovery` journal and Owner-only `reconcile_orphan_files`.
+- Recovery only discovers stale files in the exact content-addressed `<2 hex>/<62 hex>.enc` layout. It excludes symlinks, malformed names, temporary files, recent files and paths referenced by `protected_artifacts`.
+- Before unlink, the code rechecks the resolved parent, symlink status, size and nanosecond mtime, and rechecks the protected-artifact reference under `BEGIN IMMEDIATE`.
+- Discovery and deletion are independently ledgered. A crash after unlink but before final journal commit is recoverable: the next pass records completion for the already-missing file. Changed files are retained.
+- Added one regression covering Owner authentication, stale orphan cleanup, recent-file preservation, live-artifact preservation and ledger-chain integrity. ArtifactVault test module now has 13 source methods; AUTHORED, NOT EXECUTED.
+- Canonical transaction audit updated in `docs/WI_RESEARCH_AND_OPERATIONS_TRANSACTION_AUDIT_2026-11-28.md`.
+- Implementation status: IMPLEMENTED for the identified orphan-ciphertext recovery gap. Final local execution, exact-SHA fault injection, concurrent writer and platform-specific filesystem verification remain pending in the final verification phase.
+- No tests, scripts, Actions, runtime, workers, providers, Whetzy writes, financial operations, merge or deployment were executed.
