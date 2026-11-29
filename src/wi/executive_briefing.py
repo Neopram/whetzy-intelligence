@@ -16,7 +16,12 @@ class ExecutiveBriefing:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if owner_id!="FGT":raise ValueError("Executive briefing is bound to constitutional Owner FGT")
         if telemetry is None or alerts is None:raise ValueError("Canonical telemetry and alert services are required")
-        self.database=str(database);self.owner_sessions=owner_sessions;self.ledger=ledger
+        self.database=str(Path(database).resolve())
+        if Path(ledger.database).resolve() != Path(self.database).resolve():
+            raise ValueError("Executive briefing and EventLedger must share one database")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("Executive briefing and OwnerSessionAuthority must share one database")
+        self.owner_sessions=owner_sessions;self.ledger=ledger
         self.telemetry=telemetry;self.alerts=alerts;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
@@ -29,8 +34,8 @@ class ExecutiveBriefing:
             db.execute("""CREATE TRIGGER IF NOT EXISTS executive_briefings_no_delete BEFORE DELETE ON executive_briefings
                 BEGIN SELECT RAISE(ABORT,'executive briefings are immutable'); END""")
 
-    def _owner(self,token:str)->str:
-        identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None)->str:
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if identity.owner_id!=self.owner_id:raise PermissionError("Only constitutional Owner FGT may access briefings")
         return identity.owner_id
 
@@ -40,8 +45,10 @@ class ExecutiveBriefing:
         try:return date.fromisoformat(value).isoformat()
         except (TypeError,ValueError) as exc:raise ValueError("briefing_date must be YYYY-MM-DD") from exc
 
-    def _stored(self,day:str)->dict|None:
-        with sqlite3.connect(self.database) as db:
+    def _stored(self,day:str,*,owner_token:str)->dict|None:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             row=db.execute("SELECT briefing_id,briefing_date,generated_at,content_json,content_digest FROM executive_briefings WHERE briefing_date=?",
                 (day,)).fetchone()
         if not row:return None
@@ -50,7 +57,7 @@ class ExecutiveBriefing:
 
     def generate(self,*,owner_token:str,briefing_date:str|None=None)->dict:
         owner=self._owner(owner_token);day=self._day(briefing_date)
-        existing=self._stored(day)
+        existing=self._stored(day,owner_token=owner_token)
         if existing:return existing
         generated=utc_now()
         telemetry=self.telemetry.snapshot(owner_token=owner_token)
@@ -75,7 +82,9 @@ class ExecutiveBriefing:
                 stale.append({"source":"executive_alerts","source_ref":alert["alert_id"],
                     "observed_at":alert.get("evidence_observed_at"),"expires_at":alert.get("evidence_expires_at"),
                     "detail":"Alert evidence has expired."})
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             try:
                 mission_rows=db.execute("""SELECT mission_id,title,department,status,owner_approval_required
                     FROM missions WHERE status IN ('AWAITING_OWNER_REVIEW','AWAITING_REVIEW')
@@ -141,6 +150,7 @@ class ExecutiveBriefing:
         briefing_id="br-"+secrets.token_hex(16)
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner=self._owner(owner_token,_connection=db)
             existing=db.execute("SELECT briefing_id,briefing_date,generated_at,content_json,content_digest FROM executive_briefings WHERE briefing_date=?",
                 (day,)).fetchone()
             if existing:
@@ -158,11 +168,15 @@ class ExecutiveBriefing:
                 "content":content,"content_digest":digest,"reused_existing":False}
 
     def get(self,*,owner_token:str,briefing_date:str|None=None)->dict|None:
-        self._owner(owner_token)
-        if briefing_date is not None:return self._stored(self._day(briefing_date))
-        with sqlite3.connect(self.database) as db:
-            row=db.execute("""SELECT briefing_id,briefing_date,generated_at,content_json,content_digest
-                FROM executive_briefings ORDER BY briefing_date DESC LIMIT 1""").fetchone()
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
+            if briefing_date is not None:
+                row=db.execute("SELECT briefing_id,briefing_date,generated_at,content_json,content_digest FROM executive_briefings WHERE briefing_date=?",
+                    (self._day(briefing_date),)).fetchone()
+            else:
+                row=db.execute("""SELECT briefing_id,briefing_date,generated_at,content_json,content_digest
+                    FROM executive_briefings ORDER BY briefing_date DESC LIMIT 1""").fetchone()
         if not row:return None
         return {"briefing_id":row[0],"briefing_date":row[1],"generated_at":row[2],
             "content":json.loads(row[3]),"content_digest":row[4],"reused_existing":True}
