@@ -303,7 +303,7 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - PR #29 live head al último refresh: `e98adb634371e71d9c071edab597513698cf9fb2`.
 - Comparación directa por refs de rama: 55 commits ahead / 0 behind; merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; GitHub reporta PR #29 mergeable=true.
 - `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#29 siguen OPEN / DRAFT / unmerged.
-- No hay workflow run para el último SHA. El workflow del candidato es manual-only y la conexión no permite dispatch; el checkout local exacto tampoco pudo descargarse desde este entorno.
+- La consulta de workflows disponible filtra eventos PR y no devolvió un run para el SHA revisado. Como el workflow es manual-only, esa consulta no confirma ni descarta ejecuciones `workflow_dispatch`; esta sesión no lanzó ninguna y la conexión no expone acción para hacerlo.
 - No se ejecutaron pruebas exact-SHA. No hay PASS/FAIL nuevo ni cambio autorizado en los porcentajes históricos.
 
 
