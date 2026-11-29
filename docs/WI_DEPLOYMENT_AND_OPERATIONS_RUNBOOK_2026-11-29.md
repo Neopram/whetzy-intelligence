@@ -443,3 +443,13 @@ The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Window
 The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
 
 No MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server was created or started. Scripts and tests remain authored/not executed; this branch is prepared separately from `main`.
+
+## 15. Windows Cloudflare bootstrap integration checkpoint — 2026-11-29
+
+PR #37 is merged into canonical `main` as `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`. `main` now includes the pinned cloudflared 2026.11.2 Windows MSI installer and SHA-256 check; conditional Authenticode validation; protected local Tunnel config generation; origin-side `originRequest.access.required: true` with exact team/AUD; and a runner that refuses to start without an Owner policy attestation.
+
+The local origin remains loopback-only and exact Host/Origin checks remain enforced. The health endpoint Host exception is restricted to the private Railway gateway mode.
+
+External and target-host actions remain pending: no Cloudflare Access app, Owner-only Allow policy, Tunnel, credentials, DNS route, MSI installation, `cloudflared` process or WI process was created. PowerShell tests, MSI integrity on Windows, `cloudflared ingress validate`, exact-SHA tests and restore/smoke checks remain unexecuted.
+
+**Current state:** software bootstrap integrated in `main`; account configuration and first Windows launch outstanding; no remote endpoint is live.
