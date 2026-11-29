@@ -8,13 +8,20 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     throw "This installer expects a 64-bit Windows host."
 }
 
-$MsiUrl = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.msi"
+$CloudflaredVersion = "2026.11.2"
+$MsiUrl = "https://github.com/cloudflare/cloudflared/releases/download/$CloudflaredVersion/cloudflared-windows-amd64.msi"
+$ExpectedSha256 = "b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836"
 New-Item -ItemType Directory -Force -Path $DownloadDirectory | Out-Null
 $MsiPath = Join-Path $DownloadDirectory "cloudflared-windows-amd64.msi"
 
 try {
-    Write-Host "Downloading the latest 64-bit cloudflared MSI from Cloudflare's official GitHub release."
+    Write-Host "Downloading cloudflared $CloudflaredVersion AMD64 MSI from Cloudflare's official GitHub release."
     Invoke-WebRequest -Uri $MsiUrl -OutFile $MsiPath -UseBasicParsing
+
+    $ActualSha256 = (Get-FileHash -Path $MsiPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($ActualSha256 -ne $ExpectedSha256) {
+        throw "The downloaded MSI SHA-256 does not match Cloudflare release $CloudflaredVersion. Expected $ExpectedSha256; got $ActualSha256."
+    }
 
     $Signature = Get-AuthenticodeSignature -FilePath $MsiPath
     if ($Signature.Status -ne "Valid") {
@@ -58,6 +65,8 @@ try {
     if ($Process.ExitCode -eq 3010) {
         Write-Warning "Windows reports that a restart is required to complete MSI installation."
     }
+    Write-Host "Installed cloudflared release: $CloudflaredVersion"
+    Write-Host "Verified MSI SHA-256: $ActualSha256"
     Write-Host "Private WI cloudflared workspace: $WICloudflaredDir"
     Write-Host "This script does not authenticate to Cloudflare, create a Tunnel, publish DNS or start WI."
 }
