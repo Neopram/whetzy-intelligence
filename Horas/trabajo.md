@@ -747,3 +747,22 @@ No account, app, installation, private key or token was configured. No Whetzy re
 Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
 
 **Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.
+
+
+## 30. FGT Owner-invoked Whetzy source-read route — 2026-11-30
+
+**Branch:** `feature/whetzy-fgt-owner-source-read-route-2026-11-30`  
+**Base:** `main@d9b7c076606086d26bfb819629fb058b9ece387a`  
+**Status:** source and regression tests authored in review branch; not merged at this checkpoint.
+
+### Source changes
+- Added `WhetzyGovernanceGateway.authorize_owner_read`, separate from runtime-agent authorization. Only an authenticated FGT session can consume a grant created for FGT itself.
+- Added `WhetzyGitHubReadAdapter.read_source_file_for_owner` and a shared source-read/audit helper.
+- Added Mission Control `POST /api/whetzy/source-read`. It validates the FGT Owner session, exact reader/gateway binding, one-file request, allowlisted path, immutable commit and declared reason; it creates a path-bound one-use FGT grant with five-minute expiry, reads through the existing source quarantine pipeline, then revokes the grant.
+- The response is marked `model_ingestion_allowed=false`; no KnowledgeStore, AgentMemory, artifacts or model ingestion is wired.
+- Added gateway, reader and Mission Control regressions for FGT-only authority, no agent-grant reuse, one-use authorization, unavailable reader, traversal denial, source audit and identity.
+
+### Activation boundary
+The route returns 503 while the RuntimeHost has no configured Whetzy reader. The GitHub App profile remains disabled/not configured. No App/installation/PEM/token was created; no Whetzy request or source read occurred.
+
+**Verification:** tests AUTHORED / NOT EXECUTED. The route and synthetic client are not connected to a real Whetzy account. Whetzy remains NOT_CONNECTED / autonomy level 1.
