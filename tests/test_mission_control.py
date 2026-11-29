@@ -2602,6 +2602,7 @@ class MissionControlHttpTests(unittest.TestCase):
         )
         host = {
             "sessions": sessions,
+            "owner_sessions": owner_sessions,
             "institutional_graph_access": graph_access,
             "decision_journal": journal,
             "agent_ids": [],
@@ -2633,6 +2634,7 @@ class MissionControlHttpTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 attach_runtime_host(server, {
                     "sessions": sessions,
+                    "owner_sessions": owner_sessions,
                     "institutional_graph_access": graph_access,
                     "agent_ids": [],
                 })
