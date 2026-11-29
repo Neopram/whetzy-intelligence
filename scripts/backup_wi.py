@@ -8,6 +8,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from wi.continuity import inspect_history
+from wi.ledger import EventLedger
+
 
 def backup_database(source: Path, destination: Path) -> dict[str, str | int]:
     if not source.is_file():
@@ -36,9 +39,15 @@ def backup_database(source: Path, destination: Path) -> dict[str, str | int]:
     except OSError:
         # Windows ACLs are inherited from the protected data directory.
         pass
+    history = inspect_history(EventLedger(destination))
+    if not history.chain_valid:
+        raise RuntimeError(
+            f"Backup ledger hash-chain verification failed at event {history.first_bad_event_id}"
+        )
     return {
         "backup_path": str(destination.resolve()),
         "integrity_check": "ok",
+        "ledger_chain_valid": history.chain_valid,
         "event_count": event_count,
         "size_bytes": destination.stat().st_size,
     }
