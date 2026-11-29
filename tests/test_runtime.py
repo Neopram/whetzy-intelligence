@@ -37,7 +37,7 @@ class RuntimeTests(unittest.TestCase):
             "free_quota_remaining":10,"terms_verified":True,"context_window":8192,"allowed_data_classes":["PUBLIC"],
             "capabilities":["reasoning"],"benchmark_version":"test:1","benchmarks":{"research":{"quality":.9,"reliability":.9,"latency_score":.9}}}]}))
         self.sessions=SessionAuthority(b"x"*32,[AgentPrincipal("researcher","test:1",("research",),("research",),True,"C2",("RESEARCH",)),
-            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"))],database=self.db)
+            AgentPrincipal("auditor","audit:1",("research",),("audit","independent-review"),True,"C2",("RESEARCH",))],database=self.db)
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
                 assessment_id TEXT PRIMARY KEY, learner_id TEXT NOT NULL, skill_id TEXT NOT NULL,
@@ -163,19 +163,74 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("runtime_agent_revocations", tables)
         self.assertNotIn("runtime_signing_key_state", tables)
 
-    def test_provider_timeout_uses_bounded_retry_backoff(self):
+    def test_provider_timeout_after_owner_cancels_task_preserves_outcome_audit(self):
+        class CancelThenTimeoutModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self, scheduler):
+                self.scheduler=scheduler
+                self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                self.scheduler.cancel(task_id="t1",owner_id="owner",
+                    reason_code="owner_cancelled_during_provider_call")
+                raise TimeoutError("provider timed out after concurrent owner cancellation")
+        model=CancelThenTimeoutModel(self.scheduler)
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(TimeoutError):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,1)
+        self.assertEqual(self.scheduler.get("t1")["status"],"CANCELLED")
+        failures=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.execution.failed"]
+        self.assertEqual(len(failures),1)
+        payload=failures[0].payload
+        self.assertEqual(payload["error_code"],"provider_outcome_unknown")
+        self.assertIs(payload["provider_invoked"],True)
+        self.assertIs(payload["provider_response_received"],False)
+        self.assertEqual(payload["provider_outcome"],"UNKNOWN")
+        self.assertEqual(payload["provider"],"fake")
+        self.assertEqual(payload["model_id"],"test-model")
+        self.assertEqual(payload["attempt_count"],1)
+        compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_provider_timeout_after_invocation_requires_owner_reconciliation(self):
         class TimeoutModel:
             daily_request_limit=5
             allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
             def generate(self,**kwargs):
-                raise TimeoutError("provider timed out")
-        self.runtime.adapters["fake"]=TimeoutModel()
+                self.calls+=1
+                raise TimeoutError("provider timed out after adapter invocation")
+        model=TimeoutModel()
+        self.runtime.adapters["fake"]=model
         with self.assertRaises(TimeoutError):
             self.runtime.execute_one(session_token=self.worker)
         task=self.scheduler.get("t1")
-        self.assertEqual(task["status"],"QUEUED")
-        self.assertEqual(task["last_error"],"provider_timeout")
-        self.assertIsNotNone(task["next_attempt_at"])
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_outcome_unknown")
+        self.assertIsNone(task["next_attempt_at"])
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
         self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
         events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
         self.assertEqual(events.count("task.failed"), 1)
@@ -1224,5 +1279,104 @@ class RuntimeTests(unittest.TestCase):
                 ("clearance-audit-failure-01",)).fetchone()[0],0)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+
+
+    def test_provider_response_not_persisted_blocks_task_instead_of_repeating_call(self):
+        from unittest.mock import patch
+        class SuccessfulModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"provider completed the request","provider_request_id":"request-123"}
+        model=SuccessfulModel()
+        self.runtime.adapters["fake"]=model
+        with patch.object(self.runtime.artifacts,"put",side_effect=OSError("artifact store unavailable")):
+            with self.assertRaises(OSError):
+                self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_result_uncommitted")
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        events=self.ledger.list_events(aggregate_id="t1")
+        failure=[event for event in events if event.event_type=="runtime.execution.failed"]
+        self.assertEqual(len(failure),1)
+        payload=failure[0].payload
+        self.assertEqual(payload["provider_outcome"],"RESPONSE_RECEIVED_NOT_COMMITTED")
+        self.assertEqual(payload["provider_request_id"],"request-123")
+
+    def test_provider_transport_unavailable_after_invocation_requires_reconciliation(self):
+        from wi.providers import ProviderUnavailable
+        class UnavailableModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                raise ProviderUnavailable("transport outcome cannot be confirmed")
+        model=UnavailableModel()
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(ProviderUnavailable):
+            self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_outcome_unknown")
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
+
+    def test_provider_cancellation_after_invocation_requires_reconciliation(self):
+        import threading
+        from wi.providers import ProviderCancelled
+        cancellation=threading.Event()
+        class CancelledModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            supports_cancellation_event=True
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                kwargs["cancellation_event"].set()
+                raise ProviderCancelled("transport aborted after request dispatch")
+        model=CancelledModel()
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(RuntimeError):
+            self.runtime.execute_one(session_token=self.worker,cancellation_event=cancellation)
+        task=self.scheduler.get("t1")
+        self.assertEqual(model.calls,1)
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"provider_outcome_unknown")
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
+        self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:1"))
 
 if __name__=="__main__": unittest.main()

@@ -31,13 +31,20 @@ class TaskSchedulerTests(unittest.TestCase):
             def verify(inner_self, token, *, _connection=None):
                 principals = {
                     "reviewer-session": SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "auditor-session": SimpleNamespace(agent_id="auditor",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "independent-reviewer-session": SimpleNamespace(agent_id="independent-reviewer",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "no-compartment-reviewer-session": SimpleNamespace(agent_id="no-compartment-reviewer",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=()),
                     "author-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
-                        departments=("whetzy",),skills=("engineering",)),
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                 }
                 if token not in principals:
                     raise PermissionError("invalid test session")
@@ -226,6 +233,80 @@ class TaskSchedulerTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
         self.ledger.append_in_transaction = original
 
+    def test_task_author_cannot_certify_the_reviewer_for_the_same_task(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-conflict",
+            artifact_hash="c"*64,evidence_refs=["evidence:submission"])
+        with sqlite3.connect(self.db) as db:
+            # The queue's current assignment may differ after submission; the artifact
+            # author's identity remains the immutable task_submissions.agent_id.
+            db.execute("UPDATE task_queue SET assigned_agent_id='agent-b' WHERE task_id='t1'")
+            db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"Task author cannot independently review"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="author-session",decision="ACCEPT",
+                evidence_refs=["review:self-author"])
+        with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="reviewer-session",decision="ACCEPT",
+                evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.independent_review.accept",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:restricted-review",
+            artifact_hash="b"*64,evidence_refs=["evidence:submission"])
+        with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="no-compartment-reviewer-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.independent_review.accept",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_task_author_cannot_certify_final_acceptance_evaluator(self):
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE skill_assessments SET evaluator_id='agent-a' WHERE learner_id='reviewer'")
+        with self.assertRaisesRegex(PermissionError,"qualification is missing|not independently assessed"):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],evaluator_session="reviewer-session",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        task=self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.assertEqual(task["lease_owner"],"agent-a")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.accepted",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_final_acceptance_rejects_evaluator_without_task_compartment(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],
+                evaluator_session="no-compartment-reviewer-session",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        task=self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.assertEqual(task["lease_owner"],"agent-a")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.accepted",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with sqlite3.connect(self.db) as db:
@@ -367,6 +448,25 @@ class TaskSchedulerTests(unittest.TestCase):
             lease_token=claim["lease_token"],error_code="unclassified_error")
         self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(blocked["next_attempt_at"],None)
+
+    def test_provider_uncertain_outcomes_are_never_scheduled_for_retry(self):
+        for task_id,error_code in (
+            ("t1","provider_outcome_unknown"),
+            ("t2","provider_result_uncommitted"),
+        ):
+            if task_id=="t2":
+                self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Uncommitted provider result",
+                    department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+                    payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test uncertain result"},
+                    actor_id="owner",actor_version="owner")
+            claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+            self.assertEqual(claim["task_id"],task_id)
+            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],error_code=error_code)
+            self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
+            self.assertEqual(blocked["last_error"],error_code)
+            self.assertIsNone(blocked["next_attempt_at"])
+            self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
 
     def test_retry_backoff_blocks_claims_until_due_time(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
@@ -584,7 +684,8 @@ class TaskSchedulerTests(unittest.TestCase):
                     raise PermissionError("invalid session")
                 return ({"nonce":"live"}, SimpleNamespace(agent_id="reviewer-b",
                     runtime_version="reviewer:v1", departments=("whetzy",),
-                    skills=("audit","independent-review")))
+                    skills=("audit","independent-review"),clearance_level="C0",
+                    compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS skill_assessments(
@@ -613,6 +714,13 @@ class TaskSchedulerTests(unittest.TestCase):
             event = db.execute("""SELECT actor_id,actor_version FROM ledger_events
                 WHERE event_type='task.independent_review.accept' AND aggregate_id='t1'""").fetchone()
         self.assertEqual(event,("reviewer-b","reviewer:v1"))
+        review_events=[item for item in self.ledger.list_events(aggregate_id="t1")
+            if item.event_type=="task.independent_review.accept"]
+        self.assertEqual(len(review_events),1)
+        clearance=review_events[0].payload["reviewer_qualification"]["clearance"]
+        self.assertEqual(clearance,{
+            "required_clearance":"C0","effective_clearance":"C0",
+            "compartment":"PUBLIC","risk":"R0","data_class":"PUBLIC"})
 
     def test_production_completion_requires_qualified_session_and_rejects_author(self):
         from types import SimpleNamespace
@@ -620,10 +728,12 @@ class TaskSchedulerTests(unittest.TestCase):
             def verify(self, token, *, _connection=None):
                 if token == "author-session":
                     return ({}, SimpleNamespace(agent_id="agent-a",runtime_version="agent:v1",
-                        departments=("whetzy",),skills=("engineering",)))
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 if token == "reviewer-session":
                     return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")))
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)))
                 raise PermissionError("invalid session")
         self.scheduler.runtime_sessions = Sessions()
         with sqlite3.connect(self.db) as db:
@@ -650,7 +760,8 @@ class TaskSchedulerTests(unittest.TestCase):
         class Sessions:
             def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer-b",runtime_version="reviewer:v1",
-                    departments=("whetzy",),skills=("audit","independent-review")))
+                    departments=("whetzy",),skills=("audit","independent-review"),
+                    clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions = Sessions()
         claim = self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",
@@ -706,7 +817,8 @@ class TaskSchedulerTests(unittest.TestCase):
         class Sessions:
             def verify(self, token, *, _connection=None):
                 return ({}, SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v2",
-                    departments=("whetzy",),skills=("audit","independent-review")))
+                    departments=("whetzy",),skills=("audit","independent-review"),
+                    clearance_level="C0",compartments=("PUBLIC",)))
         self.scheduler.runtime_sessions=Sessions()
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="agent:v1")
         self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="agent:v1",

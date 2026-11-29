@@ -441,8 +441,60 @@ The deterministic builder has been composed into an authenticated preview API:
 
 New files: `src/wi/jarvis_mission_contracts.py`, `tests/test_jarvis_mission_contracts.py`. Mission Control route: `POST /api/owner/jarvis/mission-contract/propose`.
 
-The API accepts structured fields only. Free-form interpretation, mission persistence, PolicyEngine/team selection composition, digest-bound plan preview, explicit dispatch approval and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
+The API described here is the non-persisting MissionContract preview endpoint and accepts structured fields only. Separately, PR #27 now composes the source-verified contract into the canonical MissionPlanDispatcher through `POST /api/owner/jarvis/mission-plan/propose`; READY plans persist in AWAITING_APPROVAL, and a distinct exact-digest FGT Owner dispatch action is required to queue tasks. Natural-language interpretation, assumption extraction, multi-objective team selection and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
 
  
 ### MissionContract source hardening — 2026-11-29
 The Founder Direct Line preview service now requires sender FGT, recipient JARVIS, mandatory stored digest, exactly one `coordination.message_sent` record with matching actor/domain/correlation and matching duplicate metadata (recipient, message type, priority, subject, evidence count and payload digest). It validates the full EventLedger chain in the same SQLite read snapshot as the source-message row. Missing or divergent source evidence is rejected. The pure builder marks source provenance `UNVERIFIED_BY_PURE_BUILDER`; only the authenticated service can mark it verified. The EventLedger is tamper-evident and carries actor attribution, not a cryptographic signature of actor identity.
+
+
+## 15. WI OS architecture and current status — 2026-11-29
+
+WI OS is adopted as a long-term additive architecture constitution, not a replacement of WI 2.0/3.0 or AOS roadmaps. It defines 40 capability families across eight planes and WI-OS-00–12 programmes. The target is a governed user-space institutional OS on Windows/Linux, with deterministic local control plane and Cloud-Optional/Hybrid/Offline operating profiles.
+
+### Current source corrections
+PR27 already contains:
+- streaming Career skill invalidation validation without arbitrary 1,000-row limit;
+- exact Academy evidence identity and runtime generation pinned at dispatch;
+- post-claim and final pre-provider skill revalidation;
+- context re-fetch and ACL/policy/freshness/content comparison at provider boundary;
+- ContextManifest hash binding to ArtifactVault metadata and runtime result ledger;
+- reviewer skill freshness revalidation in the review transaction;
+- deterministic MissionContract preparation bound to an authenticated Founder Direct Line message.
+
+These are IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No workers or providers are activated.
+
+### New child-tranche P0
+The WI OS child branch adds provider invocation uncertainty handling: adapter-invoked/no-response is provider_outcome_unknown; response-received/not-durably-committed is provider_result_uncommitted. Both are explicitly BLOCKED_RECONCILIATION and not automatically retried. Regression tests are authored but not executed.
+
+### Remaining gaps
+- exact-SHA test execution and independent review;
+- provider cancellation and restart reconciliation proof;
+- named reviewer reservation/capacity/expiry/reassignment plus authoritative conflict declarations;
+- full JARVIS mission-contract-to-plan-to-Owner-approval-to-dispatch lifecycle;
+- local Windows installer and offline safe/reconnect tests;
+- browser E2E, backup restore, fault injection, resource telemetry and private deployment evidence;
+- desktop/app ecosystem, update servicing and controlled Meta-OS implementation.
+
+See WI OS Constitution, Evolutionary Programme, Local-First Runbook, Provider Outcome Integrity, Reviewer Reservation and JARVIS Pipeline integration records.
+
+
+## 16. Current implementation corrections — assignment, JARVIS and runtime — 2026-11-29
+
+The current PR #27 parent includes the authenticated MissionContract-to-plan bridge, canonical dispatcher persistence, explicit task-to-scope/deliverable bindings, append-only plan content, exact DAG antichain limit, Owner dispatch-time revalidation and runtime MissionContract tool allowlisting. The earlier section 15 statements that mission persistence, digest-bound plan preview and dispatch handoff remain future work are superseded by this section.
+
+The implementation remains PARTIAL / NOT ACCEPTED until exact-SHA bridge/dispatcher/runtime tests, full suite, independent review, recovery tests and end-to-end approval/status UX are completed. Natural-language interpretation, team optimizer, reviewer reservation, runtime-wide mission resource limits and progress supervision remain open.
+
+
+### Skill-evidence finding superseded by later PR #27 implementation
+
+The original source-audit findings in sections 3.2 and 3.3 correctly describe the inspected pre-implementation baseline, but are no longer the current code state for dispatch-time skill freshness:
+
+- PR #27 now pins the selected canonical skill-assessment snapshot into the task payload and `task.queued` event during dispatch.
+- AgentRuntime requires the same-database canonical KnowledgeRegistry, revalidates the evidence after task claim and again immediately before provider invocation, and blocks stale/mismatched/revoked evidence to reconciliation without calling the provider.
+- TaskScheduler revalidates the independent reviewer's current Academy evidence inside the active review transaction.
+- Context provenance/ACL is also re-fetched at the final provider boundary and the ContextManifest hash is linked to artifact/result metadata.
+
+Therefore, the old statement that dispatch does not re-read skill evidence is a historical finding and is superseded by the implementation above. It remains **IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED** until exact-SHA regression and integration runs pass.
+
+The separate assignment finding remains open: MissionPlanDispatcher still does not optimize the complete multi-agent team against multiple objectives, reviewer independence, workload and capacity. Selecting an individually eligible principal with fresh skill evidence is not the same as a global team optimizer. Reviewer reservation/conflict lifecycle and independent verification remain pending.

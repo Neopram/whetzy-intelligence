@@ -1285,3 +1285,267 @@ New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration t
 - Mission-wide `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` still need a shared runtime reservation/reconciliation ledger and exact fault/concurrency tests.
 - Scope mapping is an explicit human/structured assertion; the bridge does not infer semantic equivalence between free-form task text and scope wording. The Owner must review the task-to-scope/deliverable map.
 - Runtime tests are authored, not executed; no CI PASS, exact-SHA suite, E2E, crash recovery or independent security review is claimed.
+
+## 61. WI OS child tranche — provider outcome integrity and local-first programme (2026-11-29)
+
+The WI OS child tranche is preserved from the former #29 head `58890acb8e0e9f725af3f88dc6fd11d79f362b21` and is reconciled with the latest PR #27 parent `a29b01b23cb88a72d41b2876898a835337810fc3`.
+
+### Source implementation carried forward
+
+- `src/wi/runtime.py`: tracks provider adapter invocation and structured response receipt. An invoked request without a trusted response is classified as `provider_outcome_unknown`; a response that cannot be durably committed is `provider_result_uncommitted`.
+- `src/wi/scheduler.py`: both ambiguous outcome codes transition to `BLOCKED_RECONCILIATION`, preventing automatic retry of a possibly processed/billed request.
+- `tests/test_runtime.py` and `tests/test_scheduler.py`: regression coverage authored for timeout, transport failure, cancellation, response persistence failure, and estimated provider/auxiliary compute budget settlement.
+- The existing pre-invocation retry policy remains separate. No exactly-once provider execution or billing guarantee is claimed.
+
+### Documentation carried forward
+
+The WI OS architecture constitution, WI-OS-00–12 programme crosswalk, Windows Local-First/Hybrid/Offline runbook, master execution prompt, 120-probe assurance atlas, independent reviewer reservation/conflict design, JARVIS pipeline integration contract and provider outcome design remain included and indexed.
+
+Reviewer reservation/capacity/conflict checks remain design-only. A canonical organizational conflict-of-interest source and complete reservation lifecycle have not been implemented.
+
+### Verification and activation
+
+All affected tests remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. No CI PASS, local Windows test, browser E2E, process-kill/restart drill, independent security review or production readiness is claimed. No worker, provider, GPU job, paid service, external channel, financial operation, deployment or Whetzy write is activated.
+
+## 62. PR #29 ancestry reconciliation — 2026-11-29
+
+The former PR #29 child head was `58890acb8e0e9f725af3f88dc6fd11d79f362b21`. It was based on PR #27 at `ff9f8d3c08fbc68ac3b1f8893022169d2f3e0aa8`, while PR #27 later advanced to `a29b01b23cb88a72d41b2876898a835337810fc3` with the JARVIS Contract-to-Plan bridge and persisted-plan integrity work.
+
+The reconciliation preserves both commit histories as parents of a new merge commit. Its tree starts from the latest PR #27 candidate and carries all 20 paths changed by the WI OS child tranche, with the three shared documents (INDEX, AOS roadmap and continuation handoff) reconciled rather than blindly overwritten. Original PR #29 and its former head remain available as provenance.
+
+PR #25 and `main` are not modified by this reconciliation. The branch remains a Draft review candidate until exact-SHA tests and independent review are performed.
+
+## 63. WI OS assurance atlas and Windows Home host constraints — 2026-11-29
+
+The WI OS Deep System Assurance Atlas defines 120 falsifiable probes across boot, identity, process, task, resources, data, network, security, applications, user experience, observability, resilience and institutional/business outcomes. These probes are requirements, not completed acceptance evidence; each starts UNVERIFIED.
+
+The Local-First runbook reflects Windows 11 Home: Windows Sandbox is not treated as an available baseline. Windows Job Objects may support process-tree/resource/lifecycle control but are not a complete security boundary. Stronger token, filesystem and network isolation remains a design and verification requirement.
+
+
+## 64. Exact reconciled WI OS branch checkpoint — 2026-11-29
+
+- PR #27 parent at reconciliation: `a29b01b23cb88a72d41b2876898a835337810fc3`.
+- Earlier child reconciliation checkpoint: `0e875a12b06b6c391b1329f53ab56081b803c346`.
+- Final two-parent reconciliation commit: `45b5f342cf92e4b972e36d60c3a4e129e15beee6`, with parents PR27 `a29b01b23cb88a72d41b2876898a835337810fc3` and prior WI OS checkpoint `0e875a12b06b6c391b1329f53ab56081b803c346`.
+- Its tree preserves the latest JARVIS scope/deliverable and exact DAG-antichain work from PR27, and preserves the provider invocation outcome classification and scheduler reconciliation work from the WI OS child.
+- Runtime merge was explicit: latest PR27 `_assert_mission_tool_allowed` logic and WI OS `provider_outcome_unknown` / `provider_result_uncommitted` logic coexist in `src/wi/runtime.py`; the corresponding parent tool-allowlist tests and child provider-outcome tests coexist in `tests/test_runtime.py`.
+- GitHub comparison immediately after reconciliation: PR29 branch 51 commits ahead / 0 behind PR27; merge base is exactly `a29b01b23cb88a72d41b2876898a835337810fc3`; 20 WI OS paths changed; PR29 reports mergeable=true.
+- `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25 and PR #27 remain OPEN / DRAFT / unmerged. PR #29 remains OPEN / DRAFT / unmerged. No force-push, merge to main or deployment occurred.
+- Exact-SHA Python/Node tests, browser E2E, crash/restart recovery and independent security review remain NOT EXECUTED / NOT ACCEPTED. The authored tests must not be reported as passing.
+
+
+## 65. Static integration review and verification boundary — 2026-11-29
+
+### Static source review completed (not execution evidence)
+
+The reconciled PR #29 tree was re-fetched and inspected at its exact GitHub branch reference. The following source-level controls are present together:
+
+1. **JARVIS contract → plan integrity (PR #27):** source-verified Founder Direct Line request, structured MissionContract, contract-to-plan bridge, canonical dispatcher, digest-bound plan/contract snapshot, exact task-to-scope/deliverable bindings, append-only plan content, and Owner-controlled dispatch.
+2. **DAG concurrency correctness (PR #27):** maximum antichain width is calculated over transitive reachability using bipartite matching/Dilworth's theorem. The regression source covers a graph whose maximum antichain is larger than its Kahn-layer maximum.
+3. **Runtime tool authority (PR #27):** contract-bound tool calls validate plan/contract digest and DISPATCHED state, then enforce the exact MissionContract `allowed_tools` list at the runtime boundary and immediately before adapter invocation.
+4. **Provider outcome integrity (WI OS child):** runtime distinguishes adapter-invoked/no-trusted-response (`provider_outcome_unknown`) from response-received/result-not-committed (`provider_result_uncommitted`). Scheduler routes both to `BLOCKED_RECONCILIATION`; the child tests assert no blind retry and estimated provider/auxiliary budget settlement.
+5. **Regression source retained:** `tests/test_mission_plan_contract_bridge.py`, `tests/test_mission_plan_dispatcher.py`, `tests/test_runtime.py`, `tests/test_scheduler.py`, and `tests/test_jarvis_mission_contracts.py` include the respective parent/child cases.
+
+This is a static source-presence and integration review only. It is not a result from Python execution, CI, browser E2E, concurrency stress, database fault injection or independent security review.
+
+### Static review items still requiring independent challenge
+
+- Verify that all production tool invocation paths pass through `AgentRuntime.execute_tool` and cannot bypass the contract allowlist.
+- Verify that RuntimeHost, MissionPlanDispatcher and AgentRuntime share the intended canonical SQLite database and that no alternate writer can bypass plan immutability triggers.
+- Challenge EventLedger chain verification and proposal-event uniqueness under concurrent dispatch/replay.
+- Review provider cancellation/transport wrappers to ensure the adapter invocation marker is set at the narrowest truthful boundary and provider receipts are handled without leaking sensitive payloads.
+- Add process-restart tests proving uncertain outcomes remain blocked and Owner reconciliation is required after restart.
+- Add transaction/race/fault-injection tests for task dispatch, reservations, artifact persistence and ledger append.
+
+No defect was confirmed by executing these paths; those are explicitly open review requirements, not asserted vulnerabilities.
+
+## 66. Exact-SHA verification attempt and blocked execution — 2026-11-29
+
+### Current checkpoint before this record
+
+- PR #27 branch: `a29b01b23cb88a72d41b2876898a835337810fc3`.
+- Reconciled PR #29 two-parent source merge: `45b5f342cf92e4b972e36d60c3a4e129e15beee6`.
+- PR #29 branch head when this verification review began: `23332699323fc0458bdf2de8e5529df546a96768`.
+- PR #29 direct branch comparison: 52 commits ahead / 0 behind PR #27; GitHub reported mergeable=true.
+- `main`: `9365ade014114d50c90f57c3048faf9779199f9d`.
+- PR #25, #27 and #29 remain OPEN / DRAFT / unmerged.
+
+### Why test execution could not be claimed
+
+- `.github/workflows/ci.yml` is intentionally `workflow_dispatch`-only. The available GitHub connection in this session exposes workflow-run reads and job reruns, but no workflow-dispatch action.
+- The local verification container has Python 3.13 and Node 22, meeting the verifier's minimum versions, but DNS/network resolution for GitHub failed; a complete exact-SHA clone could not be fetched.
+- The official `scripts/verify_wi.py` requires a complete Git checkout to record the exact HEAD and clean working tree. A partial set of downloaded files would not be a valid substitute.
+- The verifier currently reports browser E2E as `NOT_CONFIGURED` unless a Playwright dependency, config and browser tests exist. No such E2E harness is evidenced on this candidate.
+- The available workflow-run lookup is filtered to PR-triggered runs and returned an empty list for the reviewed SHA. Because this candidate workflow is `workflow_dispatch`-only, that lookup cannot confirm whether a manual run exists; the current connection exposes no manual dispatch action or general manual-run listing. This session did not launch a workflow.
+
+Therefore focused tests, the full Python/HTTP suite, Node contract tests and the unified verifier remain **NOT EXECUTED**. No PASS/FAIL count, acceptance promotion or release readiness is inferred.
+
+### Exact commands for the clean Owner checkout
+
+From a clean checkout of `feat/wi-os-constitution-local-first-v2-2026-11-29`, record `git rev-parse HEAD` first and confirm it equals the live branch SHA. Then execute:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -p "test_jarvis_mission_contracts.py" -v
+python -m unittest discover -s tests -p "test_mission_plan_contract_bridge.py" -v
+python -m unittest discover -s tests -p "test_mission_plan_dispatcher.py" -v
+python -m unittest discover -s tests -p "test_runtime.py" -v
+python -m unittest discover -s tests -p "test_scheduler.py" -v
+python scripts/verify_wi.py
+```
+
+Record stdout, exit codes, test counts and the exact SHA. The verifier's expected core result may be `CORE_PASS_BROWSER_E2E_GAP`; that is not a full E2E pass. Do not use `--require-browser-e2e` to claim completion until the Playwright harness has been implemented and executed.
+
+### Acceptance boundary
+
+No new acceptance control is marked PASS by this static review. Do not merge PR #25/#27/#29, deploy, activate workers/providers, enable external channels or enable financial operations based on this checkpoint. The next valid closure evidence is an exact-SHA local test report plus independent review and recovery/E2E evidence.
+
+
+## 67. Final documentation tip after verification review — 2026-11-29
+
+- WI OS source reconciliation remains commit `45b5f342cf92e4b972e36d60c3a4e129e15beee6`, with current PR #27 `a29b01b23cb88a72d41b2876898a835337810fc3` as first parent and prior WI OS checkpoint `0e875a12b06b6c391b1329f53ab56081b803c346` as second parent.
+- The child branch's documentation-only checkpoint from the static review was `a7514e100ce53a310881309bc454fdd00a10106f`; the child continuation handoff was then refreshed to correct the historical JARVIS status and exact lineage. Re-fetch the live branch SHA before any further code or test run.
+- Direct compare at the prior checkpoint: 53 commits ahead / 0 behind PR #27; exact merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; GitHub reported PR #29 mergeable=true.
+- Static source review found the parent DAG/scope/tool gates and child provider outcome guards together in the reconciled tree. A separate algorithm sanity check compared the maximum-antichain calculation against brute force across 1,024 generated five-node DAGs; this is supplemental reasoning evidence only, not a repository test or CI result.
+- Exact-SHA Python/Node and browser E2E remain NOT EXECUTED. The unified verifier's E2E state remains NOT_CONFIGURED. No acceptance control is promoted.
+
+
+## 15. High-level roadmap/documentation reconciliation — 2026-11-29
+
+The following six documents were reviewed and corrected against the implemented parent PR #27 source rather than leaving the former preview-only description:
+
+- `docs/ROADMAP.md`: separates the non-persisting MissionContract preview route from the authenticated MissionPlan proposal route and the separate Owner dispatch transition.
+- `docs/WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md`: preserves the pure builder's side-effect-free guarantee while documenting the implemented plan bridge.
+- `docs/WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md`: corrects the former claim that MissionPlan persistence and digest-bound plan preview were future work.
+- `docs/WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md`: distinguishes implemented structured plan proposal from remaining natural-language interpretation and approval/status UX.
+- `docs/WI_JARVIS_CONTRACT_TO_DISPATCH_BRIDGE_2026-11-29.md`: updates the concurrency rule to exact maximum antichain width and records task scope/deliverable/runtime tool guards.
+- `docs/WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md`: records the structured path implemented so far and the remaining acceptance work.
+
+The preview route remains non-persisting/non-dispatching. The separate mission-plan proposal route persists only an inert AWAITING_APPROVAL plan; exact FGT Owner dispatch is still required to enqueue tasks. Natural-language interpretation, end-to-end approval/status/report UX, runtime-wide mission budgets, reviewer conflict lifecycle and exact-SHA verification remain open.
+
+All implementation test sources remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. This documentation correction promotes no acceptance control.
+
+
+## 68. Provider-outcome audit race closure — 2026-11-29
+
+A focused runtime review found that an Owner cancellation can commit while a provider adapter is still in flight. If the adapter subsequently times out, the task is already non-RUNNING; the fallback `runtime.execution.failed` event previously retained only `error_code`, dropping the provider invocation/outcome metadata required for reconciliation. The task was not automatically replayed, but the audit evidence was incomplete.
+
+Implemented on this WI OS branch:
+- The common failure payload now records `provider_invoked`, explicit `provider_response_received`, `provider_outcome` (`UNKNOWN` or `RESPONSE_RECEIVED_NOT_COMMITTED`), provider, model and attempt count whenever the adapter was invoked.
+- Both failure paths (normal scheduler transition and already-transitioned task fallback) append the same bounded failure payload; the fallback no longer truncates it to `error_code`.
+- Added `test_provider_timeout_after_owner_cancels_task_preserves_outcome_audit`: an adapter cancels the running task through the Owner path and then raises a timeout. The regression asserts the task remains CANCELLED (no automatic retry), the event preserves UNKNOWN invocation evidence, provider/compute reservations settle as estimated consumption, and the ledger hash chain verifies.
+
+**Verification boundary:** code and regression test are committed, but the test has NOT been executed. The exact candidate SHA `bb4b9b9620493d34d125f0ed84d1a7489e34f9d6` has no Actions run. PR #29 has no submitted reviews or inline review threads. Keep the PR Draft; do not infer acceptance from authored tests or mergeability.
+
+Actions evidence was rechecked through the repository-wide runs endpoint: the latest visible run on PR #28 (`7f2c11f9e9f381f9231a979ff8d0b75cc740fd82`, run `46278610352`) concluded `failure`, but its `unit-tests` job had zero steps and an empty log. This is a pre-step runner/workflow failure, not evidence that the test suite failed or passed. The child WI OS branch's `ci.yml` is manual `workflow_dispatch` only; no dispatch capability is exposed by this connection.
+
+At this checkpoint: WI OS branch is 64 commits ahead / 0 behind PR #27, with merge base `a29b01b23cb88a72d41b2876898a835337810fc3` and 21 changed paths. `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25, #27, #28 and #29 remain OPEN / DRAFT / unmerged; Whetzy remains untouched.
+
+
+## 69. Task-scoped reviewer clearance enforcement — 2026-11-29
+
+Static review of the submission-review and final-acceptance paths found that authenticated reviewers were checked for department and Academy review-skill evidence, but the scheduler did not explicitly require their C0–C5 clearance/compartment to cover the task's own security scope.
+
+Implemented on the WI OS child branch:
+- Imported the canonical `authorize_clearance` policy into `src/wi/scheduler.py`.
+- `review_submission` now reads the authoritative task `payload_json` inside its existing `BEGIN IMMEDIATE` transaction and passes that scope to `_resolve_independent_reviewer`.
+- The shared reviewer resolver (also used by final `complete`) validates the principal's clearance level and explicit compartment grant against task compartment, risk and data class. Missing/invalid task scope or missing/mismatched reviewer grants fails closed before status mutation.
+- Review qualification metadata includes required/effective clearance and the evaluated task scope; no sensitive context content is added.
+- Added regression `test_reviewer_without_task_compartment_is_denied_before_acceptance`; it checks the decision is denied, the task remains AWAITING_REVIEW, the submission remains PENDING and the ledger chain remains valid.
+- Updated scheduler/runtime test fixtures to express explicit reviewer clearance grants.
+- Updated `docs/WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md` to distinguish this implemented safeguard from still-missing named reservations and organizational conflict controls.
+
+**Verification status:** these tests are authored, not executed. Exact-SHA Python tests and unified verifier remain outstanding. This does not claim named reviewer assignment, reservation/capacity/expiry/reassignment, conflict clearance or full independent-review completion.
+
+
+## 70. Reviewer clearance guard expanded to both decision surfaces — 2026-11-29
+
+Continued security review found that identity + Academy reviewer qualification alone did not prove the reviewer had clearance to access the task's compartment/risk/data class. The scheduler now enforces the task's persisted scope on both decision surfaces.
+
+Implemented:
+- `src/wi/scheduler.py` imports the canonical `authorize_clearance` helper.
+- Inside the existing active SQLite transaction, `review_submission` loads `payload_json` and the common `_resolve_independent_reviewer` validates explicit principal clearance/compartment against the task's compartment, risk and data class.
+- `complete` already passes its persisted task row to the same resolver, so final acceptance is protected by the identical check.
+- Missing/malformed scope, missing clearance attributes, insufficient clearance or missing compartment membership is fail-closed before task/submission mutation.
+- The review qualification event carries required/effective clearance and evaluated scope metadata.
+- Added `test_reviewer_without_task_compartment_is_denied_before_acceptance` and `test_final_acceptance_rejects_evaluator_without_task_compartment`. The latter verifies RUNNING status and original lease survive denial and that no `task.accepted` event appears.
+- Test fixtures now explicitly declare reviewer grants; RuntimeTests' reviewer has C2 / RESEARCH for its R1 RESEARCH task.
+
+This is scoped identity/clearance enforcement only. It does NOT implement reviewer preassignment, load/capacity reservation, expiry/reassignment or an authoritative organizational conflict source; no claim of full conflict-cleared independence is made.
+
+**Verification remains outstanding:** both regressions and the entire candidate suite are authored, not executed on exact SHA. Continue to hold PR #29 Draft and do not promote acceptance status. Current code/doc branch SHA must be re-read after this handoff write.
+
+
+## 71. Reviewer qualification evaluator conflict guard — 2026-11-29
+
+A further independence review found that Academy qualification already blocks self-certification (the evaluator cannot equal the learner/reviewer), but did not by itself prevent the task author from evaluating the same reviewer's audit qualification for the task they authored.
+
+Implemented in the shared scheduler reviewer resolver:
+- A current assessment is eligible only when its evaluator differs from the reviewer (KnowledgeRegistry invariant) and from the task's assigned author.
+- If all otherwise-current review-skill assessments were evaluated by the task author, reviewer resolution denies the review before any task/submission mutation.
+- Added regression `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: it changes the reviewer's current Academy assessment evaluator to the task author, asserts review rejection, PENDING submission, AWAITING_REVIEW task and valid ledger chain.
+- Updated the reviewer independence control document with the task-specific guard and its boundary.
+
+This closes a known assessment-provenance conflict; it does not prove organizational independence or resolve shared incentives/relationships. Authoritative conflict declarations and named reviewer assignment/capacity/expiry/reassignment remain open.
+
+**Verification remains outstanding:** the regression is authored, NOT EXECUTED. Exact-SHA Python tests, unified verification, browser E2E and independent security/recovery review remain release gates. Keep PR #29 Draft.
+
+
+## 72. Reviewer qualification conflict and test-contract completion — 2026-11-29
+
+Further reviewer-independence review found that KnowledgeRegistry prohibited self-certification (evaluator != reviewer), but the scheduler had not prohibited the task author from certifying the reviewer for that same task. The scheduler now filters otherwise-current audit/independent-review assessments when `assessment.evaluator_id == task.assigned_agent_id`; if no other eligible skill assessment remains, reviewer resolution fails closed before mutation.
+
+Added regression `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: the author is set as evaluator for the reviewer's current skills; review is denied and the task/submission remain unchanged. Documentation now distinguishes this task-specific provenance conflict guard from the still-missing organization-wide conflict graph.
+
+A test-contract review also found older mocked session principals omitted the newly mandatory clearance/compartment fields. Updated remaining scheduler test doubles to declare explicit C0/PUBLIC grants (or no grant for the negative fixture), preserving the intended test scenario for:
+- production review with a qualified principal;
+- final acceptance with a qualified evaluator;
+- unqualified reviewer rejection;
+- runtime-version mismatch.
+The positive review regression now asserts that the ledger qualification metadata records `required_clearance=C0`, `effective_clearance=C0`, `PUBLIC`, `R0` and `PUBLIC` data class.
+
+**Verification remains outstanding:** all code/tests/doc changes are committed but tests have NOT been executed. The exact candidate SHA must be re-read after these writes. Keep PR #29 Draft.
+
+
+## 73. Immutable submission-author binding for reviewer independence — 2026-11-29
+
+A further race/identity review found that task reviewer conflict checks used the current `task_queue.assigned_agent_id`. The actual author of a submitted artifact is stored separately in `task_submissions.agent_id`; a reassignment after submission could make those identities diverge.
+
+Implemented:
+- `_resolve_independent_reviewer` now requires an explicit `task_author_id`.
+- `review_submission` loads the current PENDING submission row first, inside the existing `BEGIN IMMEDIATE` transaction, and passes `task_submissions.agent_id` to the resolver. Self-review and qualification-evaluator exclusion are bound to the actual submitter.
+- `complete` passes the verified lease-owning `agent_id` as the author identity.
+- The task author must not be the reviewer and must not be the evaluator of the reviewer's qualifying Academy assessment.
+- Extended `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: after submission it changes the queue assignment to `agent-b`, while the persisted artifact author remains `agent-a`; a reviewer qualification evaluated by `agent-a` must still fail closed.
+
+The current assignment is no longer treated as proof of who authored the already-submitted artifact. Organizational relationship/conflict checks and the named reservation lifecycle remain separate outstanding work.
+
+**Verification remains outstanding:** new and updated tests have not been executed. Keep PR #29 Draft.
+
+
+## 74. Reassignment-safe artifact author identity — 2026-11-29
+
+The reviewer resolver no longer infers the author solely from mutable `task_queue.assigned_agent_id`.
+- The resolver takes a required explicit `task_author_id`.
+- `review_submission` fetches the PENDING `task_submissions` row before reviewer resolution within the same transaction and binds the author to persisted `agent_id`.
+- `complete` binds the author to the worker owning the verified lease.
+- The task-author qualification-evaluator guard and self-review guard now use this explicit author identity.
+- Extended `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: after submission the queue assignment changes to `agent-b`; the original submitter `agent-a` is still denied as reviewer and cannot serve as evaluator of the reviewer's qualifying Academy evidence.
+
+This closes a specific mutable-assignment identity gap. It is not a substitute for the organization-wide conflict graph, named reviewer reservations, or full reviewer capacity/expiry/reassignment workflow.
+
+**Current candidate after this section's code and test updates:** re-read branch head; exact-SHA tests have not run. PR #29 remains Draft.
+
+
+## 75. Final acceptance task-author qualification regression — 2026-11-29
+
+Added `test_task_author_cannot_certify_final_acceptance_evaluator` for the terminal `complete` path. It sets the current reviewer's Academy assessment evaluator to the same worker who owns the task lease, invokes `complete` with that reviewer, and asserts:
+- reviewer resolution fails closed because no qualifying review skill remains independent of the task author;
+- task state stays RUNNING;
+- the original lease owner and token remain unchanged;
+- no `task.accepted` event is appended;
+- the EventLedger chain remains valid.
+
+Together with the reassignment-safe `review_submission` regression, both independent review and final acceptance now explicitly test task-author qualification conflicts.
+
+**Verification remains outstanding:** source/test are committed, but this test and the full exact-SHA suite are NOT EXECUTED. PR #29 stays Draft.
