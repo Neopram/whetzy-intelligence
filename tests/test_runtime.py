@@ -806,4 +806,56 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(state,"UNCERTAIN")
 
 
+
+    def test_task_clearance_audit_failure_rolls_back_failure_transition(self):
+        from unittest.mock import patch
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs): self.calls+=1; return {"text":"must not run"}
+        low_sessions=SessionAuthority(b"x"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",),
+                True,"C2",("PUBLIC",))
+        ],database=self.db)
+        token=low_sessions.issue("researcher")
+        model=CountingModel()
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=low_sessions,model_adapters={"fake":model},
+            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+        with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(RuntimeDenied):
+                runtime.execute_one(session_token=token)
+        self.assertEqual(model.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"RUNNING")
+        events=self.ledger.list_events(aggregate_id="t1")
+        self.assertFalse(any(e.event_type in {"security.clearance.denied","task.failed",
+            "runtime.execution.failed"} for e in events))
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_tool_clearance_audit_failure_fails_closed_before_adapter(self):
+        from unittest.mock import patch
+        tool=self.runtime.tools["echo"].adapter
+        low_sessions=SessionAuthority(b"x"*32,[
+            AgentPrincipal("researcher","test:1",("research",),("research",),True,"C0",())
+        ],database=self.db)
+        token=low_sessions.issue("researcher")
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
+            sessions=low_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            tools=self.runtime.tools,resource_budgets=self.budgets)
+        with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
+            with self.assertRaises(OSError):
+                runtime.execute_tool(session_token=token,mission_id="m1",tool_name="echo",
+                    input={"x":1},idempotency_key="clearance-audit-failure-01")
+        self.assertEqual(tool.calls,0)
+        self.assertFalse(any(e.event_type=="security.clearance.denied"
+            for e in self.ledger.list_events()))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runtime_action_requests WHERE idempotency_key=?",
+                ("clearance-audit-failure-01",)).fetchone()[0],0)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+
 if __name__=="__main__": unittest.main()
