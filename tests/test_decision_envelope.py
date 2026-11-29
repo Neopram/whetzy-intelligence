@@ -7,6 +7,7 @@ from pathlib import Path
 from wi.decision_envelope import decision_envelope_digest, validate_decision_envelope
 from wi.institutional import DecisionJournal
 from wi.ledger import EventLedger
+from wi.runtime import AgentPrincipal, SessionAuthority
 
 
 def evidence():
@@ -202,6 +203,75 @@ class DecisionEnvelopeJournalIntegrationTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0].event_type, "decision.envelope.recorded")
         self.assertFalse(events[0].payload["execution_authorized"])
+
+    def _runtime_session(self, agent_id="agent:proposer", runtime_version="test-1"):
+        principal = AgentPrincipal(
+            agent_id=agent_id, runtime_version=runtime_version,
+            departments=("WI_INSTITUTIONAL",), skills=("research",),
+        )
+        sessions = SessionAuthority(
+            b"z" * 32, [principal], self.database, ttl_seconds=300
+        )
+        return sessions, sessions.issue(agent_id)
+
+    def test_authenticated_envelope_requires_matching_live_proposer_in_transaction(self):
+        value = envelope()
+        sessions, token = self._runtime_session()
+        original = sessions.verify
+        observed = []
+        def verify_in_transaction(session, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(session, _connection=_connection)
+        sessions.verify = verify_in_transaction
+        try:
+            result = self.journal.create_from_envelope_authenticated(
+                value, runtime_sessions=sessions, runtime_session=token
+            )
+        finally:
+            sessions.verify = original
+        self.assertEqual(result["decision_owner"], "agent:proposer")
+        self.assertEqual(result["assumptions"]["decision_envelope_digest"],
+                         decision_envelope_digest(value))
+        self.assertEqual(observed, [True])
+        events = self.ledger.list_events(aggregate_id=value["envelope_id"], limit=10)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].actor_id, "agent:proposer")
+        self.assertEqual(events[0].actor_version, "test-1")
+
+    def test_authenticated_envelope_denies_mismatched_or_revoked_proposer_without_mutation(self):
+        value = envelope()
+        sessions, token = self._runtime_session(agent_id="different-agent")
+        with self.assertRaises(PermissionError):
+            self.journal.create_from_envelope_authenticated(
+                value, runtime_sessions=sessions, runtime_session=token
+            )
+        sessions, token = self._runtime_session()
+        sessions.revoke_session(token)
+        with self.assertRaises(PermissionError):
+            self.journal.create_from_envelope_authenticated(
+                value, runtime_sessions=sessions, runtime_session=token
+            )
+        self.assertEqual(self.ledger.list_events(), [])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0], 0)
+
+    def test_authenticated_envelope_ledger_failure_rolls_back_decision(self):
+        value = envelope()
+        sessions, token = self._runtime_session()
+        original = self.ledger.append_in_transaction
+        def fail(*args, **kwargs):
+            raise OSError("injected authenticated envelope ledger failure")
+        self.ledger.append_in_transaction = fail
+        try:
+            with self.assertRaisesRegex(OSError, "injected authenticated envelope ledger failure"):
+                self.journal.create_from_envelope_authenticated(
+                    value, runtime_sessions=sessions, runtime_session=token
+                )
+        finally:
+            self.ledger.append_in_transaction = original
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0], 0)
 
     def test_invalid_envelope_is_rejected_without_journal_or_ledger_write(self):
         value = envelope()
