@@ -69,3 +69,15 @@ WI decision: ADAPT selected interfaces behind a provider-neutral adapter. Open-s
 
 ## Required next reverse-engineering pass
 For every shortlisted candidate: pin a release and commit; map entry points, persistence, schemas, API, worker lifecycle, retry/replay, auth, telemetry, tests, security advisories, SBOM, dependency licenses and operational footprint. Run only in a disposable sandbox with synthetic data after static review. No external code was executed during this report.
+
+
+## Wave B architecture references
+- **A2A / MCP:** useful inter-agent and tool interoperability boundaries. They do not provide WI's identity, C0–C5 clearance, approval or audit guarantees.
+- **OpenTelemetry:** a neutral trace context standard can correlate mission, agent, tool, artifact and ledger references. Adopt the schema/propagation pattern before selecting a backend.
+- **Inspect AI / Promptfoo:** evaluation harnesses can support model, prompt and tool regression; build synthetic, deterministic tests and preserve failure cases.
+- **OPA:** useful policy evaluation engine, but WI's constitutional policy and Owner authority must remain canonical.
+- **OpenBao:** reference for secrets management; key rotation uncertainty and owner reconciliation remain WI-specific requirements.
+- **Polars / Qlib / LEAN:** potential local quant/data stack components; require reproducible datasets and leakage controls, not blind import.
+- **Foundry:** contract build/test tools; sandbox-only, no signing or mainnet credentials.
+- **Blockscout:** blockchain explorer reference, but custom licence v1.1 is a legal blocker pending review.
+- **Freqtrade / ERPNext / n8n:** feature-rich reference systems with GPL or Sustainable Use restrictions; do not wholesale adopt them into WI.
