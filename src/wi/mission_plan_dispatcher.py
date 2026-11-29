@@ -191,6 +191,7 @@ class MissionPlanDispatcher:
             planned_load: dict[str, int] = {}
             assignments = {}
             assignment_evidence = {}
+            assignment_load_at_selection = {}
             for task_id in doc["execution_order"]:
                 task = task_by_id[task_id]
                 candidates = []
@@ -219,6 +220,7 @@ class MissionPlanDispatcher:
                 )[0]
                 assignments[task_id] = selected_id
                 assignment_evidence[task_id] = evidence
+                assignment_load_at_selection[task_id] = selected_load
                 planned_load[selected_id] = planned_load.get(selected_id, 0) + 1
             db.execute("""INSERT INTO mission_approvals
                 (approval_ref,mission_id,approved_by,action_digest,approved_at)
@@ -266,8 +268,7 @@ class MissionPlanDispatcher:
                              "skill_evidence_ref": assignment_evidence[task_id]["evidence_ref"],
                              "skill_rubric_version": assignment_evidence[task_id]["rubric_version"],
                              "skill_runtime_version": assignment_evidence[task_id]["runtime_version"],
-                             "active_load_at_selection": active_load.get(assignments[task_id], 0)
-                                 + planned_load.get(assignments[task_id], 0) - 1,
+                             "active_load_at_selection": assignment_load_at_selection[task_id],
                              "depends_on": task["depends_on"], "plan_digest": plan_digest})
             db.execute("""UPDATE mission_plans SET status='DISPATCHED',approval_ref=?,updated_at=?
                 WHERE mission_id=? AND status='AWAITING_APPROVAL'""",
