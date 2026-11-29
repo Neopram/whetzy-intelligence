@@ -1535,3 +1535,17 @@ The reviewer resolver no longer infers the author solely from mutable `task_queu
 This closes a specific mutable-assignment identity gap. It is not a substitute for the organization-wide conflict graph, named reviewer reservations, or full reviewer capacity/expiry/reassignment workflow.
 
 **Current candidate after this section's code and test updates:** re-read branch head; exact-SHA tests have not run. PR #29 remains Draft.
+
+
+## 75. Final acceptance task-author qualification regression — 2026-11-29
+
+Added `test_task_author_cannot_certify_final_acceptance_evaluator` for the terminal `complete` path. It sets the current reviewer's Academy assessment evaluator to the same worker who owns the task lease, invokes `complete` with that reviewer, and asserts:
+- reviewer resolution fails closed because no qualifying review skill remains independent of the task author;
+- task state stays RUNNING;
+- the original lease owner and token remain unchanged;
+- no `task.accepted` event is appended;
+- the EventLedger chain remains valid.
+
+Together with the reassignment-safe `review_submission` regression, both independent review and final acceptance now explicitly test task-author qualification conflicts.
+
+**Verification remains outstanding:** source/test are committed, but this test and the full exact-SHA suite are NOT EXECUTED. PR #29 stays Draft.
