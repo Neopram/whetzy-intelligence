@@ -81,3 +81,18 @@ Regression tests authored:
 - `tests/test_mission_plan_dispatcher.py`.
 
 They cover successful inert proposal, HOLD/no-persistence, risk/data ceiling violations, acceptance coverage, parallel frontier and persisted plan tampering. They have not been executed on the exact candidate SHA. No CI pass, browser E2E, crash recovery, security review, or deployment is claimed.
+
+
+## 9. Scope/deliverable provenance and runtime tool policy — 2026-11-29
+
+Each contract-bound task now carries two required compiler assertions:
+- `scope_ref`: exact reference to one of the contract's included `scope_in` items;
+- `deliverable_refs`: one or more exact contract deliverable IDs.
+
+The bridge removes these two metadata fields before passing the task body to the canonical DAG compiler, then persists the task-to-contract mapping alongside the DAG in the same digest-bound plan document. Every deliverable must be mapped to a task, and its acceptance criteria must be covered by tasks mapped to it. Global acceptance tests must also be covered. Scope-in and scope-out lists must be disjoint.
+
+The runtime enforces mission-level tool permissions. `AgentRuntime.execute_tool` verifies the canonical persisted plan digest, contract snapshot digest, authenticated source marker and `DISPATCHED` plan state; then it requires the requested tool name to appear in the contract's exact `allowed_tools` list. The policy is rechecked just before the adapter call. An empty allowlist blocks all tool calls for that contract-bound mission.
+
+Plan content is append-only at the SQLite layer: immutable identity/content columns cannot be updated and plan rows cannot be deleted. Dispatch-time hash and ledger checks remain active as defense in depth.
+
+**Semantic boundary:** `scope_ref` and `deliverable_refs` are explicit assertions supplied with the structured proposal. The bridge does not use an LLM or text similarity to decide whether a task's prose truly belongs to the referenced scope. FGT must review that mapping before approval.

@@ -257,5 +257,12 @@ class JarvisMissionContractServiceTests(unittest.TestCase):
                 executive_authority=authority, owner_id="FGT")
 
 
+    def test_mission_contract_rejects_overlapping_included_and_excluded_scope(self):
+        proposal = self.proposal(scope_in=["Public market research"],
+            scope_out=["Public market research"])
+        with self.assertRaisesRegex(ValueError, "scope_in and scope_out"):
+            self.service.prepare(owner_token="owner-token",
+                founder_request_id="founder-request-1", proposal=proposal)
+
 if __name__ == "__main__":
     unittest.main()

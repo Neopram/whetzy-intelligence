@@ -177,3 +177,16 @@ A valid plan is persisted by the canonical MissionPlanDispatcher with the comple
 A contract with HOLD conditions returns without persisting a mission. Approval and queueing remain separate calls through the existing Owner-session-bound MissionPlanDispatcher.
 
 **Runtime budget limitation:** the bridge enforces the task-DAG parallelism ceiling at proposal time. It does not yet enforce `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, or `max_artifact_bytes` across runtime execution. Those remain explicit AOS-7/AOS-10 acceptance items; a stored ceiling is not represented as an active runtime quota.
+
+
+## 12. Task-level scope, deliverable and tool enforcement — 2026-11-29
+
+For contract-to-plan compilation, each submitted task must include bridge metadata:
+- `scope_ref`: exact string reference to one `scope_in` item; references to `scope_out` are prohibited;
+- `deliverable_refs`: non-empty unique references to existing contract deliverable IDs.
+
+The bridge removes these compiler-only fields before invoking `build_plan`, then stores the mapping inside the canonical plan document. All deliverables must be mapped, all deliverable-specific acceptance criteria must be met by tasks mapped to that deliverable, and all global acceptance tests must appear in task criteria. `scope_in` and `scope_out` must be disjoint.
+
+The plan's immutable canonical JSON digest includes these bindings. MissionPlanDispatcher creates database triggers to prevent post-proposal plan-content changes or deletion, then still verifies the plan SHA-256 and proposal EventLedger chain at dispatch.
+
+For contract-bound missions, AgentRuntime enforces `allowed_tools` against the persisted contract after validating the plan/contract digests and `DISPATCHED` lifecycle state; the check is repeated at the final pre-adapter boundary. Empty list means no tools. This complements, and does not replace, the existing PolicyEngine's per-action grants and resource budgets.

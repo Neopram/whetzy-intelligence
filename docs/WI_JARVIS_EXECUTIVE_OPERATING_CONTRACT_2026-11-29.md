@@ -149,3 +149,12 @@ This is still not an autonomous interpreter or an execution grant:
 - the existing FGT Owner dispatch action remains separate;
 - model-call, wall-clock, context-token and artifact-size limits still need runtime-wide enforcement;
 - tests remain authored until executed on the exact candidate SHA.
+
+
+## 13. Scope and tool authority tightening — 2026-11-29
+
+The contract-to-plan path now requires every task to reference an exact included scope item and one or more deliverables; all deliverables and their acceptance criteria must be mapped to tasks. Overlap between included and excluded scope is rejected. The task mapping is part of the digest-bound canonical plan.
+
+For contract-bound missions, `AgentRuntime.execute_tool` enforces the MissionContract `allowed_tools` list against the persisted, digest-validated plan and rechecks it immediately before invoking the adapter. Legacy unbound missions continue through existing policy controls.
+
+This still does not activate workers or make all resource fields enforceable. Mission-wide model-call, elapsed-time, context-token and artifact-size limits remain AOS-7/AOS-10 work.

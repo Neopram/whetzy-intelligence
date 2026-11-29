@@ -1259,3 +1259,29 @@ New tests remain AUTHORED / NOT EXECUTED. No claim of route tests, integration t
 4. Add runtime-wide mission resource metering before any worker/provider activation.
 5. Continue AOS-3 natural-language interpretation only after a strict parser / LLM proposal boundary is defined; no free-form text is executable.
 6. Reconcile this tranche into the single release candidate only after tests and review. Keep PR #25, PR #27 and main unchanged in merge state.
+
+
+## 60. Explicit task scope mapping, plan append-only integrity and runtime tool gate — 2026-11-29
+
+### Additional code evolution
+
+- Contract-bound task objects now require an exact `scope_ref` from the MissionContract `scope_in` list and one or more exact `deliverable_refs`.
+- The bridge validates the task DAG using the canonical compiler after removing only these compiler metadata fields; the mapping itself is persisted inside the canonical plan JSON and is covered by the plan SHA-256.
+- Every declared deliverable must be mapped to at least one task, and acceptance criteria must be satisfied by the tasks mapped to that deliverable. Global acceptance tests must also be covered. Contract `scope_in` and `scope_out` overlap is rejected by the pure builder and dispatcher snapshot verifier.
+- MissionPlanDispatcher creates SQLite immutability triggers: plan identity/content fields cannot be changed after proposal and plan rows cannot be deleted. Dispatch still recomputes canonical SHA-256 and checks EventLedger provenance so the trigger is not the only integrity control.
+- AgentRuntime now applies the contract's mission-level `allowed_tools` list in `execute_tool`, verifies the persisted plan and contract digests, requires the plan state to be `DISPATCHED`, and repeats the check immediately before adapter invocation. Legacy missions without a contract snapshot retain their existing policy path.
+
+### Regression additions authored — not executed
+
+- Scope reference must belong to `scope_in`.
+- Every deliverable and its acceptance criteria must be represented by assigned tasks.
+- Overlapping included/excluded scope is rejected.
+- Mission plan rows reject direct content update and deletion.
+- Contract-bound tool invocation is denied when absent from the allowlist and when plan/contract digests are tampered.
+- Existing contract proposal, Owner dispatch, replay, and plan tamper checks are retained.
+
+### Remaining limitations
+
+- Mission-wide `max_model_calls`, `max_wall_clock_seconds`, `max_context_tokens`, and `max_artifact_bytes` still need a shared runtime reservation/reconciliation ledger and exact fault/concurrency tests.
+- Scope mapping is an explicit human/structured assertion; the bridge does not infer semantic equivalence between free-form task text and scope wording. The Owner must review the task-to-scope/deliverable map.
+- Runtime tests are authored, not executed; no CI PASS, exact-SHA suite, E2E, crash recovery or independent security review is claimed.

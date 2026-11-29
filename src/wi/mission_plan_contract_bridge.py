@@ -78,7 +78,31 @@ class JarvisMissionPlanBridge:
                 or contract.get("founder_request", {}).get("source_verified") is not True):
             raise PermissionError("Only a source-verified JARVIS MissionContract can become a dispatch plan")
 
-        plan = build_plan(mission_id=contract["mission_id"], objective=objective, tasks=tasks)
+        plan_tasks = []
+        task_bindings = {}
+        for raw_task in tasks:
+            if not isinstance(raw_task, dict):
+                raise ValueError("Every contract task must be an object")
+            if "scope_ref" not in raw_task or "deliverable_refs" not in raw_task:
+                raise ValueError("Every contract task requires scope_ref and deliverable_refs")
+            task_id = raw_task.get("task_id")
+            scope_ref = raw_task.get("scope_ref")
+            deliverable_refs = raw_task.get("deliverable_refs")
+            if not isinstance(task_id, str) or not task_id.strip():
+                raise ValueError("Every contract task requires a non-empty task_id")
+            if scope_ref not in contract.get("scope_in", []) or scope_ref in contract.get("scope_out", []):
+                raise ValueError(f"Task {task_id} must map to an explicit included scope item")
+            deliverable_ids = {item["deliverable_id"] for item in contract.get("deliverables", [])}
+            if (not isinstance(deliverable_refs, list) or not deliverable_refs
+                    or any(not isinstance(ref, str) or ref not in deliverable_ids for ref in deliverable_refs)
+                    or len(deliverable_refs) != len(set(deliverable_refs))):
+                raise ValueError(f"Task {task_id} must map to existing unique deliverables")
+            task_bindings[task_id] = {
+                "scope_ref": scope_ref, "deliverable_refs": sorted(deliverable_refs)}
+            plan_tasks.append({key: value for key, value in raw_task.items()
+                               if key not in {"scope_ref", "deliverable_refs"}})
+
+        plan = build_plan(mission_id=contract["mission_id"], objective=objective, tasks=plan_tasks)
         data_ceiling = _DATA_CLASS.get(contract.get("data_classification"))
         risk_ceiling = _RISK.get(contract.get("risk_level"))
         if data_ceiling is None or risk_ceiling is None:
@@ -90,18 +114,28 @@ class JarvisMissionPlanBridge:
                 raise ValueError("Task risk exceeds the MissionContract ceiling")
 
         required_criteria = set(contract.get("acceptance_tests", []))
-        for deliverable in contract.get("deliverables", []):
-            required_criteria.update(deliverable.get("acceptance_criteria", []))
         planned_criteria = {
             criterion
-            for task in tasks
+            for task in plan_tasks
             for criterion in task.get("acceptance_criteria", [])
         }
-        missing_criteria = sorted(required_criteria - planned_criteria)
-        if missing_criteria:
+        missing_global = sorted(required_criteria - planned_criteria)
+        if missing_global:
             raise ValueError(
-                "Task plan omits mandatory MissionContract acceptance criteria: "
-                + ", ".join(missing_criteria[:10]))
+                "Task plan omits mandatory global MissionContract acceptance tests: "
+                + ", ".join(missing_global[:10]))
+        for deliverable in contract.get("deliverables", []):
+            assigned_criteria = {
+                criterion
+                for task in plan_tasks
+                if deliverable["deliverable_id"] in task_bindings[task["task_id"]]["deliverable_refs"]
+                for criterion in task.get("acceptance_criteria", [])
+            }
+            missing_deliverable = sorted(set(deliverable["acceptance_criteria"]) - assigned_criteria)
+            if missing_deliverable:
+                raise ValueError(
+                    f"Tasks mapped to deliverable {deliverable['deliverable_id']} omit acceptance criteria: "
+                    + ", ".join(missing_deliverable[:10]))
 
         parallel_limit = contract.get("resource_limits", {}).get("max_parallel_tasks")
         if isinstance(parallel_limit, bool) or not isinstance(parallel_limit, int) or parallel_limit < 1:
@@ -113,8 +147,8 @@ class JarvisMissionPlanBridge:
 
         plan_result = self.dispatcher.propose(
             mission_id=contract["mission_id"], objective=objective,
-            department=department, tasks=tasks, actor_id=self.owner_id,
-            contract_snapshot=contract)
+            department=department, tasks=plan_tasks, actor_id=self.owner_id,
+            contract_snapshot=contract, task_contract_bindings=task_bindings)
         return {
             "status": "PLAN_AWAITING_OWNER_APPROVAL",
             "contract": contract,

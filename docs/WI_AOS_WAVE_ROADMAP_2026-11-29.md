@@ -311,3 +311,16 @@ Before dispatch, MissionPlanDispatcher now recalculates SHA-256 over the stored 
 - AOS-4: **PARTIAL / NOT ACCEPTED** — team assignment still occurs only at Owner dispatch through the existing evidence-bound dispatcher. Contract digest is bound to the task DAG; runtime principal freshness, verified skills, risk/compartment clearance and workload are rechecked at dispatch. Multi-objective team optimizer, team lifecycle and reviewer reservations remain open.
 - AOS-7/AOS-10: **PARTIAL / NOT ACCEPTED** — persisted task plans now gain stronger content/ledger integrity. Model-call, wall-clock, context-token and artifact budgets still need explicit end-to-end enforcement at runtime; no such enforcement is inferred from merely storing a MissionContract envelope.
 - No AOS or canonical WI wave closes from this tranche. Exact-SHA tests are authored but not executed.
+
+
+## 15. Scope-to-deliverable binding and runtime tool enforcement — 2026-11-29
+
+A further assurance pass closes two gaps in the first bridge tranche:
+
+- Contract-bound task inputs now require `scope_ref` (an exact member of `scope_in`) and `deliverable_refs` (one or more exact deliverable IDs). The bridge strips these compiler-only fields before passing task data to the existing DAG compiler, then persists a canonical task-to-contract binding map inside the plan document.
+- Every deliverable must be referenced by at least one task, and every acceptance criterion for that deliverable must be covered by tasks explicitly assigned to it. Global acceptance tests must also be covered.
+- `scope_in` and `scope_out` must be disjoint; overlap fails closed.
+- The canonical plan record is append-only for its identity/content fields. SQLite triggers prevent updates to `mission_id`, `plan_json`, `plan_digest`, `department`, or `created_by`, and prevent deletion. Dispatch still recalculates the digest and verifies the ledger as a second line of defense.
+- `AgentRuntime.execute_tool` now reads the persisted contract for contract-bound missions, verifies plan and contract digests, requires the plan to be in `DISPATCHED`, and enforces the mission-level `allowed_tools` allowlist. It repeats the check at the final pre-adapter boundary. A contract with an empty tool allowlist cannot call any tool.
+
+AOS-3/AOS-4 remain PARTIAL / NOT ACCEPTED. Runtime mission budgets for model-call count, wall-clock time, context tokens and artifact size remain open; the presence of values in a contract does not make them active quotas.

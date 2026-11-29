@@ -98,6 +98,59 @@ class RuntimeTests(unittest.TestCase):
             knowledge_registry=self.knowledge_registry,department_compartments={"research":"RESEARCH"})
         return registry,runtime
 
+    def _install_contract_bound_mission_plan(self, allowed_tools):
+        from wi.ledger import canonical_json
+        contract = {
+            "schema_version": "1.0.0",
+            "mission_id": "m1",
+            "status": "READY_FOR_OWNER_REVIEW",
+            "owner_approval_required": True,
+            "dispatch_permitted": False,
+            "authorization_effect": "NONE",
+            "founder_request": {"source_verified": True},
+            "allowed_tools": list(allowed_tools),
+        }
+        contract["contract_digest"] = hashlib.sha256(
+            canonical_json(contract).encode("utf-8")).hexdigest()
+        document = {"schema_version": "1.0.0", "mission_id": "m1",
+                    "contract_snapshot": contract}
+        plan_json = canonical_json(document)
+        plan_digest = hashlib.sha256(plan_json.encode("utf-8")).hexdigest()
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE mission_plans(
+                mission_id TEXT PRIMARY KEY,plan_json TEXT NOT NULL,plan_digest TEXT NOT NULL,
+                status TEXT NOT NULL)""")
+            db.execute("INSERT INTO mission_plans VALUES(?,?,?,'DISPATCHED')",
+                ("m1", plan_json, plan_digest))
+
+    def test_contract_bound_mission_denies_tools_outside_allowlist_before_adapter(self):
+        tool = self.runtime.tools["echo"].adapter
+        self._install_contract_bound_mission_plan([])
+        with self.assertRaisesRegex(RuntimeDenied, "does not permit this tool"):
+            self.runtime.execute_tool(session_token=self.worker, mission_id="m1",
+                tool_name="echo", input={"x": 1}, idempotency_key="contract-tool-deny-01")
+        self.assertEqual(tool.calls, 0)
+        with sqlite3.connect(self.db) as db:
+            actions = db.execute("SELECT COUNT(*) FROM runtime_action_requests").fetchone()[0]
+        self.assertEqual(actions, 0)
+
+    def test_contract_bound_mission_allows_only_a_digest_validated_tool(self):
+        self._install_contract_bound_mission_plan(["echo"])
+        self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="echo")
+        with self.assertRaisesRegex(RuntimeDenied, "does not permit this tool"):
+            self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="another-tool")
+
+    def test_contract_bound_mission_rejects_tampered_tool_allowlist(self):
+        self._install_contract_bound_mission_plan(["echo"])
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT plan_json FROM mission_plans WHERE mission_id='m1'").fetchone()
+            document = json.loads(row[0])
+            document["contract_snapshot"]["allowed_tools"] = []
+            db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id='m1'",
+                (json.dumps(document),))
+        with self.assertRaisesRegex(RuntimeDenied, "integrity checks"):
+            self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="echo")
+
     def test_session_authority_rejects_incompatible_legacy_schema(self):
         database = self.root / "legacy-runtime-session.sqlite3"
         with sqlite3.connect(database) as db:

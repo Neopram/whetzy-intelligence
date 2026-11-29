@@ -648,6 +648,8 @@ def build_mission_contract(
 
     normalized_scope_in = text_list(scope_in, "scope_in", minimum=1)
     normalized_scope_out = text_list(scope_out, "scope_out", minimum=1)
+    if set(normalized_scope_in) & set(normalized_scope_out):
+        raise ValueError("scope_in and scope_out must not contain the same item")
     normalized_acceptance = text_list(acceptance_tests, "acceptance_tests", minimum=1)
     normalized_tools = text_list(allowed_tools, "allowed_tools", maximum=100, item_limit=128)
     if "*" in normalized_tools or "ALL" in {item.upper() for item in normalized_tools}:

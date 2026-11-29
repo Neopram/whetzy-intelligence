@@ -392,6 +392,17 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.missions.get("mission-owner-split").status,"AWAITING_APPROVAL")
 
+    def test_persisted_plan_content_is_immutable_after_proposal(self):
+        self.dispatcher.propose(mission_id="mission-immutable-plan",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "content is immutable"):
+                db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
+                    ("{}", "mission-immutable-plan"))
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                db.execute("DELETE FROM mission_plans WHERE mission_id=?",
+                    ("mission-immutable-plan",))
+
     def test_dispatch_rejects_tampered_persisted_plan_before_approval_or_queue(self):
         proposal = self.dispatcher.propose(mission_id="mission-tampered-plan",
             objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
@@ -400,6 +411,7 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 ("mission-tampered-plan",)).fetchone()
             altered = __import__("json").loads(row[0])
             altered["objective"] = "Tampered objective"
+            db.execute("DROP TRIGGER IF EXISTS wi_mission_plans_content_immutable")
             db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
                 (__import__("json").dumps(altered), "mission-tampered-plan"))
         with self.assertRaisesRegex(PermissionError, "content failed digest"):

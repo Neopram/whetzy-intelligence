@@ -881,6 +881,55 @@ class AgentRuntime:
         if not ({"audit","independent-review"}&set(reviewer.skills)): raise RuntimeDenied("Reviewer lacks audit skill")
         return self.scheduler.review_submission(task_id=task_id,reviewer_session=reviewer_token,
             decision=decision,evidence_refs=evidence_refs)
+    def _assert_mission_tool_allowed(self, *, mission_id: str, tool_name: str) -> None:
+        """Enforce the persisted MissionContract tool allowlist at the runtime boundary."""
+        if (not isinstance(mission_id, str) or not mission_id.strip()
+                or not isinstance(tool_name, str) or not tool_name.strip()):
+            raise RuntimeDenied("Mission/tool identity is invalid")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='mission_plans'")}
+            if not tables:
+                return
+            row = db.execute(
+                "SELECT plan_json,plan_digest,status FROM mission_plans WHERE mission_id=?",
+                (mission_id,)).fetchone()
+        if row is None:
+            return  # Legacy missions not created by MissionPlanDispatcher.
+        try:
+            document = json.loads(row[0])
+            digest = hashlib.sha256(canonical_json(document).encode("utf-8")).hexdigest()
+            contract = document.get("contract_snapshot")
+            if contract is None:
+                return  # Legacy, unbound plan; existing PolicyEngine rules still apply.
+            contract_digest = contract.get("contract_digest")
+            contract_body = dict(contract)
+            contract_body.pop("contract_digest", None)
+            calculated_contract_digest = hashlib.sha256(
+                canonical_json(contract_body).encode("utf-8")).hexdigest()
+            source = contract.get("founder_request")
+            allowed_tools = contract.get("allowed_tools")
+        except (TypeError, ValueError, AttributeError):
+            raise RuntimeDenied("MissionContract tool policy is malformed") from None
+        if (digest != row[1] or row[2] != "DISPATCHED"
+                or document.get("mission_id") != mission_id
+                or contract.get("schema_version") != "1.0.0"
+                or contract.get("status") != "READY_FOR_OWNER_REVIEW"
+                or contract.get("owner_approval_required") is not True
+                or contract.get("dispatch_permitted") is not False
+                or contract.get("authorization_effect") != "NONE"
+                or not isinstance(contract_digest, str)
+                or calculated_contract_digest != contract_digest
+                or not isinstance(source, dict)
+                or source.get("source_verified") is not True):
+            raise RuntimeDenied("MissionContract tool policy or persisted mission plan failed integrity checks")
+        if (not isinstance(allowed_tools, list)
+                or any(not isinstance(item, str) or not item.strip() for item in allowed_tools)
+                or len(allowed_tools) != len(set(allowed_tools))):
+            raise RuntimeDenied("MissionContract tool allowlist is invalid")
+        if tool_name not in allowed_tools:
+            raise RuntimeDenied("MissionContract does not permit this tool for the mission")
+
     def execute_tool(self,*,session_token:str,mission_id:str,tool_name:str,input:dict[str,Any],
                      idempotency_key:str,approval_ref:str|None=None,
                      approval_nonce:str|None=None,target_id:str|None=None,
@@ -888,6 +937,7 @@ class AgentRuntime:
                      quantity:str|None=None)->dict[str,Any]:
         _,principal=self.sessions.verify(session_token); definition=self.tools.get(tool_name)
         if definition is None: raise RuntimeDenied("Tool is not registered")
+        self._assert_mission_tool_allowed(mission_id=mission_id,tool_name=tool_name)
         if self.resource_budgets is None:
             raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing tool invocation")
         clearance = authorize_clearance(level=principal.clearance_level,
@@ -991,6 +1041,7 @@ class AgentRuntime:
                 # Policy evaluation may take time or consult mutable state. Recheck
                 # the live session at the final boundary before an external action.
                 self.sessions.verify(session_token)
+                self._assert_mission_tool_allowed(mission_id=mission_id,tool_name=tool_name)
             except Exception:
                 if budget_request_id is not None:
                     self.resource_budgets.release_auxiliary(request_id=budget_request_id,

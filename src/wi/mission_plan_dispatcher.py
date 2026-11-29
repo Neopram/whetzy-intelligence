@@ -67,6 +67,12 @@ class MissionPlanDispatcher:
                 if column not in plan_columns:
                     db.execute(f"ALTER TABLE mission_plans ADD COLUMN {column} {definition}")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mission_plans_digest ON mission_plans(mission_id,plan_digest)")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS wi_mission_plans_content_immutable
+                BEFORE UPDATE OF mission_id,plan_json,plan_digest,department,created_by ON mission_plans
+                BEGIN SELECT RAISE(ABORT,'mission plan content is immutable'); END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS wi_mission_plans_no_delete
+                BEFORE DELETE ON mission_plans
+                BEGIN SELECT RAISE(ABORT,'mission plans are append-only'); END""")
 
     @staticmethod
     def _validate_contract_snapshot(snapshot: dict[str, Any], *, mission_id: str,
@@ -87,6 +93,11 @@ class MissionPlanDispatcher:
         calculated = hashlib.sha256(canonical_json(digest_input).encode("utf-8")).hexdigest()
         if calculated != digest:
             raise ValueError("MissionContract snapshot digest failed verification")
+        scope_in = normalized.get("scope_in")
+        scope_out = normalized.get("scope_out")
+        if (not isinstance(scope_in, list) or not isinstance(scope_out, list)
+                or set(scope_in) & set(scope_out)):
+            raise ValueError("MissionContract input and excluded scopes must be valid and disjoint")
         source = normalized.get("founder_request")
         if (not isinstance(source, dict)
                 or source.get("requester") != "FGT"
@@ -113,8 +124,58 @@ class MissionPlanDispatcher:
         return normalized
 
     @staticmethod
+    def _validate_task_contract_bindings(bindings: dict[str, Any], tasks: list[dict[str, Any]],
+                                         contract_snapshot: dict[str, Any]) -> dict[str, Any]:
+        """Bind every task to an included scope item and one or more deliverables."""
+        if not isinstance(bindings, dict):
+            raise ValueError("Contract-bound plans require task_contract_bindings")
+        task_ids = {task["task_id"] for task in tasks}
+        if set(bindings) != task_ids:
+            raise ValueError("Every task must have exactly one contract binding")
+        scope_in = set(contract_snapshot.get("scope_in", []))
+        scope_out = set(contract_snapshot.get("scope_out", []))
+        if scope_in & scope_out:
+            raise ValueError("MissionContract input and excluded scopes overlap")
+        deliverables = {
+            item["deliverable_id"]: set(item["acceptance_criteria"])
+            for item in contract_snapshot.get("deliverables", [])
+        }
+        referenced = set()
+        covered_by_deliverable = {key: set() for key in deliverables}
+        normalized = {}
+        for task in tasks:
+            task_id = task["task_id"]
+            binding = bindings.get(task_id)
+            if not isinstance(binding, dict) or set(binding) != {"scope_ref", "deliverable_refs"}:
+                raise ValueError("Each task contract binding requires exactly scope_ref and deliverable_refs")
+            scope_ref = binding.get("scope_ref")
+            if not isinstance(scope_ref, str) or scope_ref not in scope_in or scope_ref in scope_out:
+                raise ValueError(f"Task {task_id} must reference one explicit included scope item")
+            refs = binding.get("deliverable_refs")
+            if (not isinstance(refs, list) or not refs
+                    or any(not isinstance(ref, str) or ref not in deliverables for ref in refs)
+                    or len(refs) != len(set(refs))):
+                raise ValueError(f"Task {task_id} must reference existing unique deliverables")
+            for ref in refs:
+                referenced.add(ref)
+                covered_by_deliverable[ref].update(task.get("acceptance_criteria", []))
+            normalized[task_id] = {"scope_ref": scope_ref, "deliverable_refs": sorted(refs)}
+        if referenced != set(deliverables):
+            missing = sorted(set(deliverables) - referenced)
+            raise ValueError("Every MissionContract deliverable must be assigned to a task: "
+                             + ", ".join(missing[:10]))
+        for deliverable_id, criteria in deliverables.items():
+            missing = sorted(criteria - covered_by_deliverable[deliverable_id])
+            if missing:
+                raise ValueError(
+                    f"Tasks assigned to deliverable {deliverable_id} omit acceptance criteria: "
+                    + ", ".join(missing[:10]))
+        return normalized
+
+    @staticmethod
     def _plan_document(plan, *, department: str, compartment: str,
-                       contract_snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+                       contract_snapshot: dict[str, Any] | None = None,
+                       task_contract_bindings: dict[str, Any] | None = None) -> dict[str, Any]:
         document = {
             "schema_version": plan.schema_version,
             "mission_id": plan.mission_id,
@@ -131,11 +192,14 @@ class MissionPlanDispatcher:
         }
         if contract_snapshot is not None:
             document["contract_snapshot"] = contract_snapshot
+        if task_contract_bindings is not None:
+            document["task_contract_bindings"] = task_contract_bindings
         return document
 
     def propose(self, *, mission_id: str, objective: str, department: str,
                 tasks: list[dict[str, Any]], actor_id: str,
-                contract_snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+                contract_snapshot: dict[str, Any] | None = None,
+                task_contract_bindings: dict[str, Any] | None = None) -> dict[str, Any]:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Authenticated actor is required")
         if actor_id != self.owner_id:
@@ -156,8 +220,19 @@ class MissionPlanDispatcher:
                 contract_snapshot, mission_id=mission_id, objective=objective,
                 department=department, compartment=compartment)
         plan = build_plan(mission_id=mission_id, objective=objective, tasks=tasks)
+        normalized_bindings = None
+        if normalized_contract is not None:
+            parsed_tasks = [{
+                "task_id": task.task_id,
+                "acceptance_criteria": list(task.acceptance_criteria),
+            } for task in plan.tasks]
+            normalized_bindings = self._validate_task_contract_bindings(
+                task_contract_bindings, parsed_tasks, normalized_contract)
+        elif task_contract_bindings is not None:
+            raise ValueError("Task contract bindings require an authenticated MissionContract snapshot")
         doc = self._plan_document(plan, department=department, compartment=compartment,
-                                  contract_snapshot=normalized_contract)
+                                  contract_snapshot=normalized_contract,
+                                  task_contract_bindings=normalized_bindings)
         raw = canonical_json(doc)
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         now = utc_now()
@@ -277,6 +352,14 @@ class MissionPlanDispatcher:
                 raise ValueError("Plan has already been dispatched under another approval")
             if row["status"] != "AWAITING_APPROVAL":
                 raise ValueError("Plan is not awaiting approval")
+            if contract_snapshot is not None:
+                try:
+                    self._validate_task_contract_bindings(
+                        doc.get("task_contract_bindings"), doc["tasks"], contract_snapshot)
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise PermissionError("Persisted task-to-contract scope/deliverable bindings are invalid") from exc
+            elif "task_contract_bindings" in doc:
+                raise PermissionError("Unbound plan contains contract-only task bindings")
             # The existing host-startup gate is not enough: qualifications can change
             # while the host remains alive. Re-read the canonical assessment projection
             # inside the same Owner-authenticated dispatch transaction.

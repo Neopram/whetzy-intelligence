@@ -150,10 +150,12 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         return [
             {"task_id": "task-implement", "objective": "Implement the module",
              "required_skill": "python", "data_class": "INTERNAL", "risk_level": "R1",
+             "scope_ref": "Implement the module", "deliverable_refs": ["module"],
              "acceptance_criteria": ["Module exists"]},
             {"task_id": "task-test", "objective": "Run tests",
              "required_skill": "testing", "data_class": "INTERNAL", "risk_level": "R1",
-             "depends_on": ["task-implement"], "acceptance_criteria": ["Tests pass"]},
+             "depends_on": ["task-implement"], "scope_ref": "Run its tests",
+             "deliverable_refs": ["module"], "acceptance_criteria": ["Tests pass"]},
         ]
 
     def propose(self, *, proposal=None, tasks=None):
@@ -229,6 +231,12 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "parallel tasks"):
             self.propose(tasks=tasks)
 
+    def test_tasks_must_reference_explicit_included_scope(self):
+        tasks = self.tasks()
+        tasks[0]["scope_ref"] = "Production deployment"
+        with self.assertRaisesRegex(ValueError, "included scope item"):
+            self.propose(tasks=tasks)
+
     def test_wrong_department_compartment_pair_is_rejected(self):
         proposal = self.proposal(compartment="FINANCE")
         with self.assertRaisesRegex(ValueError, "department/compartment"):
@@ -242,6 +250,7 @@ class JarvisMissionPlanBridgeTests(unittest.TestCase):
                 (result["contract"]["mission_id"],)).fetchone()
             plan_doc = json.loads(row[0])
             plan_doc["contract_snapshot"]["objective"] = "Tampered contract"
+            db.execute("DROP TRIGGER IF EXISTS wi_mission_plans_content_immutable")
             db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
                 (json.dumps(plan_doc), result["contract"]["mission_id"]))
         with self.assertRaisesRegex(PermissionError, "content failed digest"):
