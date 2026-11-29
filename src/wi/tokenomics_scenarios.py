@@ -42,11 +42,17 @@ def _decimal_string(value: Any, field: str, *, minimum: Decimal | None = None,
 class TokenomicsScenarioEngine:
     """Stores immutable, reproducible scenario outputs; creates no balances or entitlements."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self,database: str | Path,*,owner_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None: raise ValueError("FGT Owner session authority is required")
         self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS tokenomics_scenarios(
@@ -147,7 +153,7 @@ class TokenomicsScenarioEngine:
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         canonical=json.dumps(assumptions,sort_keys=True,separators=(",",":"))
         digest=hashlib.sha256(canonical.encode()).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             proposal=db.execute("SELECT current_revision,status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None:
@@ -166,7 +172,7 @@ class TokenomicsScenarioEngine:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenomicsScenarioError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM tokenomics_scenarios ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
