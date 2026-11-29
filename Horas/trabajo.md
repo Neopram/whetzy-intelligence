@@ -769,6 +769,6 @@ The JARVIS contract bridge derives a deterministic mission ID from the Founder r
 ### Verification truth
 
 - Source and tests are committed on the review branch; static inspection only.
-- Tests are AUTHORED / NOT EXECUTED. GitHub-hosted CI is not evidence unless jobs actually start; the latest main run had `runner_id=0` and empty step arrays.
+- Tests are AUTHORED / NOT EXECUTED. GitHub-hosted CI is not evidence unless jobs actually start; main run `46322649688` and this PR run `46323079027` both failed before steps with `runner_id=0`, blank runner names and empty step arrays.
 - No acceptance control, functional coverage percentage or production status is promoted.
 - PR remains Draft/unmerged pending exact-SHA execution and review.
