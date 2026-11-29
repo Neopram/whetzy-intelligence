@@ -889,3 +889,16 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Tests and inventory scripts remain NOT EXECUTED. No workflow result is being represented as a pass.
 - No merge, production deployment, worker startup, provider activation, financial-service activation, fund movement, custody, signing, trading, external ingestion or Whetzy write was performed.
 - The expanded authorization permits these categories of action when readiness is demonstrated; it does not waive mergeability, security, test, rollback, production health or transaction-specific financial approval gates.
+
+
+## 48. GDI-00B module-alias constructor inventory hardening — 2026-11-29
+
+- Re-fetched PR #25 at exact candidate `d6d03b56e7cff58c80265493d82a9ce305b9bc47`; branch `integration/wi-single-release-2026-11-28`; PR OPEN / DRAFT / unmerged / `mergeable=false`; 3,907 commits; 584 changed files.
+- Re-fetched the GDI AST inventory, test fixture, index and this handoff from that exact branch ref before editing.
+- Found a concrete discovery gap: the scanner recognized `from wi.knowledge import KnowledgeStore as Store`, but missed an explicitly aliased module constructor such as `import wi.knowledge as knowledge_module; knowledge_module.KnowledgeStore(db)`.
+- Added explicit module-alias tracking for target modules and constructor candidate emission; added a regression fixture for the module-alias form; updated the scanner report and `docs/INDEX.md`.
+- Exact candidate Git tree contains 322 Python files: 144 under `src/`, 168 under `tests/`, 10 under `scripts/`. The scanner roots therefore cover all current Python paths in the tree; this does not prove complete dynamic call-graph coverage.
+- Regression is AUTHORED / NOT EXECUTED. No AST inventory output was generated and no acceptance status is promoted.
+- The 214-control historical acceptance snapshot remains 4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED, but the available `config/master_continuation_acceptance.json` declares a different branch (`feature/master-continuation-execution-program`) and baseline date 2026-11-24; it is not treated as the canonical PR #25 acceptance registry. The 18-capability transformation registry is a separate instrument and is not substituted for the 214-control matrix.
+- No tests, scripts, Actions, runtime, worker, provider, connector, paid service, financial action, merge, deployment or Whetzy write was executed or activated.
+- Next: generate the scanner output from a local checkout of this exact SHA during the planned verification tranche, manually classify every candidate by concrete receiver/composition/route/worker boundary, then close only evidenced P0 gaps. Keep PR #25 Draft.
