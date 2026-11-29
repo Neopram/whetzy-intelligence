@@ -43,9 +43,9 @@ class EventLedgerActorInventoryTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir(parents=True)
             (scripts / "research_maintenance.py").write_text(
-                "def run(event_ledger, db):\\n"
-                "    event_ledger.append(db, actor_id='caller-value', event_type='research.imported')\\n"
-                "    event_ledger.append_in_transaction(db, event_type='legacy.missing_actor')\\n",
+                "def run(event_ledger, db):\n"
+                "    event_ledger.append(db, actor_id='caller-value', event_type='research.imported')\n"
+                "    event_ledger.append_in_transaction(db, event_type='legacy.missing_actor')\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
