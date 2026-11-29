@@ -31,6 +31,35 @@ class ResearchIntelligenceTests(unittest.TestCase):
   self.r.add_evidence(evidence_id=eid,claim_id="claim-1",source_id=sid,relation=relation,
     excerpt="A short reviewed excerpt",locator="paragraph:1",reviewer_id="analyst")
   self.r.review_evidence(evidence_id=eid,reviewer_id="independent-reviewer",accept=True)
+ def test_authenticated_intake_binds_owner_identity_and_transaction(self):
+  source=self.r.register_source_authenticated(source_id="owner-source",url="https://example.org/owner",
+   title="Owner source",publisher="Owner publisher",content_hash="a"*64,source_group="owner-group",
+   owner_token="owner")
+  self.assertEqual(source["registered_by"],"owner")
+  claim=self.r.create_claim_authenticated(claim_id="owner-claim",statement="Owner claim",
+   domain="test-domain",owner_token="owner")
+  self.assertEqual(claim["created_by"],"owner")
+  evidence=self.r.add_evidence_authenticated(evidence_id="owner-evidence",claim_id="owner-claim",
+   source_id="owner-source",relation="SUPPORTS",excerpt="Owner supplied evidence",locator="p:1",
+   owner_token="owner")
+  self.assertEqual(evidence["review_status"],"PENDING")
+  self.assertEqual(self.owner.transaction_checks,[True,True,True])
+  with sqlite3.connect(self.db) as db:
+   actors=[row[0] for row in db.execute("SELECT actor_id FROM ledger_events ORDER BY event_id DESC LIMIT 3")]
+  self.assertEqual(actors,["owner","owner","owner"])
+
+ def test_authenticated_intake_rejects_revoked_or_missing_owner_session_without_mutation(self):
+  with self.assertRaises(PermissionError):
+   self.r.create_claim_authenticated(claim_id="denied-claim",statement="Denied",
+    domain="test-domain",owner_token="revoked")
+  with self.assertRaises(PermissionError):
+   self.r.register_source_authenticated(source_id="denied-source",url="https://example.org/denied",
+    title="Denied",publisher="Denied",content_hash="b"*64,source_group="denied",
+    owner_token="revoked")
+  with sqlite3.connect(self.db) as db:
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_claims WHERE claim_id='denied-claim'").fetchone()[0])
+   self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_sources WHERE source_id='denied-source'").fetchone()[0])
+
  def test_two_independent_publisher_groups_required(self):
   self.source("s1","group-a");self.source("s2","group-a")
   self.evidence("e1","s1","SUPPORTS");self.evidence("e2","s2","SUPPORTS")
