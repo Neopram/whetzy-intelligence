@@ -14,11 +14,17 @@ def _ref(v,label,limit=500):
  return v.strip()
 
 class MarketplaceJobContracts:
+ def _connect(self) -> sqlite3.Connection:
+     db = sqlite3.connect(self.database, timeout=10)
+     db.execute("PRAGMA foreign_keys = ON")
+     db.execute("PRAGMA busy_timeout = 10000")
+     return db
+
  def __init__(self,database:str|Path,*,owner_sessions:Any,provider_registry:Any,owner_id:str="FGT"):
   if owner_sessions is None or provider_registry is None or owner_id!="FGT": raise ValueError("FGT Owner and provider registry required")
   self.database=str(database);self.owner_sessions=owner_sessions;self.providers=provider_registry;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS marketplace_job_contracts(
     job_id TEXT PRIMARY KEY,provider_id TEXT NOT NULL,capability_id TEXT NOT NULL,capability_version INTEGER NOT NULL,
@@ -57,7 +63,7 @@ class MarketplaceJobContracts:
   ip_terms=_ref(ip_license_ref,"IP/license terms reference")
   cancellation=_ref(cancellation_ref,"Cancellation/stop terms reference")
   job_id="job-"+uuid.uuid4().hex;now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    cap=db.execute("""SELECT c.version,c.scope_json,c.status,c.expires_at,p.status
     FROM external_provider_capabilities c JOIN external_provider_dossiers p ON p.provider_id=c.provider_id
@@ -80,7 +86,7 @@ class MarketplaceJobContracts:
   return {"job_id":job_id,"status":"DRAFT_NOT_AUTHORIZED","budget_eur":0,"execution":"DISABLED","provider_contact":"DISABLED"}
  def approve_draft(self,*,owner_session,job_id,approval_evidence_ref):
   self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    row=db.execute("SELECT provider_id,capability_id,status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not row or row[2]!="DRAFT_NOT_AUTHORIZED": raise MarketplaceJobError("Only draft jobs may be approved")
@@ -96,7 +102,7 @@ class MarketplaceJobContracts:
  def list_jobs(self,*,owner_session,limit=50):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise MarketplaceJobError("limit must be 1..200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    rows=db.execute("""SELECT job_id,provider_id,capability_id,capability_version,title,task_scope_json,
     deliverable_types_json,acceptance_criteria_json,allowed_tools_json,allowed_data_classes_json,
@@ -113,7 +119,7 @@ class MarketplaceJobContracts:
   return result
  def cancel_draft(self,*,owner_session,job_id,evidence_ref,reason):
   self._owner(owner_session);evidence=_ref(evidence_ref,"Cancellation evidence");reason=_ref(reason,"Cancellation reason",500);now=_now()
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    row=db.execute("SELECT status FROM marketplace_job_contracts WHERE job_id=?",(job_id,)).fetchone()
    if not row or row[0] not in {"DRAFT_NOT_AUTHORIZED","OWNER_APPROVED_NOT_ACTIVATED"}: raise MarketplaceJobError("Only unactivated job drafts can be cancelled")
    db.execute("UPDATE marketplace_job_contracts SET status='CANCELLED',updated_at=? WHERE job_id=?",(now,job_id))
