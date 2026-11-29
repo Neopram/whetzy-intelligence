@@ -225,3 +225,11 @@ No source implementation was changed by this audit. No test was authored or exec
 4. Add transaction-bound KnowledgeStore Owner governance facades, reviewed-byte read checks and connector/Owner role separation.
 5. Prove raw InstitutionalGraph references remain inside trusted composition and add compartment-aware read enforcement from the existing canonical policy.
 6. Add negative, concurrency and audit-failure regression coverage; tests remain AUTHORED / NOT EXECUTED until the clean local verification phase.
+
+
+### KnowledgeStore source-rights revalidation implemented
+
+- `ingest_document` re-reads the source's enabled flag, registered host and current license status after acquiring its SQLite write lock. A stale pre-transaction source read can no longer authorize ingestion after disablement.
+- `get_reviewed_document_bytes` verifies document review status and current source enablement/rights in one read snapshot. Previously reviewed bytes are withheld while the source is disabled or its rights are unknown / permission-required.
+- Added two targeted regression tests. They are AUTHORED / NOT EXECUTED.
+- This is a focused source-rights lifecycle fix, not closure of KnowledgeStore's full actor/reviewer authorization matrix.
