@@ -1165,3 +1165,26 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 ### Reviewer selection refinement
 - TaskScheduler now iterates over both eligible review skill types (audit and independent-review) and selects one with current canonical assessment, rather than failing merely because the alphabetically first skill is stale.
 - Added a regression proving that stale audit evidence can fall back to a current independent-review assessment and the audit event records the chosen evidence. This test remains AUTHORED / NOT EXECUTED.
+
+ 
+## JARVIS MissionContract v1 — implementation handoff (2026-11-29)
+
+### Files changed
+- docs/WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md — schema and HOLD/approval/dispatch invariants.
+- docs/WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md — records structured builder and gaps.
+- src/wi/agent_operating_system.py — adds build_mission_contract(), a deterministic side-effect-free structured-input builder.
+- tests/test_agent_operating_system.py — five MissionContract regression groups plus explicit empty-scope-out denial.
+
+### Builder guarantees
+- Does not parse language, authenticate users, create missions, call policy, access a database/network/model or dispatch.
+- Retains only founder_request_id + SHA-256 request fingerprint, not original message content.
+- Requires explicit positive scope_in and non-empty scope_out.
+- Validates unique deliverables, acceptance criteria, risk/data/autonomy, tool allowlist (no wildcard), resource bounds and timezone-aware timestamps.
+- EUR defaults to zero. Positive EUR values are preserved exactly as a float and force HOLD; sub-cent values cannot round to zero and bypass the hold.
+- Always owner_approval_required=true, dispatch_permitted=false, authorization_effect=NONE.
+- HOLD for open questions, reserved actions, T4 or non-zero EUR spend.
+
+### Test and runtime status
+- MissionContract regression tests are AUTHORED / NOT EXECUTED.
+- No natural-language parser, Founder Direct Line route/UI, mission persistence, PolicyEngine approval or dispatcher handoff has been added.
+- No worker/provider/model/channel/VM/deployment activated; no financial operation or Whetzy write.
