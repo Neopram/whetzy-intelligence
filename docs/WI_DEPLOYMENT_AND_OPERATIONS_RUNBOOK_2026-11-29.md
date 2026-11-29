@@ -438,6 +438,8 @@ Validation state: local tunnel regression tests authored/not executed; PowerShel
 
 ## 14. Windows Cloudflare bootstrap hardening — 2026-11-29
 
+> **Historical snapshot:** this section records the branch-stage hardening before PR #37 was merged. The canonical integration state is recorded in section 15 below.
+
 The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Windows MSI installer, secure Tunnel config preparation, and guarded Tunnel runner. The generated ingress requires Cloudflare Access JWT validation at the origin (`originRequest.access.required: true`) with the exact team name and application AUD. The runner rejects configurations missing these controls and requires an Owner attestation that the Access app and Owner-only Allow policy have been configured.
 
 The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
@@ -452,7 +454,7 @@ The MSI is pinned to official release `2026.11.2` and checks the published SHA-2
 
 The generated Tunnel configuration requires origin-side Access JWT validation using the application team name and AUD. The runner checks the exact ingress and requires Owner attestation that the Access application and Owner-only Allow policy are active.
 
-**Still not performed:** MSI install on the Windows machine, `cloudflared tunnel login`, Tunnel creation, Access application/policy creation, DNS routing, Tunnel start, WI Mission Control start, PowerShell execution or exact-SHA tests. Account-side Cloudflare setup has no connector in this session. The Windows host remains the intended origin and must stay online for this remote-access option.
+**At the time of this snapshot, not performed:** MSI install on the Windows machine, `cloudflared tunnel login`, Tunnel creation, Access application/policy creation, DNS routing, Tunnel start, WI Mission Control start, PowerShell execution or exact-SHA tests. These account/host-side steps remain outstanding; the current merged status appears in section 15.
 
 Railway is still a separate future always-on cloud-hosting path and remains blocked until its expired trial/plan issue is deliberately resolved. The Whetzy Railway project remains untouched.
 
