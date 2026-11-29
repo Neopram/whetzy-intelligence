@@ -115,7 +115,7 @@
     "deployment": "NOT_STARTED",
     "post_deployment_smoke": "NOT_STARTED",
     "code_integration": "MERGED",
-    "integrated_main_sha": "2aebb30f62bc9eb10708daa35c34f824cb17855e",
+    "integrated_main_sha": "d6b2e40f9e7b2926ce1765c9292865374e30be79",
     "cloudflare_access_application": "NOT_CONFIGURED",
     "cloudflare_dns_route": "NOT_CONFIGURED",
     "local_cloudflare_tunnel": "PREPARED_NOT_CONFIGURED"
