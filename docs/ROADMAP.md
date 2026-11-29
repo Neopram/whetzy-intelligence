@@ -139,3 +139,7 @@ The dedicated 12-wave programme and full crosswalk are maintained in [WI-AOS 12-
 The first evolutionary code tranche adds pure, side-effect-free team-proposal and ContextManifest primitives. It does not dispatch missions, grant permissions, retrieve private context, call providers or activate agents. The exact integration gaps remain open, particularly verified Career/Academy evidence binding in the MissionPlanDispatcher and runtime-bound persistence/verification of ContextManifest.
 
 The AOS overlay does not change the existing W0–W11 or canonical phase acceptance denominators. No phase/wave is closed by this documentation or code presence. No test execution or production operation is claimed. EUR 0 remains the default; external GPU/compute is optional, finite and no-spend only.
+
+ 
+## WI 3.0 — Institutional Agent Operating System
+The WI 3.0 programme reconciles the existing master roadmap, W0–W11 and phases 00–20. It is an additive operating-system integration layer, not a replacement roadmap. The complete A–F stage sequence, dependencies, P0–P2 backlog, acceptance contracts, autonomy boundaries, Academy qualification pipeline, JARVIS mission lifecycle and Virtual Infrastructure Layer are documented in [WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md](WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md). Wave status remains evidence-gated; this pointer closes no acceptance control.
