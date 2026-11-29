@@ -475,3 +475,6 @@ The governance auth-boundary tranche now covers all 17 reviewed mutation methods
 - Added regression tests for provider blocking after concurrent revocation, review rollback on ledger failure, revoked reviewers, duplicate rotation IDs, stage/activation failure, and failed rollback escalation. All are AUTHORED / NOT EXECUTED.
 - Open review items remain explicit: recovery of an interrupted `RESTARTING` process-manager call; uncertain external side effects once a provider/tool adapter has already been invoked; and the intended visibility/consumer contract for the unauthenticated governance metadata projections `list_bodies` / `list_seats`.
 - No tests or scripts were executed; no runtime, provider, worker, financial action, Whetzy write, merge or deployment was activated.
+
+
+Governance read-boundary clarification: `list_bodies()` and `list_seats()` are low-level in-process projections without their own token parameter. Their current Mission Control HTTP consumer authenticates and verifies FGT Owner authority before invoking them. Follow-up is to inventory any additional direct in-process consumers and retain the route/service trust boundary; these methods are not currently exposed as anonymous HTTP endpoints.
