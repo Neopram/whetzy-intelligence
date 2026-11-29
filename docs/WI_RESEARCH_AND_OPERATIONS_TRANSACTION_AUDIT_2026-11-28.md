@@ -243,3 +243,10 @@ Extended the database initialization audit beyond MissionStore and MissionPlanDi
 Known additive changes remain explicit: AgentMemoryIndex claim/contradiction metadata; Runtime action-request mission linkage; ArtifactVault legal hold; Scheduler lease token/dependencies/retry timestamp; RuntimeHost process ID; RuntimeOperations context-retention count. Required identity/data columns are checked before dependent indexes or recovery queries; incompatible legacy layouts abort initialization rather than being silently accepted. Targeted atomic rollback regressions were added for AgentMemoryIndex, LearningMemory, SessionAuthority and ArtifactVault. Canonical migration matrix updated.
 
 This closes constructor transaction and fail-closed validation gaps for the reviewed modules. It does not certify every historical production schema, external SQLite writer, foreign-key graph, dynamic database path or multiprocess race. All added tests remain AUTHORED / NOT EXECUTED.
+
+
+### Repository-wide schema-script transaction fence — 2026-11-29
+
+The source inventory expanded to all 126 changed `src/wi/*.py` modules. Forty-eight modules used `executescript` for schema bootstrap. Each schema script now begins with `BEGIN IMMEDIATE;`, keeping its DDL/index/trigger statements in one explicit transaction until the owning connection context commits or rolls back. InstitutionalGovernance's second script was converted to individual trigger statements to avoid the implicit commit boundary between the base schema and its additive ratification migration.
+
+A static regression enumerates the 48 modules and verifies that every recognized script starts with the transaction marker. This closes the identified implicit-commit risk for those script blocks. It does not validate every existing table's historical shape, all foreign-key relationships, every external writer, or runtime crash/concurrency behavior. Tests remain AUTHORED / NOT EXECUTED.
