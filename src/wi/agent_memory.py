@@ -66,6 +66,14 @@ class AgentMemoryIndex:
                 supersedes_memory_id TEXT, metadata_digest TEXT NOT NULL,
                 claim_kind TEXT, contradiction_group TEXT)""")
             columns = {row[1] for row in db.execute("PRAGMA table_info(agent_memory_index)")}
+            required_columns = {"memory_id","memory_type","author_agent_id","department",
+                "compartment","data_class","allowed_agents_json","context_ref","source_ref",
+                "source_hash","confidence","created_at","expires_at","supersedes_memory_id",
+                "metadata_digest"}
+            missing_columns = required_columns - columns
+            if missing_columns:
+                raise RuntimeError("Legacy agent_memory_index schema is missing required columns: "
+                    + ", ".join(sorted(missing_columns)))
             if "claim_kind" not in columns:
                 db.execute("ALTER TABLE agent_memory_index ADD COLUMN claim_kind TEXT")
             if "contradiction_group" not in columns:
@@ -86,6 +94,8 @@ class AgentMemoryIndex:
             db.execute("""CREATE TRIGGER IF NOT EXISTS agent_memory_events_no_delete
                 BEFORE DELETE ON agent_memory_events
                 BEGIN SELECT RAISE(ABORT,'agent memory lifecycle is append-only'); END""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_memory_events_memory ON agent_memory_events(memory_id,event_id)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_memory_index_scope ON agent_memory_index(department,compartment,data_class)")
 
     def _owner(self, token: str):
         try:
