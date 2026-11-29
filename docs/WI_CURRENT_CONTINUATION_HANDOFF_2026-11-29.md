@@ -1505,3 +1505,19 @@ A test-contract review also found older mocked session principals omitted the ne
 The positive review regression now asserts that the ledger qualification metadata records `required_clearance=C0`, `effective_clearance=C0`, `PUBLIC`, `R0` and `PUBLIC` data class.
 
 **Verification remains outstanding:** all code/tests/doc changes are committed but tests have NOT been executed. The exact candidate SHA must be re-read after these writes. Keep PR #29 Draft.
+
+
+## 73. Immutable submission-author binding for reviewer independence — 2026-11-29
+
+A further race/identity review found that task reviewer conflict checks used the current `task_queue.assigned_agent_id`. The actual author of a submitted artifact is stored separately in `task_submissions.agent_id`; a reassignment after submission could make those identities diverge.
+
+Implemented:
+- `_resolve_independent_reviewer` now requires an explicit `task_author_id`.
+- `review_submission` loads the current PENDING submission row first, inside the existing `BEGIN IMMEDIATE` transaction, and passes `task_submissions.agent_id` to the resolver. Self-review and qualification-evaluator exclusion are bound to the actual submitter.
+- `complete` passes the verified lease-owning `agent_id` as the author identity.
+- The task author must not be the reviewer and must not be the evaluator of the reviewer's qualifying Academy assessment.
+- Extended `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: after submission it changes the queue assignment to `agent-b`, while the persisted artifact author remains `agent-a`; a reviewer qualification evaluated by `agent-a` must still fail closed.
+
+The current assignment is no longer treated as proof of who authored the already-submitted artifact. Organizational relationship/conflict checks and the named reservation lifecycle remain separate outstanding work.
+
+**Verification remains outstanding:** new and updated tests have not been executed. Keep PR #29 Draft.
