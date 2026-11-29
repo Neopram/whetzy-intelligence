@@ -123,6 +123,29 @@ class AgentOperatingSystemTests(unittest.TestCase):
         self.assertEqual(result["status"], "PARTIAL_COVERAGE")
         self.assertEqual(result["unresolved_review_task_ids"], ["task-1"])
 
+    def test_missing_author_independence_group_blocks_review(self):
+        author = candidate("agent-a", "family-a", confidence=0.95)
+        reviewer = candidate("agent-b", "family-b", confidence=0.92)
+        author.pop("independence_group")
+        result = build_team_proposal(
+            mission_id="mission-1", tasks=[task(review=True)], candidates=[author, reviewer],
+            configuration_generation=GENERATION, now=NOW,
+        )
+        self.assertEqual(result["status"], "PARTIAL_COVERAGE")
+        self.assertEqual(result["unresolved_review_task_ids"], ["task-1"])
+
+    def test_declared_author_group_must_match_selected_author(self):
+        author = candidate("agent-a", "family-a", confidence=0.95)
+        reviewer = candidate("agent-b", "family-b", confidence=0.92)
+        modified = task(review=True)
+        modified["author_independence_group"] = "forged-group"
+        result = build_team_proposal(
+            mission_id="mission-1", tasks=[modified], candidates=[author, reviewer],
+            configuration_generation=GENERATION, now=NOW,
+        )
+        self.assertEqual(result["status"], "PARTIAL_COVERAGE")
+        self.assertEqual(result["unresolved_review_task_ids"], ["task-1"])
+
     def test_expired_evidence_is_not_eligible(self):
         person = candidate("agent-a", "family-a")
         person["skill_evidence"][0]["valid_until"] = "2026-11-28T00:00:00Z"
