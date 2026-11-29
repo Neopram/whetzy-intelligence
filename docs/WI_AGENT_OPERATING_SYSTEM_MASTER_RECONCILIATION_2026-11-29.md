@@ -103,9 +103,11 @@ The missing contract is the authoritative join across:
 - agent runtime/configuration generation;
 - explicit transfer evidence for a new generation.
 
-The assignment layer must consume a trusted projection from these owners. It must not infer verification from a profile label or from AgentPrincipal.skills alone.
+RuntimeHost currently consumes the canonical skill_assessments table when constructing principals. The assignment layer must reuse that projection and the Career status trail, then revalidate freshness at dispatch. It must not infer verification from a profile label or from AgentPrincipal.skills alone.
 
-A source-level concern requires a dedicated follow-up: the inspected dispatcher uses AgentPrincipal.skills to filter candidates; the current method does not visibly retrieve canonical Career/Academy evidence during assignment. Until that is reconciled, the principal skill set must be treated as an authorization/allowlist attribute, not the complete proof of competence.
+An important existing protection must be preserved: RuntimeHost validates each enabled principal's declared skills against the latest skill_assessments projection at host construction. It requires score >= 0.8, sample_size >= 3, evaluator_id different from learner_id and an exact runtime_version match. Academy also records the assessment and skill-assessment projection in one transaction, and certificate issuance writes career.skill.verified in the same transaction. This is a genuine activation-time evidence gate.
+
+The remaining gap is at dispatch time. MissionPlanDispatcher receives the principal snapshot built by RuntimeHost and, inside the Owner-authorized dispatch transaction, currently checks the snapshot's department/skill plus clearance/compartment/risk/data class. It does not visibly re-read the latest skill_assessments or career evidence state in that transaction, and it chooses the alphabetically first eligible principal. Therefore host-startup qualification is not equivalent to dispatch-time freshness/revocation revalidation or team optimization. AOS should reuse the existing skill_assessments/Career evidence, not invent a second evidence registry, and bind its live revalidation to the exact dispatch transaction.
 
 ### 3.3 Mission Intelligence and Assignment
 
