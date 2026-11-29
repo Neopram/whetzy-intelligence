@@ -47,7 +47,7 @@ from wi.knowledge import KnowledgeStore
 from wi.whetzy_stewardship import WhetzyStewardship
 from wi.whetzy_gateway import WhetzyGovernanceGateway
 from wi.whetzy_github_reader import WhetzyGitHubReadAdapter
-from wi.mission_control import Handler, attach_runtime_host
+from wi.mission_control import Handler, attach_runtime_host, resolve_runtime_host_bootstrap_flags
 from wi.presence import PresenceService
 from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
@@ -123,6 +123,31 @@ class HttpMailboxCipher:
             raise ValueError('invalid test ciphertext')
         return value[len(b'http-test:'):][::-1]
 
+
+
+class RuntimeHostBootstrapFlagTests(unittest.TestCase):
+    def test_runtime_host_and_whetzy_app_are_disabled_by_default(self):
+        result=resolve_runtime_host_bootstrap_flags({})
+        self.assertEqual(
+            {"prepare_runtime_host":False,"whetzy_github_app_opt_in":False},
+            result,
+        )
+
+    def test_whetzy_app_opt_in_requires_explicit_runtime_host_preparation(self):
+        with self.assertRaisesRegex(ValueError,"requires WI_PREPARE_RUNTIME_HOST=true"):
+            resolve_runtime_host_bootstrap_flags({"WI_ENABLE_WHETZY_GITHUB_APP":"true"})
+
+    def test_explicit_dormant_whetzy_app_opt_in_is_separate_from_default(self):
+        result=resolve_runtime_host_bootstrap_flags({
+            "WI_PREPARE_RUNTIME_HOST":"true",
+            "WI_ENABLE_WHETZY_GITHUB_APP":"true",
+        })
+        self.assertTrue(result["prepare_runtime_host"])
+        self.assertTrue(result["whetzy_github_app_opt_in"])
+
+    def test_invalid_runtime_host_environment_flag_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"explicit true/false"):
+            resolve_runtime_host_bootstrap_flags({"WI_PREPARE_RUNTIME_HOST":"sometimes"})
 
 class MissionControlHttpTests(unittest.TestCase):
     """Exercise the browser-facing API without requiring a browser or external service."""
