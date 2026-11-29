@@ -63,6 +63,17 @@ class SessionAuthority:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_signing_key_state(
                 singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
                 fingerprint TEXT NOT NULL, rotated_at TEXT NOT NULL)""")
+            required = {
+                "runtime_sessions": {"nonce","agent_id","runtime_version","expires_at","created_at","revoked_at"},
+                "runtime_agent_revocations": {"agent_id","revoked_at","reason"},
+                "runtime_signing_key_state": {"singleton_id","fingerprint","rotated_at"},
+            }
+            for table, expected in required.items():
+                actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+                missing = expected - actual
+                if missing:
+                    raise RuntimeError(f"Legacy {table} schema is missing required columns: "
+                        + ", ".join(sorted(missing)))
             fingerprint=hashlib.sha256(secret).hexdigest()
             db.execute("INSERT OR IGNORE INTO runtime_signing_key_state(singleton_id,fingerprint,rotated_at) VALUES(1,?,?)",
                 (fingerprint,utc_now()))
@@ -216,8 +227,29 @@ class AgentRuntime:
                 mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
                 PRIMARY KEY(agent_id,idempotency_key))""")
             action_columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
+            action_required = {"agent_id","idempotency_key","request_hash","status",
+                "result_json","created_at","completed_at"}
+            missing_action_columns = action_required - action_columns
+            if missing_action_columns:
+                raise RuntimeError("Legacy runtime_action_requests schema is missing required columns: "
+                    + ", ".join(sorted(missing_action_columns)))
             if "mission_id" not in action_columns:
                 db.execute("ALTER TABLE runtime_action_requests ADD COLUMN mission_id TEXT")
+            expected_runtime = {
+                "runtime_runs": {"run_id","task_id","agent_id","provider","model_id","status",
+                    "artifact_ref","artifact_hash","created_at"},
+                "provider_daily_usage": {"provider","usage_date","requests"},
+                "runtime_mailbox_replies": {"agent_id","message_id","message_hash","status",
+                    "provider","model_id","artifact_ref","artifact_hash","response_json",
+                    "created_at","updated_at","error_code"},
+            }
+            for table, expected in expected_runtime.items():
+                actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+                missing = expected - actual
+                if missing:
+                    raise RuntimeError(f"Legacy {table} schema is missing required columns: "
+                        + ", ".join(sorted(missing)))
+            db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_mailbox_status ON runtime_mailbox_replies(status,updated_at)")
     def execute_one(self,*,session_token:str,cancellation_event=None)->dict[str,Any]|None:
         if self.resource_budgets is None:
             raise RuntimeDenied("ResourceBudgetLedger is not provisioned; refusing task execution before claim")
