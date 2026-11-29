@@ -233,3 +233,5 @@ No source implementation was changed by this audit. No test was authored or exec
 - `get_reviewed_document_bytes` verifies document review status and current source enablement/rights in one read snapshot. Previously reviewed bytes are withheld while the source is disabled or its rights are unknown / permission-required.
 - Added two targeted regression tests. They are AUTHORED / NOT EXECUTED.
 - This is a focused source-rights lifecycle fix, not closure of KnowledgeStore's full actor/reviewer authorization matrix.
+
+- `review_document(ACCEPT)` also rechecks current source enablement and current license status inside its write transaction; a disabled source cannot be promoted into the REVIEWED corpus. A third regression asserts the document remains QUARANTINED after a denied acceptance. AUTHORED / NOT EXECUTED.
