@@ -1320,3 +1320,15 @@ PR #25 and `main` are not modified by this reconciliation. The branch remains a 
 The WI OS Deep System Assurance Atlas defines 120 falsifiable probes across boot, identity, process, task, resources, data, network, security, applications, user experience, observability, resilience and institutional/business outcomes. These probes are requirements, not completed acceptance evidence; each starts UNVERIFIED.
 
 The Local-First runbook reflects Windows 11 Home: Windows Sandbox is not treated as an available baseline. Windows Job Objects may support process-tree/resource/lifecycle control but are not a complete security boundary. Stronger token, filesystem and network isolation remains a design and verification requirement.
+
+
+## 64. Exact reconciled WI OS branch checkpoint — 2026-11-29
+
+- PR #27 parent at reconciliation: `a29b01b23cb88a72d41b2876898a835337810fc3`.
+- Earlier child reconciliation checkpoint: `0e875a12b06b6c391b1329f53ab56081b803c346`.
+- Final two-parent reconciliation commit: `45b5f342cf92e4b972e36d60c3a4e129e15beee6`, with parents PR27 `a29b01b23cb88a72d41b2876898a835337810fc3` and prior WI OS checkpoint `0e875a12b06b6c391b1329f53ab56081b803c346`.
+- Its tree preserves the latest JARVIS scope/deliverable and exact DAG-antichain work from PR27, and preserves the provider invocation outcome classification and scheduler reconciliation work from the WI OS child.
+- Runtime merge was explicit: latest PR27 `_assert_mission_tool_allowed` logic and WI OS `provider_outcome_unknown` / `provider_result_uncommitted` logic coexist in `src/wi/runtime.py`; the corresponding parent tool-allowlist tests and child provider-outcome tests coexist in `tests/test_runtime.py`.
+- GitHub comparison immediately after reconciliation: PR29 branch 51 commits ahead / 0 behind PR27; merge base is exactly `a29b01b23cb88a72d41b2876898a835337810fc3`; 20 WI OS paths changed; PR29 reports mergeable=true.
+- `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25 and PR #27 remain OPEN / DRAFT / unmerged. PR #29 remains OPEN / DRAFT / unmerged. No force-push, merge to main or deployment occurred.
+- Exact-SHA Python/Node tests, browser E2E, crash/restart recovery and independent security review remain NOT EXECUTED / NOT ACCEPTED. The authored tests must not be reported as passing.
