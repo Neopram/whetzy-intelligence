@@ -111,3 +111,23 @@ A stale/missing/changed assessment, runtime-version drift, incomplete/tampered t
 The KnowledgeRegistry stale-event scan no longer uses the former fixed 1,000-row cap. It streams the complete set of Career stale events for the learner and fails closed on malformed events. A regression test creates a relevant stale event followed by 1,001 unrelated invalidations.
 
 **Evidence status:** code and regression tests are present on the WI AOS evolution branch. Tests are AUTHORED / NOT EXECUTED in this environment. This is not a qualification certificate for any agent and activates no runtime principal or worker.
+
+ 
+## 8. Reviewer qualification uses the canonical evidence registry — 2026-11-29
+
+Independent review is a separate competency from execution. The review actor must be a live authenticated principal, belong to the task department, differ from the author and hold an audit/independent-review skill. This is not sufficient by itself: the selected review skill must have a current independent assessment at the exact reviewer runtime version.
+
+The evolved TaskScheduler receives the same KnowledgeRegistry injected into AgentRuntime. During the active review transaction it calls latest_assessment_in_transaction rather than performing a raw SQL score check. This applies the same:
+- evaluator differs from the candidate;
+- score >= 0.80 and sample size >= 3;
+- non-empty rubric and evidence reference;
+- exact runtime version;
+- stale-event invalidation and malformed-event fail-closed behavior.
+
+The reviewer qualification snapshot (assessment ID, rubric, evidence reference, evaluator, score, sample size and runtime version) is captured in task.independent_review.accept/reject ledger evidence.
+
+A stale reviewer is denied without changing the task from AWAITING_REVIEW or changing submission state PENDING. It must not be bypassed by choosing a second profile label or reusing an old session.
+
+This does not yet allocate a named reviewer at mission dispatch time. Reviewer availability, workload reservation, conflict-of-interest groups, independence from upstream contributors and dynamic fallback remain open orchestration work. A reviewer proposal is not an authenticated reviewer appointment.
+
+Tests are AUTHORED / NOT EXECUTED.
