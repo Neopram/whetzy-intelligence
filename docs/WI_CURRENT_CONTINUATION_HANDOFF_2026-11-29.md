@@ -577,3 +577,61 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Added `docs/WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md` and indexed it.
 - No tests, scripts, AST inventories or Actions were executed. All authored tests remain NOT EXECUTED. No runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
 - This tranche closes the scoped graph/ledger/journal source contracts only. Full repository-wide EventLedger and GDI consumer inventory, manual callsite triage, agent/worker exposure verification, exact-SHA tests and independent review remain open. GDI-00B remains IN PROGRESS.
+
+
+## 38. Real ResearchIntelligence authority composition and inventory coverage — 2026-11-29
+
+### Implementation and regression sources added
+
+- Added four real-authority integration regressions to `tests/test_research_intelligence.py`:
+  - `test_real_owner_runtime_reviewer_research_and_ledger_compose_end_to_end` composes the production OwnerSessionAuthority, SessionAuthority, OwnerGrantedReviewerAuthority, ResearchIntelligence and EventLedger over the same SQLite database; performs claim-scoped evidence review and authenticated Owner promotion; checks canonical ledger actor attribution.
+  - `test_revoked_real_reviewer_grant_blocks_promotion_without_mutation` verifies that revoking the exact claim-scoped grant prevents promotion and leaves the claim unverified with no promotion row.
+  - `test_revoked_real_owner_session_blocks_promotion_without_mutation` verifies the Owner session revocation path.
+  - `test_revoked_real_runtime_session_blocks_evidence_review_without_mutation` verifies runtime-session revocation prevents review and ledger append.
+- Added `test_runtime_host_attach_wires_real_research_reviewer_authority_and_shared_sessions` to `tests/test_mission_control.py`. It composes real authorities and verifies Mission Control injects the exact reviewer authority into ResearchIntelligence while the host remains `PREPARED_NOT_STARTED` and workers remain stopped.
+- All five methods are AUTHORED / NOT EXECUTED. Their presence is not test-pass evidence.
+
+### Static inventory expansion
+
+- `scripts/wi_gdi_consumer_inventory.py` now scans `src/`, `tests/` and `scripts/`, with `files_by_root` report counts.
+- `tests/test_gdi_consumer_inventory.py` adds a synthetic script caller regression. Its fixture newline escaping was inspected and corrected. AUTHORED / NOT EXECUTED.
+- `scripts/wi_eventledger_actor_inventory.py` now scans `src/` and `scripts/`, emits per-root counts, and detects dotted receiver components containing `ledger` case-insensitively (including common injected names such as `event_ledger`).
+- `tests/test_eventledger_actor_inventory.py` adds script-level `append` and `append_in_transaction` candidates, including missing actor attribution. Its fixture newline escaping was inspected and corrected. AUTHORED / NOT EXECUTED.
+- The inventories were not run; no generated report or full callsite reconciliation is claimed.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md`.
+- Updated `docs/WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md`.
+- Indexed the tranche in `docs/INDEX.md`.
+
+### Key trust-boundary conclusion
+
+The real reviewer authority and Mission Control injection path now have explicit regression source coverage. ResearchIntelligence source registration, claim creation and evidence submission still accept caller-provided attribution and remain trusted internal intake primitives; no new API, worker tool or agent capability was added. Mission Control still exposes only its Owner-authenticated ResearchIntelligence summary route. Do not expose raw intake or legacy ID-based review/promotion methods.
+
+### Verification and safety
+
+- No tests, inventory scripts, Actions or runtime services were executed.
+- New tests remain AUTHORED / NOT EXECUTED; no acceptance control was promoted.
+- No worker, agent, provider, connector, paid service, external ingestion, financial operation, wallet, signing, trading, external publication or production deployment was activated.
+- No database, migration or historical EventLedger row was changed by this tranche.
+- No merge, external deployment or Whetzy repository write occurred.
+- GDI-00B remains IN_PROGRESS. The generated full AST inventory and manual candidate triage, KnowledgeStore write/caller closure, and final exact-SHA verification remain open.
+
+### Commit and blob evidence
+
+- Research integration tests: commit `98a16a0e05fbaefeb5d5b6498d8eea6a84f7a4a4`, blob `5a4526ca939e477e08da3ee4480fc7613d19da22`.
+- Mission Control composition test: commit `fcd8d8e4063175663dfd7ec69d9ea0d970842401`, blob `4f9397309bba7d05b81174e18e296d45caf4c129`.
+- GDI consumer scanner: commit `933a1f71fd2c3a45e4a600a47e21d20f8e5af64e`, blob `f10df9590df9a8875d7c6d04088c59e4a36753ea`.
+- GDI consumer scanner test after fixture correction: commit `ba07637eee73c56a8d0ec127e255b5ab15cffe52`, blob `a18831991f4783cd205e39b3cd00ceb2b7e61219`.
+- EventLedger actor scanner: commit `d03ebbba72ced72fdc98c97a0a9d746f753771da`, blob `fd103f2de44223fcb82715c73d743643a69f8e66`.
+- EventLedger scanner test after fixture correction: commit `65f0522305cd8b6cb101de180b6e94b7e13a470d`, blob `47c2312787b6a916af8e1ec2cd70ea9e24429bf9`.
+- Research boundary addendum: commit `020221f43aca474d890b42ce536d0a83e8d282c9`.
+- GDI consumer inventory documentation addendum: commit `a0740f966e2cc61993e78dbe4716e9ec3a00aa9f`.
+- EventLedger inventory documentation addendum: commit `35b4ecc99355ef1ed1d831f3d7e643a4e46b0393`.
+- Integration report: commit `2d96d8124c1ca78b754a52d450e8e76a3cb5936a`.
+- Index update: commit `53902fdec49198f0b2bfde33b972a12cc6d6ea49`.
+
+This section must be followed by the exact live PR/HEAD metadata after the continuation commits. Do not reuse the previous HEAD as the current snapshot.
