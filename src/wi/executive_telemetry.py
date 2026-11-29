@@ -15,14 +15,18 @@ class ExecutiveTelemetry:
             raise ValueError("Trusted OwnerSessionAuthority is required")
         if owner_id != "FGT":
             raise ValueError("Executive telemetry must be bound to constitutional Owner FGT")
-        self.database = str(database)
+        self.database = str(__import__("pathlib").Path(database).resolve())
+        if __import__("pathlib").Path(ledger.database).resolve() != __import__("pathlib").Path(self.database).resolve():
+            raise ValueError("Executive telemetry and EventLedger must share one database")
+        if __import__("pathlib").Path(owner_sessions.database).resolve() != __import__("pathlib").Path(self.database).resolve():
+            raise ValueError("Executive telemetry and OwnerSessionAuthority must share one database")
         self.ledger = ledger
         self.owner_sessions = owner_sessions
         self.runtime_host = runtime_host or {}
         self.owner_id = owner_id
 
-    def _owner(self, token: str) -> str:
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token: str, *, _connection: sqlite3.Connection | None = None) -> str:
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if identity.owner_id != self.owner_id:
             raise PermissionError("Authenticated session is not constitutional Owner FGT")
         return identity.owner_id
@@ -47,35 +51,37 @@ class ExecutiveTelemetry:
                            observed_at=now, detail=reason)
 
     def snapshot(self, *, owner_token: str) -> dict:
-        owner = self._owner(owner_token)
         now_dt = datetime.now(timezone.utc)
         now = self._stamp(now_dt)
         telemetry = {}
 
-        chain_valid, first_bad = self.ledger.verify_chain()
-        events = self.ledger.list_events(limit=1, latest=True)
-        with sqlite3.connect(self.database) as db:
+        # Owner identity, ledger verification and core SQLite projections share one
+        # read transaction so revocation cannot race the protected database snapshot.
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            owner = self._owner(owner_token, _connection=db)
+            chain_valid, first_bad = self.ledger.verify_chain_in_transaction(db)
+            events = self.ledger.list_events_in_transaction(db, limit=1, latest=True)
             event_count = db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0]
-        telemetry["ledger"] = self._value(
-            source="EventLedger.verify_chain+ledger_events",
-            value={"chain_valid": chain_valid, "event_count": event_count,
-                   "latest_event_at": events[0].timestamp_utc if events else None,
-                   "first_bad_event_id": first_bad},
-            status="VERIFIED" if chain_valid else "STALE", observed_at=now,
-            detail="Hash-chain integrity is tamper-evident, not immutable against a database administrator."
-        )
-
-        try:
-            with sqlite3.connect(self.database) as db:
+            telemetry["ledger"] = self._value(
+                source="EventLedger.verify_chain+ledger_events",
+                value={"chain_valid": chain_valid, "event_count": event_count,
+                       "latest_event_at": events[0].timestamp_utc if events else None,
+                       "first_bad_event_id": first_bad},
+                status="VERIFIED" if chain_valid else "STALE", observed_at=now,
+                detail="Hash-chain integrity is tamper-evident, not immutable against a database administrator."
+            )
+            try:
                 total = db.execute("SELECT COUNT(*) FROM missions").fetchone()[0]
                 rows = db.execute("SELECT status,COUNT(*) FROM missions GROUP BY status").fetchall()
-            telemetry["missions"] = self._value(
-                source="SQLite.missions", value={"total": total, "by_status": {r[0]: r[1] for r in rows}},
-                status="VERIFIED", observed_at=now)
-        except sqlite3.OperationalError:
-            telemetry["missions"] = self._value(
-                source="SQLite.missions", value=None, status="MISSING", observed_at=now,
-                detail="Canonical missions table is not present in this database.")
+                telemetry["missions"] = self._value(
+                    source="SQLite.missions", value={"total": total, "by_status": {r[0]: r[1] for r in rows}},
+                    status="VERIFIED", observed_at=now)
+            except sqlite3.OperationalError:
+                telemetry["missions"] = self._value(
+                    source="SQLite.missions", value=None, status="MISSING", observed_at=now,
+                    detail="Canonical missions table is not present in this database.")
 
         lifecycle = self.runtime_host.get("lifecycle")
         if lifecycle is None:
