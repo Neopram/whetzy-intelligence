@@ -80,8 +80,9 @@ class JarvisMissionContractService:
             evidence_refs = json.loads(row["evidence_json"])
         except (TypeError, ValueError) as exc:
             raise JarvisMissionContractError("Founder source message evidence metadata is malformed") from exc
-        if (not isinstance(evidence_refs, list) or len(evidence_refs) > 12
-                or any(not isinstance(item, str) or not item.strip() for item in evidence_refs)):
+        if (not isinstance(evidence_refs, list) or len(evidence_refs) > 30
+                or any(not isinstance(item, str) or not item.strip() or len(item) > 500
+                       for item in evidence_refs)):
             raise JarvisMissionContractError("Founder source evidence references are malformed")
         source_payload = {
             "correlation_id": row["correlation_id"], "sender_id": row["sender_id"],
