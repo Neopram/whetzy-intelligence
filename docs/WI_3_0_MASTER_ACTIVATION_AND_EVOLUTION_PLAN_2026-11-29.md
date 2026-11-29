@@ -393,3 +393,10 @@ Regression tests are AUTHORED / NOT EXECUTED. AOS-2/4/5/6/7 acceptance gates rem
 The first WI 3.0 implementation tranche is published for review as [PR #27](https://github.com/Neopram/whetzy-intelligence/pull/27), a Draft child of canonical PR #25's integration branch. It contains evidence-bound dispatch/runtime/reviewer qualification, final-boundary context revalidation and ContextManifest correlation, plus the programme/contract/directive documentation. The branch was 76 commits ahead and 0 behind the PR #25 integration head when the child PR was opened.
 
 This is a reviewable proposal, not an accepted release. Its regression tests remain AUTHORED / NOT EXECUTED, GitHub Actions runs were not returned for the PR-creation SHA, and combined status access returned 403. No production service, worker, model provider, VM, external channel or deployment is active.
+
+ 
+## 12. JARVIS MissionContract v1 — first executive compiler primitive
+
+The evolution branch now contains `build_mission_contract()` in `src/wi/agent_operating_system.py`, with `tests/test_agent_operating_system.py` coverage. The builder accepts structured fields only, uses the Founder Direct Line request ID/hash (not raw message body), enforces explicit input/output scope, deliverables and acceptance, validates data class/risk/autonomy/tool/resource envelopes, and emits deterministic digest plus HOLD/READY status. Positive EUR spend (including sub-cent values), T4, reserved actions or open questions cannot be promoted to READY. The result always has owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
+
+This does not yet parse natural language, create a MissionStore object, call PolicyEngine, find candidates, call a provider or dispatch tasks. The authenticated Founder Direct Line/mission proposal route and the handoff to existing MissionPlanDispatcher remain subsequent work. The schema is in WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md. Tests are AUTHORED / NOT EXECUTED.
