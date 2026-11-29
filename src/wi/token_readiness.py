@@ -51,6 +51,12 @@ class TokenReadinessRegistry:
     DISTRIBUTION_MODELS = {"NONE", "COMMUNITY", "PRIVATE", "PUBLIC_OFFER_HYPOTHESIS", "OTHER"}
     DECISIONS = {"NO_GO", "DEFER", "DESIGN_ONLY"}
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str = "FGT"):
         if owner_sessions is None:
             raise ValueError("FGT Owner session authority is required")
@@ -58,7 +64,7 @@ class TokenReadinessRegistry:
         self.owner_sessions = owner_sessions
         self.owner_id = _text(owner_id, "owner_id", 128)
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS token_readiness_proposals(
@@ -206,7 +212,7 @@ class TokenReadinessRegistry:
             "rights_summary":rights,"distribution_model":distribution_model}
         canonical = json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO token_readiness_proposals VALUES(?,1,'RESEARCH_ONLY',?,?)",
@@ -249,7 +255,7 @@ class TokenReadinessRegistry:
             raise TokenReadinessError("Counsel identity reference and memo digest must be supplied together")
         dossier_id="tld-"+uuid.uuid4().hex
         now=_now()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
@@ -273,7 +279,7 @@ class TokenReadinessRegistry:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenReadinessError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM token_readiness_legal_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
@@ -313,7 +319,7 @@ class TokenReadinessRegistry:
             raise TokenReadinessError("NO_ISSUER dossier cannot attach entity or ownership evidence")
         dossier_id="tio-"+uuid.uuid4().hex
         now=_now()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row=db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
@@ -336,7 +342,7 @@ class TokenReadinessRegistry:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenReadinessError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             if proposal_id is None:
                 rows=db.execute("SELECT * FROM token_readiness_issuer_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
@@ -362,7 +368,7 @@ class TokenReadinessRegistry:
         digest = _digest(evidence_ref)
         now = _now()
         decision_id = "td-" + uuid.uuid4().hex
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT current_revision FROM token_readiness_proposals WHERE proposal_id=?",
@@ -385,7 +391,7 @@ class TokenReadinessRegistry:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 200:
             raise TokenReadinessError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("""SELECT p.proposal_id,p.current_revision,p.status,p.created_at,p.updated_at,
                 r.name,r.symbol,r.purpose,r.token_necessity,r.alternatives_json,r.issuer_hypothesis,
