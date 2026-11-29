@@ -21,7 +21,7 @@ $VaultPath = Join-Path $VaultDirectory "whetzy-github-app-vault.json"
 New-Item -ItemType Directory -Force -Path $VaultDirectory | Out-Null
 
 $Identity = "$env:USERDOMAIN\$env:USERNAME"
-$DirectoryGrant = "\${Identity}:(OI)(CI)F"
+$DirectoryGrant = "${Identity}:(OI)(CI)F"
 & icacls.exe $VaultDirectory /inheritance:r /grant:r $DirectoryGrant | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Could not restrict the WI credential vault directory to the current Windows user."
@@ -51,7 +51,7 @@ try {
     }
 }
 
-$FileGrant = "\${Identity}:F"
+$FileGrant = "${Identity}:F"
 & icacls.exe $VaultPath /inheritance:r /grant:r $FileGrant | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "The key was imported, but the vault file ACL could not be restricted. Do not use the vault until its ACL is corrected."
