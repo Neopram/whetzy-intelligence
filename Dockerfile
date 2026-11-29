@@ -21,6 +21,7 @@ RUN mkdir -p /data /app/scripts \
     && useradd --system --uid 10001 --create-home wi \
     && chown -R wi:wi /app /data
 COPY scripts/healthcheck.py ./scripts/healthcheck.py
+COPY scripts/backup_wi.py ./scripts/backup_wi.py
 
 USER wi
 EXPOSE 8765
