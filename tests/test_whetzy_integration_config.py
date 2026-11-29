@@ -81,6 +81,7 @@ class WhetzyIntegrationConfigurationTests(unittest.TestCase):
         self.assertEqual(["whetzy"], profile["token_request"]["repositories"])
         self.assertEqual({"contents": "read", "metadata": "read"}, profile["token_request"]["permissions"])
         self.assertEqual(3600, profile["token_request"]["maximum_lifetime_seconds"])
+        self.assertEqual(120, profile["token_request"]["expiry_tolerance_seconds"])
         self.assertFalse(profile["credential_vault"]["secret_material_in_repository"])
 
     def test_github_app_profile_schema_requires_exact_read_only_setup_states(self):
