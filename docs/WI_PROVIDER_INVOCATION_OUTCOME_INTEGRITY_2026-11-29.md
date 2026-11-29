@@ -108,7 +108,7 @@ The design has now been implemented in the child evolution branch:
 Source commits in this child branch:
 - runtime classification: 04f1746012a6138ec7fcc2c2c1fde5913192fb21
 - scheduler disposition: 2946257883ba803894581314ae2714a634680908
-- runtime regressions: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5; ProviderUnavailable regression: 5104eae2539a4906336a47003a36865f0448ebaf
+- runtime regressions: 7eb9a9c4e5dd799fb781648e400aa86eaaa948c5; ProviderUnavailable regression: 5104eae2539a4906336a47003a36865f0448ebaf; cancellation and budget-settlement assertions: b33db6849530330c753ade99911bed5cebdea327
 - timeout expectation and event payload test corrections: 51969ef0fcfb3dffd96c618c398a6505784ec7b0
 
 **Verification status:** IMPLEMENTED IN SOURCE / TESTS AUTHORED / NOT EXECUTED / NOT ACCEPTED. No external provider was called and no production behavior was observed.
@@ -120,3 +120,13 @@ Source commits in this child branch:
 - Verify estimated provider and compute budgets remain settled, not released, after ambiguous invocation.
 - Verify EventLedger payload remains redacted and chain-valid.
 - Preserve the provider's idempotency semantics only if a documented provider-specific idempotency contract exists; do not assume one.
+
+
+### Additional regression hardening
+The latest test update also covers:
+- provider cancellation after adapter invocation → uncertain outcome, no retry;
+- provider budget settlement remains SETTLED with actual_is_estimate=1 after timeout/ambiguous completion;
+- auxiliary compute budget is also SETTLED as an estimate rather than released or stranded;
+- ProviderUnavailable after invocation → no automatic claim/retry.
+
+These are authored assertions only. The repository test runner has not been executed.
