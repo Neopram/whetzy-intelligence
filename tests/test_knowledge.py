@@ -604,6 +604,34 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual(0, reviews)
         self.assertEqual(0, events)
 
+    def test_source_perspective_rejects_evidence_after_source_disablement(self):
+        self.register_enabled_source()
+        doc = self.ingest("reviewed source for perspective metadata")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights checked", evidence_refs=["rights:approved"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="rights review suspended")
+        with sqlite3.connect(self.db) as db:
+            before_events = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.source_perspective.reviewed'"
+            ).fetchone()[0]
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.record_source_perspective(
+                publisher_key="disabled-source", publisher="Example",
+                label="independently_documented",
+                description="Cannot use a currently disabled source as evidence.",
+                evidence_refs=[doc["document_id"]], reviewer_id="owner", actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            perspective_count = db.execute(
+                "SELECT COUNT(*) FROM source_perspectives WHERE publisher_key='disabled-source'"
+            ).fetchone()[0]
+            after_events = db.execute(
+                "SELECT COUNT(*) FROM ledger_events WHERE event_type='knowledge.source_perspective.reviewed'"
+            ).fetchone()[0]
+        self.assertEqual(0, perspective_count)
+        self.assertEqual(before_events, after_events)
+
 
 if __name__ == "__main__":
     unittest.main()
