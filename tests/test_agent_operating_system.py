@@ -105,13 +105,15 @@ class AgentOperatingSystemTests(unittest.TestCase):
         reserved=mission_contract(reserved_actions=["Send cold emails to prospects"])
         t4=mission_contract(autonomy_tier="T4")
         spend=mission_contract(resource_limits={"max_eur_spend":1.0})
-        for contract in (questions,reserved,t4,spend):
+        sub_cent_spend=mission_contract(resource_limits={"max_eur_spend":0.001})
+        for contract in (questions,reserved,t4,spend,sub_cent_spend):
             self.assertEqual(contract["status"],"HOLD_FOR_CLARIFICATION")
             self.assertFalse(contract["dispatch_permitted"])
         self.assertIn("OPEN_QUESTIONS",questions["hold_reasons"])
         self.assertIn("RESERVED_ACTIONS_REQUESTED",reserved["hold_reasons"])
         self.assertIn("T4_REQUIRES_EXPLICIT_FGT_DECISION",t4["hold_reasons"])
         self.assertIn("NON_ZERO_EUR_BUDGET_REQUIRES_SEPARATE_OWNER_APPROVAL",spend["hold_reasons"])
+        self.assertEqual(sub_cent_spend["resource_limits"]["max_eur_spend"],0.001)
 
     def test_mission_contract_rejects_wildcard_tools_duplicate_ids_and_secrets(self):
         with self.assertRaisesRegex(ValueError,"Wildcard tool grants"):
