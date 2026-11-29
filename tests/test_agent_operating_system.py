@@ -4,6 +4,7 @@ import unittest
 
 from wi.agent_operating_system import (
     build_context_manifest,
+    build_mission_contract,
     build_team_proposal,
     select_context_references,
     verify_context_manifest,
@@ -54,7 +55,93 @@ def task(risk: str = "R1", review: bool = True) -> dict:
     }
 
 
+def mission_contract(**overrides):
+    values = {
+        "mission_id": "mission-jarvis-1",
+        "founder_request_id": "founder-request-1",
+        "founder_request_sha256": "a" * 64,
+        "title": "Research opportunity",
+        "objective": "Evaluate five zero-cost business opportunities and recommend one test.",
+        "department": "business-intelligence",
+        "compartment": "BUSINESS",
+        "scope_in": ["Public market research", "Feasibility analysis"],
+        "scope_out": ["Customer outreach", "Paid advertising", "Financial transactions"],
+        "deliverables": [{
+            "deliverable_id": "report-1",
+            "artifact_type": "document",
+            "description": "Decision-ready opportunity report",
+            "acceptance_criteria": ["Five opportunities compared", "Sources and limitations cited"],
+        }],
+        "acceptance_tests": ["Source verification complete", "Independent review accepted"],
+        "data_classification": "PUBLIC",
+        "risk_level": "R1",
+        "autonomy_tier": "T2",
+        "allowed_tools": ["public-web-search"],
+        "prohibited_actions": ["No external contact"],
+        "resource_limits": {},
+        "created_at": NOW,
+    }
+    values.update(overrides)
+    return build_mission_contract(**values)
+
+
 class AgentOperatingSystemTests(unittest.TestCase):
+
+    def test_mission_contract_is_deterministic_and_never_authorizes_dispatch(self):
+        first=mission_contract()
+        second=mission_contract()
+        self.assertEqual(first["status"],"READY_FOR_OWNER_REVIEW")
+        self.assertEqual(first["contract_digest"],second["contract_digest"])
+        self.assertEqual(first["owner_approval_required"],True)
+        self.assertEqual(first["dispatch_permitted"],False)
+        self.assertEqual(first["authorization_effect"],"NONE")
+        self.assertEqual(first["founder_request"]["request_sha256"],"a"*64)
+        self.assertEqual(first["resource_limits"]["max_eur_spend"],0.0)
+        self.assertIn("NO_LIVE_FINANCIAL_EXECUTION_CUSTODY_SIGNING_OR_FUND_MOVEMENT",
+            first["prohibited_actions"])
+
+    def test_mission_contract_holds_for_questions_reserved_actions_t4_and_spend(self):
+        questions=mission_contract(open_questions=["Which geography is in scope?"])
+        reserved=mission_contract(reserved_actions=["Send cold emails to prospects"])
+        t4=mission_contract(autonomy_tier="T4")
+        spend=mission_contract(resource_limits={"max_eur_spend":1.0})
+        for contract in (questions,reserved,t4,spend):
+            self.assertEqual(contract["status"],"HOLD_FOR_CLARIFICATION")
+            self.assertFalse(contract["dispatch_permitted"])
+        self.assertIn("OPEN_QUESTIONS",questions["hold_reasons"])
+        self.assertIn("RESERVED_ACTIONS_REQUESTED",reserved["hold_reasons"])
+        self.assertIn("T4_REQUIRES_EXPLICIT_FGT_DECISION",t4["hold_reasons"])
+        self.assertIn("NON_ZERO_EUR_BUDGET_REQUIRES_SEPARATE_OWNER_APPROVAL",spend["hold_reasons"])
+
+    def test_mission_contract_rejects_wildcard_tools_duplicate_ids_and_secrets(self):
+        with self.assertRaisesRegex(ValueError,"Wildcard tool grants"):
+            mission_contract(allowed_tools=["*"])
+        duplicate=[{
+            "deliverable_id":"same","description":"First","acceptance_criteria":["A"]},
+            {"deliverable_id":"same","description":"Second","acceptance_criteria":["B"]}]
+        with self.assertRaisesRegex(ValueError,"identifiers must be unique"):
+            mission_contract(deliverables=duplicate)
+        with self.assertRaisesRegex(ValueError,"Secret-bearing"):
+            mission_contract(resource_limits={"api_key":"do-not-store"})
+
+    def test_mission_contract_rejects_unbounded_scope_and_invalid_timestamps(self):
+        with self.assertRaisesRegex(ValueError,"scope_in"):
+            mission_contract(scope_in=[])
+        with self.assertRaisesRegex(ValueError,"deadline"):
+            mission_contract(deadline="2026-11-28T12:00:00Z")
+        with self.assertRaisesRegex(ValueError,"timezone"):
+            mission_contract(created_at="2026-11-29T12:00:00")
+
+    def test_mission_contract_requires_hash_data_class_risk_and_acceptance(self):
+        with self.assertRaisesRegex(ValueError,"SHA-256"):
+            mission_contract(founder_request_sha256="not-a-hash")
+        with self.assertRaisesRegex(ValueError,"data classification"):
+            mission_contract(data_classification="TOP_SECRET")
+        with self.assertRaisesRegex(ValueError,"risk level"):
+            mission_contract(risk_level="R9")
+        with self.assertRaisesRegex(ValueError,"acceptance_tests"):
+            mission_contract(acceptance_tests=[])
+
     def test_team_proposal_uses_verified_evidence_and_independent_reviewer(self):
         result = build_team_proposal(
             mission_id="mission-1",
