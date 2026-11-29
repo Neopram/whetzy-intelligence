@@ -440,11 +440,11 @@ Validation state: local tunnel regression tests authored/not executed; PowerShel
 
 > **Historical snapshot:** this section records the branch-stage hardening before PR #37 was merged. The canonical integration state is recorded in section 15 below.
 
-The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Windows MSI installer, secure Tunnel config preparation, and guarded Tunnel runner. The generated ingress requires Cloudflare Access JWT validation at the origin (`originRequest.access.required: true`) with the exact team name and application AUD. The runner rejects configurations missing these controls and requires an Owner attestation that the Access app and Owner-only Allow policy have been configured.
+At the time of this historical snapshot, the branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contained the Windows MSI installer, secure Tunnel config preparation, and guarded Tunnel runner; PR #37 subsequently integrated those files into `main`. The generated ingress requires Cloudflare Access JWT validation at the origin (`originRequest.access.required: true`) with the exact team name and application AUD. The runner rejects configurations missing these controls and requires an Owner attestation that the Access app and Owner-only Allow policy have been configured.
 
 The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
 
-No MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server was created or started. Scripts and tests remain authored/not executed; this branch is prepared separately from `main`.
+At the time of the pre-merge snapshot, no MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server had been created or started. PR #37 later merged the software into `main`; the account/Windows actions remain unexecuted.
 
 ## 15. Windows Cloudflare bootstrap merged — 2026-11-29
 
@@ -454,7 +454,7 @@ The MSI is pinned to official release `2026.11.2` and checks the published SHA-2
 
 The generated Tunnel configuration requires origin-side Access JWT validation using the application team name and AUD. The runner checks the exact ingress and requires Owner attestation that the Access application and Owner-only Allow policy are active.
 
-**At the time of this snapshot, not performed:** MSI install on the Windows machine, `cloudflared tunnel login`, Tunnel creation, Access application/policy creation, DNS routing, Tunnel start, WI Mission Control start, PowerShell execution or exact-SHA tests. These account/host-side steps remain outstanding; the current merged status appears in section 15.
+**Still not performed as of this checkpoint:** MSI install on the Windows machine, `cloudflared tunnel login`, Tunnel creation, Access application/policy creation, DNS routing, Tunnel start, WI Mission Control start, PowerShell execution or exact-SHA tests. These account/host-side steps remain outstanding.
 
 Railway is still a separate future always-on cloud-hosting path and remains blocked until its expired trial/plan issue is deliberately resolved. The Whetzy Railway project remains untouched.
 
