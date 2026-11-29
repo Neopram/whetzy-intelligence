@@ -97,3 +97,13 @@ The earlier open-boundary description above is superseded for the three write pa
 Still open: no Mission Control route, agent tool or worker invokes these facades; raw `get()` and `brier_scores()` remain internal primitives; InstitutionalGraph raw method confinement and compartment-aware reads/writes remain open; EventLedger actor-source reconciliation and exact-SHA test execution remain open. See `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
 
 All new tests remain AUTHORED / NOT EXECUTED. No GDI-00B completion or acceptance PASS is claimed.
+
+
+## 7. Graph and journal read-disclosure follow-up — 2026-11-29
+
+See [WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md](WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md) for the exact-branch source findings.
+
+- InstitutionalGraph's Owner facade verifies FGT in the read transaction, but `neighbors()` has no compartment predicate and the facade accepts no compartment grant. It is not safe as an agent/dept read API. Cross-compartment edge semantics must be defined before filtering is implemented.
+- Raw DecisionJournal `get()` and `brier_scores()` are unauthenticated. `get_authenticated()` is Owner-only and includes all forecasts; it is not an agent-scoped reader. Runtime-authenticated write responses intentionally avoid returning the full raw projection.
+- No DecisionJournal HTTP route or agent/worker reader was established in the inspected Mission Control/RuntimeHost surfaces. Keep all raw reads internal-only.
+- No code behavior changed and no tests/scripts were run. Full consumer inventory remains deferred to the authorized local verification phase.
