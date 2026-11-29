@@ -442,3 +442,7 @@ The deterministic builder has been composed into an authenticated preview API:
 New files: `src/wi/jarvis_mission_contracts.py`, `tests/test_jarvis_mission_contracts.py`. Mission Control route: `POST /api/owner/jarvis/mission-contract/propose`.
 
 The API accepts structured fields only. Free-form interpretation, mission persistence, PolicyEngine/team selection composition, digest-bound plan preview, explicit dispatch approval and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
+
+ 
+### MissionContract source hardening — 2026-11-29
+The Founder Direct Line preview service now requires sender FGT, recipient JARVIS, mandatory stored digest, exactly one `coordination.message_sent` record with matching actor/domain/correlation and matching duplicate metadata (recipient, message type, priority, subject, evidence count and payload digest). It validates the full EventLedger chain in the same SQLite read snapshot as the source-message row. Missing or divergent source evidence is rejected. The pure builder marks source provenance `UNVERIFIED_BY_PURE_BUILDER`; only the authenticated service can mark it verified. The EventLedger is tamper-evident and carries actor attribution, not a cryptographic signature of actor identity.
