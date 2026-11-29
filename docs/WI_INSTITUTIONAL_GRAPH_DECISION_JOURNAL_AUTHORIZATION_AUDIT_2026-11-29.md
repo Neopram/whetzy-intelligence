@@ -24,3 +24,10 @@ Tests are AUTHORED / NOT EXECUTED. No graph migration, database initialization, 
 
 ## Architecture reconciliation
 WI already contains a temporal graph projection and a decision journal. WI-CIF should extend and connect these existing components through governed adapters, not build duplicate graph or decision databases. The graph remains a rebuildable projection; EventLedger is the audit authority. DecisionJournal outcome evidence is distinct from agent inference and simulated scenarios.
+
+
+## Authenticated decision/opportunity read projections — 2026-11-29
+- DecisionJournal adds `get_authenticated` and `brier_scores_authenticated`; the Owner session is verified on the same read transaction as the decision and forecast rows.
+- OpportunityRegistry adds `get_authenticated`; the Owner session is verified on the same read transaction as the opportunity details.
+- These are Owner read façades; existing raw `get` methods remain internal projections for trusted in-process workflows and are not authorized for external protocol/API exposure.
+- Regression tests cover transaction-bound reads and revoked-session denial. AUTHORED / NOT EXECUTED.
