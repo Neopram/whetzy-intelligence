@@ -108,3 +108,12 @@ Current facts at issuance:
 - Mission Control is loopback-only. A Vercel project is not connected; Railway account/project connection is required before a persistent private deployment can be provisioned.
 
 The Owner's order is recorded as **RECEIVED**. Runtime, workers, providers, external financial connectivity and deployment remain **NOT STARTED** until their concrete prerequisites are met. Demonstrations are deferred to the final stage per FGT direction.
+
+
+## 9. Provider preflight before enablement — 2026-11-29
+
+Before changing any model or research-provider catalog status, the Owner should inspect the Owner-only Mission Control status endpoints:
+- GET /api/providers/status
+- GET /api/research/providers/status
+
+These endpoints report catalog state, credential presence, evidence references/hashes, positive quota and freshness blockers. They do not expose secret values, issue network requests, validate account billing or prove provider connectivity. A row eligible for Owner activation review is not an active connection and does not authorize non-public data disclosure or spending. Current logic and limitations are documented in WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md.
