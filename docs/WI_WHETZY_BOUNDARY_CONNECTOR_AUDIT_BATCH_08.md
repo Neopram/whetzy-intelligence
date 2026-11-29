@@ -136,3 +136,22 @@ The manifest discrepancy identified in this audit has been reconciled in the cur
 - Configuration regressions now assert that manifest scopes exactly match the gateway allowlist, remain disjoint from future/forbidden scopes, and preserve the deferred mutation boundary.
 
 This supersedes only the WHT-05 manifest mismatch. WHT-01 (opaque approval reference), WHT-03 (no concrete independently attested token provider), WHT-04 (no Mission Control source-read route/real connection) and WHT-06 (local-only proposal primitive) remain open. The new tests are authored and have not been executed because the available GitHub Actions jobs have not received a runner; no PASS is claimed.
+
+
+## 11. WHT-01/WHT-02 disposition — Owner grant evidence and transaction consistency — 2026-11-30
+
+The read gateway was upgraded to policy version `whetzy-read-v2`:
+
+- `create_read_grant` requires a live FGT Owner session verified inside the same SQLite transaction that inserts the grant and appends `whetzy.read_grant_created`.
+- The returned EventLedger event ID is persisted as `owner_approval_event_id`; a SHA-256 digest binds the exact grant identity, repository, immutable commit, resource, read operation, environment, purpose, data class, quota, expiry, Owner identity, rationale reference and policy version.
+- `reason_ref` is now explicitly supporting rationale, not proof of approval. The authoritative approval evidence is the Owner-authenticated EventLedger event ID plus the exact-scope digest.
+- Each `authorize_read` rechecks the persisted grant and resolves the referenced ledger event in the same transaction before recording a request or incrementing quota. It checks Owner actor identity, event type/domain/aggregate/correlation, exact payload equality, digest, event hash and immediate predecessor link.
+- The grant table migration adds `owner_approval_event_id` and `approval_digest`. Existing/legacy rows receive unbound defaults and are denied; policy version v2 also invalidates v1 grants. They must be recreated through an authenticated Owner action.
+- Revoke remains fail-closed: the disabled grant and its pending audit outbox intent commit together when direct audit append fails.
+- Authorization request, quota increment and `whetzy.read_authorized` ledger append share one database transaction.
+
+Regression tests added for exact event/digest binding, missing approval event, digest tampering, event payload tampering, migration compatibility and transaction rollback. The test that previously referenced an undefined `self.root` in the split-database case now uses the test's temporary directory.
+
+**Verification:** tests authored, NOT EXECUTED. Exact-SHA tests and independent review remain outstanding. This is local authorization-gateway hardening only: it does not configure credentials, expose a Mission Control read route, access Whetzy, create a staging tenant or connect the external repository.
+
+**Disposition:** WHT-01 and the previously documented WHT-02 transaction-consistency gaps have source-level remediation in this branch; independent test execution and security review are still required before either is accepted. WHT-03, WHT-04 and WHT-06 remain open.
