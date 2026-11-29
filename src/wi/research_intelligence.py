@@ -186,7 +186,7 @@ class ResearchIntelligence:
             reviewer = verify_reviewer(
                 reviewer_session, category="RESEARCH", scope=f"claim:{claim_id}", _connection=db
             )
-            reviewer_id = getattr(reviewer, "agent_id", None)
+            reviewer_id = getattr(reviewer, "reviewer_id", getattr(reviewer, "agent_id", None))
             if not isinstance(reviewer_id, str) or not reviewer_id.strip():
                 raise PermissionError("Reviewer authority returned no canonical principal")
             if reviewer_id == owner_id:
