@@ -2259,6 +2259,25 @@ class MissionControlHttpTests(unittest.TestCase):
 
 
 
+
+    def test_revoked_owner_session_cannot_change_resource_budget_configuration(self):
+        token=self.server.owner_sessions.issue()
+        self.server.owner_sessions.revoke(token)
+        with self.assertRaises(HTTPError) as limit_denied:
+            self.request_json("/api/owner/resource-budgets/set",{
+                "dimension":"tool","scope_id":"revoked-config","period":"2026-11-25","max_units":10
+            },token=token)
+        self.assertEqual(limit_denied.exception.code,401)
+        with self.assertRaises(HTTPError) as alert_denied:
+            self.request_json("/api/owner/resource-budgets/alert-policy",{
+                "dimension":"tool","scope_id":"existing-config","period":"2026-11-25",
+                "warning_percent":70,"critical_percent":90
+            },token=token)
+        self.assertEqual(alert_denied.exception.code,401)
+        with sqlite3.connect(self.database) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM resource_budget_limits WHERE scope_id='revoked-config'").fetchone())
+
     def test_revoked_owner_session_cannot_reconcile_resource_budget_reservation(self):
         self.resource_budgets.set_limit(owner_id="owner",dimension="tool",
             scope_id="revoked-owner-test",period="2026-11-25",max_units=10)
