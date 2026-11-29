@@ -722,45 +722,56 @@ class EncryptedArtifactVault:
         manifest = json.loads((source / "manifest.json").read_text("utf-8"))
         restored = 0
         prepared = []
-        # Copy and verify ciphertext before the short metadata transaction. If the
-        # DB commit fails, these unreferenced files are handled by Owner recovery.
-        for item in manifest["artifacts"]:
-            digest = item["digest"]
-            src = _artifact_file_path(source, item["relative_path"], digest)
-            target = _artifact_file_path(self.root, item["relative_path"], digest,
-                                         create_parent=True)
-            if not src.is_file():
-                raise FileNotFoundError("Backup artifact ciphertext is missing")
-            if target.exists():
-                if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
-                    raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
-            else:
-                temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-                try:
+        try:
+            # Stage ciphertext under ignored .tmp names first. The final content-
+            # addressed path is created only while the metadata transaction holds
+            # BEGIN IMMEDIATE, fencing the concurrent orphan reconciler.
+            for item in manifest["artifacts"]:
+                digest = item["digest"]
+                src = _artifact_file_path(source, item["relative_path"], digest)
+                target = _artifact_file_path(self.root, item["relative_path"], digest,
+                                             create_parent=True)
+                if not src.is_file():
+                    raise FileNotFoundError("Backup artifact ciphertext is missing")
+                temp = None
+                if not target.exists():
+                    temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
                     shutil.copy2(src, temp)
                     if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
                         raise RuntimeError("Copied restore ciphertext failed integrity verification")
-                    os.replace(temp, target)
-                finally:
+                elif hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                    raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
+                prepared.append((item, target, temp))
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                for item, staged_target, temp in prepared:
+                    target = _artifact_file_path(self.root, item["relative_path"], item["digest"],
+                                                 create_parent=True)
+                    if target.exists():
+                        if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                            raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
+                    elif temp is not None:
+                        os.replace(temp, target)
+                    else:
+                        raise FileNotFoundError("Staged restore target disappeared before metadata commit")
+                    db.execute("""INSERT INTO protected_artifacts
+                        (digest,relative_path,department,data_class,allowed_agents_json,created_at,
+                         expires_at,byte_length,encryption_state,enabled,legal_hold)
+                        VALUES(?,?,?,?,?,?,?,?,?,1,?)
+                        ON CONFLICT(digest) DO UPDATE SET enabled=1,legal_hold=excluded.legal_hold""",
+                        (item["digest"], item["relative_path"], item["department"], item["data_class"],
+                         item["allowed_agents_json"], item["created_at"], item["expires_at"],
+                         item["byte_length"], item["encryption_state"], int(bool(item.get("legal_hold", False)))))
+                    self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
+                        domain=item["department"], event_type="artifact.backup.restored",
+                        aggregate_id=item["digest"], correlation_id=item["digest"],
+                        payload={"backup_manifest_sha256": verified["manifest_sha256"],
+                                 "ciphertext_sha256": item["ciphertext_sha256"]})
+                    restored += 1
+        finally:
+            for _, _, temp in prepared:
+                if temp is not None:
                     temp.unlink(missing_ok=True)
-            prepared.append(item)
-        with sqlite3.connect(self.database, timeout=10) as db:
-            db.execute("BEGIN IMMEDIATE")
-            for item in prepared:
-                db.execute("""INSERT INTO protected_artifacts
-                    (digest,relative_path,department,data_class,allowed_agents_json,created_at,
-                     expires_at,byte_length,encryption_state,enabled,legal_hold)
-                    VALUES(?,?,?,?,?,?,?,?,?,1,?)
-                    ON CONFLICT(digest) DO UPDATE SET enabled=1,legal_hold=excluded.legal_hold""",
-                    (item["digest"], item["relative_path"], item["department"], item["data_class"],
-                     item["allowed_agents_json"], item["created_at"], item["expires_at"],
-                     item["byte_length"], item["encryption_state"], int(bool(item.get("legal_hold", False)))))
-                self.ledger.append_in_transaction(db, actor_id=owner_id, actor_version="owner",
-                    domain=item["department"], event_type="artifact.backup.restored",
-                    aggregate_id=item["digest"], correlation_id=item["digest"],
-                    payload={"backup_manifest_sha256": verified["manifest_sha256"],
-                             "ciphertext_sha256": item["ciphertext_sha256"]})
-                restored += 1
         return {"restored": restored, "manifest_sha256": verified["manifest_sha256"]}
 
     def verify_backup(self, source: str | Path) -> dict[str, Any]:
