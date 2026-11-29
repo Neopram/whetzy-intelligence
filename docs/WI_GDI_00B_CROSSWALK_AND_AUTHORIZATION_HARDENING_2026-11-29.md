@@ -28,7 +28,7 @@ This tranche also closed a concrete authorization race in the AQIL market-data c
 | Existing component | Verified responsibility from source | GDI relationship | Boundary / remaining gap |
 |---|---|---|---|
 | `src/wi/knowledge.py` / KnowledgeStore | Source, document, rights, quarantine, claim and evidence records | Document/evidence corpus | Not a universal market-data payload lake or global provider gateway |
-| `src/wi/external_provider_registry.py` | External provider dossiers, capabilities and review lifecycle | Provider identity/capability onboarding | Must not be treated as dataset-specific rights authorization |
+| `src/wi/external_provider_registry.py` | External provider dossiers, capabilities and review lifecycle | Provider identity/capability onboarding | Must not be treated as dataset-specific rights authorization; Owner operations are transaction-bound after this tranche |
 | `src/wi/public_web_research.py` | Public-search discovery intake, quota and quarantine | Discovery adapter | Search result is not a verified source or reusable dataset |
 | `src/wi/web_ingestion.py` | Bounded HTTPS retrieval and transport safety | Fetch transport primitive | Not a crawler, scheduler, rights engine or canonical registry |
 | `src/wi/feed_ingestion.py` | Bounded RSS/Atom parsing | Feed parser | Parsing does not establish rights or truth |
@@ -77,9 +77,18 @@ This tranche also closed a concrete authorization race in the AQIL market-data c
 - The existing safety invariant remains unchanged: research execution is disabled, holdout access remains NOT_ACCESSED, and plans remain blocked while rights/data/model-risk gates are unresolved.
 - Constructor enforces shared database identity when the authority exposes its database path.
 
-### 4.4 Regression tests authored
+### 4.4 `ExternalProviderRegistry`
+
+- Provider dossier registration and capability recording now verify the live Owner session inside their write transaction.
+- Provider and capability inventories verify Owner inside their read transaction.
+- Capability Owner approval and provider revocation verify Owner inside the same write transaction as their state transitions and audit events.
+- Constructor rejects a mismatched OwnerSessionAuthority database path when available.
+- Independent reviewer authorization remains a separate runtime-principal boundary; this tranche did not change reviewer qualification semantics.
+
+### 4.5 Regression tests authored
 
 - AQIL market-data tests assert each protected registration and snapshot operation supplies an active transaction to Owner verification.
+- External-provider registry tests assert Owner dossier/capability operations and inventory reads supply an active transaction.
 - AQIL experiment-registry tests assert preregistration and snapshot Owner checks are transaction-bound.
 - AQIL research-pipeline tests assert read and write authorization checks are transaction-bound.
 - Test doubles now accept the optional connection argument and record whether it is inside a transaction.
