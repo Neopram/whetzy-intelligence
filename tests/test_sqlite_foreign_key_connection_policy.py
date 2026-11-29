@@ -29,8 +29,12 @@ from wi.token_readiness import TokenReadinessRegistry
 from wi.token_disclosures import TokenDisclosureRegistry
 from wi.token_paper_market import TokenPaperMarketEngine
 from wi.tokenomics_scenarios import TokenomicsScenarioEngine
+from wi.token_launch_agent import TokenLaunchAgent
 from wi.subscription_operations import SubscriptionOperations
 from wi.asset_registry import AssetRegistry
+from wi.asset_development import AssetDevelopmentEngine
+from wi.asset_review import AssetReviewService
+from wi.asset_lifecycle import ProductLifecycle
 
 
 class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
@@ -53,6 +57,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             "agent_economy.py": {"ContributionLedger"},
             "commercial_reconciliation.py": {"CommercialSettlementReconciliation"},
             "asset_registry.py": {"AssetRegistry"},
+            "asset_development.py": {"AssetDevelopmentEngine"},
+            "asset_review.py": {"AssetReviewService"},
+            "asset_lifecycle.py": {"ProductLifecycle"},
             "aqil_experiment_registry.py": {"AQILExperimentRegistry"},
             "aqil_paper_portfolio.py": {"AQILPaperPortfolio"},
             "aqil_research_pipeline.py": {"AQILResearchPipeline"},
@@ -61,6 +68,7 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             "token_disclosures.py": {"TokenDisclosureRegistry"},
             "token_paper_market.py": {"TokenPaperMarketEngine"},
             "tokenomics_scenarios.py": {"TokenomicsScenarioEngine"},
+            "token_launch_agent.py": {"TokenLaunchAgent"},
         }
         for filename, class_names in contracts.items():
             tree = ast.parse((source_root / filename).read_text(encoding="utf-8"))
@@ -106,6 +114,9 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             ContributionLedger,
             CommercialSettlementReconciliation,
             AssetRegistry,
+            AssetDevelopmentEngine,
+            AssetReviewService,
+            ProductLifecycle,
             AQILExperimentRegistry,
             AQILPaperPortfolio,
             AQILResearchPipeline,
@@ -114,6 +125,7 @@ class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
             TokenDisclosureRegistry,
             TokenPaperMarketEngine,
             TokenomicsScenarioEngine,
+            TokenLaunchAgent,
         )
         with tempfile.TemporaryDirectory() as tmp:
             for index, store_type in enumerate(stores):
