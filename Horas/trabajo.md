@@ -338,3 +338,16 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - Todo lo anterior está implementado como fuente de código y pruebas, pero **los tests continúan AUTHORED / NOT EXECUTED**. No hay CI run para el SHA exacto. No se recalculan porcentajes ni se promueve ningún PASS.
 - Reserva/capacidad/expiración/reasignación de revisores, fuente organizacional de conflictos, test de reinicio/concurrencia, Browser E2E y auditoría independiente continúan abiertos.
 - `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#28/#29 permanecen OPEN / DRAFT / unmerged.
+
+
+## 15. Reasignación de tareas y autoría inmutable del entregable — 2026-11-29
+
+- PR #29 latest branch head: `ca444bd492a8511e13805475776213f1a7404847`.
+- Comparación directa con PR #27: 89 commits ahead / 0 behind; merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; 21 rutas cambiadas.
+- `review_submission` usa el autor persistido en `task_submissions.agent_id`, cargado dentro de la transacción, en lugar de inferir la autoría desde la asignación actual de la cola.
+- La aceptación final enlaza al agente que posee el lease verificado.
+- La regresión modifica la asignación de la cola después del envío: el autor original sigue sin poder revisarse ni ser evaluador Academy del revisor.
+- La independencia del revisor ahora incluye: sesión real, departamento, clearance y compartimento de tarea, skill/evidencia Academy actual, evaluador distinto del revisor y del autor, y autoría vinculada al entregable.
+- **Tests escritos, no ejecutados.** No hay Actions run para este SHA exacto. No se recalculan porcentajes ni se promueven PASS.
+- Reserva/capacidad/expiración/reasignación de revisores, fuente organizacional de conflictos, crash/restart/concurrency, Browser E2E y auditoría independiente siguen abiertos.
+- `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#28/#29 siguen OPEN / DRAFT / unmerged.
