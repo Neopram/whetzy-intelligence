@@ -337,3 +337,14 @@ Extended revocation checks through the external execution boundary:
 - Regression tests cover revocation during policy evaluation (adapter not called), revocation during tool adapter execution (uncertain outcome), and revocation during provider generation (no artifact publication; provider usage remains charged).
 
 These checks narrow the race windows and preserve conservative accounting. They do not make a remote provider or external tool transactionally cancellable after invocation; uncertain outcomes still require explicit reconciliation. All regressions are AUTHORED — NOT EXECUTED.
+
+### Secret staging, activation and restart uncertainty closure — 2026-11-29
+
+The key-rotation state machine now records each external side-effect boundary before invocation and refuses blind replay:
+
+- A failed or interrupted `stage_rotation()` is `STAGE_OUTCOME_UNCERTAIN`, not `STAGE_FAILED`: a timeout may occur after the secret manager created an orphaned version. Owner reconciliation records FOUND / NOT_FOUND / UNKNOWN with evidence. FOUND becomes `STAGED_SECRET_RECOVERY_REQUIRED`; no automatic activation is attempted because the staged key bytes may not be recoverable in the interrupted process. UNKNOWN remains held. NOT_FOUND is recorded as `STAGE_FAILED`.
+- Activation is now claimed as `ACTIVATING` in SQLite and EventLedger before `activate_version()`. If the adapter raises before a definitive response, the state is `ACTIVATION_OUTCOME_UNCERTAIN`; it is not mislabeled as a definite failure. If activation returned successfully but runtime key persistence then fails, rollback is attempted; a failed rollback still escalates to `OWNER_INTERVENTION_REQUIRED`.
+- Owner reconciliation for activation records ACTIVATED / NOT_ACTIVATED / UNKNOWN with evidence. Every result remains a recovery-required state; the system does not assume that runtime session keys and external secret activation are synchronized, and it never performs automatic key synchronization or replay.
+- The initial restart request now enters `RESTARTING` and emits its start event before contacting the process manager. Adapter exceptions or malformed responses become `RESTART_OUTCOME_UNCERTAIN`; only an explicit `accepted: false` response is retryable as `RESTART_PENDING`. The same rule applies to retries. Uncertain requests cannot be retried until Owner reconciliation.
+
+Added regression coverage for stage timeout reconciliation, orphaned staged secret handling, activation interruption, external activation uncertainty, restart transport errors, retry transport errors, and non-replay. All tests are AUTHORED — NOT EXECUTED.
