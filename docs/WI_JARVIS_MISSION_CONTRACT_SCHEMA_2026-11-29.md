@@ -88,3 +88,24 @@ Defaults remain small and max_eur_spend defaults to 0. Increasing a ceiling is n
 - No database/network/provider/ledger side effects.
 - Existing mission dispatcher remains the sole dispatch authority.
 - Contract data can be safely stored without copying the Founder message body.
+
+ 
+## 8. Implementation status — evolution branch 2026-11-29
+
+A deterministic pure builder is now implemented as `build_mission_contract()` in `src/wi/agent_operating_system.py`, with regression tests in `tests/test_agent_operating_system.py`.
+
+Implemented validations and invariants:
+- bounded identifiers, objective, title, department and compartment;
+- original Founder request correlation ID plus SHA-256 only; no raw request body in MissionContract;
+- explicit non-empty scope_in and scope_out;
+- unique deliverable identifiers, bounded acceptance criteria and explicit global acceptance tests;
+- data class PUBLIC/INTERNAL/CONFIDENTIAL/RESTRICTED and risk R0–R4 validation;
+- autonomy tier T0–T4 validation;
+- wildcard tool grants rejected;
+- resource ceilings bounded and EUR spend preserved without rounding (including positive sub-cent amounts);
+- non-zero EUR spend, T4, reserved actions and open questions produce HOLD;
+- invariant prohibitions, Owner approval requirement, no-dispatch bit, authorization_effect NONE and deterministic digest.
+
+**Not implemented by this builder:** natural-language interpretation, live Founder Direct Line route integration, database persistence, PolicyEngine evaluation, team candidate retrieval, model/provider calls, MissionStore creation or task dispatch. The caller must provide structured fields. This is a safe preparation primitive, not a fully autonomous JARVIS workflow.
+
+Regression cases are AUTHORED / NOT EXECUTED. The builder is not yet a registered route or a production service. MissionPlanDispatcher remains the only task dispatch authority.
