@@ -53,3 +53,13 @@ A second composition gap was found in the same attachment boundary. Mission Cont
 - Regression is **AUTHORED / NOT EXECUTED**. No acceptance PASS is claimed.
 
 This does not make KnowledgeStore's legacy actor-ID primitives authenticated. It only prevents the attached service from silently carrying a different Owner authority object.
+
+
+## 7. Fail-closed when reviewer service is absent
+
+A final review of the guard found that the ResearchIntelligence identity check was initially nested inside the optional reviewer-authority branch. That would have skipped the check in a configuration where ResearchIntelligence exists but no reviewer service is supplied.
+
+- Moved the ResearchIntelligence OwnerSessionAuthority identity check outside the optional reviewer-authority condition. Any attached ResearchIntelligence service must now use Mission Control's exact canonical Owner authority, regardless of whether a reviewer authority is present.
+- Added `test_runtime_host_attach_checks_research_owner_authority_even_without_reviewer_service`.
+- The reviewer authority's own database, Owner ID and exact Owner/runtime authority checks remain conditional on that optional service being supplied.
+- This additional regression is **AUTHORED / NOT EXECUTED**.
