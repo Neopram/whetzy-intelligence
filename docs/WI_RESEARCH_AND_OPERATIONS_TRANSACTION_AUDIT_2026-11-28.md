@@ -348,3 +348,8 @@ The key-rotation state machine now records each external side-effect boundary be
 - The initial restart request now enters `RESTARTING` and emits its start event before contacting the process manager. Adapter exceptions or malformed responses become `RESTART_OUTCOME_UNCERTAIN`; only an explicit `accepted: false` response is retryable as `RESTART_PENDING`. The same rule applies to retries. Uncertain requests cannot be retried until Owner reconciliation.
 
 Added regression coverage for stage timeout reconciliation, orphaned staged secret handling, activation interruption, external activation uncertainty, restart transport errors, retry transport errors, and non-replay. All tests are AUTHORED — NOT EXECUTED.
+
+
+### Owner API for explicit key-rotation reconciliation — 2026-11-29
+
+Mission Control now exposes `POST /api/owner/runtime/reconcile-key-rotation` with an explicit `phase` discriminator (`stage`, `activation`, `restart`). It dispatches only to the corresponding Owner reconciliation method, rejects phase-inappropriate fields, and requires the authenticated principal's actor ID to equal the coordinator's canonical Owner ID. The existing rotate/retry routes now enforce the same canonical identity and reject unexpected payload fields. Restart retry claims also append a same-transaction EventLedger event before calling the external process manager. HTTP contract regressions are authored, not executed.
