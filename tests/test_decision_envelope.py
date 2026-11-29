@@ -17,13 +17,14 @@ def evidence():
     }
 
 
-def opinion(agent_id, role, *, independence="UNKNOWN", bases=None, conflict=False):
+def opinion(agent_id, role, *, independence="UNKNOWN", bases=None, conflict=False,
+            model_provider="local", model_family="test-model"):
     return {
         "opinion_id": f"op:{agent_id}",
         "agent_id": agent_id,
         "role": role,
-        "model_provider": "local",
-        "model_family": "test-model",
+        "model_provider": model_provider,
+        "model_family": model_family,
         "model_version": "test-1",
         "submitted_at": "2026-11-29T10:01:00+00:00",
         "claim_ids": ["claim:1"],
@@ -94,7 +95,7 @@ class DecisionEnvelopeTests(unittest.TestCase):
             opinion("agent:domain", "DOMAIN_REVIEWER", independence="PARTIAL",
                     bases=["separate_evidence"]),
             opinion("agent:red", "RED_TEAM", independence="INDEPENDENT",
-                    bases=["different_model_family", "blind_context"]),
+                    bases=["different_model_family", "blind_context"],model_family="red-team-model"),
             opinion("agent:evidence", "EVIDENCE_REVIEWER", independence="PARTIAL",
                     bases=["independent_human_review"]),
         ]
@@ -130,11 +131,17 @@ class DecisionEnvelopeTests(unittest.TestCase):
             opinion("agent:proposer", "PROPOSER"),
             opinion("agent:domain", "DOMAIN_REVIEWER", conflict=True),
             opinion("agent:red", "RED_TEAM", independence="INDEPENDENT",
-                    bases=["different_provider", "blind_context"]),
+                    bases=["different_provider", "blind_context"],model_provider="independent-provider"),
             opinion("agent:evidence", "EVIDENCE_REVIEWER", independence="PARTIAL",
                     bases=["separate_evidence"]),
         ]
         with self.assertRaisesRegex(ValueError, "conflicted reviewer"):
+            validate_decision_envelope(value)
+
+    def test_evidence_from_another_compartment_is_rejected(self):
+        value = envelope()
+        value["evidence"][0]["compartment"] = "FOUNDER_PERSONAL"
+        with self.assertRaisesRegex(ValueError, "compartment must match"):
             validate_decision_envelope(value)
 
     def test_policy_and_permission_fields_are_not_agent_writable(self):
