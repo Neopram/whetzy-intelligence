@@ -603,8 +603,8 @@ class AgentMailbox:
             _owner_session: str | None = None) -> dict[str, Any]:
         """Owner-only dry run; reports counts without erasing payloads or deleting rate events."""
         self._require_protection()
-        if _owner_sessions is None and (not self.owner_id or owner_id != self.owner_id):
-            raise RuntimeDenied("Canonical Owner identity required for retention preview")
+        if _owner_sessions is None:
+            raise RuntimeDenied("Mailbox retention preview requires an authenticated Owner session")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise MailboxError("Retention preview limit must be between 1 and 5000")
         moment = now or _utc_now()
@@ -664,8 +664,8 @@ class AgentMailbox:
     def list_owner_outbox(self, *, owner_id: str, limit: int = 100,
             _owner_sessions=None,_owner_session: str | None = None) -> list[dict[str, Any]]:
         self._require_protection()
-        if _owner_sessions is None and (not self.owner_id or owner_id != self.owner_id):
-            raise RuntimeDenied("Canonical Owner identity required for mailbox oversight")
+        if _owner_sessions is None:
+            raise RuntimeDenied("Mailbox oversight requires an authenticated Owner session")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Owner outbox limit must be between 1 and 100")
         with self._connect() as db:
