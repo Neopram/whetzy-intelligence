@@ -19,7 +19,7 @@ from .operations import OperationsStore
 from .research_intelligence import ResearchIntelligence
 from .coordination import CoordinationFabric
 from .owner_coordination_bridge import OwnerCoordinationBridge, OwnerCoordinationBridgeError
-from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority
+from .owner_auth import verify_mission_control_principal, configured_owner_id, OwnerSessionAuthority, OwnerAuthenticationError
 from .provider_readiness import provider_readiness, research_provider_readiness
 from .competency_audit import audit_agent_competencies
 from .public_web_research import PublicWebResearch
@@ -1578,13 +1578,18 @@ class Handler(BaseHTTPRequestHandler):
                 limit=int(query.get("limit",["200"])[0])
                 self._json(reconciler.list_unresolved_authenticated(
                     owner_sessions=self.server.owner_sessions,owner_session=token,limit=limit)); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/runtime/actions/history":
             try: token=self._owner_token()
             except PermissionError:
                 self._send(401,"Owner authentication required","text/plain; charset=utf-8"); return
-            principal=self.server.verify_principal(token)
+            try:
+                principal=self.server.verify_principal(token)
+            except PermissionError:
+                self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             if principal.get("role")!="OWNER":
                 self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
             host=getattr(self.server,"runtime_host",None)
@@ -1597,6 +1602,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json(reconciler.history_authenticated(owner_sessions=self.server.owner_sessions,
                     owner_session=token,agent_id=agent_id,idempotency_key=idempotency_key)); return
+            except OwnerAuthenticationError:
+                self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
             except (ValueError,TypeError) as exc:
                 self._send(400,str(exc),"text/plain; charset=utf-8"); return
         if path=="/api/owner/resource-budgets/outstanding":
@@ -3941,6 +3948,8 @@ class Handler(BaseHTTPRequestHandler):
                         owner_session=token,agent_id=payload["agent_id"],
                         idempotency_key=payload["idempotency_key"],decision=payload["decision"],
                         evidence_ref=payload["evidence_ref"])
+                except OwnerAuthenticationError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
                 except KeyError:
                     self._send(404,"Unknown action idempotency key","text/plain; charset=utf-8"); return
                 self._json(result)
