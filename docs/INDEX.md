@@ -232,3 +232,14 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
  
 - [JARVIS MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md) — pure builder, Founder Direct Line source binding, Owner PREPARE audit and non-dispatching preview endpoint.
 - Implementation: [jarvis_mission_contracts.py](../src/wi/jarvis_mission_contracts.py), [Mission Control route](../src/wi/mission_control.py), [service regression tests](../tests/test_jarvis_mission_contracts.py).
+
+ 
+## WI OS — Master Architecture and Local-First Programme (2026-11-29)
+- [WI OS Master Architecture & Engineering Constitution 1.0](WI_OS_MASTER_ARCHITECTURE_AND_ENGINEERING_CONSTITUTION_1_0_2026-11-29.md) — eight architectural planes, 40 capability families, design laws, trust boundaries, maturity and certification.
+- [WI OS Evolutionary Programme and Wave Crosswalk](WI_OS_EVOLUTIONARY_PROGRAM_AND_WAVE_CROSSWALK_2026-11-29.md) — WI-OS-00–12 mapped to existing phases 00–20, W0–W11, AOS-0–11 and WI 3.0 A–F without combining denominators.
+- [WI OS Local-First, Hybrid & Offline Operations Runbook](WI_OS_LOCAL_FIRST_HYBRID_AND_OFFLINE_OPERATIONS_2026-11-29.md) — Windows 11 host, resource budgets, offline intent handling, installation target and recovery.
+- [WI OS Master Execution Prompt](WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md) — repeatable non-destructive execution mandate for future waves.
+- [WI OS child-branch continuation handoff](WI_OS_CONTINUATION_HANDOFF_2026-11-29.md) — exact branch lineage, documents and current blockers.
+- [Provider Invocation Outcome Integrity](WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md) — P0 design and implementation record for preventing blind provider re-execution after uncertain results.
+- [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md) — additive reviewer reservation and conflict-of-interest design over canonical TaskScheduler/task_submissions.
+- [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md) — authenticated Founder request → MissionContract → plan preview → exact FGT ratification → canonical dispatch → reviewed result.
