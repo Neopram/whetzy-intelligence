@@ -186,3 +186,6 @@ GDI is integrated into the existing canonical roadmap and phases 12, 13, 14, 17,
 
 
 - [GDI-00B real ResearchIntelligence authority integration — 2026-11-29](WI_GDI_00B_REAL_RESEARCH_AUTHORITY_INTEGRATION_2026-11-29.md) — real Owner/runtime/reviewer authority composition regressions, Mission Control attachment coverage, and expanded AST inventory scope; tests authored, not executed.
+
+
+- [GDI-00B KnowledgeStore Owner facade regression — 2026-11-29](WI_GDI_00B_KNOWLEDGE_STORE_OWNER_FACADE_REGRESSION_2026-11-29.md) — real OwnerSessionAuthority coverage for claim assessment and publisher-perspective governance writes; bootstrap fallback is explicitly distinguished from revocable sessions; test authored, not executed.
