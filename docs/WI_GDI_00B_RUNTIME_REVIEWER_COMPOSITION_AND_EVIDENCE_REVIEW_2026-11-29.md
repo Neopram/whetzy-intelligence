@@ -50,3 +50,13 @@
 - Existing `actor_id` calls remain available as trusted internal primitives for compatibility. They are not acceptable as HTTP authorization boundaries and still require caller-inventory reconciliation.
 - Added tests for in-transaction session verification, revoked-session no-mutation behavior, and canonical Owner attribution despite a spoofed reviewer argument. **NOT EXECUTED**.
 - No new public write route was added. Mission Control must continue to expose only operations with an explicit authorization contract and a justified caller.
+
+
+## Existing graph and DecisionJournal composition — dormant only
+
+- RuntimeHost now constructs the existing `InstitutionalGraph`, its FGT-only `InstitutionalGraphOwnerAccess` façade and the existing `DecisionJournal` over the canonical WI database/EventLedger when Owner sessions are available.
+- The raw graph object is not exported in the host result; only the authenticated Owner façade is exposed.
+- Mission Control host attachment validates the graph database and exact OwnerSessionAuthority identity, and validates the DecisionJournal database before publishing either service on the server object.
+- Host attachment was made all-or-nothing in memory: all reviewer, graph and journal identity checks plus OwnerCoordinationBridge construction happen before any server verifier/runtime references are mutated. A failed identity check leaves the server unattached.
+- No graph or DecisionJournal HTTP route, agent tool, worker, or runtime start was added. This is dormant composition, not operational graph distribution.
+- Regression tests cover successful façade/journal binding and rejection of split graph identity without partial attachment. **NOT EXECUTED**.
