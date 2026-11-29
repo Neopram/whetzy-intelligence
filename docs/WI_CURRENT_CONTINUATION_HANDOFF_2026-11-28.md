@@ -635,3 +635,13 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Mission Control now passes its service-specific Owner authority and authenticated token.
 - Added regression coverage for transaction-bound verification, revoked-session/no-mutation and split-database rejection. Existing dispatch/clearance/idempotency/rollback tests now use a real OwnerSessionAuthority. AUTHORED / NOT EXECUTED.
 - Audit: `docs/WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## InstitutionalGraph and DecisionJournal authorization continuation — 2026-11-29
+
+- InstitutionalGraph Owner façade now verifies FGT inside the same SQLite transaction as node/edge writes and neighbor reads; constructor rejects split Owner-session database.
+- DecisionJournal outcome resolution no longer accepts a caller-supplied actor_id as authority. It requires OwnerSessionAuthority/token, verifies in the same `BEGIN IMMEDIATE` transaction as outcome update and EventLedger append.
+- Added regression coverage for transaction-bound verification, revoked sessions, no-mutation and split-database rejection. AUTHORED / NOT EXECUTED.
+- Architecture reconciliation: InstitutionalGraph and DecisionJournal already exist as implemented but not RuntimeHost-wired foundations; WI-CIF must extend them rather than duplicate. InstitutionalGovernanceEngine is integrated; the new Adversarial Twin/Cognitive Council protocol remains proposal-only.
+- Audit: `docs/WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md`.
