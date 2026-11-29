@@ -93,3 +93,12 @@ The exact-branch follow-up audit is recorded in [WI_GDI_00B_DOCUMENT_BYTES_CONNE
 - ResearchIntelligence intake persists caller-provided `registered_by`, `created_by` and `reviewer_id` values without authenticating those identities. The authenticated reviewer facade applies only to evidence review; it does not authenticate source/claim/evidence intake.
 - No intake adapter or write route was identified in the inspected RuntimeHost/Mission Control surfaces. Do not invent a service identity or expose these methods to agents before an existing canonical principal and adapter are identified.
 - This remains source inspection only. No tests, scripts or inventory were run; GDI-00B remains open.
+
+
+## GDI-00B inventory methodology update — 2026-11-29
+
+The repeatable AST inventory now distinguishes:
+- `constructor_assignment`: a receiver is tied to a recognized target constructor by a simple local assignment or direct variable alias;
+- `method_name_only`: only the method name matches a target method; receiver class is unresolved and must not be treated as a confirmed consumer.
+
+This distinction is a prioritization aid, not authorization evidence or complete data-flow analysis. The matrix's existing service/route conclusions remain source-inspection findings. The inventory output has not yet been generated from a local checkout, and no caller is reclassified solely from the scanner changes.
