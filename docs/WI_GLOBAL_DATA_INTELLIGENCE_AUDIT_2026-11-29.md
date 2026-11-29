@@ -152,3 +152,17 @@ No GDI acceptance control is promoted by this audit. Proposed GDI controls belon
 GDI is a high-value extension of the existing W0/W10/phase-12/phase-14/phase-17 work. The first implementation priority is not a new connector fleet. It is the canonical source/dataset/rights contract and the exact mapping between current stores, callers, compartments and evidence.
 
 No code, schema, database, dependency, provider configuration, wallet, external account, worker, deployment or financial state was changed during the read-only audit. Documentation-only integration is recorded separately.
+
+## 9. GDI-00B follow-up — 2026-11-29
+
+The technical crosswalk and transaction-bound AQIL authorization tranche is recorded in [WI GDI-00B crosswalk and authorization hardening](WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md).
+
+Newly verified source-level distinctions:
+- `InstitutionalMarketDataCatalog` remains metadata-only; it does not fetch or store market payloads.
+- `AQILExperimentRegistry` preregisters immutable experiments but does not execute them.
+- `AQILResearchPipeline` records blocked run plans; execution remains disabled and holdout access remains untouched.
+- KnowledgeStore, provider onboarding, web/feed transport, research provenance and InstitutionalGraph have different responsibilities and must be composed rather than duplicated.
+
+Authorization hardening now binds Owner verification to the active SQLite transaction for AQIL market-data provider/instrument/dataset registration and snapshots, experiment preregistration and snapshots, and research-run preparation, status reads and snapshots. Authority/database path mismatch is rejected when the authority exposes its database path.
+
+Regression tests were added and are **NOT EXECUTED**. No connector activation, payload ingestion, research execution, merge or deployment occurred.
