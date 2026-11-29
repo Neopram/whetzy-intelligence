@@ -177,7 +177,8 @@ class DecisionJournal:
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS decisions (
                 decision_id TEXT PRIMARY KEY, question TEXT NOT NULL, decision_owner TEXT NOT NULL,
                 status TEXT NOT NULL, options_json TEXT NOT NULL, evidence_json TEXT NOT NULL,
