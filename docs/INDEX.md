@@ -128,3 +128,5 @@ Before declaring any branch complete:
 - [Collective Intelligence Fabric — 2026-11-29](WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) — proposed governed multi-agent council, dynamic swarms, temporal world model and evidence-carrying decisions; not implemented.
 - [Non-destructive integration blueprint — 2026-11-29](WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md) — candidate review, sandbox, adapter, migration, rollback and approval gates.
 - [Technology Intelligence & Adaptation Doctrine](TECHNOLOGY_INTELLIGENCE_AND_ADAPTATION.md) — standing technology acquisition lifecycle and selection policy.
+
+- [Executive Intelligence read-authorization audit — 2026-11-29](WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md) — transaction-bound Owner checks for briefing/telemetry snapshots and remaining direct-consumer review.
