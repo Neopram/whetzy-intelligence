@@ -84,3 +84,12 @@ The AST inventory's DecisionJournal method set previously contained obsolete nam
 - Owner outcome/read and scoring methods: `resolve`, `get`, `get_authenticated`, `brier_scores`, `brier_scores_authenticated`.
 
 Expanded the synthetic AST fixture to assert detection of a DecisionJournal constructor, an authenticated envelope submission candidate and a raw Brier-score projection candidate. The tests remain AUTHORED / NOT EXECUTED; the inventory script itself was not run. This improves the candidate inventory but does not prove runtime reachability or consumer authorization.
+
+
+## Operational-script scope expansion — 2026-11-29
+
+The GDI consumer inventory now traverses three Python roots: src/, tests/ and scripts/. The JSON report includes files_by_root so the final report can distinguish production source, regression source and operational scripts. The synthetic regression fixture now includes an imported/constructed ResearchIntelligence consumer located under scripts/.
+
+This closes a source-scope omission in the discovery tool; it does not mean that all dynamic or indirect callers are discoverable. AST receiver classification remains heuristic, and every candidate still requires manual reconciliation against the owning service, actual imports, composition and authorization boundary.
+
+The test fixture is AUTHORED / NOT EXECUTED. Neither the inventory script nor its regression suite has been run in this tranche.
