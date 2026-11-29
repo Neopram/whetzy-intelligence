@@ -216,7 +216,8 @@ class AgentOperatingSystemTests(unittest.TestCase):
             "composer_version": "composer-v1",
             "model_configuration": {"provider": "local", "model": "small-model"},
             "references": [{
-                "ref": "knowledge:1", "sha256": "b" * 64, "kind": "KNOWLEDGE",
+                "ref": "knowledge:1", "sha256": "b" * 64, "source_sha256": "e" * 64,
+                "acl_policy_hash": "f" * 64, "kind": "KNOWLEDGE",
                 "version": "v1", "trust_status": "UNTRUSTED_EVIDENCE", "data_class": "PUBLIC",
             }],
             "tools": [{
@@ -234,6 +235,8 @@ class AgentOperatingSystemTests(unittest.TestCase):
         second = build_context_manifest(**args)
         self.assertEqual(first["manifest_hash"], second["manifest_hash"])
         self.assertTrue(verify_context_manifest(first))
+        self.assertEqual(first["references"][0]["source_sha256"],"e"*64)
+        self.assertEqual(first["references"][0]["acl_policy_hash"],"f"*64)
         tampered = dict(first)
         tampered["agent_id"] = "agent-b"
         self.assertFalse(verify_context_manifest(tampered))
