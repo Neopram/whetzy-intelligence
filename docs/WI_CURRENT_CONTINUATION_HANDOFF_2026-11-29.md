@@ -231,3 +231,23 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 - This tranche is an audit/documentation change only. No application code, schema, migration or test was modified or executed. No tests, scripts, Actions, runtime, workers, providers, financial actions, Whetzy writes, merge or deployment occurred.
 - GDI-00B remains IN_PROGRESS. GDI remains DOCUMENTED_ONLY at unified capability level. No acceptance control is promoted.
 - Next: complete method-to-caller and object-construction inventory for ResearchIntelligence, KnowledgeStore, InstitutionalGraph and DecisionJournal; then implement the smallest authenticated façade/transaction changes justified by that evidence.
+
+
+## 12. Continuation — GDI-00B consumer and authorization audit
+
+- Re-fetched the integration branch ref before continuing. The inspected ref at audit start was `374c4be40b9068814ceb0cb364cd9cd7f6b354d1`; this supersedes the older SHA quoted inside the preceding research/graph audit.
+- Added `docs/WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- Reconciled the GDI technical crosswalk with the exact source findings.
+- ResearchIntelligence: Owner promotion still trusts `owner_id` and `independent_reviewer_id` strings; assessment occurs before the promotion transaction. Evidence review checks only that submitter and reviewer strings differ. These are service-boundary gaps, not evidence of an unauthenticated public HTTP route.
+- KnowledgeStore: Owner governance methods still use ID-equality checks in some paths. Connector ingestion, independent review and Owner governance must remain separate authorities.
+- InstitutionalGraph: Owner facade is transaction-bound, but raw graph primitives remain internal trusted methods; departmental compartment authorization is not implied by Owner authentication.
+- DecisionJournal: authenticated outcome/read facades exist; raw projections remain internal-only.
+- No source implementation changed in this audit. No tests, scripts, Actions or runtime verification were executed. No acceptance control was promoted.
+- Next P0 code work: complete ResearchIntelligence/KnowledgeStore caller inventory; establish whether existing reviewer authority can support claim-bound research review without a parallel registry; implement transaction-bound promotion or fail closed; harden KnowledgeStore governance and reviewed-byte reads; prove graph facade confinement and compartment policy.
+
+### Exact continuation commits
+
+- Audit document: `967b9f71ca294aeb0b9459de0834db8940003dd0`.
+- Documentation index: `d0cfb2c7ca15d7aefe362277dd9cf855cf40c292`.
+- GDI crosswalk: `c20d983473fa50b7417ca5196a179021a8d2a624`.
+- The branch ref must be re-fetched after the next update; these are intermediate documentation commits, not the final candidate SHA.
