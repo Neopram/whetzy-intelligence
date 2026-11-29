@@ -1,0 +1,141 @@
+# WI Independent Review Reservation & Conflict Controls — Design Record
+
+Date: 2026-11-29  
+Work item: WI-OS-05 / WI-OS-06, P1  
+Canonical owner: existing TaskScheduler + existing task_submissions + existing SessionAuthority + existing KnowledgeRegistry  
+Status: design specification; no review-reservation schema/code is added by this record.
+
+## 1. Current implementation
+
+At PR27 source:
+- TaskScheduler persists submissions in task_submissions keyed by (task_id, attempt_count).
+- Submission is created atomically with AWAITING_REVIEW task status, task.submitted_for_review event and optional runtime_runs record.
+- review_submission runs in BEGIN IMMEDIATE transaction.
+- Reviewer identity is resolved from a signed, live SessionAuthority token. Caller-supplied reviewer labels cannot override the authenticated principal.
+- The reviewer must not be the task author, must have access to the task department, must have audit or independent-review grant, and must have fresh canonical Academy evidence for that skill/runtime version.
+- KnowledgeRegistry is required to share the same SQLite database and evidence is read within the active review transaction.
+- Reviewer assessment evaluator must be independent of that reviewer.
+
+This is strong qualification enforcement at decision time, but no named reviewer is reserved when the submission enters review.
+
+## 2. Gaps
+
+1. No reviewer identity/version reservation exists against a specific task submission.
+2. There is no active-review workload/capacity accounting, so assignments can concentrate on a single qualified auditor.
+3. No deterministic reservation expiry and reassignment lifecycle exists.
+4. A reviewer can be qualified at assignment and stale/revoked at decision time; final revalidation exists, but an assignment state must be released/reconciled.
+5. The current model proves the reviewer is not the author and their qualification evaluator is not themselves. It does not prove organizational independence, absence of shared incentives, prior collaboration, familial/business relationships or other conflicts of interest.
+6. Existing AgentPrincipal contains ID, runtime_version, departments, skills, clearance and compartments; it does not carry an authoritative conflict group or affiliation declaration.
+7. No source was found in the repository for a canonical conflict-of-interest graph. Do not infer independence from names, personality, department label or department separation.
+
+## 3. Target invariants
+
+- One current review reservation per (task_id, attempt_count).
+- The assignment is bound to the exact artifact hash, task submission attempt, reviewer principal and runtime generation.
+- The reservation never grants review authority; the reviewer must still present a valid current SessionAuthority token.
+- The reviewer must be different from the author and from disallowed evaluators/conflicted parties under the policy available at the time.
+- The reviewer must have task-department access, sufficient clearance/compartment, the correct reviewer skill grant and fresh independent evidence.
+- The same database transaction binds reservation, current evidence, task submission status and ledger event.
+- A task cannot be accepted by an unassigned reviewer if a reservation exists.
+- Assignment expiration, reviewer revocation, runtime generation change or evidence staleness prevents review and triggers release/reconciliation/reassignment.
+- Reassignment is a new auditable decision, not a silent edit.
+- The author cannot choose their reviewer, change their own reservation or approve the review.
+- No review can be approved by a model-generated confidence score alone.
+
+## 4. Evolutionary schema strategy
+
+Extend existing task_submissions additively; do not create a second submission/review store.
+
+Candidate nullable metadata columns (exact names to be finalized against full schema and consumer inventory):
+- reviewer_agent_id
+- reviewer_runtime_version
+- reviewer_assessment_id
+- reviewer_skill_id
+- review_reservation_id
+- review_reserved_at
+- review_expires_at
+- review_assignment_digest
+
+Existing submissions remain valid with NULL reservation metadata. SQL inserts must use explicit column names before adding columns; the current positional INSERT INTO task_submissions VALUES (...) writer would otherwise break when columns are added.
+
+Do not add this migration until all readers/writers/exports/tests and schema verification scripts have been inventoried. Migration must preserve existing rows, be idempotent, include rollback/forward-recovery and validate on a copy of the exact PR25/27 database schema.
+
+## 5. Candidate selection
+
+Selection must run only when a runtime submission is stored and use a server-owned, allowlisted snapshot of enabled runtime principals. Do not accept candidate IDs supplied by an author or task payload.
+
+Filter in deterministic order:
+1. Principal enabled in current runtime generation.
+2. Not the task author.
+3. Has task department access.
+4. Clearance and compartments authorize the task's compartment/risk/data class.
+5. Has audit or independent-review grant.
+6. Has a current independent Academy assessment for exact runtime generation and accepted rubric/sample thresholds.
+7. Assessment evaluator is not the reviewer, and (where policy requires) not the author.
+8. Not excluded by an authoritative, scoped conflict declaration.
+9. Has available review capacity after counting unexpired reservations and active review workload.
+
+Rank eligible candidates by lowest bounded active-review load, then strongest current evidence (without letting a tiny sample dominate), then stable identity as a final tie-break. Never choose by personality, title, alphabetical position alone or merit points.
+
+No eligible reviewer → WAITING_FOR_REVIEWER / BLOCKED_REVIEW_ASSIGNMENT with reason code; do not silently let the author self-review or auto-accept. Whether this should hold the whole task in AWAITING_REVIEW or a separate review state is to be chosen after UI and lifecycle inventory.
+
+## 6. Conflict-of-interest model — unresolved dependency
+
+A true organizational conflict check needs an authoritative source. Candidate future model:
+- FGT-governed, versioned conflict declarations with subject identities, relationship type, scope (mission/task/business/compartment), effective date, expiry and provenance.
+- Explicit exclusions override a ranking, not vice versa.
+- Missing conflict declaration means "not assessed", not "no conflict".
+- Sensitive relationship evidence is restricted to authorized governance/Owner.
+- Agents cannot create, erase or modify their own conflict declarations.
+- Conflict disputes escalate to FGT or an independent governance role.
+- Cross-department status is not a substitute for an affiliation/relationship check.
+
+Do not claim full independence until the conflict source and policy have been implemented and verified. Until then label outcome "identity-and-qualification-independent review" rather than "full conflict-cleared review".
+
+## 7. Reservation lifecycle
+
+PROPOSED → RESERVED → REVIEW_IN_PROGRESS → ACCEPTED / REJECTED.
+
+Alternative terminal/recovery states:
+- EXPIRED
+- REVOKED
+- QUALIFICATION_STALE
+- CONFLICT_BLOCKED
+- RELEASED
+- REASSIGNMENT_REQUIRED
+- REVIEW_OUTCOME_UNKNOWN
+
+State transitions must be monotonic and evented. A failed review attempt must not auto-free the slot if the outcome is uncertain; if no decision transaction committed, a valid retry with same review idempotency/digest can be permitted after revalidation.
+
+Reservation expiry is not a review rejection. It requires deterministic revalidation and re-assignment. Reviewer revocation or skill invalidation blocks acceptance until a replacement is reserved.
+
+## 8. Required tests
+
+- schema migration preserves pre-existing submissions, including legacy rows;
+- same task/attempt cannot acquire two live reservations;
+- author cannot reserve/self-review;
+- disabled principal, wrong version, wrong department, insufficient clearance/compartment, stale evidence and unqualified audit skill cannot reserve;
+- assignment uses only configured, enabled principals;
+- capacity ceiling prevents over-reservation; concurrent submitters do not exceed it;
+- current reviewer session must match the reserved reviewer/version;
+- different authenticated reviewer cannot take an existing reservation;
+- expired, revoked or stale reviewer cannot accept;
+- expired assignment can be reassigned with an immutable audit trail;
+- evaluator/author/declared conflict exclusion is enforced;
+- unknown/no conflict declaration is represented as NOT_ASSESSED, never "cleared";
+- rejected review returns task to retry only under existing max_attempts rules;
+- ledger append failure rolls back the reservation and task state;
+- concurrent assignment/review and process restart preserve one valid reservation.
+
+## 9. Rollback and migration
+
+- Only additive nullable columns, no table replacement.
+- Preserve old submissions and old review APIs during a compatibility window.
+- New submission writer switches to explicit column list in same migration.
+- Feature-flag assignment for UI rollout; legacy submissions remain reviewable through current verified live-session checks until reservation policy is enabled.
+- Rollback disables new assignment, retains new columns/events as inert historical evidence and continues existing review semantics.
+- Do not delete reservation events or old submissions.
+
+## 10. Decision
+
+Implement named reviewer reservation only after the conflict declaration source is specified and consumers are inventoried. In the interim, current live-token + current Academy evidence checks remain mandatory. Never upgrade the status to "full independent review" until both reservation and conflict controls pass.
