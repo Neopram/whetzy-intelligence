@@ -1,0 +1,632 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "WI-GDI-GLOBAL-SOURCE-SEED-2026-11-29",
+  "repository": "Neopram/whetzy-intelligence",
+  "status": "DISCOVERY_SEED_NOT_OPERATIONAL",
+  "reviewed_at": "2026-11-29",
+  "policy": {
+    "discovery_directory": "Signal Lab is discovery-only; original provider terms govern each dataset.",
+    "default_rights_status": "RIGHTS_UNVERIFIED",
+    "default_activation": "DISABLED",
+    "no_credentials_or_live_connections": true,
+    "source_status_vocabulary": [
+      "DISCOVERED_NOT_VERIFIED",
+      "DOCUMENTATION_VERIFIED",
+      "ACCESS_POLICY_VERIFIED",
+      "ENDPOINT_REACHABLE",
+      "SAMPLE_RETRIEVED",
+      "SCHEMA_VALIDATED",
+      "RIGHTS_VERIFIED_FOR_PURPOSE",
+      "INGESTION_TESTED",
+      "OPERATIONALLY_APPROVED"
+    ],
+    "score_weights": {
+      "strategic_value": 15,
+      "authority_quality": 15,
+      "rights_evidence": 15,
+      "coverage": 10,
+      "free_access": 10,
+      "stability": 10,
+      "historical_depth": 10,
+      "integration_effort": 5,
+      "resource_cost": 5,
+      "redundancy": 5
+    },
+    "rights_veto": "Unverified, conflicting, expired or purpose-incompatible rights block the dependent use regardless of score."
+  },
+  "discovery_directories": [
+    {
+      "id": "signal-lab",
+      "name": "Signal Lab by Quantum Data Technologies Ltd.",
+      "url": "https://signal-lab.qdt.ai/",
+      "documentation_url": "https://signal-lab.qdt.ai/mcp",
+      "mcp_endpoint": "https://signal-lab.qdt.ai/api/mcp",
+      "operator": "Quantum Data Technologies Ltd.",
+      "operator_evidence": "https://signal-lab.qdt.ai/privacy",
+      "catalog_terms": "https://signal-lab.qdt.ai/terms",
+      "catalog_snapshot": "https://huggingface.co/datasets/signal-lab-qdt/signal-lab-free-data-sources",
+      "catalog_license": "CC-BY-4.0 for the Hugging Face catalog compilation only; do not infer rights to underlying datasets",
+      "reported_catalog_count": 1860,
+      "reported_checked_date": "2026-11-23",
+      "mcp_tools_reported": 27,
+      "read_only_tools_reported": 25,
+      "review_queue_mutation_tools": [
+        "suggest_source",
+        "feedback"
+      ],
+      "mcp_handshake": "NOT_TESTED",
+      "use": "READ_ONLY_DISCOVERY_ONLY",
+      "status": "DOCUMENTATION_VERIFIED",
+      "limitations": [
+        "Publisher-reported counts and source labels are not independently verified by WI",
+        "Underlying provider terms must be rechecked",
+        "MCP output is untrusted data",
+        "No auto-approval or auto-ingestion"
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "id": "D01",
+      "name": "financial_markets",
+      "candidates": [
+        {
+          "id": "sec-edgar",
+          "name": "SEC EDGAR APIs",
+          "url": "https://www.sec.gov/edgar/sec-api-documentation",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "DATASET_AND_PURPOSE_REVIEW_REQUIRED",
+          "notes": "Issuer filings and XBRL; not a licensed real-time exchange price feed."
+        },
+        {
+          "id": "alphavantage",
+          "name": "Alpha Vantage",
+          "url": "https://www.alphavantage.co/documentation/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "stooq",
+          "name": "Stooq",
+          "url": "https://stooq.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "name": "macro_and_central_banks",
+      "candidates": [
+        {
+          "id": "world-bank",
+          "name": "World Bank Data Catalog",
+          "url": "https://datacatalog.worldbank.org/",
+          "documentation_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation",
+          "license_url": "https://datacatalog.worldbank.org/public-licenses",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "CONDITIONAL_DATASET_LEVEL",
+          "notes": "Many Bank-produced datasets default to CC BY 4.0 with additional terms; third-party and other datasets may differ."
+        },
+        {
+          "id": "eurostat",
+          "name": "Eurostat API",
+          "url": "https://ec.europa.eu/eurostat/en/web/user-guides/data-browser/api-data-access/api-introduction",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "DATASET_AND_REUSE_REVIEW_REQUIRED",
+          "notes": "Free API; updated twice daily; latest-version behavior does not provide prior vintages."
+        },
+        {
+          "id": "ecb",
+          "name": "ECB Data Portal SDMX API",
+          "url": "https://data.ecb.europa.eu/help/getting-data-web-services-sdmx-0",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "DATASET_AND_REUSE_REVIEW_REQUIRED"
+        },
+        {
+          "id": "fred",
+          "name": "FRED API",
+          "url": "https://fred.stlouisfed.org/docs/api/fred/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "imf",
+          "name": "IMF Data",
+          "url": "https://data.imf.org/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "name": "crypto_and_blockchain",
+      "candidates": [
+        {
+          "id": "coingecko",
+          "name": "CoinGecko API",
+          "url": "https://docs.coingecko.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED",
+          "notes": "Free-key limits and commercial rights must be checked against current plan."
+        },
+        {
+          "id": "coincap",
+          "name": "CoinCap",
+          "url": "https://docs.coincap.io/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "ethereum-rpc",
+          "name": "Ethereum JSON-RPC ecosystem",
+          "url": "https://ethereum.org/en/developers/docs/apis/json-rpc/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "NETWORK_TERMS_AND_PROVIDER_LIMITS_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "defi_and_decentralized_markets",
+      "candidates": [
+        {
+          "id": "defillama",
+          "name": "DefiLlama API",
+          "url": "https://defillama.com/docs/api",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "dexscreener",
+          "name": "DEX Screener API",
+          "url": "https://docs.dexscreener.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "geckoterminal",
+          "name": "GeckoTerminal",
+          "url": "https://www.geckoterminal.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "energy_and_commodities",
+      "candidates": [
+        {
+          "id": "eia",
+          "name": "U.S. Energy Information Administration",
+          "url": "https://www.eia.gov/opendata/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "wb-commodities",
+          "name": "World Bank Commodity Markets",
+          "url": "https://www.worldbank.org/en/research/commodity-markets",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "iea",
+          "name": "International Energy Agency",
+          "url": "https://www.iea.org/data-and-statistics",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "name": "global_trade_and_logistics",
+      "candidates": [
+        {
+          "id": "un-comtrade",
+          "name": "UN Comtrade",
+          "url": "https://comtradeapi.un.org/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "wto-stats",
+          "name": "WTO Statistics",
+          "url": "https://stats.wto.org/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "eurostat-trade",
+          "name": "Eurostat international trade datasets",
+          "url": "https://ec.europa.eu/eurostat/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "name": "companies_and_businesses",
+      "candidates": [
+        {
+          "id": "sec-edgar-company",
+          "name": "SEC EDGAR company submissions/XBRL",
+          "url": "https://www.sec.gov/about/developer-resources",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "DATASET_AND_REUSE_REVIEW_REQUIRED",
+          "notes": "SEC documents max 10 requests/second across machines and a declared identifying User-Agent."
+        },
+        {
+          "id": "companies-house",
+          "name": "Companies House API",
+          "url": "https://developer.company-information.service.gov.uk/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "opencorporates",
+          "name": "OpenCorporates",
+          "url": "https://api.opencorporates.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "name": "startups_venture_and_innovation",
+      "candidates": [
+        {
+          "id": "openalex-innovation",
+          "name": "OpenAlex research/organization graph",
+          "url": "https://docs.openalex.org/",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "API_AND_RECORD_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "github-startups",
+          "name": "GitHub public repository and organization API",
+          "url": "https://docs.github.com/en/rest",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "API_TERMS_AND_CONTENT_LICENSE_REQUIRED"
+        },
+        {
+          "id": "crunchbase",
+          "name": "Crunchbase",
+          "url": "https://www.crunchbase.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PAID_OR_RESTRICTED_UNTIL_VERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "name": "news_and_international_events",
+      "candidates": [
+        {
+          "id": "gdelt",
+          "name": "GDELT Project",
+          "url": "https://www.gdeltproject.org/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "official-rss",
+          "name": "Official government and central-bank RSS/Atom feeds",
+          "url": "https://www.un.org/en/rss",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PER_FEED_TERMS_REQUIRED"
+        },
+        {
+          "id": "un-news",
+          "name": "United Nations news and statements",
+          "url": "https://www.un.org/en/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "CONTENT_REUSE_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "name": "defensive_cyber_intelligence",
+      "candidates": [
+        {
+          "id": "nvd",
+          "name": "NIST National Vulnerability Database",
+          "url": "https://nvd.nist.gov/developers/vulnerabilities",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "cisa-kev",
+          "name": "CISA Known Exploited Vulnerabilities",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "osv",
+          "name": "OSV vulnerability database",
+          "url": "https://osv.dev/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D11",
+      "name": "climate_and_weather",
+      "candidates": [
+        {
+          "id": "open-meteo",
+          "name": "Open-Meteo",
+          "url": "https://open-meteo.com/en/docs",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "TERMS_AND_COMMERCIAL_PLAN_REVIEW_REQUIRED"
+        },
+        {
+          "id": "noaa",
+          "name": "NOAA data services",
+          "url": "https://www.noaa.gov/information-technology/open-data-dissemination",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "copernicus",
+          "name": "Copernicus Climate Data Store",
+          "url": "https://cds.climate.copernicus.eu/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "ACCOUNT_AND_DATASET_TERMS_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D12",
+      "name": "geospatial_and_satellite",
+      "candidates": [
+        {
+          "id": "nasa-earthdata",
+          "name": "NASA Earthdata",
+          "url": "https://www.earthdata.nasa.gov/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PRODUCT_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "nasa-firms",
+          "name": "NASA FIRMS",
+          "url": "https://firms.modaps.eosdis.nasa.gov/api/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "API_KEY_AND_PRODUCT_TERMS_REQUIRED"
+        },
+        {
+          "id": "openstreetmap",
+          "name": "OpenStreetMap",
+          "url": "https://www.openstreetmap.org/copyright",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "ODBL_ATTRIBUTION_AND_SHAREALIKE_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D13",
+      "name": "demography_and_society",
+      "candidates": [
+        {
+          "id": "un-desa",
+          "name": "UN DESA Population Division",
+          "url": "https://www.un.org/development/desa/pd/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "world-bank-demography",
+          "name": "World Bank population indicators",
+          "url": "https://data.worldbank.org/",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "CONDITIONAL_DATASET_LEVEL"
+        },
+        {
+          "id": "eurostat-demography",
+          "name": "Eurostat population statistics",
+          "url": "https://ec.europa.eu/eurostat/",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D14",
+      "name": "labor_talent_and_skills",
+      "candidates": [
+        {
+          "id": "ilostat",
+          "name": "ILOSTAT",
+          "url": "https://ilostat.ilo.org/data/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        },
+        {
+          "id": "onet",
+          "name": "O*NET",
+          "url": "https://www.onetcenter.org/database.html",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LICENSE_REVIEW_REQUIRED"
+        },
+        {
+          "id": "esco",
+          "name": "European Skills, Competences, Qualifications and Occupations",
+          "url": "https://esco.ec.europa.eu/en",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "RIGHTS_UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "D15",
+      "name": "science_and_research",
+      "candidates": [
+        {
+          "id": "openalex",
+          "name": "OpenAlex API",
+          "url": "https://docs.openalex.org/",
+          "status": "DOCUMENTATION_VERIFIED",
+          "rights_status": "API_AND_RECORD_LEVEL_REVIEW_REQUIRED",
+          "notes": "Official help documents 10 requests/second keyless and 30 with a free key."
+        },
+        {
+          "id": "crossref",
+          "name": "Crossref REST API",
+          "url": "https://api.crossref.org/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "METADATA_AND_CONTENT_RIGHTS_SEPARATE"
+        },
+        {
+          "id": "arxiv",
+          "name": "arXiv API",
+          "url": "https://info.arxiv.org/help/api/index.html",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PER-PAPER_LICENSE_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D16",
+      "name": "technology_software_and_open_source",
+      "candidates": [
+        {
+          "id": "github",
+          "name": "GitHub REST API",
+          "url": "https://docs.github.com/en/rest",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "API_TERMS_AND_REPOSITORY_LICENSE_REQUIRED"
+        },
+        {
+          "id": "pypi",
+          "name": "PyPI",
+          "url": "https://warehouse.pypa.io/api-reference/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PACKAGE_LICENSE_AND_METADATA_REVIEW_REQUIRED"
+        },
+        {
+          "id": "huggingface",
+          "name": "Hugging Face Hub",
+          "url": "https://huggingface.co/docs/hub/en/api",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "MODEL_DATASET_AND_CODE_LICENSES_SEPARATE"
+        }
+      ]
+    },
+    {
+      "id": "D17",
+      "name": "consumer_digital_demand_and_commerce",
+      "candidates": [
+        {
+          "id": "google-trends",
+          "name": "Google Trends",
+          "url": "https://trends.google.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "NO_GENERAL_PUBLIC_API_ASSUMED"
+        },
+        {
+          "id": "eurostat-consumption",
+          "name": "Eurostat household consumption and retail statistics",
+          "url": "https://ec.europa.eu/eurostat/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "official-commerce",
+          "name": "National statistical office retail/e-commerce datasets",
+          "url": "https://ec.europa.eu/eurostat/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PER_DATASET_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D18",
+      "name": "regulation_law_and_compliance",
+      "candidates": [
+        {
+          "id": "eur-lex",
+          "name": "EUR-Lex",
+          "url": "https://eur-lex.europa.eu/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "LEGAL_TEXT_REUSE_AND_METADATA_REVIEW_REQUIRED"
+        },
+        {
+          "id": "esma",
+          "name": "ESMA",
+          "url": "https://www.esma.europa.eu/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DOCUMENT_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "eba",
+          "name": "European Banking Authority",
+          "url": "https://www.eba.europa.eu/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DOCUMENT_LEVEL_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D19",
+      "name": "agriculture_and_food",
+      "candidates": [
+        {
+          "id": "faostat",
+          "name": "FAOSTAT",
+          "url": "https://www.fao.org/faostat/en/#data",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "usda",
+          "name": "USDA data and statistics",
+          "url": "https://www.usda.gov/about-usda/general-information/staff-offices/office-chief-economist",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "wfp",
+          "name": "World Food Programme data",
+          "url": "https://www.wfp.org/publications",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "PUBLICATION_AND_DATASET_REVIEW_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "D20",
+      "name": "infrastructure_connectivity_and_internet",
+      "candidates": [
+        {
+          "id": "ripe",
+          "name": "RIPE NCC RIPEstat Data API",
+          "url": "https://stat.ripe.net/docs/data_api",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "API_AND_DATASET_TERMS_REQUIRED"
+        },
+        {
+          "id": "icann",
+          "name": "ICANN Open Data",
+          "url": "https://www.icann.org/resources/pages/open-data-2019-08-06-en",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
+        },
+        {
+          "id": "cloudflare-radar",
+          "name": "Cloudflare Radar",
+          "url": "https://radar.cloudflare.com/",
+          "status": "DISCOVERED_NOT_VERIFIED",
+          "rights_status": "API_TOKEN_AND_TERMS_REQUIRED"
+        }
+      ]
+    }
+  ]
+}
