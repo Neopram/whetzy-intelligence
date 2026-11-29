@@ -6,7 +6,8 @@ from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.policy import PolicyEngine
 from wi.model_gateway import ModelGateway
-from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied
+from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied,RuntimeQualificationChanged
+from wi.training import KnowledgeRegistry
 
 class FakeModel:
     daily_request_limit=5
@@ -22,6 +23,7 @@ class RuntimeTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.db=self.root/"wi.db"
         self.ledger=EventLedger(self.db); self.missions=MissionStore(self.db,self.ledger,owner_id="owner")
+        self.knowledge_registry=KnowledgeRegistry(self.db,self.ledger)
         self.missions.create(mission_id="m1",title="Research",department="research",acceptance=["review"],created_by="owner",owner_approval_required=False)
         self.missions.transition("m1","PLANNED",actor_id="owner"); self.missions.transition("m1","QUEUED",actor_id="owner")
         self.scheduler=TaskScheduler(self.db,self.ledger,self.missions,owner_id="owner")
@@ -44,6 +46,11 @@ class RuntimeTests(unittest.TestCase):
                 db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                     ("reviewer-"+skill,"auditor",skill,"owner","rubric:v1",0.95,5,
                      "evidence:"+skill,"audit:1"))
+        self.knowledge_registry.record_assessment(assessment_id="researcher-research-runtime-test",
+            learner_id="researcher",skill_id="research",evaluator_id="auditor",
+            rubric_version="runtime-test-rubric:v1",score=0.93,sample_size=5,
+            evidence_ref="artifact:researcher-research-evidence",runtime_version="test:1",
+            actor_id="auditor")
         from wi.owner_auth import OwnerSessionAuthority
         self.owner_sessions=OwnerSessionAuthority(b"runtime-test-owner-secret-32bytes",self.db,
             owner_id="owner",ttl_seconds=300)
@@ -59,7 +66,7 @@ class RuntimeTests(unittest.TestCase):
                 period=period,max_units=100000)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
-            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
+            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
@@ -232,7 +239,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_sessions,model_adapters={"fake":model},
-            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+            artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_one(session_token=low_token)
         self.assertEqual(model.calls,0)
@@ -456,9 +463,14 @@ class RuntimeTests(unittest.TestCase):
             db.execute("""INSERT INTO runtime_action_requests
                 (agent_id,idempotency_key,request_hash,status,created_at)
                 VALUES('researcher','legacy-key-01','legacy-hash','UNCERTAIN','now')""")
-        AgentRuntime(database=legacy_db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
-            policy=self.policy,gateway=self.runtime.gateway,sessions=self.sessions,model_adapters={},
-            artifacts=self.runtime.artifacts)
+        legacy_ledger=EventLedger(legacy_db)
+        legacy_missions=MissionStore(legacy_db,legacy_ledger,owner_id="owner")
+        legacy_scheduler=TaskScheduler(legacy_db,legacy_ledger,legacy_missions,owner_id="owner")
+        legacy_registry=KnowledgeRegistry(legacy_db,legacy_ledger)
+        legacy_sessions=SessionAuthority(b"legacy-runtime-authority-secret-32b",[],database=legacy_db)
+        AgentRuntime(database=legacy_db,ledger=legacy_ledger,missions=legacy_missions,scheduler=legacy_scheduler,
+            policy=self.policy,gateway=self.runtime.gateway,sessions=legacy_sessions,model_adapters={},
+            artifacts=ArtifactStore(self.root/"legacy-artifacts"),knowledge_registry=legacy_registry)
         with sqlite3.connect(legacy_db) as db:
             columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
             legacy=db.execute("SELECT mission_id,status FROM runtime_action_requests WHERE idempotency_key='legacy-key-01'").fetchone()
@@ -482,7 +494,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
-            artifacts=ArtifactStore(self.root/"budget-artifacts"),resource_budgets=budgets)
+            artifacts=ArtifactStore(self.root/"budget-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=budgets)
         result=runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
         with sqlite3.connect(self.db) as db:
@@ -503,7 +515,7 @@ class RuntimeTests(unittest.TestCase):
             self.ledger,owner_id="owner",encryption_provider=None)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
-            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault,resource_budgets=self.budgets)
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with self.assertRaises(Exception):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
@@ -522,7 +534,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
-            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),resource_budgets=budgets)
+            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=budgets)
         with self.assertRaises(Exception):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
@@ -537,7 +549,7 @@ class RuntimeTests(unittest.TestCase):
             period=period,max_units=5)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
@@ -598,7 +610,7 @@ class RuntimeTests(unittest.TestCase):
         high_clearance_token=high_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
-            sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
             resource_budgets=budgets)
         with self.assertRaises(Exception):
@@ -654,8 +666,8 @@ class RuntimeTests(unittest.TestCase):
         low_token=low_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
-            tools=self.runtime.tools,resource_budgets=self.budgets)
+            sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
+            tools=self.runtime.tools,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
                 input={"x":1},idempotency_key="clearance-deny-01")
@@ -708,7 +720,7 @@ class RuntimeTests(unittest.TestCase):
             AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
                 scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
                 sessions=other_sessions,model_adapters={"fake":FakeModel()},
-                artifacts=ArtifactStore(self.root/"other-artifacts"),resource_budgets=self.budgets)
+                artifacts=ArtifactStore(self.root/"other-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
 
 
     def test_runtime_run_and_task_submission_commit_with_result_audit(self):
@@ -970,7 +982,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_sessions,model_adapters={"fake":model},
-            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+            artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
             with self.assertRaises(OSError):
                 runtime.execute_one(session_token=token)
