@@ -441,3 +441,12 @@ This constitution is versioned. Amendments must:
 8. remain a Draft PR until review and exact-SHA evidence.
 
 **This constitution authorizes architecture and development direction. It does not activate workers, providers, cloud resources, external connectors, financial actions or production deployment.** Those remain governed by their exact runbooks and authorization gates.
+
+
+## 16. Deep system assurance
+
+The [WI OS Deep System Assurance Atlas](WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md) adds 120 falsifiable acceptance probes across boot/configuration, authority, process lifecycle, durable scheduling, resources/models, storage/memory/context, networking/MCP, security/supply chain, applications/SDK, desktop/accessibility, observability, recovery/time and institutional/business outcomes.
+
+The atlas is a requirements discovery and assurance map, not a second acceptance registry and not 120 separate workstreams. Every probe begins UNVERIFIED. Existing acceptance controls remain canonical; probes map to them or propose a change for review. P0 controls define Local Core requirements; P1 controls gate a real institutional pilot; P2 controls are advanced maturity items to justify through measured need.
+
+The host-specific note reflects the current reported Windows 11 Home environment: Windows Sandbox is not a supported baseline feature. Native Windows Job Objects are a candidate for resource/process-tree containment, but they are not a complete security sandbox. See the Local-First Runbook for the supported host strategy.
