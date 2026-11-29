@@ -196,12 +196,29 @@ class DecisionJournal:
         db.execute("PRAGMA busy_timeout = 10000")
         return db
 
-    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
+    def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
+                 runtime_sessions: Any = None):
         self.database = str(Path(database).resolve())
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("DecisionJournal and EventLedger must share one database")
+        if runtime_sessions is not None:
+            if not callable(getattr(runtime_sessions, "verify", None)):
+                raise ValueError("DecisionJournal runtime_sessions must be a trusted SessionAuthority")
+            if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+                raise ValueError("DecisionJournal and SessionAuthority must share one database")
         self.ledger = ledger
         self.owner_id = _required(owner_id, "owner_id")
+        # RuntimeHost supplies the canonical authority object. A caller cannot replace it
+        # with another authority that happens to point at the same SQLite file.
+        self.runtime_sessions = runtime_sessions
+
+    def _require_runtime_authority(self, runtime_sessions: Any) -> None:
+        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if self.runtime_sessions is not None and runtime_sessions is not self.runtime_sessions:
+            raise PermissionError("DecisionJournal requires its canonical RuntimeHost SessionAuthority")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -247,10 +264,7 @@ class DecisionJournal:
                              assumptions: dict[str, Any], runtime_sessions: Any,
                              runtime_session: str) -> dict[str, Any]:
         """Create a decision from a live runtime principal on the write transaction."""
-        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        self._require_runtime_authority(runtime_sessions)
         decision_id = _required(decision_id, "decision_id")
         question = _required(question, "question")
         if not isinstance(options, list) or not options or any(
@@ -332,10 +346,7 @@ class DecisionJournal:
                                            runtime_sessions: Any,
                                            runtime_session: str) -> dict[str, Any]:
         """Persist an envelope only when its proposer matches a live runtime session."""
-        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        self._require_runtime_authority(runtime_sessions)
         normalized = validate_decision_envelope(envelope)
         digest = decision_envelope_digest(normalized)
         proposer = next(item for item in normalized["opinions"] if item["role"] == "PROPOSER")
@@ -419,10 +430,7 @@ class DecisionJournal:
                                    probability: float, forecast_key: str, evidence_ref: str,
                                    runtime_sessions: Any, runtime_session: str) -> dict[str, Any]:
         """Record a forecast using the live runtime principal and version from SQLite."""
-        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
-            raise PermissionError("Trusted SessionAuthority is required")
-        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
-            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        self._require_runtime_authority(runtime_sessions)
         forecast_id, decision_id, forecast_key, evidence_ref = [
             _required(value, label) for value, label in (
                 (forecast_id, "forecast_id"), (decision_id, "decision_id"),
