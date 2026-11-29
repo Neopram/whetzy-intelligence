@@ -290,6 +290,28 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         with self.assertRaises(WhetzyAccessDenied):
             self._authorize()
 
+    def test_owner_approval_event_reference_cannot_be_swapped_between_grants(self):
+        first = self._grant()
+        second = self._grant(grant_id="grant-2")
+        self.assertNotEqual(first["owner_approval_event_id"], second["owner_approval_event_id"])
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE whetzy_access_grants SET owner_approval_event_id=? WHERE grant_id=?",
+                (second["owner_approval_event_id"], "grant-1"))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute(
+                "SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'"
+            ).fetchone()[0])
+
+    def test_owner_approval_event_hash_tampering_is_denied(self):
+        receipt = self._grant()
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE ledger_events SET event_hash=? WHERE event_id=?",
+                ("f" * 64, receipt["owner_approval_event_id"]))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
+
 
 if __name__=="__main__":
     unittest.main()
