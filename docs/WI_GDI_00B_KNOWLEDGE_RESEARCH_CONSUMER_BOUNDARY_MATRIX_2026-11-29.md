@@ -69,3 +69,16 @@ The recent Mission Control changes enforce that attached KnowledgeStore and Rese
 - Static source inspection and code edits only.
 - Inventory script and tests: **AUTHORED / NOT EXECUTED**.
 - No runtime, scripts, tests, GitHub Actions, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+
+
+## 8. Canonical database identity at RuntimeHost attachment
+
+A second composition invariant is now enforced alongside canonical Owner authority identity:
+
+- An attached KnowledgeStore must point to the exact Mission Control database path, use the canonical OwnerSessionAuthority object and carry the configured Owner ID.
+- An attached ResearchIntelligence must point to the exact Mission Control database path, use the canonical OwnerSessionAuthority object and carry the configured Owner ID, even when no reviewer service is configured.
+- The reviewer authority retains its own existing exact database, Owner ID, OwnerSessionAuthority and RuntimeHost SessionAuthority checks.
+- Added negative regressions for KnowledgeStore database substitution and ResearchIntelligence database substitution without reviewer service. Existing research attachment fixtures were aligned with the canonical composition contract.
+- All new/updated tests are **AUTHORED / NOT EXECUTED**.
+
+This prevents a service from being attached with an isolated SQLite database while appearing to share Mission Control's canonical Owner authority. It does not merge databases or migrate persisted data; it rejects the composition before attachment.
