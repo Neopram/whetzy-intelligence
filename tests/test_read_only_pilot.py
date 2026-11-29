@@ -119,7 +119,11 @@ class ReadOnlyPilotTests(unittest.TestCase):
             pilot_id="pilot-auth-01",evidence_refs=["review:evidence:tx-bound"])
         self.pilot.record_owner_acceptance(owner_token=self.owner_token,
             pilot_id="pilot-auth-01",acceptance_ref="acceptance:tx-bound")
-        self.assertEqual(owner_checks,[True,True])
+        self.pilot.list_pilots_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token)
+        self.pilot.get_pilot_authenticated(owner_sessions=self.owner_sessions,
+            owner_session=self.owner_token,pilot_id="pilot-auth-01")
+        self.assertEqual(owner_checks,[True]*5)
         self.assertEqual(reviewer_checks,[True])
         revoked=self.owner_sessions.issue()
         owner_original(revoked)
