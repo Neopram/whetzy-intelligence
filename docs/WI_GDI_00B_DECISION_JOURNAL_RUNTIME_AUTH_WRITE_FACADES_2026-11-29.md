@@ -6,9 +6,10 @@
 
 ## 1. Change incorporated
 
-DecisionJournal now has two explicit runtime-authenticated write facades:
+DecisionJournal now has three explicit runtime-authenticated write facades:
 
 - `create_authenticated(..., runtime_sessions, runtime_session)`
+- `create_from_envelope_authenticated(..., runtime_sessions, runtime_session)`
 - `add_forecast_authenticated(..., runtime_sessions, runtime_session)`
 
 Each facade:
@@ -23,21 +24,23 @@ The authenticated forecast method does not accept a caller-supplied forecaster i
 
 ## 2. Regression source added
 
-Added four tests to `DecisionJournalTests`:
+Added six tests to `DecisionJournalTests`:
 - authenticated decision creation verifies inside the active write transaction and records canonical actor/version;
 - authenticated forecast records canonical agent and runtime version;
 - revoked runtime sessions cannot create decisions or forecasts and leave no rows;
-- injected EventLedger failure rolls back the authenticated decision projection.
+- injected EventLedger failure rolls back the authenticated decision projection;
+- injected EventLedger failure rolls back an authenticated forecast;
+- a bound journal rejects a different SessionAuthority object even when it uses the same database.
 
 **All tests are AUTHORED / NOT EXECUTED.** No passing result is claimed.
 
 ## 3. Compatibility and remaining boundary
 
-The legacy `create`, `add_forecast` and `create_from_envelope` methods remain trusted internal primitives for compatibility. These new facades are not yet wired to a public HTTP route, agent tool or worker, and no new capability is exposed. RuntimeHost/Mission Control must pass the exact shared SessionAuthority from trusted composition before any production caller uses them.
+The legacy `create`, `add_forecast` and `create_from_envelope` methods remain trusted internal primitives for compatibility. RuntimeHost now constructs DecisionJournal with its canonical SessionAuthority, and Mission Control rejects attachment unless the journal holds that exact object. The three facades reject authority substitution by object identity. No public HTTP route, agent tool or worker calls them yet, and no new execution capability is exposed.
 
 The following work remains open:
-- authenticated `create_from_envelope` with proposer/session identity matching;
-- exact RuntimeHost/consumer callsite integration and no-partial-attachment tests;
+- reviewed RuntimeHost service/agent caller integration (no route or worker has been added);
+- authenticated read projection for non-Owner callers if required;
 - explicit authorization for raw `get` and `brier_scores` projections;
 - graph compartment-aware reads and writes;
 - full EventLedger actor-source reconciliation across all domains;
@@ -55,4 +58,4 @@ Added two further regression methods in `tests/test_institutional.py`:
 - authenticated forecast projection rolls back when EventLedger append fails;
 - a SessionAuthority bound to another SQLite database is rejected before decision persistence.
 
-The current authored regression inventory for this tranche is **nine methods**: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. All remain AUTHORED / NOT EXECUTED.
+The current authenticated-write regression inventory is **nine methods**: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. Mission Control has an additional authority-substitution/no-partial-attachment regression. All remain AUTHORED / NOT EXECUTED. See `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
