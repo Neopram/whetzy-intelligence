@@ -351,3 +351,14 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - **Tests escritos, no ejecutados.** No hay Actions run para este SHA exacto. No se recalculan porcentajes ni se promueven PASS.
 - Reserva/capacidad/expiración/reasignación de revisores, fuente organizacional de conflictos, crash/restart/concurrency, Browser E2E y auditoría independiente siguen abiertos.
 - `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#28/#29 siguen OPEN / DRAFT / unmerged.
+
+
+## 16. Protección de independencia en aceptación final — 2026-11-29
+
+- PR #29 current latest head: `22ce35abf1ebe5fdf1619698ca5bb5fce30fc9dc`.
+- Comparación directa con PR #27: 92 commits ahead / 0 behind; merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; 21 rutas cambiadas.
+- Además de la regresión de `review_submission`, se añade `test_task_author_cannot_certify_final_acceptance_evaluator` para el cierre `complete`: si el autor evalúa la evidencia Academy del revisor, el scheduler deniega la aceptación, conserva el lease y no registra `task.accepted`.
+- La regresión de revisión cubre la reasignación mutable de la cola frente al autor persistido en `task_submissions.agent_id`.
+- Tests permanecen escritos y NO ejecutados. No hay Actions run para este SHA exacto. No se recalculan porcentajes ni se promueven PASS.
+- Reserva/capacidad/expiración/reasignación de revisores, fuente de conflictos de interés, pruebas de reinicio/concurrencia, Browser E2E y auditoría independiente siguen pendientes.
+- `main` se mantiene en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#28/#29 siguen OPEN / DRAFT / unmerged.
