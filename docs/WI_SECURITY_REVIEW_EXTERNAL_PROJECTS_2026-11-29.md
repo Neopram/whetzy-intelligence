@@ -34,3 +34,15 @@ No candidate has passed a full security audit. The current pass is repository id
 
 ## Decision
 All candidates remain non-installed. The first recommended experiment is offline/synthetic only. No project is cleared for production, live financial use, custody, Whetzy access or automatic agent tool execution.
+
+
+## Wave B candidate-specific security notes
+- A2A/MCP: protocol messages are untrusted; authenticate each peer and tool call using WI principals and compartments. Protocol conformance does not confer authority.
+- OpenTelemetry: redact tokens, private context and customer data before exporting traces; bound retention and access.
+- Inspect AI/Promptfoo: evaluation fixtures and prompt payloads can contain adversarial instructions; run offline with synthetic data.
+- OPA: policy bundle integrity and fail-closed behavior matter; OPA cannot become a second source of WI permissions.
+- OpenBao: secret access must be short-lived and scoped; never place raw secret material in model context or traces.
+- Polars/Qlib/LEAN: research pipelines require dataset lineage, point-in-time controls, leakage tests and resource bounds.
+- Foundry: run compiler/test tools in disposable sandboxes; never expose signing keys or production RPC credentials.
+- Blockscout: custom license is a legal gate; remote RPC/indexer data remains untrusted and may be incomplete.
+- Freqtrade/ERPNext/n8n: license restrictions are separate from security; avoid executing their workflow/plugin ecosystems with broad credentials.
