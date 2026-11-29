@@ -3885,8 +3885,10 @@ class Handler(BaseHTTPRequestHandler):
                 if coordinator is None:
                     self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
                 principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                if set(payload)-{"operation_id","timeout_seconds"} or not payload.get("operation_id"):
+                    raise ValueError("Restart retry requires operation_id and optional timeout_seconds")
                 result=coordinator.retry_pending_restart(owner_session=token,
                     operation_id=payload.get("operation_id"),
                     timeout_seconds=payload.get("timeout_seconds",120))
@@ -3898,8 +3900,10 @@ class Handler(BaseHTTPRequestHandler):
                 if coordinator is None:
                     self._send(503,"Runtime key rotation coordinator is not attached","text/plain; charset=utf-8"); return
                 principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=coordinator.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                if set(payload)-{"operation_id","timeout_seconds"} or not payload.get("operation_id"):
+                    raise ValueError("Key rotation requires operation_id and optional timeout_seconds")
                 result=coordinator.rotate(owner_session=token,
                     operation_id=payload.get("operation_id"),
                     timeout_seconds=payload.get("timeout_seconds",120))
