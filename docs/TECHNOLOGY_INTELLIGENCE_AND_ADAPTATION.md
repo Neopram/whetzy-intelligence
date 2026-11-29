@@ -206,3 +206,10 @@ This proposal does not authorize replacing AgentRuntime, MissionStore, TaskSched
 
 ### 5.3 Selection policy
 The scorecard is deliberately not a popularity ranking. A candidate with unknown license, unverified security posture, unclear data rights or duplicate authority cannot be ADOPT. A component may be technically excellent yet rejected for this system due to operational complexity, license scope or overlap.
+
+
+### 5.4 Evidence and gap artifacts
+- `WI_TECHNOLOGY_SCORECARD_2026-11-29.json` deliberately leaves unverified dimensions null; it does not fabricate a numeric ranking.
+- `WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json` records implemented/integrated capabilities separately from documented-only WI-CIF proposals. Newly authored tests do not imply TESTED state.
+- `WI_RESEARCH_EVIDENCE_LEDGER_2026-11-29.json` records the source observation and limitations for each initial repository candidate.
+- `WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md`, `WI_LICENSE_AND_DEPENDENCY_AUDIT_2026-11-29.md` and `WI_SECURITY_REVIEW_EXTERNAL_PROJECTS_2026-11-29.md` distinguish architectural lessons from completed source audits and legal/security approval.
