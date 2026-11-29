@@ -2584,5 +2584,63 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(hasattr(server.research_intelligence, "reviewer_authority"))
 
 
+    def test_runtime_host_attach_binds_existing_graph_facade_and_decision_journal(self):
+        sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-institutional-test.sqlite3"
+        graph_access = SimpleNamespace(
+            graph=SimpleNamespace(database=database),
+            owner_sessions=owner_sessions,
+        )
+        journal = SimpleNamespace(database=database)
+        server = SimpleNamespace(
+            runtime_host=None,
+            database=database,
+            owner_sessions=owner_sessions,
+            verify_principal=lambda token: {"actor_id": "FGT", "role": "OWNER"},
+            coordination=SimpleNamespace(owner_id="FGT", verify_token=None),
+        )
+        host = {
+            "sessions": sessions,
+            "institutional_graph_access": graph_access,
+            "decision_journal": journal,
+            "agent_ids": [],
+        }
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            attach_runtime_host(server, host)
+        self.assertIs(server.institutional_graph_access, graph_access)
+        self.assertIs(server.decision_journal, journal)
+        self.assertIs(server.runtime_host, host)
+
+    def test_runtime_host_attach_rejects_graph_identity_mismatch_without_partial_mutation(self):
+        sessions = object()
+        owner_sessions = object()
+        database = "/tmp/wi-institutional-test.sqlite3"
+        graph_access = SimpleNamespace(
+            graph=SimpleNamespace(database="/tmp/other-wi.sqlite3"),
+            owner_sessions=owner_sessions,
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None,
+            database=database,
+            owner_sessions=owner_sessions,
+            verify_principal=verifier,
+            coordination=coordination,
+        )
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            with self.assertRaises(RuntimeError):
+                attach_runtime_host(server, {
+                    "sessions": sessions,
+                    "institutional_graph_access": graph_access,
+                    "agent_ids": [],
+                })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+        self.assertFalse(hasattr(server, "institutional_graph_access"))
+
+
 if __name__ == "__main__":
     unittest.main()
