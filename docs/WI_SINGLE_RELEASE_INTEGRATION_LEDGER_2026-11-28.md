@@ -600,3 +600,14 @@ The exact candidate HEAD and PR counts must be refreshed after the documentation
 - External provider dossier creation, capability recording, inventory reads, Owner approval and provider revocation now verify the live Owner session inside the corresponding SQLite transaction.
 - OwnerSessionAuthority database-path mismatch is rejected when the authority exposes its database path.
 - Added a regression test asserting the provider registry's Owner checks are transaction-bound. Authored, NOT EXECUTED.
+
+
+### GDI service-level read authorization — 2026-11-29
+
+- Added transaction-authenticated KnowledgeStore reads: summary, source list, document list and claim list.
+- Added transaction-authenticated ResearchIntelligence summary.
+- Added transaction-authenticated PublicWebResearch list/detail projections.
+- PublicWebResearch search now verifies Owner during quota reservation and re-verifies before result persistence.
+- Mission Control passes the exact Owner token to these service facades; tests cover active transaction verification and revoked-session denial.
+- Persistent OwnerSessionAuthority is preferred. A bootstrap bearer fallback is verified inside the transaction when persistent sessions are not configured, but has no per-session revocation semantics.
+- Tests authored, NOT EXECUTED. No external provider activation, ingestion, merge or deployment.
