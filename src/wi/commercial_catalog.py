@@ -30,6 +30,12 @@ def _json(value: Any) -> str:
 class CommercialCatalogService:
     """Append-only offers bound to Founder-approved, unrevised product versions."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, owner_sessions: Any, owner_id: str):
         if owner_sessions is None or not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("Owner session authority and owner ID are required")
@@ -39,7 +45,7 @@ class CommercialCatalogService:
         self.owner_sessions = owner_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_offers(
                     offer_id TEXT PRIMARY KEY, offer_revision INTEGER NOT NULL,
@@ -159,7 +165,7 @@ class CommercialCatalogService:
         for key,value in fields.items():
             if not isinstance(value,str) or not value.strip() or len(value)>4000:
                 raise CommercialCatalogError(f"{key} must be a non-empty bounded string")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             approval = db.execute("""SELECT asset_id,version_id,approval_id FROM owner_release_approvals
                 WHERE version_id=? AND owner_id=? AND status='OWNER_RELEASE_APPROVED_NOT_PUBLISHED'""",
                 (version_id,self.owner_id)).fetchone()
@@ -202,7 +208,7 @@ class CommercialCatalogService:
         self._owner(owner_session)
         if not isinstance(approval_evidence_ref,str) or not approval_evidence_ref.strip():
             raise CommercialCatalogError("Explicit Owner offer approval evidence is required")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             offer = db.execute("SELECT offer_id,version_id,release_approval_id FROM commercial_offers WHERE offer_id=? AND owner_id=?",
                                (offer_id,self.owner_id)).fetchone()
             if not offer:
@@ -223,7 +229,7 @@ class CommercialCatalogService:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise CommercialCatalogError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT offer_id FROM commercial_offers WHERE owner_id=? ORDER BY created_at DESC LIMIT ?",
                 (self.owner_id,limit)).fetchall()
@@ -231,7 +237,7 @@ class CommercialCatalogService:
 
     def get_offer(self, *, owner_session: str, offer_id: str) -> dict[str, Any]:
         self._owner(owner_session)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             offer = db.execute("SELECT * FROM commercial_offers WHERE offer_id=? AND owner_id=?",
                                (offer_id,self.owner_id)).fetchone()
