@@ -181,6 +181,7 @@ class MissionControlHttpTests(unittest.TestCase):
         self.memory_owner_sessions = OwnerSessionAuthority(
             b"mission-control-fgt-owner-session-secret-32bytes", self.database,
             owner_id="FGT", ttl_seconds=300)
+        self.server.memory_owner_sessions = self.memory_owner_sessions
         self.memory_owner_token = self.memory_owner_sessions.issue()
         self.profiles.owner_sessions = self.memory_owner_sessions
         def verify_principal(token):
