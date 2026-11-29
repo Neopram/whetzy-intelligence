@@ -565,3 +565,15 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Clarified the contracts in `src/wi/research_intelligence.py`; added `docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md`; indexed it.
 - No runtime behavior, schema, migration, route or database changed. No tests/scripts/AST inventory/Actions were executed; tests remain NOT EXECUTED.
 - No worker/provider/runtime/paid/financial operation, external ingestion, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller tracing and bounded intake-principal design remain open.
+
+
+## 37. EventLedger, InstitutionalGraph and DecisionJournal reconciliation — 2026-11-29
+
+- Added compartment-scoped authenticated graph reads in `src/wi/institutional.py`: the Owner facade now requires an explicit compartment, and the query returns only edges whose edge compartment and both endpoint-node compartments match. Cross-compartment edges are withheld from a single-compartment view. Raw unscoped graph reads remain internal-only.
+- Added regression intent in `tests/test_institutional.py` for compartment filtering, cross-compartment endpoint suppression and rejection of an authority-bound unscoped read. Updated existing Owner graph-facade calls to specify the compartment. Tests are AUTHORED / NOT EXECUTED.
+- Clarified DecisionJournal source contracts: legacy ID/metadata write methods and raw `get` / `brier_scores` are internal-only; authenticated runtime write facades derive canonical actors in the write transaction; Owner reads remain Owner-only; no agent-scoped forecast reader is claimed.
+- Clarified EventLedger `list_events` and `list_events_in_transaction` as internal projections whose caller must authenticate/authorize before returning event payloads.
+- Inspected Mission Control GET guards: `/api/events`, `/api/presence` and `/api/agents/{id}/events` are Owner-only before dispatch. No direct graph or DecisionJournal HTTP route was found in the inspected handler.
+- Added `docs/WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md` and indexed it.
+- No tests, scripts, AST inventories or Actions were executed. All authored tests remain NOT EXECUTED. No runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
+- This tranche closes the scoped graph/ledger/journal source contracts only. Full repository-wide EventLedger and GDI consumer inventory, manual callsite triage, agent/worker exposure verification, exact-SHA tests and independent review remain open. GDI-00B remains IN PROGRESS.
