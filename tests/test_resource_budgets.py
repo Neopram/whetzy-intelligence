@@ -715,5 +715,39 @@ class ResourceBudgetTests(unittest.TestCase):
 
 
 
+    def test_owner_budget_configuration_and_evidence_use_transaction_bound_sessions(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        self.budgets.set_limit_authenticated(owner_sessions=auth,owner_session=token,
+            dimension="tool",scope_id="auth-tool",period="2026-11-25",max_units=20)
+        self.budgets.set_alert_policy_authenticated(owner_sessions=auth,owner_session=token,
+            dimension="tool",scope_id="auth-tool",period="2026-11-25",
+            warning_percent=70,critical_percent=90)
+        self.budgets.record_provider_usage_evidence_authenticated(
+            owner_sessions=auth,owner_session=token,evidence_id="auth-usage-01",
+            provider="local-model",model_id="model-v1",evidence_ref="provider-export:auth-01",
+            evidence_sha256="e"*64,estimated_input_tokens=10,estimated_output_tokens=5,
+            reported_input_tokens=11,reported_output_tokens=4,
+            observed_at="2026-11-25T10:00:00Z")
+        self.assertEqual(observed,[True,True,True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.set_limit_authenticated(owner_sessions=auth,owner_session=revoked,
+                dimension="tool",scope_id="revoked-scope",period="2026-11-25",max_units=10)
+        with sqlite3.connect(self.db) as db:
+            exists=db.execute("SELECT 1 FROM resource_budget_limits WHERE dimension='tool' AND scope_id='revoked-scope'").fetchone()
+        self.assertIsNone(exists)
+
+
+
 if __name__ == "__main__":
     unittest.main()
