@@ -30,7 +30,9 @@ class ExternalProviderRegistry:
 
  def __init__(self,database:str|Path,*,owner_sessions:Any,runtime_sessions:Any,owner_id:str="FGT"):
   if owner_sessions is None or runtime_sessions is None or owner_id!="FGT": raise ValueError("Constitutional FGT Owner and runtime authorities required")
-  self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  self.database=str(Path(database).resolve());self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
+  if hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("ExternalProviderRegistry and OwnerSessionAuthority must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
@@ -48,28 +50,31 @@ class ExternalProviderRegistry:
     db.execute("ALTER TABLE external_provider_reviews ADD COLUMN conflict_of_interest INTEGER NOT NULL DEFAULT 1")
    if "conflict_declaration_ref" not in review_columns:
     db.execute("ALTER TABLE external_provider_reviews ADD COLUMN conflict_declaration_ref TEXT NOT NULL DEFAULT 'legacy-unverified'")
- def _owner(self,token):
-  ident=self.owner_sessions.verify(token)
+ def _owner(self,token,*,_connection=None):
+  ident=self.owner_sessions.verify(token,_connection=_connection)
   if getattr(ident,"owner_id",None)!=self.owner_id: raise PermissionError("FGT Owner authorization required")
  def register_provider(self,*,owner_session,display_label,legal_entity_ref,accountable_person_ref,jurisdiction_code,legal_status_ref,tax_status_ref,terms_acceptance_ref,privacy_review_ref,data_processing_role):
-  self._owner(owner_session);label=_ref(display_label,"Provider label",100)
+  label=_ref(display_label,"Provider label",100)
   refs=[_ref(x,n) for x,n in [(legal_entity_ref,"Legal entity evidence"),(accountable_person_ref,"Accountable person evidence"),(legal_status_ref,"Legal status evidence"),(tax_status_ref,"Tax status evidence"),(terms_acceptance_ref,"Terms acceptance evidence"),(privacy_review_ref,"Privacy review evidence")]]
   jurisdiction=_ref(jurisdiction_code,"Jurisdiction",8).upper()
   if not re.fullmatch(r"[A-Z0-9-]{2,8}",jurisdiction): raise ExternalProviderError("Invalid jurisdiction code")
   if not isinstance(data_processing_role,str) or data_processing_role not in self.DATA_ROLES: raise ExternalProviderError("Unsupported data-processing role")
   pid="extp-"+uuid.uuid4().hex;now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    db.execute("INSERT INTO external_provider_dossiers VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(pid,label,*refs[:2],jurisdiction,*refs[2:],data_processing_role,"DOSSIER_RECORDED_NOT_VERIFIED",now,now))
    db.execute("INSERT INTO external_provider_events VALUES(?,?,?,?,?,?,?)",(str(uuid.uuid4()),pid,self.owner_id,"PROVIDER_DOSSIER_RECORDED",terms_acceptance_ref,json.dumps({"status":"DOSSIER_RECORDED_NOT_VERIFIED","jurisdiction":jurisdiction,"data_processing_role":data_processing_role},sort_keys=True),now))
   return {"provider_id":pid,"status":"DOSSIER_RECORDED_NOT_VERIFIED","external_identity_verified":False,"external_account_created":False,"runtime_access":"DENIED","job_authority":"DENIED","payment_rights":"DENIED"}
  def list_providers(self,*,owner_session,limit=50):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise ExternalProviderError("limit must be 1..200")
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row;rows=db.execute("SELECT provider_id,display_label,jurisdiction_code,data_processing_role,status,created_at,updated_at FROM external_provider_dossiers ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
   return [dict(x)|{"internal_agent_identity":"NEVER_ASSIGNED","external_authentication":"NOT_CONFIGURED","runtime_access":"DENIED"} for x in rows]
  def record_capability(self,*,owner_session,provider_id,capability_name,version,scope,evidence_refs,expires_at):
-  self._owner(owner_session);name=_ref(capability_name,"Capability name",100)
+  name=_ref(capability_name,"Capability name",100)
   if isinstance(version,bool) or not isinstance(version,int) or version<1: raise ExternalProviderError("Version must be positive integer")
   if not isinstance(scope,dict) or set(scope)!={"allowed_tools","allowed_data_classes","deliverable_types"}: raise ExternalProviderError("Exact capability scope allowlists required")
   for key in ("allowed_tools","allowed_data_classes","deliverable_types"):
@@ -85,6 +90,8 @@ class ExternalProviderRegistry:
   refs=[_ref(x,"Capability evidence") for x in evidence_refs];expiry=_utc(expires_at,"Capability expiry")
   cid="cap-"+uuid.uuid4().hex;now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    provider=db.execute("SELECT status FROM external_provider_dossiers WHERE provider_id=?",(provider_id,)).fetchone()
    if not provider or provider[0]=="REVOKED": raise ExternalProviderError("Unknown or revoked provider")
    current=db.execute("SELECT MAX(version) FROM external_provider_capabilities WHERE provider_id=? AND capability_name=?",(provider_id,name)).fetchone()[0]
@@ -93,10 +100,11 @@ class ExternalProviderRegistry:
    db.execute("INSERT INTO external_provider_events VALUES(?,?,?,?,?,?,?)",(str(uuid.uuid4()),provider_id,self.owner_id,"CAPABILITY_DOSSIER_RECORDED",refs[0],json.dumps({"capability_id":cid,"version":version,"status":"DRAFT","expires_at":expiry},sort_keys=True),now))
   return {"capability_id":cid,"provider_id":provider_id,"version":version,"status":"DRAFT","execution_authority":"DENIED"}
  def list_capabilities(self,*,owner_session,limit=100):
-  self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200: raise ExternalProviderError("limit must be 1..200")
   now=datetime.now(timezone.utc)
   with self._connect() as db:
+   db.execute("BEGIN")
+   self._owner(owner_session,_connection=db)
    db.row_factory=sqlite3.Row
    rows=db.execute("""SELECT c.capability_id,c.provider_id,p.display_label,c.capability_name,c.version,
      c.scope_json,c.evidence_refs_json,c.expires_at,c.status,c.created_at,c.updated_at
@@ -142,8 +150,10 @@ class ExternalProviderRegistry:
     "conflict_declaration_ref":conflict_ref},sort_keys=True),now))
   return {"capability_id":capability_id,"reviewer_agent_id":reviewer,"status":status,"owner_approval_required":decision=="APPROVE_DOSSIER","execution_authority":"DENIED"}
  def approve_capability(self,*,owner_session,capability_id,approval_evidence_ref):
-  self._owner(owner_session);evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
+  evidence=_ref(approval_evidence_ref,"Founder approval evidence");now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT provider_id,status,expires_at FROM external_provider_capabilities WHERE capability_id=?",(capability_id,)).fetchone()
    if not row or row[1]!="REVIEWED_NOT_OWNER_APPROVED": raise ExternalProviderError("Independent positive review required")
    if datetime.fromisoformat(row[2]).astimezone(timezone.utc)<=datetime.now(timezone.utc):
@@ -154,8 +164,10 @@ class ExternalProviderRegistry:
    db.execute("INSERT INTO external_provider_events VALUES(?,?,?,?,?,?,?)",(str(uuid.uuid4()),row[0],self.owner_id,"CAPABILITY_OWNER_APPROVED_NOT_AUTHORIZED",evidence,json.dumps({"capability_id":capability_id,"status":"OWNER_APPROVED_NOT_AUTHORIZED"},sort_keys=True),now))
   return {"capability_id":capability_id,"status":"OWNER_APPROVED_NOT_AUTHORIZED","provider_activation":"DISABLED","job_authority":"DENIED"}
  def revoke_provider(self,*,owner_session,provider_id,evidence_ref,reason):
-  self._owner(owner_session);evidence=_ref(evidence_ref,"Revocation evidence");reason=_ref(reason,"Revocation reason",500);now=_now()
+  evidence=_ref(evidence_ref,"Revocation evidence");reason=_ref(reason,"Revocation reason",500);now=_now()
   with self._connect() as db:
+   db.execute("BEGIN IMMEDIATE")
+   self._owner(owner_session,_connection=db)
    row=db.execute("SELECT status FROM external_provider_dossiers WHERE provider_id=?",(provider_id,)).fetchone()
    if not row: raise ExternalProviderError("Unknown provider")
    db.execute("UPDATE external_provider_dossiers SET status='REVOKED',updated_at=? WHERE provider_id=?",(now,provider_id))
