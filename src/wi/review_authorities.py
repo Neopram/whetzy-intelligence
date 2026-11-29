@@ -66,8 +66,6 @@ class OwnerGrantedReviewerAuthority:
     def grant(self, *, owner_session: str, reviewer_session: str,
               categories: list[str], asset_scopes: list[str], clearance: str,
               approval_evidence_ref: str) -> str:
-        self._owner(owner_session)
-        _, principal = self.runtime_sessions.verify(reviewer_session)
         if not isinstance(categories, list) or any(not isinstance(item, str) for item in categories):
             raise ValueError("Reviewer categories must be a list of strings")
         normalized = sorted(set(item.upper() for item in categories))
@@ -85,16 +83,23 @@ class OwnerGrantedReviewerAuthority:
             raise ValueError("Owner approval evidence reference is required")
         grant_id = "rg-" + uuid.uuid4().hex
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
+            try:
+                _, principal = self.runtime_sessions.verify(reviewer_session, _connection=db)
+            except Exception as exc:
+                raise PermissionError("Reviewer runtime session is invalid or revoked") from exc
             db.execute("INSERT INTO reviewer_grants VALUES(?,?,?,?,?,?,?,datetime('now'))",
                 (grant_id, principal.agent_id, json.dumps(normalized), json.dumps(sorted(asset_scopes)),
                  clearance.strip(), approval_evidence_ref.strip(), self.owner_id))
         return grant_id
 
     def revoke(self, *, owner_session: str, grant_id: str, reason: str) -> None:
-        self._owner(owner_session)
         if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
             raise ValueError("Revocation reason is required")
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             active = db.execute("""SELECT 1 FROM reviewer_grants g
                 WHERE g.grant_id=? AND NOT EXISTS(
                     SELECT 1 FROM reviewer_grant_revocations r WHERE r.grant_id=g.grant_id)""",
