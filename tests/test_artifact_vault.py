@@ -263,5 +263,50 @@ class ArtifactVaultTests(unittest.TestCase):
         self.assertEqual(status, "DELETED")
         self.assertTrue(self.ledger.verify_chain()[0])
 
+
+
+    def test_backup_manifest_rejects_digest_path_mismatch(self):
+        import json
+        self.put()
+        backup = self.root / "unsafe-backup"
+        self.vault.backup(backup)
+        manifest_path = backup / "manifest.json"
+        manifest = json.loads(manifest_path.read_text("utf-8"))
+        manifest["artifacts"][0]["relative_path"] = "../../outside.enc"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.vault.verify_backup(backup)
+
+    def test_restore_audit_failure_leaves_recoverable_unreferenced_ciphertext(self):
+        from unittest.mock import patch
+        from wi.owner_auth import OwnerSessionAuthority
+        item = self.put()
+        backup = self.root / "restore-source"
+        self.vault.backup(backup)
+        restore_db = self.root / "restore-target.sqlite3"
+        restore_ledger = EventLedger(restore_db)
+        owner = OwnerSessionAuthority(
+            b"artifact-restore-owner-secret-32-bytes", restore_db, owner_id="FGT")
+        token = owner.issue()
+        restored_root = self.root / "restored-vault"
+        restored_vault = EncryptedArtifactVault(restore_db, restored_root,
+            restore_ledger, owner_id="FGT", encryption_provider=TestCipher(),
+            owner_sessions=owner)
+        with patch.object(restore_ledger, "append_in_transaction",
+                          side_effect=OSError("restore audit unavailable")):
+            with self.assertRaises(OSError):
+                restored_vault.restore_backup(owner_id="FGT", source=backup)
+        digest = item["artifact_hash"]
+        restored_file = restored_root / digest[:2] / (digest[2:] + ".enc")
+        self.assertTrue(restored_file.exists())
+        with sqlite3.connect(restore_db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM protected_artifacts").fetchone()[0], 0)
+        result = restored_vault.reconcile_orphan_files(
+            owner_token=token, min_age_seconds=0)
+        self.assertEqual(result, {"discovered": 1, "deleted": 1, "pending": 0})
+        self.assertFalse(restored_file.exists())
+        self.assertTrue(restore_ledger.verify_chain()[0])
+
+
 if __name__ == "__main__":
     unittest.main()
