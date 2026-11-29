@@ -357,5 +357,27 @@ class AgentMemoryIndexTests(unittest.TestCase):
 
 
 
+    def test_owner_memory_reads_and_export_verify_inside_read_transactions(self):
+        self._index(memory_id="memory-read-auth")
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        self.memory.get("memory-read-auth",owner_token=self.owner_token)
+        self.memory.list_review_queue(owner_token=self.owner_token)
+        self.memory.list_records(owner_token=self.owner_token)
+        self.memory.summary(owner_token=self.owner_token)
+        exported=self.memory.export(owner_token=self.owner_token,memory_id="memory-read-auth")
+        self.assertEqual(exported["content_record"]["content"],"A source-backed research lesson")
+        self.assertEqual(observed,[True]*6)
+        revoked=self.owner_sessions.issue()
+        self.owner_sessions.revoke(revoked)
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.list_records(owner_token=revoked)
+
+
+
 if __name__ == "__main__":
     unittest.main()
