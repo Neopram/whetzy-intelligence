@@ -64,9 +64,9 @@ class ReadOnlyPilot:
             raise PermissionError("Only the canonical Owner may control a pilot")
         return identity.owner_id
 
-    def _reviewer(self, agent_token: str):
+    def _reviewer(self, agent_token: str, *, _connection: sqlite3.Connection | None = None):
         try:
-            _, principal = self.runtime_sessions.verify(agent_token)
+            _, principal = self.runtime_sessions.verify(agent_token,_connection=_connection)
         except Exception as exc:
             raise PermissionError("A valid independent runtime reviewer session is required") from exc
         if principal.agent_id not in self.registered_agent_ids:
@@ -126,7 +126,6 @@ class ReadOnlyPilot:
 
     def record_independent_pass(self, *, agent_token: str, pilot_id: str,
                                 evidence_refs: list[str]) -> dict:
-        reviewer = self._reviewer(agent_token)
         if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
             raise ValueError("Invalid pilot identifier")
         if not isinstance(evidence_refs, list) or not evidence_refs or len(evidence_refs) > 32:
@@ -139,6 +138,7 @@ class ReadOnlyPilot:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            reviewer=self._reviewer(agent_token,_connection=db)
             row = db.execute("SELECT * FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone()
             if row is None:
                 raise KeyError(pilot_id)
