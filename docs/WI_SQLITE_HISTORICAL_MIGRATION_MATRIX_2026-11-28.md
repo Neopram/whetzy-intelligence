@@ -219,3 +219,21 @@ Existing factories already present in ProductLifecycle, AssetDevelopmentEngine, 
 The connection-policy regression now covers these stores in addition to the earlier tranche. It checks enforcement on every factory and asserts that invalid child rows are rejected; an AST guard asserts that raw sqlite3.connect calls occur only inside the designated _connect() factory for every covered class. AUTHORED — NOT EXECUTED.
 
 This is still a bounded source audit of the WI modules inspected to date, not proof that all REFERENCES declarations across all 126 changed modules have been discovered. Live foreign_key_check, legacy orphan handling, and exact-SHA test execution remain pending.
+
+
+## Third REFERENCES-store tranche — 2026-11-29
+
+The full 126-module src/wi source pass surfaced six additional stores whose DDL declared foreign-key relationships without applying connection-local enforcement consistently:
+
+- AccountingDocumentRegistry — payment evidence references accounting documents.
+- ChannelGovernanceService — channel events and listing drafts reference channel configurations.
+- CustomerSuccessService — case events reference support cases.
+- OwnerGrantedReviewerAuthority — revocations reference reviewer grants.
+- ScheduleRegistry — schedule occurrences reference scheduled jobs.
+- SuccessionRegistry — succession candidates reference succession roles.
+
+Each store now routes all of its own SQLite access through _connect(), enabling PRAGMA foreign_keys=ON and a 10-second busy timeout before statements or transactions. SchedulePoller was also changed to use ScheduleRegistry._connect() rather than opening independent connections, so its writes to the shared database inherit the same connection policy.
+
+The regression suite now covers 35 connection factories/stores and includes a dedicated AST guard proving SchedulePoller delegates to the registry factory. The 35-store count is source-level coverage inventory, not executed test evidence. All regression methods remain AUTHORED — NOT EXECUTED.
+
+Scope note: the 126-module scan identified the current set of literal REFERENCES / FOREIGN KEY declarations. Dynamic SQL, external plugins, runtime-generated schemas and databases not represented in those source modules still require separate review. Historical PRAGMA foreign_key_check, orphan remediation and transaction/ledger reconciliation remain open.
