@@ -169,6 +169,9 @@
       "AccessTeamName",
       "AccessApplicationAudienceTag",
       "AccessAppAndOwnerPolicyVerified"
-    ]
+    ],
+    "cloudflared_version": "2026.11.2",
+    "cloudflared_windows_amd64_msi_sha256": "b74b40da283fdbb45122b32af4d00b4227c80fb222c3b5ec0634a82f712c5836",
+    "cloudflared_release_url": "https://github.com/cloudflare/cloudflared/releases/tag/2026.11.2"
   }
 }
