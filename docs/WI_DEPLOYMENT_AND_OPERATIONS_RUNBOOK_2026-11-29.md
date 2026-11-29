@@ -435,3 +435,11 @@ Account state remains unchanged: no Cloudflare Access application, Owner-only Al
 The optional Windows remote-access path is not a cloud-hosted server. WI remains on the Founder PC and requires that PC, Mission Control and `cloudflared` to stay online. Railway remains a separate future cloud-hosting option blocked by the expired trial.
 
 Validation state: local tunnel regression tests authored/not executed; PowerShell scripts and `cloudflared` configuration not executed in this session. No remote access is claimed.
+
+## 14. Windows Cloudflare bootstrap hardening — 2026-11-29
+
+The branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` contains the Windows MSI installer, secure Tunnel config preparation, and guarded Tunnel runner. The generated ingress requires Cloudflare Access JWT validation at the origin (`originRequest.access.required: true`) with the exact team name and application AUD. The runner rejects configurations missing these controls and requires an Owner attestation that the Access app and Owner-only Allow policy have been configured.
+
+The Mission Control health endpoint bypass is limited to the Railway `PRIVATE_GATEWAY` mode; the local loopback tunnel does not bypass Host validation. The Windows local launcher now matches the repository's Python 3.11+ package requirement.
+
+No MSI installation, Cloudflare login, Access application, DNS route, Tunnel process or WI server was created or started. Scripts and tests remain authored/not executed; this branch is prepared separately from `main`.
