@@ -1,5 +1,5 @@
 # WI Collective Intelligence Fabric (WI-CIF)
-**Status:** architecture proposal; not implemented or activated.  
+**Status:** architecture proposal with CIF-1 evidence-envelope contract implemented; not RuntimeHost-integrated or activated.  
 **Owner:** FGT. **Scope:** cross-institutional cognition and decision quality.  
 **Design objective:** coordinate specialized agents as a governed intelligence institution, not an unconstrained swarm.
 
@@ -99,8 +99,8 @@ Any failed/expired evidence, unresolved critical objection, policy outage, budge
 | Correlated model error | use independent evidence/data tests, not more copies of same model |
 
 ## 7. Phased implementation
-CIF-0 (now): architecture/spec and gap mapping only.  
-CIF-1: define typed decision/evidence envelopes and canonical trace correlation using existing schemas.  
+CIF-0: architecture/spec and gap mapping documented.  
+CIF-1: typed evidence envelope and DecisionJournal persistence adapter IMPLEMENTED; regression tests authored, not executed; no RuntimeHost integration.  
 CIF-2: offline synthetic council simulator; no provider/network activation.  
 CIF-3: independent review/adversarial tests on read-only research dossiers.  
 CIF-4: temporal graph projection experiment against synthetic data; preserve current SQLite truth.  
