@@ -20,3 +20,18 @@ Tests are AUTHORED / NOT EXECUTED. No runtime, HTTP server, worker, provider or 
 
 ## Security invariant
 A caller-supplied identity string is not authentication. Approval and dispatch require a live Owner session whose authority is checked inside the exact SQLite transaction that commits the approval and task queue state.
+
+ 
+## Skill evidence binding and execution-time enforcement — 2026-11-29
+
+The AOS evolution branch extends the Owner-transactional dispatcher:
+- The selected independent assessment is copied into the canonical task payload as assessment ID, score, sample size, evidence reference, rubric version and runtime version.
+- The task.queued event records the same identity and evidence fields, allowing payload/ledger reconciliation.
+- AgentRuntime requires the same canonical KnowledgeRegistry/database and revalidates the current evidence after claim and again immediately before provider invocation.
+- A post-dispatch stale/revoked or generation-mismatched qualification fails closed to BLOCKED_RECONCILIATION. No blind retry or provider call is allowed.
+- The artifact records which qualification supported the provider-boundary validation.
+- The 1,000-row stale-event scan cap was removed; the reader streams invalidation events and rejects malformed records.
+
+Added/extended regression coverage includes task payload/ledger equality, stale evidence beyond 1,000 unrelated events, stale evidence after dispatch, staleness injected after model selection but before provider invocation, no-provider-call guarantees, and artifact evidence provenance.
+
+Tests are AUTHORED / NOT EXECUTED. Exact-SHA suite, CI and independent security review remain open. No runtime, HTTP server, worker, provider or migration was executed.
