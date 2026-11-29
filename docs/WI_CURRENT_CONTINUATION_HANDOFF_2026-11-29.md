@@ -395,3 +395,13 @@ Re-fetched after the implementation and documentation commits:
 - No automatic base merge, rebase, force-push, PR merge or deployment was performed. Reconcile these four documentation deltas deliberately before any future merge-readiness claim.
 - Exact-HEAD PR-triggered workflow runs returned: 0. No tests or scripts were executed; CI status is not claimed PASS.
 - GDI-00B remains IN_PROGRESS. No acceptance control or wave is promoted.
+
+
+## 16. InstitutionalGraph / DecisionJournal trust-boundary audit — 2026-11-29
+
+- Added `docs/WI_GDI_00B_GRAPH_JOURNAL_TRUST_BOUNDARY_FOLLOWUP_2026-11-29.md` and indexed it.
+- Reconfirmed that InstitutionalGraph raw primitives still permit calls without OwnerSessionAuthority, while the Owner façade verifies FGT inside the transaction. The façade does not yet enforce departmental compartment membership; raw neighbor reads have no compartment filter.
+- Reconfirmed that DecisionJournal Owner-authenticated outcome resolution/read snapshots are transaction-bound, while legacy proposal, forecast and envelope methods rely on trusted-caller identity metadata. Raw projections remain internal-only.
+- This audit identified the DecisionJournal runtime-authenticated write tranche documented in sections 17–19. It did not expose a route, agent tool or worker.
+- No tests, scripts, Actions, runtime, workers, providers, financial operations, database mutations, merge, deployment or Whetzy writes occurred during the audit itself.
+- GDI-00B remains IN_PROGRESS; graph compartment enforcement, raw primitive confinement and complete EventLedger actor-source reconciliation remain open.
