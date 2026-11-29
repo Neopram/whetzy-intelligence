@@ -427,3 +427,18 @@ The implementation has not been run on this branch in a local test environment. 
 ### Reviewer skill selection refinement
 
 When a reviewer holds both audit and independent-review declared skills, the Scheduler now evaluates each candidate skill against current KnowledgeRegistry evidence and chooses a currently qualified one. A stale audit credential no longer blocks an otherwise qualified independent-review credential; if none is current, review still fails closed. Regression coverage is authored for this fallback.
+
+ 
+## 15. JARVIS MissionContract API — 2026-11-29
+
+The deterministic builder has been composed into an authenticated preview API:
+- `JarvisMissionContractService` binds a structured proposal to an existing Founder Direct Line message ID.
+- Owner FGT is verified by Mission Control and again by CoordinationFabric; source author must be FGT.
+- The service reads the stored coordination payload, recomputes its canonical SHA-256 and compares the persisted payload digest to detect body/metadata tampering.
+- The source hash is injected by the service; callers cannot supply or override it.
+- ExecutiveAuthority records only the permitted `DRAFT_PLAN / PREPARE` action with request/contract digests.
+- The response is non-persisting and non-dispatching: `mission_persisted=false`, `dispatch_permitted=false`.
+
+New files: `src/wi/jarvis_mission_contracts.py`, `tests/test_jarvis_mission_contracts.py`. Mission Control route: `POST /api/owner/jarvis/mission-contract/propose`.
+
+The API accepts structured fields only. Free-form interpretation, mission persistence, PolicyEngine/team selection composition, digest-bound plan preview, explicit dispatch approval and progress supervision remain future work. Tests AUTHORED / NOT EXECUTED.
