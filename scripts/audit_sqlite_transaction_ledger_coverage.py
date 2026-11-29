@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-WRITE_SQL = re.compile(r"^\s*(INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+([A-Za-z_][\w.]*)", re.IGNORECASE)
+WRITE_SQL = re.compile(r"""^\s*(INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:"([^"]+)"|'([^']+)'|\[([^\]]+)\]|([A-Za-z_][\w.]*))""", re.IGNORECASE)
 BEGIN_SQL = re.compile(r"^\s*BEGIN(?:\s+IMMEDIATE|\s+EXCLUSIVE|\s+DEFERRED)?\b", re.IGNORECASE)
 END_SQL = re.compile(r"^\s*(COMMIT|ROLLBACK)\b", re.IGNORECASE)
 
@@ -89,7 +89,7 @@ def scan(root: Path) -> dict[str, Any]:
                     write = WRITE_SQL.match(sql)
                     if write:
                         operation = write.group(1).upper()
-                        table = write.group(2)
+                        table = next(value for value in write.groups()[1:] if value is not None)
                         entry["writes"].append({
                             "line": node.lineno, "method": function_name,
                             "operation": operation, "table": table,
