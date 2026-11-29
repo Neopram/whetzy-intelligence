@@ -243,7 +243,7 @@ class ArtifactVaultTests(unittest.TestCase):
         fresh = vault.root / fresh_digest[:2] / (fresh_digest[2:] + ".enc")
         fresh.parent.mkdir(parents=True, exist_ok=True)
         fresh.write_bytes(b"fresh ciphertext")
-        with self.assertRaises(ArtifactAccessDenied):
+        with self.assertRaises(PermissionError):
             vault.reconcile_orphan_files(owner_token="invalid-owner-token", min_age_seconds=3600)
         result = vault.reconcile_orphan_files(owner_token=token, min_age_seconds=3600)
         self.assertEqual(result, {"discovered": 1, "deleted": 1, "pending": 0})
