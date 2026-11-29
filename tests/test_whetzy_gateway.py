@@ -1,4 +1,5 @@
 import tempfile
+import json
 import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -33,7 +34,7 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
             purpose="Whetzy source audit",data_class="internal",expires_at=self.expiry,
             max_calls=2,reason_ref="owner:approval-1")
         values.update(overrides)
-        self.gateway.create_read_grant(**values)
+        return self.gateway.create_read_grant(**values)
 
     def _authorize(self,**overrides):
         values=dict(runtime_token=self.agent_token,grant_id="grant-1",request_id="request-1",
@@ -215,7 +216,7 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
 
     def test_rejects_split_ledger_database(self):
         with self.assertRaisesRegex(ValueError, "share one database"):
-            WhetzyGovernanceGateway(self.root / "other.db", owner_sessions=self.owner,
+            WhetzyGovernanceGateway(Path(self.temp.name) / "other.db", owner_sessions=self.owner,
                 runtime_sessions=self.runtime, ledger=self.ledger, owner_id="FGT")
 
     def test_grant_creation_rolls_back_if_audit_append_fails(self):
@@ -243,6 +244,51 @@ class WhetzyGovernanceGatewayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SessionAuthority must share one database"):
             WhetzyGovernanceGateway(self.db,owner_sessions=self.owner,
                 runtime_sessions=other_runtime,ledger=self.ledger,owner_id="FGT")
+
+    def test_owner_approval_is_an_exact_digest_bound_ledger_event(self):
+        receipt = self._grant()
+        self.assertEqual("grant-1", receipt["grant_id"])
+        self.assertGreater(receipt["owner_approval_event_id"], 0)
+        self.assertEqual(64, len(receipt["approval_digest"]))
+        result = self._authorize()
+        self.assertEqual(receipt["owner_approval_event_id"], result["owner_approval_event_id"])
+        self.assertEqual(receipt["approval_digest"], result["approval_digest"])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_tampered_owner_approval_digest_blocks_before_quota_use(self):
+        self._grant()
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE whetzy_access_grants SET approval_digest=? WHERE grant_id=?",
+                ("0" * 64, "grant-1"))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute(
+                "SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'"
+            ).fetchone()[0])
+            self.assertEqual(0, db.execute(
+                "SELECT COUNT(*) FROM whetzy_access_requests WHERE request_id='request-1'"
+            ).fetchone()[0])
+
+    def test_missing_owner_approval_event_blocks_before_quota_use(self):
+        self._grant()
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE whetzy_access_grants SET owner_approval_event_id=0 WHERE grant_id=?",
+                ("grant-1",))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(0, db.execute(
+                "SELECT calls_used FROM whetzy_access_grants WHERE grant_id='grant-1'"
+            ).fetchone()[0])
+
+    def test_owner_approval_event_payload_tampering_is_denied(self):
+        receipt = self._grant()
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE ledger_events SET payload_json=? WHERE event_id=?",
+                (json.dumps({"approval_digest": receipt["approval_digest"]}), receipt["owner_approval_event_id"]))
+        with self.assertRaises(WhetzyAccessDenied):
+            self._authorize()
 
 
 if __name__=="__main__":
