@@ -330,7 +330,7 @@ class EncryptedArtifactVault:
             referenced = {row[0] for row in db.execute(
                 "SELECT relative_path FROM protected_artifacts WHERE enabled=1 OR legal_hold=1")}
             known = {row[0] for row in db.execute(
-                "SELECT relative_path FROM artifact_file_recovery")}
+                "SELECT relative_path FROM artifact_file_recovery WHERE status='DISCOVERED'")}
             candidates = []
             for folder, dirs, files in os.walk(root, followlinks=False):
                 dirs[:] = [name for name in dirs if not (Path(folder) / name).is_symlink()]
@@ -356,9 +356,14 @@ class EncryptedArtifactVault:
             candidates.sort()
             for relative, size, mtime_ns in candidates[:limit]:
                 recovery_id = hashlib.sha256(relative.encode("utf-8")).hexdigest()
-                db.execute("""INSERT OR IGNORE INTO artifact_file_recovery
+                db.execute("""INSERT INTO artifact_file_recovery
                     (recovery_id,relative_path,observed_size,observed_mtime_ns,status,created_at,deleted_at)
-                    VALUES(?,?,?,?,'DISCOVERED',?,NULL)""",
+                    VALUES(?,?,?,?,'DISCOVERED',?,NULL)
+                    ON CONFLICT(relative_path) DO UPDATE SET
+                        observed_size=excluded.observed_size,
+                        observed_mtime_ns=excluded.observed_mtime_ns,
+                        status='DISCOVERED',created_at=excluded.created_at,deleted_at=NULL
+                    WHERE artifact_file_recovery.status='DELETED'""",
                     (recovery_id, relative, size, mtime_ns, utc_now()))
                 if db.execute("SELECT changes()").fetchone()[0]:
                     self.ledger.append_in_transaction(db, actor_id=self.owner_id,
