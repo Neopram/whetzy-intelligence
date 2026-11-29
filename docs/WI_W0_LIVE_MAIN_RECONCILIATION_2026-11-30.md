@@ -135,7 +135,7 @@ The 13 programme definitions are a work breakdown structure, not 13 deployed ser
 1. No concrete secret-manager-backed GitHub token provider; only a protocol and injected credential envelope exist.
 2. No dedicated Mission Control route calls the source reader. Current `/api/whetzy/*` exposes owner-gated status and local stewardship projections only.
 3. No synthetic Whetzy staging principal, live handshake, actual source read or staging contract test exists.
-4. The gateway's `reason_ref` is an opaque string. It is not independently resolved as a signed/digest-bound FGT approval over agent, repository, commit, resource, purpose, data class, expiry and quota.
+4. **Closed in source by merged PR #44:** grant creation now requires a live FGT Owner session in the grant/ledger transaction and binds the exact grant scope to the Owner-authenticated `whetzy.read_grant_created` EventLedger event ID plus SHA-256 digest. Each authorization revalidates the event, exact payload, digest, event hash and immediate predecessor link before quota use. `reason_ref` is supporting rationale, not approval proof. Residual limitation: this verifies the referenced event and immediate predecessor, not a full historical EventLedger scan or tamper-proof storage against a database administrator; exact-SHA tests and independent security review remain unexecuted.
 5. Product analytics, aggregate learning metrics, content quality, release telemetry and finance sources are not connected.
 6. No writes to Whetzy are implemented or authorized.
 
