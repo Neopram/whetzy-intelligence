@@ -36,13 +36,19 @@ def _sha(value: str,field: str)->str:
 class TokenPaperMarketEngine:
     """Owner-created fixed assumptions plus opt-in Agent paper intents."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self,database: str|Path,*,owner_sessions: Any,runtime_sessions: Any,owner_id: str="FGT"):
         if owner_sessions is None or runtime_sessions is None:
             raise ValueError("Owner and runtime session authorities are required")
         self.database=str(database);self.owner_sessions=owner_sessions
         self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_paper_markets(
                 market_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,scenario_id TEXT NOT NULL,
@@ -94,7 +100,7 @@ class TokenPaperMarketEngine:
             raise TokenPaperMarketError("observed_at must be timezone-aware ISO-8601") from exc
         market_id="tpm-"+uuid.uuid4().hex
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             proposal=db.execute("SELECT status FROM token_readiness_proposals WHERE proposal_id=?",(proposal_id,)).fetchone()
             if proposal is None: raise TokenPaperMarketError("Unknown token proposal")
@@ -140,7 +146,7 @@ class TokenPaperMarketEngine:
         rationale=_sha(rationale_sha256,"rationale_sha256")
         key=_text(idempotency_key,"idempotency_key",128)
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row;db.execute("BEGIN IMMEDIATE")
             market=db.execute("SELECT * FROM token_paper_markets WHERE market_id=?",(market_id,)).fetchone()
             if market is None: raise TokenPaperMarketError("Unknown paper market")
@@ -200,7 +206,7 @@ class TokenPaperMarketEngine:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise TokenPaperMarketError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM token_paper_markets ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
             return [{"market_id":r["market_id"],"proposal_id":r["proposal_id"],"scenario_id":r["scenario_id"],
@@ -214,7 +220,7 @@ class TokenPaperMarketEngine:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=300:
             raise TokenPaperMarketError("limit must be between 1 and 300")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             market=db.execute("SELECT * FROM token_paper_markets WHERE market_id=?",(market_id,)).fetchone()
             if market is None: raise TokenPaperMarketError("Unknown paper market")
