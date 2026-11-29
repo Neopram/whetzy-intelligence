@@ -29,7 +29,20 @@ if ($Port -lt 1 -or $Port -gt 65535) {
 
 $Cloudflared = Get-Command "cloudflared.exe" -ErrorAction SilentlyContinue
 if (-not $Cloudflared) {
-    $Cloudflared = Get-Command "cloudflared" -ErrorAction Stop
+    $Cloudflared = Get-Command "cloudflared" -ErrorAction SilentlyContinue
+}
+if ($Cloudflared) {
+    $CloudflaredPath = if ($Cloudflared.Path) { $Cloudflared.Path } else { $Cloudflared.Source }
+} else {
+    $PF86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    $Candidates = @(
+        (Join-Path $env:ProgramFiles "cloudflared\cloudflared.exe"),
+        (Join-Path $PF86 "cloudflared\cloudflared.exe")
+    )
+    $CloudflaredPath = $Candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
+if (-not $CloudflaredPath) {
+    throw "cloudflared.exe was not found. Run scripts/install_cloudflared.ps1 or add its installation directory to PATH."
 }
 $Config = (Resolve-Path -LiteralPath $ConfigPath).Path
 $Yaml = Get-Content -Raw -LiteralPath $Config
@@ -109,7 +122,7 @@ foreach ($ProtectedFile in @($Config, $CredentialPath, $AccountCertificate)) {
 }
 
 # Validate the same protected config that will be used to start the Tunnel.
-& $Cloudflared.Source tunnel --config $Config ingress validate
+& $CloudflaredPath tunnel --config $Config ingress validate
 if ($LASTEXITCODE -ne 0) {
     throw "cloudflared rejected the ingress configuration."
 }
@@ -119,7 +132,7 @@ Write-Host "cloudflared will validate Access JWTs for team '$AccessTeamName' and
 Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
 Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
 Write-Host "Press Ctrl+C to stop the tunnel."
-& $Cloudflared.Source tunnel --config $Config run $TunnelId
+& $CloudflaredPath tunnel --config $Config run $TunnelId
 if ($LASTEXITCODE -ne 0) {
     throw "cloudflared exited with code $LASTEXITCODE."
 }
