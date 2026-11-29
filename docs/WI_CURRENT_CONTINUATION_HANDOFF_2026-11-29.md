@@ -1092,3 +1092,27 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
 - No runtime process, worker, external channel, model provider, GPU job, VM, paid service, deployment, merge or Whetzy write was activated.
 - Continue only on the evolution branch until a coherent Draft child PR can target PR #25's integration branch. Keep PR #25 Draft and main unchanged.
+
+ 
+## P0 qualification-integrity implementation — 2026-11-29
+
+### Source changes
+- src/wi/training.py — removed LIMIT 1000 from career.skill.staled validation; cursor streamed; malformed/non-object event payload fails closed.
+- src/wi/mission_plan_dispatcher.py — copied complete selected assessment snapshot into durable task payload in the same transactional dispatch, matching the task.queued event.
+- src/wi/runtime.py — added required same-database KnowledgeRegistry, RuntimeQualificationChanged, post-claim evidence validation, final pre-provider session/evidence validation, audit event and artifact qualification metadata. Stale qualification is blocked for Owner reconciliation, never auto-retried.
+- src/wi/runtime_host.py — injects the canonical KnowledgeRegistry into AgentRuntime.
+- tests/test_training.py — regression beyond previous 1,000-event scan window.
+- tests/test_mission_plan_dispatcher.py — verifies equality between persisted task payload and task.queued evidence.
+- tests/test_runtime.py — Academy evidence fixture, updated AgentRuntime construction to inject canonical registry, stale-after-dispatch and stale-after-model-selection no-provider-call tests, artifact evidence provenance assertions.
+
+### Safety/compatibility note
+- Runtime manually enqueued tasks now also require a current independent assessment for the exact runtime generation, even when they do not carry the full dispatch evidence snapshot. Tasks created by MissionPlanDispatcher carry all pin fields and must match them exactly.
+- The final evidence validation is the last local pre-provider boundary. It cannot retroactively stop a provider request already in flight if revocation arrives after this boundary; that remains a separate in-flight cancellation/reconciliation concern.
+- Final preflight failure releases model/compute budget reservations and local provider request quota before provider invocation.
+
+### Test state and operational state
+- Regression tests have been authored and fixtures updated, but no test suite was executed in this session. Do not mark any test passed.
+- CI remains manual/workflow_dispatch only; no Actions run was dispatched.
+- PR #25 remains Draft and unchanged; main is unchanged.
+- No worker, provider, external channel, GPU, VM, deployment, paid service, live financial capability or Whetzy write was enabled.
+- Continue with independent reviewer lifecycle and ContextManifest runtime binding only after checking current scheduler/reviewer and ContextRegistry contracts.
