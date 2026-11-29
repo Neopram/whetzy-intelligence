@@ -39,6 +39,12 @@ class CustomerSuccessService:
     STATUSES = {"IN_PROGRESS", "WAITING_CUSTOMER", "RESOLVED", "CLOSED", "ESCALATED"}
     RETENTION_DAYS = 365
 
+    def _connect(self) -> sqlite3.Connection:
+        db = self._connect()
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, *, owner_sessions: Any,
                  runtime_sessions: Any, owner_id: str):
         if owner_sessions is None or runtime_sessions is None:
@@ -50,7 +56,7 @@ class CustomerSuccessService:
         self.runtime_sessions = runtime_sessions
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS support_cases(
                 case_id TEXT PRIMARY KEY, customer_ref_hash TEXT NOT NULL, order_id TEXT,
                 category TEXT NOT NULL, severity TEXT NOT NULL, status TEXT NOT NULL,
@@ -121,7 +127,7 @@ class CustomerSuccessService:
         now = _now()
         retention_until = now + timedelta(days=self.RETENTION_DAYS)
         escalation = severity in {"HIGH", "CRITICAL"} or category in {"PRIVACY", "COMPLAINT"}
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             if order_id:
                 order = db.execute("SELECT buyer_ref_hash FROM commercial_orders WHERE order_id=?", (order_id,)).fetchone()
                 if not order or order[0] != customer_ref_hash:
@@ -152,7 +158,7 @@ class CustomerSuccessService:
         self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise CustomerSuccessError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT case_id,order_id,category,severity,status,summary,
                 created_at,updated_at,purpose_ref,intake_actor_id,retention_until,legal_hold,redacted_at
@@ -172,7 +178,7 @@ class CustomerSuccessService:
             raise CustomerSuccessError("Unsupported case status")
         evidence = self._validate_ref(evidence_ref, "Decision evidence reference")
         note = self._validate_summary(decision_note)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             row = db.execute("SELECT status,legal_hold,redacted_at FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -197,7 +203,7 @@ class CustomerSuccessService:
         if not isinstance(enabled, bool):
             raise CustomerSuccessError("Legal hold state must be boolean")
         evidence = self._validate_ref(evidence_ref, "Legal hold evidence")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             row = db.execute("SELECT legal_hold FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -216,7 +222,7 @@ class CustomerSuccessService:
         evidence = self._validate_ref(evidence_ref, "Erasure authorization evidence")
         reason = self._validate_ref(reason, "Erasure reason", 500)
         now = _stamp()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             row = db.execute("SELECT status,legal_hold,redacted_at FROM support_cases WHERE case_id=?", (case_id,)).fetchone()
             if not row:
                 raise CustomerSuccessError("Unknown support case")
@@ -239,7 +245,7 @@ class CustomerSuccessService:
     def retention_preview(self, *, owner_session: str) -> dict[str, Any]:
         self._owner(owner_session)
         now = _stamp()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             expired = db.execute("""SELECT COUNT(*) FROM support_cases
                 WHERE retention_until IS NOT NULL AND retention_until<=?
                 AND status IN ('RESOLVED','CLOSED') AND legal_hold=0 AND redacted_at IS NULL""", (now,)).fetchone()[0]
@@ -254,7 +260,7 @@ class CustomerSuccessService:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise CustomerSuccessError("limit must be between 1 and 200")
         now = _stamp()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             rows = db.execute("""SELECT case_id FROM support_cases WHERE retention_until<=?
                 AND status IN ('RESOLVED','CLOSED') AND legal_hold=0 AND redacted_at IS NULL
                 ORDER BY retention_until LIMIT ?""", (now, limit)).fetchall()
