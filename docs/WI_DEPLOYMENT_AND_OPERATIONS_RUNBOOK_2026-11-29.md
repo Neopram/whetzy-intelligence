@@ -234,10 +234,10 @@ This sets:
 Terminal 2 — validate and run the already-created Tunnel:
 
 ```powershell
-.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>"
+.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -AccessAppAndOwnerPolicyVerified
 ```
 
-The script verifies the UUID, loopback origin, Host override and credentials-file existence; applies a user-only ACL to the Tunnel credentials file; validates ingress; then starts `cloudflared`. It does not create DNS routes or modify Cloudflare account settings.
+The script refuses to run unless the operator passes `-AccessAppAndOwnerPolicyVerified` after checking the exact Cloudflare Access application and Owner-only Allow policy in the dashboard. It verifies the UUID, hostname, loopback origin, Host override and credentials-file existence; applies user-only ACLs to the Tunnel credential, account certificate and config; validates ingress; then starts `cloudflared`. The switch is an operator attestation, not an API-side verification. The script does not create DNS routes or modify Cloudflare account settings.
 
 ### 6.4 Security properties and limits
 
