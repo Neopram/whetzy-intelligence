@@ -561,3 +561,19 @@ PR #25 was OPEN / DRAFT / unmerged, GitHub mergeable=true; branch `integration/w
 3. Build a capability/compatibility matrix before any dependency integration.
 4. Implement WI-CIF only as a schema/contract and offline synthetic proof first, reusing current runtime and governance.
 5. Keep PR #25 Draft and defer exact-SHA full verification to the clean local final run. No merge, deployment, provider/worker activation, Whetzy write or financial operation.
+
+
+## 12. Executive Intelligence read-authorization tranche — 2026-11-29
+
+The next source-level wave addressed check/use gaps in ExecutiveBriefing and ExecutiveTelemetry:
+- briefing reads, mission/approval projections and immutable briefing insert now verify the live Owner session inside their respective SQLite read/write transactions;
+- telemetry verifies Owner in the same read transaction as ledger verification/latest-event/count and mission projections;
+- EventLedger exposes connection-aware read helpers while preserving existing public methods;
+- both executive services reject split database wiring across service, ledger and OwnerSessionAuthority;
+- regression tests were authored for transaction-bound authorization and split-database rejection.
+
+Audit: `docs/WI_EXECUTIVE_INTELLIGENCE_READ_AUTHORIZATION_AUDIT_2026-11-29.md`. Tests remain NOT EXECUTED. No static auditor, test suite, worker, provider, financial operation or deployment was run.
+
+Exact current branch HEAD after this tranche's documentation update must be re-fetched; the last observed code HEAD before the audit document was `110a862f94930a52d880d6a8080cd45bb6725fd3`. PR #25 remains Draft and unmerged.
+
+Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine direct read methods and legacy CouncilGovernance consumers; preserve caller compatibility and do not infer that a service method is unused merely because a text search returned no indexed results.
