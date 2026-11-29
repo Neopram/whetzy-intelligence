@@ -353,3 +353,16 @@ Added regression coverage for stage timeout reconciliation, orphaned staged secr
 ### Owner API for explicit key-rotation reconciliation — 2026-11-29
 
 Mission Control now exposes `POST /api/owner/runtime/reconcile-key-rotation` with an explicit `phase` discriminator (`stage`, `activation`, `restart`). It dispatches only to the corresponding Owner reconciliation method, rejects phase-inappropriate fields, and requires the authenticated principal's actor ID to equal the coordinator's canonical Owner ID. The existing rotate/retry routes now enforce the same canonical identity and reject unexpected payload fields. Restart retry claims also append a same-transaction EventLedger event before calling the external process manager. HTTP contract regressions are authored, not executed.
+
+
+### External-action reconciliation HTTP trust boundary — 2026-11-29
+
+A source audit found that Mission Control's action reconciliation routes were calling the low-level `resolve()`, `history()` and `list_unresolved()` APIs using only an Owner ID copied from an earlier principal check. That left a revocation window between HTTP authentication and the durable action/budget transaction.
+
+Corrected the HTTP boundary:
+- `POST /api/owner/runtime/actions/reconcile` now calls `resolve_authenticated()`; Owner session verification occurs inside the same `BEGIN IMMEDIATE` transaction as action state, budget disposition, reconciliation audit and EventLedger changes.
+- The unresolved-action inventory and history GET routes now use new authenticated methods that verify the Owner session on the same SQLite read transaction as the returned rows.
+- Invalid/revoked sessions retain 401 semantics; a valid session for a different configured Owner remains forbidden.
+- History query inputs are bounded and validated.
+
+Added regression coverage for transaction-bound inventory/history reads and revoked Owner sessions across the HTTP endpoints. Tests authored, not executed.
