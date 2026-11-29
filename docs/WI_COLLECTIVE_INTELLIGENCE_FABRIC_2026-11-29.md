@@ -143,3 +143,6 @@ These are not all RuntimeHost-wired. The graph and DecisionJournal are IMPLEMENT
 The first implementation slice now exists: `src/wi/decision_envelope.py` validates and hashes evidence-carrying decision envelopes; `DecisionJournal.create_from_envelope()` persists them through the existing journal and EventLedger transaction. It rejects secret-bearing/unknown permission fields, missing evidence, cross-compartment evidence, false independence metadata and unresolved critical/high objections at policy-readiness. It records proposals only and has no execution authority.
 
 This is IMPLEMENTED at the pure contract/service-adapter layer, not RuntimeHost-integrated. The envelope's agent/model identity metadata is not authenticated by the schema; the trusted orchestrator must bind each opinion to a real runtime session before calling the internal persistence primitive. Tests are authored, not executed. See `WI_CIF_1_EVIDENCE_ENVELOPE_IMPLEMENTATION_2026-11-29.md`.
+
+
+CIF-1 envelope opinions now bind runtime_run_id, trace_ref, model version, prompt digest and output digest as required provenance fields. This enables future replay/audit correlation but does not authenticate those values; only the trusted runtime orchestrator can attest the mapping.
