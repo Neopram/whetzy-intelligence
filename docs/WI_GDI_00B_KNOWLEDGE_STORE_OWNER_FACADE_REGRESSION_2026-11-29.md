@@ -76,3 +76,10 @@ Added `KnowledgeStore.get_reviewed_document_bytes_authenticated(document_id, own
 Added `test_authenticated_reviewed_bytes_require_live_owner_session` to `tests/test_knowledge.py`. It composes a real OwnerSessionAuthority, checks that byte retrieval uses an active caller transaction, verifies returned bytes only for a reviewed rights-cleared document, and verifies that a revoked Owner session is denied.
 
 The GDI consumer scanner now recognizes `get_reviewed_document_bytes_authenticated`, and its synthetic test asserts discovery of this new facade. These tests are AUTHORED / NOT EXECUTED.
+
+
+### Persistent-session requirement — fail closed
+
+The Owner byte-read facade now rejects operation when persistent OwnerSessionAuthority is absent. It does not accept the environment bootstrap bearer fallback for complete document bytes. This ensures the byte-read boundary has individual session revocation semantics rather than relying on a long-lived static bootstrap credential.
+
+Added test_authenticated_reviewed_bytes_fail_closed_without_persistent_sessions to tests/test_knowledge.py to assert this refusal. Together with the successful/revoked-session test, both positive and missing-authority paths are now represented in source. Both tests remain AUTHORED / NOT EXECUTED.
