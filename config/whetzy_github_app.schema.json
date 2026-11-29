@@ -92,7 +92,8 @@
         "permissions",
         "maximum_lifetime_seconds",
         "cache_in_memory_only",
-        "redirects"
+        "redirects",
+        "expiry_tolerance_seconds"
       ],
       "properties": {
         "endpoint": {
@@ -122,6 +123,9 @@
         },
         "redirects": {
           "const": "DENY"
+        },
+        "expiry_tolerance_seconds": {
+          "const": 120
         }
       },
       "additionalProperties": false
