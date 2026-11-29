@@ -65,3 +65,9 @@ The full request's financial, blockchain, ERP/CRM, computer-use, UI, local infer
 
 ## Evidence limitations
 This document records repository metadata and license-file excerpts inspected on 2026-11-29. It does not claim complete code-level reverse engineering, security audit, release compatibility, dependency SBOM, runtime benchmark or legal advice. Every adoption requires a pinned commit, full license/dependency scan, threat model, synthetic benchmark and FGT-approved integration plan.
+
+
+## Discovery wave B — 2026-11-29
+A second source-check wave added A2A, MCP Python SDK, OpenTelemetry Python, Inspect AI, Promptfoo, OPA, OpenBao, Polars, Blockscout, Foundry, Freqtrade, Qlib, LEAN, ERPNext and n8n. See `WI_GLOBAL_OPEN_SOURCE_DISCOVERY_WAVE_B_2026-11-29.md`.
+
+Critical license observations: Blockscout uses a custom licence effective 2026-11-20; n8n uses a Sustainable Use License with separately licensed EE paths; Freqtrade and ERPNext use GPL-3.0; OpenBao uses MPL-2.0; Foundry publishes MIT and Apache-2.0 license files. These are not treated as permissive blanket approvals. Google A2A license remains UNKNOWN because the exact license file could not be retrieved. No candidate is installed or approved for production.
