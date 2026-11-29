@@ -554,3 +554,9 @@ The schedule materialize endpoint now calls poll_once_authenticated(), which ver
 
 - MissionPlanDispatcher approval/dispatch now requires live Owner session verification inside the atomic SQLite transaction; raw owner_id string is no longer accepted as dispatch authorization.
 - Mission Control passes the matching OwnerSessionAuthority and original token. Regressions cover revoked sessions, transaction binding and split DB wiring. Authored, not executed.
+
+
+
+## Opportunity approval service authorization — 2026-11-29
+
+OpportunityRegistry's APPROVED transition now derives the ledger actor from a live Owner session verified in the same transaction as the status update and EventLedger append. Revoked sessions and split database authorities are rejected. Tests authored, not executed; service remains not RuntimeHost-wired.
