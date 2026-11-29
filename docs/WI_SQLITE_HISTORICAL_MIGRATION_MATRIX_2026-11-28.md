@@ -129,3 +129,12 @@ The following WI-owned stores now serialize constructor-time schema work with `B
 - `RuntimeHost`: process-session schema is validated after the known additive `process_id` migration and before interrupted-session recovery.
 
 New targeted regressions cover incompatible legacy layouts and DDL rollback for AgentMemoryIndex, LearningMemory, SessionAuthority and ArtifactVault. Tests are authored, NOT EXECUTED. These changes do not claim a complete historical production snapshot matrix: foreign-key/trigger parity, real supported release snapshots, multi-process startup races and exact-SHA fault injection remain for the final local verification phase.
+
+
+## Repository-wide executescript transaction fence — 2026-11-29
+
+A full source inventory of the 126 Python modules under `src/wi/` changed in the integration PR found 48 modules using SQLite `executescript` for schema bootstrap. The scripts now start with explicit `BEGIN IMMEDIATE;` so SQLite's implicit pre-script commit does not leave their DDL outside a transaction. The second InstitutionalGovernance trigger script was converted to two individual `db.execute` calls so it cannot implicitly commit the first schema transaction or the additive `owner_ratified_at` migration.
+
+Covered modules: Accounting (book, chart templates, controls, document registry, period close, policy registry); Agent Economy (core and policies); AQIL experiment/paper/research/risk; Asset Development/Lifecycle/Registry/Review; Channel Governance; Commercial Catalog/Evidence/Orders/Reconciliation; Customer Success; Experiment Governance; External Provider Registry; Founder Portfolio Reconciliation/Snapshots; Institutional Governance/Market Data; Knowledge; Mailbox; Marketplace Deliverable Assurance/Job Contracts; Opportunity Registry; Prototype Dossier; Release Readiness; Review Authorities; Subscription Operations; Tax Obligations; Token Contract Specs/Disclosures/Launch/Paper Market/Participation/Readiness/Readiness Reviews/Tokenomics; Treasury Compartments; Venture.
+
+Added a static source regression in `tests/test_sqlite_migration_matrix.py` that enumerates these 48 modules and asserts every recognized `executescript("""...")` starts with `BEGIN IMMEDIATE;`. This is a structural guard, not proof of historical schema compatibility, foreign-key correctness, or runtime transaction behavior. All tests remain AUTHORED / NOT EXECUTED.
