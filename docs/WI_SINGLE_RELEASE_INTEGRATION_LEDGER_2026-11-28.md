@@ -547,3 +547,10 @@ The schedule materialize endpoint now calls poll_once_authenticated(), which ver
 - No external package installed or executed. All unverified scorecard dimensions remain null; Blockscout custom license, n8n Sustainable Use License, GPL-3.0 projects and Restate BUSL-1.1 remain legal-review gates.
 - Added transaction-bound read verification for ExecutiveBriefing, ExecutiveTelemetry, ResourceBudgetLedger summary, ScheduleRegistry metrics and InstitutionalGovernance docket/journal/body/seat projections. EventLedger supports caller-owned read transactions.
 - Tests authored, not executed. PR #25 remains Draft and unmerged; no deployment, Whetzy writes or financial operations.
+
+
+
+## Mission-plan dispatch Owner-session closure — 2026-11-29
+
+- MissionPlanDispatcher approval/dispatch now requires live Owner session verification inside the atomic SQLite transaction; raw owner_id string is no longer accepted as dispatch authorization.
+- Mission Control passes the matching OwnerSessionAuthority and original token. Regressions cover revoked sessions, transaction binding and split DB wiring. Authored, not executed.
