@@ -2734,5 +2734,33 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIs(server.verify_principal, verifier)
         self.assertIsNone(coordination.verify_token)
 
+    def test_runtime_host_attach_checks_research_owner_authority_even_without_reviewer_service(self):
+        sessions = object()
+        canonical_owner_sessions = object()
+        database = "/tmp/wi-research-owner-no-reviewer-test.sqlite3"
+        research = SimpleNamespace(
+            database=database,
+            owner_sessions=object(),
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None,
+            database=database,
+            owner_sessions=canonical_owner_sessions,
+            verify_principal=verifier,
+            coordination=coordination,
+            research_intelligence=research,
+        )
+        with self.assertRaisesRegex(RuntimeError, "ResearchIntelligence must use"):
+            attach_runtime_host(server, {
+                "sessions": sessions,
+                "owner_sessions": canonical_owner_sessions,
+                "agent_ids": [],
+            })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+
 if __name__ == "__main__":
     unittest.main()
