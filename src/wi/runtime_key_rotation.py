@@ -201,6 +201,63 @@ class RuntimeKeyRotationCoordinator:
                 "status": final_status, "revoked_session_count": revoked,
                 "restart": restart, "secret_material_logged": False}
 
+
+    def reconcile_interrupted_restart(self, *, owner_session: str, operation_id: str,
+                                       observed_outcome: str,
+                                       evidence_refs: list[str]) -> dict[str, Any]:
+        """Owner-reconcile a restart call interrupted after claim; never replay uncertainty."""
+        if observed_outcome not in {"ACCEPTED", "NOT_ACCEPTED", "UNKNOWN"}:
+            raise ValueError("observed_outcome must be ACCEPTED, NOT_ACCEPTED or UNKNOWN")
+        if (not isinstance(evidence_refs, list) or not evidence_refs
+                or len(evidence_refs) > 32
+                or any(not isinstance(ref, str) or not ref.strip() or len(ref) > 1024
+                       or any(ord(ch) < 32 for ch in ref) for ref in evidence_refs)
+                or len(set(evidence_refs)) != len(evidence_refs)):
+            raise ValueError("One to 32 unique reconciliation evidence references are required")
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            identity = self.owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Canonical Owner identity required")
+            row = db.execute("""SELECT secret_version,status,restart_result_json
+                FROM runtime_key_rotation_operations WHERE operation_id=?""",
+                (operation_id,)).fetchone()
+            if row is None:
+                raise KeyError(operation_id)
+            if row["status"] in {"RESTART_REQUESTED", "RESTART_PENDING", "RESTART_OUTCOME_UNCERTAIN"}:
+                prior = json.loads(row["restart_result_json"] or "{}")
+                same = (prior.get("reconciled_outcome") == observed_outcome
+                    and prior.get("evidence_refs") == evidence_refs)
+                if same:
+                    return {"operation_id": operation_id, "status": row["status"],
+                        "observed_outcome": observed_outcome, "evidence_refs": evidence_refs,
+                        "automatic_retry": False, "idempotent_replay": True}
+                raise ValueError("Restart reconciliation is immutable; existing outcome or evidence differs")
+            if row["status"] != "RESTARTING":
+                raise ValueError("Only an interrupted RESTARTING operation can be reconciled")
+            status = {"ACCEPTED": "RESTART_REQUESTED",
+                      "NOT_ACCEPTED": "RESTART_PENDING",
+                      "UNKNOWN": "RESTART_OUTCOME_UNCERTAIN"}[observed_outcome]
+            result = {"accepted": observed_outcome == "ACCEPTED",
+                "manager": "owner_reconciled", "reconciled_outcome": observed_outcome,
+                "evidence_refs": evidence_refs, "automatic_retry": False}
+            changed = db.execute("""UPDATE runtime_key_rotation_operations
+                SET status=?,restart_result_json=?
+                WHERE operation_id=? AND status='RESTARTING'""",
+                (status, __import__("json").dumps(result, sort_keys=True), operation_id)).rowcount
+            if changed != 1:
+                raise RuntimeError("Interrupted restart state changed during Owner reconciliation")
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.restart_reconciled",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": row["secret_version"],
+                    "observed_outcome": observed_outcome, "evidence_refs": evidence_refs,
+                    "resulting_status": status, "automatic_retry": False})
+        return {"operation_id": operation_id, "status": status,
+            "observed_outcome": observed_outcome, "evidence_refs": evidence_refs,
+            "automatic_retry": False, "idempotent_replay": False}
+
     def retry_pending_restart(self, *, owner_session: str, operation_id: str,
                               timeout_seconds: int = 120) -> dict[str, Any]:
         if not self.configured:
