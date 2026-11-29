@@ -105,6 +105,10 @@ class ActionReconciler:
     def history_authenticated(self, *, owner_sessions: Any, owner_session: str,
                               agent_id: str, idempotency_key: str) -> list[dict[str, Any]]:
         """Verify Owner authority and read history in one consistent SQLite transaction."""
+        if not isinstance(agent_id, str) or not agent_id.strip() or len(agent_id) > 128:
+            raise ValueError("agent_id must contain 1–128 characters")
+        if not isinstance(idempotency_key, str) or not _KEY.fullmatch(idempotency_key):
+            raise ValueError("A printable 8–128 character idempotency key is required")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
