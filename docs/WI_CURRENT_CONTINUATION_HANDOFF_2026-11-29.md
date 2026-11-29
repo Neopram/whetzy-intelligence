@@ -541,3 +541,15 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Updated `docs/INDEX.md`.
 - No historical ledger rows, actor fields, hashes or databases were modified. No test/script/AST inventory, Actions, runtime, worker, provider, financial operation, deployment, merge or Whetzy write occurred.
 - This is a local write-contract hardening and partial manual provenance classification, not a complete repository-wide callsite reconciliation. GDI-00B remains IN PROGRESS; tests are not executed.
+
+
+## 35. KnowledgeStore write and caller-identity boundary — 2026-11-29
+
+- Inspected `src/wi/knowledge.py`, its test module and the KnowledgeStore routes in `src/wi/mission_control.py`.
+- Confirmed the Owner-token paths for source registration/enablement/disablement, document review, claim assessment and publisher-perspective review verify the live Owner session inside the write transaction. Legacy actor-ID paths only compare a caller-supplied string with configured Owner ID; they are not session authentication.
+- Classified `ingest_document` actor ID, `create_claim` author and `attach_evidence` actor ID as caller attribution, not authenticated connector/research principals. Their current transactions enforce domain invariants but do not authenticate the named caller.
+- Confirmed the inspected Mission Control KnowledgeStore routes are Owner-authenticated GET facades only; no KnowledgeStore write route was found in that handler.
+- Classified raw reads and `get_reviewed_document_bytes()` as internal-only. The latter checks review state and current source rights in one read snapshot but does not authenticate the caller or enforce department/compartment/claim/purpose scope.
+- Clarified these contracts in `src/wi/knowledge.py` docstrings and added `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`; updated `docs/INDEX.md`.
+- No behavior, schema, migration, route or database changed. No tests, scripts, AST inventory or Actions were executed. Tests remain NOT EXECUTED.
+- No worker/provider/runtime/paid/financial operation, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller inventory and bounded connector/research principal design remain open.
