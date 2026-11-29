@@ -16,7 +16,7 @@ from typing import Any
 TARGET_MODULES = {
     "knowledge": ("KnowledgeStore",),
     "research_intelligence": ("ResearchIntelligence",),
-    "institutional": ("InstitutionalGraph", "InstitutionalGraphOwnerAccess"),
+    "institutional": ("InstitutionalGraph", "InstitutionalGraphOwnerAccess", "DecisionJournal"),
 }
 
 TARGETS = {
