@@ -244,7 +244,7 @@ A subsequent implementation branch now provides a dedicated GitHub App installat
 The GitHub App provider implementation adds explicit in-memory token-cache invalidation, strict profile/scope validation, Windows-only DPAPI enforcement, vault-path isolation outside the repository, and source PEM ACL restriction before local import. The default profile remains disabled/not configured. This is a prepared capability and not a Whetzy connection.
 
 
-## 11. Post-PR #45 exact-main refresh — 2026-11-30
+## 11. Post-PR #46 exact-main refresh — 2026-11-30
 
 **Current main:** `fb911f835606c5fb243af73c59e73a2acfe83dab`.  
 **PR #46:** MERGED at this SHA.  
