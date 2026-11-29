@@ -61,6 +61,32 @@ class EngineeringAuditTests(unittest.TestCase):
             self.assertIn("PRAGMA USER_VERSION", operations)
             self.assertTrue(any("BEGIN IMMEDIATE" in item["kind"] for item in inventory["transaction_sites"]))
 
+    def test_sqlite_inventory_reports_schema_objects_and_constraints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "wi").mkdir(parents=True)
+            source = root / "src" / "wi" / "schema.py"
+            source.write_text(
+                "import sqlite3\n"
+                "def initialize(db):\n"
+                "    db.execute('''CREATE TABLE IF NOT EXISTS child ("
+                "id TEXT PRIMARY KEY, parent_id TEXT NOT NULL, "
+                "state TEXT UNIQUE CHECK(state IN ('OPEN','CLOSED')), "
+                "FOREIGN KEY(parent_id) REFERENCES parent(id))''')\n"
+                "    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS uq_child_id ON child(id)')\n"
+                "    db.execute('CREATE TRIGGER IF NOT EXISTS child_guard BEFORE UPDATE ON child BEGIN SELECT 1; END')\n",
+                encoding="utf-8",
+            )
+            report = MODULE.scan(root)
+            facts = report["sqlite_inventory"]["schema_facts"]
+            kinds = {fact["kind"] for block in facts for fact in block["facts"]}
+            self.assertTrue({"table", "index", "trigger", "foreign_key", "references",
+                "check", "unique", "not_null", "primary_key"}.issubset(kinds))
+            table_names = {fact["name"] for block in facts for fact in block["facts"]
+                if fact["kind"] == "table"}
+            self.assertIn("child", table_names)
+            self.assertEqual(report["summary"]["sqlite_schema_fact_blocks"], len(facts))
+
     def test_invalid_json_is_reported_without_crashing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
