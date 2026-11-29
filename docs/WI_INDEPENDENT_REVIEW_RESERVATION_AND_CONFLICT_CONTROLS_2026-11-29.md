@@ -156,3 +156,15 @@ This is an implemented identity-and-clearance safeguard, **not** a reviewer rese
 ### Regression expansion — final acceptance surface
 
 A second authored regression, `test_final_acceptance_rejects_evaluator_without_task_compartment`, exercises `TaskScheduler.complete` directly. It confirms an authenticated evaluator lacking the task compartment cannot transition RUNNING to COMPLETED, the original task lease remains intact, no `task.accepted` event is appended, and the ledger chain remains valid. The shared resolver is therefore covered at both submission review and terminal acceptance; these tests still require exact-SHA execution.
+
+
+## 12. Qualification evaluator independence — implemented interim guard, 2026-11-29
+
+The reviewer qualification path now also excludes an Academy assessment if its evaluator is the author of the task currently under review. KnowledgeRegistry already rejects learner self-certification; the scheduler adds the task-specific conflict rule before accepting a skill assessment as reviewer qualification.
+
+- For each eligible audit/independent-review skill, the latest current assessment is considered only when its evaluator differs from the reviewer (canonical registry invariant) and the task author.
+- If every current review-skill assessment was evaluated by the author, reviewer resolution fails closed before task/submission mutation.
+- Added regression `test_task_author_cannot_certify_the_reviewer_for_the_same_task`: the author is set as evaluator for the reviewer's current skill evidence, then acceptance is denied; the submission remains PENDING and task remains AWAITING_REVIEW.
+- This is a task-specific qualification independence guard. It does not replace organizational conflict declarations, named reviewer reservations, or full independence review.
+
+The regression is authored and has not been executed on the current exact SHA.
