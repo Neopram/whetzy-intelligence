@@ -580,10 +580,7 @@ class KnowledgeStore:
                 actor_id = self._authorize_owner_read(db, owner_token)
                 reviewer_id = actor_id
             for ref in evidence_refs:
-                exists = db.execute("SELECT 1 FROM knowledge_documents WHERE document_id=? AND review_status='REVIEWED'",
-                                    (ref,)).fetchone()
-                if not exists:
-                    raise PermissionError("Perspective evidence must reference reviewed documents")
+                self._get_current_reviewed_document_row(db, ref)
             db.execute("""INSERT OR REPLACE INTO source_perspectives
                 (publisher_key,publisher,label,description,evidence_refs_json,reviewed_by,reviewed_at)
                 VALUES(?,?,?,?,?,?,?)""",
