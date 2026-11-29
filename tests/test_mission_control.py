@@ -1564,6 +1564,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             before = {
                 "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
                 "sources": db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0],
                 "documents": db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0],
                 "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
@@ -1587,6 +1588,7 @@ class MissionControlHttpTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             after = {
                 "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
                 "sources": db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0],
                 "documents": db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0],
                 "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
