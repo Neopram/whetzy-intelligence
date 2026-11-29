@@ -200,3 +200,14 @@ Added real-authority regression sources in `tests/test_review_authorities.py` fo
 ### Real authority composition regression source added — NOT EXECUTED
 
 Added `RealAuthorityPromotionIntegrationTests` to `tests/test_research_intelligence.py`. It composes the actual `OwnerSessionAuthority`, `SessionAuthority`, `OwnerGrantedReviewerAuthority`, `ResearchIntelligence` and `EventLedger` against one SQLite file. The authored cases cover successful Owner-approved promotion with a distinct active reviewer and denial after reviewer-grant revocation. These tests remain unexecuted and therefore provide no test-pass evidence.
+
+
+## Repeatable inventory follow-up — 2026-11-29
+
+A static discovery aid is now available at `scripts/wi_gdi_consumer_inventory.py`. It scans `src/` and `tests/` for target service class definitions, imported constructor aliases, constructor calls and candidate calls to known methods on KnowledgeStore, ResearchIntelligence, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+
+The tool deliberately does not claim complete call-graph resolution. It cannot prove receiver type, dynamic reachability, authorization, route exposure or departmental compartment access. Its method matches can include unrelated objects; every candidate requires manual triage. Missing matches do not prove the absence of callers.
+
+Regression source is in `tests/test_gdi_consumer_inventory.py`; both the tool and tests remain unexecuted. The exact reproduction commands and limitations are documented in `docs/WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md`.
+
+**Disposition:** this improves audit repeatability but does not close any P0 authorization gap. Continue the production caller map, EventLedger actor reconciliation, raw graph/journal confinement and real-authority concurrency/revocation evidence. GDI-00B remains IN_PROGRESS.
