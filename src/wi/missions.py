@@ -115,7 +115,9 @@ class MissionStore:
                 aggregate_id=mission_id, correlation_id=mission_id,
                 payload={"title": title, "acceptance": acceptance,
                          "owner_approval_required": owner_approval_required})
-            db.execute("INSERT INTO missions VALUES (?,?,?,?,?,?,?,?,?)",
+            db.execute("""INSERT INTO missions
+                (mission_id,title,department,status,acceptance_json,owner_approval_required,
+                 approval_ref,created_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?)""",
                 (mission_id, title, department, "DRAFT", json.dumps(acceptance),
                  int(owner_approval_required), None, created_by, event.timestamp_utc))
         return self.get(mission_id)
@@ -157,7 +159,8 @@ class MissionStore:
             domain=mission.department, event_type="mission.owner_approved",
             aggregate_id=mission_id, correlation_id=mission_id,
             payload={"approval_ref": approval_ref, "action_digest": action_digest})
-        db.execute("INSERT INTO mission_approvals VALUES (?,?,?,?,?)",
+        db.execute("""INSERT INTO mission_approvals
+            (approval_ref,mission_id,approved_by,action_digest,approved_at) VALUES(?,?,?,?,?)""",
             (approval_ref, mission_id, owner_id, action_digest, event.timestamp_utc))
 
     def transition(self, mission_id: str, new_status: str, *, actor_id: str,
