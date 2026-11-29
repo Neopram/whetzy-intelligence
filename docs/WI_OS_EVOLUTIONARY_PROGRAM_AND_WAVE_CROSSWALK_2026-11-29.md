@@ -308,3 +308,10 @@ The previously documented P0 is now implemented in source on this child branch. 
 
 - [Independent Review Reservation & Conflict Controls](WI_INDEPENDENT_REVIEW_RESERVATION_AND_CONFLICT_CONTROLS_2026-11-29.md): reuse task_submissions/TaskScheduler; add bounded, hash-bound reviewer reservation only after a canonical conflict-declaration source and schema migration inventory are resolved. Existing live-session and Academy evidence checks remain mandatory. No "full conflict-cleared independence" claim until the source exists.
 - [JARVIS Executive Mission Pipeline Integration](WI_JARVIS_EXECUTIVE_MISSION_PIPELINE_INTEGRATION_2026-11-29.md): bind Founder request, MissionContract and MissionPlan digests, then use existing MissionPlanDispatcher and FGT ratification. The current prepared-proposal endpoint is not a dispatch endpoint.
+
+
+### System-wide assurance overlay
+
+The [WI OS Deep System Assurance Atlas](WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md) contributes 120 falsifiable probes across boot/readiness, host lifecycle, identity, durable workflows, resource/model limits, data/memory, network/MCP, security/supply chain, application packages, UI/accessibility, observability, recovery/time and institutional/business outcomes. It is an assurance cross-cutting index, not a second registry; its controls map into WI-OS-00–12 and existing W0/AOS/canonical acceptance records.
+
+Windows host refinement: the reported machine is Windows 11 Home. The baseline must not rely on Windows Sandbox. Job Objects are a candidate for worker process-tree and resource limits but are not a complete security sandbox; stronger token/filesystem/network isolation needs separate tested controls.
