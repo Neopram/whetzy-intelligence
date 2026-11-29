@@ -817,3 +817,38 @@ Fetch exact live PR #25 metadata after this section commit; do not reuse the pre
 - Mission Control's read-only KnowledgeStore POST guard and its no-fall-through regression are also present. The guard refuses the exact `/api/knowledge` base path and nested paths before generic coordination dispatch.
 - No tests, scripts, AST inventories or Actions were run. No runtime, HTTP service, workers, providers, connectors, external ingestion, paid service, financial operation, merge, deployment or Whetzy write occurred.
 - This remains an implementation candidate, not an accepted or production-verified release. GDI-00B and all twelve legacy wave gates remain open.
+
+
+## 45. ResearchIntelligence Owner-authenticated intake facades — 2026-11-29
+
+### Code and trust boundary
+
+- Added `_authenticated_owner_id(db, owner_token)`, which requires persistent OwnerSessionAuthority, verifies the live session on the exact active SQLite connection and checks the configured ResearchIntelligence Owner.
+- Added `register_source_authenticated`, `create_claim_authenticated` and `add_evidence_authenticated`. Each begins an immediate write transaction, verifies the Owner in that transaction, persists the canonical verified Owner ID and appends the EventLedger event atomically.
+- The authenticated evidence intake records the Owner as submitter, not as independent reviewer. Existing claim-scoped reviewer authentication and separate Owner/reviewer promotion gates remain unchanged.
+- Legacy `register_source`, `create_claim` and `add_evidence` remain trusted internal primitives with caller-attributed IDs. No connector, HTTP route, worker capability or agent intake principal was invented.
+
+### Regression source and inventory
+
+- Added `test_authenticated_intake_binds_owner_identity_and_transaction` and `test_authenticated_intake_rejects_revoked_or_missing_owner_session_without_mutation` to `tests/test_research_intelligence.py`.
+- Tests cover three transaction-bound Owner checks, canonical actor attribution in the domain rows and EventLedger, and fail-closed denial without source/claim mutations.
+- Added all three facades to `scripts/wi_gdi_consumer_inventory.py`; expanded the synthetic operational-script inventory regression to detect calls to them.
+- Tests and inventory scripts remain AUTHORED / NOT EXECUTED. No AST report was generated.
+
+### Documentation and limits
+
+- Created `docs/WI_GDI_00B_RESEARCH_AUTHENTICATED_INTAKE_2026-11-29.md` and indexed it in `docs/INDEX.md`.
+- This tranche establishes a bounded Owner-only intake path; it does not complete repository-wide consumer reconciliation or make the legacy primitives safe for untrusted callers.
+- GDI-00B remains IN_PROGRESS pending generated/manual AST triage, raw primitive confinement, exact-SHA tests, browser E2E and independent security acceptance.
+- No runtime, HTTP service, worker, provider, connector or external ingestion was started. No paid service, financial transaction, wallet/custody action, signing, trading, merge, deployment or Whetzy write occurred.
+
+### Commit and blob evidence
+
+- Authenticated intake implementation: commit `b9e5eaa63d82ad096f90c8aad49dda0a282ce6a3`.
+- Authenticated intake regression tests: commit `ceeb9f580beab6636ec3ca3570e8c9611afa58db`.
+- GDI target method inventory: commit `94dfb7ed216ddef5cae413c68347d8c1a2d93f85`.
+- GDI synthetic consumer regression: commit `a30cb61aa08472a9db68d88f5d6aeace8c6e046f`.
+- New report: commit `c40a9ee55bd757dd729f2061990d341a5b3e6a96`.
+- Index update: commit `9ee8179a5add25c35dd1b24eb60d3fa51c220630`.
+
+Fetch exact PR metadata and verify all files after this section commit; do not infer acceptance from the presence of code or tests.
