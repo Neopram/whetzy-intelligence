@@ -63,7 +63,8 @@ class InstitutionalGraph:
 
     def add_node(self, *, node_id: str, node_type: str, label: str, compartment: str,
                  source_ref: str, confidence: float = 1.0, valid_from: str | None = None,
-                 valid_until: str | None = None, actor_id: str = "WI") -> dict[str, Any]:
+                 valid_until: str | None = None, actor_id: str = "WI",
+                 _owner_sessions: Any = None, _owner_session: str | None = None) -> dict[str, Any]:
         """Add a sourced graph entity; corrections are new events, not silent overwrites."""
         values = [_required(v, name) for v, name in (
             (node_id, "node_id"), (node_type, "node_type"), (label, "label"),
@@ -76,6 +77,11 @@ class InstitutionalGraph:
         created = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != "FGT":
+                    raise PermissionError("Only FGT may write the institutional graph")
+                actor_id = identity.owner_id
             db.execute("INSERT INTO graph_nodes VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (node_id, node_type, label, compartment, source_ref, confidence,
                         start, valid_until, "1.0.0", created))
@@ -91,7 +97,8 @@ class InstitutionalGraph:
     def add_edge(self, *, edge_id: str, source_node: str, target_node: str, relation: str,
                  compartment: str, source_ref: str, confidence: float = 1.0,
                  valid_from: str | None = None, valid_until: str | None = None,
-                 actor_id: str = "WI") -> dict[str, Any]:
+                 actor_id: str = "WI", _owner_sessions: Any = None,
+                 _owner_session: str | None = None) -> dict[str, Any]:
         """Connect two existing entities with a sourced, time-bounded relation."""
         edge_id, source_node, target_node, relation, compartment, source_ref, actor_id = [
             _required(v, name) for v, name in (
@@ -106,6 +113,11 @@ class InstitutionalGraph:
         with self._connect() as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != "FGT":
+                    raise PermissionError("Only FGT may write the institutional graph")
+                actor_id = identity.owner_id
             db.execute("INSERT INTO graph_edges VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (edge_id, source_node, target_node, relation, compartment, source_ref,
                         confidence, start, valid_until, "1.0.0", created))
@@ -118,10 +130,16 @@ class InstitutionalGraph:
                 "relation": relation, "compartment": compartment, "source_ref": source_ref,
                 "confidence": confidence, "event_id": event.event_id}
 
-    def neighbors(self, node_id: str, *, relation: str | None = None) -> list[dict[str, Any]]:
+    def neighbors(self, node_id: str, *, relation: str | None = None,
+                  _owner_sessions: Any = None, _owner_session: str | None = None) -> list[dict[str, Any]]:
         """Return both incoming and outgoing edges with the opposite endpoint."""
         _required(node_id, "node_id")
         with self._connect() as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != "FGT":
+                    raise PermissionError("Only FGT may read the institutional graph")
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT e.*, CASE WHEN e.source_node=? THEN e.target_node
                 ELSE e.source_node END AS neighbor_id FROM graph_edges e
@@ -137,42 +155,35 @@ class InstitutionalGraphOwnerAccess:
     """FGT-only trusted façade; raw graph methods are internal primitives."""
 
     def __init__(self, graph: InstitutionalGraph, owner_sessions: Any):
-        if owner_sessions is None:
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
             raise ValueError("A trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(graph.database).resolve():
+            raise ValueError("InstitutionalGraph and OwnerSessionAuthority must share one database")
         self.graph = graph
         self.owner_sessions = owner_sessions
-
-    def _owner(self, token: str):
-        try:
-            identity = self.owner_sessions.verify(token)
-        except Exception as exc:
-            raise PermissionError("Authenticated FGT Owner session required") from exc
-        if getattr(identity, "owner_id", None) != "FGT":
-            raise PermissionError("Only FGT may access the institutional graph")
-        return identity
 
     def add_node(self, *, owner_token: str, node_id: str, node_type: str, label: str,
                  compartment: str, source_ref: str, confidence: float = 1.0,
                  valid_from: str | None = None, valid_until: str | None = None) -> dict[str, Any]:
-        owner = self._owner(owner_token)
         return self.graph.add_node(node_id=node_id, node_type=node_type, label=label,
             compartment=compartment, source_ref=source_ref, confidence=confidence,
-            valid_from=valid_from, valid_until=valid_until, actor_id=owner.owner_id)
+            valid_from=valid_from, valid_until=valid_until,
+            _owner_sessions=self.owner_sessions, _owner_session=owner_token)
 
     def add_edge(self, *, owner_token: str, edge_id: str, source_node: str,
                  target_node: str, relation: str, compartment: str, source_ref: str,
                  confidence: float = 1.0, valid_from: str | None = None,
                  valid_until: str | None = None) -> dict[str, Any]:
-        owner = self._owner(owner_token)
         return self.graph.add_edge(edge_id=edge_id, source_node=source_node,
             target_node=target_node, relation=relation, compartment=compartment,
             source_ref=source_ref, confidence=confidence, valid_from=valid_from,
-            valid_until=valid_until, actor_id=owner.owner_id)
+            valid_until=valid_until, _owner_sessions=self.owner_sessions,
+            _owner_session=owner_token)
 
     def neighbors(self, *, owner_token: str, node_id: str,
                   relation: str | None = None) -> list[dict[str, Any]]:
-        self._owner(owner_token)
-        return self.graph.neighbors(node_id, relation=relation)
+        return self.graph.neighbors(node_id, relation=relation,
+            _owner_sessions=self.owner_sessions, _owner_session=owner_token)
 
 
 class DecisionJournal:
@@ -263,18 +274,23 @@ class DecisionJournal:
                 "forecast_key": forecast_key, "created_at": created, "event_id": event.event_id}
 
     def resolve(self, *, decision_id: str, outcome: float, evidence_ref: str,
-                actor_id: str) -> dict[str, Any]:
-        """Record a sourced outcome once; forecasts remain immutable."""
+                owner_sessions: Any, owner_session: str) -> dict[str, Any]:
+        """Record a sourced outcome once using a live Owner session in the write transaction."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and OwnerSessionAuthority must share one database")
         outcome = _probability(outcome, "outcome")
         if outcome not in (0.0, 1.0):
             raise ValueError("Brier outcome must be binary: 0 or 1")
         evidence_ref = _required(evidence_ref, "evidence_ref")
-        actor_id = _required(actor_id, "actor_id")
-        if actor_id != self.owner_id:
-            raise PermissionError("Only the configured owner can resolve a material decision in this prototype")
         resolved = utc_now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            identity = owner_sessions.verify(owner_session, _connection=db)
+            if identity.owner_id != self.owner_id:
+                raise PermissionError("Authenticated session is not the configured Owner")
+            actor_id = identity.owner_id
             decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
                 (decision_id,)).fetchone()
             if decision is None:
