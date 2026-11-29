@@ -1555,6 +1555,43 @@ class MissionControlHttpTests(unittest.TestCase):
             self.request("/api/knowledge/summary", headers={})
         self.assertEqual(raised.exception.code, 401)
 
+    def test_knowledge_http_boundary_rejects_posts_and_raw_byte_routes(self) -> None:
+        payload = {
+            "recipient_id": "test-agent",
+            "subject": "must not fall through to generic message dispatch",
+            "body": "knowledge write attempt",
+        }
+        with sqlite3.connect(self.database) as db:
+            before = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "sources": db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0],
+                "documents": db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0],
+                "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
+            }
+
+        for endpoint in (
+            "/api/knowledge/sources",
+            "/api/knowledge/documents/bytes",
+            "/api/knowledge/claims/review",
+        ):
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaises(HTTPError) as raised:
+                    self.request_json(endpoint, payload, token=self.owner_session)
+                self.assertEqual(raised.exception.code, 405)
+
+        with self.assertRaises(HTTPError) as byte_route:
+            self.request("/api/knowledge/documents/document-secret/bytes",
+                headers={"Authorization": "Bearer " + self.owner_session})
+        self.assertEqual(byte_route.exception.code, 404)
+
+        with sqlite3.connect(self.database) as db:
+            after = {
+                "events": db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0],
+                "sources": db.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0],
+                "documents": db.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0],
+                "claims": db.execute("SELECT COUNT(*) FROM knowledge_claims").fetchone()[0],
+            }
+        self.assertEqual(after, before)
     def test_revoked_owner_session_cannot_read_knowledge_projection(self) -> None:
         revoked = self.server.owner_sessions.issue()
         self.server.owner_sessions.revoke(revoked)
