@@ -171,3 +171,8 @@ Regression tests were added and are **NOT EXECUTED**. No connector activation, p
 ### Additional GDI provider-registry hardening — 2026-11-29
 
 The external provider dossier registry is now included in the transaction-bound authorization tranche. Owner dossier creation, capability recording, provider/capability inventory reads, capability Owner approval and provider revocation verify the session on the active SQLite transaction. Independent reviewer qualification remains a distinct runtime-principal check. Regression tests were authored, not executed.
+
+
+### Mission Control service-boundary gap discovered — 2026-11-29
+
+AQIL GET routes now reach transaction-authenticated service snapshots. However, the KnowledgeStore, ResearchIntelligence and PublicWebResearch GET projections are currently guarded at the Mission Control HTTP boundary without a demonstrated service-level Owner check in the same SQLite read transaction. This is a P0 follow-up for GDI-00B: add authenticated read facades and revoked-session regression tests rather than treating the HTTP precheck as sufficient.
