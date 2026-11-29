@@ -51,5 +51,30 @@ class ExecutiveTelemetryTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.telemetry.snapshot(owner_token=self.token)
 
+    def test_owner_session_is_verified_inside_the_same_read_transaction(self):
+        original = self.sessions.verify
+        calls = []
+        def verify_in_transaction(value, *, _connection=None):
+            self.assertIsNotNone(_connection)
+            self.assertTrue(_connection.in_transaction)
+            calls.append(True)
+            return original(value, _connection=_connection)
+        self.sessions.verify = verify_in_transaction
+        try:
+            self.telemetry.snapshot(owner_token=self.token)
+        finally:
+            self.sessions.verify = original
+        self.assertTrue(calls)
+
+    def test_constructor_rejects_split_ledger_or_owner_session_database(self):
+        other = Path(self.temp.name) / "other.sqlite3"
+        other_sessions = OwnerSessionAuthority(b"other-executive-telemetry-secret", other, owner_id="FGT")
+        with self.assertRaises(ValueError):
+            ExecutiveTelemetry(str(self.database), ledger=EventLedger(other),
+                owner_sessions=self.sessions, runtime_host={}, owner_id="FGT")
+        with self.assertRaises(ValueError):
+            ExecutiveTelemetry(str(self.database), ledger=self.ledger,
+                owner_sessions=other_sessions, runtime_host={}, owner_id="FGT")
+
 if __name__ == "__main__":
     unittest.main()
