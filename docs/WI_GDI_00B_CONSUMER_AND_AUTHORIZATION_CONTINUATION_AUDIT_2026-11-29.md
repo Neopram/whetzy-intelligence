@@ -1,0 +1,128 @@
+# WI GDI-00B — Consumer and authorization continuation audit
+**Date:** 2026-11-29  
+**Repository:** `Neopram/whetzy-intelligence`  
+**Canonical line:** PR #25 — `integration/wi-single-release-2026-11-28`  
+**Inspected branch ref:** `374c4be40b9068814ceb0cb364cd9cd7f6b354d1`  
+**Scope:** static source inspection only. No tests, scripts, workers, providers, Actions, deployment, merge or financial operation executed.
+
+## 1. Why this continuation exists
+
+The previous GDI-00B audit correctly identified service-level trust risks in ResearchIntelligence, KnowledgeStore and InstitutionalGraph. This continuation re-opened the live branch ref rather than assuming the SHA quoted by an older audit document was still current.
+
+The branch ref currently resolves to `374c4be40b9068814ceb0cb364cd9cd7f6b354d1`. The earlier audit's inspected SHA (`9ecba2b493bf0a22d036ad660fd2c3c4c1883fab`) is historical and must not be presented as the exact source inspected in this continuation.
+
+No source implementation was changed in this audit. The purpose is to define the next safe code tranche from the actual source contracts and avoid introducing a second reviewer registry or an incompatible authentication abstraction.
+
+## 2. ResearchIntelligence — concrete method boundary
+
+Inspected: `src/wi/research_intelligence.py` and `tests/test_research_intelligence.py`.
+
+| Method | Current behavior | Trust classification / next requirement |
+|---|---|---|
+| `register_source` | Accepts `registered_by`; persists source and ledger event in one write transaction | Trusted intake primitive; caller identity is not session-authenticated |
+| `create_claim` | Accepts `created_by`; persists claim and event atomically | Trusted research-coordinator primitive; not a public authorization boundary |
+| `add_evidence` | Accepts `reviewer_id`; persists pending evidence and event atomically | Submission identity is asserted, not authenticated |
+| `review_evidence` | Rejects same submitter/reviewer ID; accepts any other reviewer string | **P0**: independence check is not reviewer authentication or qualification |
+| `assess_claim` | Recomputes source-group support/refutation and updates status atomically with event | Deterministic internal assessment; actor is fixed service identity, not a human principal |
+| `promote_claim` | Compares caller-supplied `owner_id`; accepts reviewer ID string; assesses before opening promotion transaction | **P0**: Owner identity and independent reviewer are not authenticated; eligibility is computed outside promotion transaction |
+| `get_source`, `get_claim`, `summary` | Raw service reads without principal verification | Trusted internal projections only until consumer inventory and authenticated facades are complete |
+| `summary_authenticated` | Verifies Owner inside a read transaction when persistent authority is configured | Appropriate Owner read facade; bootstrap fallback has no individual revocation semantics |
+
+### Required implementation contract
+
+1. Preserve raw intake and assessment primitives for explicitly trusted internal coordinators; do not pretend a caller-provided actor string is a session.
+2. Add an authenticated Owner promotion entry point that verifies the live Owner session on the exact write connection.
+3. Recompute the accepted evidence and independent publisher-group eligibility after acquiring the promotion write lock; persist assessment, promotion and EventLedger event in one transaction.
+4. Do not accept an independent reviewer ID as proof. Resolve the reviewer through an existing, Owner-granted runtime reviewer authority with an explicit research-review category and claim-bound scope. If that authority cannot prove active session, grant scope and revocation on the same transaction, promotion must fail closed.
+5. Keep submitter, reviewer, assessor and Owner promotion authorities separate.
+6. Add tests for revoked Owner, revoked reviewer, out-of-scope reviewer, same-person review, concurrent evidence mutation/promotion, duplicate promotion, and ledger failure rollback.
+
+**Important:** the current `OwnerGrantedReviewerAuthority` is scoped to `FUNCTIONAL`, `TECHNICAL`, `SECURITY`, and `LICENSE` asset reviews. It is not automatically a valid research-review authority. Reuse its lifecycle pattern only after a deliberate additive contract; do not silently map research review onto an unrelated category.
+
+## 3. KnowledgeStore — method-level trust separation
+
+Inspected: `src/wi/knowledge.py`.
+
+- Owner governance methods such as source registration, enable/disable and document review currently call `_require_owner(actor_id)`. That method compares an identifier string with the configured Owner ID; it does not prove a live session.
+- Some governance writes already use `BEGIN IMMEDIATE` and append the EventLedger event in the same transaction. Atomic audit persistence does not itself authenticate the actor.
+- Connector ingestion uses a separate actor identity and quarantines documents. It must not be blanket-converted to Owner-only access; the connector principal and rights gate are distinct.
+- Raw `get_source`, `list_sources`, document reads and claim projections are internal methods. Authenticated read facades exist for the Owner-facing Mission Control projections, but that does not make every internal consumer authenticated.
+- Document bytes are gated on REVIEWED state. This is a content lifecycle gate, not a department entitlement or a substitute for source-rights verification.
+
+### Required next code tranche
+
+- Inventory every KnowledgeStore public method and every in-repository callsite; classify Owner governance, connector ingestion, independent review, trusted internal projection and test-only use.
+- Replace Owner-ID-only governance entry points with additive transaction-bound authenticated façades; retain legacy primitives only for explicit trusted internal composition and make that boundary visible.
+- Recheck source enabled/rights state inside the same transaction that persists ingestion, not only in a preceding read.
+- Recheck document review/rights state inside the same read transaction that returns bytes.
+- Verify reviewer qualification and source/document scope before review writes.
+- Add no-mutation/no-read tests for revoked principals and ledger-failure rollback.
+- Preserve quarantine, legal-rights uncertainty and no automatic publication.
+
+## 4. InstitutionalGraph and DecisionJournal — facade and compartment boundaries
+
+Inspected: `src/wi/institutional.py` and `docs/WI_INSTITUTIONAL_GRAPH_DECISION_JOURNAL_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+- `InstitutionalGraphOwnerAccess` is the narrow FGT facade for Owner graph operations.
+- Raw graph methods still support trusted internal use without an Owner token. That is acceptable only if raw graph references remain confined to trusted composition code and are not passed to request handlers, agent tools or untrusted plugins.
+- Owner verification inside the graph transaction closes the check/use race for the façade, but Owner authentication does not prove entitlement to every departmental compartment.
+- The current `neighbors` projection returns edges from all compartments for an authenticated Owner. Departmental callers require a separate compartment-aware read contract; do not expose this projection as a general agent tool.
+- DecisionJournal's `resolve` and authenticated read methods use OwnerSessionAuthority. Raw `get` and `brier_scores` remain internal projections.
+- DecisionJournal outcome evidence is distinct from agent inference and simulated scenarios. The graph remains a rebuildable projection; EventLedger remains the audit spine.
+
+### Required next code tranche
+
+1. Inventory all graph and DecisionJournal constructors, injected references and method callsites.
+2. Prove that Mission Control, RuntimeHost, protocol tools and agent contexts receive only the intended facade/projection.
+3. Add a compartment policy parameter to graph reads only after the canonical clearance/compartment service contract is confirmed; fail closed for an unspecified department principal.
+4. Add negative wiring tests proving raw graph methods are not exposed through external tool schemas or request contexts.
+5. Add cross-compartment denial and Owner-wide read audit tests.
+6. Keep graph ingestion review-gated and provenance-linked; no raw document payloads in graph nodes.
+
+## 5. Decision — no duplicate authority subsystem
+
+The next implementation must compose existing systems. It must not create another Owner session store, generic reviewer table, graph database, source catalog or evidence archive.
+
+- Owner identity/session: existing OwnerSessionAuthority.
+- Runtime principal/session: existing runtime session authority.
+- Reviewer grants: existing Owner-granted reviewer authority, extended only through an explicit compatible research-review contract.
+- Source/document rights and quarantine: KnowledgeStore.
+- Research claim/evidence lifecycle: ResearchIntelligence.
+- Temporal relations: InstitutionalGraph.
+- Forecasts and sourced outcomes: DecisionJournal.
+- Consequential event audit: EventLedger.
+
+Where a shared SQLite transaction is required, the relevant authorities must share the same database and verify against the exact active connection. Cross-database work must use durable outbox/inbox, idempotency and reconciliation; never imply distributed SQLite atomicity.
+
+## 6. Status after this audit
+
+| Work item | Status |
+|---|---|
+| Live branch ref re-fetched | COMPLETED — static metadata |
+| ResearchIntelligence method boundary inspected | COMPLETED — static only |
+| KnowledgeStore method boundary inspected | COMPLETED — static only |
+| InstitutionalGraph / DecisionJournal facade contract inspected | COMPLETED — static only |
+| Complete production callsite inventory | OPEN |
+| Authenticated research promotion implementation | OPEN |
+| Research reviewer qualification/scope contract | OPEN |
+| KnowledgeStore write and byte-read authorization closure | OPEN |
+| Graph raw-reference consumer proof | OPEN |
+| Department/compartment read policy | OPEN |
+| Regression tests for this continuation | NOT AUTHORED |
+| Tests, scripts, Actions or runtime verification | NOT EXECUTED |
+
+No acceptance control is promoted. GDI remains `DOCUMENTED_ONLY` at the unified capability level until the full end-to-end gates are evidenced.
+
+## 7. Next execution order
+
+**Next oleada — P0 implementation, not another gateway design:**
+
+1. Build the complete ResearchIntelligence and KnowledgeStore caller inventory from the branch source tree.
+2. Inspect runtime-session verification and Owner-granted reviewer grant/revocation contracts to determine whether same-transaction qualification can be supported without a parallel authority store.
+3. Implement authenticated ResearchIntelligence promotion with atomic eligibility recomputation, or leave promotion disabled if reviewer proof cannot be made transaction-bound.
+4. Harden KnowledgeStore Owner governance and reviewed-byte reads with transaction-bound identity and rights checks.
+5. Trace InstitutionalGraph raw references through Mission Control and RuntimeHost; add compartment checks only against the existing canonical policy.
+6. Add targeted regression tests and static wiring guards. Keep all tests labelled AUTHORED / NOT EXECUTED.
+7. Update the capability matrix, GDI crosswalk, handoff and release ledger against the exact resulting branch SHA.
+
+No tests, scripts, workflows, workers, providers, Whetzy writes, paid services, financial operations, merge or deployment were executed or activated in this audit.
