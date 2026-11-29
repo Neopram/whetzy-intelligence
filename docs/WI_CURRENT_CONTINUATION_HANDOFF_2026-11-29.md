@@ -449,3 +449,10 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - The authenticated-write test inventory is now ten methods: seven in `tests/test_institutional.py`, three in `tests/test_decision_envelope.py`. Mission Control attachment tests are additional.
 - Tests remain AUTHORED / NOT EXECUTED. No tests, scripts, Actions or runtime were executed.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+## 26. DecisionJournal authenticated response minimization — 2026-11-29
+
+- `create_authenticated()` and `create_from_envelope_authenticated()` now return only the proposal fields and EventLedger event produced by their own transaction.
+- Removed the post-commit call to raw `get()` from both authenticated creation paths. The raw projection includes forecasts from all agents; a concurrent forecast could otherwise be disclosed to a proposal creator.
+- Strengthened the existing regression methods by patching raw `get()` to raise during authenticated creation. The ten-method authenticated-write test inventory remains unchanged; no new method count is claimed.
+- Tests and scripts remain NOT EXECUTED. GDI-00B remains IN_PROGRESS.
