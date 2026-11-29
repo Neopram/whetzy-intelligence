@@ -655,3 +655,12 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Non-approval research transitions retain their actor_id contract. OpportunityRegistry remains not RuntimeHost-wired.
 - Regression coverage added for transaction binding, revoked-session no-mutation and split-database rejection. AUTHORED / NOT EXECUTED.
 - Audit: `docs/WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md`.
+
+
+
+## Decision and opportunity read façade continuation — 2026-11-29
+
+- DecisionJournal now provides Owner-authenticated `get_authenticated` and `brier_scores_authenticated` projections, verifying Owner within the same read transaction as decision/forecast retrieval.
+- OpportunityRegistry now provides Owner-authenticated `get_authenticated`, verifying Owner within the same read transaction as opportunity detail retrieval.
+- Raw `get`/Brier projection methods remain internal service primitives; do not expose them as external tools/routes without an authenticated façade.
+- Regression tests added for transaction-bound reads and revoked-session denial. AUTHORED / NOT EXECUTED.
