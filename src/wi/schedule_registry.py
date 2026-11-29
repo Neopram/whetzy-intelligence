@@ -307,13 +307,28 @@ class ScheduleRegistry:
 
 
 
-    def metrics(self, *, now: datetime | None = None) -> dict:
+    def metrics_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                              now: datetime | None = None) -> dict:
+        """Read schedule health after verifying Owner identity in the read transaction."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and ScheduleRegistry must share one database")
+        return self.metrics(now=now, _owner_sessions=owner_sessions, _owner_session=owner_session)
+
+    def metrics(self, *, now: datetime | None = None,
+                _owner_sessions: Any = None, _owner_session: str | None = None) -> dict:
         """Read-only per-schedule occurrence health; never dispatches or replays work."""
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
             raise ValueError("Schedule metrics time must be timezone-aware")
         stamp = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with self._connect() as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT j.schedule_id,j.enabled,
                 COUNT(o.occurrence_id) AS total_occurrences,
