@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -40,6 +41,77 @@ _OWNER_AUTH_FAILURES={}
 _OWNER_AUTH_LOCK=threading.Lock()
 
 ASSETS={"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","office-3d.js":"text/javascript; charset=utf-8","wealth-capital.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8","quant-lab.html":"text/html; charset=utf-8","quant-lab.js":"text/javascript; charset=utf-8","quant-lab.css":"text/css; charset=utf-8"}
+
+
+def resolve_deployment_network_policy(bind_host: str, environ=None) -> dict:
+    """Resolve the default loopback policy or an exact-origin private-gateway policy.
+
+    Private mode is an explicit opt-in for a service with no public domain, reachable
+    only through a separately authenticated private gateway. The gateway must preserve
+    the browser Origin and set the upstream Host to WI_PRIVATE_ALLOWED_HOST.
+    """
+    env = os.environ if environ is None else environ
+    private_mode = str(env.get("WI_PRIVATE_DEPLOYMENT", "false")).strip().lower() == "true"
+    if not private_mode:
+        if bind_host not in {"127.0.0.1", "localhost"}:
+            raise ValueError("Mission Control must bind to loopback unless WI_PRIVATE_DEPLOYMENT=true")
+        return {
+            "private_deployment_mode": False,
+            "private_allowed_host": "",
+            "private_allowed_origin": "",
+        }
+
+    if bind_host != "0.0.0.0":
+        raise ValueError("Private deployment mode must bind to 0.0.0.0 inside the private service network")
+
+    raw_host = str(env.get("WI_PRIVATE_ALLOWED_HOST", ""))
+    if not raw_host or raw_host != raw_host.strip() or any(ch.isspace() for ch in raw_host):
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be an exact private upstream Host value")
+    parsed_host = urlsplit("//" + raw_host)
+    try:
+        port = parsed_host.port
+    except ValueError as exc:
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST contains an invalid port") from exc
+    hostname = parsed_host.hostname
+    if (not hostname or parsed_host.netloc.lower() != raw_host.lower()
+            or parsed_host.username or parsed_host.password or parsed_host.path
+            or parsed_host.query or parsed_host.fragment
+            or hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+            or any(ch in raw_host for ch in "/?#@")):
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST must be one exact non-loopback hostname with an optional port")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("WI_PRIVATE_ALLOWED_HOST port must be between 1 and 65535")
+    allowed_host = raw_host.lower()
+
+    raw_origin = str(env.get("WI_PRIVATE_ALLOWED_ORIGIN", ""))
+    if not raw_origin or raw_origin != raw_origin.strip() or any(ch.isspace() for ch in raw_origin):
+        raise ValueError("WI_PRIVATE_ALLOWED_ORIGIN must be one exact HTTPS origin")
+    parsed_origin = urlsplit(raw_origin)
+    try:
+        origin_port = parsed_origin.port
+    except ValueError as exc:
+        raise ValueError("WI_PRIVATE_ALLOWED_ORIGIN contains an invalid port") from exc
+    origin_hostname = parsed_origin.hostname
+    if (parsed_origin.scheme != "https" or not parsed_origin.netloc or not origin_hostname
+            or parsed_origin.username or parsed_origin.password or parsed_origin.path
+            or parsed_origin.query or parsed_origin.fragment
+            or origin_hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+            or any(ch in raw_origin for ch in "\\?#@")):
+        raise ValueError("WI_PRIVATE_ALLOWED_ORIGIN must be a single HTTPS origin without path, query or fragment")
+    if origin_port is not None and not 1 <= origin_port <= 65535:
+        raise ValueError("WI_PRIVATE_ALLOWED_ORIGIN port must be between 1 and 65535")
+    allowed_origin = "https://" + parsed_origin.netloc.lower()
+
+    if len(env.get("WI_OWNER_ACCESS_TOKEN", "")) < 32:
+        raise ValueError("Private deployment requires WI_OWNER_ACCESS_TOKEN with at least 32 characters")
+    if len(env.get("WI_OWNER_SESSION_SECRET", "")) < 32:
+        raise ValueError("Private deployment requires WI_OWNER_SESSION_SECRET with at least 32 characters")
+
+    return {
+        "private_deployment_mode": True,
+        "private_allowed_host": allowed_host,
+        "private_allowed_origin": allowed_origin,
+    }
 
 def attach_runtime_host(server, runtime_host):
     """Attach a prepared host only after validating every shared identity boundary."""
@@ -139,8 +211,32 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def _host_allowed(self):
-        host=self.headers.get("Host","").split(":")[0].lower()
-        return host in {"127.0.0.1","localhost","[::1]"}
+        host_header=self.headers.get("Host","")
+        if not host_header or any(ch.isspace() for ch in host_header):
+            return False
+        if getattr(self.server,"private_deployment_mode",False):
+            expected=getattr(self.server,"private_allowed_host","")
+            return bool(expected) and hmac.compare_digest(host_header.lower(),expected)
+        parsed=urlsplit("//"+host_header)
+        return (parsed.hostname in {"127.0.0.1","localhost","::1"}
+                and not parsed.username and not parsed.password
+                and not parsed.path and not parsed.query and not parsed.fragment)
+
+    def _origin_allowed(self):
+        origin=self.headers.get("Origin","")
+        if not origin:
+            return False
+        if getattr(self.server,"private_deployment_mode",False):
+            expected=getattr(self.server,"private_allowed_origin","")
+            parsed=urlsplit(origin)
+            return (parsed.scheme=="https" and bool(expected)
+                    and hmac.compare_digest(origin,expected))
+        parsed=urlsplit(origin)
+        host=self.headers.get("Host","")
+        return (parsed.scheme=="http" and bool(parsed.netloc)
+                and parsed.netloc.lower()==host.lower()
+                and not parsed.path and not parsed.query and not parsed.fragment
+                and not parsed.username and not parsed.password)
 
     def _owner_token(self):
         header=self.headers.get("Authorization","")
@@ -179,9 +275,14 @@ class Handler(BaseHTTPRequestHandler):
         return token,principal
 
     def do_GET(self):
-        if not self._host_allowed():
-            self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         path=urlsplit(self.path).path
+        # The health projection contains no credentials or private business data. It is
+        # intentionally reachable by the platform health probe even when that probe's
+        # Host header is not the application gateway Host.
+        health_probe=(getattr(self.server,"private_deployment_mode",False)
+                      and path=="/api/health")
+        if not self._host_allowed() and not health_probe:
+            self._send(403,"Forbidden","text/plain; charset=utf-8"); return
         owner_only_paths={
             "/api/institution/roadmap","/api/institution/departments",
             "/api/operations/plans","/api/ventures","/api/research/summary",
@@ -2066,14 +2167,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._host_allowed():
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
-        origin=self.headers.get("Origin")
-        if not origin:
-            self._send(403,"Origin header required","text/plain; charset=utf-8"); return
-        parsed=urlsplit(origin)
-        if (parsed.scheme!="http" or not parsed.netloc
-                or parsed.netloc.lower()!=self.headers.get("Host","").lower()
-                or parsed.path or parsed.query or parsed.fragment
-                or parsed.username or parsed.password):
+        if not self._origin_allowed():
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
         # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
@@ -4635,13 +4729,18 @@ def main():
     parser.add_argument("--host",default="127.0.0.1")
     parser.add_argument("--port",type=int,default=8765)
     args=parser.parse_args()
-    if args.host not in {"127.0.0.1","localhost"}:
-        parser.error("Mission Control prototype must bind to loopback only")
+    try:
+        network_policy=resolve_deployment_network_policy(args.host)
+    except ValueError as exc:
+        parser.error(str(exc))
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
     database=root/"wi.sqlite3"
     owner_id=configured_owner_id()
     httpd=ThreadingHTTPServer((args.host,args.port),Handler)
     httpd.daemon_threads=True
+    httpd.private_deployment_mode=network_policy["private_deployment_mode"]
+    httpd.private_allowed_host=network_policy["private_allowed_host"]
+    httpd.private_allowed_origin=network_policy["private_allowed_origin"]
     httpd.ledger=EventLedger(database)
     httpd.knowledge=KnowledgeStore(database,httpd.ledger,owner_id=owner_id)
     httpd.whetzy_stewardship=WhetzyStewardship(database,httpd.ledger,owner_id=None)
@@ -4682,7 +4781,9 @@ def main():
         prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
-    print(f"WI Mission Control (loopback, Owner-gated) at http://{args.host}:{args.port}")
+    network_label=("private-gateway-only, Owner-gated" if httpd.private_deployment_mode
+                   else "loopback-only, Owner-gated")
+    print(f"WI Mission Control ({network_label}) at http://{args.host}:{args.port}")
     try: httpd.serve_forever()
     except KeyboardInterrupt: pass
     finally:

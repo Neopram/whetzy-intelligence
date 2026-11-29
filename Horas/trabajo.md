@@ -395,3 +395,47 @@ La integración conserva la historia de los PR fuente como padres de reconciliac
 El árbol integrado conserva el modelo preparado/no iniciado. No se activaron workers, principals, proveedores, credenciales, conectores externos, wallets, trading, movimientos financieros ni publicación externa. La cuenta Railway existente de Whetzy no fue modificada.
 
 **Resultado del corte:** integración de código completada en `main`; despliegue de WI pendiente de un destino privado propio. Las cifras de aceptación del informe continúan siendo snapshots históricos.
+
+## 18. Preparación de despliegue privado y operación local — 2026-11-29
+
+**Rama:** `deploy/wi-private-readiness-2026-11-29`  
+**Base:** `main@7512dce862b25f55249bdf4774022f6a8d71291e`  
+**Estado:** cambios preparados en rama; no fusionados ni desplegados.
+
+### Código y artefactos añadidos
+
+- Modalidad de Mission Control para gateway privado con allowlist exacta de `Host` y `Origin` HTTPS. El modo predeterminado sigue siendo loopback-only.
+- Contrato de despliegue privado que falla al iniciar cuando faltan el Host/Origin exactos o los secretos Owner.
+- Excepción de health-check solo para `GET /api/health`, sin credenciales ni datos de negocio, en modo privado.
+- Pruebas de contrato para loopback por defecto, binding privado, secretos, Host allowlist y Origin allowlist.
+- Dockerfile Python 3.12 slim, usuario no-root, `/data` persistente, puerto 8765 y healthcheck de contenedor.
+- `.dockerignore` para excluir secretos, bases de datos locales, caches y directorios de trabajo.
+- Backup online SQLite con `sqlite3.Connection.backup`, `PRAGMA integrity_check` y comprobación de la cadena hash de `ledger_events`.
+- Pruebas de backup para conservación del ledger y prohibición de sobrescritura de copias existentes.
+- Lanzador PowerShell local que genera credenciales Owner una sola vez, las protege con DPAPI para el usuario Windows y mantiene Mission Control en loopback sin RuntimeHost.
+- Perfil de despliegue JSON y runbook de operación, gateway, secretos, volúmenes, recuperación y fases futuras.
+
+### Resultado de infraestructura
+
+- El proyecto Railway existente es únicamente `whetzy` y apunta a `Neopram/whetzy:master`; no se modificó.
+- Se intentó crear un proyecto Railway nuevo y separado para WI. Railway devolvió: `Your trial has expired. Please select a plan to continue using Railway.`
+- No se creó proyecto WI, service, volumen, dominio, patch staged ni deployment. No se seleccionó plan de pago.
+- Vercel no tenía proyecto conectado a este repositorio en el inventario previo.
+- El gateway privado, DNS/origin y secretos de Owner en cloud todavía no existen.
+
+### Estado exacto de validación y activación
+
+- Tests nuevos: AUTHORED / NOT EXECUTED.
+- Build Docker: NOT EXECUTED.
+- Backup/restore: implementación añadida; NOT EXECUTED.
+- Railway: BLOCKED — trial expired; no recursos.
+- RuntimeHost: detached; `WI_PREPARE_RUNTIME_HOST=false`.
+- Principals/agents: manifest vacío; disabled.
+- Workers/schedulers: dormidos.
+- Model providers: catálogo disabled.
+- Research providers: disabled.
+- Wallets: desconectadas/read-only design only.
+- Live finance/trading/payments: disabled.
+- Public Mission Control ingress: none.
+
+**Resultado del corte:** WI tiene una ruta de despliegue local preparada y un diseño cloud privado explícito en una rama de revisión. No existe todavía despliegue cloud ejecutable. El siguiente paso externo requiere resolver deliberadamente el plan de Railway y seleccionar el gateway privado, no reutilizar la infraestructura de Whetzy.
