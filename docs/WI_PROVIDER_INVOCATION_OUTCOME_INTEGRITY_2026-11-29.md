@@ -127,6 +127,8 @@ The latest test update also covers:
 - provider cancellation after adapter invocation → uncertain outcome, no retry;
 - provider budget settlement remains SETTLED with actual_is_estimate=1 after timeout/ambiguous completion;
 - auxiliary compute budget is also SETTLED as an estimate rather than released or stranded;
-- ProviderUnavailable after invocation → no automatic claim/retry.
+- ProviderUnavailable after invocation → no automatic claim/retry;
+- direct TaskScheduler regression for both provider_outcome_unknown and provider_result_uncommitted: BLOCKED_RECONCILIATION, no next_attempt_at and no further claim.
 
 These are authored assertions only. The repository test runner has not been executed.
+
