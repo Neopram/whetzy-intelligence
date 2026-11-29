@@ -373,6 +373,8 @@ class ContextRegistry:
                     raise RuntimeError("Context integrity verification failed; content withheld")
                 acl_policy_snapshot={
                     "department":row["department"],"compartment":row["compartment"],
+                    "max_data_class":max_data_class,
+                    "freshness_max_age_days":freshness_max_age_days,
                     "context_enabled":bool(row["enabled"]),
                     "record_allowed_agents":sorted(allowed),
                     "record_data_class":row["data_class"],"expires_at":row["expires_at"],
