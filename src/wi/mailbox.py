@@ -580,10 +580,30 @@ class AgentMailbox:
                 ORDER BY created_at DESC LIMIT ?""", (sender.agent_id, now, limit)).fetchall()
             return [self._get(db, row["message_id"]) for row in rows]
 
-    def retention_preview(self, *, owner_id: str, now: datetime | None = None, limit: int = 500) -> dict[str, Any]:
+
+    def _verify_owner(self, owner_sessions, owner_session: str,
+                      db: sqlite3.Connection) -> str:
+        if not self.owner_id or owner_sessions is None:
+            raise RuntimeDenied("Canonical Owner authority is required for mailbox administration")
+        try:
+            identity=owner_sessions.verify(owner_session,_connection=db)
+        except Exception as exc:
+            raise RuntimeDenied("A valid Owner session is required for mailbox administration") from exc
+        if identity.owner_id != self.owner_id:
+            raise RuntimeDenied("Authenticated session is not the configured mailbox Owner")
+        return identity.owner_id
+
+    def retention_preview_authenticated(self, *, owner_sessions, owner_session: str,
+            now: datetime | None = None, limit: int = 500) -> dict[str, Any]:
+        return self.retention_preview(owner_id=self.owner_id,now=now,limit=limit,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
+    def retention_preview(self, *, owner_id: str, now: datetime | None = None,
+            limit: int = 500, _owner_sessions=None,
+            _owner_session: str | None = None) -> dict[str, Any]:
         """Owner-only dry run; reports counts without erasing payloads or deleting rate events."""
         self._require_protection()
-        if not self.owner_id or owner_id != self.owner_id:
+        if _owner_sessions is None and (not self.owner_id or owner_id != self.owner_id):
             raise RuntimeDenied("Canonical Owner identity required for retention preview")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise MailboxError("Retention preview limit must be between 1 and 5000")
@@ -592,6 +612,9 @@ class AgentMailbox:
             raise MailboxError("Retention preview requires a timezone-aware timestamp")
         cutoff = _iso(moment)
         with self._connect() as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
             payload_count = db.execute("""SELECT COUNT(*) FROM agent_messages
                 WHERE status='EXPIRED' AND expires_at<=? AND payload_erased_at IS NULL""",
                 (cutoff,)).fetchone()[0]
@@ -601,8 +624,16 @@ class AgentMailbox:
                 "rate_events_eligible_for_cleanup": rate_event_count, "batch_limit": limit,
                 "read_only": True, "erasure_performed": False}
 
-    def retention_sweep(self, *, now: datetime | None = None, limit: int = 500) -> int:
+    def retention_sweep_authenticated(self, *, owner_sessions, owner_session: str,
+            now: datetime | None = None, limit: int = 500) -> int:
+        return self.retention_sweep(now=now,limit=limit,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
+    def retention_sweep(self, *, now: datetime | None = None, limit: int = 500,
+                        _owner_sessions=None,_owner_session: str | None = None) -> int:
         self._require_protection()
+        if _owner_sessions is None:
+            raise RuntimeDenied("Mailbox retention sweep requires an authenticated Owner session")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise MailboxError("Retention batch limit must be between 1 and 5000")
         moment = now or _utc_now()
@@ -611,6 +642,7 @@ class AgentMailbox:
         cutoff = _iso(moment)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
             rows = db.execute("""SELECT message_id FROM agent_messages
                 WHERE status='EXPIRED' AND expires_at<=? AND payload_erased_at IS NULL
                 ORDER BY expires_at LIMIT ?""", (cutoff, limit)).fetchall()
@@ -624,13 +656,22 @@ class AgentMailbox:
                        (_iso(moment - timedelta(days=1)),))
             return len(rows)
 
-    def list_owner_outbox(self, *, owner_id: str, limit: int = 100) -> list[dict[str, Any]]:
+    def list_owner_outbox_authenticated(self, *, owner_sessions, owner_session: str,
+            limit: int = 100) -> list[dict[str, Any]]:
+        return self.list_owner_outbox(owner_id=self.owner_id,limit=limit,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
+    def list_owner_outbox(self, *, owner_id: str, limit: int = 100,
+            _owner_sessions=None,_owner_session: str | None = None) -> list[dict[str, Any]]:
         self._require_protection()
-        if not self.owner_id or owner_id != self.owner_id:
+        if _owner_sessions is None and (not self.owner_id or owner_id != self.owner_id):
             raise RuntimeDenied("Canonical Owner identity required for mailbox oversight")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise MailboxError("Owner outbox limit must be between 1 and 100")
         with self._connect() as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                owner_id=self._verify_owner(_owner_sessions,_owner_session,db)
             rows = db.execute("""SELECT message_id FROM agent_messages
                 ORDER BY created_at DESC,message_id DESC LIMIT ?""", (limit,)).fetchall()
             return [self._get(db, row["message_id"]) for row in rows]
