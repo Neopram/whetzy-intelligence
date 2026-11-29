@@ -28,6 +28,7 @@ class PrivateDeploymentPolicyTests(unittest.TestCase):
     def test_private_mode_requires_exact_host_origin_and_owner_secrets(self):
         policy = resolve_deployment_network_policy("0.0.0.0", self.private_env())
         self.assertTrue(policy["private_deployment_mode"])
+        self.assertEqual(policy["private_access_mode"], "PRIVATE_GATEWAY")
         self.assertEqual(policy["private_allowed_host"], "wi-core.railway.internal:8765")
         self.assertEqual(policy["private_allowed_origin"], "https://wi-console.example.invalid")
 
@@ -132,6 +133,29 @@ class PrivateDeploymentPolicyTests(unittest.TestCase):
         self.assertTrue(Handler._host_allowed(self.make_handler("WI-CORE.RAILWAY.INTERNAL:8765")))
         self.assertFalse(Handler._host_allowed(self.make_handler("attacker.example")))
         self.assertFalse(Handler._host_allowed(self.make_handler("wi-core.railway.internal")))
+
+    def test_local_tunnel_host_and_origin_are_exact(self):
+        server = SimpleNamespace(
+            private_deployment_mode=True,
+            private_allowed_host="127.0.0.1:8765",
+            private_allowed_origin="https://wi-console.whetzy.com",
+        )
+        accepted = SimpleNamespace(
+            headers={"Host": "127.0.0.1:8765", "Origin": "https://wi-console.whetzy.com"},
+            server=server,
+        )
+        wrong_host = SimpleNamespace(
+            headers={"Host": "attacker.example", "Origin": "https://wi-console.whetzy.com"},
+            server=server,
+        )
+        wrong_origin = SimpleNamespace(
+            headers={"Host": "127.0.0.1:8765", "Origin": "https://attacker.example"},
+            server=server,
+        )
+        self.assertTrue(Handler._host_allowed(accepted))
+        self.assertTrue(Handler._origin_allowed(accepted))
+        self.assertFalse(Handler._host_allowed(wrong_host))
+        self.assertFalse(Handler._origin_allowed(wrong_origin))
 
     def test_private_post_origin_is_exact_https_origin(self):
         good = self.make_handler(
