@@ -1,3 +1,4 @@
+import ast
 import sqlite3
 import json
 import hashlib
@@ -639,6 +640,51 @@ class InstitutionalGovernanceTests(unittest.TestCase):
                     text="Rollback amendment", evidence_refs=["evidence:amendment"])
         with sqlite3.connect(self.db) as db:
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM governance_amendments WHERE amendment_id='amendment-rollback'").fetchone()[0])
+
+
+    def test_all_governance_mutation_auth_is_bound_to_write_transaction(self):
+        source = (Path(__file__).resolve().parents[1] / "src" / "wi" /
+                  "institutional_governance.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        expected = {
+            "appoint_seat", "revoke_seat", "create_docket", "convene", "attend",
+            "suspend_docket", "submit_amendment", "recuse", "submit_motion", "vote",
+            "close_docket", "ratify_resolution", "invalidate_owner_ratification",
+            "append_decision_context", "link_implementation",
+            "review_implementation", "append_decision_outcome",
+        }
+        functions = {
+            node.name: node for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        self.assertTrue(expected.issubset(functions))
+        for name in sorted(expected):
+            calls = [node for node in ast.walk(functions[name]) if isinstance(node, ast.Call)]
+            has_write_lock = any(
+                isinstance(call.func, ast.Attribute) and call.func.attr == "execute"
+                and call.args and isinstance(call.args[0], ast.Constant)
+                and isinstance(call.args[0].value, str)
+                and call.args[0].value.strip().upper() == "BEGIN IMMEDIATE"
+                for call in calls
+            )
+            has_transactional_event = any(
+                isinstance(call.func, ast.Attribute)
+                and call.func.attr == "append_in_transaction"
+                for call in calls
+            )
+            has_connection_bound_auth = any(
+                isinstance(call.func, ast.Attribute)
+                and call.func.attr in {"_owner", "_agent", "verify"}
+                and any(keyword.arg == "_connection"
+                        and isinstance(keyword.value, ast.Name)
+                        and keyword.value.id == "db"
+                        for keyword in call.keywords)
+                for call in calls
+            )
+            self.assertTrue(has_write_lock, name)
+            self.assertTrue(has_transactional_event, name)
+            self.assertTrue(has_connection_bound_auth, name)
+
 
 
 
