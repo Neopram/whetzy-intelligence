@@ -27,7 +27,7 @@ class AccountingDocumentRegistry:
  CATEGORIES={"SOFTWARE","CLOUD","LEGAL","ACCOUNTING","CONTRACTOR","TRAVEL","EQUIPMENT","OFFICE","OTHER"}
  REVIEW_DEPARTMENTS={"accounting","finance-operations","financial-intelligence","audit","global-audit"}
  def _connect(self) -> sqlite3.Connection:
-     db = self._connect()
+     db = sqlite3.connect(self.database, timeout=10)
      db.execute("PRAGMA foreign_keys = ON")
      db.execute("PRAGMA busy_timeout = 10000")
      return db
