@@ -960,3 +960,35 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Updated the GDI inventory report, consumer boundary matrix, index and handoff.
 - Static regression authored / not executed. No runtime, test, worker, provider, connector, merge, deployment, financial action or Whetzy write occurred. No acceptance control promoted.
 - Next: continue tracing non-Python/configuration entrypoints and all consumer candidates, then run the inventory and tests in the final verification tranche.
+
+
+## 54. Exact HEAD after RuntimeHost reconciliation and scanner fixture normalization — 2026-11-29
+
+- PR #25 exact HEAD: `bf87475c19dde66c44f1dcfaf7a9a5978e22d602`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: OPEN, merged=false, draft=true, mergeable=false; 3939 commits; 584 changed files; +114931 / -1516.
+- The scanner now recognizes DecisionJournal module-alias construction and class-scoped `self.<attribute>` receivers initialized in another method. The module-alias fixture covers KnowledgeStore, InstitutionalGraph, InstitutionalGraphOwnerAccess and DecisionJournal.
+- Added cross-method regression for `self.journal = DecisionJournal(...)` in `__init__` and `self.journal.create_from_envelope_authenticated(...)` in another method. Fixture source was re-fetched at this exact HEAD and newline literals were normalized; excerpt:
+  
+```python
+    def test_inventory_resolves_cross_method_self_attribute_service_receiver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "journal_host.py").write_text(
+                "from wi.institutional import DecisionJournal\n"
+                "class JournalHost:\n"
+                "    def __init__(self, database, ledger, sessions):\n"
+                "        self.journal = DecisionJournal(database, ledger, runtime_sessions=sessions)\n"
+                "    def submit(self, envelope, sessions, token):\n"
+                "        return self.journal.create_from_envelope_authenticated(\n"
+                "            envelope, runtime_sessions=sessions, runtime_session=token)\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+```
+
+- RuntimeHost/HTTP composition review: graph raw object is not in the host result; only InstitutionalGraphOwnerAccess is. DecisionJournal is in the internal host result and bound to the exact RuntimeHost SessionAuthority. Mission Control validates canonical DB/session identity. Neither is registered in the inspected model-facing ToolDefinition registry; no graph/DecisionJournal HTTP route was found in the inspected handler.
+- DecisionJournal authenticated runtime write methods return only empty-forecast projections / the current forecast; Owner-authenticated read facade is required for all forecasts. Raw projections remain trusted internal.
+- Tests remain AUTHORED / NOT EXECUTED; no AST inventory report generated; no CI workflow runs observed. No acceptance control promoted.
+- No merge, deployment, runtime, worker, provider, connector, financial operation or Whetzy write occurred.
