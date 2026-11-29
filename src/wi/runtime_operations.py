@@ -48,7 +48,8 @@ class RuntimeOperationsSupervisor:
         self._last_watchdog = None
         self._last_retention = None
         self._last_error = None
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_maintenance_state (
                 maintenance_id TEXT PRIMARY KEY, last_success_at TEXT,
                 last_status TEXT NOT NULL, last_mailbox_erased INTEGER NOT NULL DEFAULT 0,
