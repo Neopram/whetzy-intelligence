@@ -1140,3 +1140,10 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - No local exact-SHA suite, GitHub Actions run, browser E2E, migration/recovery drill or independent security review is claimed.
 - The branch remains a reviewable feature branch. PR #25 remains Draft and unchanged; main unchanged.
 - No runtime, process, provider, worker, channel, GPU job, VM, paid service, deployment, live financial capability or Whetzy write is enabled.
+
+ 
+## Governance authorization and IP assurance documents — 2026-11-29
+
+- Added FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md. It records the broad development authorization for repository-local, reversible research/code/tests/docs and draft PR activity. It explicitly does not override law, privacy, security, cost, data compartment or the constitutional T4 boundary; it is not itself a statutory instrument or legal ownership agreement.
+- Added WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md covering contributor provenance, signed assignments, dependencies/SBOM, licensing, model/dataset rights, secret controls, data compartment, brand/domain and recovery.
+- INDEX.md and ROADMAP.md link both governance documents.
