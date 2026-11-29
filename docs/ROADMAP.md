@@ -128,3 +128,30 @@ The detailed work packages are in WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-1
 **Current reality:** GDI is not operational. Existing source/knowledge/search/feed/fetch/market-data/graph components are bounded foundations. AQIL provider rights remain OWNER_RECORDED_UNVERIFIED, providers disabled, and datasets QUARANTINED_NOT_RESEARCH_READY. No global acquisition scheduler, normalized historical archive, unified entitlement gateway or department-wide dataset distribution has been proven.
 
 **Immediate order:** finish the source/caller/rights crosswalk; approve the canonical dataset and entitlement contracts; then implement a minimal registry/gateway and one official, rights-reviewed macro dataset end-to-end before expanding connector breadth. Do not activate sources, credentials, workers or paid fallbacks as part of documentation work.
+
+
+## WI Agent Operating System (WI-AOS) — evolutionary overlay — 2026-11-29
+
+WI-AOS is an integration architecture over the existing agent institution, not a replacement for the canonical roadmap or a new framework. It reuses ProfileStore, Career/Academy, MissionStore, MissionPlanDispatcher, AgentRuntime, ContextRegistry, AgentMemory, CoordinationFabric, EventLedger, DecisionJournal, InstitutionalGraph, governance, succession, Mission Control and Headquarters.
+
+The dedicated 12-wave programme and full crosswalk are maintained in [WI-AOS 12-wave evolutionary roadmap](WI_AOS_WAVE_ROADMAP_2026-11-29.md). The point-by-point repository reconciliation is in [WI-AOS master reconciliation](WI_AGENT_OPERATING_SYSTEM_MASTER_RECONCILIATION_2026-11-29.md).
+
+The first evolutionary code tranche adds pure, side-effect-free team-proposal and ContextManifest primitives. It does not dispatch missions, grant permissions, retrieve private context, call providers or activate agents. The exact integration gaps remain open, particularly verified Career/Academy evidence binding in the MissionPlanDispatcher and runtime-bound persistence/verification of ContextManifest.
+
+The AOS overlay does not change the existing W0–W11 or canonical phase acceptance denominators. No phase/wave is closed by this documentation or code presence. No test execution or production operation is claimed. EUR 0 remains the default; external GPU/compute is optional, finite and no-spend only.
+
+ 
+## WI 3.0 — Institutional Agent Operating System
+The WI 3.0 programme reconciles the existing master roadmap, W0–W11 and phases 00–20. It is an additive operating-system integration layer, not a replacement roadmap. The complete A–F stage sequence, dependencies, P0–P2 backlog, acceptance contracts, autonomy boundaries, Academy qualification pipeline, JARVIS mission lifecycle and Virtual Infrastructure Layer are documented in [WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md](WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md). Wave status remains evidence-gated; this pointer closes no acceptance control.
+
+ 
+WI 3.0 governance and asset protection:
+- [FGT executive development directive](FGT_EXECUTIVE_DIRECTIVE_WI_3_0_2026-11-29.md) records the broad repository-local development mandate and its reserved boundaries.
+- [IP and supply-chain assurance plan](WI_IP_AND_SUPPLY_CHAIN_ASSURANCE_PLAN_2026-11-29.md) defines contributor provenance, dependencies, SBOM, license, secret, brand and recovery evidence.
+
+ 
+WI 3.0 JARVIS intake now has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. It validates structured request fields and emits a digest-bound Owner-review/HOLD proposal; it does not parse natural language, persist a mission, or dispatch. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). The Founder Direct Line route/UX and authenticated MissionPlanDispatcher handoff remain future work.
+
+ 
+JARVIS MissionContract preview API:
+- `POST /api/owner/jarvis/mission-contract/propose` binds a structured proposal to an authenticated FGT Founder Direct Line message, records the bounded `DRAFT_PLAN / PREPARE` audit check, and returns a non-persisting/non-dispatching contract. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). Natural-language parsing, mission persistence and plan-dispatch integration remain open.

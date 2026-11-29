@@ -86,3 +86,23 @@ The legacy owner_id-string approval entry point is disabled. FGT-reserved financ
 ## Capability administration hardening (W2.4)
 
 Capability grants and revocations now require a verified OwnerSessionAuthority session. The former caller-supplied `actor_id` / `owner_id` string APIs for grant, revoke and approval are disabled. Grant/revoke/approval records are linked to the existing EventLedger when configured. No agent rank, XP, Academy credential or council resolution can administer capabilities.
+
+ 
+## WI 3.0 operating contract reconciliation — 2026-11-29
+
+JARVIS remains the Founder-facing Chief of Staff / Executive Intelligence principal. FGT remains the constitutional Owner; WI remains Global Director and institution-wide strategic director. These identities are complementary and must not become competing authorities.
+
+The existing code path includes ExecutiveAuthority, the read-only mandate projection, Owner-authenticated Founder Direct Line routes and an explicit one-message Owner-to-agent processing bridge. It does not provide a permanently connected daemon, voice service, continuous polling or complete autonomous MissionContract compiler. A prepared RuntimeHost is not an active worker or connected provider.
+
+CoordinationFabric, AgentMailbox and the mission/task scheduler remain three separate planes:
+- CoordinationFabric carries authenticated institutional messages, handoffs, objections and decision requests.
+- AgentMailbox provides durable recipient inbox, claim/acknowledge, expiry, retry and correlated replies.
+- MissionStore/TaskScheduler owns the durable mission/task state, dependency and execution lifecycle.
+
+Do not create a duplicate internal chat store. All message and task activity should correlate back to a Founder request/mission ID, while EventLedger keeps audit metadata rather than sensitive message bodies.
+
+The next JARVIS implementation should compile FGT intent into a typed MissionContract, AssignmentPlan, ContextManifest and DAG; show a digest-bound preview; dispatch through the existing Owner-authenticated MissionPlanDispatcher only under the existing approval contract; monitor persisted worker/task/artifact/review evidence; and report uncertainty and unresolved objections. It must not infer approval from chat, email or Telegram.
+
+Telegram and email are future optional outbound alert/report adapters. They remain disabled by default, must use secrets configured on the trusted host, exact recipient allowlists, signed/replay-protected webhooks, redaction, rate limits and retention rules. Inbound messages are untrusted proposals, never Owner-session issuance or T4 authorization.
+
+See WI_JARVIS_EXECUTIVE_OPERATING_CONTRACT_2026-11-29.md and WI_3_0_MASTER_ACTIVATION_AND_EVOLUTION_PLAN_2026-11-29.md. This section does not close W2 acceptance controls.

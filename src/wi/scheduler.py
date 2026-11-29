@@ -76,6 +76,9 @@ class TaskScheduler:
         # Production hosts inject the authenticated runtime authority after constructing
         # the scheduler. When present, raw reviewer/evaluator IDs are never trusted.
         self.runtime_sessions = None
+        # The canonical runtime host injects the same Academy evidence registry
+        # used by AgentRuntime; reviewer qualification must share its freshness rules.
+        self.knowledge_registry = None
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database, timeout=10) as db:
             # Serialize legacy-column upgrades across concurrent process startup.
@@ -313,6 +316,14 @@ class TaskScheduler:
                 raise ValueError("Runtime run metadata is incomplete")
             if runtime_run["status"] != "AWAITING_REVIEW":
                 raise ValueError("Runtime run must enter AWAITING_REVIEW with its task submission")
+            if runtime_run.get("context_manifest_hash") is not None and not re.fullmatch(
+                    r"[a-f0-9]{64}",runtime_run["context_manifest_hash"]):
+                raise ValueError("Runtime context manifest hash must be SHA-256")
+            if runtime_run.get("skill_assessment_id") is not None and (
+                    not isinstance(runtime_run["skill_assessment_id"],str)
+                    or not runtime_run["skill_assessment_id"].strip()
+                    or len(runtime_run["skill_assessment_id"])>256):
+                raise ValueError("Runtime skill assessment identity must be bounded metadata")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -334,11 +345,15 @@ class TaskScheduler:
                 db.execute("INSERT INTO runtime_runs VALUES (?,?,?,?,?,?,?,?,?)",
                     (runtime_run["run_id"],task_id,agent_id,runtime_run["provider"],runtime_run["model_id"],
                      runtime_run["status"],artifact_ref,artifact_hash,runtime_run["created_at"]))
+                run_event_payload={"run_id":runtime_run["run_id"],"artifact_hash":artifact_hash,
+                    "provider":runtime_run["provider"],"model_id":runtime_run["model_id"]}
+                if runtime_run.get("context_manifest_hash") is not None:
+                    run_event_payload["context_manifest_hash"]=runtime_run["context_manifest_hash"]
+                if runtime_run.get("skill_assessment_id") is not None:
+                    run_event_payload["skill_assessment_id"]=runtime_run["skill_assessment_id"]
                 run_event = self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
                     domain=task["department"],event_type="runtime.result.persisted",aggregate_id=task_id,
-                    correlation_id=task["mission_id"],
-                    payload={"run_id":runtime_run["run_id"],"artifact_hash":artifact_hash,
-                             "provider":runtime_run["provider"],"model_id":runtime_run["model_id"]})
+                    correlation_id=task["mission_id"],payload=run_event_payload)
             else:
                 run_event = None
         result = self.get(task_id) | {"event_id": event.event_id}
@@ -371,24 +386,31 @@ class TaskScheduler:
             review_skills = {"audit", "independent-review"} & set(principal.skills)
             if not review_skills:
                 raise PermissionError("Reviewer lacks an audit or independent-review skill grant")
-            review_skill = sorted(review_skills)[0]
-            if _connection is not None:
-                assessment = _connection.execute("""SELECT score,sample_size,evaluator_id,runtime_version
-                    FROM skill_assessments WHERE learner_id=? AND skill_id=?
-                    ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
-                    (reviewer_id, review_skill)).fetchone()
-            else:
-                with sqlite3.connect(self.database) as db:
-                    assessment = db.execute("""SELECT score,sample_size,evaluator_id,runtime_version
-                        FROM skill_assessments WHERE learner_id=? AND skill_id=?
-                        ORDER BY created_at DESC,assessment_id DESC LIMIT 1""",
-                        (reviewer_id, review_skill)).fetchone()
-            if (not assessment or assessment[0] < 0.8 or assessment[1] < 3 or
-                assessment[2] == reviewer_id or assessment[3] != reviewer_version):
-                raise PermissionError("Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
+            if _connection is None or not _connection.in_transaction:
+                raise PermissionError("Reviewer qualification requires the active review transaction")
+            registry=self.knowledge_registry
+            if (registry is None or not callable(
+                    getattr(registry,"latest_assessment_in_transaction",None))
+                    or Path(getattr(registry,"database","")).resolve()!=Path(self.database).resolve()):
+                raise PermissionError("Canonical KnowledgeRegistry is required for independent review")
+            qualified_reviews=[]
+            for review_skill in sorted(review_skills):
+                assessment=registry.latest_assessment_in_transaction(
+                    _connection,learner_id=reviewer_id,skill_id=review_skill,
+                    runtime_version=reviewer_version)
+                if assessment is not None:
+                    qualified_reviews.append((review_skill,assessment))
+            if not qualified_reviews:
+                raise PermissionError(
+                    "Reviewer qualification is missing, stale, version-mismatched or not independently assessed")
+            review_skill,assessment=qualified_reviews[0]
             qualification = {"mode":"RUNTIME_SKILL_ASSESSMENT","skill_id":review_skill,
-                "score":assessment[0],"sample_size":assessment[1],"evaluator_id":assessment[2],
-                "runtime_version":assessment[3]}
+                "assessment_id":assessment["assessment_id"],
+                "rubric_version":assessment["rubric_version"],
+                "evidence_ref":assessment["evidence_ref"],
+                "score":assessment["score"],"sample_size":assessment["sample_size"],
+                "evaluator_id":assessment["evaluator_id"],
+                "runtime_version":assessment["runtime_version"]}
         if reviewer_id == task.get("assigned_agent_id"):
             raise PermissionError("Task author cannot independently review the submission")
         return reviewer_id, reviewer_version, qualification

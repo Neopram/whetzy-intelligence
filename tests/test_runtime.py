@@ -1,12 +1,15 @@
 """Tests for authenticated task execution and independent review."""
-import json,sqlite3,tempfile,unittest
+import hashlib,json,sqlite3,tempfile,unittest
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.policy import PolicyEngine
 from wi.model_gateway import ModelGateway
-from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied
+from wi.runtime import AgentPrincipal,AgentRuntime,ArtifactStore,SessionAuthority,ToolDefinition,RuntimeDenied,RuntimeQualificationChanged,RuntimeContextChanged
+from wi.training import KnowledgeRegistry
+from wi.context_registry import ContextRegistry
+from wi.agent_operating_system import verify_context_manifest
 
 class FakeModel:
     daily_request_limit=5
@@ -22,6 +25,7 @@ class RuntimeTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.db=self.root/"wi.db"
         self.ledger=EventLedger(self.db); self.missions=MissionStore(self.db,self.ledger,owner_id="owner")
+        self.knowledge_registry=KnowledgeRegistry(self.db,self.ledger)
         self.missions.create(mission_id="m1",title="Research",department="research",acceptance=["review"],created_by="owner",owner_approval_required=False)
         self.missions.transition("m1","PLANNED",actor_id="owner"); self.missions.transition("m1","QUEUED",actor_id="owner")
         self.scheduler=TaskScheduler(self.db,self.ledger,self.missions,owner_id="owner")
@@ -44,6 +48,11 @@ class RuntimeTests(unittest.TestCase):
                 db.execute("INSERT INTO skill_assessments VALUES(?,?,?,?,?,?,?,?,?,datetime('now'))",
                     ("reviewer-"+skill,"auditor",skill,"owner","rubric:v1",0.95,5,
                      "evidence:"+skill,"audit:1"))
+        self.knowledge_registry.record_assessment(assessment_id="researcher-research-runtime-test",
+            learner_id="researcher",skill_id="research",evaluator_id="auditor",
+            rubric_version="runtime-test-rubric:v1",score=0.93,sample_size=5,
+            evidence_ref="artifact:researcher-research-evidence",runtime_version="test:1",
+            actor_id="auditor")
         from wi.owner_auth import OwnerSessionAuthority
         self.owner_sessions=OwnerSessionAuthority(b"runtime-test-owner-secret-32bytes",self.db,
             owner_id="owner",ttl_seconds=300)
@@ -59,10 +68,89 @@ class RuntimeTests(unittest.TestCase):
                 period=period,max_units=100000)
         self.runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
             policy=self.policy,gateway=ModelGateway(self.catalog),sessions=self.sessions,model_adapters={"fake":FakeModel()},
-            artifacts=ArtifactStore(self.root/"artifacts"),tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
+            artifacts=ArtifactStore(self.root/"artifacts"),knowledge_registry=self.knowledge_registry,tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool())},
             resource_budgets=self.budgets)
         self.worker=self.sessions.issue("researcher"); self.auditor=self.sessions.issue("auditor")
     def tearDown(self): self.tmp.cleanup()
+    def _runtime_with_context(self,context_ref):
+        class TestCipher:
+            def encrypt(self,value): return bytes(item ^ 0x35 for item in value)
+            def decrypt(self,value): return bytes(item ^ 0x35 for item in value)
+        registry=ContextRegistry(self.db,self.ledger,owner_id="owner",encryption_provider=TestCipher())
+        registry.publish(owner_id="owner",context_ref=context_ref,department="research",
+            compartment="RESEARCH",data_class="PUBLIC",allowed_agents=["researcher"],
+            source_ref="source:runtime-context",
+            source_hash=hashlib.sha256(b"runtime-context-source").hexdigest(),
+            provenance={"origin":"synthetic-runtime-test","rights":"test-fixture"},
+            content="Public context evidence for runtime manifest integration.")
+        with sqlite3.connect(self.db) as db:
+            row=db.execute("SELECT payload_json FROM task_queue WHERE task_id='t1'").fetchone()
+            payload=json.loads(row[0])
+            payload["context_refs"]=[context_ref]
+            payload["context_token_budget"]=256
+            db.execute("UPDATE task_queue SET payload_json=? WHERE task_id='t1'",
+                (json.dumps(payload,sort_keys=True,separators=(",",":")),))
+        runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
+            scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},
+            artifacts=ArtifactStore(self.root/("context-artifacts-"+context_ref.replace(":","-"))),
+            resource_budgets=self.budgets,context_registry=registry,
+            knowledge_registry=self.knowledge_registry,department_compartments={"research":"RESEARCH"})
+        return registry,runtime
+
+    def _install_contract_bound_mission_plan(self, allowed_tools):
+        from wi.ledger import canonical_json
+        contract = {
+            "schema_version": "1.0.0",
+            "mission_id": "m1",
+            "status": "READY_FOR_OWNER_REVIEW",
+            "owner_approval_required": True,
+            "dispatch_permitted": False,
+            "authorization_effect": "NONE",
+            "founder_request": {"source_verified": True},
+            "allowed_tools": list(allowed_tools),
+        }
+        contract["contract_digest"] = hashlib.sha256(
+            canonical_json(contract).encode("utf-8")).hexdigest()
+        document = {"schema_version": "1.0.0", "mission_id": "m1",
+                    "contract_snapshot": contract}
+        plan_json = canonical_json(document)
+        plan_digest = hashlib.sha256(plan_json.encode("utf-8")).hexdigest()
+        with sqlite3.connect(self.db) as db:
+            db.execute("""CREATE TABLE mission_plans(
+                mission_id TEXT PRIMARY KEY,plan_json TEXT NOT NULL,plan_digest TEXT NOT NULL,
+                status TEXT NOT NULL)""")
+            db.execute("INSERT INTO mission_plans VALUES(?,?,?,'DISPATCHED')",
+                ("m1", plan_json, plan_digest))
+
+    def test_contract_bound_mission_denies_tools_outside_allowlist_before_adapter(self):
+        tool = self.runtime.tools["echo"].adapter
+        self._install_contract_bound_mission_plan([])
+        with self.assertRaisesRegex(RuntimeDenied, "does not permit this tool"):
+            self.runtime.execute_tool(session_token=self.worker, mission_id="m1",
+                tool_name="echo", input={"x": 1}, idempotency_key="contract-tool-deny-01")
+        self.assertEqual(tool.calls, 0)
+        with sqlite3.connect(self.db) as db:
+            actions = db.execute("SELECT COUNT(*) FROM runtime_action_requests").fetchone()[0]
+        self.assertEqual(actions, 0)
+
+    def test_contract_bound_mission_allows_only_a_digest_validated_tool(self):
+        self._install_contract_bound_mission_plan(["echo"])
+        self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="echo")
+        with self.assertRaisesRegex(RuntimeDenied, "does not permit this tool"):
+            self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="another-tool")
+
+    def test_contract_bound_mission_rejects_tampered_tool_allowlist(self):
+        self._install_contract_bound_mission_plan(["echo"])
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT plan_json FROM mission_plans WHERE mission_id='m1'").fetchone()
+            document = json.loads(row[0])
+            document["contract_snapshot"]["allowed_tools"] = []
+            db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id='m1'",
+                (json.dumps(document),))
+        with self.assertRaisesRegex(RuntimeDenied, "integrity checks"):
+            self.runtime._assert_mission_tool_allowed(mission_id="m1", tool_name="echo")
+
     def test_session_authority_rejects_incompatible_legacy_schema(self):
         database = self.root / "legacy-runtime-session.sqlite3"
         with sqlite3.connect(database) as db:
@@ -164,11 +252,138 @@ class RuntimeTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM runtime_runs WHERE task_id='t1'").fetchone()[0],0)
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_skill_invalidated_after_dispatch_blocks_task_before_provider(self):
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        self.runtime.adapters["fake"]=model
+        self.knowledge_registry.ledger.append(actor_id="owner",actor_version="owner",
+            domain="ACADEMY",event_type="career.skill.staled",aggregate_id="researcher",
+            correlation_id="researcher",payload={"skill_id":"research","reason_ref":"review:revoked-after-dispatch"})
+        with self.assertRaises(RuntimeQualificationChanged):
+            self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"qualification_stale")
+        self.assertEqual(model.calls,0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+        event_types=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertIn("task.failed",event_types)
+        self.assertIn("runtime.execution.failed",event_types)
+        self.assertNotIn("runtime.skill_evidence.validated",event_types)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_skill_revalidated_at_final_provider_boundary_after_model_selection(self):
+        from types import SimpleNamespace
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        self.runtime.adapters["fake"]=model
+        original_select=self.runtime.gateway.select
+        def stale_after_selection(**kwargs):
+            choice=original_select(**kwargs)
+            self.knowledge_registry.ledger.append(actor_id="owner",actor_version="owner",
+                domain="ACADEMY",event_type="career.skill.staled",aggregate_id="researcher",
+                correlation_id="researcher",payload={"skill_id":"research",
+                    "reason_ref":"review:revoked-at-provider-boundary"})
+            return choice
+        self.runtime.gateway.select=stale_after_selection
+        with self.assertRaises(RuntimeQualificationChanged):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(model.calls,0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT COALESCE(MAX(requests),0) FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],0)
+            released=db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE status='RELEASED'""").fetchone()[0]
+            self.assertGreaterEqual(released,1)
+        event_types=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("runtime.skill_evidence.validated",event_types)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_runtime_persists_verified_context_manifest_and_run_correlation(self):
+        registry,runtime=self._runtime_with_context("ctx:runtime-manifest")
+        result=runtime.execute_one(session_token=self.worker)
+        self.assertEqual(result["status"],"AWAITING_REVIEW")
+        artifact=runtime.artifacts.get(result["artifact_ref"])
+        manifest=artifact["context_manifest"]
+        self.assertTrue(verify_context_manifest(manifest))
+        self.assertEqual(manifest["manifest_hash"],result["context_manifest_hash"])
+        self.assertEqual(artifact["context_manifest_hash"],manifest["manifest_hash"])
+        reference=manifest["references"][0]
+        self.assertEqual(reference["ref"],"ctx:runtime-manifest")
+        self.assertEqual(reference["trust_status"],"UNTRUSTED_EVIDENCE")
+        self.assertRegex(reference["sha256"],r"^[a-f0-9]{64}$")
+        self.assertRegex(reference["source_sha256"],r"^[a-f0-9]{64}$")
+        self.assertRegex(reference["acl_policy_hash"],r"^[a-f0-9]{64}$")
+        self.assertEqual(manifest["authorization_effect"],"NONE")
+        events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.result.persisted"]
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0].payload["context_manifest_hash"],manifest["manifest_hash"])
+        self.assertEqual(events[0].payload["skill_assessment_id"],"researcher-research-runtime-test")
+        retrieved=[event for event in self.ledger.list_events(aggregate_id="ctx:runtime-manifest")
+            if event.event_type=="context.retrieved"]
+        self.assertEqual(len(retrieved),2)
+        self.assertEqual(retrieved[-1].payload["acl_policy_hash"],reference["acl_policy_hash"])
+
+    def test_context_acl_revocation_after_prompt_composition_blocks_provider(self):
+        registry,runtime=self._runtime_with_context("ctx:runtime-revoked")
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        runtime.adapters["fake"]=model
+        original_reserve=runtime.resource_budgets.reserve
+        def reserve_and_revoke_after_context_composition(**kwargs):
+            result=original_reserve(**kwargs)
+            registry.disable(owner_id="owner",context_ref="ctx:runtime-revoked",reason_code="test_revoke")
+            return result
+        runtime.resource_budgets.reserve=reserve_and_revoke_after_context_composition
+        with self.assertRaises(RuntimeContextChanged):
+            runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(self.scheduler.get("t1")["last_error"],"context_changed")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT COALESCE(MAX(requests),0) FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],0)
+            released=db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE status='RELEASED'""").fetchone()[0]
+            self.assertGreaterEqual(released,1)
+        events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.result.persisted"]
+        self.assertEqual(events,[])
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
-        self.assertEqual(self.runtime.artifacts.get(result["artifact_ref"])["result"],"Evidence-backed draft")
+        artifact=self.runtime.artifacts.get(result["artifact_ref"])
+        self.assertEqual(artifact["result"],"Evidence-backed draft")
+        self.assertEqual(artifact["skill_qualification"]["assessment_id"],"researcher-research-runtime-test")
+        self.assertEqual(artifact["skill_qualification"]["runtime_version"],"test:1")
+        evidence_events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.skill_evidence.validated"]
+        self.assertEqual(len(evidence_events),1)
+        self.assertEqual(evidence_events[0].payload["assessment_id"],"researcher-research-runtime-test")
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
         self.assertEqual(accepted["status"],"COMPLETED")
 
@@ -232,7 +447,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_sessions,model_adapters={"fake":model},
-            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+            artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_one(session_token=low_token)
         self.assertEqual(model.calls,0)
@@ -456,9 +671,14 @@ class RuntimeTests(unittest.TestCase):
             db.execute("""INSERT INTO runtime_action_requests
                 (agent_id,idempotency_key,request_hash,status,created_at)
                 VALUES('researcher','legacy-key-01','legacy-hash','UNCERTAIN','now')""")
-        AgentRuntime(database=legacy_db,ledger=self.ledger,missions=self.missions,scheduler=self.scheduler,
-            policy=self.policy,gateway=self.runtime.gateway,sessions=self.sessions,model_adapters={},
-            artifacts=self.runtime.artifacts)
+        legacy_ledger=EventLedger(legacy_db)
+        legacy_missions=MissionStore(legacy_db,legacy_ledger,owner_id="owner")
+        legacy_scheduler=TaskScheduler(legacy_db,legacy_ledger,legacy_missions,owner_id="owner")
+        legacy_registry=KnowledgeRegistry(legacy_db,legacy_ledger)
+        legacy_sessions=SessionAuthority(b"legacy-runtime-authority-secret-32b",[],database=legacy_db)
+        AgentRuntime(database=legacy_db,ledger=legacy_ledger,missions=legacy_missions,scheduler=legacy_scheduler,
+            policy=self.policy,gateway=self.runtime.gateway,sessions=legacy_sessions,model_adapters={},
+            artifacts=ArtifactStore(self.root/"legacy-artifacts"),knowledge_registry=legacy_registry)
         with sqlite3.connect(legacy_db) as db:
             columns={row[1] for row in db.execute("PRAGMA table_info(runtime_action_requests)")}
             legacy=db.execute("SELECT mission_id,status FROM runtime_action_requests WHERE idempotency_key='legacy-key-01'").fetchone()
@@ -482,7 +702,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
-            artifacts=ArtifactStore(self.root/"budget-artifacts"),resource_budgets=budgets)
+            artifacts=ArtifactStore(self.root/"budget-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=budgets)
         result=runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
         with sqlite3.connect(self.db) as db:
@@ -503,7 +723,7 @@ class RuntimeTests(unittest.TestCase):
             self.ledger,owner_id="owner",encryption_provider=None)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
-            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault,resource_budgets=self.budgets)
+            sessions=self.sessions,model_adapters={"fake":FakeModel()},artifacts=vault,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with self.assertRaises(Exception):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
@@ -522,7 +742,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
             sessions=self.sessions,model_adapters={"fake":model},
-            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),resource_budgets=budgets)
+            artifacts=ArtifactStore(self.root/"budget-denied-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=budgets)
         with self.assertRaises(Exception):
             runtime.execute_one(session_token=self.worker)
         self.assertEqual(model.calls,0)
@@ -537,7 +757,7 @@ class RuntimeTests(unittest.TestCase):
             period=period,max_units=5)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",FakeTool(),budget_units=3)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-grant",agent_id="researcher",mission_id="m1",
@@ -559,7 +779,7 @@ class RuntimeTests(unittest.TestCase):
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
@@ -598,7 +818,7 @@ class RuntimeTests(unittest.TestCase):
         high_clearance_token=high_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
-            sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=high_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R3","PUBLIC",tool)},
             resource_budgets=budgets)
         with self.assertRaises(Exception):
@@ -626,7 +846,7 @@ class RuntimeTests(unittest.TestCase):
         policy=PolicyEngine(self.db,owner_id="owner",owner_sessions=self.owner_sessions,ledger=self.ledger)
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
             resource_budgets=budgets)
         with self.assertRaises(RuntimeDenied):
@@ -654,7 +874,7 @@ class RuntimeTests(unittest.TestCase):
         low_token=low_clearance_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=low_clearance_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools=self.runtime.tools,resource_budgets=self.budgets)
         with self.assertRaises(RuntimeDenied):
             runtime.execute_tool(session_token=low_token,mission_id="m1",tool_name="echo",
@@ -708,7 +928,7 @@ class RuntimeTests(unittest.TestCase):
             AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
                 scheduler=self.scheduler,policy=self.policy,gateway=ModelGateway(self.catalog),
                 sessions=other_sessions,model_adapters={"fake":FakeModel()},
-                artifacts=ArtifactStore(self.root/"other-artifacts"),resource_budgets=self.budgets)
+                artifacts=ArtifactStore(self.root/"other-artifacts"),knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
 
 
     def test_runtime_run_and_task_submission_commit_with_result_audit(self):
@@ -970,7 +1190,7 @@ class RuntimeTests(unittest.TestCase):
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
             sessions=low_sessions,model_adapters={"fake":model},
-            artifacts=self.runtime.artifacts,resource_budgets=self.budgets)
+            artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,resource_budgets=self.budgets)
         with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
             with self.assertRaises(OSError):
                 runtime.execute_one(session_token=token)
@@ -990,7 +1210,7 @@ class RuntimeTests(unittest.TestCase):
         token=low_sessions.issue("researcher")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=low_sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=low_sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools=self.runtime.tools,resource_budgets=self.budgets)
         with patch.object(self.ledger,"append_in_transaction",side_effect=OSError("ledger unavailable")):
             with self.assertRaises(OSError):

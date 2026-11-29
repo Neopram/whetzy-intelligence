@@ -10,6 +10,7 @@ from wi.owner_auth import OwnerSessionAuthority
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.mission_plan_dispatcher import MissionPlanDispatcher
+from wi.training import KnowledgeRegistry
 
 
 class MissionPlanDispatcherTests(unittest.TestCase):
@@ -22,12 +23,24 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.owner_token = self.owner_sessions.issue()
         self.missions = MissionStore(self.db, self.ledger, owner_id="owner")
         self.scheduler = TaskScheduler(self.db, self.ledger, self.missions, owner_id="owner")
-        principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
-                                    skills=("python", "testing"), clearance_level="C2",
-                                    compartments=("WHETZY",))
+        self.knowledge_registry = KnowledgeRegistry(self.db, self.ledger)
+        self.knowledge_registry.record_assessment(assessment_id="agent-a-python",
+            learner_id="agent-a", skill_id="python", evaluator_id="reviewer",
+            rubric_version="rubric-1", score=0.91, sample_size=8,
+            evidence_ref="artifact:agent-a-python", runtime_version="runtime-v1",
+            actor_id="reviewer")
+        self.knowledge_registry.record_assessment(assessment_id="agent-a-testing",
+            learner_id="agent-a", skill_id="testing", evaluator_id="reviewer",
+            rubric_version="rubric-1", score=0.88, sample_size=6,
+            evidence_ref="artifact:agent-a-testing", runtime_version="runtime-v1",
+            actor_id="reviewer")
+        principal = SimpleNamespace(agent_id="agent-a", runtime_version="runtime-v1",
+                                    departments=("whetzy",), skills=("python", "testing"),
+                                    clearance_level="C2", compartments=("WHETZY",))
         self.dispatcher = MissionPlanDispatcher(database=str(self.db), ledger=self.ledger,
             owner_id="owner", principals=[principal],
-            department_compartments={"whetzy":"WHETZY"})
+            department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=self.knowledge_registry)
         self.tasks = [
             {"task_id":"task-a","objective":"Implement module","required_skill":"python",
              "data_class":"INTERNAL","risk_level":"R1","acceptance_criteria":["module exists"]},
@@ -42,13 +55,15 @@ class MissionPlanDispatcherTests(unittest.TestCase):
     def test_dispatcher_rejects_ledger_on_a_different_database(self):
         other_db = Path(self.temp.name) / "other.sqlite3"
         other_ledger = EventLedger(other_db)
-        principal = SimpleNamespace(agent_id="agent-a", departments=("whetzy",),
-                                    skills=("python", "testing"), clearance_level="C2",
-                                    compartments=("WHETZY",))
+        other_registry = KnowledgeRegistry(other_db, other_ledger)
+        principal = SimpleNamespace(agent_id="agent-a", runtime_version="runtime-v1",
+                                    departments=("whetzy",), skills=("python", "testing"),
+                                    clearance_level="C2", compartments=("WHETZY",))
         with self.assertRaisesRegex(ValueError, "same SQLite database"):
             MissionPlanDispatcher(database=str(self.db), ledger=other_ledger,
                 owner_id="owner", principals=[principal],
-                department_compartments={"whetzy":"WHETZY"})
+                department_compartments={"whetzy":"WHETZY"},
+                knowledge_registry=other_registry)
 
     def test_proposal_rejects_non_owner_identity(self):
         with self.assertRaises(PermissionError):
@@ -156,7 +171,8 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         proposal = self.dispatcher.propose(mission_id="mission-4", objective="Build feature",
             department="whetzy", tasks=self.tasks, actor_id="owner")
         self.dispatcher.principals = {"agent-b": SimpleNamespace(agent_id="agent-b",
-            departments=("whetzy",), skills=("python",))}
+            runtime_version="runtime-v1", departments=("whetzy",), skills=("python",),
+            clearance_level="C2", compartments=("WHETZY",))}
         with self.assertRaises(LookupError):
             self.dispatcher.approve_and_dispatch(mission_id="mission-4",
                 plan_digest=proposal["plan_digest"], approval_ref="approval-4", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
@@ -230,8 +246,10 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 department TEXT NOT NULL,status TEXT NOT NULL,created_by TEXT NOT NULL)""")
             db.execute("INSERT INTO mission_plans VALUES(?,?,?,?,?,?)",
                 ("legacy-plan","{}","a"*64,"whetzy","AWAITING_APPROVAL","owner"))
+        legacy_registry = KnowledgeRegistry(legacy_db, legacy_ledger)
         migrated = MissionPlanDispatcher(database=str(legacy_db),ledger=legacy_ledger,
-            owner_id="owner",principals=[],department_compartments={"whetzy":"WHETZY"})
+            owner_id="owner",principals=[],department_compartments={"whetzy":"WHETZY"},
+            knowledge_registry=legacy_registry)
         with sqlite3.connect(legacy_db) as db:
             row = db.execute("""SELECT mission_id,plan_json,plan_digest,department,status,
                 created_by,approval_ref,created_at,updated_at FROM mission_plans
@@ -243,6 +261,92 @@ class MissionPlanDispatcherTests(unittest.TestCase):
         self.assertIsInstance(migrated,MissionPlanDispatcher)
 
 
+
+    def test_dispatch_rechecks_current_skill_evidence_and_rolls_back_if_staled(self):
+        proposal = self.dispatcher.propose(mission_id="mission-stale-skill",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        self.ledger.append(actor_id="owner", actor_version="owner",
+            domain="ACADEMY", event_type="career.skill.staled", aggregate_id="agent-a",
+            correlation_id="agent-a",
+            payload={"skill_id": "python", "reason_ref": "independent-review:stale"})
+        with self.assertRaises(LookupError):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-stale-skill",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-stale-skill",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertEqual(self.missions.get("mission-stale-skill").status, "AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-stale-skill",)).fetchone()[0]
+            tasks = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-stale-skill",)).fetchone()[0]
+        self.assertEqual(approvals, 0)
+        self.assertEqual(tasks, 0)
+
+    def test_dispatch_rechecks_skill_evidence_inside_owner_transaction(self):
+        proposal = self.dispatcher.propose(mission_id="mission-skill-transaction",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        original = self.knowledge_registry.latest_assessment_in_transaction
+        observed = []
+        def check_transaction(db, **kwargs):
+            observed.append(db.in_transaction)
+            return original(db, **kwargs)
+        self.knowledge_registry.latest_assessment_in_transaction = check_transaction
+        try:
+            result = self.dispatcher.approve_and_dispatch(mission_id="mission-skill-transaction",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-skill-transaction",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        finally:
+            self.knowledge_registry.latest_assessment_in_transaction = original
+        self.assertTrue(result["dispatched"])
+        self.assertEqual(observed, [True, True])
+
+    def test_dispatch_balances_tasks_and_persists_evidence_for_selected_agents(self):
+        self.knowledge_registry.record_assessment(assessment_id="agent-b-python",
+            learner_id="agent-b", skill_id="python", evaluator_id="reviewer-b",
+            rubric_version="rubric-1", score=0.91, sample_size=8,
+            evidence_ref="artifact:agent-b-python", runtime_version="runtime-v1",
+            actor_id="reviewer-b")
+        self.knowledge_registry.record_assessment(assessment_id="agent-b-testing",
+            learner_id="agent-b", skill_id="testing", evaluator_id="reviewer-b",
+            rubric_version="rubric-1", score=0.88, sample_size=6,
+            evidence_ref="artifact:agent-b-testing", runtime_version="runtime-v1",
+            actor_id="reviewer-b")
+        self.dispatcher.principals = {
+            "agent-a": SimpleNamespace(agent_id="agent-a", runtime_version="runtime-v1",
+                departments=("whetzy",), skills=("python", "testing"),
+                clearance_level="C2", compartments=("WHETZY",)),
+            "agent-b": SimpleNamespace(agent_id="agent-b", runtime_version="runtime-v1",
+                departments=("whetzy",), skills=("python", "testing"),
+                clearance_level="C2", compartments=("WHETZY",)),
+        }
+        proposal = self.dispatcher.propose(mission_id="mission-balanced-team",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        result = self.dispatcher.approve_and_dispatch(mission_id="mission-balanced-team",
+            plan_digest=proposal["plan_digest"], approval_ref="approval-balanced-team",
+            owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertEqual(set(result["assignments"].values()), {"agent-a", "agent-b"})
+        self.assertEqual(set(result["skill_evidence"]), {"task-a", "task-b"})
+        with sqlite3.connect(self.db) as db:
+            events = db.execute("""SELECT aggregate_id,payload_json FROM ledger_events
+                WHERE event_type='task.queued' AND correlation_id=?""",
+                ("mission-balanced-team",)).fetchall()
+            queued = db.execute("""SELECT task_id,payload_json FROM task_queue
+                WHERE mission_id=?""",("mission-balanced-team",)).fetchall()
+        self.assertEqual(len(events), 2)
+        queued_payloads={task_id:__import__("json").loads(payload_json)
+            for task_id,payload_json in queued}
+        for task_id, payload_json in events:
+            event_payload = __import__("json").loads(payload_json)
+            task_payload = queued_payloads[task_id]
+            self.assertTrue(event_payload["skill_assessment_id"])
+            self.assertTrue(event_payload["skill_evidence_ref"])
+            self.assertEqual(event_payload["skill_runtime_version"], "runtime-v1")
+            self.assertEqual(task_payload["skill_assessment_id"],event_payload["skill_assessment_id"])
+            self.assertEqual(task_payload["skill_evidence_ref"],event_payload["skill_evidence_ref"])
+            self.assertEqual(task_payload["skill_rubric_version"],event_payload["skill_rubric_version"])
+            self.assertEqual(task_payload["skill_score"],event_payload["skill_score"])
+            self.assertEqual(task_payload["skill_sample_size"],event_payload["skill_sample_size"])
+            self.assertEqual(task_payload["skill_runtime_version"],"runtime-v1")
 
     def test_owner_session_is_verified_inside_dispatch_write_transaction(self):
         proposal=self.dispatcher.propose(mission_id="mission-owner-transaction",
@@ -287,6 +391,41 @@ class MissionPlanDispatcherTests(unittest.TestCase):
                 plan_digest=proposal["plan_digest"],approval_ref="approval-owner-split",
                 owner_sessions=sessions,owner_session=sessions.issue())
         self.assertEqual(self.missions.get("mission-owner-split").status,"AWAITING_APPROVAL")
+
+    def test_persisted_plan_content_is_immutable_after_proposal(self):
+        self.dispatcher.propose(mission_id="mission-immutable-plan",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "content is immutable"):
+                db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
+                    ("{}", "mission-immutable-plan"))
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                db.execute("DELETE FROM mission_plans WHERE mission_id=?",
+                    ("mission-immutable-plan",))
+
+    def test_dispatch_rejects_tampered_persisted_plan_before_approval_or_queue(self):
+        proposal = self.dispatcher.propose(mission_id="mission-tampered-plan",
+            objective="Build feature", department="whetzy", tasks=self.tasks, actor_id="owner")
+        with sqlite3.connect(self.db) as db:
+            row = db.execute("SELECT plan_json FROM mission_plans WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()
+            altered = __import__("json").loads(row[0])
+            altered["objective"] = "Tampered objective"
+            db.execute("DROP TRIGGER IF EXISTS wi_mission_plans_content_immutable")
+            db.execute("UPDATE mission_plans SET plan_json=? WHERE mission_id=?",
+                (__import__("json").dumps(altered), "mission-tampered-plan"))
+        with self.assertRaisesRegex(PermissionError, "content failed digest"):
+            self.dispatcher.approve_and_dispatch(mission_id="mission-tampered-plan",
+                plan_digest=proposal["plan_digest"], approval_ref="approval-tampered-plan",
+                owner_sessions=self.owner_sessions, owner_session=self.owner_token)
+        self.assertEqual(self.missions.get("mission-tampered-plan").status, "AWAITING_APPROVAL")
+        with sqlite3.connect(self.db) as db:
+            approvals = db.execute("SELECT COUNT(*) FROM mission_approvals WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()[0]
+            queued = db.execute("SELECT COUNT(*) FROM task_queue WHERE mission_id=?",
+                ("mission-tampered-plan",)).fetchone()[0]
+        self.assertEqual((approvals, queued), (0, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
