@@ -12,7 +12,8 @@ class PublicWebResearch:
   if Path(ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("PublicWebResearch and EventLedger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-  with sqlite3.connect(self.database) as db:
+  with sqlite3.connect(self.database, timeout=10) as db:
+   db.execute("BEGIN IMMEDIATE")
    db.execute("CREATE TABLE IF NOT EXISTS web_research_quota(day TEXT PRIMARY KEY,requests INTEGER NOT NULL)")
    db.execute("""CREATE TABLE IF NOT EXISTS web_research_runs(
     search_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,query_hash TEXT NOT NULL,query_text TEXT NOT NULL,
