@@ -250,6 +250,21 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertNotIn("task.independent_review.accept",events)
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
+    def test_final_acceptance_rejects_evaluator_without_task_compartment(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
+            self.scheduler.complete(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],
+                evaluator_session="no-compartment-reviewer-session",
+                evidence_refs=["acceptance:evidence"],acceptance_passed=True)
+        task=self.scheduler._get("t1",include_lease_token=True)
+        self.assertEqual(task["status"],"RUNNING")
+        self.assertEqual(task["lease_token"],claim["lease_token"])
+        self.assertEqual(task["lease_owner"],"agent-a")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.accepted",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
         with sqlite3.connect(self.db) as db:
