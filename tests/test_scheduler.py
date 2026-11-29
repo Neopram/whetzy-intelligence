@@ -678,6 +678,29 @@ class TaskSchedulerTests(unittest.TestCase):
         events=self.ledger.list_events(aggregate_id="t1")
         self.assertFalse(any(event.event_type=="task.independent_review.accept" for event in events))
 
+    def test_reviewer_uses_an_alternate_currently_qualified_review_skill(self):
+        self.scheduler.knowledge_registry.record_assessment(
+            assessment_id="reviewer-independent-review-current",learner_id="reviewer",
+            skill_id="independent-review",evaluator_id="owner",rubric_version="review-rubric:v2",
+            score=0.93,sample_size=6,evidence_ref="artifact:reviewer-independent-review",
+            runtime_version="reviewer:v1",actor_id="owner")
+        claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:reviewer-alt-skill",
+            artifact_hash="f"*64,evidence_refs=["evidence:submission"])
+        self.ledger.append(actor_id="owner",actor_version="owner",domain="ACADEMY",
+            event_type="career.skill.staled",aggregate_id="reviewer",correlation_id="reviewer",
+            payload={"skill_id":"audit","reason_ref":"review:audit-expired"})
+        result=self.scheduler.review_submission(task_id="t1",reviewer_session="reviewer-session",
+            decision="ACCEPT",evidence_refs=["review:accepted"])
+        self.assertEqual(result["status"],"COMPLETED")
+        events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="task.independent_review.accept"]
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0].payload["reviewer_qualification"]["skill_id"],"independent-review")
+        self.assertEqual(events[0].payload["reviewer_qualification"]["assessment_id"],
+            "reviewer-independent-review-current")
+
     def test_reviewer_qualification_must_match_current_runtime_version(self):
         from types import SimpleNamespace
         class Sessions:
