@@ -582,3 +582,14 @@ Updated the documentation index, canonical roadmap, WI-only master execution cha
 Signal Lab is recorded as a read-only discovery directory candidate, not an entitlement authority. Its MCP protocol handshake was not tested. Source candidates in the JSON catalog are not approvals; rights default to unverified unless the evidence is explicitly dataset- and purpose-specific.
 
 The exact candidate HEAD and PR counts must be refreshed after the documentation commits. PR #25 remains Draft and must not be merged or deployed without exact-SHA verification and explicit FGT approval.
+
+
+## GDI-00B and AQIL transaction-bound authorization — 2026-11-29
+
+- Added `WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md` and linked it from the documentation index and GDI master plan/audit.
+- AQIL market-data catalog now verifies the live Owner session inside the transaction for provider/instrument/dataset writes and snapshot reads. Provider/instrument writes use `BEGIN IMMEDIATE`.
+- AQIL experiment registry now verifies Owner inside the preregistration write transaction and snapshot read transaction.
+- AQIL research pipeline now verifies Owner in the experiment/dataset read transaction, re-verifies in the immutable run-plan write transaction, and verifies inside execution-status and snapshot reads.
+- These AQIL services reject a mismatched OwnerSessionAuthority database path when the authority exposes one.
+- Regression tests were authored for transaction-bound authorization. **No tests were executed**; exact-SHA validation remains deferred.
+- No providers/connectors, payload ingestion, research execution, workers, paid services, financial operations, merge or deployment were activated. Whetzy remains untouched.
