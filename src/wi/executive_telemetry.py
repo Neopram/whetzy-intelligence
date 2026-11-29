@@ -110,7 +110,8 @@ class ExecutiveTelemetry:
         else:
             try:
                 telemetry["scheduler"] = self._value(source="ScheduleRegistry.metrics",
-                    value=schedules.metrics(now=now_dt), status="VERIFIED", observed_at=now)
+                    value=schedules.metrics_authenticated(owner_sessions=self.owner_sessions,
+                        owner_session=owner_token,now=now_dt), status="VERIFIED", observed_at=now)
             except Exception:
                 telemetry["scheduler"] = self._unavailable("ScheduleRegistry.metrics", now, "Scheduler metrics read failed.")
 
@@ -120,7 +121,8 @@ class ExecutiveTelemetry:
         else:
             try:
                 telemetry["resource_budgets"] = self._value(source="ResourceBudgetLedger.summary",
-                    value=budgets.summary(owner_id=owner), status="VERIFIED", observed_at=now)
+                    value=budgets.summary_authenticated(owner_sessions=self.owner_sessions,
+                        owner_session=owner_token), status="VERIFIED", observed_at=now)
             except Exception:
                 telemetry["resource_budgets"] = self._unavailable("ResourceBudgetLedger.summary", now, "Resource budget summary read failed.")
 
