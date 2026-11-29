@@ -52,7 +52,8 @@ class SessionAuthority:
         self.database=str(database)
         if len(self._principals)!=len(principals): raise ValueError("Duplicate agent identity")
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
                 nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
                 expires_at INTEGER NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)""")
