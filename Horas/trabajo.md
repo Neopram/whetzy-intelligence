@@ -305,3 +305,13 @@ No se ejecutaron tests ni CI en esta sesión. El workflow de candidato es manual
 - `main` permanece en `9365ade014114d50c90f57c3048faf9779199f9d`; PR #25/#27/#29 siguen OPEN / DRAFT / unmerged.
 - No hay workflow run para el último SHA. El workflow del candidato es manual-only y la conexión no permite dispatch; el checkout local exacto tampoco pudo descargarse desde este entorno.
 - No se ejecutaron pruebas exact-SHA. No hay PASS/FAIL nuevo ni cambio autorizado en los porcentajes históricos.
+
+
+## 12. JARVIS roadmap correction and final branch refresh — 2026-11-29
+
+- PR #29 child branch head before the final handoff-only commit: `16133ee315b50060afcdef5eda599f75509e6059`.
+- At that point, direct comparison with PR #27 was 56 commits ahead / 0 behind, merge base `a29b01b23cb88a72d41b2876898a835337810fc3`; PR #29 remained OPEN / DRAFT / mergeable.
+- Six high-level documents were reconciled to distinguish the non-persisting MissionContract preview route from the authenticated MissionPlan proposal route, inert AWAITING_APPROVAL persistence and separate FGT Owner dispatch.
+- The exact DAG antichain width, task scope/deliverable bindings, append-only plan protections and runtime tool allowlist are now reflected in the JARVIS/roadmap documentation.
+- The final handoff-only commit after this snapshot must be resolved from the live branch before running tests.
+- No tests or CI runs were executed; no acceptance percentage or control status was promoted.
