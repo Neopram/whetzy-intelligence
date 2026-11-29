@@ -31,13 +31,20 @@ class TaskSchedulerTests(unittest.TestCase):
             def verify(inner_self, token, *, _connection=None):
                 principals = {
                     "reviewer-session": SimpleNamespace(agent_id="reviewer",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "auditor-session": SimpleNamespace(agent_id="auditor",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                     "independent-reviewer-session": SimpleNamespace(agent_id="independent-reviewer",runtime_version="reviewer:v1",
-                        departments=("whetzy",),skills=("audit","independent-review")),
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=("PUBLIC",)),
+                    "no-compartment-reviewer-session": SimpleNamespace(agent_id="no-compartment-reviewer",runtime_version="reviewer:v1",
+                        departments=("whetzy",),skills=("audit","independent-review"),
+                        clearance_level="C0",compartments=()),
                     "author-session": SimpleNamespace(agent_id="agent-a",runtime_version="model:v1",
-                        departments=("whetzy",),skills=("engineering",)),
+                        departments=("whetzy",),skills=("engineering",),
+                        clearance_level="C0",compartments=("PUBLIC",)),
                 }
                 if token not in principals:
                     raise PermissionError("invalid test session")
@@ -225,6 +232,23 @@ class TaskSchedulerTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
         self.ledger.append_in_transaction = original
+
+    def test_reviewer_without_task_compartment_is_denied_before_acceptance(self):
+        claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
+        self.scheduler.submit_for_review(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
+            lease_token=claim["lease_token"],artifact_ref="artifact:restricted-review",
+            artifact_hash="b"*64,evidence_refs=["evidence:submission"])
+        with self.assertRaisesRegex(PermissionError,"clearance or compartment"):
+            self.scheduler.review_submission(task_id="t1",
+                reviewer_session="no-compartment-reviewer-session",
+                decision="ACCEPT",evidence_refs=["review:evidence"])
+        self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT review_status FROM task_submissions WHERE task_id='t1'").fetchone()[0],"PENDING")
+        events=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("task.independent_review.accept",events)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
 
     def test_complete_rolls_back_terminal_state_when_audit_fails(self):
         claim = self.scheduler.claim_next(agent_id="agent-a", runtime_version="model:v1")
