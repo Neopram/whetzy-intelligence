@@ -4,11 +4,19 @@ from unittest.mock import patch
 from pathlib import Path
 from wi.ledger import EventLedger
 from wi.research_intelligence import ResearchIntelligence
+from types import SimpleNamespace
+
+class Owner:
+ def __init__(self):self.transaction_checks=[]
+ def verify(self,token,*,_connection=None):
+  if token!="owner":raise PermissionError()
+  self.transaction_checks.append(_connection is not None and _connection.in_transaction)
+  return SimpleNamespace(owner_id="owner")
 
 class ResearchIntelligenceTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.db=Path(self.tmp.name)/"wi.db"
-  self.ledger=EventLedger(self.db);self.r=ResearchIntelligence(self.db,self.ledger,owner_id="owner")
+  self.ledger=EventLedger(self.db);self.owner=Owner();self.r=ResearchIntelligence(self.db,self.ledger,owner_id="owner",owner_sessions=self.owner)
   self.r.create_claim(claim_id="claim-1",statement="A testable public claim",domain="world-news",created_by="analyst")
  def tearDown(self):self.tmp.cleanup()
  def source(self,sid,group):
@@ -34,6 +42,11 @@ class ResearchIntelligenceTests(unittest.TestCase):
    self.r.review_evidence(evidence_id="e1",reviewer_id="analyst",accept=True)
   with self.assertRaises(PermissionError):
    self.r.promote_claim(claim_id="claim-1",owner_id="owner",independent_reviewer_id="reviewer",knowledge_ref="kb:1")
+ def test_owner_summary_is_verified_inside_read_transaction(self):
+  summary=self.r.summary_authenticated(owner_token="owner")
+  self.assertEqual(summary["claims"],1)
+  self.assertEqual(self.owner.transaction_checks,[True])
+  with self.assertRaises(PermissionError):self.r.summary_authenticated(owner_token="revoked")
  def test_url_must_be_https_without_embedded_credentials(self):
   with self.assertRaises(ValueError):
    self.r.register_source(source_id="bad-source",url="http://example.org",title="T",publisher="P",
