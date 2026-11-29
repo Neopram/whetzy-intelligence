@@ -53,11 +53,11 @@ class ReadOnlyPilot:
                 if name not in columns:
                     db.execute("ALTER TABLE read_only_pilots ADD COLUMN " + name + " TEXT")
 
-    def _owner(self, owner_token: str) -> str:
+    def _owner(self, owner_token: str, *, _connection: sqlite3.Connection | None = None) -> str:
         if self.owner_sessions is None:
             raise PermissionError("Trusted OwnerSessionAuthority is not configured")
         try:
-            identity = self.owner_sessions.verify(owner_token)
+            identity = self.owner_sessions.verify(owner_token,_connection=_connection)
         except Exception as exc:
             raise PermissionError("A valid FGT Owner session is required") from exc
         if getattr(identity, "owner_id", None) != self.owner_id:
@@ -79,7 +79,6 @@ class ReadOnlyPilot:
 
     def prepare(self, *, owner_token: str, pilot_id: str, principal_ids: list[str],
                 approval_ref: str, scope: dict) -> dict:
-        owner_id = self._owner(owner_token)
         if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
             raise ValueError("Invalid pilot identifier")
         if not isinstance(principal_ids, list) or not 2 <= len(principal_ids) <= 4:
@@ -105,6 +104,7 @@ class ReadOnlyPilot:
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            owner_id=self._owner(owner_token,_connection=db)
             if db.execute("SELECT 1 FROM read_only_pilots WHERE pilot_id=?", (pilot_id,)).fetchone():
                 raise ValueError("Pilot identifier already exists")
             db.execute("""INSERT INTO read_only_pilots
@@ -162,7 +162,6 @@ class ReadOnlyPilot:
 
     def record_owner_acceptance(self, *, owner_token: str, pilot_id: str,
                                 acceptance_ref: str) -> dict:
-        owner_id = self._owner(owner_token)
         if not isinstance(pilot_id, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{3,80}", pilot_id):
             raise ValueError("Invalid pilot identifier")
         if not isinstance(acceptance_ref, str) or not acceptance_ref.strip() or len(acceptance_ref) > 512:
@@ -171,6 +170,7 @@ class ReadOnlyPilot:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            owner_id=self._owner(owner_token,_connection=db)
             row = db.execute("SELECT status,reviewer_id,evidence_refs_json FROM read_only_pilots WHERE pilot_id=?",
                              (pilot_id,)).fetchone()
             if row is None:
