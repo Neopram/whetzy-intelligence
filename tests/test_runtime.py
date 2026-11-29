@@ -163,6 +163,44 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("runtime_agent_revocations", tables)
         self.assertNotIn("runtime_signing_key_state", tables)
 
+    def test_provider_timeout_after_owner_cancels_task_preserves_outcome_audit(self):
+        class CancelThenTimeoutModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self, scheduler):
+                self.scheduler=scheduler
+                self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                self.scheduler.cancel(task_id="t1",owner_id="owner",
+                    reason_code="owner_cancelled_during_provider_call")
+                raise TimeoutError("provider timed out after concurrent owner cancellation")
+        model=CancelThenTimeoutModel(self.scheduler)
+        self.runtime.adapters["fake"]=model
+        with self.assertRaises(TimeoutError):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,1)
+        self.assertEqual(self.scheduler.get("t1")["status"],"CANCELLED")
+        failures=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.execution.failed"]
+        self.assertEqual(len(failures),1)
+        payload=failures[0].payload
+        self.assertEqual(payload["error_code"],"provider_outcome_unknown")
+        self.assertIs(payload["provider_invoked"],True)
+        self.assertIs(payload["provider_response_received"],False)
+        self.assertEqual(payload["provider_outcome"],"UNKNOWN")
+        self.assertEqual(payload["provider"],"fake")
+        self.assertEqual(payload["model_id"],"test-model")
+        self.assertEqual(payload["attempt_count"],1)
+        provider_budget=self.budgets.get_reservation("runtime:t1:1:fake")
+        compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+        compute_budget=self.budgets.get_dimension_reservation(compute_request_id)
+        self.assertEqual(provider_budget["status"],"SETTLED")
+        self.assertTrue(provider_budget["actual_is_estimate"])
+        self.assertEqual(compute_budget["status"],"SETTLED")
+        self.assertTrue(compute_budget["actual_is_estimate"])
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
     def test_provider_timeout_after_invocation_requires_owner_reconciliation(self):
         class TimeoutModel:
             daily_request_limit=5
