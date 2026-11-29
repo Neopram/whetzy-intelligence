@@ -262,8 +262,11 @@ class MissionPlanDispatcher:
                 if (stored_json != raw or stored_digest != digest
                         or hashlib.sha256(stored_json.encode("utf-8")).hexdigest() != stored_digest):
                     raise ValueError("Mission ID already exists with different or altered proposal content")
-                queued_count = db.execute(
+                queue_table_exists = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_queue'").fetchone()
+                queued_count = (db.execute(
                     "SELECT COUNT(*) FROM task_queue WHERE mission_id=?", (mission_id,)).fetchone()[0]
+                    if queue_table_exists else 0)
                 if queued_count:
                     raise PermissionError("Inert proposal replay found unexpected queued tasks")
                 chain_valid, first_bad_event_id = self.ledger.verify_chain_in_transaction(db)
