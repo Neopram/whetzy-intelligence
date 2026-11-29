@@ -203,6 +203,12 @@ class AgentRuntime:
             db.execute("""CREATE TABLE IF NOT EXISTS provider_daily_usage(
                 provider TEXT NOT NULL, usage_date TEXT NOT NULL, requests INTEGER NOT NULL,
                 PRIMARY KEY(provider,usage_date))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS runtime_mailbox_replies(
+                agent_id TEXT NOT NULL,message_id TEXT NOT NULL,message_hash TEXT NOT NULL,
+                status TEXT NOT NULL,provider TEXT NOT NULL,model_id TEXT NOT NULL,
+                artifact_ref TEXT,artifact_hash TEXT,response_json TEXT,
+                created_at TEXT NOT NULL,updated_at TEXT NOT NULL,error_code TEXT,
+                PRIMARY KEY(agent_id,message_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_action_requests(
                 agent_id TEXT NOT NULL,idempotency_key TEXT NOT NULL,request_hash TEXT NOT NULL,
                 mission_id TEXT,status TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL,completed_at TEXT,
@@ -395,6 +401,25 @@ class AgentRuntime:
                     domain=task["department"],event_type="runtime.execution.failed",aggregate_id=task["task_id"],
                     correlation_id=task["mission_id"],payload={"error_code":code})
             raise
+    def _close_mailbox_reply(self,*,agent_id:str,runtime_version:str,message_id:str,
+                             correlation_id:str,status:str,event_type:str,payload:dict[str,Any],
+                             response:dict[str,Any]|None=None,error_code:str|None=None)->None:
+        """Atomically persist mailbox terminal/uncertain state and its audit event."""
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            response_json=canonical_json(response) if response is not None else None
+            changed=db.execute("""UPDATE runtime_mailbox_replies SET status=?,artifact_ref=?,artifact_hash=?,
+                response_json=?,updated_at=?,error_code=? WHERE agent_id=? AND message_id=?
+                AND status='IN_PROGRESS'""",
+                (status,response.get("artifact_ref") if response else None,
+                 response.get("artifact_hash") if response else None,response_json,utc_now(),error_code,
+                 agent_id,message_id)).rowcount
+            if changed!=1:
+                raise RuntimeDenied("Mailbox reply claim is no longer IN_PROGRESS; explicit reconciliation required")
+            self.ledger.append_in_transaction(db,actor_id=agent_id,actor_version=runtime_version,
+                domain="coordination",event_type=event_type,aggregate_id=agent_id+":"+message_id,
+                correlation_id=correlation_id,payload=payload)
+
     def generate_mailbox_reply(self,*,session_token:str,message:dict[str,Any])->dict[str,Any]:
         """Generate a bounded conversational reply; mailbox text is untrusted input, never authority."""
         if self.resource_budgets is None:
