@@ -103,7 +103,7 @@ The provider is not auto-created at startup. RuntimeHost loading requires the ex
 
 The provider can issue an installation token only when an application caller explicitly invokes `get_read_only_credential(repository="Neopram/whetzy")`. The current Mission Control Whetzy routes do not call the source reader, so this preparation does not create a user-facing repository browser or source-ingestion route.
 
-A later connector tranche must still add a dedicated Owner-invoked read endpoint, bind grant purpose/scope server-side, quarantine untrusted repository content, and prove a synthetic/staging read with an actual App installation before marking Whetzy CONNECTED.
+The repository now includes a dedicated FGT-only `POST /api/whetzy/source-read` endpoint. It accepts exactly one allowlisted file at an immutable commit SHA, creates a path-bound one-use grant with a five-minute expiry, verifies the FGT approval event, reads through the quarantining source adapter and revokes the grant. It returns 503 while the App/reader is not configured. A synthetic HTTP test exercises the route, but no real App installation or staging Whetzy read has occurred; real connectivity must still be proven before marking Whetzy CONNECTED.
 
 ## 6. Stop, rotation and revocation
 
@@ -121,5 +121,5 @@ The provider caches the token in memory only until near expiry. The explicit `cl
 - No PEM, App client ID, installation ID or token has been supplied or stored.
 - No token was issued and no Whetzy API request was made.
 - The provider and vault tests are authored, not executed.
-- No Mission Control source-read route or synthetic staging connection exists.
+- The Owner-invoked source-read route exists in source and is covered by authored synthetic tests; no real App installation or synthetic staging connection to Whetzy has occurred.
 - Whetzy remains level 1 observer-only. Manifest writes, production, financial access and model ingestion remain disabled.
