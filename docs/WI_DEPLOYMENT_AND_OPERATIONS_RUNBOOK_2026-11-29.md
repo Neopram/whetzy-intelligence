@@ -196,10 +196,12 @@ The login flow creates the account certificate `%USERPROFILE%\.cloudflared\cert.
 After the Cloudflare Access application and Owner-only Allow policy are active, prepare the WI-local configuration and copy the tunnel credential into the protected WI directory:
 
 ```powershell
-.\scripts\prepare_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -CredentialsPath "$env:USERPROFILE\.cloudflared\<TUNNEL_UUID>.json"
+.\scripts\prepare_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -CredentialsPath "$env:USERPROFILE\.cloudflared\<TUNNEL_UUID>.json" -AccessTeamName "<CLOUDFLARE_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>"
 ```
 
-The script verifies the UUID inside the credential JSON, copies it to `%LOCALAPPDATA%\WI\cloudflared`, restricts the source and destination credentials, the account certificate and config file to the current Windows user, writes `config.yml` and runs `cloudflared tunnel ingress validate`. It does not create DNS routes or start the Tunnel.
+The script verifies the UUID inside the credential JSON, copies it to `%LOCALAPPDATA%\WI\cloudflared`, restricts the source and destination credentials, the account certificate and config file to the current Windows user, writes `config.yml` and runs `cloudflared tunnel ingress validate`. It also requires `originRequest.access.required: true`, the exact Access `teamName` and the application's AUD tag. It does not create DNS routes or start the Tunnel.
+
+The team name is the Cloudflare Zero Trust organization slug (the prefix of the team's `cloudflareaccess.com` domain). The AUD tag is shown in the Access application's details. These values are not credentials, but must match the Access application exactly.
 
 Keep these routing properties unchanged:
 
@@ -235,10 +237,10 @@ This sets:
 Terminal 2 — validate and run the already-created Tunnel:
 
 ```powershell
-.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -AccessAppAndOwnerPolicyVerified
+.\scripts\run_cloudflare_tunnel.ps1 -TunnelId "<TUNNEL_UUID>" -Hostname "wi-console.whetzy.com" -AccessTeamName "<CLOUDFLARE_TEAM_NAME>" -AccessApplicationAudienceTag "<ACCESS_APPLICATION_AUD>" -AccessAppAndOwnerPolicyVerified
 ```
 
-The script refuses to run unless the operator passes `-AccessAppAndOwnerPolicyVerified` after checking the exact Cloudflare Access application and Owner-only Allow policy in the dashboard. It verifies the UUID, hostname, loopback origin, Host override and credentials-file existence; applies user-only ACLs to the Tunnel credential, account certificate and config; validates ingress; then starts `cloudflared`. The switch is an operator attestation, not an API-side verification. The script does not create DNS routes or modify Cloudflare account settings.
+The script refuses to run unless the operator passes `-AccessAppAndOwnerPolicyVerified` after checking the exact Cloudflare Access application and Owner-only Allow policy in the dashboard. It also requires the exact team name and AUD, and rejects configuration without `originRequest.access.required: true`. `cloudflared` then validates the Access JWT before forwarding L7 requests to WI. The runner verifies the UUID, hostname, loopback origin and Host override; applies user-only ACLs to the Tunnel credential, account certificate and config; validates ingress; then starts `cloudflared`. The switch is an operator attestation, not an API-side verification. The script does not create DNS routes or modify Cloudflare account settings.
 
 ### 6.4 Security properties and limits
 
