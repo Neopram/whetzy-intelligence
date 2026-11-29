@@ -561,6 +561,7 @@ class KnowledgeStore:
                                   description: str, evidence_refs: list[str],
                                   reviewer_id: str | None = None, actor_id: str | None = None,
                                   owner_token: str | None = None) -> dict[str, Any]:
+        """Record a publisher perspective only from documents with current rights eligibility."""
         if owner_token is None:
             self._require_owner(actor_id)
             if reviewer_id != actor_id:
