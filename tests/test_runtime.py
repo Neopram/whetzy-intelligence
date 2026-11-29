@@ -116,6 +116,29 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.scheduler.get("t1")["attempt_count"],1)
         with sqlite3.connect(self.db) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+    def test_session_revoked_during_model_selection_is_blocked_before_provider(self):
+        from types import SimpleNamespace
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        self.runtime.adapters["fake"]=model
+        def select(**kwargs):
+            self.sessions.revoke_session(self.worker)
+            return SimpleNamespace(provider="fake",model_id="test-model",benchmark_version="test:1")
+        self.runtime.gateway.select=select
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(model.calls,0)
+        self.assertEqual(self.scheduler.get("t1")["status"],"QUEUED")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
