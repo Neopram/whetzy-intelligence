@@ -691,6 +691,13 @@ class TaskSchedulerTests(unittest.TestCase):
             event = db.execute("""SELECT actor_id,actor_version FROM ledger_events
                 WHERE event_type='task.independent_review.accept' AND aggregate_id='t1'""").fetchone()
         self.assertEqual(event,("reviewer-b","reviewer:v1"))
+        review_events=[item for item in self.ledger.list_events(aggregate_id="t1")
+            if item.event_type=="task.independent_review.accept"]
+        self.assertEqual(len(review_events),1)
+        clearance=review_events[0].payload["reviewer_qualification"]["clearance"]
+        self.assertEqual(clearance,{
+            "required_clearance":"C0","effective_clearance":"C0",
+            "compartment":"PUBLIC","risk":"R0","data_class":"PUBLIC"})
 
     def test_production_completion_requires_qualified_session_and_rejects_author(self):
         from types import SimpleNamespace
