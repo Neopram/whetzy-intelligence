@@ -37,6 +37,13 @@ class RuntimeAdministration:
                 correlation_id TEXT NOT NULL, payload_json TEXT NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('PENDING','RECONCILED')),
                 created_at TEXT NOT NULL, reconciled_at TEXT, last_error TEXT)""")
+            required = {"outbox_id","actor_id","actor_version","domain","event_type",
+                "aggregate_id","correlation_id","payload_json","status","created_at","reconciled_at","last_error"}
+            actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_admin_audit_outbox)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy runtime_admin_audit_outbox schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
             db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_admin_audit_outbox_status ON runtime_admin_audit_outbox(status,created_at)")
 
     def _authorize(self, owner_token: str, *, _connection: sqlite3.Connection | None = None) -> str:
