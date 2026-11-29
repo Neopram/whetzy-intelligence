@@ -508,7 +508,7 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 
 ### Automatización añadida
 
-- `scripts/install_cloudflared.ps1`: descarga el MSI Windows AMD64 desde la release oficial de Cloudflare, verifica Authenticode y el editor Cloudflare antes de pedir elevación UAC para instalarlo.
+- `scripts/install_cloudflared.ps1`: descarga el MSI Windows AMD64 de la release oficial fijada, verifica siempre el SHA-256 del asset y valida Authenticode/editor Cloudflare cuando la firma está presente; solo acepta `NotSigned` si el hash coincide exactamente, y bloquea otros estados antes de pedir elevación UAC.
 - `scripts/prepare_cloudflare_tunnel.ps1`: valida el Tunnel UUID en el JSON de credenciales, copia el JSON a `%LOCALAPPDATA%\WI\cloudflared`, restringe ACL del original/copia, `cert.pem` y config, escribe el `config.yml` loopback y ejecuta `cloudflared tunnel ingress validate`.
 - `scripts/run_cloudflare_tunnel.ps1`: requiere `-AccessAppAndOwnerPolicyVerified`, valida hostname/UUID/origin/Host/credenciales, endurece ACL y después inicia el túnel.
 - El runbook normaliza las secciones y contiene un único procedimiento secuencial de instalación, login, creación, preparación, DNS y arranque.
