@@ -84,3 +84,16 @@ The two non-envelope write paths identified above now have explicit runtime-auth
 Both require the SessionAuthority to share the exact journal database. Four regression methods were added for transaction binding, canonical actor attribution, revoked-session denial and audit-failure rollback. They are AUTHORED / NOT EXECUTED.
 
 This is not yet a production integration: no Mission Control route, agent tool or worker uses the new facades. Legacy methods remain trusted internal primitives. Authenticated envelope submission, raw read confinement and graph compartment authorization remain open. See `WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md`.
+
+
+## DecisionJournal status correction — 2026-11-29
+
+The earlier open-boundary description above is superseded for the three write paths:
+- `create_authenticated()`, `create_from_envelope_authenticated()` and `add_forecast_authenticated()` now verify the live runtime principal on the same `BEGIN IMMEDIATE` connection as the journal and EventLedger writes.
+- RuntimeHost injects the canonical SessionAuthority at DecisionJournal construction. The authenticated methods fail closed if the journal is unbound or if a different same-database authority is supplied.
+- Mission Control's atomic attachment check requires the exact RuntimeHost SessionAuthority object.
+- Authenticated decision/envelope responses no longer call raw `get()`; they return only the proposal data written by that transaction, avoiding cross-agent forecast disclosure.
+
+Still open: no Mission Control route, agent tool or worker invokes these facades; raw `get()` and `brier_scores()` remain internal primitives; InstitutionalGraph raw method confinement and compartment-aware reads/writes remain open; EventLedger actor-source reconciliation and exact-SHA test execution remain open. See `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
+
+All new tests remain AUTHORED / NOT EXECUTED. No GDI-00B completion or acceptance PASS is claimed.
