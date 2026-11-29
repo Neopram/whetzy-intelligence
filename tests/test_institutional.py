@@ -262,6 +262,42 @@ class DecisionJournalTests(unittest.TestCase):
                 "SELECT 1 FROM decisions WHERE decision_id='d-auth-rollback'"
             ).fetchone())
 
+    def test_authenticated_forecast_write_rolls_back_when_ledger_append_fails(self):
+        sessions, token = self._runtime_research_session()
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected forecast ledger failure")):
+            with self.assertRaisesRegex(RuntimeError, "injected forecast ledger failure"):
+                self.journal.add_forecast_authenticated(
+                    forecast_id="f-auth-rollback", decision_id="d1", probability=0.4,
+                    forecast_key="rollback-key", evidence_ref="analysis:rollback",
+                    runtime_sessions=sessions, runtime_session=token,
+                )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decision_forecasts WHERE forecast_id='f-auth-rollback'"
+            ).fetchone())
+
+    def test_authenticated_journal_rejects_split_runtime_authority_database(self):
+        other_db = Path(self.temp.name) / "other-runtime.sqlite3"
+        principal = AgentPrincipal(
+            agent_id="research-agent", runtime_version="runtime-v1",
+            departments=("CORE",), skills=("research",),
+        )
+        sessions = SessionAuthority(
+            b"s" * 32, [principal], other_db, ttl_seconds=300
+        )
+        token = sessions.issue("research-agent")
+        with self.assertRaisesRegex(ValueError, "share one database"):
+            self.journal.create_authenticated(
+                decision_id="d-split", question="Must not persist",
+                options=["yes"], evidence_refs=[], assumptions={},
+                runtime_sessions=sessions, runtime_session=token,
+            )
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM decisions WHERE decision_id='d-split'"
+            ).fetchone())
+
     def test_decision_read_projection_verifies_owner_inside_read_transaction(self):
         original=self.owner_sessions.verify
         observed=[]
