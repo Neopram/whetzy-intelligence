@@ -94,27 +94,22 @@ class EncryptedArtifactVault:
             columns = {row[1] for row in db.execute("PRAGMA table_info(protected_artifacts)")}
             if "legal_hold" not in columns:
                 db.execute("ALTER TABLE protected_artifacts ADD COLUMN legal_hold INTEGER NOT NULL DEFAULT 0")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at,legal_hold)")
             db.execute("""CREATE TABLE IF NOT EXISTS artifact_audit_outbox(
                 outbox_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, actor_version TEXT NOT NULL,
                 domain TEXT NOT NULL, event_type TEXT NOT NULL, aggregate_id TEXT NOT NULL,
                 correlation_id TEXT NOT NULL, payload_json TEXT NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('PENDING','RECONCILED')),
                 created_at TEXT NOT NULL, reconciled_at TEXT, last_error TEXT)""")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_audit_outbox_status ON artifact_audit_outbox(status,created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS artifact_file_recovery(
                 recovery_id TEXT PRIMARY KEY, relative_path TEXT NOT NULL UNIQUE,
                 observed_size INTEGER NOT NULL, observed_mtime_ns INTEGER NOT NULL,
                 status TEXT NOT NULL CHECK(status IN ('DISCOVERED','DELETED')),
                 created_at TEXT NOT NULL, deleted_at TEXT)""")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_file_recovery_status ON artifact_file_recovery(status,created_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS artifact_review_grants(
                 grant_id TEXT PRIMARY KEY,digest TEXT NOT NULL,learner_id TEXT NOT NULL,
                 assessor_id TEXT NOT NULL,department TEXT NOT NULL,review_case_id TEXT NOT NULL,
                 data_class TEXT NOT NULL,expires_at TEXT NOT NULL,granted_by TEXT NOT NULL,
                 granted_at TEXT NOT NULL)""")
-            db.execute("""CREATE INDEX IF NOT EXISTS idx_artifact_review_grant_lookup
-                ON artifact_review_grants(digest,assessor_id,learner_id,review_case_id)""")
             db.execute("""CREATE TABLE IF NOT EXISTS artifact_review_grant_events(
                 event_id INTEGER PRIMARY KEY AUTOINCREMENT,grant_id TEXT NOT NULL,
                 event_type TEXT NOT NULL CHECK(event_type IN ('GRANTED','REVOKED')),
@@ -131,6 +126,28 @@ class EncryptedArtifactVault:
             db.execute("""CREATE TRIGGER IF NOT EXISTS artifact_review_grant_events_no_delete
                 BEFORE DELETE ON artifact_review_grant_events
                 BEGIN SELECT RAISE(ABORT,'review grant events are append-only'); END""")
+            required = {
+                "protected_artifacts": {"digest","relative_path","department","data_class",
+                    "allowed_agents_json","created_at","expires_at","byte_length","encryption_state","enabled","legal_hold"},
+                "artifact_audit_outbox": {"outbox_id","actor_id","actor_version","domain","event_type",
+                    "aggregate_id","correlation_id","payload_json","status","created_at","reconciled_at","last_error"},
+                "artifact_file_recovery": {"recovery_id","relative_path","observed_size","observed_mtime_ns",
+                    "status","created_at","deleted_at"},
+                "artifact_review_grants": {"grant_id","digest","learner_id","assessor_id","department",
+                    "review_case_id","data_class","expires_at","granted_by","granted_at"},
+                "artifact_review_grant_events": {"event_id","grant_id","event_type","actor_id","reason_ref","created_at"},
+            }
+            for table, expected in required.items():
+                actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+                missing = expected - actual
+                if missing:
+                    raise RuntimeError(f"Legacy {table} schema is missing required columns: "
+                        + ", ".join(sorted(missing)))
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_expiry ON protected_artifacts(enabled,expires_at,legal_hold)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_audit_outbox_status ON artifact_audit_outbox(status,created_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_artifact_file_recovery_status ON artifact_file_recovery(status,created_at)")
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_artifact_review_grant_lookup
+                ON artifact_review_grants(digest,assessor_id,learner_id,review_case_id)""")
 
     @property
     def protection_ready(self) -> bool:
