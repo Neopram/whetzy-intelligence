@@ -64,7 +64,7 @@ class FounderPortfolioSnapshotRegistry:
         personal_path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
             db.execute("PRAGMA foreign_keys=ON")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS founder_portfolio_snapshots(
                 snapshot_id TEXT PRIMARY KEY,
                 artifact_ref TEXT NOT NULL UNIQUE,
