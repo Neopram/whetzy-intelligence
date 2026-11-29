@@ -31,6 +31,32 @@ class ArtifactAccessDenied(PermissionError):
     pass
 
 
+def _artifact_file_path(root: str | Path, relative_path: str | Path, digest: str,
+                        *, create_parent: bool = False) -> Path:
+    """Resolve one content-addressed vault file without following symlink components."""
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in digest)):
+        raise ValueError("Invalid artifact digest")
+    relative = Path(relative_path)
+    expected = Path(digest[:2]) / (digest[2:] + ".enc")
+    if relative.is_absolute() or relative != expected or ".." in relative.parts:
+        raise ValueError("Artifact path does not match its content digest")
+    base = Path(root).resolve()
+    parent = base / digest[:2]
+    if parent.is_symlink():
+        raise ValueError("Artifact directory must not be a symlink")
+    if create_parent:
+        parent.mkdir(parents=True, exist_ok=True)
+    if parent.exists() and parent.resolve() != parent:
+        raise ValueError("Artifact directory escapes its configured root")
+    target = parent / (digest[2:] + ".enc")
+    if target.is_symlink():
+        raise ValueError("Artifact file must not be a symlink")
+    if target.exists() and not target.is_file():
+        raise ValueError("Artifact path is not a regular file")
+    return target
+
+
 class EncryptedArtifactVault:
     def __init__(self, database: str | Path, root: str | Path, ledger: EventLedger,
                  *, owner_id: str, encryption_provider: ArtifactEncryptionProvider | None = None,
@@ -660,12 +686,19 @@ class EncryptedArtifactVault:
             rows = db.execute("SELECT * FROM protected_artifacts WHERE enabled=1 ORDER BY digest").fetchall()
         manifest_rows = []
         for row in rows:
-            source = self.root / row["relative_path"]
+            source = _artifact_file_path(self.root, row["relative_path"], row["digest"])
+            if not source.is_file():
+                raise FileNotFoundError("Enabled artifact ciphertext is missing")
             payload = source.read_bytes()
             cipher_hash = hashlib.sha256(payload).hexdigest()
-            target = destination / row["relative_path"]
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
+            target = _artifact_file_path(destination, row["relative_path"], row["digest"],
+                                         create_parent=True)
+            temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+            try:
+                shutil.copy2(source, temp)
+                os.replace(temp, target)
+            finally:
+                temp.unlink(missing_ok=True)
             manifest_rows.append({"digest": row["digest"], "relative_path": row["relative_path"],
                 "ciphertext_sha256": cipher_hash, "department": row["department"],
                 "data_class": row["data_class"], "allowed_agents_json": row["allowed_agents_json"],
@@ -688,17 +721,32 @@ class EncryptedArtifactVault:
         verified = self.verify_backup(source)
         manifest = json.loads((source / "manifest.json").read_text("utf-8"))
         restored = 0
+        prepared = []
+        # Copy and verify ciphertext before the short metadata transaction. If the
+        # DB commit fails, these unreferenced files are handled by Owner recovery.
+        for item in manifest["artifacts"]:
+            digest = item["digest"]
+            src = _artifact_file_path(source, item["relative_path"], digest)
+            target = _artifact_file_path(self.root, item["relative_path"], digest,
+                                         create_parent=True)
+            if not src.is_file():
+                raise FileNotFoundError("Backup artifact ciphertext is missing")
+            if target.exists():
+                if hashlib.sha256(target.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                    raise RuntimeError("Existing vault ciphertext conflicts with verified backup")
+            else:
+                temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                try:
+                    shutil.copy2(src, temp)
+                    if hashlib.sha256(temp.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+                        raise RuntimeError("Copied restore ciphertext failed integrity verification")
+                    os.replace(temp, target)
+                finally:
+                    temp.unlink(missing_ok=True)
+            prepared.append(item)
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            for item in manifest["artifacts"]:
-                relative = Path(item["relative_path"])
-                if relative.is_absolute() or ".." in relative.parts:
-                    raise ValueError("Backup contains an unsafe artifact path")
-                src = source / relative
-                target = self.root / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if not target.exists():
-                    shutil.copy2(src, target)
+            for item in prepared:
                 db.execute("""INSERT INTO protected_artifacts
                     (digest,relative_path,department,data_class,allowed_agents_json,created_at,
                      expires_at,byte_length,encryption_state,enabled,legal_hold)
@@ -721,13 +769,22 @@ class EncryptedArtifactVault:
         manifest = json.loads(manifest_path.read_text("utf-8"))
         if manifest.get("format") != "WI-ENCRYPTED-ARTIFACT-BACKUP-V1":
             raise ValueError("Unsupported artifact backup format")
+        artifacts = manifest.get("artifacts")
+        if not isinstance(artifacts, list):
+            raise ValueError("Backup manifest artifacts must be a list")
         verified = 0
-        for item in manifest.get("artifacts", []):
-            relative = Path(item["relative_path"])
-            if relative.is_absolute() or ".." in relative.parts:
-                raise ValueError("Backup contains an unsafe artifact path")
-            path = source / relative
-            if hashlib.sha256(path.read_bytes()).hexdigest() != item["ciphertext_sha256"]:
+        seen_digests = set()
+        for item in artifacts:
+            if not isinstance(item, dict):
+                raise ValueError("Backup artifact entry must be an object")
+            digest = item.get("digest")
+            if digest in seen_digests:
+                raise ValueError("Backup manifest contains duplicate artifact digests")
+            seen_digests.add(digest)
+            path = _artifact_file_path(source, item.get("relative_path"), digest)
+            if not path.is_file():
+                raise FileNotFoundError("Backup artifact ciphertext is missing")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != item.get("ciphertext_sha256"):
                 raise RuntimeError("Artifact backup ciphertext integrity failure")
             verified += 1
         return {"valid": True, "artifact_count": verified,
