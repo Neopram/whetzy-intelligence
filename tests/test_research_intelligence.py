@@ -211,3 +211,132 @@ class ResearchIntelligenceTests(unittest.TestCase):
   with sqlite3.connect(self.db) as db:
    self.assertEqual(0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
    self.assertEqual("UNVERIFIED",db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone()[0])
+
+
+
+class RealResearchAuthorityIntegrationTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp= tempfile.TemporaryDirectory()
+  self.database=Path(self.tmp.name)/"wi.sqlite"
+  self.owner_sessions=OwnerSessionAuthority(b"o"*32,self.database,owner_id="FGT")
+  self.runtime_sessions=SessionAuthority(
+   b"r"*32,[AgentPrincipal("researcher-1","v1",("research",),("evidence-review",))],
+   self.database)
+  self.owner_token=self.owner_sessions.issue()
+  self.reviewer_token=self.runtime_sessions.issue("researcher-1")
+  self.ledger=EventLedger(self.database)
+  self.reviewer_authority=OwnerGrantedReviewerAuthority(
+   self.database,owner_sessions=self.owner_sessions,
+   runtime_sessions=self.runtime_sessions,owner_id="FGT")
+  self.r=ResearchIntelligence(
+   self.database,self.ledger,owner_id="FGT",owner_sessions=self.owner_sessions)
+  self.r.reviewer_authority=self.reviewer_authority
+  self.r.create_claim(
+   claim_id="claim-1",statement="An independently verifiable test claim",
+   domain="test-research",created_by="research-submitter")
+  self.grant_id=None
+
+ def tearDown(self):
+  self.tmp.cleanup()
+
+ def _seed_evidence(self):
+  for source_id,group,evidence_id in (
+   ("source-a","publisher-a","evidence-a"),
+   ("source-b","publisher-b","evidence-b"),
+  ):
+   self.r.register_source(
+    source_id=source_id,url=f"https://example.org/{source_id}",
+    title=source_id,publisher=source_id,
+    content_hash=hashlib.sha256(source_id.encode()).hexdigest(),
+    source_group=group,registered_by="trusted-intake")
+   self.r.add_evidence(
+    evidence_id=evidence_id,claim_id="claim-1",source_id=source_id,
+    relation="SUPPORTS",excerpt="A bounded evidence excerpt",
+    locator="paragraph:1",reviewer_id="research-submitter")
+
+ def _grant_research_scope(self):
+  self.grant_id=self.reviewer_authority.grant(
+   owner_session=self.owner_token,reviewer_session=self.reviewer_token,
+   categories=["RESEARCH"],asset_scopes=["claim:claim-1"],
+   clearance="RESEARCH-REVIEW-L1",
+   approval_evidence_ref="owner-decision:claim-1")
+
+ def _review_both_sources(self):
+  for evidence_id in ("evidence-a","evidence-b"):
+   result=self.r.review_evidence_authenticated(
+    evidence_id=evidence_id,reviewer_session=self.reviewer_token,accept=True)
+   self.assertEqual("ACCEPTED",result["review_status"])
+   self.assertEqual("researcher-1",result["reviewer_id"])
+
+ def _prepare_corroborated_claim(self):
+  self._seed_evidence()
+  self._grant_research_scope()
+  self._review_both_sources()
+
+ def test_real_owner_runtime_reviewer_research_and_ledger_compose_end_to_end(self):
+  self._prepare_corroborated_claim()
+  result=self.r.promote_claim_authenticated(
+   claim_id="claim-1",owner_token=self.owner_token,
+   reviewer_session=self.reviewer_token,knowledge_ref="knowledge:claim-1")
+  self.assertEqual("PROMOTED_WITH_OWNER_APPROVAL",result["status"])
+  with sqlite3.connect(self.database) as db:
+   self.assertEqual(
+    ("CORROBORATED",),
+    db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone())
+   self.assertEqual(
+    ("FGT","researcher-1"),
+    db.execute("SELECT approved_by,reviewer_id FROM research_promotions WHERE claim_id='claim-1'").fetchone())
+   self.assertEqual(
+    2,db.execute(
+     "SELECT COUNT(*) FROM ledger_events WHERE event_type='research.evidence.reviewed' "
+     "AND correlation_id='claim-1' AND actor_id='researcher-1'").fetchone()[0])
+   self.assertEqual(
+    1,db.execute(
+     "SELECT COUNT(*) FROM ledger_events WHERE event_type='research.claim.promoted' "
+     "AND aggregate_id='claim-1' AND actor_id='FGT'").fetchone()[0])
+
+ def test_revoked_real_reviewer_grant_blocks_promotion_without_mutation(self):
+  self._prepare_corroborated_claim()
+  self.reviewer_authority.revoke(
+   owner_session=self.owner_token,grant_id=self.grant_id,
+   reason="integration regression: revoked reviewer grant")
+  with self.assertRaises(RuntimeError):
+   self.r.promote_claim_authenticated(
+    claim_id="claim-1",owner_token=self.owner_token,
+    reviewer_session=self.reviewer_token,knowledge_ref="knowledge:claim-1")
+  with sqlite3.connect(self.database) as db:
+   self.assertEqual(
+    ("UNVERIFIED",),
+    db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone())
+   self.assertEqual(
+    0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
+
+ def test_revoked_real_owner_session_blocks_promotion_without_mutation(self):
+  self._prepare_corroborated_claim()
+  self.owner_sessions.revoke(self.owner_token)
+  with self.assertRaises(Exception):
+   self.r.promote_claim_authenticated(
+    claim_id="claim-1",owner_token=self.owner_token,
+    reviewer_session=self.reviewer_token,knowledge_ref="knowledge:claim-1")
+  with sqlite3.connect(self.database) as db:
+   self.assertEqual(
+    ("UNVERIFIED",),
+    db.execute("SELECT status FROM research_claims WHERE claim_id='claim-1'").fetchone())
+   self.assertEqual(
+    0,db.execute("SELECT COUNT(*) FROM research_promotions WHERE claim_id='claim-1'").fetchone()[0])
+
+ def test_revoked_real_runtime_session_blocks_evidence_review_without_mutation(self):
+  self._seed_evidence()
+  self._grant_research_scope()
+  self.runtime_sessions.revoke_session(self.reviewer_token)
+  with self.assertRaises(PermissionError):
+   self.r.review_evidence_authenticated(
+    evidence_id="evidence-a",reviewer_session=self.reviewer_token,accept=True)
+  with sqlite3.connect(self.database) as db:
+   self.assertEqual(
+    ("PENDING",),
+    db.execute("SELECT review_status FROM claim_evidence WHERE evidence_id='evidence-a'").fetchone())
+   self.assertEqual(
+    0,db.execute(
+     "SELECT COUNT(*) FROM ledger_events WHERE event_type='research.evidence.reviewed' "
+     "AND aggregate_id='evidence-a'").fetchone()[0])
