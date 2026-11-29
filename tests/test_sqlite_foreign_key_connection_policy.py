@@ -1,6 +1,7 @@
 """Regression coverage for connection-local SQLite foreign-key enforcement."""
 from __future__ import annotations
 
+import ast
 import sqlite3
 import tempfile
 import unittest
@@ -22,6 +23,48 @@ from wi.asset_registry import AssetRegistry
 
 
 class SQLiteForeignKeyConnectionPolicyTests(unittest.TestCase):
+    def test_foreign_key_store_methods_do_not_bypass_connection_factory(self):
+        source_root = Path(__file__).resolve().parents[1] / "src" / "wi"
+        contracts = {
+            "ledger.py": {"EventLedger"},
+            "institutional.py": {"InstitutionalGraph", "DecisionJournal"},
+            "institutional_governance.py": {"InstitutionalGovernanceEngine"},
+            "opportunity_registry.py": {"OpportunityRegistry"},
+            "venture.py": {"VentureFoundry"},
+            "commercial_orders.py": {"CommercialOrderService"},
+            "founder_portfolio_snapshots.py": {"FounderPortfolioSnapshotRegistry"},
+            "founder_portfolio_reconciliation.py": {"FounderPortfolioReconciliationRegistry"},
+            "accounting.py": {"DoubleEntryBook"},
+            "knowledge.py": {"KnowledgeStore"},
+            "agent_economy.py": {"ContributionLedger"},
+            "commercial_reconciliation.py": {"CommercialSettlementReconciliation"},
+            "asset_registry.py": {"AssetRegistry"},
+        }
+        for filename, class_names in contracts.items():
+            tree = ast.parse((source_root / filename).read_text(encoding="utf-8"))
+            classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+            for class_name in class_names:
+                with self.subTest(file=filename, store=class_name):
+                    class_node = classes[class_name]
+                    factory = next(
+                        node for node in class_node.body
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                        and node.name == "_connect"
+                    )
+                    direct_connect_lines = [
+                        node.lineno for node in ast.walk(class_node)
+                        if isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "connect"
+                        and isinstance(node.func.value, ast.Name)
+                        and node.func.value.id == "sqlite3"
+                    ]
+                    self.assertTrue(direct_connect_lines)
+                    self.assertTrue(all(
+                        factory.lineno <= line <= factory.end_lineno
+                        for line in direct_connect_lines
+                    ), f"{class_name} bypasses its _connect policy")
+
     def test_every_foreign_key_store_enables_enforcement_on_each_connection(self):
         stores = (
             EventLedger,
