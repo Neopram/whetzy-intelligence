@@ -119,3 +119,10 @@ Each phase requires exact-SHA tests, no cross-compartment leaks, replay/idempote
 The deterministic `build_mission_contract()` primitive is now implemented in `src/wi/agent_operating_system.py`. It validates a structured proposal, original request hash, explicit scope in/out, deliverables, acceptance tests, data class, risk/autonomy, allowed tools, prohibitions, deadline and bounded resource envelope. It emits READY_FOR_OWNER_REVIEW or HOLD_FOR_CLARIFICATION, an integrity digest, owner_approval_required=true, dispatch_permitted=false and authorization_effect=NONE.
 
 This is deliberately not a natural-language parser, route or mission creator. Founder Direct Line integration still needs authenticated request binding, structured proposal review, PolicyEngine evaluation and handoff to the existing MissionPlanDispatcher. No request is dispatched by building a MissionContract. The schema and regression suite are linked from WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md; tests are authored, not executed.
+
+ 
+## 11. Founder Direct Line MissionContract preview endpoint — 2026-11-29
+
+Mission Control now exposes `POST /api/owner/jarvis/mission-contract/propose`. It accepts an exact Founder Direct Line message ID and a structured MissionContract proposal. It verifies the authenticated constitutional Owner FGT, checks that the source message was sent by FGT, recomputes and compares the stored coordination payload digest, validates the proposal, and records JARVIS's permitted `DRAFT_PLAN / PREPARE` action through ExecutiveAuthority.
+
+The endpoint is non-dispatching: no mission row, task row, provider call or worker activation. It returns `dispatch_permitted=false` and `mission_persisted=false`. A malformed proposal is 400, an unknown source is 404, a tampered source is 409, a non-Owner/denied mandate is 403 and a missing executive authority is 503. It does not interpret natural language; structured fields must be supplied. Tests are authored, not executed.
