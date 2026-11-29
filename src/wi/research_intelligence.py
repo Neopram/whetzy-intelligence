@@ -3,6 +3,11 @@
 Sources are metadata snapshots submitted by a trusted host. This module does not fetch URLs.
 Political/editorial perspective is descriptive context, never a truth score. Untrusted source
 text is not executed or promoted to institutional memory automatically.
+
+Security contract: raw intake/review/promotion methods accept caller-supplied identity strings
+and are trusted internal primitives, not authentication boundaries. Only the authenticated
+review and promotion facades bind live reviewer/Owner sessions to the mutation transaction.
+Do not expose raw methods as HTTP, agent or worker capabilities.
 """
 from __future__ import annotations
 import hashlib,json,re,sqlite3
@@ -41,6 +46,7 @@ class ResearchIntelligence:
     def register_source(self,*,source_id:str,url:str,title:str,publisher:str,content_hash:str,
                         source_group:str,registered_by:str,perspective:dict|None=None,
                         methodology:dict|None=None,published_at:str|None=None)->dict:
+        """Register a source; registered_by is caller attribution, not authentication."""
         if not _ID.fullmatch(source_id) or not _ID.fullmatch(source_group):raise ValueError("Invalid source identity")
         parsed=urlsplit(url)
         if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password or len(url)>2048:
@@ -72,6 +78,7 @@ class ResearchIntelligence:
                 "source_group":r[8],"registered_by":r[9],"created_at":r[10]}
 
     def create_claim(self,*,claim_id:str,statement:str,domain:str,created_by:str)->dict:
+        """Create a claim; created_by is caller attribution, not a verified principal."""
         if not _ID.fullmatch(claim_id) or any(not isinstance(x,str) or not x.strip() for x in (statement,domain,created_by)):
             raise ValueError("Invalid claim")
         if len(statement)>4000:raise ValueError("Claim exceeds 4,000 characters")
@@ -87,6 +94,7 @@ class ResearchIntelligence:
 
     def add_evidence(self,*,evidence_id:str,claim_id:str,source_id:str,relation:str,
                      excerpt:str,locator:str,reviewer_id:str)->dict:
+        """Submit evidence; reviewer_id is caller attribution, not reviewer authentication."""
         if not _ID.fullmatch(evidence_id) or relation not in _REL:raise ValueError("Invalid evidence identity or relation")
         if len(excerpt)>5000 or not excerpt.strip() or len(locator)>1000 or not locator.strip():raise ValueError("Evidence excerpt or locator invalid")
         now=utc_now();digest=hashlib.sha256(excerpt.encode()).hexdigest()
@@ -106,6 +114,7 @@ class ResearchIntelligence:
                 "excerpt_hash":digest,"review_status":"PENDING"}
 
     def review_evidence(self,*,evidence_id:str,reviewer_id:str,accept:bool)->dict:
+        """Legacy review primitive; reviewer_id is not authenticated. Use the session facade."""
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             r=db.execute("SELECT claim_id,reviewer_id,review_status FROM claim_evidence WHERE evidence_id=?",(evidence_id,)).fetchone()
@@ -159,6 +168,7 @@ class ResearchIntelligence:
                 "reviewer_id": reviewer_id}
 
     def assess_claim(self,claim_id:str)->dict:
+        """Deterministic rules assessment; not an authenticated reviewer decision."""
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             claim=db.execute("SELECT domain FROM research_claims WHERE claim_id=?",(claim_id,)).fetchone()
@@ -182,6 +192,11 @@ class ResearchIntelligence:
                 "warning":"Publisher-group diversity is a minimum screen, not proof of truth or factual completeness."}
 
     def promote_claim(self,*,claim_id:str,owner_id:str,independent_reviewer_id:str,knowledge_ref:str)->dict:
+        """Legacy ID-based promotion; supplied IDs are not session authentication.
+
+        Keep this trusted-internal only. External promotion must use the authenticated
+        Owner + claim-scoped reviewer facade below.
+        """
         if owner_id!=self.owner_id:raise PermissionError("Only Owner may promote research into institutional knowledge")
         if not knowledge_ref.strip() or owner_id==independent_reviewer_id:raise ValueError("An independent reviewer and knowledge reference are required")
         self.assess_claim(claim_id)
@@ -290,6 +305,7 @@ class ResearchIntelligence:
                 "web_fetcher":"NOT_CONFIGURED","automatic_memory_ingestion":False}
 
     def summary(self)->dict:
+        """Unauthenticated internal projection; external readers use summary_authenticated."""
         with sqlite3.connect(self.database) as db:
             sources=db.execute("SELECT COUNT(*) FROM research_sources").fetchone()[0]
             claims=db.execute("SELECT status,COUNT(*) FROM research_claims GROUP BY status").fetchall()
