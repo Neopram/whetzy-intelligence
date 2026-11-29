@@ -171,11 +171,79 @@ class RuntimeTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM runtime_runs WHERE task_id='t1'").fetchone()[0],0)
         self.assertTrue(self.ledger.verify_chain()[0])
 
+    def test_skill_invalidated_after_dispatch_blocks_task_before_provider(self):
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        self.runtime.adapters["fake"]=model
+        self.knowledge_registry.ledger.append(actor_id="owner",actor_version="owner",
+            domain="ACADEMY",event_type="career.skill.staled",aggregate_id="researcher",
+            correlation_id="researcher",payload={"skill_id":"research","reason_ref":"review:revoked-after-dispatch"})
+        with self.assertRaises(RuntimeQualificationChanged):
+            self.runtime.execute_one(session_token=self.worker)
+        task=self.scheduler.get("t1")
+        self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(task["last_error"],"qualification_stale")
+        self.assertEqual(model.calls,0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM provider_daily_usage").fetchone()[0],0)
+        event_types=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertIn("task.failed",event_types)
+        self.assertIn("runtime.execution.failed",event_types)
+        self.assertNotIn("runtime.skill_evidence.validated",event_types)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
+    def test_skill_revalidated_at_final_provider_boundary_after_model_selection(self):
+        from types import SimpleNamespace
+        class CountingModel:
+            daily_request_limit=5
+            allowed_data_classes=("PUBLIC",)
+            def __init__(self): self.calls=0
+            def generate(self,**kwargs):
+                self.calls+=1
+                return {"text":"must not run"}
+        model=CountingModel()
+        self.runtime.adapters["fake"]=model
+        original_select=self.runtime.gateway.select
+        def stale_after_selection(**kwargs):
+            choice=original_select(**kwargs)
+            self.knowledge_registry.ledger.append(actor_id="owner",actor_version="owner",
+                domain="ACADEMY",event_type="career.skill.staled",aggregate_id="researcher",
+                correlation_id="researcher",payload={"skill_id":"research",
+                    "reason_ref":"review:revoked-at-provider-boundary"})
+            return choice
+        self.runtime.gateway.select=stale_after_selection
+        with self.assertRaises(RuntimeQualificationChanged):
+            self.runtime.execute_one(session_token=self.worker)
+        self.assertEqual(self.scheduler.get("t1")["status"],"BLOCKED_RECONCILIATION")
+        self.assertEqual(model.calls,0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute(
+                "SELECT COALESCE(MAX(requests),0) FROM provider_daily_usage WHERE provider='fake'").fetchone()[0],0)
+            released=db.execute("""SELECT COUNT(*) FROM resource_budget_reservations
+                WHERE status='RELEASED'""").fetchone()[0]
+            self.assertGreaterEqual(released,1)
+        event_types=[event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
+        self.assertNotIn("runtime.skill_evidence.validated",event_types)
+        self.assertTrue(self.ledger.verify_chain()[0])
+
     def test_execution_persists_result_until_independent_acceptance(self):
         result=self.runtime.execute_one(session_token=self.worker)
         self.assertEqual(result["status"],"AWAITING_REVIEW")
         self.assertEqual(self.scheduler.get("t1")["status"],"AWAITING_REVIEW")
-        self.assertEqual(self.runtime.artifacts.get(result["artifact_ref"])["result"],"Evidence-backed draft")
+        artifact=self.runtime.artifacts.get(result["artifact_ref"])
+        self.assertEqual(artifact["result"],"Evidence-backed draft")
+        self.assertEqual(artifact["skill_qualification"]["assessment_id"],"researcher-research-runtime-test")
+        self.assertEqual(artifact["skill_qualification"]["runtime_version"],"test:1")
+        evidence_events=[event for event in self.ledger.list_events(aggregate_id="t1")
+            if event.event_type=="runtime.skill_evidence.validated"]
+        self.assertEqual(len(evidence_events),1)
+        self.assertEqual(evidence_events[0].payload["assessment_id"],"researcher-research-runtime-test")
         accepted=self.runtime.review(reviewer_token=self.auditor,task_id="t1",decision="ACCEPT",evidence_refs=["review:1"])
         self.assertEqual(accepted["status"],"COMPLETED")
 
@@ -571,7 +639,7 @@ class RuntimeTests(unittest.TestCase):
         budgets=ResourceBudgetLedger(self.db,self.ledger,owner_id="owner")
         runtime=AgentRuntime(database=self.db,ledger=self.ledger,missions=self.missions,
             scheduler=self.scheduler,policy=self.policy,gateway=self.runtime.gateway,
-            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,
+            sessions=self.sessions,model_adapters={},artifacts=self.runtime.artifacts,knowledge_registry=self.knowledge_registry,
             tools={"echo":ToolDefinition("local:echo","execute","R0","PUBLIC",tool)},
             resource_budgets=budgets)
         self.policy.grant_authenticated(grant_id="tool-budget-deny-grant",agent_id="researcher",mission_id="m1",
