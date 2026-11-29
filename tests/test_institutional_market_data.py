@@ -5,15 +5,18 @@ from types import SimpleNamespace
 from wi.institutional_market_data import InstitutionalMarketDataCatalog, InstitutionalMarketDataError
 
 class Owner:
- def verify(self,token):
+ def __init__(self):self.transaction_checks=[]
+ def verify(self,token,*,_connection=None):
   if token!="owner":raise PermissionError()
+  self.transaction_checks.append(_connection is not None and _connection.in_transaction)
   return SimpleNamespace(owner_id="FGT")
 
 class InstitutionalMarketDataCatalogTests(unittest.TestCase):
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory()
   self.db=Path(self.temp.name)/"aqil"/"catalog.sqlite3"
-  self.catalog=InstitutionalMarketDataCatalog(self.db,owner_sessions=Owner())
+  self.owner=Owner()
+  self.catalog=InstitutionalMarketDataCatalog(self.db,owner_sessions=self.owner)
   self.provider=self.catalog.register_provider(owner_session="owner",provider_name="Candidate Feed",
    domain="example.test",license_type="UNASSESSED",territory="EU",
    permitted_uses=["INTERNAL_RESEARCH"],rights_evidence_sha256="a"*64)
@@ -44,6 +47,20 @@ class InstitutionalMarketDataCatalogTests(unittest.TestCase):
 
  def test_owner_authentication_required(self):
   with self.assertRaises(PermissionError):self.catalog.snapshot(owner_session="agent")
+
+ def test_catalog_owner_checks_share_each_read_or_write_transaction(self):
+  self.owner.transaction_checks.clear()
+  provider=self.catalog.register_provider(owner_session="owner",provider_name="Second Feed",
+   domain="second.example.test",license_type="UNASSESSED",territory="EU",
+   permitted_uses=["INTERNAL_RESEARCH"],rights_evidence_sha256="c"*64)
+  instrument=self.catalog.register_instrument(owner_session="owner",asset_class="EQUITY",
+   symbol="XYZ",venue="XTEST",currency="EUR",identifier_type="SYMBOL",identifier_value="XYZ")
+  self.catalog.register_dataset(owner_session="owner",instrument_id=instrument["instrument_id"],
+   provider_id=provider["provider_id"],source_as_of="2026-11-24T10:00:00Z",delay_seconds=0,
+   calendar_id="XTEST",corporate_actions_status="UNKNOWN",quality_flags=[],data_sha256="d"*64)
+  self.catalog.snapshot(owner_session="owner")
+  self.assertEqual(len(self.owner.transaction_checks),4)
+  self.assertTrue(all(self.owner.transaction_checks))
 
  def test_catalog_records_are_append_only(self):
   with sqlite3.connect(self.db) as db:
