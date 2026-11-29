@@ -136,20 +136,30 @@ class RuntimeKeyRotationCoordinator:
             self.secret_manager.activate_version(version)
             activated = True
             revoked = self.runtime_sessions.rotate_secret(new_secret)
-        except Exception:
+        except Exception as exc:
+            rollback_failed = False
             if activated:
                 try:
                     self.secret_manager.rollback_activation(version)
                 except Exception:
-                    with sqlite3.connect(self.database, timeout=10) as db:
-                        db.execute("BEGIN IMMEDIATE")
-                        db.execute("""UPDATE runtime_key_rotation_operations
-                            SET status='OWNER_INTERVENTION_REQUIRED'
-                            WHERE operation_id=? AND status='STAGED'""", (operation_id,))
-                        self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
-                            domain="security", event_type="runtime.key_rotation.rollback_failed",
-                            aggregate_id=operation_id, correlation_id=operation_id,
-                            payload={"secret_version": version, "manual_intervention_required": True})
+                    rollback_failed = True
+            failure_status = ("OWNER_INTERVENTION_REQUIRED" if rollback_failed else
+                "ACTIVATION_FAILED_ROLLED_BACK" if activated else "ACTIVATION_FAILED")
+            failure_event = ("runtime.key_rotation.rollback_failed" if rollback_failed else
+                "runtime.key_rotation.activation_failed")
+            with sqlite3.connect(self.database, timeout=10) as db:
+                db.execute("BEGIN IMMEDIATE")
+                changed = db.execute("""UPDATE runtime_key_rotation_operations
+                    SET status=?,completed_at=?
+                    WHERE operation_id=? AND status='STAGED'""",
+                    (failure_status, utc_now(), operation_id)).rowcount
+                if changed == 1:
+                    self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                        domain="security", event_type=failure_event,
+                        aggregate_id=operation_id, correlation_id=operation_id,
+                        payload={"secret_version": version, "error_type": type(exc).__name__,
+                            "rollback_attempted": activated, "rollback_succeeded": activated and not rollback_failed,
+                            "manual_intervention_required": rollback_failed})
             raise
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
