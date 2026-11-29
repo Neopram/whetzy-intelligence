@@ -59,6 +59,24 @@ class AgentMemoryIndexTests(unittest.TestCase):
             compartment="PUBLIC", context_ref=context_ref, confidence=.8,
             claim_kind="FACT")
 
+    def test_constructor_rejects_incompatible_legacy_index_atomically(self):
+        database = Path(self.tmp.name) / "legacy-agent-memory.db"
+        ledger = EventLedger(database)
+        owner = OwnerSessionAuthority(b"l" * 32, database, owner_id="FGT")
+        sessions = SessionAuthority(b"s" * 32, [], database=database)
+        contexts = ContextRegistry(database, ledger, owner_id="FGT", encryption_provider=TestCipher())
+        vault = EncryptedArtifactVault(database, Path(self.tmp.name) / "legacy-vault",
+            ledger, owner_id="FGT", encryption_provider=TestCipher())
+        with sqlite3.connect(database) as db:
+            db.execute("CREATE TABLE agent_memory_index(memory_id TEXT PRIMARY KEY)")
+        with self.assertRaisesRegex(RuntimeError, "missing required columns"):
+            AgentMemoryIndex(database, context_registry=contexts, owner_sessions=owner,
+                runtime_sessions=sessions, ledger=ledger, artifact_vault=vault)
+        with sqlite3.connect(database) as db:
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertNotIn("agent_memory_events", tables)
+
     def test_memory_is_pending_until_owner_review_then_retrievable_as_untrusted_evidence(self):
         self._index()
         self.assertEqual(self.memory.summary(owner_token=self.owner_token)["pending_review"], 1)
