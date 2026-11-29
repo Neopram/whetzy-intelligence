@@ -32,6 +32,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [GDI-00B DecisionJournal runtime-authenticated write facades — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_RUNTIME_AUTH_WRITE_FACADES_2026-11-29.md) — canonical runtime actor attribution for decision and forecast writes; tests authored, not executed.
 - [GDI-00B canonical DecisionJournal RuntimeHost authority binding — 2026-11-29](WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md) — prevents same-database authority substitution and verifies exact SessionAuthority identity during Mission Control attachment.
 - [PR #25 documentation-only base divergence reconciliation — 2026-11-29](WI_PR25_DOCUMENTATION_BASE_DIVERGENCE_RECONCILIATION_2026-11-29.md) — preserves later candidate corrections while recording the four documentation-only main commits; no rebase or merge performed.
+- [GDI-00B EventLedger actor attribution inventory — 2026-11-29](WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md) — repeatable AST candidate inventory for ledger actor identity and transaction review; tests authored, not executed.
 
 
 - [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
