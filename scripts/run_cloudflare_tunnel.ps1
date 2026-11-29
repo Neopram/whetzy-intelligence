@@ -50,7 +50,7 @@ if ($LASTEXITCODE -ne 0) { throw "Could not apply private ACLs to the Cloudflare
 & $Cloudflared tunnel --config $Config ingress validate
 if ($LASTEXITCODE -ne 0) { throw "cloudflared rejected the ingress configuration." }
 
-Write-Warning "Run only after the Cloudflare Access application, Owner-only Allow policy and Protect with Access validation are active for $Hostname."
+Write-Warning "Run only after the Cloudflare Access application and Owner-only Allow policy are active for $Hostname. Enable Protect with Access if supported by this Tunnel type; keep the WI origin loopback-only in all cases."
 Write-Host "Starting Cloudflare Tunnel $TunnelId for $Hostname."
 Write-Host "WI origin: http://127.0.0.1:$Port (loopback only)"
 Write-Host "Press Ctrl+C to stop the tunnel."
