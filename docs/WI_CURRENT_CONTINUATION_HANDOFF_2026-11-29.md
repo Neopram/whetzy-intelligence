@@ -1203,3 +1203,15 @@ Added:
 AOS and WI 3.0 documentation now explicitly corrects prior historical status claims: PR27 has implemented streaming skill-evidence invalidation, dispatch assessment pinning, runtime pre-provider revalidation, context ACL/freshness checks, ContextManifest artifact/ledger linkage and reviewer evidence revalidation. Those changes remain AUTHORED / NOT EXECUTED / NOT ACCEPTED.
 
 Next implementation order: exact-SHA tests and independent review; provider in-flight cancellation/unknown outcome reconciliation; named reviewer reservation/conflict/capacity lifecycle; JARVIS end-to-end authenticated MissionContract-to-dispatch; then local Windows install/offline tests. No runtime, worker, model/provider, GPU, external service, financial operation or deployment is active.
+
+
+## 18. Provider invocation outcome integrity — implementation update (2026-11-29)
+
+Documented before code in WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md, then implemented on child branch feat/wi-os-constitution-local-first-2026-11-29:
+- adapter invocation/response flags in AgentRuntime;
+- provider_outcome_unknown for invoked requests without a confirmed response;
+- provider_result_uncommitted when a response returns but durable output submission fails;
+- explicit TaskScheduler mapping of both codes to BLOCKED_RECONCILIATION;
+- regression tests for timeout and artifact persistence failure; previous runtime timeout expectation changed from auto retry to Owner reconciliation.
+
+Commits: 04f1746012a6138ec7fcc2c2c1fde5913192fb21; 2946257883ba803894581314ae2714a634680908; 1901a2d588cc3cdb76e4c604ca294da00bc50c20; 51969ef0fcfb3dffd96c618c398a6505784ec7b0. Tests not executed; no CI PASS, no provider connection, no deployment.
