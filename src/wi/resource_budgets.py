@@ -544,13 +544,31 @@ class ResourceBudgetLedger:
         return {"sample_count":len(samples),"samples":samples,
             "policy_effect":"NONE; calibration evidence never changes limits or runtime estimates"}
 
-    def summary(self, *, owner_id: str, period: str | None = None) -> dict[str, Any]:
+    def summary_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                               period: str | None = None) -> dict[str, Any]:
+        """Return the aggregate budget projection after transaction-bound Owner verification."""
+        if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+            raise PermissionError("Trusted OwnerSessionAuthority is required")
+        if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("OwnerSessionAuthority and resource budgets must share one database")
+        return self.summary(owner_id=self.owner_id, period=period,
+            _owner_sessions=owner_sessions, _owner_session=owner_session)
+
+    def summary(self, *, owner_id: str, period: str | None = None,
+                _owner_sessions: Any = None,
+                _owner_session: str | None = None) -> dict[str, Any]:
         """Owner-only aggregate reconciliation projection across all budget dimensions."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may inspect aggregate resource budgets")
         if period is not None:
             period = self._validate_period(period)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             db.row_factory = sqlite3.Row
             primary_sql = """SELECT period,provider,task_id,agent_id,department,
                 COUNT(*) AS reservation_count,
