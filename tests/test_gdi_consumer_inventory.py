@@ -110,6 +110,25 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 for item in report["method_call_candidates"]
             ))
 
+    def test_inventory_finds_module_alias_constructor_import(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "module_consumer.py").write_text(
+                "import wi.knowledge as knowledge_module\\n"
+                "def build(database):\\n"
+                "    return knowledge_module.KnowledgeStore(database)\\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+            self.assertEqual([], report["parse_errors"])
+            self.assertEqual(1, len(report["constructor_calls"]))
+            candidate = report["constructor_calls"][0]
+            self.assertEqual("KnowledgeStore", candidate["class"])
+            self.assertEqual("scripts/module_consumer.py", candidate["file"])
+            self.assertEqual("module_alias", candidate["import_style"])
+
     def test_inventory_reports_parse_errors_without_silently_dropping_them(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
