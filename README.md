@@ -86,3 +86,7 @@ WI development is performed directly in this repository by ChatGPT, without owne
 - [Global open-source landscape](docs/WI_GLOBAL_OPEN_SOURCE_LANDSCAPE_2026-11-29.md) — initial source-checked repository shortlist; candidates are not approved dependencies.
 - [WI Collective Intelligence Fabric](docs/WI_COLLECTIVE_INTELLIGENCE_FABRIC_2026-11-29.md) — proposed multi-agent institutional cognition architecture, built around existing WI authority and evidence systems.
 - [Non-destructive integration blueprint](docs/WI_NON_DESTRUCTIVE_INTEGRATION_BLUEPRINT_2026-11-29.md) — mandatory license, threat-model, sandbox, adapter, migration and rollback workflow.
+
+- [Technology scorecard](docs/WI_TECHNOLOGY_SCORECARD_2026-11-29.json) — unknown scores remain unscored rather than guessed.
+- [Global capability matrix](docs/WI_GLOBAL_CAPABILITY_MATRIX_2026-11-29.json) — current WI integration state and capability gaps.
+- [Reverse-engineering, license and security reviews](docs/WI_REVERSE_ENGINEERING_REPORT_2026-11-29.md) — scoped findings and limitations.
