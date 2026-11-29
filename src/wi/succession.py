@@ -15,6 +15,12 @@ from .ledger import EventLedger, utc_now
 class SuccessionRegistry:
     """Track incumbents, deputies, readiness evidence and owner-ratified handovers."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = self._connect()
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str):
         self.database = str(Path(database).resolve())
         self.ledger = ledger
@@ -24,7 +30,7 @@ class SuccessionRegistry:
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("SuccessionRegistry and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("""CREATE TABLE IF NOT EXISTS succession_roles (
                 role_id TEXT PRIMARY KEY, title TEXT NOT NULL, department TEXT NOT NULL,
@@ -84,7 +90,7 @@ class SuccessionRegistry:
     def create_role(self, *, role_id: str, title: str, department: str,
                     incumbent_agent_id: str, criticality: str, actor_id: str) -> dict[str, Any]:
         """Atomic standalone wrapper for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             return self.create_role_in_transaction(
                 db, role_id=role_id, title=title, department=department,
@@ -111,7 +117,7 @@ class SuccessionRegistry:
 
     def add_candidate(self, *, role_id: str, candidate_agent_id: str, actor_id: str) -> dict[str, Any]:
         """Atomic standalone wrapper for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             return self.add_candidate_in_transaction(
                 db, role_id=role_id, candidate_agent_id=candidate_agent_id, actor_id=actor_id)
@@ -157,7 +163,7 @@ class SuccessionRegistry:
                          evidence_refs: list[str], sample_size: int, assessor_id: str,
                          runtime_version: str, result: str, actor_id: str) -> dict[str, Any]:
         """Atomic standalone wrapper for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             return self.assess_readiness_in_transaction(
                 db, role_id=role_id, candidate_agent_id=candidate_agent_id,
@@ -196,7 +202,7 @@ class SuccessionRegistry:
     def appoint_successor(self, *, role_id: str, candidate_agent_id: str,
                           owner_id: str, approval_ref: str) -> dict[str, Any]:
         """Atomic standalone wrapper for trusted internal callers."""
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             return self.appoint_successor_in_transaction(
                 db, role_id=role_id, candidate_agent_id=candidate_agent_id,
@@ -204,5 +210,5 @@ class SuccessionRegistry:
 
     def get_role(self, role_id: str) -> dict[str, Any]:
         """Return a role and its readiness-evidenced successor candidates."""
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             return self._get_role(db, role_id)
