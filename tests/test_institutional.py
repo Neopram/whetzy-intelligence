@@ -251,10 +251,15 @@ class OpportunityRegistryTests(unittest.TestCase):
         try:
             access.add_node(owner_token=token,node_id="owner:tx",node_type="decision",
                 label="Tx",compartment="FOUNDER_PERSONAL",source_ref="decision:tx")
+            access.add_node(owner_token=token,node_id="owner:tx-target",node_type="venture",
+                label="Target",compartment="WI_INSTITUTIONAL",source_ref="venture:tx")
+            access.add_edge(owner_token=token,edge_id="owner:tx-edge",source_node="owner:tx",
+                target_node="owner:tx-target",relation="evaluates",compartment="FOUNDER_PERSONAL",
+                source_ref="evidence:tx")
             access.neighbors(owner_token=token,node_id="owner:tx")
         finally:
             owner_sessions.verify=original
-        self.assertEqual(observed,[True,True])
+        self.assertEqual(observed,[True,True,True])
 
     def test_revoked_graph_owner_session_cannot_write_or_read(self):
         owner_sessions=OwnerSessionAuthority(b"i"*32,self.db,owner_id="FGT",ttl_seconds=300)
