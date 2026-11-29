@@ -7,8 +7,10 @@ from wi.aqil_experiment_registry import AQILExperimentRegistry
 from wi.aqil_research_pipeline import AQILResearchPipeline,AQILResearchPipelineError
 
 class Owner:
- def verify(self,t):
+ def __init__(self):self.transaction_checks=[]
+ def verify(self,t,*,_connection=None):
   if t!="owner":raise PermissionError()
+  self.transaction_checks.append(_connection is not None and _connection.in_transaction)
   return SimpleNamespace(owner_id="FGT")
 
 class AQILResearchPipelineTests(unittest.TestCase):
@@ -50,5 +52,12 @@ class AQILResearchPipelineTests(unittest.TestCase):
   with self.assertRaises(AQILResearchPipelineError):self.pipeline.prepare_run(**plan)
  def test_owner_authentication_required(self):
   with self.assertRaises(PermissionError):self.pipeline.snapshot(owner_session="agent")
+
+ def test_all_owner_checks_are_bound_to_the_data_transaction(self):
+  self.pipeline.prepare_run(**self._plan())
+  plan=self.pipeline.snapshot(owner_session="owner")["runs"][0]
+  self.pipeline.execute_run(owner_session="owner",run_id=plan["run_id"])
+  self.assertGreaterEqual(len(self.owner.transaction_checks),4)
+  self.assertTrue(all(self.owner.transaction_checks))
 
 if __name__=="__main__":unittest.main()
