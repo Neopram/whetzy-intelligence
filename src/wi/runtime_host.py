@@ -102,7 +102,7 @@ from .executive_briefing import ExecutiveBriefing
 from .external_notifications import ExternalNotificationPolicy
 from .runtime_administration import RuntimeAdministration
 from .whetzy_gateway import WhetzyGovernanceGateway
-from .whetzy_github_reader import WhetzyGitHubReadAdapter
+from .whetzy_github_reader import GitHubRESTContentsClient, WhetzyGitHubReadAdapter
 
 class RuntimeHostUnavailable(RuntimeError):pass
 
@@ -341,6 +341,17 @@ def whetzy_owner_authority_ready(owner_sessions):
  """Whetzy grant administration requires the canonical authenticated FGT identity."""
  return owner_sessions is not None and getattr(owner_sessions,"owner_id",None)=="FGT"
 
+def resolve_whetzy_github_client(*, existing_client=None, token_provider=None):
+ """Resolve one explicitly supplied Whetzy read client without performing network I/O."""
+ if existing_client is not None and token_provider is not None:
+  raise RuntimeHostUnavailable("Supply either a Whetzy GitHub client or token provider, not both")
+ if token_provider is None:
+  return existing_client
+ try:
+  return GitHubRESTContentsClient(token_provider=token_provider)
+ except (TypeError, ValueError) as exc:
+  raise RuntimeHostUnavailable("Whetzy GitHub token provider is invalid") from exc
+
 def validate_runtime_owner_identity(*,owner_sessions,configured_owner_id):
  """Fail closed unless all runtime administration shares canonical FGT identity."""
  if configured_owner_id!="FGT":
@@ -386,7 +397,8 @@ def validate_runtime_catalog_grants(*,departments,skills,known_departments,known
   raise RuntimeHostUnavailable("Principal references an unknown skill")
  return tuple(departments),tuple(skills)
 
-def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
+def build_runtime_host(*,root:str|Path,database:str|Path,owner_sessions=None,whetzy_github_client=None,whetzy_github_token_provider=None,artifact_encryption_provider=None,secret_manager_adapter=None,process_manager_adapter=None):
+ whetzy_github_client=resolve_whetzy_github_client(existing_client=whetzy_github_client,token_provider=whetzy_github_token_provider)
  root=Path(root);database=Path(database).resolve()
  secret_bytes=load_runtime_session_secret(secret_manager_adapter)
  manifest=json.loads((root/"config"/"runtime_principals.json").read_text(encoding="utf-8"))
