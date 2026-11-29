@@ -38,8 +38,9 @@ class InstitutionalGraph:
         if Path(ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("InstitutionalGraph and EventLedger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS graph_nodes (
                 node_id TEXT PRIMARY KEY, node_type TEXT NOT NULL, label TEXT NOT NULL,
                 compartment TEXT NOT NULL, source_ref TEXT NOT NULL, confidence REAL NOT NULL,
