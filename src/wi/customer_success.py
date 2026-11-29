@@ -64,7 +64,7 @@ class CustomerSuccessService:
             self._ensure_column(db, "support_cases", "retention_until", "TEXT")
             self._ensure_column(db, "support_cases", "legal_hold", "INTEGER NOT NULL DEFAULT 0")
             self._ensure_column(db, "support_cases", "redacted_at", "TEXT")
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TRIGGER IF NOT EXISTS support_events_no_update
             BEFORE UPDATE ON support_case_events BEGIN SELECT RAISE(ABORT,'support events are immutable'); END;
             CREATE TRIGGER IF NOT EXISTS support_events_no_delete
