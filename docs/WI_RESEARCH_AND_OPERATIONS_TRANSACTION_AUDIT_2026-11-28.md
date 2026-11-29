@@ -505,3 +505,9 @@ The direct mission-plan approval/dispatch service no longer accepts a canonical 
 - DecisionJournal.resolve now requires a real OwnerSessionAuthority token and verifies it inside the same write transaction as the outcome update and EventLedger append.
 - Tests authored for transaction binding, revocation and no mutation; NOT EXECUTED.
 - The graph and DecisionJournal are implemented foundations but are not RuntimeHost-wired; reuse them in WI-CIF rather than duplicating. Full integration and exact-SHA verification remain pending.
+
+
+
+## OpportunityRegistry approval authorization correction — 2026-11-29
+
+Owner approval of an opportunity no longer trusts a caller-supplied `actor_id`. It requires a live OwnerSessionAuthority token verified inside the same write transaction as the status transition and EventLedger append. The service rejects split database wiring. Regression tests are authored, not executed. See `WI_OPPORTUNITY_REGISTRY_AUTHORIZATION_AUDIT_2026-11-29.md`.
