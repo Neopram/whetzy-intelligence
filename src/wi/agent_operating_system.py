@@ -647,7 +647,7 @@ def build_mission_contract(
         return values
 
     normalized_scope_in = text_list(scope_in, "scope_in", minimum=1)
-    normalized_scope_out = text_list(scope_out, "scope_out")
+    normalized_scope_out = text_list(scope_out, "scope_out", minimum=1)
     normalized_acceptance = text_list(acceptance_tests, "acceptance_tests", minimum=1)
     normalized_tools = text_list(allowed_tools, "allowed_tools", maximum=100, item_limit=128)
     if "*" in normalized_tools or "ALL" in {item.upper() for item in normalized_tools}:
@@ -706,12 +706,13 @@ def build_mission_contract(
         value = limits[key]
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= maximum:
             raise ValueError(f"{key} must be an integer from zero to {maximum}")
-        if key == "max_parallel_tasks" and value < 1:
-            raise ValueError("max_parallel_tasks must be at least one")
+        if key in {"max_parallel_tasks", "max_wall_clock_seconds", "max_artifact_bytes"} and value < 1:
+            raise ValueError(f"{key} must be at least one")
     spend = limits["max_eur_spend"]
     if isinstance(spend, bool) or not isinstance(spend, (int, float)) or not 0 <= spend <= 10000:
         raise ValueError("max_eur_spend must be a non-negative EUR amount no greater than 10000")
-    limits["max_eur_spend"] = round(float(spend), 2)
+    # Preserve sub-cent positive values; rounding must never turn a spend request into EUR 0.
+    limits["max_eur_spend"] = float(spend)
 
     invariant_prohibitions = [
         "T4_EXTERNAL_OR_IRREVERSIBLE_ACTIONS_REQUIRE_EXPLICIT_FGT_APPROVAL",
