@@ -6,6 +6,7 @@ from wi.ledger import EventLedger
 from wi.missions import MissionStore
 from wi.scheduler import TaskScheduler
 from wi.schedule_registry import ScheduleRegistry, SchedulePoller
+from wi.owner_auth import OwnerAuthenticationError, OwnerSessionAuthority
 
 
 class ScheduleRegistryTests(unittest.TestCase):
@@ -300,6 +301,31 @@ class ScheduleRegistryTests(unittest.TestCase):
         self.assertEqual(observed,[True,True])
 
 
+
+
+    def test_owner_one_shot_poll_revalidates_session_inside_poll_claim_transaction(self):
+        sessions=OwnerSessionAuthority(b"schedule-poller-owner-auth-secret-32bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=sessions.issue()
+        poller=SchedulePoller(self.registry,min_interval_seconds=5)
+        original=sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        sessions.verify=verify_in_transaction
+        result=poller.poll_once_authenticated(owner_sessions=sessions,owner_session=token,
+            now=datetime(2026,11,25,10,0,tzinfo=timezone.utc))
+        self.assertEqual(result["status"],"POLLED")
+        self.assertEqual(observed,[True])
+        revoked=original and sessions.issue()
+        original(revoked)
+        sessions.revoke(revoked)
+        before=poller.status()["metrics"]["poll_count"]
+        with self.assertRaises(OwnerAuthenticationError):
+            poller.poll_once_authenticated(owner_sessions=sessions,owner_session=revoked,
+                now=datetime(2026,11,25,10,1,tzinfo=timezone.utc))
+        self.assertEqual(poller.status()["metrics"]["poll_count"],before)
 
 if __name__ == "__main__":
     unittest.main()
