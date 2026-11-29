@@ -28,6 +28,12 @@ class RuntimeWatchdog:
                 singleton_id INTEGER PRIMARY KEY CHECK(singleton_id=1),
                 consecutive_failures INTEGER NOT NULL, last_status TEXT NOT NULL,
                 last_observed_at TEXT NOT NULL, last_reason TEXT NOT NULL)""")
+            required = new Set(["singleton_id","consecutive_failures","last_status","last_observed_at","last_reason"])
+            actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_watchdog_state)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy runtime_watchdog_state schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
             db.execute("""INSERT OR IGNORE INTO runtime_watchdog_state
                 VALUES(1,0,'NOT_CHECKED',?, 'not_observed')""", (utc_now(),))
 
