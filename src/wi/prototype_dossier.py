@@ -60,7 +60,7 @@ class PrototypeDossierService:
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS venture_prototype_dossiers (
                     dossier_id TEXT PRIMARY KEY,
                     venture_id TEXT NOT NULL REFERENCES ventures(venture_id),
