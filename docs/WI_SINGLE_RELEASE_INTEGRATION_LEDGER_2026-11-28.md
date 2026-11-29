@@ -566,3 +566,19 @@ OpportunityRegistry's APPROVED transition now derives the ledger actor from a li
 ## WI-CIF 1 evidence envelope implementation — 2026-11-29
 
 Implemented the pure decision-envelope contract and atomic DecisionJournal persistence adapter. The envelope is evidence-carrying, compartment-bound, digestible and adversarial-review-aware; it does not carry permissions or execution authority. Runtime principal authentication and RuntimeHost integration remain open. Regression tests authored, not executed.
+
+## Global Data Intelligence documentation integration — 2026-11-29
+
+Added three canonical GDI artifacts to the PR #25 candidate:
+
+- docs/WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md
+- docs/WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md
+- docs/WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json
+
+Updated the documentation index, canonical roadmap, WI-only master execution chain, README and global capability matrix. The current handoff is recorded separately.
+
+**Disposition:** DOCUMENTATION_ONLY / DESIGN_ONLY. The read-only audit found existing bounded foundations but no unified operational global data platform. No source was connected, no credential/provider activated, no new dependency installed, no migration/schema/code change made, no test or Actions run triggered, and no GDI acceptance control promoted.
+
+Signal Lab is recorded as a read-only discovery directory candidate, not an entitlement authority. Its MCP protocol handshake was not tested. Source candidates in the JSON catalog are not approvals; rights default to unverified unless the evidence is explicitly dataset- and purpose-specific.
+
+The exact candidate HEAD and PR counts must be refreshed after the documentation commits. PR #25 remains Draft and must not be merged or deployed without exact-SHA verification and explicit FGT approval.
