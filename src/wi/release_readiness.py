@@ -41,7 +41,7 @@ class ReleaseReadinessService:
         self.governance = governance
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS owner_release_approvals(
                     approval_id TEXT PRIMARY KEY, asset_id TEXT NOT NULL, version_id TEXT NOT NULL UNIQUE,
                     artifact_ref TEXT NOT NULL, artifact_sha256 TEXT NOT NULL, review_case_id TEXT NOT NULL,
