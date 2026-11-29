@@ -251,3 +251,13 @@ This live snapshot supersedes older SHA/count metadata in historical sections ab
 - Documentation index: `d0cfb2c7ca15d7aefe362277dd9cf855cf40c292`.
 - GDI crosswalk: `c20d983473fa50b7417ca5196a179021a8d2a624`.
 - The branch ref must be re-fetched after the next update; these are intermediate documentation commits, not the final candidate SHA.
+
+
+### 13. KnowledgeStore source-rights check/use closure — implemented
+
+- `KnowledgeStore.ingest_document` now re-reads the source under `BEGIN IMMEDIATE` and checks registered host, enabled state and current license status before inserting quarantined bytes.
+- `KnowledgeStore.get_reviewed_document_bytes` now reads document review status and current source rights in one read snapshot; source disablement suspends retrieval even for previously reviewed documents.
+- Added two regression methods in `tests/test_knowledge.py`: ingestion after source disablement must create no row; reviewed bytes must be withheld after source disablement.
+- The tests are AUTHORED / NOT EXECUTED. No test or script was run.
+- This is a focused rights-lifecycle correction. Full KnowledgeStore actor/reviewer authorization, ResearchIntelligence authenticated promotion and graph consumer/compartment proof remain OPEN.
+
