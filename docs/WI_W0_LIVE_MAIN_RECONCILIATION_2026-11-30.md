@@ -4,7 +4,7 @@
 **Timezone:** Europe/Athens  
 **Repository:** `Neopram/whetzy-intelligence`  
 **Branch:** `main`  
-**Exact HEAD:** `fd4426fec9915e9290241a9a5d956c6a1996d83e`  
+**Exact HEAD:** `d9b7c076606086d26bfb819629fb058b9ece387a`  
 **Mode:** repository audit; no deployment, Whetzy credential access, customer-data access or autonomous activation.
 
 ## 1. Executive conclusion
@@ -17,12 +17,12 @@ This snapshot does not recalculate the historical functional scorecard or promot
 
 ## 2. Exact repository snapshot
 
-The GitHub recursive tree for the recorded HEAD returned 802 paths:
-- 332 `.py` files.
-- 173 Python test files.
+The GitHub recursive tree for the recorded HEAD returned 810 paths:
+- 334 `.py` files.
+- 174 Python test files.
 - 5 JavaScript/TypeScript/TSX files (one JavaScript test).
-- 76 JSON files.
-- 345 Markdown files.
+- 79 JSON files.
+- 347 Markdown files.
 
 These are tracked-file inventory counts, not counts of capabilities, tests passed, live services or operational agents.
 
@@ -30,10 +30,11 @@ These are tracked-file inventory counts, not counts of capabilities, tests passe
 
 | Item | Exact observed state |
 |---|---|
-| PR #41 | Merged; `677ccb5444cc6ca193c83b9022b67d7cc7911716` |
-| PR #42 | Merged; `fd4426fec9915e9290241a9a5d956c6a1996d83e` |
-| PR #10 | Only open PR observed; Draft; 62 commits; stale base `bb51d49097b9f0c00734f32b4b05570a9b5349ec` |
-| Exact-HEAD Actions run | `46312341507`; push event for `fd4426f`; failure before steps |
+| PRs #41–#46 | Merged; latest merge PR #46 at `d9b7c076606086d26bfb819629fb058b9ece387a` |
+| PR #47 | Open, Draft, based on current main; mission proposal idempotency; head `d7d12d5360e4b0d97d316895c5292d8d2a6784ab` |
+| PR #10 | Open, Draft; 62 commits; stale base `bb51d49097b9f0c00734f32b4b05570a9b5349ec`; separate ancestry/content review required |
+| Exact-HEAD Actions run | `46322649688`; push event for `d9b7c07`; failure before steps |
+| PR #47 Actions run | `46323188359`; exact PR head `d7d12d5`; failure before steps |
 | Runner evidence | Both jobs have `runner_id=0`, blank runner name and empty step arrays |
 | Exact-SHA tests | Not executed |
 | Docker build | Not executed |
@@ -246,7 +247,7 @@ The GitHub App provider implementation adds explicit in-memory token-cache inval
 ## 11. Post-PR #45 exact-main refresh — 2026-11-30
 
 **Current main:** `fb911f835606c5fb243af73c59e73a2acfe83dab`.  
-**PR #45:** MERGED at this SHA.  
+**PR #46:** MERGED at this SHA.  
 **Tracked tree:** 810 paths — 334 Python files (174 test files), 5 JavaScript/TypeScript/TSX files (one JavaScript test), 79 JSON files and 347 Markdown files. Counts are inventory only, not passing tests or accepted capabilities.
 
 The Whetzy credential provider has advanced from contract-only to source-implemented:
@@ -256,6 +257,24 @@ The Whetzy credential provider has advanced from contract-only to source-impleme
 
 The connector is still **NOT_CONNECTED**: no GitHub App/installation, App private key, Client ID, installation ID or token exists in the account configuration; no Whetzy source-read route or synthetic staging test was added. Effective autonomy remains level 1 / observer-only.
 
-Exact-HEAD Actions run `46322420282` for this main SHA ended before steps on both jobs (`runner_id=0`, no runner name, zero steps). Tests remain NOT EXECUTED; no acceptance controls or score percentages are promoted.
+Exact-HEAD Actions run `46322649688` for this main SHA ended before steps on both jobs (`runner_id=0`, no runner name, zero steps). PR #47 run `46323188359` also failed before any step at head `d7d12d5`. Tests remain NOT EXECUTED; no acceptance controls or score percentages are promoted.
 
 The historical 214-control and 18-CAP acceptance baselines remain dated 2026-11-24 and are not recalculated by this refresh.
+
+## 12. Exact-main reconciliation after PR #46 — 2026-11-30
+
+**Reconciled HEAD:** `d9b7c076606086d26bfb819629fb058b9ece387a` (four commits ahead of the earlier `fd4426f` snapshot).  
+**PR #46:** merged; this is the current main merge SHA.  
+**Tracked tree:** 810 paths — 334 Python files, 174 Python test files, 5 JavaScript/TypeScript/TSX files (one JS test), 79 JSON files and 347 Markdown files. The machine-readable counterpart is `config/wi_current_main_snapshot_2026-11-30.json`.
+
+### Pull requests and exact CI
+- Merged PRs #41–#46 are recorded in the machine snapshot.
+- Open PR #47 is a Draft based on this exact main SHA. Its current head is `d7d12d5360e4b0d97d316895c5292d8d2a6784ab`; its mission-proposal retry work is authored but unexecuted.
+- PR #10 remains a separate 62-commit Draft stack with stale base `bb51d49097b9f0c00734f32b4b05570a9b5349ec`; it is not a current release candidate and needs ancestry/content reconciliation.
+- Main Actions run `46322649688` and PR #47 run `46323188359` both failed before workflow steps: jobs report `runner_id=0`, blank runner names and empty step arrays. Neither the unified verifier nor Docker build ran. No test assertion result can be inferred.
+
+### CI policy correction
+The current `.github/workflows/ci.yml` declares `pull_request` targeting `main`, `push` to `main`, and `workflow_dispatch`. The older statement in `docs/LOCAL_VERIFICATION.md` that the workflow is dispatch-only is stale and is corrected in this reconciliation branch. The workflow does not itself execute tests unless a runner is actually allocated.
+
+### Status interpretation
+This refresh corrects the source snapshot and its machine-readable inventory only. It does not recalculate legacy acceptance percentages, close W0, promote tests to EXECUTED/PASSED, connect Whetzy, activate WI workers/providers, or certify deployment. The historical scorecards retain their original baseline dates and denominators.
