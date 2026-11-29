@@ -46,7 +46,8 @@ class JarvisMissionContractService:
         coordination_ledger = getattr(coordination, "ledger", None)
         if (authority_owner != owner_id or coordination_owner != owner_id
                 or not authority_db or not coordination_db
-                or not callable(getattr(coordination_ledger, "list_events", None))):
+                or not callable(getattr(coordination_ledger, "verify_chain_in_transaction", None))
+                or not callable(getattr(coordination_ledger, "_require_same_database", None))):
             raise ValueError("Coordination, EventLedger and ExecutiveAuthority configuration is invalid")
         from pathlib import Path
         if Path(authority_db).resolve() != Path(coordination_db).resolve():
@@ -69,44 +70,56 @@ class JarvisMissionContractService:
 
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            self.coordination.ledger._require_same_database(db)
             row = db.execute("""SELECT message_id,correlation_id,sender_id,recipient_id,message_type,
                 priority,subject,body,evidence_json,payload_digest
                 FROM coordination_messages WHERE message_id=?""", (founder_request_id,)).fetchone()
-        if row is None:
-            raise KeyError(founder_request_id)
-        if row["sender_id"] != self.owner_id:
-            raise PermissionError("MissionContract source message must have been authored by Founder FGT")
-        if not isinstance(row["body"], str) or not row["body"].strip():
-            raise JarvisMissionContractError("Founder source message has no verifiable body")
-        try:
-            evidence_refs = json.loads(row["evidence_json"])
-        except (TypeError, ValueError) as exc:
-            raise JarvisMissionContractError("Founder source message evidence metadata is malformed") from exc
-        if (not isinstance(evidence_refs, list) or len(evidence_refs) > 30
-                or any(not isinstance(item, str) or not item.strip() or len(item) > 500
-                       for item in evidence_refs)):
-            raise JarvisMissionContractError("Founder source evidence references are malformed")
-        source_payload = {
-            "correlation_id": row["correlation_id"], "sender_id": row["sender_id"],
-            "recipient_id": row["recipient_id"], "message_type": row["message_type"],
-            "priority": row["priority"], "subject": row["subject"], "body": row["body"],
-            "evidence_refs": evidence_refs,
-        }
-        computed_digest = hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
-        stored_digest = row["payload_digest"]
-        if stored_digest is not None and (not isinstance(stored_digest, str)
-                or not _SHA256.fullmatch(stored_digest) or stored_digest != computed_digest):
-            raise JarvisMissionContractError("Founder source message digest failed integrity verification")
-        source_events = [
-            event for event in self.coordination.ledger.list_events(aggregate_id=founder_request_id)
-            if event.event_type == "coordination.message_sent"
-        ]
-        if (len(source_events) != 1
-                or source_events[0].actor_id != self.owner_id
-                or source_events[0].correlation_id != row["correlation_id"]
-                or source_events[0].payload.get("payload_digest") != computed_digest):
-            raise JarvisMissionContractError(
-                "Founder source message does not match the append-only CoordinationFabric ledger")
+            event_rows = db.execute("""SELECT event_id,actor_id,correlation_id,payload_json
+                FROM ledger_events WHERE aggregate_id=? AND event_type='coordination.message_sent'
+                ORDER BY event_id""", (founder_request_id,)).fetchall()
+            chain_valid, first_bad_event_id = self.coordination.ledger.verify_chain_in_transaction(db)
+            if not chain_valid:
+                raise JarvisMissionContractError(
+                    "Append-only EventLedger chain failed integrity verification at event "
+                    + str(first_bad_event_id))
+            if row is None:
+                raise KeyError(founder_request_id)
+            if row["sender_id"] != self.owner_id:
+                raise PermissionError("MissionContract source message must have been authored by Founder FGT")
+            if not isinstance(row["body"], str) or not row["body"].strip():
+                raise JarvisMissionContractError("Founder source message has no verifiable body")
+            try:
+                evidence_refs = json.loads(row["evidence_json"])
+            except (TypeError, ValueError) as exc:
+                raise JarvisMissionContractError("Founder source message evidence metadata is malformed") from exc
+            if (not isinstance(evidence_refs, list) or len(evidence_refs) > 30
+                    or any(not isinstance(item, str) or not item.strip() or len(item) > 500
+                           for item in evidence_refs)):
+                raise JarvisMissionContractError("Founder source evidence references are malformed")
+            source_payload = {
+                "correlation_id": row["correlation_id"], "sender_id": row["sender_id"],
+                "recipient_id": row["recipient_id"], "message_type": row["message_type"],
+                "priority": row["priority"], "subject": row["subject"], "body": row["body"],
+                "evidence_refs": evidence_refs,
+            }
+            computed_digest = hashlib.sha256(canonical_json(source_payload).encode("utf-8")).hexdigest()
+            stored_digest = row["payload_digest"]
+            if stored_digest is not None and (not isinstance(stored_digest, str)
+                    or not _SHA256.fullmatch(stored_digest) or stored_digest != computed_digest):
+                raise JarvisMissionContractError("Founder source message digest failed integrity verification")
+            if (len(event_rows) != 1 or event_rows[0]["actor_id"] != self.owner_id
+                    or event_rows[0]["correlation_id"] != row["correlation_id"]):
+                raise JarvisMissionContractError(
+                    "Founder source message does not match the append-only CoordinationFabric ledger")
+            try:
+                event_payload = json.loads(event_rows[0]["payload_json"])
+            except (TypeError, ValueError) as exc:
+                raise JarvisMissionContractError("Founder source ledger metadata is malformed") from exc
+            if (not isinstance(event_payload, dict)
+                    or event_payload.get("payload_digest") != computed_digest):
+                raise JarvisMissionContractError(
+                    "Founder source message digest does not match the append-only CoordinationFabric ledger")
 
         proposal_digest = hashlib.sha256(canonical_json(proposal).encode("utf-8")).hexdigest()
         mission_id = "jarvis-" + hashlib.sha256(
