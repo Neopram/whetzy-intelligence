@@ -530,3 +530,13 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 - No hay secretos ni archivos de credenciales en Git.
 
 **Resultado:** la fase de bootstrap Windows queda automatizada y documentada; la conexión real de cuenta y el primer arranque siguen pendientes.
+
+### 22A. Revisión de seguridad adicional — 2026-11-29
+
+- Se detectó y corrigió la cabecera truncada de `prepare_cloudflare_tunnel.ps1`; ahora el archivo se reescribió íntegramente y valida Tunnel UUID, hostname, credencial, Team name y AUD obligatorios.
+- Se reescribió `run_cloudflare_tunnel.ps1` para validar exactamente un hostname público, origen `127.0.0.1:<PORT>`, `httpHostHeader` exacto, catch-all 404, credencial y `originRequest.access.required: true` con team/AUD exactos.
+- `cloudflared` valida el JWT de Access (`Cf-Access-Jwt-Assertion`) antes de reenviar tráfico L7 al origen; este requisito está en el YAML generado y en el runner.
+- Se cerró la excepción del endpoint `/api/health`: el bypass de Host solo está disponible para `PRIVATE_GATEWAY`; `LOCAL_TRUSTED_TUNNEL` conserva la allowlist exacta también en health.
+- Se añadieron tests para asegurar que la excepción de health probe no aplica al túnel local.
+- El launcher local queda alineado con `pyproject.toml`: Python 3.11+.
+- Los scripts PowerShell, el MSI y `cloudflared ingress validate` siguen sin poder ejecutarse en esta sesión; no declarar validación ejecutada.
