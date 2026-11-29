@@ -1,7 +1,12 @@
 import copy
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 
 from wi.decision_envelope import decision_envelope_digest, validate_decision_envelope
+from wi.institutional import DecisionJournal
+from wi.ledger import EventLedger
 
 
 def evidence():
@@ -159,6 +164,61 @@ class DecisionEnvelopeTests(unittest.TestCase):
         value["expires_at"] = value["created_at"]
         with self.assertRaisesRegex(ValueError, "later"):
             validate_decision_envelope(value)
+
+
+
+class DecisionEnvelopeJournalIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.database = Path(self.temp.name) / "wi.sqlite3"
+        self.ledger = EventLedger(self.database)
+        self.journal = DecisionJournal(self.database, self.ledger, owner_id="FGT")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_validated_envelope_is_persisted_with_digest_and_ledger_event(self):
+        value = envelope()
+        result = self.journal.create_from_envelope(value)
+        self.assertEqual(result["decision_id"], value["envelope_id"])
+        self.assertEqual(result["status"], "PROPOSED")
+        self.assertEqual(result["assumptions"]["decision_envelope_digest"],
+                         decision_envelope_digest(value))
+        events = self.ledger.list_events(aggregate_id=value["envelope_id"], limit=10)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].event_type, "decision.envelope.recorded")
+        self.assertFalse(events[0].payload["execution_authorized"])
+
+    def test_invalid_envelope_is_rejected_without_journal_or_ledger_write(self):
+        value = envelope()
+        value["claims"][0]["evidence_ids"] = ["missing"]
+        with self.assertRaises(ValueError):
+            self.journal.create_from_envelope(value)
+        self.assertEqual(self.ledger.list_events(), [])
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0], 0)
+
+    def test_ledger_failure_rolls_back_envelope_and_decision_row(self):
+        value = envelope()
+        original = self.ledger.append_in_transaction
+        def fail(*args, **kwargs):
+            raise OSError("injected envelope ledger failure")
+        self.ledger.append_in_transaction = fail
+        try:
+            with self.assertRaisesRegex(OSError, "injected envelope ledger failure"):
+                self.journal.create_from_envelope(value)
+        finally:
+            self.ledger.append_in_transaction = original
+        with sqlite3.connect(self.database) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0], 0)
+
+    def test_duplicate_envelope_id_cannot_overwrite_existing_decision(self):
+        value = envelope()
+        self.journal.create_from_envelope(value)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.journal.create_from_envelope(value)
+        self.assertEqual(len(self.ledger.list_events(aggregate_id=value["envelope_id"])), 1)
 
 
 if __name__ == "__main__":
