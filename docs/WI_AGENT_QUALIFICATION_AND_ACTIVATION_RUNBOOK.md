@@ -93,3 +93,21 @@ Do not delete failure evidence or automatically replay uncertain external action
 ## 6. Exit criteria
 
 Candidate → Apprentice requires an enrolled, scoped learning path and supervised practice. Associate/Specialist progression requires independent held-out evidence and reliable outcomes. Executive roles require separate leadership/succession review and time-bounded FGT ratification. No career state changes security authority.
+
+ 
+## 7. Runtime-time qualification enforcement — 2026-11-29
+
+Dispatch-time verification is necessary but not sufficient: Academy evidence may be revoked or staled while a task waits in the queue. The current evolution branch therefore enforces a second verification inside AgentRuntime:
+
+1. MissionPlanDispatcher reads the latest independent Academy assessment in the same Owner-authenticated transaction that commits plan approval and queue insertion.
+2. The task payload pins assessment ID, score, sample size, evidence reference, rubric version and runtime version. The immutable task.queued event carries the same values.
+3. AgentRuntime requires a canonical KnowledgeRegistry backed by the exact same resolved SQLite database as runtime, scheduler, mission store and ledger.
+4. After claiming the task and checking the declared skill, department, compartment and clearance, AgentRuntime re-reads current evidence in a caller-owned BEGIN IMMEDIATE transaction and verifies the live agent session on that same connection.
+5. Immediately before provider invocation, after model selection and budget/quota reservation, it repeats session and evidence validation. The validation event records assessment identity and the final provider-boundary timestamp semantics.
+6. Artifact metadata carries the exact qualification used for the provider call.
+
+A stale/missing/changed assessment, runtime-version drift, incomplete/tampered task snapshot or failed validation is mapped to qualification_stale. TaskScheduler treats this as an unknown failure and moves the task to BLOCKED_RECONCILIATION; it is not automatically retried and no provider request is made. Failed final-boundary validation releases the reserved budget and decrements the local provider-request counter before leaving the preflight.
+
+The KnowledgeRegistry stale-event scan no longer uses the former fixed 1,000-row cap. It streams the complete set of Career stale events for the learner and fails closed on malformed events. A regression test creates a relevant stale event followed by 1,001 unrelated invalidations.
+
+**Evidence status:** code and regression tests are present on the WI AOS evolution branch. Tests are AUTHORED / NOT EXECUTED in this environment. This is not a qualification certificate for any agent and activates no runtime principal or worker.
