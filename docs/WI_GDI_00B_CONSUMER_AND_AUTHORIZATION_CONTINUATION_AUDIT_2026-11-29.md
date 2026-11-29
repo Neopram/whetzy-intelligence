@@ -137,3 +137,11 @@ A narrow, additive hardening was implemented after the static audit:
 - Added two targeted regressions: ingestion after source disablement creates no document row; disabling a source suspends retrieval of previously reviewed bytes.
 
 This closes the stale source-state check/use gap for these two paths. It does **not** authenticate connector identity, replace reviewer qualification, or complete the KnowledgeStore write lifecycle audit. The tests are **AUTHORED / NOT EXECUTED**. No acceptance gate is promoted.
+
+
+### Follow-on: document review now rechecks live source rights
+
+- `review_document(ACCEPT)` now reads the document and its current source enabled/license state inside the same `BEGIN IMMEDIATE` transaction before marking it REVIEWED.
+- A disabled source, or a current `unknown` / `permission_required` license status, cannot be accepted into the reviewed corpus even if the document's earlier ingestion snapshot had a permissive rights label.
+- Added a regression proving that attempted acceptance after source disablement leaves the document `QUARANTINED`.
+- This third regression is AUTHORED / NOT EXECUTED. The three KnowledgeStore source-rights regressions remain unexecuted.
