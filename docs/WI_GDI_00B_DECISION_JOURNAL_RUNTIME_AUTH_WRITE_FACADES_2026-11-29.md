@@ -59,3 +59,9 @@ Added two further regression methods in `tests/test_institutional.py`:
 - a SessionAuthority bound to another SQLite database is rejected before decision persistence.
 
 The current authenticated-write regression inventory is **nine methods**: six in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. Mission Control has an additional authority-substitution/no-partial-attachment regression. All remain AUTHORED / NOT EXECUTED. See `WI_GDI_00B_DECISION_JOURNAL_CANONICAL_RUNTIME_BINDING_2026-11-29.md`.
+
+## Fail-closed canonical binding — follow-up
+
+The authenticated facade helper now also rejects an unbound DecisionJournal. Passing a valid SessionAuthority as a method argument is no longer sufficient: the journal must have been constructed with its canonical RuntimeHost authority, and the method argument must be that exact object.
+
+Regression fixtures now construct DecisionJournal with the canonical authority. Added a negative test proving an unbound journal rejects a caller-supplied same-database authority before any decision row is written. The authenticated-write test inventory is now **ten methods**: seven in `tests/test_institutional.py` and three in `tests/test_decision_envelope.py`. All remain AUTHORED / NOT EXECUTED.
