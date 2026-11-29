@@ -134,7 +134,7 @@
           "uploads"
         ],
         "dependency_lockfiles": "excluded",
-        "note": "Client is dependency-injected; no credentials, network connection or runtime client is provisioned by WI.",
+        "note": "GitHub App token provider and dedicated current-user DPAPI credential vault are implemented but not configured. Runtime wiring is opt-in and performs no network request until a source read is explicitly invoked.",
         "client": {
           "module": "wi.whetzy_github_reader.GitHubRESTContentsClient",
           "transport": "stdlib urllib; request occurs only when explicitly invoked",
@@ -158,6 +158,26 @@
             "maximum_lifetime_days": 30,
             "extra_permissions": "denied",
             "note": "Provider must supply independently verified fine-grained token metadata; envelope is not itself cryptographic proof of GitHub-side scope."
+          },
+          "token_provider": {
+            "module": "wi.whetzy_github_reader.GitHubAppInstallationTokenProvider",
+            "status": "IMPLEMENTED_NOT_CONFIGURED",
+            "config": "config/whetzy_github_app.json",
+            "credential_vault": "WindowsDPAPICredentialVault",
+            "secret_id": "whetzy-github-app-private-key",
+            "app_client_id_is_non_secret": true,
+            "installation_id_is_non_secret": true,
+            "token_permissions": {
+              "contents": "read",
+              "metadata": "read"
+            },
+            "token_repository_selection": [
+              "whetzy"
+            ],
+            "token_lifetime_seconds": 3600,
+            "token_cache": "in_memory_only",
+            "activation": "explicit_runtime_host_opt_in_and_enabled_READY_TO_CONNECT_profile",
+            "note": "No GitHub App, installation, private key, installation token or source connection is provisioned by this repository profile."
           }
         },
         "runtime_activation": "disabled unless Owner sessions and an explicit GitHub contents client are injected into build_runtime_host",
