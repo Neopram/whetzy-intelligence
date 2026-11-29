@@ -151,3 +151,7 @@ WI 3.0 governance and asset protection:
 
  
 WI 3.0 JARVIS intake now has a deterministic, side-effect-free `build_mission_contract()` primitive and a versioned schema. It validates structured request fields and emits a digest-bound Owner-review/HOLD proposal; it does not parse natural language, persist a mission, or dispatch. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). The Founder Direct Line route/UX and authenticated MissionPlanDispatcher handoff remain future work.
+
+ 
+JARVIS MissionContract preview API:
+- `POST /api/owner/jarvis/mission-contract/propose` binds a structured proposal to an authenticated FGT Founder Direct Line message, records the bounded `DRAFT_PLAN / PREPARE` audit check, and returns a non-persisting/non-dispatching contract. See [MissionContract v1](WI_JARVIS_MISSION_CONTRACT_SCHEMA_2026-11-29.md). Natural-language parsing, mission persistence and plan-dispatch integration remain open.
