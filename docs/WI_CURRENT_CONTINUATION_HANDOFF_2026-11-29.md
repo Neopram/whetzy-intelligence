@@ -173,3 +173,16 @@ Complete the GDI-00B call graph across KnowledgeStore, KnowledgeRegistry, safe w
 
 ### Safety
 No tests or scripts were executed; no workers, providers, paid services, financial operations, wallets, external ingestion, deployment or merge were activated. Whetzy remains untouched. PR #25 remains Draft.
+
+
+## 8. Mission Control GDI read-path review — next P0
+
+- Confirmed that AQIL Mission Control GET routes call service snapshot methods that now re-check Owner inside the service transaction.
+- Found that KnowledgeStore summary/source/document/claim reads, ResearchIntelligence summary, and PublicWebResearch list/get are protected by Mission Control's route-level Owner precheck, but do not yet demonstrate service-level Owner verification inside the same read transaction.
+- This is a service-boundary/revocation-race gap, not a claim that the routes are publicly unauthenticated.
+- The next implementation wave must add authenticated read facades to those services, pass the exact Owner session from Mission Control, preserve trusted internal call paths where necessary, and add revoked-session/no-read regressions.
+- Do not claim GDI-00B complete until this P0 boundary and the remaining cross-store call graph are reconciled.
+
+## 9. Additional test compatibility
+
+The AQIL paper-portfolio test Owner double was updated to accept the optional transaction connection now supplied by the market-data catalog. This is a test-fixture compatibility change only; no test was run.
