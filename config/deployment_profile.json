@@ -8,7 +8,7 @@
     "environment": "production",
     "service_name": "wi-control-plane",
     "repository": "Neopram/whetzy-intelligence",
-    "source_branch": "deploy/wi-private-readiness-2026-11-29",
+    "source_branch": "main",
     "builder": "DOCKERFILE",
     "dockerfile": "Dockerfile",
     "container_port": 8765,
@@ -108,6 +108,8 @@
     "owner_secrets": "NOT_CONFIGURED",
     "railway_project": "BLOCKED_TRIAL_EXPIRED",
     "deployment": "NOT_STARTED",
-    "post_deployment_smoke": "NOT_STARTED"
+    "post_deployment_smoke": "NOT_STARTED",
+    "code_integration": "MERGED",
+    "integrated_main_sha": "33ac0112fe2bdeb7c967b24b2818657d7309883a"
   }
 }
