@@ -107,3 +107,12 @@ Closed a stale-rights gap between initial document review and later evidence ope
 This is a current-rights/domain-integrity check, not a researcher authentication change. `attach_evidence(actor_id=...)` still records caller attribution and remains behind a trusted internal adapter. No connector or intake route was exposed.
 
 See [KnowledgeStore live-rights revalidation for evidence use — 2026-11-29](WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md).
+
+
+### Publisher/source perspective evidence uses the same live-rights gate — 2026-11-29
+
+Extended the shared current-review/source-rights validation to `record_source_perspective()`. Every cited document must still be REVIEWED, its source must remain enabled, and current source/document rights must remain cleared. Validation is performed inside the same write transaction as the perspective row and EventLedger event.
+
+Added `test_source_perspective_rejects_evidence_after_source_disablement` to `tests/test_knowledge.py`. It confirms that a previously reviewed document whose source has since been disabled cannot be used to create a new perspective, and that neither a perspective row nor a corresponding ledger event is written. AUTHORED / NOT EXECUTED.
+
+The live-rights revalidation tranche now has five regression methods covering evidence attachment, claim assessment after source disablement/license restriction/document-rights restriction, and publisher-perspective creation after source disablement. All remain AUTHORED / NOT EXECUTED.
