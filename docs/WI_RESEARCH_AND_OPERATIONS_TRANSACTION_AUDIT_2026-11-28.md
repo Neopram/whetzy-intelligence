@@ -366,3 +366,8 @@ Corrected the HTTP boundary:
 - History query inputs are bounded and validated.
 
 Added regression coverage for transaction-bound inventory/history reads and revoked Owner sessions across the HTTP endpoints. Tests authored, not executed.
+
+
+### Resource-budget reconciliation Owner-session binding — 2026-11-29
+
+Extended the reconciliation trust-boundary audit to the separate resource-budget recovery endpoint. The prior route authenticated a principal and then called `reconcile_reservation(owner_id=...)`, leaving a revocation window before the reservation/audit transaction. Added `reconcile_reservation_authenticated()`, which verifies the live Owner session on the same `BEGIN IMMEDIATE` connection used to mutate the reservation, write immutable reconciliation evidence, and append EventLedger. Mission Control now uses that method and maps a revoked session to HTTP 401. Regression coverage verifies the session check is transaction-bound and a revoked session leaves the reservation unchanged. Tests authored, not executed.
