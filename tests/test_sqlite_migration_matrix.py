@@ -28,6 +28,15 @@ class SQLiteMigrationMatrixTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             return {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
 
+    def test_accounting_executescripts_start_explicit_schema_transactions(self):
+        root = Path(__file__).resolve().parents[1] / "src" / "wi"
+        modules = ("accounting.py", "accounting_chart_templates.py",
+            "accounting_controls.py", "accounting_document_registry.py",
+            "accounting_period_close.py", "accounting_policy_registry.py")
+        for module in modules:
+            source = (root / module).read_text(encoding="utf-8")
+            self.assertRegex(source, r"executescript\(\s*\"\"\"BEGIN IMMEDIATE;")
+
     def test_resource_budget_legacy_schema_adds_estimate_flags_without_losing_rows(self):
         with sqlite3.connect(self.db) as db:
             db.execute("""CREATE TABLE resource_budget_reservations (
