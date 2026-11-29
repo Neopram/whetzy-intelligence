@@ -453,3 +453,13 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Existing destination ciphertext must match the verified backup hash. A promoted file left by a failed metadata/audit transaction is recoverable through the Owner orphan reconciler.
 - Added two regression methods for digest/path mismatch and restore-audit failure followed by orphan recovery. ArtifactVault test module now has 15 source methods, AUTHORED / NOT EXECUTED.
 - Canonical transaction audit updated. Implementation status: IMPLEMENTED for the reviewed backup/restore path and transaction gaps; final filesystem fault/concurrency verification remains reserved for local final phase.
+
+
+## 39. MissionStore additive legacy migration — 2026-11-29
+
+- Added additive migrations for known legacy MissionStore columns: `owner_approval_required`, `approval_ref`, `updated_at`, `action_digest` and `approved_at`. Schema checks and ALTERs run inside the constructor's `BEGIN IMMEDIATE` transaction.
+- Missing non-additive identity columns fail closed; existing approval rows are preserved, with legacy missing action digests defaulting to empty and therefore not authorizing exact-action transitions.
+- Added mission-approval lookup index and explicit column lists for new writes.
+- Added a legacy-schema regression that preserves old mission/approval rows, checks migration defaults, records a new exact-action approval and successfully transitions the legacy mission.
+- `tests/test_missions.py`: 15 source methods, AUTHORED / NOT EXECUTED. The historical matrix now records this migration; full multi-store historical snapshots remain open.
+- Implementation status: IMPLEMENTED for the identified MissionStore additive migration gap. Exact-SHA migration suite, multi-process startup and full historical schema inventory remain in final verification.
