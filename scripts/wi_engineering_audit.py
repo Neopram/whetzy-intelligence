@@ -23,9 +23,9 @@ SQLITE_DDL = re.compile(r"\b(CREATE\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX|CREATE\
 SQLITE_PRAGMA = re.compile(r"\bPRAGMA\s+(user_version|table_info|foreign_keys|journal_mode|integrity_check)\b", re.IGNORECASE)
 SQLITE_TRANSACTION = re.compile(r"\bBEGIN\s+IMMEDIATE\b|append_in_transaction", re.IGNORECASE)
 SQLITE_SCHEMA_FACT_PATTERNS = {
-    "table": re.compile(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
-    "index": re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
-    "trigger": re.compile(r"\bCREATE\s+TRIGGER\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"[]?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "table": re.compile(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "index": re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][\w]*)", re.IGNORECASE),
+    "trigger": re.compile(r"\bCREATE\s+TRIGGER\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][\w]*)", re.IGNORECASE),
     "foreign_key": re.compile(r"\bFOREIGN\s+KEY\b", re.IGNORECASE),
     "references": re.compile(r"\bREFERENCES\s+([A-Za-z_][\w]*)", re.IGNORECASE),
     "check": re.compile(r"\bCHECK\s*\(", re.IGNORECASE),
