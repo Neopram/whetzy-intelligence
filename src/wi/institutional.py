@@ -289,12 +289,20 @@ class DecisionJournal:
                 (decision_id, question, actor_id, "PROPOSED", json.dumps(options),
                  json.dumps(evidence_refs), json.dumps(assumptions, sort_keys=True), created,
                  None, None, None))
-            self.ledger.append_in_transaction(db, actor_id=actor_id,
+            event = self.ledger.append_in_transaction(db, actor_id=actor_id,
                 actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
                 aggregate_id=decision_id, correlation_id=decision_id,
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs,
                          "authorization": "transaction-bound-runtime-session"})
-        return self.get(decision_id)
+        # Do not call the raw get() projection here: it includes every agent's
+        # forecasts and is not an agent-scoped read facade.
+        return {
+            "decision_id": decision_id, "question": question,
+            "decision_owner": actor_id, "status": "PROPOSED",
+            "options": list(options), "evidence_refs": list(evidence_refs),
+            "assumptions": dict(assumptions), "created_at": created,
+            "forecasts": [], "event_id": event.event_id,
+        }
 
     def create_from_envelope(self, envelope: dict[str, Any]) -> dict[str, Any]:
         """Persist a validated collective-intelligence envelope in the existing DecisionJournal.
@@ -394,7 +402,20 @@ class DecisionJournal:
                          "objection_count": len(normalized["objections"]),
                          "execution_authorized": False,
                          "authorization": "transaction-bound-runtime-session"})
-        return self.get(decision_id) | {"envelope_digest": digest, "event_id": event.event_id}
+        # Avoid raw get(): the projection contains forecasts from every agent.
+        return {
+            "decision_id": decision_id,
+            "question": normalized["proposal"]["question"],
+            "decision_owner": actor_id,
+            "status": "PROPOSED",
+            "options": list(normalized["proposal"]["options"]),
+            "evidence_refs": list(evidence_refs),
+            "assumptions": assumptions,
+            "created_at": created,
+            "forecasts": [],
+            "envelope_digest": digest,
+            "event_id": event.event_id,
+        }
 
     def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
                      runtime_version: str, probability: float, forecast_key: str,
