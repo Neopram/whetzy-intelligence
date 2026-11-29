@@ -102,8 +102,16 @@ class ResourceBudgetLedger:
 
 
 
+    def set_limit_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                 dimension: str, scope_id: str, period: str,
+                                 max_units: int) -> dict[str, Any]:
+        return self.set_limit(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
+            period=period,max_units=max_units,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
     def set_limit(self, *, owner_id: str, dimension: str, scope_id: str,
-                  period: str, max_units: int) -> dict[str, Any]:
+                  period: str, max_units: int, _owner_sessions: Any = None,
+                  _owner_session: str | None = None) -> dict[str, Any]:
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may configure resource budgets")
         if dimension not in self.DIMENSIONS or not isinstance(scope_id, str) or not scope_id.strip():
@@ -113,6 +121,11 @@ class ResourceBudgetLedger:
             raise ValueError("max_units must be a positive integer")
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             db.execute("""INSERT INTO resource_budget_limits VALUES(?,?,?,?,?)
                 ON CONFLICT(dimension,scope_id,period) DO UPDATE SET
                 max_units=excluded.max_units,updated_at=excluded.updated_at""",
@@ -348,8 +361,17 @@ class ResourceBudgetLedger:
 
 
 
+    def set_alert_policy_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                       dimension: str, scope_id: str, period: str,
+                                       warning_percent: int, critical_percent: int) -> dict[str, Any]:
+        return self.set_alert_policy(owner_id=self.owner_id,dimension=dimension,scope_id=scope_id,
+            period=period,warning_percent=warning_percent,critical_percent=critical_percent,
+            _owner_sessions=owner_sessions,_owner_session=owner_session)
+
     def set_alert_policy(self, *, owner_id: str, dimension: str, scope_id: str,
-                         period: str, warning_percent: int, critical_percent: int) -> dict[str, Any]:
+                         period: str, warning_percent: int, critical_percent: int,
+                         _owner_sessions: Any = None,
+                         _owner_session: str | None = None) -> dict[str, Any]:
         """Persist explicit Owner-approved utilization thresholds; no defaults are inferred."""
         if owner_id != self.owner_id:
             raise PermissionError("Only the canonical Owner may configure resource budget alerts")
@@ -362,6 +384,11 @@ class ResourceBudgetLedger:
             raise ValueError("Alert thresholds must satisfy 1 <= warning < critical <= 100")
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                identity = _owner_sessions.verify(_owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                owner_id = identity.owner_id
             exists=db.execute("""SELECT 1 FROM resource_budget_limits
                 WHERE dimension=? AND scope_id=? AND period=?""",(dimension,scope_id,period)).fetchone()
             if exists is None:
