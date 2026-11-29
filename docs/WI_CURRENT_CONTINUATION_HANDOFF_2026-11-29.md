@@ -1332,3 +1332,70 @@ The Local-First runbook reflects Windows 11 Home: Windows Sandbox is not treated
 - GitHub comparison immediately after reconciliation: PR29 branch 51 commits ahead / 0 behind PR27; merge base is exactly `a29b01b23cb88a72d41b2876898a835337810fc3`; 20 WI OS paths changed; PR29 reports mergeable=true.
 - `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25 and PR #27 remain OPEN / DRAFT / unmerged. PR #29 remains OPEN / DRAFT / unmerged. No force-push, merge to main or deployment occurred.
 - Exact-SHA Python/Node tests, browser E2E, crash/restart recovery and independent security review remain NOT EXECUTED / NOT ACCEPTED. The authored tests must not be reported as passing.
+
+
+## 65. Static integration review and verification boundary — 2026-11-29
+
+### Static source review completed (not execution evidence)
+
+The reconciled PR #29 tree was re-fetched and inspected at its exact GitHub branch reference. The following source-level controls are present together:
+
+1. **JARVIS contract → plan integrity (PR #27):** source-verified Founder Direct Line request, structured MissionContract, contract-to-plan bridge, canonical dispatcher, digest-bound plan/contract snapshot, exact task-to-scope/deliverable bindings, append-only plan content, and Owner-controlled dispatch.
+2. **DAG concurrency correctness (PR #27):** maximum antichain width is calculated over transitive reachability using bipartite matching/Dilworth's theorem. The regression source covers a graph whose maximum antichain is larger than its Kahn-layer maximum.
+3. **Runtime tool authority (PR #27):** contract-bound tool calls validate plan/contract digest and DISPATCHED state, then enforce the exact MissionContract `allowed_tools` list at the runtime boundary and immediately before adapter invocation.
+4. **Provider outcome integrity (WI OS child):** runtime distinguishes adapter-invoked/no-trusted-response (`provider_outcome_unknown`) from response-received/result-not-committed (`provider_result_uncommitted`). Scheduler routes both to `BLOCKED_RECONCILIATION`; the child tests assert no blind retry and estimated provider/auxiliary budget settlement.
+5. **Regression source retained:** `tests/test_mission_plan_contract_bridge.py`, `tests/test_mission_plan_dispatcher.py`, `tests/test_runtime.py`, `tests/test_scheduler.py`, and `tests/test_jarvis_mission_contracts.py` include the respective parent/child cases.
+
+This is a static source-presence and integration review only. It is not a result from Python execution, CI, browser E2E, concurrency stress, database fault injection or independent security review.
+
+### Static review items still requiring independent challenge
+
+- Verify that all production tool invocation paths pass through `AgentRuntime.execute_tool` and cannot bypass the contract allowlist.
+- Verify that RuntimeHost, MissionPlanDispatcher and AgentRuntime share the intended canonical SQLite database and that no alternate writer can bypass plan immutability triggers.
+- Challenge EventLedger chain verification and proposal-event uniqueness under concurrent dispatch/replay.
+- Review provider cancellation/transport wrappers to ensure the adapter invocation marker is set at the narrowest truthful boundary and provider receipts are handled without leaking sensitive payloads.
+- Add process-restart tests proving uncertain outcomes remain blocked and Owner reconciliation is required after restart.
+- Add transaction/race/fault-injection tests for task dispatch, reservations, artifact persistence and ledger append.
+
+No defect was confirmed by executing these paths; those are explicitly open review requirements, not asserted vulnerabilities.
+
+## 66. Exact-SHA verification attempt and blocked execution — 2026-11-29
+
+### Current checkpoint before this record
+
+- PR #27 branch: `a29b01b23cb88a72d41b2876898a835337810fc3`.
+- Reconciled PR #29 two-parent source merge: `45b5f342cf92e4b972e36d60c3a4e129e15beee6`.
+- PR #29 branch head when this verification review began: `23332699323fc0458bdf2de8e5529df546a96768`.
+- PR #29 direct branch comparison: 52 commits ahead / 0 behind PR #27; GitHub reported mergeable=true.
+- `main`: `9365ade014114d50c90f57c3048faf9779199f9d`.
+- PR #25, #27 and #29 remain OPEN / DRAFT / unmerged.
+
+### Why test execution could not be claimed
+
+- `.github/workflows/ci.yml` is intentionally `workflow_dispatch`-only. The available GitHub connection in this session exposes workflow-run reads and job reruns, but no workflow-dispatch action.
+- The local verification container has Python 3.13 and Node 22, meeting the verifier's minimum versions, but DNS/network resolution for GitHub failed; a complete exact-SHA clone could not be fetched.
+- The official `scripts/verify_wi.py` requires a complete Git checkout to record the exact HEAD and clean working tree. A partial set of downloaded files would not be a valid substitute.
+- The verifier currently reports browser E2E as `NOT_CONFIGURED` unless a Playwright dependency, config and browser tests exist. No such E2E harness is evidenced on this candidate.
+- No GitHub Actions run was returned for the exact PR #29 head `23332699323fc0458bdf2de8e5529df546a96768`.
+
+Therefore focused tests, the full Python/HTTP suite, Node contract tests and the unified verifier remain **NOT EXECUTED**. No PASS/FAIL count, acceptance promotion or release readiness is inferred.
+
+### Exact commands for the clean Owner checkout
+
+From a clean checkout of `feat/wi-os-constitution-local-first-v2-2026-11-29`, record `git rev-parse HEAD` first and confirm it equals the live branch SHA. Then execute:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -p "test_jarvis_mission_contracts.py" -v
+python -m unittest discover -s tests -p "test_mission_plan_contract_bridge.py" -v
+python -m unittest discover -s tests -p "test_mission_plan_dispatcher.py" -v
+python -m unittest discover -s tests -p "test_runtime.py" -v
+python -m unittest discover -s tests -p "test_scheduler.py" -v
+python scripts/verify_wi.py
+```
+
+Record stdout, exit codes, test counts and the exact SHA. The verifier's expected core result may be `CORE_PASS_BROWSER_E2E_GAP`; that is not a full E2E pass. Do not use `--require-browser-e2e` to claim completion until the Playwright harness has been implemented and executed.
+
+### Acceptance boundary
+
+No new acceptance control is marked PASS by this static review. Do not merge PR #25/#27/#29, deploy, activate workers/providers, enable external channels or enable financial operations based on this checkpoint. The next valid closure evidence is an exact-SHA local test report plus independent review and recovery/E2E evidence.
