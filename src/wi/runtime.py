@@ -57,7 +57,6 @@ class SessionAuthority:
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_sessions(
                 nonce TEXT PRIMARY KEY, agent_id TEXT NOT NULL, runtime_version TEXT NOT NULL,
                 expires_at INTEGER NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)""")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_sessions_agent ON runtime_sessions(agent_id,revoked_at)")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_agent_revocations(
                 agent_id TEXT PRIMARY KEY, revoked_at TEXT NOT NULL, reason TEXT NOT NULL)""")
             db.execute("""CREATE TABLE IF NOT EXISTS runtime_signing_key_state(
@@ -74,6 +73,7 @@ class SessionAuthority:
                 if missing:
                     raise RuntimeError(f"Legacy {table} schema is missing required columns: "
                         + ", ".join(sorted(missing)))
+            db.execute("CREATE INDEX IF NOT EXISTS idx_runtime_sessions_agent ON runtime_sessions(agent_id,revoked_at)")
             fingerprint=hashlib.sha256(secret).hexdigest()
             db.execute("INSERT OR IGNORE INTO runtime_signing_key_state(singleton_id,fingerprint,rotated_at) VALUES(1,?,?)",
                 (fingerprint,utc_now()))
