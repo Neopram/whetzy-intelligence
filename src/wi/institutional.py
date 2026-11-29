@@ -242,6 +242,44 @@ class DecisionJournal:
                 payload={"question": question, "options": options, "evidence_refs": evidence_refs})
         return self.get(decision_id)
 
+    def create_authenticated(self, *, decision_id: str, question: str,
+                             options: list[str], evidence_refs: list[str],
+                             assumptions: dict[str, Any], runtime_sessions: Any,
+                             runtime_session: str) -> dict[str, Any]:
+        """Create a decision from a live runtime principal on the write transaction."""
+        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        decision_id = _required(decision_id, "decision_id")
+        question = _required(question, "question")
+        if not isinstance(options, list) or not options or any(
+            not isinstance(item, str) or not item.strip() for item in options
+        ):
+            raise ValueError("At least one non-empty decision option is required")
+        if not isinstance(evidence_refs, list) or any(
+            not isinstance(item, str) or not item.strip() for item in evidence_refs
+        ):
+            raise ValueError("evidence_refs must be a list of non-empty references")
+        if not isinstance(assumptions, dict):
+            raise ValueError("assumptions must be an object")
+        created = utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            _, principal = runtime_sessions.verify(runtime_session, _connection=db)
+            actor_id = _required(principal.agent_id, "authenticated agent_id")
+            runtime_version = _required(principal.runtime_version, "authenticated runtime_version")
+            db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (decision_id, question, actor_id, "PROPOSED", json.dumps(options),
+                 json.dumps(evidence_refs), json.dumps(assumptions, sort_keys=True), created,
+                 None, None, None))
+            self.ledger.append_in_transaction(db, actor_id=actor_id,
+                actor_version=runtime_version, domain="CORE", event_type="decision.proposed",
+                aggregate_id=decision_id, correlation_id=decision_id,
+                payload={"question": question, "options": options, "evidence_refs": evidence_refs,
+                         "authorization": "transaction-bound-runtime-session"})
+        return self.get(decision_id)
+
     def create_from_envelope(self, envelope: dict[str, Any]) -> dict[str, Any]:
         """Persist a validated collective-intelligence envelope in the existing DecisionJournal.
 
@@ -321,6 +359,46 @@ class DecisionJournal:
         return {"forecast_id": forecast_id, "decision_id": decision_id,
                 "forecaster_id": forecaster_id, "probability": probability,
                 "forecast_key": forecast_key, "created_at": created, "event_id": event.event_id}
+
+    def add_forecast_authenticated(self, *, forecast_id: str, decision_id: str,
+                                   probability: float, forecast_key: str, evidence_ref: str,
+                                   runtime_sessions: Any, runtime_session: str) -> dict[str, Any]:
+        """Record a forecast using the live runtime principal and version from SQLite."""
+        if runtime_sessions is None or not callable(getattr(runtime_sessions, "verify", None)):
+            raise PermissionError("Trusted SessionAuthority is required")
+        if Path(runtime_sessions.database).resolve() != Path(self.database).resolve():
+            raise ValueError("DecisionJournal and SessionAuthority must share one database")
+        forecast_id, decision_id, forecast_key, evidence_ref = [
+            _required(value, label) for value, label in (
+                (forecast_id, "forecast_id"), (decision_id, "decision_id"),
+                (forecast_key, "forecast_key"), (evidence_ref, "evidence_ref"))
+        ]
+        probability = _probability(probability)
+        created = utc_now()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            _, principal = runtime_sessions.verify(runtime_session, _connection=db)
+            forecaster_id = _required(principal.agent_id, "authenticated agent_id")
+            runtime_version = _required(principal.runtime_version, "authenticated runtime_version")
+            decision = db.execute("SELECT outcome FROM decisions WHERE decision_id=?",
+                                  (decision_id,)).fetchone()
+            if decision is None:
+                raise KeyError(decision_id)
+            if decision[0] is not None:
+                raise ValueError("Forecasts cannot be added after the decision outcome is recorded")
+            db.execute("INSERT INTO decision_forecasts VALUES (?,?,?,?,?,?,?,?)",
+                (forecast_id, decision_id, forecaster_id, runtime_version, probability,
+                 forecast_key, evidence_ref, created))
+            event = self.ledger.append_in_transaction(db, actor_id=forecaster_id,
+                actor_version=runtime_version, domain="CORE", event_type="decision.forecast.locked",
+                aggregate_id=decision_id, correlation_id=decision_id,
+                payload={"forecast_id": forecast_id, "probability": probability,
+                         "forecast_key": forecast_key, "evidence_ref": evidence_ref,
+                         "authorization": "transaction-bound-runtime-session"})
+        return {"forecast_id": forecast_id, "decision_id": decision_id,
+                "forecaster_id": forecaster_id, "runtime_version": runtime_version,
+                "probability": probability, "forecast_key": forecast_key,
+                "created_at": created, "event_id": event.event_id}
 
     def resolve(self, *, decision_id: str, outcome: float, evidence_ref: str,
                 owner_sessions: Any, owner_session: str) -> dict[str, Any]:
