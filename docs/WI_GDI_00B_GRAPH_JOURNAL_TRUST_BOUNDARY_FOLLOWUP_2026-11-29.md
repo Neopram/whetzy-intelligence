@@ -107,3 +107,16 @@ See [WI_GDI_00B_DOCUMENT_BYTES_CONNECTOR_AND_GRAPH_READ_BOUNDARIES_2026-11-29.md
 - Raw DecisionJournal `get()` and `brier_scores()` are unauthenticated. `get_authenticated()` is Owner-only and includes all forecasts; it is not an agent-scoped reader. Runtime-authenticated write responses intentionally avoid returning the full raw projection.
 - No DecisionJournal HTTP route or agent/worker reader was established in the inspected Mission Control/RuntimeHost surfaces. Keep all raw reads internal-only.
 - No code behavior changed and no tests/scripts were run. Full consumer inventory remains deferred to the authorized local verification phase.
+
+
+
+## 8. Implementation supersession — compartment-scoped graph read — 2026-11-29
+
+This addendum supersedes the earlier open item in sections 2 and 7 regarding an explicit compartment predicate for authenticated graph reads.
+
+- `InstitutionalGraphOwnerAccess.neighbors()` now requires a compartment.
+- The underlying query filters by edge compartment and both endpoint-node compartments.
+- Cross-compartment edges are withheld from a single-compartment projection.
+- A regression test was authored for same-compartment visibility, cross-compartment suppression and fail-closed authority-bound unscoped reads. It has NOT been executed.
+- Raw graph methods remain internal-only; this is not an agent/department facade and does not implement a multi-compartment declassification policy.
+- See `WI_GDI_00B_EVENTLEDGER_GRAPH_JOURNAL_RECONCILIATION_2026-11-29.md` for the current method contract and verification status.
