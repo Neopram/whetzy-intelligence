@@ -478,3 +478,6 @@ The governance auth-boundary tranche now covers all 17 reviewed mutation methods
 
 
 Governance read-boundary clarification: `list_bodies()` and `list_seats()` are low-level in-process projections without their own token parameter. Their current Mission Control HTTP consumer authenticates and verifies FGT Owner authority before invoking them. Follow-up is to inventory any additional direct in-process consumers and retain the route/service trust boundary; these methods are not currently exposed as anonymous HTTP endpoints.
+
+
+Interrupted key-rotation restart recovery is now explicit: Owner-only `reconcile_interrupted_restart` records ACCEPTED / NOT_ACCEPTED / UNKNOWN with evidence. UNKNOWN becomes `RESTART_OUTCOME_UNCERTAIN` and cannot be automatically retried; reconciliation is immutable/idempotent for the same evidence. Regression authored, not executed.
