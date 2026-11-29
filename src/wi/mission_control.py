@@ -4726,6 +4726,8 @@ class Handler(BaseHTTPRequestHandler):
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
                 result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter,owner_session=token)
                 self._json(result);return
+            if request_path != "/api/owner/coordination/messages":
+                self._send(404,"Unknown Mission Control operation","text/plain; charset=utf-8"); return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
             if not isinstance(recipient,str) or not isinstance(subject,str) or not isinstance(body,str):
