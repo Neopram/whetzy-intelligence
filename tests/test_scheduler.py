@@ -368,6 +368,25 @@ class TaskSchedulerTests(unittest.TestCase):
         self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(blocked["next_attempt_at"],None)
 
+    def test_provider_uncertain_outcomes_are_never_scheduled_for_retry(self):
+        for task_id,error_code in (
+            ("t1","provider_outcome_unknown"),
+            ("t2","provider_result_uncommitted"),
+        ):
+            if task_id=="t2":
+                self.scheduler.enqueue(task_id="t2",mission_id="m1",title="Uncommitted provider result",
+                    department="whetzy",assigned_agent_id="agent-a",required_skill="engineering",
+                    payload={"compartment":"PUBLIC","risk_level":"R0","data_class":"PUBLIC","objective":"test uncertain result"},
+                    actor_id="owner",actor_version="owner")
+            claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
+            self.assertEqual(claim["task_id"],task_id)
+            blocked=self.scheduler.fail(task_id=task_id,agent_id="agent-a",runtime_version="model:v1",
+                lease_token=claim["lease_token"],error_code=error_code)
+            self.assertEqual(blocked["status"],"BLOCKED_RECONCILIATION")
+            self.assertEqual(blocked["last_error"],error_code)
+            self.assertIsNone(blocked["next_attempt_at"])
+            self.assertIsNone(self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v2"))
+
     def test_retry_backoff_blocks_claims_until_due_time(self):
         claim=self.scheduler.claim_next(agent_id="agent-a",runtime_version="model:v1")
         retried=self.scheduler.fail(task_id="t1",agent_id="agent-a",runtime_version="model:v1",
