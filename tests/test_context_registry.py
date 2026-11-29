@@ -302,5 +302,45 @@ class ContextRegistryTests(unittest.TestCase):
 
 
 
+    def test_owner_retention_policy_legal_hold_and_export_verify_inside_transactions(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"context-owner-auth-secret-32-bytes-long",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        self.registry.set_compartment_policy_authenticated(owner_sessions=auth,
+            owner_session=token,department="research",compartment="PUBLIC",
+            allowed_agents=["agent-a"],allowed_data_classes=["PUBLIC","INTERNAL"])
+        self.registry.place_legal_hold_authenticated(owner_sessions=auth,
+            owner_session=token,context_ref="ctx:one",hold_ref="hold:one",
+            reason_ref="legal:preservation")
+        self.registry.release_legal_hold_authenticated(owner_sessions=auth,
+            owner_session=token,context_ref="ctx:one",hold_ref="hold:one",
+            release_ref="legal:release")
+        self.registry.legacy_expiry_inventory_authenticated(owner_sessions=auth,
+            owner_session=token)
+        self.registry.retention_preview_authenticated(owner_sessions=auth,
+            owner_session=token)
+        exported=self.registry.export_owner_authenticated(owner_sessions=auth,
+            owner_session=token,context_ref="ctx:one")
+        self.assertEqual(exported["content"],self.content)
+        self.assertEqual(observed,[True]*6)
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(ContextAccessDenied):
+            self.registry.set_compartment_policy_authenticated(owner_sessions=auth,
+                owner_session=revoked,department="research",compartment="SECRET",
+                allowed_agents=["agent-a"],allowed_data_classes=["PUBLIC"])
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM context_compartment_policies WHERE compartment='SECRET'").fetchone())
+
+
+
 if __name__ == "__main__":
     unittest.main()
