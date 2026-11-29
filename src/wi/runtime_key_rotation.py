@@ -139,6 +139,17 @@ class RuntimeKeyRotationCoordinator:
                 domain="security", event_type="runtime.key_rotation.staged",
                 aggregate_id=operation_id, correlation_id=operation_id,
                 payload={"secret_version": version, "secret_material_logged": False})
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""UPDATE runtime_key_rotation_operations
+                SET status='ACTIVATING' WHERE operation_id=? AND status='STAGED'""",
+                (operation_id,)).rowcount
+            if changed != 1:
+                raise RuntimeKeyRotationUnavailable("Activation claim changed; Owner reconciliation required")
+            self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
+                domain="security", event_type="runtime.key_rotation.activation_started",
+                aggregate_id=operation_id, correlation_id=operation_id,
+                payload={"secret_version": version, "automatic_replay": False})
         activated = False
         try:
             self.secret_manager.activate_version(version)
@@ -152,14 +163,15 @@ class RuntimeKeyRotationCoordinator:
                 except Exception:
                     rollback_failed = True
             failure_status = ("OWNER_INTERVENTION_REQUIRED" if rollback_failed else
-                "ACTIVATION_FAILED_ROLLED_BACK" if activated else "ACTIVATION_FAILED")
+                "ACTIVATION_FAILED_ROLLED_BACK" if activated else "ACTIVATION_OUTCOME_UNCERTAIN")
             failure_event = ("runtime.key_rotation.rollback_failed" if rollback_failed else
-                "runtime.key_rotation.activation_failed")
+                "runtime.key_rotation.activation_failed" if activated else
+                "runtime.key_rotation.activation_outcome_uncertain")
             with sqlite3.connect(self.database, timeout=10) as db:
                 db.execute("BEGIN IMMEDIATE")
                 changed = db.execute("""UPDATE runtime_key_rotation_operations
                     SET status=?,completed_at=?
-                    WHERE operation_id=? AND status='STAGED'""",
+                    WHERE operation_id=? AND status='ACTIVATING'""",
                     (failure_status, utc_now(), operation_id)).rowcount
                 if changed == 1:
                     self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
@@ -172,7 +184,7 @@ class RuntimeKeyRotationCoordinator:
         with sqlite3.connect(self.database, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status='KEY_ROTATED',
-                completed_at=?,revoked_session_count=? WHERE operation_id=? AND status='STAGED'""",
+                completed_at=?,revoked_session_count=? WHERE operation_id=? AND status='ACTIVATING'""",
                 (utc_now(), revoked, operation_id)).rowcount
             if changed != 1:
                 raise RuntimeKeyRotationUnavailable(
