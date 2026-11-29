@@ -179,13 +179,13 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir(parents=True)
             (scripts / "journal_host.py").write_text(
-                "from wi.institutional import DecisionJournal\\n"
-                "class JournalHost:\\n"
-                "    def __init__(self, database, ledger, sessions):\\n"
-                "        self.journal = DecisionJournal(database, ledger, runtime_sessions=sessions)\\n"
-                "    def submit(self, envelope, sessions, token):\\n"
-                "        return self.journal.create_from_envelope_authenticated(\\n"
-                "            envelope, runtime_sessions=sessions, runtime_session=token)\\n",
+                "from wi.institutional import DecisionJournal\n"
+                "class JournalHost:\n"
+                "    def __init__(self, database, ledger, sessions):\n"
+                "        self.journal = DecisionJournal(database, ledger, runtime_sessions=sessions)\n"
+                "    def submit(self, envelope, sessions, token):\n"
+                "        return self.journal.create_from_envelope_authenticated(\n"
+                "            envelope, runtime_sessions=sessions, runtime_session=token)\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
