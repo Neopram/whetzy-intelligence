@@ -245,3 +245,8 @@ GDI-00B has produced a source-to-responsibility crosswalk and closed the identif
 The next gate is not to activate providers. It is to complete the call graph across KnowledgeStore, KnowledgeRegistry, SafeWebFetcher, SafePdfFetcher, PublicWebResearch, feed ingestion, ResearchIntelligence, AQIL and InstitutionalGraph, including Mission Control consumers and database topology. GDI-01 contracts remain blocked until that crosswalk identifies the canonical source, rights, payload, evidence and distribution boundaries.
 
 The new authorization regressions are authored, not executed. The source catalog remains metadata-only; rights remain unverified; datasets remain quarantined; no data acquisition or research execution is enabled.
+
+
+### Provider onboarding authorization boundary
+
+The external provider dossier registry is part of GDI's provider identity/capability onboarding layer, not the dataset-rights authority. Its Owner operations now use transaction-bound session verification. Dataset-level rights remain independently reviewed and unverified until the applicable evidence is assessed. See the GDI-00B crosswalk for exact boundaries and test status.
