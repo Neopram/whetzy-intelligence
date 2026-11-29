@@ -73,6 +73,7 @@ class InventoryVisitor(ast.NodeVisitor):
         self.path = path.relative_to(root).as_posix()
         self.import_aliases: dict[str, str] = {}
         self.module_aliases: dict[str, str] = {}
+        self.receiver_classes: dict[str, str] = {}
         self.constructor_calls: list[dict[str, Any]] = []
         self.method_candidates: list[dict[str, Any]] = []
         self.class_definitions: list[dict[str, Any]] = []
@@ -94,6 +95,53 @@ class InventoryVisitor(ast.NodeVisitor):
                     self.import_aliases[alias.asname or alias.name] = class_name
             if alias.name in TARGET_MODULES and (module == "wi" or module.endswith(".wi")):
                 self.module_aliases[alias.asname or alias.name] = alias.name
+        self.generic_visit(node)
+
+    def _constructor_class(self, node: ast.AST) -> str | None:
+        if not isinstance(node, ast.Call):
+            return None
+        func = node.func
+        if isinstance(func, ast.Name):
+            return self.import_aliases.get(func.id)
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+            module_name = self.module_aliases.get(func.value.id)
+            if module_name and func.attr in TARGET_MODULES[module_name]:
+                return func.attr
+        return None
+
+    def _receiver_key(self, node: ast.AST) -> str:
+        if isinstance(node, ast.Name):
+            if node.id == "self" and self._scope:
+                class_scope = self._scope[0]
+                return f"class:{class_scope}:self"
+            return "scope:" + ".".join(self._scope) + ":" + node.id
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "self" and self._scope:
+            return f"class:{self._scope[0]}:self.{node.attr}"
+        return "scope:" + ".".join(self._scope) + ":" + ast.unparse(node)
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        resolved = self._constructor_class(node.value)
+        if resolved is None and isinstance(node.value, (ast.Name, ast.Attribute)):
+            resolved = self.receiver_classes.get(self._receiver_key(node.value))
+        for target in node.targets:
+            if isinstance(target, (ast.Name, ast.Attribute)):
+                key = self._receiver_key(target)
+                if resolved:
+                    self.receiver_classes[key] = resolved
+                else:
+                    self.receiver_classes.pop(key, None)
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        resolved = self._constructor_class(node.value) if node.value is not None else None
+        if resolved is None and isinstance(node.value, (ast.Name, ast.Attribute)):
+            resolved = self.receiver_classes.get(self._receiver_key(node.value))
+        if isinstance(node.target, (ast.Name, ast.Attribute)):
+            key = self._receiver_key(node.target)
+            if resolved:
+                self.receiver_classes[key] = resolved
+            else:
+                self.receiver_classes.pop(key, None)
         self.generic_visit(node)
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -133,13 +181,18 @@ class InventoryVisitor(ast.NodeVisitor):
                         "import_style": "module_alias",
                     })
             method = func.attr
-            for class_name, spec in TARGETS.items():
-                if method in spec["methods"]:
+            receiver_class = self.receiver_classes.get(self._receiver_key(receiver))
+            matching_classes = [receiver_class] if receiver_class in TARGETS else [
+                name for name, spec in TARGETS.items() if method in spec["methods"]
+            ]
+            for class_name in matching_classes:
+                if method in TARGETS[class_name]["methods"]:
                     self.method_candidates.append({
                         "candidate_class": class_name, "method": method,
                         "file": self.path, "line": node.lineno,
                         "scope": ".".join(self._scope),
-                        "receiver": ast.unparse(func.value)[:160],
+                        "receiver": ast.unparse(receiver)[:160],
+                        "receiver_resolution": "constructor_assignment" if receiver_class else "method_name_only",
                         "expression": ast.unparse(node)[:240],
                     })
         self.generic_visit(node)
@@ -186,7 +239,8 @@ def build_inventory(root: Path) -> dict[str, Any]:
         "method_call_candidates": calls,
         "limitations": [
             "No runtime reachability or authorization proof.",
-            "Method-name matches can include unrelated objects and require manual triage.",
+            "Only simple assignments from recognized constructors (or aliases of those variables) resolve a receiver class; branch-sensitive reassignment and interprocedural returns are not modeled.",
+            "Unresolved method-name matches are retained as broad candidates and can include unrelated objects; manually triage them.",
             "Dynamic imports, reflection, aliases through attributes, dependency injection, "
             "decorators and runtime receiver types are not fully resolved.",
             "Module-alias constructor resolution is limited to explicit aliases such as "
