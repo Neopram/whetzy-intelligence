@@ -553,3 +553,15 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Clarified these contracts in `src/wi/knowledge.py` docstrings and added `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`; updated `docs/INDEX.md`.
 - No behavior, schema, migration, route or database changed. No tests, scripts, AST inventory or Actions were executed. Tests remain NOT EXECUTED.
 - No worker/provider/runtime/paid/financial operation, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller inventory and bounded connector/research principal design remain open.
+
+
+## 36. ResearchIntelligence caller and reviewer boundary — 2026-11-29
+
+- Inspected `src/wi/research_intelligence.py`, its test module and Mission Control route wiring.
+- Classified source registration, claim creation and evidence submission as caller-attributed intake without authenticated principal verification.
+- Classified legacy `review_evidence` as string-ID self-review prevention only; the transaction-bound `review_evidence_authenticated` facade verifies a live claim-scoped reviewer grant on the same write connection.
+- Classified `assess_claim` as deterministic rules assessment, not a human/agent review. Legacy `promote_claim` compares supplied Owner/reviewer IDs but does not authenticate sessions; `promote_claim_authenticated` verifies live Owner and claim-scoped reviewer sessions in one transaction and recomputes eligibility.
+- Confirmed the inspected Mission Control route exposes only Owner-authenticated ResearchIntelligence summary; no source/claim/evidence/review/promotion write route was found in that handler.
+- Clarified the contracts in `src/wi/research_intelligence.py`; added `docs/WI_GDI_00B_RESEARCH_INTELLIGENCE_CALLER_REVIEW_BOUNDARIES_2026-11-29.md`; indexed it.
+- No runtime behavior, schema, migration, route or database changed. No tests/scripts/AST inventory/Actions were executed; tests remain NOT EXECUTED.
+- No worker/provider/runtime/paid/financial operation, external ingestion, deployment, merge or Whetzy write occurred. GDI-00B remains IN PROGRESS; full repository caller tracing and bounded intake-principal design remain open.
