@@ -731,4 +731,72 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.ledger.verify_chain(),(True,None))
 
 
+
+    def test_mailbox_reply_completion_audit_failure_becomes_uncertain(self):
+        import time
+        period=time.strftime("%Y-%m-%d",time.gmtime())
+        for dimension,scope_id in {"task":"mailbox","department":"coordination"}.items():
+            self.budgets.set_limit(owner_id="owner",dimension=dimension,scope_id=scope_id,
+                period=period,max_units=100000)
+        original=self.ledger.append_in_transaction
+        def fail_reply_completion(db,**kwargs):
+            if kwargs.get("event_type")=="runtime.mailbox.reply_generated":
+                raise RuntimeError("injected mailbox completion audit failure")
+            return original(db,**kwargs)
+        self.ledger.append_in_transaction=fail_reply_completion
+        message={"message_id":"mail-audit-fail-01","sender_id":"auditor",
+            "recipient_id":"researcher","subject":"Review","body":"Please inspect this."}
+        try:
+            with self.assertRaises(RuntimeError):
+                self.runtime.generate_mailbox_reply(session_token=self.worker,message=message)
+        finally:
+            self.ledger.append_in_transaction=original
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT status,artifact_hash FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
+                (message["message_id"],)).fetchone()
+        self.assertEqual(state[0],"UNCERTAIN")
+        self.assertIsNone(state[1])
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-audit-fail-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_started"),1)
+        self.assertEqual(events.count("runtime.mailbox.reply_generated"),0)
+        self.assertEqual(events.count("runtime.mailbox.reply_uncertain"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_mailbox_owner_reconciliation_closes_interrupted_claim_without_replay(self):
+        message_id="mail-interrupted-01"
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_mailbox_replies
+                (agent_id,message_id,message_hash,status,provider,model_id,created_at,updated_at)
+                VALUES('researcher',?,'"+("a"*64)+"','IN_PROGRESS','fake','test-model',datetime('now'),datetime('now'))""",
+                (message_id,))
+        result=self.runtime.reconcile_mailbox_reply(owner_token=self.owner_token,
+            agent_id="researcher",message_id=message_id,resolution_ref="evidence:owner-reconciliation-01")
+        self.assertEqual(result["status"],"RECONCILED_UNCERTAIN")
+        with self.assertRaises(RuntimeDenied):
+            self.runtime.generate_mailbox_reply(session_token=self.worker,message={
+                "message_id":message_id,"sender_id":"auditor","recipient_id":"researcher",
+                "subject":"Review","body":"Please inspect this."
+            })
+        events=[event.event_type for event in self.ledger.list_events(
+            aggregate_id="researcher:mail-interrupted-01")]
+        self.assertEqual(events.count("runtime.mailbox.reply_reconciled"),1)
+        self.assertEqual(self.ledger.verify_chain(),(True,None))
+
+    def test_mailbox_owner_reconciliation_rejects_non_owner_token(self):
+        message_id="mail-owner-deny-01"
+        with sqlite3.connect(self.db) as db:
+            db.execute("""INSERT INTO runtime_mailbox_replies
+                (agent_id,message_id,message_hash,status,provider,model_id,created_at,updated_at)
+                VALUES('researcher',?,'"+("b"*64)+"','UNCERTAIN','fake','test-model',datetime('now'),datetime('now'))""",
+                (message_id,))
+        with self.assertRaises(Exception):
+            self.runtime.reconcile_mailbox_reply(owner_token=self.worker,
+                agent_id="researcher",message_id=message_id,resolution_ref="evidence:denied")
+        with sqlite3.connect(self.db) as db:
+            state=db.execute("SELECT status FROM runtime_mailbox_replies WHERE agent_id='researcher' AND message_id=?",
+                (message_id,)).fetchone()[0]
+        self.assertEqual(state,"UNCERTAIN")
+
+
 if __name__=="__main__": unittest.main()
