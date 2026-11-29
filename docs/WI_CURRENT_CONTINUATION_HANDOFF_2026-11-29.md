@@ -316,3 +316,13 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Added regression tests for transaction-bound verification, revoked-session denial without mutation, and canonical Owner attribution despite a spoofed reviewer ID. **NOT EXECUTED**.
 - No new HTTP write routes were exposed. Caller inventory and separation of trusted internal primitives from public service boundaries remain required.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS is claimed.
+
+
+## 13. Knowledge and institutional projection composition — 2026-11-29
+
+- Added transaction-bound Owner-session paths to six KnowledgeStore governance writes. Authenticated calls verify Owner inside the same `BEGIN IMMEDIATE` transaction; canonical Owner identity replaces caller-supplied reviewer/assessor IDs.
+- RuntimeHost now prepares the existing InstitutionalGraph, FGT-only graph façade and DecisionJournal over the canonical WI database/EventLedger. Mission Control validates database and OwnerSessionAuthority identity before attaching them.
+- Mission Control host attachment now validates reviewer, graph and journal dependencies before mutating server references; failed attachment leaves the server unattached.
+- Regression tests authored for KnowledgeStore session revocation/canonical actor attribution and Mission Control graph/journal attachment/atomic rejection. **NOT EXECUTED**.
+- These graph/journal services remain dormant: no new HTTP route, agent tool, worker or runtime activation.
+- Remaining GDI-00B work: inventory all KnowledgeStore and ResearchIntelligence callers; prove raw graph and DecisionJournal methods are not exposed to untrusted callers; review compartment policy and EventLedger actor consistency; add real-authority concurrency/revocation coverage; execute exact-SHA verification.
