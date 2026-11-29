@@ -24,7 +24,7 @@ def backup_database(source: Path, destination: Path) -> dict[str, str | int]:
             raise RuntimeError(f"Backup integrity check failed: {integrity[0] if integrity else 'no result'}")
         event_count = 0
         try:
-            event_count = int(destination_db.execute("SELECT COUNT(*) FROM event_ledger").fetchone()[0])
+            event_count = int(destination_db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0])
         except sqlite3.Error:
             pass
         destination_db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
