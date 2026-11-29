@@ -400,3 +400,12 @@ MissionStore now enforces a same-file contract with EventLedger and OwnerSession
 ### MissionStore concurrency regressions — 2026-11-28
 
 Added two barrier-synchronized two-thread tests in `tests/test_missions.py`: concurrent transitions from the same initial state must yield one committed transition and one rejected stale transition with exactly one audit event; concurrent creation of the same mission ID must yield one row and one creation event. Both assert ledger-chain validity. The test module now has 14 methods. These regressions are AUTHORED, NOT EXECUTED and do not establish multi-process/host stress.
+
+
+## 2026-11-29 — SQLite schema-object and constraint inventory continuation
+
+Extended the read-only engineering inventory to emit source-located schema facts for recognized SQL string literals: table, index and trigger names, plus FOREIGN KEY, REFERENCES, CHECK, UNIQUE, NOT NULL and PRIMARY KEY declarations. Added a regression fixture covering all recognized fact kinds and the summary count.
+
+Canonical implementation: scripts/wi_engineering_audit.py. Regression: tests/test_wi_engineering_audit.py. Migration/interpretation notes: docs/WI_SQLITE_HISTORICAL_MIGRATION_MATRIX_2026-11-28.md.
+
+This improves discovery coverage only. It does not inspect live sqlite_master state, prove that foreign_keys is enabled on every connection, validate referential integrity, compare schema versions, or establish historical compatibility. Dynamic SQL and indirect DDL remain possible blind spots. The scanner and regression are AUTHORED — NOT EXECUTED; no acceptance PASS is inferred. G1-05 remains IN_PROGRESS and G9-07 remains NOT_STARTED.
