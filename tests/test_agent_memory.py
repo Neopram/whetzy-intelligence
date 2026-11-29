@@ -331,5 +331,31 @@ class AgentMemoryIndexTests(unittest.TestCase):
         self.assertEqual([row["memory_id"] for row in rows], ["memory-b"])
 
 
+    def test_owner_session_is_verified_inside_agent_memory_write_transactions(self):
+        self._index(memory_id="memory-auth-review")
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        self.memory.review(owner_token=self.owner_token,memory_id="memory-auth-review",
+            decision="APPROVE",reason_ref="owner-review:transaction-bound")
+        self.memory.revoke(owner_token=self.owner_token,memory_id="memory-auth-review",
+            reason_code="owner-revocation")
+        self.assertEqual(observed,[True,True])
+        self._index(memory_id="memory-auth-revoked")
+        revoked=self.owner_sessions.issue()
+        self.owner_sessions.revoke(revoked)
+        with self.assertRaises(AgentMemoryDenied):
+            self.memory.review(owner_token=revoked,memory_id="memory-auth-revoked",
+                decision="APPROVE",reason_ref="owner-review:revoked")
+        with sqlite3.connect(self.database) as db:
+            state=db.execute("SELECT state FROM agent_memory_events WHERE memory_id=? ORDER BY event_id DESC LIMIT 1",
+                ("memory-auth-revoked",)).fetchone()[0]
+        self.assertEqual(state,"PENDING_REVIEW")
+
+
+
 if __name__ == "__main__":
     unittest.main()
