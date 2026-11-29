@@ -60,6 +60,17 @@ def attach_runtime_host(server, runtime_host):
     server.verify_principal=verify_with_runtime
     server.coordination.verify_token=verify_with_runtime
     server.runtime_host=runtime_host
+    reviewer_authority=runtime_host.get("reviewer_authority")
+    if reviewer_authority is not None:
+        research=server.research_intelligence
+        authority_database=getattr(reviewer_authority,"database",None)
+        authority_sessions=getattr(reviewer_authority,"runtime_sessions",None)
+        if (authority_database is None
+                or Path(authority_database).resolve()!=Path(research.database).resolve()
+                or getattr(reviewer_authority,"owner_id",None)!=owner_id
+                or authority_sessions is not sessions):
+            raise RuntimeError("Research reviewer authority is not bound to the attached runtime host identity and database")
+        research.reviewer_authority=reviewer_authority
     server.owner_coordination_bridge=OwnerCoordinationBridge(
         coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
     return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
