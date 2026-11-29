@@ -119,3 +119,8 @@ The regression fixture checks a constructed KnowledgeStore, an alias of that ins
 **Known limits:** this is not a full Python type or data-flow engine. Branch-sensitive reassignment, nested attributes, dependency injection, factories/return values, interprocedural flow, reflection and dynamic imports are not resolved. A `self.attr` assignment is scoped to the enclosing class name, but cross-method initialization is not proven. The final manual consumer review must inspect every unresolved and resolved candidate.
 
 **Verification:** regression authored / not executed. No inventory output generated.
+
+
+### Fixture source integrity correction
+
+The receiver-aware regression fixture was re-fetched after commit and its Python source string literals were corrected to contain actual newline escape sequences (`\\n` in the test source), rather than a literal backslash followed by the letter n. The exact-HEAD excerpt now shows valid Python string-literal structure. This is source inspection only; the test has still not been executed.
