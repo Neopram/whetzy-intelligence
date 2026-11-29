@@ -625,3 +625,13 @@ Next: inspect downstream telemetry adapters, then InstitutionalGovernanceEngine 
 - Added a regression using a plain connection and active transaction for chain verification and latest-event reads.
 - The migration/compatibility matrix now records the transaction-bound executive, governance, budget and schedule read surfaces and clarifies that telemetry is not a globally serializable cross-service snapshot.
 - Tests are AUTHORED / NOT EXECUTED. No migration, script, static auditor, test suite, worker, provider or external operation was run.
+
+
+
+## MissionPlanDispatcher service-boundary authorization — 2026-11-29
+
+- Replaced caller-supplied `owner_id` as dispatch authority with an explicit OwnerSessionAuthority + session token contract.
+- The service rejects split database wiring and verifies the live Owner session inside the same `BEGIN IMMEDIATE` transaction as exact plan-digest verification, approval row, mission state transition, task inserts and EventLedger appends.
+- Mission Control now passes its service-specific Owner authority and authenticated token.
+- Added regression coverage for transaction-bound verification, revoked-session/no-mutation and split-database rejection. Existing dispatch/clearance/idempotency/rollback tests now use a real OwnerSessionAuthority. AUTHORED / NOT EXECUTED.
+- Audit: `docs/WI_MISSION_PLAN_DISPATCHER_AUTHORIZATION_AUDIT_2026-11-29.md`.
