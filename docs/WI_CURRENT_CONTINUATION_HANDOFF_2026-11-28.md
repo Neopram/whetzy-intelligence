@@ -480,3 +480,12 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - Each discovered connection now records its binding form as well as the database expression and source line.
 - Added a focused scanner regression. `tests/test_wi_engineering_audit.py` now has five source methods; AUTHORED, NOT EXECUTED.
 - Canonical historical migration matrix updated. Static discovery remains heuristic and does not resolve every runtime path or dynamic factory.
+
+
+## 42. Transactional SQLite bootstrap and legacy-shape validation — 2026-11-29
+
+- Constructor schema work now runs under explicit `BEGIN IMMEDIATE` in AgentMemoryIndex, LearningMemory, SessionAuthority, AgentRuntime, ArtifactVault, TaskScheduler, RuntimeOperationsSupervisor, RuntimeAdministration, RuntimeKeyRotationCoordinator, RuntimeSupervisor and RuntimeWatchdog. RuntimeHost's existing write transaction now validates the legacy process-session schema after its known `process_id` addition.
+- ArtifactVault's schema setup no longer uses `executescript`, avoiding SQLite's implicit pre-script commit that could split DDL from the surrounding migration transaction.
+- Required columns are checked for the reviewed tables before dependent indexes/recovery queries. Unknown/incompatible legacy schemas fail closed. Existing known additive migrations are preserved: AgentMemoryIndex claim metadata, runtime action-request mission linkage, ArtifactVault legal hold, Scheduler lease/dependency/retry fields, RuntimeHost process ID and RuntimeOperations context-retention count.
+- Added atomic rollback regressions for incompatible legacy schemas in AgentMemoryIndex, LearningMemory, SessionAuthority and ArtifactVault. Tests remain AUTHORED / NOT EXECUTED.
+- Canonical historical migration matrix and transaction audit updated. Implementation is complete for the identified constructor transaction/validation gaps in these modules; exhaustive supported-release snapshots, external writers, FK/trigger parity, multiprocess startup and exact-SHA fault injection remain open for final local verification.
