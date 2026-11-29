@@ -186,3 +186,15 @@ The reviewer resolver now receives an explicit verified task-author identity rat
 - The regression now simulates `task_queue.assigned_agent_id` changing after submission while the persisted submission author remains `agent-a`; an assessment by that original author must still be rejected.
 
 This closes a queue-assignment-vs-artifact-authorship ambiguity on the existing review path. The regression remains authored, not executed.
+
+
+## 15. Queue reassignment cannot rewrite artifact authorship — 2026-11-29
+
+The artifact-author rule is now regression-tested across a simulated task-queue reassignment:
+- A task is submitted by `agent-a`, then its `task_queue.assigned_agent_id` is changed to `agent-b`.
+- The persisted submission author remains `task_submissions.agent_id=agent-a`.
+- `review_submission` loads that PENDING submission row inside the transaction and supplies its author identity to the shared resolver.
+- `agent-a` is denied as reviewer despite the reassignment; a reviewer whose qualification was evaluated by `agent-a` is also denied.
+- `complete` binds reviewer independence to the verified task lease owner.
+
+This ensures a later mutable assignment does not rewrite who produced the artifact. The test is authored, not executed.
