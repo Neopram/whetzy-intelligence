@@ -749,3 +749,56 @@ The exact PR #25 head and acceptance registry snapshot must be fetched after thi
 - Tests and static inventory scripts remain deferred to the authorized final verification phase. The new HTTP regression is AUTHORED / NOT EXECUTED.
 - No Actions were triggered; no runtime/HTTP service/worker/provider was started; no connector, external ingestion, paid service, financial operation, wallet, signing, trading, external publication, merge, deployment or Whetzy write occurred.
 - This tranche closes the inspected KnowledgeStore HTTP POST fall-through risk at source/test level only. GDI-00B remains IN_PROGRESS: generated and manually reconciled AST inventories, raw primitive confinement, bounded intake-principal design, exact-SHA tests, browser E2E and independent security acceptance remain open.
+
+
+## 42. KnowledgeStore live-rights revalidation at evidence attachment and claim assessment — 2026-11-29
+
+### Finding
+
+A reviewed document could be attached to a claim while current rights checks were not repeated, and claim assessment counted stored evidence rows without rejoining the current document/source state. Disabling a source or restricting a source/document right after evidence attachment could therefore leave stale evidence eligible for a later `SUPPORTED` / `CONTRADICTED` / `CONTESTED` assessment.
+
+### Code hardening in src/wi/knowledge.py
+
+- Added `_require_current_reviewed_document(row)` and `_get_current_reviewed_document_row(db, document_id)` to centralize the current eligibility test.
+- Eligibility now requires: document remains `REVIEWED`; source remains enabled; current source license is not `unknown` or `permission_required`; document rights are not `unknown` or `permission_required`.
+- The reviewed-byte read helper now reuses the same current-rights helper, so retrieval and evidence use cannot drift on review/rights rules.
+- `attach_evidence()` uses the helper inside the same `BEGIN IMMEDIATE` transaction as evidence insertion/EventLedger append. A source disabled after document review is denied before an evidence row/event is written.
+- `assess_claim()` joins every attached claim-evidence row to the current document and source state inside the assessment write transaction. Every row must pass the shared eligibility gate before support/refutation counts are calculated. Stale or restricted evidence blocks assessment before claim status, review rows or EventLedger assessment events are mutated.
+- Updated method docstrings to state that evidence actor IDs remain caller attribution and do not authenticate a researcher.
+
+### Regression source added
+
+Four tests were added to `tests/test_knowledge.py`:
+
+1. `test_attach_evidence_rechecks_current_source_rights` — refuses attachment after source disablement; no claim-evidence row or evidence-attached event is added.
+2. `test_assess_claim_rejects_evidence_after_source_disablement` — denies assessment after source disablement and asserts the claim stays UNVERIFIED with no review row or assessment event.
+3. `test_assess_claim_rejects_evidence_after_source_license_restriction` — denies assessment after source license changes to permission_required; no claim/review/ledger mutation occurs.
+4. `test_assess_claim_rejects_evidence_after_document_rights_restriction` — denies assessment after document rights change to permission_required; no claim/review/ledger mutation occurs.
+
+All four methods are AUTHORED / NOT EXECUTED.
+
+### Documentation
+
+- Created `docs/WI_GDI_00B_KNOWLEDGE_EVIDENCE_LIVE_RIGHTS_REVALIDATION_2026-11-29.md`.
+- Added an evidence-lifecycle boundary addendum to `docs/WI_GDI_00B_KNOWLEDGE_STORE_WRITE_CALLER_BOUNDARIES_2026-11-29.md`.
+- Indexed the new report in `docs/INDEX.md`.
+
+### Scope limits and safety
+
+- This revalidates document/source use rights. It does not authenticate `attach_evidence(actor_id=...)`; raw intake remains a trusted internal primitive and no new connector/research principal or route was invented.
+- Historical evidence rows, reviews, documents, claims and EventLedger records are not rewritten when rights change. The new gate prevents restricted/stale evidence from being used as currently eligible evidence until the underlying rights state is legitimately restored.
+- No tests, scripts, AST inventories, Actions, runtime processes or HTTP services were executed or started.
+- No database, migration, historical evidence row, review record or ledger event was modified by this source-only tranche.
+- No connector, ingestion provider, worker, agent capability, paid service, financial operation, wallet, signing, trading, external publication, merge, external deployment or Whetzy repository write occurred.
+- GDI-00B remains IN_PROGRESS pending full caller inventory, exact-SHA tests, browser E2E and independent security acceptance.
+
+### Commit and blob evidence
+
+- KnowledgeStore evidence eligibility and assessment hardening: commit `fd6779d021663b4155ed7ec323cbcfdfa870f330`, initial blob `2e48dd3279bb528bfc609834c0fbc1522222e8dd`.
+- Final KnowledgeStore code including method-contract docstrings: commit `74cd5589973229c112f0a4b7f76348ce7f3479fe`, blob `ffb0a1185939ce5b93a5c5788fafcf0d1d40631b`.
+- Four evidence-rights regressions: commit `3f72ab4106a5ee1c0f2f6bba1bcc734937a5a532`, blob `7fcc7a987795df934486037d4706082408c35d2b`.
+- New GDI report: commit `cab2654bb4d4d1e07f7acd66f24198b17add6ae3`, blob `4926d9c6f1b955a64beb732a2da7a3ab8bee6e02`.
+- KnowledgeStore boundary addendum: commit `9cef1a4c9eb74e5255dd7fe2649cff9e826de667`, blob `e1c7fee86d6f74aab87cdece5e8643ba2039e5fc`.
+- Index update: commit `cb361b7cf5eb2f58f1c2b54f99414929074feeea`, blob `ffa81b0f707986620530f0d9be48cd5f28155e9c`.
+
+Fetch exact live PR #25 metadata after this section commit; do not reuse the previous HEAD snapshot.
