@@ -2,7 +2,7 @@ import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge,load_runtime_session_secret
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge,load_runtime_session_secret,resolve_whetzy_github_client
 class RuntimeHostTests(unittest.TestCase):
  def test_host_lifecycle_requires_explicit_start_and_reports_readiness(self):
   with tempfile.TemporaryDirectory() as td:
@@ -290,6 +290,22 @@ class RuntimeHostTests(unittest.TestCase):
    host=RuntimeHostLifecycle(database=database,ledger=ledger)
    with self.assertRaisesRegex(RuntimeHostUnavailable,"ready host"):
     host.attach_managed_service(FakeManagedService())
+
+
+ def test_whetzy_token_provider_injection_is_explicit_and_does_not_fetch(self):
+  class TokenProvider:
+   def __init__(self):self.calls=0
+   def get_read_only_credential(self,*,repository):
+    self.calls+=1
+    raise AssertionError("provider must not be called while constructing the client")
+  provider=TokenProvider()
+  client=resolve_whetzy_github_client(token_provider=provider)
+  from wi.whetzy_github_reader import GitHubRESTContentsClient
+  self.assertIsInstance(client,GitHubRESTContentsClient)
+  self.assertIs(client.token_provider,provider)
+  self.assertEqual(0,provider.calls)
+  with self.assertRaises(RuntimeHostUnavailable):
+   resolve_whetzy_github_client(existing_client=object(),token_provider=provider)
 
  def test_runtime_session_secret_uses_injected_secret_manager_and_rejects_invalid_material(self):
   class SecretManager:
