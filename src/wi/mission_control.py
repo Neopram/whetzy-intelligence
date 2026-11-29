@@ -2959,7 +2959,11 @@ class Handler(BaseHTTPRequestHandler):
             "/api/owner/academy/succession/appoint",
             "/api/owner/governance/decisions/context","/api/owner/governance/decisions/outcome",
             "/api/owner/governance/seats/appoint","/api/owner/governance/seats/revoke",
-            "/api/owner/governance/resolutions/ratify","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
+            "/api/owner/governance/resolutions/ratify","/api/owner/executive/briefing/generate","/api/owner/executive/alerts/acknowledge","/api/owner/executive/alerts/assign","/api/owner/executive/alerts/resolve","/api/owner/executive/alerts/lifecycle","/api/owner/coordination/messages","/api/owner/research/search","/api/owner/coordination/acknowledge","/api/owner/coordination/process","/api/owner/runtime/start","/api/owner/runtime/stop","/api/owner/runtime/workers/start","/api/owner/runtime/workers/stop","/api/owner/runtime/operations/start","/api/owner/runtime/operations/stop","/api/owner/runtime/mailbox/start","/api/owner/runtime/mailbox/stop","/api/owner/runtime/supervise","/api/owner/runtime/reconcile","/api/owner/runtime/actions/reconcile","/api/owner/runtime/rotate-key","/api/owner/runtime/retry-key-restart","/api/owner/tasks/reconcile-expired","/api/owner/schedules/dispatch","/api/owner/schedules/register","/api/owner/schedules/materialize","/api/owner/resource-budgets/set","/api/owner/context/publish","/api/owner/context/disable",
+            "/api/owner/context/export","/api/owner/context/compartment-policy",
+            "/api/owner/context/legal-hold/place","/api/owner/context/legal-hold/release",
+            "/api/owner/context/retention/preview","/api/owner/context/retention/sweep",
+            "/api/owner/context/legacy/inventory","/api/owner/context/legacy/migrate","/api/owner/pilot/prepare","/api/owner/pilot/accept","/api/owner/mailbox/retention-sweep","/api/owner/models/probe","/api/owner/models/policy-evidence","/api/owner/business-studio/ventures",
             "/api/owner/business-studio/development-plans","/api/owner/business-studio/product-versions",
             "/api/owner/business-studio/reviews/open","/api/owner/business-studio/releases/approve",
             "/api/owner/business-studio/offers","/api/owner/business-studio/offers/approve",
@@ -4122,6 +4126,73 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
                 self._json({"disabled":True})
                 return
+            if request_path.startswith("/api/owner/context/") and request_path not in {
+                    "/api/owner/context/publish","/api/owner/context/disable"}:
+                host=getattr(self.server,"runtime_host",None)
+                registry=host.get("context_registry") if host else None
+                if registry is None:
+                    self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=registry.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                try:
+                    if request_path=="/api/owner/context/export":
+                        if set(payload)!={"context_ref"}: raise ValueError("Context export requires context_ref")
+                        result=registry.export_owner_authenticated(owner_sessions=self.server.owner_sessions,
+                            owner_session=token,context_ref=payload["context_ref"])
+                    elif request_path=="/api/owner/context/compartment-policy":
+                        required={"department","compartment","allowed_agents","allowed_data_classes"}
+                        if not required.issubset(payload) or not set(payload).issubset(required|{"enabled"}):
+                            raise ValueError("Compartment policy contains missing or unknown fields")
+                        result=registry.set_compartment_policy_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            department=payload["department"],compartment=payload["compartment"],
+                            allowed_agents=payload["allowed_agents"],
+                            allowed_data_classes=payload["allowed_data_classes"],
+                            enabled=payload.get("enabled",True))
+                    elif request_path=="/api/owner/context/legal-hold/place":
+                        if set(payload)!={"context_ref","hold_ref","reason_ref"}:
+                            raise ValueError("Legal hold placement requires context_ref, hold_ref and reason_ref")
+                        result=registry.place_legal_hold_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            context_ref=payload["context_ref"],hold_ref=payload["hold_ref"],
+                            reason_ref=payload["reason_ref"])
+                    elif request_path=="/api/owner/context/legal-hold/release":
+                        if set(payload)!={"context_ref","hold_ref","release_ref"}:
+                            raise ValueError("Legal hold release requires context_ref, hold_ref and release_ref")
+                        result=registry.release_legal_hold_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            context_ref=payload["context_ref"],hold_ref=payload["hold_ref"],
+                            release_ref=payload["release_ref"])
+                    elif request_path=="/api/owner/context/retention/preview":
+                        if not set(payload).issubset({"limit"}): raise ValueError("Unexpected retention preview fields")
+                        result=registry.retention_preview_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            limit=payload.get("limit",500))
+                    elif request_path=="/api/owner/context/retention/sweep":
+                        if not set(payload).issubset({"limit"}): raise ValueError("Unexpected retention sweep fields")
+                        result={"disabled_count":registry.retention_sweep_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            limit=payload.get("limit",500))}
+                    elif request_path=="/api/owner/context/legacy/inventory":
+                        if not set(payload).issubset({"limit"}): raise ValueError("Unexpected legacy inventory fields")
+                        result=registry.legacy_expiry_inventory_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            limit=payload.get("limit",500))
+                    elif request_path=="/api/owner/context/legacy/migrate":
+                        if set(payload)!={"retention_days","context_refs"}:
+                            raise ValueError("Legacy migration requires retention_days and context_refs")
+                        result=registry.migrate_legacy_expiry_authenticated(
+                            owner_sessions=self.server.owner_sessions,owner_session=token,
+                            retention_days=payload["retention_days"],context_refs=payload["context_refs"])
+                    else:
+                        self._send(404,"Unknown context administration route","text/plain; charset=utf-8"); return
+                except ContextAccessDenied:
+                    self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
+                self._json(result); return
             if request_path=="/api/owner/pilot/prepare":
                 host=getattr(self.server,"runtime_host",None)
                 pilot=host.get("read_only_pilot") if host else None
