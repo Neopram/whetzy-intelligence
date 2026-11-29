@@ -454,7 +454,14 @@ class SchedulePoller:
         self._thread.join(timeout_seconds)
         return self._finished_event.is_set()
 
-    def poll_once(self, *, now: datetime | None = None) -> dict:
+    def poll_once_authenticated(self, *, owner_sessions: Any, owner_session: str,
+                                now: datetime | None = None) -> dict:
+        return self.poll_once(now=now,_owner_sessions=owner_sessions,
+            _owner_session=owner_session)
+
+    def poll_once(self, *, now: datetime | None = None,
+                  _owner_sessions: Any = None,
+                  _owner_session: str | None = None) -> dict:
         started = time.monotonic()
         moment = now or datetime.now(timezone.utc)
         if moment.tzinfo is None:
@@ -463,6 +470,9 @@ class SchedulePoller:
         retry_after = None
         with self.registry._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if _owner_sessions is not None:
+                self.registry._authorize_owner(db,self.registry.owner_id,
+                    _owner_sessions,_owner_session)
             row = db.execute("SELECT last_poll_at FROM schedule_poller_state WHERE poller_id='daily-schedules'").fetchone()
             if row is None:
                 raise RuntimeError("Schedule poller state is missing")
@@ -471,6 +481,12 @@ class SchedulePoller:
                 elapsed = (moment.astimezone(timezone.utc) - previous.astimezone(timezone.utc)).total_seconds()
                 if elapsed < self.min_interval_seconds:
                     retry_after = max(0, int(self.min_interval_seconds - elapsed))
+            if retry_after is None and _owner_sessions is not None:
+                self.registry.ledger.append_in_transaction(db,actor_id=self.registry.owner_id,
+                    actor_version="owner-session",domain="operations",
+                    event_type="schedule.poll.owner_requested",
+                    aggregate_id="daily-schedules",correlation_id="daily-schedules",
+                    payload={"max_lookback_days":self.max_lookback_days})
         if retry_after is not None:
             with self.registry._connect() as db:
                 db.execute("UPDATE schedule_poller_state SET throttled_count=throttled_count+1,last_status='THROTTLED' WHERE poller_id='daily-schedules'")
