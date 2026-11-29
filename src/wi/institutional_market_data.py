@@ -50,8 +50,8 @@ class InstitutionalMarketDataCatalog:
             CREATE TRIGGER IF NOT EXISTS aqil_datasets_immutable_delete BEFORE DELETE ON aqil_dataset_manifests
               BEGIN SELECT RAISE(ABORT,'AQIL datasets are immutable'); END;
             """)
-    def _owner(self, token):
-        identity = self.owner_sessions.verify(token)
+    def _owner(self, token, *, _connection=None):
+        identity = self.owner_sessions.verify(token, _connection=_connection)
         if getattr(identity, "owner_id", None) != self.OWNER_ID:
             raise PermissionError("Constitutional FGT Owner authorization required")
 
@@ -84,7 +84,6 @@ class InstitutionalMarketDataCatalog:
             (str(uuid.uuid4()), self.OWNER_ID, kind, subject, digest, now))
 
     def register_provider(self, *, owner_session, provider_name, domain, license_type, territory, permitted_uses, rights_evidence_sha256):
-        self._owner(owner_session)
         name = self._text(provider_name, "provider_name")
         host = self._text(domain, "domain", 255).lower()
         if not re.fullmatch(r"[a-z0-9.-]+", host) or "." not in host:
@@ -98,14 +97,15 @@ class InstitutionalMarketDataCatalog:
         evidence = self._sha(rights_evidence_sha256, "rights_evidence_sha256")
         pid = "aqil-provider-" + uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             db.execute("INSERT INTO aqil_data_providers VALUES(?,?,?,?,?,?,?,'OWNER_RECORDED_UNVERIFIED',0,?)",
                 (pid, name, host, license_name, territory_name, json.dumps(sorted(permitted_uses)), evidence, now))
             self._event(db, "PROVIDER_RIGHTS_EVIDENCE_RECORDED", pid, evidence, now)
         return {"provider_id": pid, "rights_status": "OWNER_RECORDED_UNVERIFIED", "provider_enabled": False, "network_access": "DISABLED"}
 
     def register_instrument(self, *, owner_session, asset_class, symbol, venue, currency, identifier_type, identifier_value):
-        self._owner(owner_session)
         asset = self._text(asset_class, "asset_class", 80).upper()
         sym = self._text(symbol, "symbol", 80).upper()
         venue_name = self._text(venue, "venue", 100).upper()
@@ -117,14 +117,15 @@ class InstitutionalMarketDataCatalog:
         iid = "aqil-instrument-" + uuid.uuid4().hex
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         evidence = hashlib.sha256("|".join((asset, sym, venue_name, curr, id_type, id_value)).encode()).hexdigest()
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             db.execute("INSERT INTO aqil_instruments VALUES(?,?,?,?,?,?,?,?)", (iid, asset, sym, venue_name, curr, id_type, id_value, now))
             self._event(db, "INSTRUMENT_IDENTITY_RECORDED", iid, evidence, now)
         return {"instrument_id": iid, "status": "OWNER_RECORDED_UNVERIFIED", "market_data_connected": False}
 
     def register_dataset(self, *, owner_session, instrument_id, provider_id, source_as_of, delay_seconds, calendar_id,
                          corporate_actions_status, quality_flags, data_sha256, revision_of=None, retention_days=365):
-        self._owner(owner_session)
         as_of = self._time(source_as_of)
         calendar = self._text(calendar_id, "calendar_id", 100)
         if isinstance(delay_seconds, bool) or not isinstance(delay_seconds, int) or not 0 <= delay_seconds <= 31536000:
@@ -142,6 +143,7 @@ class InstitutionalMarketDataCatalog:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         with sqlite3.connect(self.database) as db:
             db.execute("BEGIN IMMEDIATE")
+            self._owner(owner_session, _connection=db)
             if db.execute("SELECT 1 FROM aqil_data_providers WHERE provider_id=?", (provider_id,)).fetchone() is None:
                 raise InstitutionalMarketDataError("Provider must already exist in the catalog")
             if db.execute("SELECT 1 FROM aqil_instruments WHERE instrument_id=?", (instrument_id,)).fetchone() is None:
@@ -159,10 +161,11 @@ class InstitutionalMarketDataCatalog:
             "data_payload_stored": False, "network_access": "DISABLED", "paid_provider_access": "DISABLED"}
 
     def snapshot(self, *, owner_session, limit=100):
-        self._owner(owner_session)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise InstitutionalMarketDataError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database, timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_session, _connection=db)
             db.row_factory = sqlite3.Row
             providers = [dict(x) for x in db.execute("SELECT provider_id,provider_name,domain,license_type,territory,permitted_uses_json,rights_status,enabled,created_at FROM aqil_data_providers ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()]
             instruments = [dict(x) for x in db.execute("SELECT instrument_id,asset_class,symbol,venue,currency,identifier_type,identifier_value,created_at FROM aqil_instruments ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()]
