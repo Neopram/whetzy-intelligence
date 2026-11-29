@@ -460,3 +460,8 @@ Added scripts/audit_sqlite_transaction_ledger_coverage.py to inventory static do
 - Serialized direct-DDL schema initialization for PublicWebResearch and WhetzyGovernanceGateway.
 - Added a PublicWebResearch regression for preserving the daily quota reservation when the external adapter times out; corrected the RuntimeAdministration session-revocation audit-failure regression so it injects failure at the actual `append_in_transaction` boundary and restores the method safely.
 - These tests are AUTHORED / NOT EXECUTED. The static transaction auditor has not been run. No acceptance gate is promoted; Whetzy remains read-only, PR #25 remains Draft/unmerged, and all final exact-SHA validation is deferred to the approved local phase.
+
+
+### InstitutionalGovernance full writer authorization closure — 2026-11-29
+
+The governance auth-boundary tranche now covers all 17 reviewed mutation methods, not only the initial seven. Each method verifies its Owner/runtime authority on the active SQLite transaction connection before writing, and commits the domain/journal change with its EventLedger event. Independent implementation reviewer eligibility is checked within that same transaction. Added an AST contract regression for all 17 methods; AUTHORED / NOT EXECUTED. Read-only governance endpoints and future writers remain in the follow-up audit.
