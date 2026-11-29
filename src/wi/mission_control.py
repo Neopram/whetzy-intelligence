@@ -2074,6 +2074,11 @@ class Handler(BaseHTTPRequestHandler):
                 or parsed.username or parsed.password):
             self._send(403,"Cross-origin request denied","text/plain; charset=utf-8"); return
         request_path=urlsplit(self.path).path
+        # KnowledgeStore is a read-only Owner observatory at the HTTP boundary.
+        # Fail closed before any generic POST/message fallback can interpret its body.
+        if request_path.startswith("/api/knowledge/"):
+            self._send(405,"Knowledge endpoints are read-only","text/plain; charset=utf-8")
+            return
         if request_path=="/api/agent/presence":
             header=self.headers.get("Authorization","")
             if not header.startswith("Bearer "):
