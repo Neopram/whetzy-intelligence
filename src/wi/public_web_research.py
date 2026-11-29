@@ -6,9 +6,11 @@ from urllib.parse import urlsplit
 from .ledger import EventLedger,utc_now
 
 class PublicWebResearch:
- def __init__(self,database:str|Path,ledger:EventLedger,*,daily_limit:int=30):
+ def __init__(self,database:str|Path,ledger:EventLedger,*,daily_limit:int=30,owner_sessions=None,owner_id="FGT"):
   if isinstance(daily_limit,bool) or not 1<=daily_limit<=100:raise ValueError("daily_limit must be 1–100")
-  self.database=str(Path(database).resolve());self.ledger=ledger;self.daily_limit=daily_limit
+  self.database=str(Path(database).resolve());self.ledger=ledger;self.daily_limit=daily_limit;self.owner_sessions=owner_sessions;self.owner_id=owner_id
+  if owner_sessions is not None and hasattr(owner_sessions,"database") and Path(owner_sessions.database).resolve()!=Path(self.database).resolve():
+   raise ValueError("PublicWebResearch and OwnerSessionAuthority must share one database")
   if Path(ledger.database).resolve()!=Path(self.database).resolve():
    raise ValueError("PublicWebResearch and EventLedger must share one database")
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
@@ -58,12 +60,32 @@ class PublicWebResearch:
     event_type="research.web_search.completed",aggregate_id=search_id,correlation_id=search_id,
     payload={"query_hash":hashlib.sha256(query.encode()).hexdigest(),"result_count":len(cleaned),"results_hash":digest,"status":"QUARANTINED"})
   return self.get(search_id)
+ def _authorize_owner_read(self,db,owner_token):
+  if self.owner_sessions is None:raise PermissionError("Transaction-bound OwnerSessionAuthority is required")
+  identity=self.owner_sessions.verify(owner_token,_connection=db)
+  if identity.owner_id!=self.owner_id:raise PermissionError("Authenticated session is not the configured PublicWebResearch Owner")
+  return identity.owner_id
+ def get_authenticated(self,search_id:str,*,owner_token:str)->dict:
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN")
+   self._authorize_owner_read(db,owner_token)
+   row=db.execute("SELECT search_id,actor_id,query_text,result_count,results_hash,status,created_at,results_json FROM web_research_runs WHERE search_id=?",(search_id,)).fetchone()
+  if not row:raise KeyError(search_id)
+  return {"search_id":row[0],"actor_id":row[1],"query":row[2],"result_count":row[3],
+   "results_hash":row[4],"status":row[5],"created_at":row[6],"results":json.loads(row[7])}
  def get(self,search_id:str)->dict:
   with sqlite3.connect(self.database) as db:
    row=db.execute("SELECT search_id,actor_id,query_text,result_count,results_hash,status,created_at,results_json FROM web_research_runs WHERE search_id=?",(search_id,)).fetchone()
   if not row:raise KeyError(search_id)
   return {"search_id":row[0],"actor_id":row[1],"query":row[2],"result_count":row[3],
    "results_hash":row[4],"status":row[5],"created_at":row[6],"results":json.loads(row[7])}
+ def list_authenticated(self,*,owner_token:str,limit:int=30)->list[dict]:
+  if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=100:raise ValueError("limit must be 1–100")
+  with sqlite3.connect(self.database,timeout=10) as db:
+   db.execute("BEGIN")
+   self._authorize_owner_read(db,owner_token)
+   rows=db.execute("SELECT search_id,query_text,result_count,results_hash,status,created_at FROM web_research_runs ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()
+  return [{"search_id":r[0],"query":r[1],"result_count":r[2],"results_hash":r[3],"status":r[4],"created_at":r[5]} for r in rows]
  def list(self,*,limit:int=30)->list[dict]:
   if not 1<=limit<=100:raise ValueError("limit must be 1–100")
   with sqlite3.connect(self.database) as db:
