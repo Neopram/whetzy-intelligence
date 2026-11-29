@@ -1,0 +1,268 @@
+# Horas/trabajo — Whetzy Intelligence (WI)
+**Corte:** 2026-11-29 15:37 (Europe/Athens)  
+**Repositorio:** [Neopram/whetzy-intelligence](https://github.com/Neopram/whetzy-intelligence)  
+**Autoridad:** Founder / Owner (FGT)  
+**Misión:** WI · Autonomous Business Intelligence Institution  
+**Tipo de registro:** auditoría documental de estado, estimación de esfuerzo y scorecard de cobertura  
+**Rama base observada:** `main`  
+**SHA base observado:** `9365ade014114d50c90f57c3048faf9779199f9d`  
+**Rama de este informe:** `docs/horas-trabajo-2026-11-29`  
+**Política:** documentación solamente; no activa runtime, agentes, proveedores, integraciones, finanzas, despliegues ni operaciones externas.
+
+> Este informe separa arquitectura, código, integración, pruebas, verificación y operación. Los porcentajes son estimaciones de cobertura funcional, no mediciones de productividad ni prueba de autonomía institucional.
+
+## 1. Resumen ejecutivo
+
+WI ya ha superado la fase de una simple idea o un documento de arquitectura. El repositorio contiene una base ejecutable en Python, servicios de gobierno y conocimiento, runtime y scheduler, Mission Control, perfiles de agentes, divisiones, investigación financiera y una oficina virtual. También contiene un programa institucional amplio y una consolidación de trabajo en PR #25.
+
+Sin embargo, la descripción correcta al corte es: **plataforma institucional en desarrollo con amplitud arquitectónica alta, implementación sustancial en ramas de integración, activación operativa restringida y verificación de release insuficiente**.
+
+WI no debe medirse como si fuera solamente un SaaS convencional. Su objetivo es ser una capacidad interna del Founder: coordinar trabajo, investigar, crear oportunidades, ayudar a operar Whetzy y otras iniciativas, y conservar autoridad humana sobre decisiones reservadas.
+
+| Indicador | Estado al corte |
+|---|---|
+| Rama principal | `main` |
+| SHA principal | `9365ade014114d50c90f57c3048faf9779199f9d` |
+| PR unificado candidato | [#25](https://github.com/Neopram/whetzy-intelligence/pull/25) |
+| Head PR #25 | `e136d81d79654f60360cc05530e767b271119689` |
+| PR de evolución runtime/procedencia | [#27](https://github.com/Neopram/whetzy-intelligence/pull/27) |
+| Head de PR #27 | `fbadee670e62ad9613213f191fbd0bdea7c09554` |
+| PR #25 | OPEN; base `main`; no fusionado |
+| PR #27 | OPEN; base `integration/wi-single-release-2026-11-28`; no fusionado |
+| Cambios declarados en PR #25 | 586 archivos; +114.839 / -1.537 líneas |
+| Workflow PR-triggered devuelto para SHA #25 y #27 en esta consulta | 0 runs encontrados |
+| Pruebas exact-SHA verificadas en esta auditoría | Ninguna |
+| Producción validada | No |
+| Release | NOT READY TO MERGE OR DEPLOY según el handoff del candidato |
+
+### No confundir los estados
+
+- `main` está en `9365ade...`; no contiene automáticamente todo lo que existe en PR #25.
+- PR #25 consolida una gran cantidad de trabajo, pero sigue abierto.
+- PR #27 es un hijo de la rama de integración de #25; no sustituye al candidato #25 ni debe fusionarse por separado contra `main`.
+- Las cifras del registro de aceptación corresponden al candidato unificado y a su handoff, no deben presentarse como estado de producción.
+
+## 2. Evidencia del candidato unificado
+
+El handoff `docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md` documenta:
+
+- PR #25 abierto/no fusionado y 586 archivos cambiados en la actualización observada.
+- Registro canónico de 214 controles: 4 PASS, 141 IN_PROGRESS, 67 NOT_STARTED, 2 BLOCKED, 0 WAIVED.
+- Gates históricos W0–W11: W0–W10 IN_PROGRESS y W11 BLOCKED; ninguna de las 12 waves cerrada.
+- Las taxonomías de waves, fases 00–20 y ten-leap son distintas y no deben mezclarse en un denominador.
+- Runtime host preparado, pero detenido por defecto; workers, operaciones y proveedores permanecen dormidos hasta activación explícita.
+- Perfiles y curricula de Academy registrados, pero no equivalen a agentes activos, evaluados o cualificados.
+- Whetzy permanece como compartimento independiente; la integración sigue desactivada/read-only-first.
+- Investigación financiera en modo research-only: no equivale a feeds de mercado licenciados, ejecución de órdenes ni custodia.
+- El handoff declara que no hay tests ejecutados sobre el SHA exacto del candidato, y que faltan E2E, revisión independiente, recovery, backups y aprobación final de release.
+
+### 2.1 Registro de aceptación: cálculo exacto
+
+| Estado del control | Cantidad | % de 214 |
+|---|---:|---:|
+| PASS | 4 | 1,87% |
+| IN_PROGRESS | 141 | 65,89% |
+| NOT_STARTED | 67 | 31,31% |
+| BLOCKED | 2 | 0,93% |
+| WAIVED | 0 | 0,00% |
+| **Total** | **214** | **100,00%** |
+
+**Este 1,87% mide controles aceptados, no el porcentaje de código implementado ni el valor arquitectónico de WI.** No usarlo como score de producto. A la inversa, una estimación alta de implementación no permite afirmar que el sistema esté aceptado.
+
+## 3. Qué existe hoy — mapa de capacidades
+
+### Institución y gobierno
+
+- Modelo jerárquico Founder / Owner, dirección global, divisiones, departamentos, equipos y agentes.
+- Registros de departamentos, equipos, perfiles, roles, clearance y políticas.
+- Separación entre Institutional Operations, Business Ventures & Revenue y negocios/divisiones independientes.
+- Consejo, votaciones, aprobación FGT, audit trail y controles de autoridad.
+- Programas de Agent Academy, mentoría y carrera.
+- Diferencia explícita entre perfil declarado, competencias observadas y competencias evaluadas.
+
+**Límite:** los registros no prueban que existan trabajadores digitales activos. El handoff informa que los 39 perfiles están registrados, pero no hay principales de runtime habilitados ni asignaciones de presencia activas.
+
+### Runtime, ejecución y coordinación
+
+- Kernel/runtime autenticado y controles de sesión.
+- Despacho de tareas y políticas de autorización.
+- Scheduler con leases, retries, checkpoints y estados.
+- Operaciones y recuperación de acciones inciertas.
+- Contexto y evidencias con procedencia.
+- Adaptadores y catálogo de proveedores.
+
+**Límite:** host PREPARED_NOT_STARTED por defecto; trabajadores dormidos; no se ha probado un ciclo continuo multiagente de producción. PR #27 agrega defensas importantes de cualificación y procedencia, pero sus tests se declaran authored/not executed.
+
+### JARVIS, Mission Control y Founder Direct Line
+
+- Superficie de Mission Control y paneles de gobierno.
+- Canal persistente FGT / Owner y bandejas de comunicación.
+- Tareas, misiones, artefactos, estados y registros.
+- Proyección de presencia y espacios de trabajo.
+- Arquitectura de coordinación y rol de JARVIS como Chief of Staff.
+
+**Límite:** una cola persistente no prueba entrega a un agente activo; una interfaz no prueba que cada acción tenga un round trip autenticado; el mapa de oficina no equivale a una institución 3D viva.
+
+### Conocimiento, investigación y memoria
+
+- Knowledge Registry/Store, fuentes, claims, evidencias y revisión.
+- Intake público acotado, hashing y cuarentena.
+- Safe fetcher HTTPS con allowlist y validación de redirects/DNS.
+- RSS/Atom y servicios de investigación.
+- Institutional Graph y procedencia contextual.
+- AQIL y catálogo de datasets/proveedores.
+
+**Límite:** allowlists y proveedores permanecen desactivados o no verificados; fuentes en cuarentena no son conocimiento aprobado; el grafo no está completamente conectado al RuntimeHost.
+
+### Inteligencia financiera y economía
+
+- Estudios de mercado, taxonomías de activos/estrategias, dossiers y revisión independiente.
+- Treasury y lectura de runway/presupuesto.
+- Signal workflow research-only.
+- Portafolio, riesgo, análisis y conceptos de economía de agentes.
+
+**Límite:** sin vendors/feed de mercado activos ni licencias comprobadas; sin broker adapter, órdenes, trading ni custodia. No se ha verificado ninguna rentabilidad o ventaja financiera.
+
+### Whetzy y ventures
+
+- Stewardship de producto y separación de compartimentos.
+- Integración conceptual y contratos read-only-first.
+- Catálogo de ventures, estudios y oportunidades.
+- Studios y perfiles candidatos.
+
+**Límite:** integración WI↔Whetzy desactivada; los studios y roles candidatos no equivalen a operaciones comerciales activas ni ingresos.
+
+## 4. Scorecard exhaustivo de cobertura funcional
+
+**Escala:** cobertura estimada de implementación identificable en el candidato y el árbol inspeccionado. No es aceptación, integración completa ni producción. La cobertura de candidato PR #25 se indica como tal; no debe atribuirse a `main` hasta que se integre.
+
+| Dominio | Cobertura estimada | Implementación | Integración | Tests / verificación | Producción | Pendiente principal |
+|---|---:|---|---|---|---|---|
+| Constitución, Founder authority y governance | 80% | Amplia | Parcial/alta | No exact-SHA | No | Enforcement completo y pruebas de bypass |
+| Divisiones, departamentos y org chart | 80% | Registros y modelos | Parcial | Validación estática parcial | No | Alinear registros, controles y asignaciones |
+| Agentes, perfiles y roster | 75% | 39 perfiles registrados | Parcial | No evidencia de competencia activa | No | Runtime principals, cualificación y asignación |
+| Agent Academy / aprendizaje | 60% | Curricula y rutas registradas | Parcial | Tests no ejecutados en candidato | No | Enrollment, evaluación y certificación de skills |
+| Agent runtime / execution kernel | 65% | Kernel y controles sustanciales en candidato | Parcial | No exact-SHA | No | Round trips completos, sesiones y aislamiento |
+| Mission compiler / task dispatch | 55% | Fundamentos de tareas | Parcial | No exact-SHA | No | Plan multi-step, dependencias y aceptación |
+| Scheduler / workers | 60% | Queue, leases, retries y checkpoints | Parcial | No exact-SHA | Dormido | Activación controlada, watchdog y DLQ |
+| Runtime lifecycle / safe shutdown | 55% | Controles de lifecycle | Parcial | No exact-SHA | Dormido | Crash/restart/kill y pruebas de recursos |
+| JARVIS Executive Intelligence | 55% | Contratos y superficies | Parcial | No exact-SHA | No | Loop real de intake, planificación y seguimiento |
+| Mission Control | 65% | UI y workspaces | Parcial | E2E pendiente | No | Matriz completa de rutas y acciones autenticadas |
+| Founder Direct Line / mailbox | 55% | Persistencia y cola | Parcial | No exact-SHA | No | Entrega a agente activo, ACK y retry |
+| HQ virtual / oficina | 60% | Floorplan 2D y proyección visual | Parcial | Browser E2E pendiente | No | Render 3D completo, eventos runtime y editor |
+| Memoria histórica / continuidad | 55% | Registros y servicios | Parcial | No exact-SHA | No | Retención, recuperación, ACL y migración de modelos |
+| Knowledge Registry / evidence | 65% | Servicios y modelos | Parcial | No exact-SHA | No | Ciclo completo source→claim→review→approved |
+| Web research / PDF ingestion | 55% | Fetcher y pipeline acotado | Parcial | No exact-SHA | No | Allowlist, malware scan, indexación y evaluación |
+| Institutional Graph | 45% | Almacenamiento y relaciones | Baja/parcial | No exact-SHA | No | Wiring RuntimeHost y temporal snapshots |
+| Decision intelligence / journal | 50% | Envelope y write façade documentados | Parcial | No exact-SHA | No | End-to-end auth, persistencia y replay |
+| Research / AQIL | 60% | Pipeline y catálogos | Parcial | No exact-SHA | No | Rights gate, datasets y validación independiente |
+| Market intelligence / signals | 45% | Dossier y workflow research-only | Parcial | No exact-SHA | No | Feeds licenciados, freshness y calibración |
+| Quantitative research | 45% | Taxonomías y módulos | Parcial | No exact-SHA | No | Datos reales, backtests reproducibles y revisión |
+| Treasury / accounting | 50% | Read-only foundations | Parcial | No exact-SHA | No | Ledger, conciliación y reporting comprobado |
+| Agent economy / rewards | 40% | Diseño y controles | Baja/parcial | No exact-SHA | No | Economía simulada y métricas auditables |
+| Wallets / custody | 20% | Contratos/manifest read-only | No | No | Desactivado | No conectar claves; revisión de threat model |
+| Token intelligence | 40% | Research foundations | Parcial | No exact-SHA | No | Separar investigación de emisión/ejecución |
+| Venture Foundry / opportunities | 55% | Catálogos y plantillas | Parcial | No exact-SHA | No | Validación de oportunidad y experimentos reales |
+| Whetzy product stewardship | 55% | Servicios y límites de integración | Parcial | No exact-SHA | No | Conector read-only y autorización FGT |
+| Integración con Whetzy | 20% | Manifest/contratos | No activa | No | Desactivada | Credenciales, tenant sintético y contract tests |
+| Model provider registry | 55% | Catálogo/adaptadores | Parcial | No exact-SHA | Proveedores apagados | Keys, quotas, terms, privacy y benchmarks |
+| Model routing / cost control | 45% | Políticas y selección | Parcial | No exact-SHA | No | Medición real de coste y fallback |
+| Security / privacy / clearance | 60% | Modelo y guards | Parcial | Revisión independiente pendiente | No | Threat model, pruebas negativas y secretos |
+| Audit / provenance / evidence | 60% | Ledger y manifests | Parcial | No exact-SHA | No | Independencia, inmutabilidad y verificación externa |
+| Integrations / connectors | 35% | Registros y adaptadores | Baja | No exact-SHA | No | OAuth, credenciales, scopes y revocación |
+| Notifications / external channels | 25% | Contratos y colas | No | No | Desactivado | Transporte, entrega, consent y retry |
+| CI / automated tests | 30% | Suite y workflow | No verificado | No exact-SHA | No | Ejecutar unified verifier en SHA fijado |
+| E2E / browser / accessibility | 25% | Algunas pruebas/superficies | Parcial | No ejecutado | No | Round trips y accesibilidad real |
+| Migrations / storage / recovery | 45% | Persistencia local y mecanismos | Parcial | No exact-SHA | No | Multi-process, crash, backup y restore |
+| Observability / operations | 35% | Logs y health foundations | Parcial | No exact-SHA | No | Métricas, alertas, runbooks y SLO |
+| Deployment / environments | 15% | Configuración y runbooks | Baja | No verificado | No | Topología privada aprobada y smoke |
+| Commercial/legal readiness | 20% | Documentación inicial | Baja | No | No | Licencias, términos, costes y entidad |
+| Documentation / architecture | 90% | Muy extensa | Parcialmente reconciliada | Inventarios estáticos parciales | N/A | Reducir contradicciones y enlazar evidencia |
+
+### Lectura del scorecard
+
+- **Valor arquitectónico:** alto. WI ya tiene una visión institucional diferenciada, límites de autoridad y múltiples dominios especializados.
+- **Amplitud de implementación:** alta en el candidato de integración; moderada en `main` por la cantidad de trabajo que sigue fuera de la rama principal.
+- **Integración operativa:** media-baja; runtime y conectores permanecen dormidos o restringidos.
+- **Verificación:** baja; los tests escritos no son tests ejecutados.
+- **Producción:** no demostrada. No debe anunciarse como empresa autónoma funcionando.
+
+No se calcula un promedio global: los porcentajes por dominio no tienen igual peso ni son métricas homogéneas. El registro 4/214 PASS es el indicador de aceptación disponible, no una media de implementación.
+
+## 5. Horas de trabajo — estimación de cierre
+
+Se conserva el baseline anterior de esfuerzo equivalente para el alcance operativo principal:
+
+| Bloque | Horas profesionales equivalentes |
+|---|---:|
+| Runtime, seguridad de sesión y policy enforcement | 30–45 h |
+| Mission Control, JARVIS y Founder Direct Line | 20–35 h |
+| Scheduler, workers, recuperación y observabilidad | 25–40 h |
+| Conocimiento, evidencia, memoria y conectores | 20–35 h |
+| Model routing, presupuesto y proveedores | 15–25 h |
+| Whetzy boundary y pruebas de integración | 10–20 h |
+| CI, E2E, seguridad, backup/restore y release | 25–37 h |
+| **Estimación consolidada previa** | **145–237 h** |
+
+Las partidas son una descomposición orientativa con solapamientos; 145–237 h es el baseline consolidado anterior y no debe sumarse de nuevo a sus filas.
+
+**No incluye** convertir todas las ideas futuras de WI en una empresa plenamente autónoma, contratar fuentes de datos comerciales, crear una flota multi-VM, desplegar proveedores de pago, ni activar operaciones financieras. La visión estratégica completa requiere un backlog separado y una nueva estimación por fases.
+
+## 6. Bloqueos y acciones para cerrar
+
+| Prioridad | Bloqueo | Acción verificable | Criterio de salida |
+|---|---|---|---|
+| P0 | PR #25 abierto y enorme | Congelar SHA, revisar dependencias y cambios críticos por paquetes | Diff reconciliado, revisión y CI verde |
+| P0 | PR #27 hijo de #25 | Revisar como extensión, no como release independiente | Regresión de evidencia/contexto ejecutada |
+| P0 | 4/214 controles PASS | Priorizar controles P0 y convertirlos en pruebas reproducibles | Registry actualizado con evidencia exacta |
+| P0 | Runtime dormido | Ejecutar piloto local sintético con un principal autorizado | Crear→asignar→ejecutar→auditar→recuperar |
+| P0 | Seguridad de Mission Control | Ejecutar matriz anónima/Agent/Owner en rutas y mutaciones | Sin acceso no autorizado; tests en CI |
+| P0 | CI exact-SHA ausente | Ejecutar `scripts/verify_wi.py` en candidato fijado | Reporte con SHA, entorno y artefactos |
+| P0 | Recovery / budget reservation | Pruebas de crash, incertidumbre, replay y conciliación | Estados terminales o recuperables |
+| P1 | Knowledge / source allowlists | Mantener cuarentena hasta revisar derechos y seguridad | Source dossier aprobado y fetch reproducible |
+| P1 | Proveedores LLM | Activar primero fake/local adapters; benchmark sin coste | Quota, privacidad y costes verificados |
+| P1 | HQ / 3D | E2E de superficies existentes y roadmap incremental | Accesibilidad, responsive y render estable |
+| P1 | Financial Intelligence | Mantener research-only; validar datasets y licencias | Evidencia de fuente, freshness y revisión |
+| P1 | Whetzy connector | Tenant sintético, read-only y scopes mínimos | Contract tests y separación confirmada |
+| P1 | Deploy / backup | Diseñar topología privada y probar restore | Runbook y rollback ensayados |
+
+## 7. Registro de evidencia y cambios
+
+| Evidencia | Referencia | Qué demuestra | Qué no demuestra |
+|---|---|---|---|
+| SHA main | `9365ade014114d50c90f57c3048faf9779199f9d` | Snapshot de `main` | Todo el candidato #25 |
+| PR #25 | [Unified release candidate](https://github.com/Neopram/whetzy-intelligence/pull/25) | Consolidación abierta de PR #1–#24 | Aceptación o deploy |
+| PR #27 | [WI 3.0 runtime evidence](https://github.com/Neopram/whetzy-intelligence/pull/27) | Evolución de runtime/procedencia abierta | Tests ejecutados |
+| Handoff | `docs/WI_CURRENT_CONTINUATION_HANDOFF_2026-11-29.md` | Registro de 214 controles y límites operativos | Evidencia de producción |
+| Auditoría PR #23 | `docs/WI_CODE_REALITY_DEEP_AUDIT...` y crosswalks | Inventario amplio de código/tests/docs | Suite ejecutada o cierre completo |
+| Workflow lookup | SHA #25/#27: 0 PR-triggered runs devueltos en la consulta | No hay run visible por esa consulta | No demuestra que ningún workflow manual exista |
+
+## 8. Checkpoint de cierre de la noche
+
+Añadir una fila al terminar cada ciclo. No sobrescribir snapshots anteriores.
+
+| Hora local | SHA main | SHA PR #25 | SHA PR #27 | Tests ejecutados | PASS | FAIL | SKIP | Controles PASS/214 | Hallazgos | Estado |
+|---|---|---|---|---|---:|---:|---:|---:|---|---|
+| 15:37 | `9365ade01411` | `e136d81d7965` | `fbadee670e62` | No ejecutados en esta auditoría | N/D | N/D | N/D | 4/214 (handoff) | Runtime dormido; no release exact-SHA | Baseline |
+
+### Plantilla para la siguiente actualización
+
+- **Fecha/hora:**
+- **SHA main y SHA candidato:**
+- **PRs/commits añadidos:**
+- **Tests realmente ejecutados (comando y entorno):**
+- **PASS / FAIL / SKIP:**
+- **Controles aceptados con evidencia:**
+- **Cambios de runtime/principals/proveedores:**
+- **Incidentes, recovery y rollback:**
+- **Integraciones habilitadas/deshabilitadas:**
+- **Porcentaje que cambia y por qué:**
+
+## 9. Regla de aceptación
+
+WI se considera operativa en su alcance principal cuando FGT puede crear una misión, asignarla a un principal autorizado, ejecutar un trabajo acotado, inspeccionar artefactos y procedencia, recibir una decisión o resultado, detener el sistema y recuperarlo tras un fallo, todo con controles, observabilidad y evidencia exact-SHA.
+
+La institución no se considera autónoma por tener 39 perfiles, 22 departamentos, una oficina virtual o un catálogo de modelos. La prueba es un ciclo real y repetible de trabajo bajo autoridad del Founder, con permisos y límites que no puedan ser eludidos.
+
+**Estado al corte: NO LISTA PARA MERGE NI DEPLOY.**  
+**Siguiente prioridad:** verificar el runtime y el ciclo de misión de extremo a extremo en entorno local/sintético, antes de activar proveedores, trabajadores persistentes o integraciones externas.
