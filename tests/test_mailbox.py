@@ -337,7 +337,7 @@ class AgentMailboxTests(unittest.TestCase):
             owner_session=self.owner_token,now=datetime.now(timezone.utc))
         self.mailbox.list_owner_outbox_authenticated(owner_sessions=self.owner_sessions,
             owner_session=self.owner_token)
-        revoked=original and self.owner_sessions.issue()
+        revoked=self.owner_sessions.issue()
         original(revoked)
         self.owner_sessions.revoke(revoked)
         with self.assertRaises(RuntimeDenied):
