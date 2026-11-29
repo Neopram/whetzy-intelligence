@@ -254,6 +254,8 @@ def build_team_proposal(
                 continue
             capacity = candidate_by_id[agent_id]["capacity_units"]
             projected = (load[agent_id] + task["estimated_effort_units"]) / capacity
+            if projected > 1.0:
+                continue
             group = candidate_by_id[agent_id].get("independence_group")
             correlated = group and any(
                 candidate_by_id[member].get("independence_group") == group for member in team
