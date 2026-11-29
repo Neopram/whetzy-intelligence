@@ -585,8 +585,10 @@ El árbol integrado conserva el modelo preparado/no iniciado. No se activaron wo
 
 **Base documental:** `main@ba62d7f82417c9ac80038335371f829bebd85f95`  
 **Rama:** `docs/wi-post-merge-consistency-2026-11-29`  
-**Estado:** propuesta documental; no altera código de ejecución.
+**Estado:** integrado mediante PR #39; solo modifica documentación y el perfil machine-readable, no altera código de ejecución.
 
+- PR #39 se fusionó como `f13847014d3211cb9aa13408c96299ab6f725580`; su base documental era `ba62d7f82417c9ac80038335371f829bebd85f95`.
+- El checkpoint canónico de documentación está ahora en `main@f13847014d3211cb9aa13408c96299ab6f725580`.
 - PR #37 se fusionó como `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`; la rama principal avanzó posteriormente con un checkpoint de integración/estado a `ba62d7f82417c9ac80038335371f829bebd85f95`.
 - El perfil mantiene `PREPARED_NOT_PROVISIONED` para el despliegue general y `SOFTWARE_INTEGRATED_ACCOUNT_NOT_CONFIGURED` para la ruta Cloudflare local. Esta distinción es intencional.
 - Runbook y cutover ahora etiquetan las secciones de preparación escritas antes de fusionar PR #37 como snapshots históricos y remiten al checkpoint de merge posterior.
