@@ -2,7 +2,7 @@ import json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge,load_runtime_session_secret,resolve_whetzy_github_client
+from wi.runtime_host import build_runtime_host,RuntimeHostUnavailable,validate_runtime_catalog_grants,whetzy_owner_authority_ready,validate_runtime_owner_identity,RuntimeHostLifecycle,RuntimeHostSignalBridge,load_runtime_session_secret,resolve_whetzy_github_client,load_whetzy_github_app_token_provider
 class RuntimeHostTests(unittest.TestCase):
  def test_host_lifecycle_requires_explicit_start_and_reports_readiness(self):
   with tempfile.TemporaryDirectory() as td:
@@ -306,6 +306,48 @@ class RuntimeHostTests(unittest.TestCase):
   self.assertEqual(0,provider.calls)
   with self.assertRaises(RuntimeHostUnavailable):
    resolve_whetzy_github_client(existing_client=object(),token_provider=provider)
+
+
+ def test_disabled_whetzy_github_app_profile_does_not_open_dpapi_vault(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)
+   (root/"config").mkdir()
+   config={"enabled":False,"status":"NOT_CONFIGURED"}
+   path=root/"config"/"whetzy_github_app.json"
+   path.write_text(json.dumps(config),encoding="utf-8")
+   self.assertIsNone(load_whetzy_github_app_token_provider(root=root,config_path=path))
+
+ def test_whetzy_github_app_profile_rejects_non_read_only_scopes_before_host_access(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)
+   (root/"config").mkdir()
+   config=json.loads((Path(__file__).resolve().parents[1]/"config"/"whetzy_github_app.json").read_text(encoding="utf-8"))
+   config.update({
+    "enabled":True,"status":"READY_TO_CONNECT",
+    "app_client_id":"Iv1.synthetic-client-id","installation_id":12345
+   })
+   config["token_request"]["permissions"]={"contents":"write","metadata":"read"}
+   path=root/"config"/"whetzy_github_app.json"
+   path.write_text(json.dumps(config),encoding="utf-8")
+   with self.assertRaises(RuntimeHostUnavailable):
+    load_whetzy_github_app_token_provider(root=root,config_path=path)
+
+ def test_whetzy_github_app_requires_windows_dpapi_after_profile_is_valid(self):
+  import os
+  if os.name=="nt":
+   self.skipTest("DPAPI platform rejection is not applicable on Windows")
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)
+   (root/"config").mkdir()
+   config=json.loads((Path(__file__).resolve().parents[1]/"config"/"whetzy_github_app.json").read_text(encoding="utf-8"))
+   config.update({
+    "enabled":True,"status":"READY_TO_CONNECT",
+    "app_client_id":"Iv1.synthetic-client-id","installation_id":12345
+   })
+   path=root/"config"/"whetzy_github_app.json"
+   path.write_text(json.dumps(config),encoding="utf-8")
+   with self.assertRaisesRegex(RuntimeHostUnavailable,"available only on Windows"):
+    load_whetzy_github_app_token_provider(root=root,config_path=path)
 
  def test_runtime_session_secret_uses_injected_secret_manager_and_rejects_invalid_material(self):
   class SecretManager:
