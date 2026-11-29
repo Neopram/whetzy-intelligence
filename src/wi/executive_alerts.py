@@ -50,8 +50,8 @@ class ExecutiveAlertQueue:
             db.execute("""CREATE TRIGGER IF NOT EXISTS executive_alert_history_no_delete BEFORE DELETE ON executive_alert_history
                 BEGIN SELECT RAISE(ABORT,'executive alert history is append-only'); END""")
 
-    def _owner(self,token:str)->str:
-        identity=self.owner_sessions.verify(token)
+    def _owner(self,token:str,*,_connection:sqlite3.Connection|None=None)->str:
+        identity=self.owner_sessions.verify(token,_connection=_connection)
         if identity.owner_id!=self.owner_id:raise PermissionError("Only constitutional Owner FGT may administer executive alerts")
         return identity.owner_id
 
@@ -125,7 +125,6 @@ class ExecutiveAlertQueue:
 
     def list(self,*,owner_token:str,status:str|None=None,severity:str|None=None,limit:int=100,
              now:datetime|None=None)->list[dict]:
-        self._owner(owner_token)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise ValueError("Alert limit must be 1–200")
         if status is not None and status not in _STATUSES:raise ValueError("Invalid alert status")
         if severity is not None and severity not in _SEVERITIES:raise ValueError("Invalid alert severity")
@@ -133,7 +132,9 @@ class ExecutiveAlertQueue:
         if status:clauses.append("status=?");params.append(status)
         if severity:clauses.append("severity=?");params.append(severity)
         where=(" WHERE "+" AND ".join(clauses)) if clauses else ""
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM executive_alerts"+where+
                 " ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'WARNING' THEN 2 WHEN 'NOTICE' THEN 3 ELSE 4 END,created_at DESC LIMIT ?",
@@ -148,9 +149,10 @@ class ExecutiveAlertQueue:
         return result
 
     def acknowledge(self,*,owner_token:str,alert_id:str)->dict:
-        actor=self._owner(owner_token);now=utc_now()
+        now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
             if not row:raise KeyError(alert_id)
             if row[0]=="ACKNOWLEDGED":return {"alert_id":alert_id,"status":"ACKNOWLEDGED","idempotent":True}
@@ -161,11 +163,11 @@ class ExecutiveAlertQueue:
         return {"alert_id":alert_id,"status":"ACKNOWLEDGED","acknowledged_at":now}
 
     def assign(self,*,owner_token:str,alert_id:str,assigned_to:str)->dict:
-        actor=self._owner(owner_token)
         if assigned_to not in {"FGT","JARVIS"}:raise ValueError("Alert assignment must be FGT or JARVIS")
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status,assigned_to FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
             if not row:raise KeyError(alert_id)
             if row[0] in {"RESOLVED","EXPIRED"}:raise ValueError("Closed alerts cannot be reassigned")
@@ -176,11 +178,11 @@ class ExecutiveAlertQueue:
         return {"alert_id":alert_id,"assigned_to":assigned_to,"status":row[0]}
 
     def resolve(self,*,owner_token:str,alert_id:str,resolution_ref:str)->dict:
-        actor=self._owner(owner_token)
         if not isinstance(resolution_ref,str) or not resolution_ref.strip():raise ValueError("Resolution evidence is required")
         now=utc_now()
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             row=db.execute("SELECT status FROM executive_alerts WHERE alert_id=?",(alert_id,)).fetchone()
             if not row:raise KeyError(alert_id)
             if row[0]=="RESOLVED":return {"alert_id":alert_id,"status":"RESOLVED","idempotent":True}
@@ -192,11 +194,12 @@ class ExecutiveAlertQueue:
         return {"alert_id":alert_id,"status":"RESOLVED","resolved_at":now}
 
     def evaluate_lifecycle(self,*,owner_token:str,now:datetime|None=None)->dict:
-        actor=self._owner(owner_token);moment=now or datetime.now(timezone.utc)
+        moment=now or datetime.now(timezone.utc)
         if moment.tzinfo is None:raise ValueError("Lifecycle time must be timezone-aware")
         stamp=_stamp(moment);escalated=expired=0
         with sqlite3.connect(self.database,timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
+            actor=self._owner(owner_token,_connection=db)
             rows=db.execute("""SELECT alert_id,status,expires_at,escalation_due_at,escalation_level,severity
                 FROM executive_alerts WHERE status IN ('OPEN','ACKNOWLEDGED')""").fetchall()
             for alert_id,status,expiry,due,level,severity in rows:
@@ -216,8 +219,9 @@ class ExecutiveAlertQueue:
                 "external_delivery":"DISABLED","background_polling":False}
 
     def summary(self,*,owner_token:str)->dict:
-        self._owner(owner_token)
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(self.database,timeout=10) as db:
+            db.execute("BEGIN")
+            self._owner(owner_token,_connection=db)
             rows=db.execute("SELECT status,severity,COUNT(*) FROM executive_alerts GROUP BY status,severity").fetchall()
         counts={status:{severity:0 for severity in _SEVERITIES} for status in _STATUSES}
         for status,severity,count in rows:counts[status][severity]=count
