@@ -4864,6 +4864,26 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self,value):
         self._send(200,json.dumps(value,ensure_ascii=False,separators=(",",":")),"application/json; charset=utf-8")
 
+
+def resolve_runtime_host_bootstrap_flags(environ=None) -> dict[str, bool]:
+    """Resolve dormant RuntimeHost preparation and the separate Whetzy App opt-in."""
+    env=os.environ if environ is None else environ
+    def read_flag(name: str) -> bool:
+        raw=str(env.get(name,"")).strip().lower()
+        if raw in {"","false","0","no","off"}:
+            return False
+        if raw in {"true","1","yes","on"}:
+            return True
+        raise ValueError(f"{name} must be an explicit true/false value")
+    prepare=read_flag("WI_PREPARE_RUNTIME_HOST")
+    enable_whetzy=read_flag("WI_ENABLE_WHETZY_GITHUB_APP")
+    if enable_whetzy and not prepare:
+        raise ValueError("WI_ENABLE_WHETZY_GITHUB_APP requires WI_PREPARE_RUNTIME_HOST=true")
+    return {
+        "prepare_runtime_host": prepare,
+        "whetzy_github_app_opt_in": enable_whetzy,
+    }
+
 def main():
     parser=argparse.ArgumentParser(prog="wi-mission-control")
     parser.add_argument("--data-dir",default=".wi-data")
@@ -4872,6 +4892,7 @@ def main():
     args=parser.parse_args()
     try:
         network_policy=resolve_deployment_network_policy(args.host, port=args.port)
+        runtime_bootstrap=resolve_runtime_host_bootstrap_flags()
     except ValueError as exc:
         parser.error(str(exc))
     root=Path(args.data_dir); root.mkdir(parents=True,exist_ok=True)
@@ -4918,9 +4939,16 @@ def main():
     httpd.database=str(database)
     httpd.data_dir=str(root)
     # Explicit opt-in prepares a dormant host; it never starts workers or a polling loop.
-    if os.environ.get("WI_PREPARE_RUNTIME_HOST","").lower()=="true":
+    # The GitHub App is a separate opt-in and still performs no token request until a
+    # FGT Owner invokes the dedicated one-file source-read route.
+    if runtime_bootstrap["prepare_runtime_host"]:
         from .runtime_host import build_runtime_host
-        prepared=build_runtime_host(root=ROOT,database=database,owner_sessions=httpd.owner_sessions)
+        prepared=build_runtime_host(
+            root=ROOT,
+            database=database,
+            owner_sessions=httpd.owner_sessions,
+            whetzy_github_app_opt_in=runtime_bootstrap["whetzy_github_app_opt_in"],
+        )
         attachment=attach_runtime_host(httpd,prepared)
         print("WI runtime host prepared (dormant): "+json.dumps(attachment,sort_keys=True))
     network_label={
