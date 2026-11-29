@@ -127,6 +127,16 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(task["status"],"BLOCKED_RECONCILIATION")
         self.assertEqual(task["last_error"],"provider_outcome_unknown")
         self.assertIsNone(task["next_attempt_at"])
+        with sqlite3.connect(self.db) as db:
+            provider_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
+                ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
+        self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
         self.assertIsNone(self.scheduler.claim_next(agent_id="researcher",runtime_version="test:2"))
         events = [event.event_type for event in self.ledger.list_events(aggregate_id="t1")]
         self.assertEqual(events.count("task.failed"), 1)
@@ -1235,7 +1245,12 @@ class RuntimeTests(unittest.TestCase):
             provider_budget=db.execute(
                 "SELECT status,actual_is_estimate FROM resource_budget_reservations WHERE request_id=?",
                 ("runtime:t1:1:fake",)).fetchone()
+            compute_request_id="compute:"+hashlib.sha256(b"researcher:t1:1").hexdigest()
+            compute_budget=db.execute(
+                "SELECT status,actual_is_estimate FROM resource_dimension_reservations WHERE request_id=?",
+                (compute_request_id,)).fetchone()
         self.assertEqual(provider_budget,("SETTLED",1))
+        self.assertEqual(compute_budget,("SETTLED",1))
 
     def test_provider_cancellation_after_invocation_requires_reconciliation(self):
         import threading
