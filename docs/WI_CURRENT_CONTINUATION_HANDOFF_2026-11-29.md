@@ -902,3 +902,15 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - The 214-control historical acceptance snapshot remains 4 PASS / 141 IN_PROGRESS / 67 NOT_STARTED / 2 BLOCKED, but the available `config/master_continuation_acceptance.json` declares a different branch (`feature/master-continuation-execution-program`) and baseline date 2026-11-24; it is not treated as the canonical PR #25 acceptance registry. The 18-capability transformation registry is a separate instrument and is not substituted for the 214-control matrix.
 - No tests, scripts, Actions, runtime, worker, provider, connector, paid service, financial action, merge, deployment or Whetzy write was executed or activated.
 - Next: generate the scanner output from a local checkout of this exact SHA during the planned verification tranche, manually classify every candidate by concrete receiver/composition/route/worker boundary, then close only evidenced P0 gaps. Keep PR #25 Draft.
+
+
+## 49. Exact candidate snapshot after GDI module-alias inventory hardening — 2026-11-29
+
+- Exact PR #25 HEAD: `35e98689b202c90f28b73bf051b508e81ad2a359`; branch `integration/wi-single-release-2026-11-28`; base `main@bb51d49097b9f0c00734f32b4b05570a9b5349ec`.
+- PR metadata: OPEN / DRAFT / unmerged / `mergeable=false`; 3918 commits; 584 changed files; +114695 / -1516.
+- Final scanner implementation commit: `812b5c02cef437631484d9896d39aace328d5419`. It discovers explicit module-alias constructors for KnowledgeStore, ResearchIntelligence, InstitutionalGraph and InstitutionalGraphOwnerAccess.
+- Module-alias regression expansion commit: `80743d02c31cb1a23b4cdd5df7f0cfe193a50a8b`; fixture newline correction commit: `35e98689b202c90f28b73bf051b508e81ad2a359`. The final test source was re-fetched at this exact HEAD and confirms the fixture writes valid Python source with newline escapes.
+- Report commit: `f582f7b90691664d2de57a3108157fa56504dd16`; index commit: `7cce24efd0779ae196c5c2e1cac75fa8bc9c35a9`; handoff commit preceding this snapshot: `c25ef2ed1253e3d9a042d1ffd5c1229b78814dd8`.
+- Exact-HEAD pull-request workflow runs returned: 0. The combined commit-status endpoint returned HTTP 403 (integration permission limitation); no CI conclusion is inferred from that endpoint.
+- Regression remains AUTHORED / NOT EXECUTED; no inventory output generated. No acceptance control promoted.
+- No merge, deployment, runtime, worker, provider, connector, financial service, external ingestion, fund movement, custody, signing, trading or Whetzy write occurred. Keep PR #25 Draft and unmerged.
