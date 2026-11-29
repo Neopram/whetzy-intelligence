@@ -4,7 +4,6 @@ These tests pin the legacy table shapes that the current constructors explicitly
 upgrade. They do not claim coverage of every historical production database snapshot.
 """
 import sqlite3
-import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -51,7 +50,7 @@ class SQLiteMigrationMatrixTests(unittest.TestCase):
         )
         for module in modules:
             source = (root / module).read_text(encoding="utf-8")
-            scripts = re.findall(r'executescript\\(\\s*"""(.*?)"""', source, re.DOTALL)
+            scripts = [part.split('"""', 1)[0] for part in source.split('executescript("""')[1:]]
             self.assertTrue(scripts, f"{module} no longer contains a recognized schema script")
             for script in scripts:
                 self.assertTrue(script.lstrip().startswith("BEGIN IMMEDIATE;"),
