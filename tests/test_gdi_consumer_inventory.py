@@ -173,6 +173,32 @@ class GDIConsumerInventoryTests(unittest.TestCase):
                 for item in unresolved
             ))
 
+    def test_inventory_resolves_cross_method_self_attribute_service_receiver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "journal_host.py").write_text(
+                "from wi.institutional import DecisionJournal\\n"
+                "class JournalHost:\\n"
+                "    def __init__(self, database, ledger, sessions):\\n"
+                "        self.journal = DecisionJournal(database, ledger, runtime_sessions=sessions)\\n"
+                "    def submit(self, envelope, sessions, token):\\n"
+                "        return self.journal.create_from_envelope_authenticated(\\n"
+                "            envelope, runtime_sessions=sessions, runtime_session=token)\\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+            self.assertEqual([], report["parse_errors"])
+            calls = [
+                item for item in report["method_call_candidates"]
+                if item["method"] == "create_from_envelope_authenticated"
+                and item["receiver"] == "self.journal"
+            ]
+            self.assertEqual(1, len(calls))
+            self.assertEqual("DecisionJournal", calls[0]["candidate_class"])
+            self.assertEqual("constructor_assignment", calls[0]["receiver_resolution"])
+
     def test_inventory_reports_parse_errors_without_silently_dropping_them(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
