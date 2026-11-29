@@ -99,9 +99,9 @@ The test fixture is AUTHORED / NOT EXECUTED. Neither the inventory script nor it
 
 The initial visitor recognized `from wi.knowledge import KnowledgeStore as Store`, but it did not recognize an explicitly aliased module import such as `import wi.knowledge as knowledge_module` followed by `knowledge_module.KnowledgeStore(db)`. This could omit a real service-construction candidate from the report.
 
-The visitor now records explicit aliases for the three target modules and reports constructor candidates when the imported module alias is used to access its target class. The result remains a static candidate: it does not infer the runtime type of the returned object or prove that the constructor is reachable.
+The visitor now records explicit aliases for the three target modules and reports constructor candidates for every target class in the imported module, including both InstitutionalGraph and InstitutionalGraphOwnerAccess. The result remains a static candidate: it does not infer the runtime type of the returned object or prove that the constructor is reachable.
 
-A regression fixture covers the module-alias form and asserts the discovered class, file and import style. The existing direct-import, operational-script and parse-error fixtures remain unchanged.
+A regression fixture covers the module-alias form for KnowledgeStore, InstitutionalGraph and InstitutionalGraphOwnerAccess, asserting the discovered classes, file and import style. The existing direct-import, operational-script and parse-error fixtures remain unchanged.
 
 **Limitations:** unaliased dotted imports, aliases passed through attributes or assignments, dependency injection, reflection and runtime reachability remain unresolved. The tool still scans all Python files under `src/`, `tests/` and `scripts/`; a recursive Git tree inventory at the exact candidate SHA contained 322 Python files across those three roots (144 `src/`, 168 `tests/`, 10 `scripts/`). This is repository-tree evidence, not proof that every dynamic caller is found.
 
