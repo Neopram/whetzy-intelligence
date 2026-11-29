@@ -167,7 +167,7 @@ Use `wi-console.whetzy.com` only if the `whetzy.com` DNS zone is active in the F
 2. Add an Allow policy for the Founder identity only. Access is deny-by-default: no matching Allow policy means no access.
 3. Choose a verified identity provider or email one-time PIN and bind the allow rule to the Owner's real email address in the Cloudflare dashboard. Do not copy credentials or identity secrets into Git.
 4. Create the Tunnel only after the Access application and policy exist. Cloudflare specifically warns that a published tunnel route without Access protection can make the application available to anyone on the Internet.
-5. Enable Cloudflare's **Protect with Access** validation for the tunnel route where available, so requests that bypass the Access edge are rejected at the tunnel/origin boundary.
+5. Require origin-side **Protect with Access** validation. The generated `originRequest.access` block sets `required: true`, the team name and the exact application AUD; `cloudflared` rejects L7 requests without a valid Access JWT before forwarding them to WI.
 6. Do not create a public port-forward or expose TCP 8765 on the router/firewall.
 
 Official references: [Publish a self-hosted application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), [Choose an Access application type](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/choose-application-type/).
@@ -267,7 +267,7 @@ For a private local instance, use:
 
 The launcher:
 
-- requires Python 3.12+;
+- requires Python 3.11+;
 - uses the repository source tree without downloading optional providers;
 - binds only to `127.0.0.1`;
 - uses `%LOCALAPPDATA%\WI\data` for the database by default;
