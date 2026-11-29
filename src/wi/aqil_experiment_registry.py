@@ -30,12 +30,18 @@ def _decimal(v,f):
 class AQILExperimentRegistry:
  OWNER_ID="FGT"
  COST_FIELDS={"commission_bps","spread_bps","slippage_bps","market_impact_bps","financing_bps"}
+ def _connect(self) -> sqlite3.Connection:
+     db = sqlite3.connect(self.database, timeout=10)
+     db.execute("PRAGMA foreign_keys = ON")
+     db.execute("PRAGMA busy_timeout = 10000")
+     return db
+
  def __init__(self,database:str,*,owner_sessions:Any,market_data_catalog:Any,owner_id="FGT"):
   if owner_sessions is None or market_data_catalog is None or owner_id!=self.OWNER_ID:raise ValueError("FGT Owner and AQIL catalog are required")
   database=str(Path(database).resolve())
   if database!=str(Path(market_data_catalog.database).resolve()):raise ValueError("Experiments must use the dedicated AQIL database")
   self.database=database;self.owner_sessions=owner_sessions
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS aqil_experiment_manifests(
     experiment_id TEXT PRIMARY KEY,experiment_key TEXT NOT NULL,version INTEGER NOT NULL,
@@ -89,7 +95,7 @@ class AQILExperimentRegistry:
   if len(set(hashes))!=len(hashes):raise AQILExperimentError("source_hashes must be unique")
   if not isinstance(code_commit,str) or not _GIT.fullmatch(code_commit):raise AQILExperimentError("code_commit must be a full Git SHA")
   holdout=_digest(holdout_commitment_sha256,"holdout_commitment_sha256")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.execute("BEGIN IMMEDIATE")
    for dataset_id in dataset_ids:
     if db.execute("SELECT 1 FROM aqil_dataset_manifests WHERE dataset_id=?",(dataset_id,)).fetchone() is None:
@@ -116,7 +122,7 @@ class AQILExperimentRegistry:
  def snapshot(self,*,owner_session,limit=100):
   self._owner(owner_session)
   if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:raise AQILExperimentError("limit must be between 1 and 200")
-  with sqlite3.connect(self.database) as db:
+  with self._connect() as db:
    db.row_factory=sqlite3.Row
    rows=[dict(x) for x in db.execute("SELECT experiment_id,experiment_key,version,manifest_sha256,status,holdout_access,data_rights,created_at FROM aqil_experiment_manifests ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall()]
   return {"compartment":"WI_INSTITUTIONAL_RESEARCH","read_only":True,"experiments":rows,
