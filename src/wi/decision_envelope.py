@@ -162,8 +162,9 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
     roles: set[str] = set()
     normalized_opinions = []
     for opinion in opinions:
-        fields = {"opinion_id", "agent_id", "role", "model_provider", "model_family",
-                  "model_version", "submitted_at", "claim_ids", "position", "dissent",
+        fields = {"opinion_id", "agent_id", "role", "runtime_run_id", "trace_ref",
+                  "model_provider", "model_family", "model_version", "prompt_sha256",
+                  "output_sha256", "submitted_at", "claim_ids", "position", "dissent",
                   "conflict_of_interest", "independence_status", "independence_basis"}
         if not isinstance(opinion, Mapping) or set(opinion) != fields:
             raise ValueError("Each opinion must contain the exact council opinion contract fields")
@@ -199,11 +200,17 @@ def validate_decision_envelope(value: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError("A conflicted reviewer cannot count toward council readiness")
         if independence == "INDEPENDENT" and len(set(bases)) < 2:
             raise ValueError("Independent review requires at least two documented independence bases")
+        if not HASH_RE.fullmatch(opinion["prompt_sha256"]) or not HASH_RE.fullmatch(opinion["output_sha256"]):
+            raise ValueError("Opinion prompt/output digests must be lowercase SHA-256 values")
         normalized_opinions.append({
             "opinion_id": opinion_id, "agent_id": agent_id, "role": role,
+            "runtime_run_id": _required(opinion["runtime_run_id"], "runtime_run_id", max_length=128),
+            "trace_ref": _required(opinion["trace_ref"], "trace_ref", max_length=512),
             "model_provider": _required(opinion["model_provider"], "model_provider", max_length=128),
             "model_family": _required(opinion["model_family"], "model_family", max_length=128),
             "model_version": _required(opinion["model_version"], "model_version", max_length=128),
+            "prompt_sha256": _required(opinion["prompt_sha256"], "prompt_sha256", max_length=64),
+            "output_sha256": _required(opinion["output_sha256"], "output_sha256", max_length=64),
             "submitted_at": opinion["submitted_at"], "claim_ids": list(claim_refs),
             "position": _required(opinion["position"], "opinion.position"),
             "dissent": dissent,
