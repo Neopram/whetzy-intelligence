@@ -86,3 +86,17 @@ Previously reported device: Windows 11, Ryzen 5 7530U, 6 cores / 12 threads, 16 
 ## 8. Required continuation discipline
 
 Use docs/WI_OS_EXECUTION_PROMPT_MASTER_2026-11-29.md for the next wave. Document before changing source, inspect all consumers, preserve current stores and authorities, execute only when a real environment is available, and never describe authored tests as passed.
+
+## 9. Provider invocation integrity tranche — 2026-11-29
+
+After documenting the defect in WI_PROVIDER_INVOCATION_OUTCOME_INTEGRITY_2026-11-29.md, source changes were added to this branch:
+- Runtime records adapter invocation and response receipt separately.
+- An invoked request with no confirmed response is classified provider_outcome_unknown.
+- A received response that failed before durable artifact/task submission is provider_result_uncommitted.
+- TaskScheduler maps both to BLOCKED_RECONCILIATION. No automatic retry occurs.
+- The existing provider timeout test now expects Owner reconciliation. Safe scheduler timeout/backoff behavior elsewhere is unchanged.
+- Two regressions were added for timeout after invocation and failure to persist a returned response. Event payload assertions use the LedgerEvent's validated payload object.
+
+Commits: runtime 04f1746012a6138ec7fcc2c2c1fde5913192fb21; scheduler 2946257883ba803894581314ae2714a634680908; initial tests 1901a2d588cc3cdb76e4c604ca294da00bc50c20; test corrections 51969ef0fcfb3dffd96c618c398a6505784ec7b0.
+
+Tests remain AUTHORED / NOT EXECUTED. No CI or local runner was available through the current GitHub tool surface; this is not a PASS. Exact-SHA validation, provider cancellation/uncertain-state persistence and budget accounting remain open.
