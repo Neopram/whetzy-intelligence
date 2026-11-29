@@ -130,6 +130,17 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual(content, b"stored source bytes")
         self.assertEqual(summary["review_status"], "REVIEWED")
 
+    def test_disabling_source_blocks_previously_reviewed_document_bytes(self):
+        self.register_enabled_source()
+        doc = self.ingest("reviewed bytes")
+        self.store.review_document(document_id=doc["document_id"], decision="ACCEPT",
+            reason="rights and source checked", evidence_refs=["rights:1"],
+            reviewer_id="owner", actor_id="owner")
+        self.store.disable_source(source_id="source-one", actor_id="owner",
+            reason="source rights require renewed review")
+        with self.assertRaisesRegex(PermissionError, "Source is disabled"):
+            self.store.get_reviewed_document_bytes(doc["document_id"])
+
     def test_insufficient_evidence_can_be_recorded_without_sources(self):
         self.store.create_claim(claim_id="c-empty", normalized_claim="No reliable evidence found",
             claim_type="FACTUAL", scope="test", time_window="current", created_by="researcher")
