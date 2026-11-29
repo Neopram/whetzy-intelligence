@@ -30,6 +30,7 @@ Read these first when reviewing the live implementation or deciding whether a ch
 - [Global Data Intelligence audit](WI_GLOBAL_DATA_INTELLIGENCE_AUDIT_2026-11-29.md) — source-level baseline and implementation gaps.
 - [Global Data Intelligence master plan](WI_GLOBAL_DATA_INTELLIGENCE_MASTER_PLAN_2026-11-29.md) — global source strategy, phases and rights-first architecture.
 - [GDI-00B technical crosswalk and authorization hardening](WI_GDI_00B_CROSSWALK_AND_AUTHORIZATION_HARDENING_2026-11-29.md) — component boundaries, AQIL transaction-bound Owner authorization and next gates.
+- [GDI-00B research and graph trust-boundary audit](WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md) — ResearchIntelligence, KnowledgeStore and InstitutionalGraph internal trust boundaries, caller-proof requirements and next tranche.
 - [Global data source catalog](WI_GLOBAL_DATA_SOURCE_CATALOG_2026-11-29.json) — candidate source directory; entries are not approved or activated connectors.
 
 ## Architecture and governance
