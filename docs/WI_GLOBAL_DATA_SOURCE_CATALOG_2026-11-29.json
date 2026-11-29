@@ -317,7 +317,7 @@
         {
           "id": "official-rss",
           "name": "Official government and central-bank RSS/Atom feeds",
-          "url": "https://www.un.org/en/rss",
+          "url": "https://www.un.org/en/",
           "status": "DISCOVERED_NOT_VERIFIED",
           "rights_status": "PER_FEED_TERMS_REQUIRED"
         },
@@ -588,7 +588,7 @@
         {
           "id": "usda",
           "name": "USDA data and statistics",
-          "url": "https://www.usda.gov/about-usda/general-information/staff-offices/office-chief-economist",
+          "url": "https://www.nass.usda.gov/Data_and_Statistics/",
           "status": "DISCOVERED_NOT_VERIFIED",
           "rights_status": "DATASET_LEVEL_REVIEW_REQUIRED"
         },
