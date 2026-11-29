@@ -579,3 +579,187 @@ def verify_context_manifest(manifest: dict[str, Any]) -> bool:
         return _digest(payload) == digest
     except (TypeError, ValueError):
         return False
+
+
+def build_mission_contract(
+    *,
+    mission_id: str,
+    founder_request_id: str,
+    founder_request_sha256: str,
+    title: str,
+    objective: str,
+    department: str,
+    compartment: str,
+    scope_in: list[str],
+    scope_out: list[str],
+    deliverables: list[dict[str, Any]],
+    acceptance_tests: list[str],
+    data_classification: str,
+    risk_level: str,
+    autonomy_tier: str,
+    allowed_tools: list[str],
+    prohibited_actions: list[str],
+    resource_limits: dict[str, Any],
+    created_at: str,
+    deadline: str | None = None,
+    assumptions: list[str] | None = None,
+    open_questions: list[str] | None = None,
+    reserved_actions: list[str] | None = None,
+    work_packages: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build a deterministic, side-effect-free, non-authorizing Founder MissionContract.
+
+    This validates a proposed interpretation; it does not authenticate FGT, parse
+    natural language, query policy, create a mission, approve spend, dispatch tasks,
+    grant tool access or call a model. MissionPlanDispatcher remains the only
+    dispatch authority.
+    """
+    for name, value in (
+        ("mission_id", mission_id), ("founder_request_id", founder_request_id),
+        ("title", title), ("objective", objective), ("department", department),
+        ("compartment", compartment),
+    ):
+        _text(value, name, 2048 if name == "objective" else 256)
+    if not isinstance(founder_request_sha256, str) or not _HASH.fullmatch(founder_request_sha256):
+        raise ValueError("founder_request_sha256 must be a SHA-256 digest")
+    if data_classification not in _DATA_CLASS:
+        raise ValueError("Unsupported data classification")
+    if risk_level not in _RISK:
+        raise ValueError("Unsupported risk level")
+    if autonomy_tier not in {"T0", "T1", "T2", "T3", "T4"}:
+        raise ValueError("Unsupported autonomy tier")
+    created = _timestamp(created_at, "created_at")
+    normalized_created = created.isoformat().replace("+00:00", "Z")
+    normalized_deadline = None
+    if deadline is not None:
+        due = _timestamp(deadline, "deadline")
+        if due <= created:
+            raise ValueError("deadline must be later than created_at")
+        normalized_deadline = due.isoformat().replace("+00:00", "Z")
+
+    def text_list(value: Any, name: str, *, minimum: int = 0,
+                  maximum: int = 50, item_limit: int = 512) -> list[str]:
+        if not isinstance(value, list) or not minimum <= len(value) <= maximum:
+            raise ValueError(f"{name} must contain between {minimum} and {maximum} items")
+        values = [_text(item, f"{name}[{index}]", item_limit) for index, item in enumerate(value)]
+        if len(set(values)) != len(values):
+            raise ValueError(f"{name} entries must be unique")
+        return values
+
+    normalized_scope_in = text_list(scope_in, "scope_in", minimum=1)
+    normalized_scope_out = text_list(scope_out, "scope_out")
+    normalized_acceptance = text_list(acceptance_tests, "acceptance_tests", minimum=1)
+    normalized_tools = text_list(allowed_tools, "allowed_tools", maximum=100, item_limit=128)
+    if "*" in normalized_tools or "ALL" in {item.upper() for item in normalized_tools}:
+        raise ValueError("Wildcard tool grants are prohibited in MissionContract v1")
+    normalized_prohibitions = text_list(prohibited_actions, "prohibited_actions")
+    normalized_assumptions = text_list(assumptions or [], "assumptions")
+    normalized_questions = text_list(open_questions or [], "open_questions")
+    normalized_reserved = text_list(reserved_actions or [], "reserved_actions")
+    normalized_work_packages = text_list(work_packages or [], "work_packages", maximum=100)
+
+    if not isinstance(deliverables, list) or not 1 <= len(deliverables) <= 50:
+        raise ValueError("deliverables must contain between 1 and 50 items")
+    _reject_secrets(deliverables, "deliverables")
+    normalized_deliverables = []
+    seen_deliverables = set()
+    for index, item in enumerate(deliverables):
+        if not isinstance(item, dict):
+            raise ValueError("Each deliverable must be an object")
+        if set(item) - {"deliverable_id", "artifact_type", "description", "acceptance_criteria"}:
+            raise ValueError("Deliverable contains unsupported fields")
+        deliverable_id = _text(item.get("deliverable_id"), f"deliverables[{index}].deliverable_id", 128)
+        if deliverable_id in seen_deliverables:
+            raise ValueError("Deliverable identifiers must be unique")
+        seen_deliverables.add(deliverable_id)
+        artifact_type = _text(item.get("artifact_type", "document"), f"deliverables[{index}].artifact_type", 64)
+        description = _text(item.get("description"), f"deliverables[{index}].description", 1024)
+        criteria = text_list(item.get("acceptance_criteria"), f"deliverables[{index}].acceptance_criteria",
+                             minimum=1, maximum=30)
+        normalized_deliverables.append({
+            "deliverable_id": deliverable_id, "artifact_type": artifact_type,
+            "description": description, "acceptance_criteria": criteria,
+        })
+
+    if not isinstance(resource_limits, dict):
+        raise ValueError("resource_limits must be an object")
+    _reject_secrets(resource_limits, "resource_limits")
+    resource_defaults = {
+        "max_parallel_tasks": 1,
+        "max_model_calls": 0,
+        "max_wall_clock_seconds": 600,
+        "max_context_tokens": 4096,
+        "max_artifact_bytes": 5 * 1024 * 1024,
+        "max_eur_spend": 0.0,
+    }
+    allowed_resource_fields = set(resource_defaults)
+    if set(resource_limits) - allowed_resource_fields:
+        raise ValueError("resource_limits contains unsupported fields")
+    limits = dict(resource_defaults)
+    limits.update(resource_limits)
+    integer_bounds = {
+        "max_parallel_tasks": 32, "max_model_calls": 1000,
+        "max_wall_clock_seconds": 86400, "max_context_tokens": 1_000_000,
+        "max_artifact_bytes": 100 * 1024 * 1024,
+    }
+    for key, maximum in integer_bounds.items():
+        value = limits[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= maximum:
+            raise ValueError(f"{key} must be an integer from zero to {maximum}")
+        if key == "max_parallel_tasks" and value < 1:
+            raise ValueError("max_parallel_tasks must be at least one")
+    spend = limits["max_eur_spend"]
+    if isinstance(spend, bool) or not isinstance(spend, (int, float)) or not 0 <= spend <= 10000:
+        raise ValueError("max_eur_spend must be a non-negative EUR amount no greater than 10000")
+    limits["max_eur_spend"] = round(float(spend), 2)
+
+    invariant_prohibitions = [
+        "T4_EXTERNAL_OR_IRREVERSIBLE_ACTIONS_REQUIRE_EXPLICIT_FGT_APPROVAL",
+        "NO_LIVE_FINANCIAL_EXECUTION_CUSTODY_SIGNING_OR_FUND_MOVEMENT",
+        "NO_OWNER_POLICY_OR_PERMISSION_MUTATION_BY_JARVIS_OR_AGENTS",
+        "NO_WHETZY_PRODUCTION_CUSTOMER_OR_SECRET_WRITES_WITHOUT_SEPARATE_GRANT",
+        "NO_PAID_RESOURCE_PROVISIONING_WITHOUT_EXACT_COST_APPROVAL",
+        "NO_PUBLICATION_CUSTOMER_CONTACT_OR_EXTERNAL_COMMUNICATION_WITHOUT_EXPLICIT_GRANT",
+    ]
+    all_prohibitions = sorted(set(normalized_prohibitions + invariant_prohibitions))
+    hold_reasons = []
+    if normalized_questions:
+        hold_reasons.append("OPEN_QUESTIONS")
+    if normalized_reserved:
+        hold_reasons.append("RESERVED_ACTIONS_REQUESTED")
+    if autonomy_tier == "T4":
+        hold_reasons.append("T4_REQUIRES_EXPLICIT_FGT_DECISION")
+    if limits["max_eur_spend"] > 0:
+        hold_reasons.append("NON_ZERO_EUR_BUDGET_REQUIRES_SEPARATE_OWNER_APPROVAL")
+
+    contract = {
+        "schema_version": "1.0.0",
+        "mission_id": mission_id.strip(),
+        "founder_request": {
+            "request_id": founder_request_id.strip(),
+            "request_sha256": founder_request_sha256,
+            "channel": "FOUNDER_DIRECT_LINE",
+            "requester": "FGT",
+        },
+        "title": title.strip(), "objective": objective.strip(),
+        "department": department.strip(), "compartment": compartment.strip(),
+        "scope_in": normalized_scope_in, "scope_out": normalized_scope_out,
+        "deliverables": normalized_deliverables, "acceptance_tests": normalized_acceptance,
+        "data_classification": data_classification, "risk_level": risk_level,
+        "proposed_autonomy_tier": autonomy_tier,
+        "allowed_tools": sorted(normalized_tools),
+        "prohibited_actions": all_prohibitions,
+        "resource_limits": limits, "deadline": normalized_deadline,
+        "assumptions": normalized_assumptions, "open_questions": normalized_questions,
+        "reserved_actions": normalized_reserved, "work_packages": normalized_work_packages,
+        "approval_requirements": [
+            "FOUNDER_OWNER_APPROVAL", "POLICY_ENGINE_RECHECK",
+            "EVIDENCE_BOUND_TEAM_SELECTION", "INDEPENDENT_REVIEW",
+        ],
+        "hold_reasons": sorted(hold_reasons),
+        "status": "HOLD_FOR_CLARIFICATION" if hold_reasons else "READY_FOR_OWNER_REVIEW",
+        "owner_approval_required": True, "dispatch_permitted": False,
+        "authorization_effect": "NONE", "created_at": normalized_created,
+    }
+    contract["contract_digest"] = _digest(contract)
+    return contract
