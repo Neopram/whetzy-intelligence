@@ -203,3 +203,13 @@ The follow-up branch `ops/wi-cloudflared-windows-bootstrap-2026-11-29` extends t
 The Cloudflare team name and AUD are not secrets, but they must be copied from the exact Access application. The setup scripts do not create an Access app/policy, Tunnel, DNS route or credentials. The account-side setup and Windows execution remain pending.
 
 Validation state: PowerShell syntax/execution, MSI signature, Cloudflare account policy, DNS, and `cloudflared tunnel ingress validate` are NOT EXECUTED in this session. The branch is prepared separately and not yet merged.
+
+## 15. Windows Cloudflare bootstrap integrated — 2026-11-29
+
+PR #37 is merged into canonical `main` as `f19b28064a05f3f9bb31f534437b6cdd1bff3ff1`.
+
+The integrated Windows setup now includes a SHA-256-pinned Cloudflare `2026.11.2` MSI installer, conditional Authenticode checks, a Tunnel config generator that protects local credentials/config and requires the exact Access team and application AUD, origin-side `originRequest.access.required: true`, and a runner that refuses to start without explicit attestation of the Owner-only Access policy and validation of the exact tunnel configuration.
+
+No Windows host installation, Cloudflare account login, Access application, DNS route, Tunnel or WI server was created or started. The scripts are integrated but unexecuted. Tests and `cloudflared` ingress validation remain pending.
+
+**Result:** Windows Tunnel bootstrap is part of `main`; cloud account configuration and first local deployment are outstanding.
