@@ -100,5 +100,33 @@ class ReadOnlyPilotTests(unittest.TestCase):
             self.pilot.list_pilots(owner_id="FGT", limit=0)
 
 
+
+    def test_owner_and_independent_reviewer_sessions_are_revalidated_inside_pilot_transactions(self):
+        owner_original=self.owner_sessions.verify
+        reviewer_original=self.runtime_sessions.verify
+        owner_checks=[];reviewer_checks=[]
+        def owner_verify(token,*,_connection=None):
+            owner_checks.append(_connection is not None and _connection.in_transaction)
+            return owner_original(token,_connection=_connection)
+        def reviewer_verify(token,*,_connection=None):
+            reviewer_checks.append(_connection is not None and _connection.in_transaction)
+            return reviewer_original(token,_connection=_connection)
+        self.owner_sessions.verify=owner_verify
+        self.runtime_sessions.verify=reviewer_verify
+        self.pilot.prepare(owner_token=self.owner_token,pilot_id="pilot-auth-01",
+            principal_ids=["agent-a","agent-b"],approval_ref="approval:tx-bound",scope=self.scope)
+        self.pilot.record_independent_pass(agent_token=self.tokens["independent-reviewer"],
+            pilot_id="pilot-auth-01",evidence_refs=["review:evidence:tx-bound"])
+        self.pilot.record_owner_acceptance(owner_token=self.owner_token,
+            pilot_id="pilot-auth-01",acceptance_ref="acceptance:tx-bound")
+        self.assertEqual(owner_checks,[True,True])
+        self.assertEqual(reviewer_checks,[True])
+        revoked=self.owner_sessions.issue()
+        owner_original(revoked)
+        self.owner_sessions.revoke(revoked)
+        with self.assertRaises(PermissionError):
+            self.pilot.prepare(owner_token=revoked,pilot_id="pilot-revoked",
+                principal_ids=["agent-a","agent-b"],approval_ref="approval:revoked",scope=self.scope)
+
 if __name__ == "__main__":
     unittest.main()
