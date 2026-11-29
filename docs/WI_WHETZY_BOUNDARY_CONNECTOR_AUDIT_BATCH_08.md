@@ -189,3 +189,22 @@ The dedicated GitHub App provider implementation now also includes:
 - regression cases for missing vault secrets, cache invalidation, disabled profiles and rejection of extra/write permissions.
 
 GitHub App configuration remains disabled and NOT_CONFIGURED in the repository. No token, App, installation, key or live connection exists. WHT-04 remains open because Mission Control does not yet expose a dedicated Owner-invoked source-read path. WHT-03 is implemented in source but not externally configured, connected or independently verified.
+
+
+## 14. WHT-03 — GitHub App credential provider merged, still disconnected — 2026-11-30
+
+PR #45, `feat(whetzy): add disabled GitHub App read-only credential provider`, was merged into main as `fb911f835606c5fb243af73c59e73a2acfe83dab`.
+
+The current source now contains:
+- `GitHubAppInstallationTokenProvider` using an App JWT signed with RS256 and the App client ID as issuer.
+- Installation-token request downscoped to the single `whetzy` repository and exactly `contents:read` plus `metadata:read`.
+- Response validation for repository identity, exact permission map, bounded token and one-hour expiry with 120-second clock-skew tolerance; no fixed token-length assumption.
+- In-memory token cache, explicit cache invalidation and no token persistence.
+- A separate Windows current-user DPAPI named-secret vault and local import tools that validate RSA private-key material, restrict source/vault ACLs and never print/commit key material.
+- Explicit RuntimeHost opt-in and profile checks; the provider is not auto-created or invoked by default.
+
+**Current App profile remains disabled:** `enabled=false`, `status=NOT_CONFIGURED`, null App Client ID and null installation ID. No App/installation/PEM/token was created or configured. No Whetzy source read or staging connection took place.
+
+**WHT-03 disposition:** provider source implementation integrated, but external credential configuration and connectivity are NOT CONFIGURED / NOT CONNECTED. WHT-04 remains OPEN: no dedicated Owner-invoked Mission Control read route exists; a synthetic staging read, quarantine and read-audit end-to-end proof are still missing.
+
+**Verification:** tests are AUTHORED / NOT EXECUTED. Actions run `46322339507` for the PR head and `46322420282` for merged main both failed before any step with `runner_id=0`, blank runner name and empty steps. No test PASS is claimed.

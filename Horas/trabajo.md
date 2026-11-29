@@ -722,3 +722,28 @@ The read-only GitHub App branch now includes additional hardening:
 - Profile and provider regressions for disabled default, extra permissions, missing vault key and explicit cache invalidation.
 
 No account, app, installation, private key or token was configured. No Whetzy read occurred. Tests are authored, not executed.
+
+
+## 29. PR #45 — GitHub App read-only provider merged — 2026-11-30
+
+**Canonical main:** `fb911f835606c5fb243af73c59e73a2acfe83dab`  
+**PR:** [#45 — disabled GitHub App read-only credential provider](https://github.com/Neopram/whetzy-intelligence/pull/45) — MERGED.  
+**Merge SHA:** `fb911f835606c5fb243af73c59e73a2acfe83dab`.
+
+### Integrated
+- Dedicated current-user Windows DPAPI credential vault with a separate purpose/entropy domain from WI runtime-signing secrets.
+- Safe local PEM import scripts with current-user source/vault ACLs, RSA >= 2048 key validation and read-back verification; key material is never printed or committed.
+- GitHub App installation-token provider that signs RS256 JWTs, requests one-repository `Neopram/whetzy` installation tokens with only `contents:read` and `metadata:read`, validates repository/permissions/expiry, rejects redirects, caches only in memory and supports explicit cache invalidation.
+- RuntimeHost profile loader with an explicit opt-in; it requires `enabled=true`, `READY_TO_CONNECT`, exact scope values, Windows DPAPI and a vault path outside the repository. Provider construction does not call GitHub.
+- Strict disabled-by-default App profile/schema, optional crypto dependency, Windows setup runbook and synthetic regression sources.
+
+### Actual activation state
+- App profile remains `enabled=false`, `NOT_CONFIGURED`; Client ID and installation ID are null.
+- No GitHub App was created or installed. No PEM, token, installation credential or Whetzy source content was accessed.
+- No Mission Control source-read route or synthetic staging read exists. Whetzy remains disconnected at autonomy level 1 / observer-only.
+- No workers, principals, external/model providers, wallets, finance, payments or production deployment were activated.
+
+### Exact-HEAD CI outcome
+Actions run `46322420282` for `main@fb911f8` completed with both jobs failing before any workflow step: `runner_id=0`, blank runner name and empty step arrays. No verifier or Docker build step ran. This is a hosted-runner allocation failure, not a test assertion result and not a PASS.
+
+**Verification:** provider/vault/runtime tests are authored, NOT EXECUTED. No exact-SHA test status or Windows DPAPI/PowerShell execution is claimed.

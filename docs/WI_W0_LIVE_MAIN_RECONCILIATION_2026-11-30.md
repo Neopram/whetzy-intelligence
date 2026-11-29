@@ -241,3 +241,21 @@ A subsequent implementation branch now provides a dedicated GitHub App installat
 ## Credential-vault and token-provider hardening addendum — 2026-11-30
 
 The GitHub App provider implementation adds explicit in-memory token-cache invalidation, strict profile/scope validation, Windows-only DPAPI enforcement, vault-path isolation outside the repository, and source PEM ACL restriction before local import. The default profile remains disabled/not configured. This is a prepared capability and not a Whetzy connection.
+
+
+## 11. Post-PR #45 exact-main refresh — 2026-11-30
+
+**Current main:** `fb911f835606c5fb243af73c59e73a2acfe83dab`.  
+**PR #45:** MERGED at this SHA.  
+**Tracked tree:** 810 paths — 334 Python files (174 test files), 5 JavaScript/TypeScript/TSX files (one JavaScript test), 79 JSON files and 347 Markdown files. Counts are inventory only, not passing tests or accepted capabilities.
+
+The Whetzy credential provider has advanced from contract-only to source-implemented:
+- `GitHubAppInstallationTokenProvider` requests one-repository, read-only installation tokens and validates the GitHub response.
+- The private key is held by a separate current-user DPAPI vault; local scripts import it without printing or committing the key.
+- RuntimeHost requires explicit opt-in and a validated local `READY_TO_CONNECT` profile; the default profile remains `enabled=false / NOT_CONFIGURED`.
+
+The connector is still **NOT_CONNECTED**: no GitHub App/installation, App private key, Client ID, installation ID or token exists in the account configuration; no Whetzy source-read route or synthetic staging test was added. Effective autonomy remains level 1 / observer-only.
+
+Exact-HEAD Actions run `46322420282` for this main SHA ended before steps on both jobs (`runner_id=0`, no runner name, zero steps). Tests remain NOT EXECUTED; no acceptance controls or score percentages are promoted.
+
+The historical 214-control and 18-CAP acceptance baselines remain dated 2026-11-24 and are not recalculated by this refresh.

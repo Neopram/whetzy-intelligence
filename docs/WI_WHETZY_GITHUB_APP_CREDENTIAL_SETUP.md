@@ -52,7 +52,7 @@ This installs the optional `cryptography` dependency used to sign App JWTs. It i
 Run from the repository root:
 
 ```powershell
-.scriptsimport_wi_github_app_key.ps1 -PrivateKeyPath "C:secure-tempwi-whetzy-app.pem"
+.\scripts\import_wi_github_app_key.ps1 -PrivateKeyPath "C:\secure-temp\wi-whetzy-app.pem"
 ```
 
 The importer:
@@ -65,14 +65,14 @@ The importer:
 
 Default vault location:
 
-`%LOCALAPPDATA%WIcredentialswhetzy-github-app-vault.json`
+`%LOCALAPPDATA%\WI\credentials\whetzy-github-app-vault.json`
 
 The vault uses a DPAPI entropy/prefix domain distinct from WI's runtime-signing-key store. It is bound to the current Windows user profile and is not a portable backup. Keep the original PEM secure until a separately protected recovery copy/rotation policy is established; remove temporary copies securely afterwards.
 
 To intentionally replace a stored key:
 
 ```powershell
-.scriptsimport_wi_github_app_key.ps1 -PrivateKeyPath "C:secure-tempwi-whetzy-app-new.pem" -ReplaceExisting
+.\scripts\import_wi_github_app_key.ps1 -PrivateKeyPath "C:\secure-temp\wi-whetzy-app-new.pem" -ReplaceExisting
 ```
 
 Do not use the replacement switch for routine runs.
