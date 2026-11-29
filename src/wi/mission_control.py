@@ -4480,7 +4480,7 @@ class Handler(BaseHTTPRequestHandler):
                 tavily_enabled=any(x.get("provider")=="Tavily Search" and x.get("status")=="ENABLED" for x in research_catalog.get("providers",[]))
                 if not tavily_enabled:raise ProviderUnavailable("Tavily remains disabled in the Owner-reviewed research provider catalog")
                 adapter=TavilySearchAdapter.from_environment(daily_request_limit=30)
-                result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter)
+                result=self.server.public_web_research.search(query=query,actor_id=self.server.verify_principal(token)["actor_id"],adapter=adapter,owner_session=token)
                 self._json(result);return
             recipient=payload.get("recipient_id"); subject=payload.get("subject"); body=payload.get("body")
             priority=payload.get("priority","NORMAL")
