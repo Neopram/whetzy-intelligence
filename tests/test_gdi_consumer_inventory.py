@@ -72,10 +72,10 @@ class GDIConsumerInventoryTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir(parents=True)
             (scripts / "research_maintenance.py").write_text(
-                "from wi.research_intelligence import ResearchIntelligence as ResearchService\\n"
-                "def reconcile(database):\\n"
-                "    service = ResearchService(database)\\n"
-                "    return service.promote_claim_authenticated(claim_id='c1')\\n",
+                "from wi.research_intelligence import ResearchIntelligence as ResearchService\n"
+                "def reconcile(database):\n"
+                "    service = ResearchService(database)\n"
+                "    return service.promote_claim_authenticated(claim_id='c1')\n",
                 encoding="utf-8",
             )
             report = build_inventory(root)
