@@ -768,8 +768,8 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("""INSERT INTO runtime_mailbox_replies
                 (agent_id,message_id,message_hash,status,provider,model_id,created_at,updated_at)
-                VALUES('researcher',?,'"+("a"*64)+"','IN_PROGRESS','fake','test-model',datetime('now'),datetime('now'))""",
-                (message_id,))
+                VALUES('researcher',?,?,'IN_PROGRESS','fake','test-model',datetime('now'),datetime('now'))""",
+                (message_id,"a"*64))
         result=self.runtime.reconcile_mailbox_reply(owner_token=self.owner_token,
             agent_id="researcher",message_id=message_id,resolution_ref="evidence:owner-reconciliation-01")
         self.assertEqual(result["status"],"RECONCILED_UNCERTAIN")
@@ -788,8 +788,8 @@ class RuntimeTests(unittest.TestCase):
         with sqlite3.connect(self.db) as db:
             db.execute("""INSERT INTO runtime_mailbox_replies
                 (agent_id,message_id,message_hash,status,provider,model_id,created_at,updated_at)
-                VALUES('researcher',?,'"+("b"*64)+"','UNCERTAIN','fake','test-model',datetime('now'),datetime('now'))""",
-                (message_id,))
+                VALUES('researcher',?,?,'UNCERTAIN','fake','test-model',datetime('now'),datetime('now'))""",
+                (message_id,"b"*64))
         with self.assertRaises(Exception):
             self.runtime.reconcile_mailbox_reply(owner_token=self.worker,
                 agent_id="researcher",message_id=message_id,resolution_ref="evidence:denied")
