@@ -236,9 +236,11 @@ class DecisionEnvelopeJournalIntegrationTests(unittest.TestCase):
             return original(session, _connection=_connection)
         sessions.verify = verify_in_transaction
         try:
-            result = self.journal.create_from_envelope_authenticated(
-                value, runtime_sessions=sessions, runtime_session=token
-            )
+            with patch.object(self.journal, "get",
+                              side_effect=AssertionError("authenticated envelope write must not use raw get")):
+                result = self.journal.create_from_envelope_authenticated(
+                    value, runtime_sessions=sessions, runtime_session=token
+                )
         finally:
             sessions.verify = original
         self.assertEqual(result["decision_owner"], "agent:proposer")
