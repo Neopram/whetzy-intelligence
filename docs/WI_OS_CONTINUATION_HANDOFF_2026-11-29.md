@@ -149,3 +149,10 @@ A child Draft PR was opened:
 Additional runtime regressions now cover provider cancellation after invocation and conservative provider/compute budget settlement as estimated units on timeout, transport failure and ambiguous outcomes. Response-received/artifact-persistence failure is also covered. Runtime and scheduler regression tests are authored and unexecuted.
 
 The latest PR #29 metadata snapshot before this handoff update reported 30 commits, 18 changed files, 2,075 additions, 29 deletions and mergeable=true at the pre-scheduler-test metadata snapshot; later changes add the scheduler regression. Refresh the live head after this handoff commit.
+
+
+## 13. Deep system assurance atlas and Windows Home refinement
+
+Added WI_OS_DEEP_SYSTEM_ASSURANCE_ATLAS_2026-11-29.md with 120 falsifiable probes grouped across 12 platform domains. This is a requirements/assurance index only; every probe begins UNVERIFIED and does not create acceptance credit or a second registry.
+
+The Local-First runbook now explicitly reflects Windows 11 Home. Windows Sandbox is not available as the baseline isolation mechanism. Native Windows Job Objects are considered for process tree/resource/lifecycle control, with an explicit caveat that they are not a full security boundary; stronger filesystem/network/token isolation must be supplied separately. This avoids depending on a Pro-only feature or assuming a container/VM is installed.
