@@ -502,3 +502,13 @@ Next tranche: inspect execute_tool end-to-end for IN_PROGRESS/UNCERTAIN request 
 - `tests/test_wi_engineering_audit.py`: 5 methods.
 
 Counts are source-level method inventories only. None of these tests have been executed. A source scan of the reviewed persistence modules found zero direct `ledger.append()` call sites in the modules inventoried in this tranche; their observed audit writes use `append_in_transaction()`. This is not a proof of runtime behavior, transaction coverage for every code path, or correctness of external side effects.
+
+
+## 43. Repository-wide SQLite executescript transaction fence — 2026-11-29
+
+- Audited all 126 changed Python modules under `src/wi/` for SQLite connection/schema patterns.
+- Found and corrected 48 modules whose schema initialization used `executescript` without an explicit transaction inside the script. Each now starts with `BEGIN IMMEDIATE;`, preserving DDL atomicity through the connection context's commit/rollback.
+- InstitutionalGovernance had two script calls in one initialization path. The second script was converted into individual trigger `execute` statements so it does not implicitly commit the first schema/migration transaction.
+- Added a repository-wide static contract in `tests/test_sqlite_migration_matrix.py` enumerating the 48 modules and checking every schema script begins with the explicit transaction marker.
+- Additional files changed in this tranche include Accounting, Agent Economy, AQIL, Asset, Commercial, Customer Success, Experiment Governance, External Provider Registry, Founder Portfolio, Institutional, Knowledge, Mailbox, Marketplace, Opportunity, Prototype, Release Readiness, Review Authorities, Subscription Operations, Tax, Token, Treasury and Venture subsystems.
+- This is schema-bootstrap transaction fencing, not full migration certification. Historical snapshot compatibility, required-column validation for all 48 modules, foreign-key/index/trigger parity, and runtime fault/concurrency verification remain open. Tests are AUTHORED / NOT EXECUTED.
