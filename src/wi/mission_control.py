@@ -4077,15 +4077,27 @@ class Handler(BaseHTTPRequestHandler):
                 registry=host.get("context_registry") if host else None
                 if registry is None:
                     self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                result=registry.publish(owner_id=principal.get("actor_id"),
-                    context_ref=payload.get("context_ref"),department=payload.get("department"),
-                    compartment=payload.get("compartment"),data_class=payload.get("data_class"),
-                    allowed_agents=payload.get("allowed_agents"),source_ref=payload.get("source_ref"),
-                    source_hash=payload.get("source_hash"),provenance=payload.get("provenance"),
-                    content=payload.get("content"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=registry.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                required={"context_ref","department","compartment","data_class","allowed_agents",
+                    "source_ref","source_hash","provenance","content"}
+                allowed=required|{"retention_days"}
+                if not required.issubset(payload) or not set(payload).issubset(allowed):
+                    raise ValueError("Context publication contains missing or unknown fields")
+                try:
+                    result=registry.publish_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,context_ref=payload["context_ref"],
+                        department=payload["department"],compartment=payload["compartment"],
+                        data_class=payload["data_class"],allowed_agents=payload["allowed_agents"],
+                        source_ref=payload["source_ref"],source_hash=payload["source_hash"],
+                        provenance=payload["provenance"],content=payload["content"],
+                        retention_days=payload.get("retention_days",365))
+                except ContextAccessDenied:
+                    self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
                 self._json(result)
                 return
             if request_path=="/api/owner/context/disable":
@@ -4093,11 +4105,20 @@ class Handler(BaseHTTPRequestHandler):
                 registry=host.get("context_registry") if host else None
                 if registry is None:
                     self._send(503,"Prepared context registry is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                registry.disable(owner_id=principal.get("actor_id"),
-                    context_ref=payload.get("context_ref"),reason_code=payload.get("reason_code"))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=registry.owner_id:
+                    self._send(403,"Canonical Owner principal required","text/plain; charset=utf-8"); return
+                if set(payload)!={"context_ref","reason_code"}:
+                    raise ValueError("Context disable requires exactly context_ref and reason_code")
+                try:
+                    registry.disable_authenticated(owner_sessions=self.server.owner_sessions,
+                        owner_session=token,context_ref=payload["context_ref"],
+                        reason_code=payload["reason_code"])
+                except ContextAccessDenied:
+                    self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
                 self._json({"disabled":True})
                 return
             if request_path=="/api/owner/pilot/prepare":
