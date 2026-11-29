@@ -33,7 +33,7 @@ class PublicWebResearchTests(unittest.TestCase):
   result=service.search(query="authorized query",actor_id="FGT",adapter=FakeSearch(),owner_session="owner")
   service.list_authenticated(owner_token="owner")
   service.get_authenticated(result["search_id"],owner_token="owner")
-  self.assertEqual(len(owner.transaction_checks),4)
+  self.assertEqual(len(owner.transaction_checks),5)
   self.assertTrue(all(owner.transaction_checks))
  def test_revoked_owner_session_cannot_read_or_persist_public_search(self):
   owner=Owner();service=PublicWebResearch(self.ledger.database,self.ledger,daily_limit=2,
