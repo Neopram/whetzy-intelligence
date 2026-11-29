@@ -294,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
         # The health projection contains no credentials or private business data. It is
         # intentionally reachable by the platform health probe even when that probe's
         # Host header is not the application gateway Host.
-        health_probe=(getattr(self.server,"private_deployment_mode",False)
+        health_probe=(getattr(self.server,"private_access_mode","")=="PRIVATE_GATEWAY"
                       and path=="/api/health")
         if not self._host_allowed() and not health_probe:
             self._send(403,"Forbidden","text/plain; charset=utf-8"); return
