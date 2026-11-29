@@ -6,6 +6,7 @@ activation to injected adapters and records only opaque version references.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from typing import Protocol, Any
@@ -188,7 +189,7 @@ class RuntimeKeyRotationCoordinator:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE runtime_key_rotation_operations SET status=?,
                 restart_result_json=? WHERE operation_id=? AND status='KEY_ROTATED'""",
-                (final_status, __import__("json").dumps(restart, sort_keys=True), operation_id)).rowcount
+                (final_status, json.dumps(restart, sort_keys=True), operation_id)).rowcount
             if changed != 1:
                 raise RuntimeKeyRotationUnavailable(
                     "Restart result could not be committed; owner reconciliation required")
@@ -245,7 +246,7 @@ class RuntimeKeyRotationCoordinator:
             changed = db.execute("""UPDATE runtime_key_rotation_operations
                 SET status=?,restart_result_json=?
                 WHERE operation_id=? AND status='RESTARTING'""",
-                (status, __import__("json").dumps(result, sort_keys=True), operation_id)).rowcount
+                (status, json.dumps(result, sort_keys=True), operation_id)).rowcount
             if changed != 1:
                 raise RuntimeError("Interrupted restart state changed during Owner reconciliation")
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
@@ -299,7 +300,7 @@ class RuntimeKeyRotationCoordinator:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""UPDATE runtime_key_rotation_operations SET status=?,restart_result_json=?
                 WHERE operation_id=? AND status='RESTARTING'""",
-                (status, __import__("json").dumps(result, sort_keys=True), operation_id))
+                (status, json.dumps(result, sort_keys=True), operation_id))
             self.ledger.append_in_transaction(db, actor_id=self.owner_id, actor_version="owner",
                 domain="security", event_type="runtime.key_rotation.restart_retry",
                 aggregate_id=operation_id, correlation_id=operation_id,
