@@ -49,6 +49,13 @@ class RuntimeKeyRotationCoordinator:
                 operation_id TEXT PRIMARY KEY, secret_version TEXT NOT NULL,
                 status TEXT NOT NULL, created_at TEXT NOT NULL, completed_at TEXT,
                 revoked_session_count INTEGER, restart_result_json TEXT)""")
+            required = {"operation_id","secret_version","status","created_at","completed_at",
+                "revoked_session_count","restart_result_json"}
+            actual = {row[1] for row in db.execute("PRAGMA table_info(runtime_key_rotation_operations)")}
+            missing = required - actual
+            if missing:
+                raise RuntimeError("Legacy runtime_key_rotation_operations schema is missing required columns: "
+                    + ", ".join(sorted(missing)))
 
     @property
     def configured(self) -> bool:
