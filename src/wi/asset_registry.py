@@ -57,7 +57,7 @@ class AssetRegistry:
         self.owner_id = owner_id
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS institutional_assets (
                     asset_id TEXT PRIMARY KEY,
                     asset_type TEXT NOT NULL,
