@@ -87,12 +87,34 @@ class InstitutionalGraphTests(unittest.TestCase):
         self.assertEqual(len(events),1)
         self.assertEqual(events[0].actor_id,"FGT")
         with self.assertRaises(PermissionError):
-            access.neighbors(owner_token="invalid",node_id="owner:node")
+            access.neighbors(owner_token="invalid",node_id="owner:node",compartment="FOUNDER_PERSONAL")
 
         legacy_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="owner")
         legacy_access=InstitutionalGraphOwnerAccess(self.graph,legacy_sessions)
         with self.assertRaises(PermissionError):
-            legacy_access.neighbors(owner_token=legacy_sessions.issue(),node_id="owner:node")
+            legacy_access.neighbors(owner_token=legacy_sessions.issue(),node_id="owner:node",compartment="FOUNDER_PERSONAL")
+
+    def test_owner_graph_read_is_confined_to_one_compartment_and_hides_cross_compartment_edges(self):
+        owner_sessions=OwnerSessionAuthority(b"m"*32,self.db,owner_id="FGT")
+        access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
+        token=owner_sessions.issue()
+        self.graph.add_node(node_id="core:a",node_type="fact",label="Core A",
+            compartment="CORE",source_ref="test:core-a")
+        self.graph.add_node(node_id="core:b",node_type="fact",label="Core B",
+            compartment="CORE",source_ref="test:core-b")
+        self.graph.add_node(node_id="finance:c",node_type="fact",label="Finance C",
+            compartment="FINANCE",source_ref="test:finance-c")
+        self.graph.add_edge(edge_id="core:edge",source_node="core:a",target_node="core:b",
+            relation="related",compartment="CORE",source_ref="test:core-edge")
+        self.graph.add_edge(edge_id="cross:edge",source_node="core:a",target_node="finance:c",
+            relation="related",compartment="CORE",source_ref="test:cross-edge")
+        core=access.neighbors(owner_token=token,node_id="core:a",compartment="CORE")
+        finance=access.neighbors(owner_token=token,node_id="core:a",compartment="FINANCE")
+        self.assertEqual([row["edge_id"] for row in core],["core:edge"])
+        self.assertEqual([row["neighbor_id"] for row in core],["core:b"])
+        self.assertEqual(finance,[])
+        with self.assertRaises(PermissionError):
+            self.graph.neighbors("core:a",_owner_sessions=owner_sessions,_owner_session=token)
 
     def test_graph_requires_shared_ledger_database(self):
         other=EventLedger(Path(self.temp.name)/"other.sqlite3")
@@ -452,7 +474,7 @@ class OpportunityRegistryTests(unittest.TestCase):
             access.add_edge(owner_token=token,edge_id="owner:tx-edge",source_node="owner:tx",
                 target_node="owner:tx-target",relation="evaluates",compartment="FOUNDER_PERSONAL",
                 source_ref="evidence:tx")
-            access.neighbors(owner_token=token,node_id="owner:tx")
+            access.neighbors(owner_token=token,node_id="owner:tx",compartment="FOUNDER_PERSONAL")
         finally:
             owner_sessions.verify=original
         self.assertEqual(observed,[True,True,True])
@@ -466,7 +488,7 @@ class OpportunityRegistryTests(unittest.TestCase):
             access.add_node(owner_token=token,node_id="owner:revoked",node_type="decision",
                 label="Revoked",compartment="FOUNDER_PERSONAL",source_ref="decision:revoked")
         with self.assertRaises(PermissionError):
-            access.neighbors(owner_token=token,node_id="owner:node")
+            access.neighbors(owner_token=token,node_id="owner:node",compartment="FOUNDER_PERSONAL")
         with sqlite3.connect(self.db) as db:
             self.assertIsNone(db.execute("SELECT 1 FROM graph_nodes WHERE node_id='owner:revoked'").fetchone())
 
