@@ -35,7 +35,7 @@ class ChannelGovernanceService:
         self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_channels(
                     channel_id TEXT PRIMARY KEY, channel_type TEXT NOT NULL, provider_name TEXT NOT NULL,
                     legal_entity_ref TEXT NOT NULL, jurisdiction TEXT NOT NULL, currency TEXT NOT NULL,
