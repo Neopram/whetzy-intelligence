@@ -29,12 +29,18 @@ def _json(value: Any):
 class ChannelGovernanceService:
     """Stores approved channel configurations and listing drafts, never publishes."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = self._connect()
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self,database: str|Path,*,owner_sessions: Any,owner_id: str):
         if owner_sessions is None or not isinstance(owner_id,str) or not owner_id.strip():
             raise ValueError("Owner session authority and Owner ID are required")
         self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS commercial_channels(
                     channel_id TEXT PRIMARY KEY, channel_type TEXT NOT NULL, provider_name TEXT NOT NULL,
@@ -76,7 +82,7 @@ class ChannelGovernanceService:
         self._owner(owner_session)
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=200:
             raise ChannelGovernanceError("limit must be between 1 and 200")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM commercial_channels WHERE owner_id=? ORDER BY created_at DESC LIMIT ?",
                 (self.owner_id,limit)).fetchall()
@@ -113,7 +119,7 @@ class ChannelGovernanceService:
         if any(not isinstance(v,str) or not v.strip() for v in evidence_refs.values()):
             raise ChannelGovernanceError("Every channel evidence reference must be non-empty")
         channel_id="ch-"+uuid.uuid4().hex;created=_now()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("INSERT INTO commercial_channels VALUES(?,?,?,?,?,?,?,?,?)",
                 (channel_id,channel_type,provider_name.strip(),legal_entity_ref.strip(),
                  jurisdiction.strip(),currency,_json(evidence_refs),self.owner_id,created))
@@ -127,7 +133,7 @@ class ChannelGovernanceService:
         self._owner(owner_session)
         if not isinstance(owner_decision_ref,str) or not owner_decision_ref.strip():
             raise ChannelGovernanceError("Explicit Owner decision evidence is required")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             channel=db.execute("SELECT channel_id FROM commercial_channels WHERE channel_id=? AND owner_id=?",
                                (channel_id,self.owner_id)).fetchone()
             if not channel:
@@ -143,7 +149,7 @@ class ChannelGovernanceService:
 
     def prepare_listing(self,*,owner_session: str,channel_id: str,offer_id: str) -> dict[str,Any]:
         self._owner(owner_session)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             channel=db.execute("""SELECT 1 FROM commercial_channels c JOIN commercial_channel_events e
                 ON e.channel_id=c.channel_id WHERE c.channel_id=? AND c.owner_id=?
                 AND e.event_type='CHANNEL_CONFIGURATION_APPROVED'""",(channel_id,self.owner_id)).fetchone()
