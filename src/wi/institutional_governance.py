@@ -1101,8 +1101,9 @@ class InstitutionalGovernanceEngine:
                 "at":at,"payload_digest":digest}
 
     def list_decision_journal(self, *, owner_token: str, docket_id: str) -> dict[str, Any]:
-        self._owner(owner_token)
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             docket=db.execute("""SELECT docket_id,body_id,title,question,evidence_json
                 FROM governance_dockets WHERE docket_id=?""",(docket_id,)).fetchone()
             if docket is None:raise KeyError(docket_id)
@@ -1234,10 +1235,11 @@ class InstitutionalGovernanceEngine:
 
     def list_dockets(self, *, owner_token: str, limit: int = 100) -> dict[str, Any]:
         """Return a bounded FGT-only projection of real governance docket records."""
-        self._owner(owner_token)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Docket limit must be an integer between 1 and 500")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             rows = db.execute("""SELECT d.docket_id,d.body_id,b.name AS body_name,
                 d.title,d.question,d.impact,d.author_id,d.status,d.requires_owner,
                 d.created_at,d.updated_at,
@@ -1283,10 +1285,11 @@ class InstitutionalGovernanceEngine:
 
     def get_docket(self, *, owner_token: str, docket_id: str) -> dict[str, Any]:
         """Return the canonical docket, motions, attendance, votes and resolution to FGT."""
-        self._owner(owner_token)
         if not isinstance(docket_id, str) or not docket_id.strip():
             raise ValueError("Docket identity is required")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             docket = db.execute("""SELECT d.*,b.name AS body_name
                 FROM governance_dockets d JOIN governance_bodies b ON b.body_id=d.body_id
                 WHERE d.docket_id=?""", (docket_id.strip(),)).fetchone()
@@ -1363,14 +1366,20 @@ class InstitutionalGovernanceEngine:
             "votes_execute_actions": False,
         }
 
-    def list_bodies(self) -> list[dict[str, Any]]:
+    def list_bodies(self, *, owner_token: str) -> list[dict[str, Any]]:
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             rows = db.execute("SELECT body_id,name,body_type,policy_json,active FROM governance_bodies ORDER BY body_id").fetchall()
         return [{"body_id": row["body_id"], "name": row["name"], "body_type": row["body_type"],
                  "policy": json.loads(row["policy_json"]), "active": bool(row["active"])} for row in rows]
 
-    def list_seats(self, body_id: str) -> list[dict[str, Any]]:
+    def list_seats(self, body_id: str, *, owner_token: str) -> list[dict[str, Any]]:
+        if not isinstance(body_id, str) or not body_id.strip():
+            raise ValueError("Body identity is required")
         with self._connect() as db:
+            db.execute("BEGIN")
+            self._owner(owner_token, _connection=db)
             rows = db.execute("""SELECT seat_id,agent_id,seat_type,voting,scope_json,
                 appointment_ref,starts_at,ends_at,active,appointed_by
                 FROM governance_seats WHERE body_id=? ORDER BY created_at,seat_id""", (body_id,)).fetchall()
