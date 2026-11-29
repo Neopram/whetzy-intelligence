@@ -344,5 +344,80 @@ class KnowledgeStoreTests(unittest.TestCase):
         self.assertEqual("owner", ledger_actor)
 
 
+    def test_authenticated_claim_assessment_and_source_perspective_use_canonical_owner(self):
+        sessions = OwnerSessionAuthority(
+            b"knowledge-claim-owner-session-secret-32bytes", self.db, owner_id="owner")
+        self.store.owner_sessions = sessions
+        token = sessions.issue()
+        observed = []
+        original_verify = sessions.verify
+
+        def verify_in_transaction(value, *, _connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original_verify(value, _connection=_connection)
+
+        sessions.verify = verify_in_transaction
+        self.store.register_source(
+            source_id="claim-review-source", url="https://docs.example.org/claim",
+            publisher="Example", license_status="open_license", purpose="Research",
+            department="knowledge-source", owner_token=token)
+        self.store.enable_source(
+            source_id="claim-review-source", rights_evidence_ref="rights:verified",
+            owner_token=token)
+        document = self.store.ingest_document(
+            source_id="claim-review-source",
+            requested_url="https://docs.example.org/claim",
+            canonical_url="https://docs.example.org/claim",
+            title="Claim evidence", publisher="Example",
+            content="One reviewed supporting source.",
+            content_type="text/plain", actor_id="trusted-intake")
+        self.store.review_document(
+            document_id=document["document_id"], decision="ACCEPT",
+            reason="Rights and source checked",
+            evidence_refs=["rights:verified"],
+            reviewer_id="caller-supplied-reviewer", owner_token=token)
+        self.store.create_claim(
+            claim_id="claim-owner-auth", normalized_claim="The cited source supports claim X",
+            claim_type="FACTUAL", scope="test-scope", time_window="2026",
+            created_by="research-coordinator")
+        self.store.attach_evidence(
+            claim_id="claim-owner-auth", document_id=document["document_id"],
+            relation="SUPPORTS", excerpt="One reviewed supporting source.",
+            locator="paragraph:1", actor_id="research-coordinator")
+        result = self.store.assess_claim(
+            claim_id="claim-owner-auth", status="SUPPORTED",
+            confidence_rationale="A reviewed supporting document is present",
+            assessment_reason="Owner verified evidence review",
+            next_review_at="2027-01-01",
+            reviewer_id="caller-supplied-reviewer",
+            actor_id="caller-supplied-owner", owner_token=token)
+        perspective = self.store.record_source_perspective(
+            publisher_key="example-publisher", publisher="Example",
+            label="independently_documented",
+            description="A bounded description supported by the reviewed document.",
+            evidence_refs=[document["document_id"]],
+            reviewer_id="caller-supplied-reviewer",
+            actor_id="caller-supplied-owner", owner_token=token)
+
+        self.assertEqual("SUPPORTED", result["status"])
+        self.assertEqual("owner", perspective["reviewed_by"])
+        self.assertEqual([True] * 5, observed)
+        with sqlite3.connect(self.db) as db:
+            assessed_by = db.execute(
+                "SELECT assessed_by FROM knowledge_claims WHERE claim_id='claim-owner-auth'"
+            ).fetchone()[0]
+            claim_actor = db.execute(
+                "SELECT actor_id FROM ledger_events WHERE event_type='knowledge.claim.assessed' "
+                "AND aggregate_id='claim-owner-auth'"
+            ).fetchone()[0]
+            perspective_actor = db.execute(
+                "SELECT actor_id FROM ledger_events WHERE event_type='knowledge.source_perspective.reviewed' "
+                "AND aggregate_id='example-publisher'"
+            ).fetchone()[0]
+        self.assertEqual("owner", assessed_by)
+        self.assertEqual("owner", claim_actor)
+        self.assertEqual("owner", perspective_actor)
+
+
 if __name__ == "__main__":
     unittest.main()
