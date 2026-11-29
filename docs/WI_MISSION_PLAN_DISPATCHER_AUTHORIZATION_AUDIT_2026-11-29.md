@@ -35,3 +35,12 @@ The AOS evolution branch extends the Owner-transactional dispatcher:
 Added/extended regression coverage includes task payload/ledger equality, stale evidence beyond 1,000 unrelated events, stale evidence after dispatch, staleness injected after model selection but before provider invocation, no-provider-call guarantees, and artifact evidence provenance.
 
 Tests are AUTHORED / NOT EXECUTED. Exact-SHA suite, CI and independent security review remain open. No runtime, HTTP server, worker, provider or migration was executed.
+
+ 
+## Reviewer and context provenance additions — 2026-11-29
+
+The TaskScheduler independent review transaction now uses the same canonical KnowledgeRegistry supplied to AgentRuntime. Reviewer eligibility is checked against current independent assessment and stale Career events. Review audit records contain assessment ID, rubric, evidence reference, assessor, score, sample size and exact runtime version. An invalidated reviewer cannot accept/reject a task.
+
+For task execution, context references are fetched via ContextRegistry, then fetched again just before model invocation. Any ACL/freshness/source/content/policy drift blocks the task to BLOCKED_RECONCILIATION. The resulting ArtifactVault artifact stores a hash-only ContextManifest, and the runtime.result.persisted event links its hash and Academy assessment identity.
+
+The independent reviewer is authenticated at review time; preselection/availability reservation and conflict-group checks are not yet integrated with the mission team proposal. Manifest builder is integrated into the provider task path, but the separate selector proposal helper is not yet a unified retrieval-to-composition service.
