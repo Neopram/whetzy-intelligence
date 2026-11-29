@@ -80,8 +80,11 @@ def attach_runtime_host(server, runtime_host):
             raise RuntimeError("Institutional graph access is not bound to Mission Control's canonical Owner database and session authority")
 
     decision_journal=runtime_host.get("decision_journal")
-    if decision_journal is not None and Path(decision_journal.database).resolve()!=Path(server.database).resolve():
-        raise RuntimeError("DecisionJournal is not bound to Mission Control's canonical database")
+    if decision_journal is not None:
+        if Path(decision_journal.database).resolve()!=Path(server.database).resolve():
+            raise RuntimeError("DecisionJournal is not bound to Mission Control's canonical database")
+        if getattr(decision_journal,"runtime_sessions",None) is not sessions:
+            raise RuntimeError("DecisionJournal must use the exact RuntimeHost SessionAuthority")
 
     owner_bridge=OwnerCoordinationBridge(
         coordination=server.coordination,runtime_host=runtime_host,owner_id=owner_id)
@@ -94,6 +97,7 @@ def attach_runtime_host(server, runtime_host):
         research.reviewer_authority=reviewer_authority
     server.institutional_graph_access=graph_access
     server.decision_journal=decision_journal
+    server.decision_journal_runtime_sessions=sessions if decision_journal is not None else None
     server.owner_coordination_bridge=owner_bridge
     return {"status":"PREPARED_NOT_STARTED","agents":list(runtime_host["agent_ids"]),
         "owner_bridge":"ATTACHED","workers_started":False}
