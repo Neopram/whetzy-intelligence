@@ -761,8 +761,8 @@ The JARVIS contract bridge derives a deterministic mission ID from the Founder r
 ### Implemented on review branch
 
 - Exact retries of an unchanged `AWAITING_APPROVAL` mission plan return the existing proposal with `idempotent_replay=true`.
-- Replay requires both mission and plan rows, same Owner/department, unchanged canonical plan JSON and SHA-256, no approval/dispatch advancement, no queued tasks, one exact Owner proposal event, matching task count/order and contract/Founder provenance, and a valid full EventLedger chain.
-- Partial records, changed content, unexpected queued work, duplicate/mismatched proposal events and invalid ledger evidence fail closed.
+- Replay requires both mission and plan rows, same Owner/department, unchanged mission title/acceptance projection, canonical plan JSON and SHA-256, no approval/dispatch advancement, no queued tasks, one exact Owner proposal event, matching task count/order and contract/Founder provenance, and a valid full EventLedger chain.
+- Partial records, changed content, altered mission projections, unexpected queued work, duplicate/mismatched proposal events and invalid ledger evidence fail closed.
 - Added regression tests for exact retry, changed-content mission-ID collision and duplicate proposal-event evidence.
 - Updated the JARVIS bridge contract documentation.
 
