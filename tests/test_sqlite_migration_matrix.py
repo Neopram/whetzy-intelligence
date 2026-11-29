@@ -4,6 +4,7 @@ These tests pin the legacy table shapes that the current constructors explicitly
 upgrade. They do not claim coverage of every historical production database snapshot.
 """
 import sqlite3
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +28,34 @@ class SQLiteMigrationMatrixTests(unittest.TestCase):
     def _columns(self, table):
         with sqlite3.connect(self.db) as db:
             return {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+
+    def test_all_known_executescripts_start_explicit_schema_transactions(self):
+        root = Path(__file__).resolve().parents[1] / "src" / "wi"
+        modules = (
+            "accounting.py","accounting_chart_templates.py","accounting_controls.py",
+            "accounting_document_registry.py","accounting_period_close.py","accounting_policy_registry.py",
+            "agent_economy.py","agent_economy_policies.py","aqil_experiment_registry.py",
+            "aqil_paper_portfolio.py","aqil_research_pipeline.py","aqil_risk_governance.py",
+            "asset_development.py","asset_lifecycle.py","asset_registry.py","asset_review.py",
+            "channel_governance.py","commercial_catalog.py","commercial_evidence.py",
+            "commercial_orders.py","commercial_reconciliation.py","customer_success.py",
+            "experiment_governance.py","external_provider_registry.py",
+            "founder_portfolio_reconciliation.py","founder_portfolio_snapshots.py",
+            "institutional_governance.py","institutional_market_data.py","knowledge.py","mailbox.py",
+            "marketplace_deliverable_assurance.py","marketplace_job_contracts.py",
+            "opportunity_registry.py","prototype_dossier.py","release_readiness.py",
+            "review_authorities.py","subscription_operations.py","tax_obligations.py",
+            "token_contract_specs.py","token_disclosures.py","token_launch_agent.py",
+            "token_paper_market.py","token_participation.py","token_readiness.py",
+            "token_readiness_reviews.py","tokenomics_scenarios.py","treasury_compartments.py","venture.py",
+        )
+        for module in modules:
+            source = (root / module).read_text(encoding="utf-8")
+            scripts = re.findall(r'executescript\\(\\s*"""(.*?)"""', source, re.DOTALL)
+            self.assertTrue(scripts, f"{module} no longer contains a recognized schema script")
+            for script in scripts:
+                self.assertTrue(script.lstrip().startswith("BEGIN IMMEDIATE;"),
+                    f"{module} has a schema script without an explicit transaction")
 
     def test_accounting_executescripts_start_explicit_schema_transactions(self):
         root = Path(__file__).resolve().parents[1] / "src" / "wi"
