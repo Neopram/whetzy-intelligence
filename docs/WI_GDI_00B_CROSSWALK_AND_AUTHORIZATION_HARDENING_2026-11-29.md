@@ -199,3 +199,29 @@ A final return-path check was added to PublicWebResearch: after result persisten
 ## 8. Follow-up trust-boundary audit
 
 The focused ResearchIntelligence / KnowledgeStore / InstitutionalGraph findings and revised execution order are recorded in [WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md](WI_GDI_00B_RESEARCH_AND_GRAPH_TRUST_BOUNDARY_AUDIT_2026-11-29.md). Owner-ID strings and reviewer-ID strings are not authenticated principals; raw InstitutionalGraph methods remain internal primitives and require a complete caller/facade proof. These are open findings, not closed controls. Tests remain unexecuted.
+
+
+## 11. Consumer and authorization continuation — exact-ref audit
+
+A follow-up inspection was performed against branch ref `374c4be40b9068814ceb0cb364cd9cd7f6b354d1`. The previous GDI research/graph audit's inspected SHA `9ecba2b493bf0a22d036ad660fd2c3c4c1883fab` is historical; it is not the ref used for this continuation.
+
+The detailed findings are recorded in [GDI-00B consumer and authorization continuation audit](WI_GDI_00B_CONSUMER_AND_AUTHORIZATION_CONTINUATION_AUDIT_2026-11-29.md).
+
+Key implementation findings:
+
+- ResearchIntelligence `promote_claim` still accepts caller-supplied Owner and reviewer identifiers, assesses before opening its promotion transaction, and does not resolve a qualified active reviewer. This remains P0 and is not considered authenticated promotion.
+- ResearchIntelligence evidence submission/review methods accept actor/reviewer identifiers as trusted inputs. The submitter-not-reviewer equality check is not an identity or qualification check.
+- KnowledgeStore Owner governance methods still include `_require_owner(actor_id)`, which is an ID equality check rather than a live session verification. Connector ingestion must remain a distinct principal and must not be blanket-converted to Owner-only.
+- InstitutionalGraph's Owner facade verifies Owner inside the graph transaction, but raw graph primitives remain trusted internal methods. Owner authentication alone does not establish departmental compartment entitlement.
+- DecisionJournal authenticated outcome/read methods are distinct from raw internal projections. Do not expose raw projections as agent or HTTP capabilities.
+
+No source implementation was changed by this audit. No test was authored or executed in this documentation-only continuation. No acceptance control is promoted.
+
+### Next code wave — P0
+
+1. Complete the ResearchIntelligence and KnowledgeStore production caller inventory.
+2. Determine whether the existing Owner-granted runtime reviewer authority can support research-specific, claim-bound scope and same-transaction revocation checks without a parallel registry. Do not reuse its asset-review categories as a semantic shortcut.
+3. Implement Owner-authenticated ResearchIntelligence promotion with eligibility recomputation and the promotion ledger event in one write transaction; fail closed if qualified reviewer proof cannot be established.
+4. Add transaction-bound KnowledgeStore Owner governance facades, reviewed-byte read checks and connector/Owner role separation.
+5. Prove raw InstitutionalGraph references remain inside trusted composition and add compartment-aware read enforcement from the existing canonical policy.
+6. Add negative, concurrency and audit-failure regression coverage; tests remain AUTHORED / NOT EXECUTED until the clean local verification phase.
