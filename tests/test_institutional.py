@@ -70,8 +70,18 @@ class InstitutionalGraphTests(unittest.TestCase):
         owner_sessions=OwnerSessionAuthority(b"g"*32,self.db,owner_id="FGT")
         access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
         token=owner_sessions.issue()
-        access.add_node(owner_token=token,node_id="owner:node",node_type="decision",
-            label="Founder decision",compartment="FOUNDER_PERSONAL",source_ref="decision:1")
+        original=owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        owner_sessions.verify=verify_in_transaction
+        try:
+            access.add_node(owner_token=token,node_id="owner:node",node_type="decision",
+                label="Founder decision",compartment="FOUNDER_PERSONAL",source_ref="decision:1")
+        finally:
+            owner_sessions.verify=original
+        self.assertEqual(observed,[True])
         events=self.ledger.list_events(aggregate_id="owner:node",limit=10)
         self.assertEqual(len(events),1)
         self.assertEqual(events[0].actor_id,"FGT")
@@ -99,6 +109,8 @@ class DecisionJournalTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
+        self.owner_sessions=OwnerSessionAuthority(b"d"*32,self.db,owner_id="owner",ttl_seconds=300)
+        self.owner_token=self.owner_sessions.issue()
         self.journal = DecisionJournal(self.db, self.ledger, owner_id="owner")
         self.journal.create(decision_id="d1", question="Will experiment meet its target?",
                             decision_owner="owner", options=["yes", "no"],
@@ -112,7 +124,7 @@ class DecisionJournalTests(unittest.TestCase):
                                   runtime_version="model-a", probability=0.7,
                                   forecast_key="target-hit", evidence_ref="analysis:a")
         self.journal.resolve(decision_id="d1", outcome=1.0,
-                             evidence_ref="experiment:result", actor_id="owner")
+                             evidence_ref="experiment:result", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertAlmostEqual(self.journal.brier_scores("d1")[0]["brier_score"], 0.09)
         with self.assertRaises(ValueError):
             self.journal.add_forecast(forecast_id="f2", decision_id="d1", forecaster_id="agent-b",
@@ -122,7 +134,7 @@ class DecisionJournalTests(unittest.TestCase):
     def test_only_owner_can_resolve_material_decision(self):
         with self.assertRaises(PermissionError):
             self.journal.resolve(decision_id="d1", outcome=0.0,
-                                 evidence_ref="experiment:result", actor_id="agent-a")
+                                 evidence_ref="experiment:result", owner_sessions=self.owner_sessions, owner_session="invalid-owner-session")
 
     def test_decision_writes_and_ledger_events_roll_back_together(self):
         before = len(self.ledger.list_events())
@@ -149,7 +161,7 @@ class DecisionJournalTests(unittest.TestCase):
                           side_effect=RuntimeError("injected ledger failure")):
             with self.assertRaises(RuntimeError):
                 self.journal.resolve(decision_id="d1", outcome=1.0,
-                    evidence_ref="result:fail", actor_id="owner")
+                    evidence_ref="result:fail", owner_sessions=self.owner_sessions, owner_session=self.owner_token)
         self.assertIsNone(self.journal.get("d1")["outcome"])
         self.assertEqual(len(self.ledger.list_events()), before)
 
@@ -225,6 +237,69 @@ class OpportunityRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.registry.transition("o1", "VALIDATED", actor_id="owner")
 
+
+    def test_graph_owner_facade_rechecks_session_inside_each_graph_transaction(self):
+        owner_sessions=OwnerSessionAuthority(b"h"*32,self.db,owner_id="FGT",ttl_seconds=300)
+        access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
+        token=owner_sessions.issue()
+        original=owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        owner_sessions.verify=verify_in_transaction
+        try:
+            access.add_node(owner_token=token,node_id="owner:tx",node_type="decision",
+                label="Tx",compartment="FOUNDER_PERSONAL",source_ref="decision:tx")
+            access.neighbors(owner_token=token,node_id="owner:tx")
+        finally:
+            owner_sessions.verify=original
+        self.assertEqual(observed,[True,True])
+
+    def test_revoked_graph_owner_session_cannot_write_or_read(self):
+        owner_sessions=OwnerSessionAuthority(b"i"*32,self.db,owner_id="FGT",ttl_seconds=300)
+        access=InstitutionalGraphOwnerAccess(self.graph,owner_sessions)
+        token=owner_sessions.issue()
+        owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            access.add_node(owner_token=token,node_id="owner:revoked",node_type="decision",
+                label="Revoked",compartment="FOUNDER_PERSONAL",source_ref="decision:revoked")
+        with self.assertRaises(PermissionError):
+            access.neighbors(owner_token=token,node_id="owner:node")
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM graph_nodes WHERE node_id='owner:revoked'").fetchone())
+
+    def test_graph_owner_access_rejects_split_session_database(self):
+        other=Path(self.temp.name)/"other-graph-owner.sqlite3"
+        sessions=OwnerSessionAuthority(b"j"*32,other,owner_id="FGT")
+        with self.assertRaisesRegex(ValueError,"share one database"):
+            InstitutionalGraphOwnerAccess(self.graph,sessions)
+
+    def test_decision_resolution_verifies_owner_inside_write_transaction(self):
+        self.journal.create(decision_id="d-tx",question="Question?",decision_owner="owner",
+            options=["yes","no"],evidence_refs=["source:1"],assumptions={})
+        original=self.owner_sessions.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        self.owner_sessions.verify=verify_in_transaction
+        try:
+            self.journal.resolve(decision_id="d-tx",outcome=1.0,evidence_ref="outcome:1",
+                owner_sessions=self.owner_sessions,owner_session=self.owner_token)
+        finally:
+            self.owner_sessions.verify=original
+        self.assertEqual(observed,[True])
+
+    def test_revoked_owner_session_cannot_resolve_decision(self):
+        self.journal.create(decision_id="d-revoked",question="Question?",decision_owner="owner",
+            options=["yes","no"],evidence_refs=["source:1"],assumptions={})
+        token=self.owner_sessions.issue()
+        self.owner_sessions.revoke(token)
+        with self.assertRaises(PermissionError):
+            self.journal.resolve(decision_id="d-revoked",outcome=1.0,evidence_ref="outcome:1",
+                owner_sessions=self.owner_sessions,owner_session=token)
+        self.assertIsNone(self.journal.get("d-revoked")["outcome"])
 
 if __name__ == "__main__":
     unittest.main()
