@@ -27,7 +27,7 @@ class ExternalProviderRegistry:
   self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
   Path(self.database).parent.mkdir(parents=True,exist_ok=True)
   with sqlite3.connect(self.database) as db:
-   db.executescript("""
+   db.executescript("""BEGIN IMMEDIATE;
    CREATE TABLE IF NOT EXISTS external_provider_dossiers(provider_id TEXT PRIMARY KEY,display_label TEXT NOT NULL,legal_entity_ref TEXT NOT NULL,accountable_person_ref TEXT NOT NULL,jurisdiction_code TEXT NOT NULL,legal_status_ref TEXT NOT NULL,tax_status_ref TEXT NOT NULL,terms_acceptance_ref TEXT NOT NULL,privacy_review_ref TEXT NOT NULL,data_processing_role TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
    CREATE TABLE IF NOT EXISTS external_provider_capabilities(capability_id TEXT PRIMARY KEY,provider_id TEXT NOT NULL REFERENCES external_provider_dossiers(provider_id),capability_name TEXT NOT NULL,version INTEGER NOT NULL,scope_json TEXT NOT NULL,evidence_refs_json TEXT NOT NULL,expires_at TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(provider_id,capability_name,version));
    CREATE TABLE IF NOT EXISTS external_provider_reviews(review_id TEXT PRIMARY KEY,capability_id TEXT NOT NULL REFERENCES external_provider_capabilities(capability_id),reviewer_agent_id TEXT NOT NULL,decision TEXT NOT NULL,rationale TEXT NOT NULL,evidence_ref TEXT NOT NULL,created_at TEXT NOT NULL);
