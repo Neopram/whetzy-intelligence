@@ -400,13 +400,25 @@ class OpportunityRegistry:
                          "probability": probability, "risk_level": risk_level, "terms_reviewed": terms_reviewed})
         return self.get(opportunity_id) | {"event_id": event.event_id}
 
-    def transition(self, opportunity_id: str, target: str, *, actor_id: str) -> dict[str, Any]:
-        """Move a proposal through review; APPROVED means owner-approved for a separate next step."""
-        actor_id = _required(actor_id, "actor_id")
+    def transition(self, opportunity_id: str, target: str, *, actor_id: str | None = None,
+                   owner_sessions: Any = None, owner_session: str | None = None) -> dict[str, Any]:
+        """Move a proposal through review; APPROVED requires a live Owner session."""
+        if target == "APPROVED":
+            if owner_sessions is None or not callable(getattr(owner_sessions, "verify", None)):
+                raise PermissionError("Trusted OwnerSessionAuthority is required for opportunity approval")
+            if Path(owner_sessions.database).resolve() != Path(self.database).resolve():
+                raise ValueError("OpportunityRegistry and OwnerSessionAuthority must share one database")
+        else:
+            actor_id = _required(actor_id, "actor_id")
         now = utc_now()
         with sqlite3.connect(self.database, timeout=10) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
+            if target == "APPROVED":
+                identity = owner_sessions.verify(owner_session, _connection=db)
+                if identity.owner_id != self.owner_id:
+                    raise PermissionError("Authenticated session is not the configured Owner")
+                actor_id = identity.owner_id
             row = db.execute("SELECT * FROM opportunities WHERE opportunity_id=?",
                 (opportunity_id,)).fetchone()
             if row is None:
@@ -414,8 +426,6 @@ class OpportunityRegistry:
             record = dict(row)
             if target not in OPPORTUNITY_TRANSITIONS.get(record["status"], set()):
                 raise ValueError(f"Invalid opportunity transition: {record['status']} -> {target}")
-            if target == "APPROVED" and actor_id != self.owner_id:
-                raise PermissionError("Only the owner can approve an opportunity proposal")
             if target == "APPROVED" and not record["terms_reviewed"]:
                 raise ValueError("Terms must be reviewed before an opportunity can be approved")
             if target == "APPROVED" and record["estimated_cost_eur"] != 0:
