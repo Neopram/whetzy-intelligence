@@ -207,7 +207,14 @@ class InstitutionalGraphOwnerAccess:
 
 
 class DecisionJournal:
-    """Decision records and pre-outcome forecasts for later calibration."""
+    """Decision records and pre-outcome forecasts for later calibration.
+
+    Security contract: create/create_from_envelope/add_forecast and get/brier_scores
+    are trusted internal primitives; their actor fields or read access are not
+    authenticated. External writers must use the runtime-session facades and external
+    readers must use an explicitly authorized projection. resolve() is Owner-session
+    authenticated on its write transaction. No agent-scoped forecast reader exists.
+    """
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database, timeout=10)
@@ -257,7 +264,7 @@ class DecisionJournal:
 
     def create(self, *, decision_id: str, question: str, decision_owner: str,
                options: list[str], evidence_refs: list[str], assumptions: dict[str, Any]) -> dict[str, Any]:
-        """Create a decision proposal before any outcome is known."""
+        """Legacy internal proposal write; decision_owner is attribution, not authentication."""
         decision_id = _required(decision_id, "decision_id")
         question = _required(question, "question")
         decision_owner = _required(decision_owner, "decision_owner")
@@ -324,11 +331,10 @@ class DecisionJournal:
         }
 
     def create_from_envelope(self, envelope: dict[str, Any]) -> dict[str, Any]:
-        """Persist a validated collective-intelligence envelope in the existing DecisionJournal.
+        """Legacy trusted-orchestrator envelope write; this method does not authenticate.
 
-        This records a proposal only. It does not authenticate the agent metadata, approve
-        policy, authorize tools, or execute the proposed action. The trusted orchestrator
-        must authenticate each submitting runtime principal before calling this method.
+        It records a proposal only. It does not approve policy, authorize tools or execute
+        the proposed action. Use create_from_envelope_authenticated at runtime boundaries.
         """
         normalized = validate_decision_envelope(envelope)
         digest = decision_envelope_digest(normalized)
@@ -439,7 +445,7 @@ class DecisionJournal:
     def add_forecast(self, *, forecast_id: str, decision_id: str, forecaster_id: str,
                      runtime_version: str, probability: float, forecast_key: str,
                      evidence_ref: str) -> dict[str, Any]:
-        """Lock a timestamped prediction before an outcome exists."""
+        """Legacy internal forecast write; forecaster_id/runtime_version are attribution only."""
         forecast_id, decision_id, forecaster_id, runtime_version, forecast_key, evidence_ref = [
             _required(v, name) for v, name in (
                 (forecast_id, "forecast_id"), (decision_id, "decision_id"),
@@ -542,7 +548,7 @@ class DecisionJournal:
         return self.get(decision_id) | {"event_id": event.event_id}
 
     def get(self, decision_id: str) -> dict[str, Any]:
-        """Return a decision record and its forecasts."""
+        """Unauthenticated internal projection; includes all forecasts for the decision."""
         with self._connect() as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
@@ -594,7 +600,7 @@ class DecisionJournal:
                 for f in decision["forecasts"]]
 
     def brier_scores(self, decision_id: str) -> list[dict[str, Any]]:
-        """Score forecasts against a resolved binary/normalized outcome (internal projection)."""
+        """Unauthenticated internal projection; never expose to an agent or API caller."""
         decision = self.get(decision_id)
         if decision["outcome"] is None:
             raise ValueError("Decision must have a recorded outcome before scoring")
