@@ -62,3 +62,17 @@ This is a documentation correction, not a behavior change. It prevents the boots
 - No database or historical EventLedger data was modified by this source-only tranche.
 - No connector, external ingestion, worker, runtime loop, paid service, financial operation, deployment, merge or Whetzy repository write occurred.
 - GDI-00B remains IN_PROGRESS.
+
+
+## Owner-authenticated reviewed-byte read facade — 2026-11-29
+
+Added `KnowledgeStore.get_reviewed_document_bytes_authenticated(document_id, owner_token)` as an additive Owner-only read facade.
+
+- Both the raw internal method and the new Owner facade share one transaction-local helper for the document/source join, REVIEWED-state check, current source-enabled check, current source-license check and document-rights check.
+- The Owner facade verifies the Owner credential in the same SQLite read transaction before retrieving bytes. When persistent OwnerSessionAuthority is configured, this is a live revocable session check against the same connection.
+- The raw get_reviewed_document_bytes method remains unauthenticated and is explicitly internal-only. It must not be used by HTTP handlers, agent tools, workers or plugins.
+- No Mission Control route was added. This is not a departmental/agent reader: department, compartment, claim, purpose and non-Owner grant scopes remain unimplemented.
+
+Added `test_authenticated_reviewed_bytes_require_live_owner_session` to `tests/test_knowledge.py`. It composes a real OwnerSessionAuthority, checks that byte retrieval uses an active caller transaction, verifies returned bytes only for a reviewed rights-cleared document, and verifies that a revoked Owner session is denied.
+
+The GDI consumer scanner now recognizes `get_reviewed_document_bytes_authenticated`, and its synthetic test asserts discovery of this new facade. These tests are AUTHORED / NOT EXECUTED.
