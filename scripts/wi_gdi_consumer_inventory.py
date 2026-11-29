@@ -19,6 +19,7 @@ TARGETS = {
         "methods": {
             "register_source", "enable_source", "disable_source", "get_source",
             "list_sources", "ingest_document", "get_reviewed_document_bytes",
+            "get_reviewed_document_bytes_authenticated",
             "list_documents", "review_document", "create_claim", "attach_evidence",
             "assess_claim", "get_claim", "get_source_perspective",
             "record_source_perspective", "list_claims", "summary",
