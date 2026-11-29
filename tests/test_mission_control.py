@@ -2666,5 +2666,43 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertFalse(hasattr(server, "institutional_graph_access"))
 
 
+    def test_runtime_host_attach_rejects_research_owner_authority_substitution_without_partial_mutation(self):
+        sessions = object()
+        canonical_owner_sessions = object()
+        substituted_owner_sessions = object()
+        database = "/tmp/wi-research-owner-test.sqlite3"
+        reviewer = SimpleNamespace(
+            database=database,
+            owner_id="FGT",
+            runtime_sessions=sessions,
+            owner_sessions=canonical_owner_sessions,
+        )
+        research = SimpleNamespace(
+            database=database,
+            owner_sessions=substituted_owner_sessions,
+        )
+        verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+        coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+        server = SimpleNamespace(
+            runtime_host=None,
+            database=database,
+            owner_sessions=canonical_owner_sessions,
+            verify_principal=verifier,
+            coordination=coordination,
+            research_intelligence=research,
+        )
+        with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+            with self.assertRaisesRegex(RuntimeError, "exact canonical OwnerSessionAuthority"):
+                attach_runtime_host(server, {
+                    "sessions": sessions,
+                    "owner_sessions": canonical_owner_sessions,
+                    "reviewer_authority": reviewer,
+                    "agent_ids": [],
+                })
+        self.assertIsNone(server.runtime_host)
+        self.assertIs(server.verify_principal, verifier)
+        self.assertIsNone(coordination.verify_token)
+        self.assertFalse(hasattr(research, "reviewer_authority"))
+
 if __name__ == "__main__":
     unittest.main()
