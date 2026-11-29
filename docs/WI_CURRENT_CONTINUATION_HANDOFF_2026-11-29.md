@@ -1029,3 +1029,10 @@ Fetch exact PR metadata and verify all files after this section commit; do not i
 - Added seven regression methods for secret redaction, fail-closed disabled entries, fresh evidence, stale evidence, local Ollama evidence, research setup blockers and a review-ready research-provider record.
 - Added WI_PROVIDER_ACTIVATION_PREFLIGHT_2026-11-29.md, indexed it, and recorded it here.
 - Tests are AUTHORED / NOT EXECUTED. No provider, runtime, worker, external connector, wallet, live financial operation, merge, or deployment was activated.
+
+
+### Provider preflight test-scope correction
+
+- Rechecked the seven provider-readiness regression fixtures and corrected two fixtures that inadvertently left the catalog enablement flag false while intending to exercise the all-prerequisites-satisfied path.
+- The complete Gemini and Ollama fixtures now set enabled/available true, assert that configuration is eligible for Owner review, and still assert that no network probe occurred. A separate negative test retains the disabled-catalog denial.
+- Test source remains AUTHORED / NOT EXECUTED.
