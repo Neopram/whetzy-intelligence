@@ -50,10 +50,12 @@ def attach_runtime_host(server, runtime_host):
     owner_id=server.coordination.owner_id
     knowledge=getattr(server,"knowledge",None)
     if knowledge is not None and (
-        getattr(knowledge,"owner_id",None)!=owner_id
+        getattr(knowledge,"database",None) is None
+        or Path(knowledge.database).resolve()!=Path(server.database).resolve()
+        or getattr(knowledge,"owner_id",None)!=owner_id
         or getattr(knowledge,"owner_sessions",None) is not getattr(server,"owner_sessions",None)
     ):
-        raise RuntimeError("KnowledgeStore must use Mission Control's exact canonical OwnerSessionAuthority and Owner identity")
+        raise RuntimeError("KnowledgeStore must use Mission Control's canonical database, OwnerSessionAuthority and Owner identity")
 
     def verify_with_runtime(token):
         try:
@@ -69,8 +71,13 @@ def attach_runtime_host(server, runtime_host):
 
     reviewer_authority=runtime_host.get("reviewer_authority")
     research=getattr(server,"research_intelligence",None)
-    if research is not None and getattr(research,"owner_sessions",None) is not getattr(server,"owner_sessions",None):
-        raise RuntimeError("ResearchIntelligence must use Mission Control's exact canonical OwnerSessionAuthority")
+    if research is not None and (
+        getattr(research,"database",None) is None
+        or Path(research.database).resolve()!=Path(server.database).resolve()
+        or getattr(research,"owner_sessions",None) is not getattr(server,"owner_sessions",None)
+        or getattr(research,"owner_id",None)!=owner_id
+    ):
+        raise RuntimeError("ResearchIntelligence must use Mission Control's canonical database, OwnerSessionAuthority and Owner identity")
     if reviewer_authority is not None:
         if research is None:
             raise RuntimeError("ResearchIntelligence is required for reviewer authority attachment")
