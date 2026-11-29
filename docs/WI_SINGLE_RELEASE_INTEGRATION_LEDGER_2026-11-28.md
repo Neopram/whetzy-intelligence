@@ -515,3 +515,6 @@ Agent-memory lifecycle writes (index, review, supersede, revoke) now verify cons
 
 
 Institutional ContextRegistry publication and disablement now use authenticated service methods that verify the canonical Owner session inside the context/EventLedger write transaction. Mission Control rejects noncanonical identities and unexpected payload fields; revoked sessions cannot publish or disable context. Tests authored, not executed.
+
+
+Institutional context administration now has transaction-authenticated Owner paths for compartment policies, legal holds, legacy retention, retention preview/sweep and encrypted export. Batch context retrieval and access-ledger events are atomic. AgentMemory indexing and Owner reads/exports verify sessions inside their DB transactions. ReadOnlyPilot prepare, independent review, acceptance, inventory and detail use transaction-bound Owner/reviewer authorization. Executive alert reads and mutations plus ExecutiveAuthority snapshots verify FGT within their transactions. Mission Control now resolves the OwnerSessionAuthority matching each service's configured identity, fixing unresolved ambient-authority references in several authenticated routes. Regression tests authored, not executed.
