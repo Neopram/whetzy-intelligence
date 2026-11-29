@@ -184,6 +184,35 @@ class RuntimeKeyRotationTests(unittest.TestCase):
                 aggregate_id="rotation-rollback-failure")
         ])
 
+    def test_interrupted_restart_unknown_outcome_is_held_without_automatic_replay(self):
+        coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
+            owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
+            owner_id="owner",secret_manager=FakeSecretManager(),
+            process_manager=FakeProcessManager())
+        coordinator.rotate(owner_session=self.owner_sessions.issue(),
+            operation_id="rotation-interrupted")
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE runtime_key_rotation_operations
+                SET status='RESTARTING',restart_result_json=NULL
+                WHERE operation_id='rotation-interrupted'""")
+        evidence = ["process-manager:status-unavailable"]
+        result = coordinator.reconcile_interrupted_restart(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-interrupted",
+            observed_outcome="UNKNOWN",evidence_refs=evidence)
+        self.assertEqual(result["status"],"RESTART_OUTCOME_UNCERTAIN")
+        self.assertFalse(result["automatic_retry"])
+        replay = coordinator.reconcile_interrupted_restart(
+            owner_session=self.owner_sessions.issue(),operation_id="rotation-interrupted",
+            observed_outcome="UNKNOWN",evidence_refs=evidence)
+        self.assertTrue(replay["idempotent_replay"])
+        with self.assertRaises(ValueError):
+            coordinator.retry_pending_restart(owner_session=self.owner_sessions.issue(),
+                operation_id="rotation-interrupted")
+        self.assertIn("runtime.key_rotation.restart_reconciled", [
+            event.event_type for event in self.ledger.list_events(
+                aggregate_id="rotation-interrupted")
+        ])
+
     def test_wrong_owner_cannot_rotate(self):
         coordinator = RuntimeKeyRotationCoordinator(self.db,self.ledger,
             owner_sessions=self.owner_sessions,runtime_sessions=self.runtime_sessions,
