@@ -56,7 +56,7 @@ class TokenContractSpecRegistry:
         self.database=str(database);self.owner_sessions=owner_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS token_contract_specs(
                 spec_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,spec_version INTEGER NOT NULL,
                 chain_family TEXT NOT NULL,token_standard TEXT NOT NULL,upgradeability_model TEXT NOT NULL,
