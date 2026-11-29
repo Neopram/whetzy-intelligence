@@ -486,3 +486,12 @@ The earlier snapshot in this section is historical and superseded by section 27.
 - Updated and re-indexed `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` to cover both ResearchIntelligence and KnowledgeStore.
 - This is object-identity composition hardening only. It does not authenticate KnowledgeStore's legacy actor-ID methods, authorize connector/reviewer operations, or close GDI-00B.
 - No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
+
+
+## 30. Research authority guard made unconditional — 2026-11-29
+
+- A follow-up review found the ResearchIntelligence OwnerSessionAuthority identity check was nested under the optional reviewer-authority branch.
+- Moved the ResearchIntelligence identity check ahead of that branch: whenever ResearchIntelligence is attached, it must use Mission Control's exact canonical OwnerSessionAuthority, even if the reviewer service is absent.
+- Added `test_runtime_host_attach_checks_research_owner_authority_even_without_reviewer_service`. **AUTHORED / NOT EXECUTED.**
+- Updated `WI_GDI_00B_RESEARCH_OWNER_AUTHORITY_CANONICAL_BINDING_2026-11-29.md` with the fail-closed optional-service case.
+- No tests, scripts, Actions, runtime, workers, providers, paid services, financial operations, deployment, merge or Whetzy writes occurred.
