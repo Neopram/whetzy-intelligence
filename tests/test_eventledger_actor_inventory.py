@@ -36,6 +36,35 @@ class EventLedgerActorInventoryTests(unittest.TestCase):
             self.assertEqual("MISSING", legacy["actor_version"])
             self.assertIn("Service.write", authenticated["scope"])
 
+
+    def test_inventory_includes_operational_script_append_callers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "research_maintenance.py").write_text(
+                "def run(event_ledger, db):\\n"
+                "    event_ledger.append(db, actor_id='caller-value', event_type='research.imported')\\n"
+                "    event_ledger.append_in_transaction(db, event_type='legacy.missing_actor')\\n",
+                encoding="utf-8",
+            )
+            report = build_inventory(root)
+            self.assertEqual([], report["parse_errors"])
+            self.assertEqual(1, report["files_by_root"]["scripts"])
+            self.assertEqual(2, len(report["append_candidates"]))
+            self.assertTrue(all(
+                item["file"] == "scripts/research_maintenance.py"
+                for item in report["append_candidates"]
+            ))
+            self.assertEqual(
+                "caller-value",
+                report["append_candidates"][0]["actor_id"],
+            )
+            self.assertEqual(
+                "MISSING",
+                report["append_candidates"][1]["actor_id"],
+            )
+
     def test_inventory_reports_parse_errors(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
