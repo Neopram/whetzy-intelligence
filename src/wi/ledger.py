@@ -142,11 +142,19 @@ class EventLedger:
             raise ValueError("limit must be between 1 and 10000")
         order = "DESC" if latest else "ASC"
         with self._connect() as db:
-            if aggregate_id is None:
-                rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
-            else:
-                rows = db.execute(f"SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id {order} LIMIT ?",
-                                  (aggregate_id, limit)).fetchall()
+            return self.list_events_in_transaction(db, aggregate_id=aggregate_id, limit=limit, latest=latest)
+
+    def list_events_in_transaction(self, db: sqlite3.Connection, *, aggregate_id: str | None = None,
+                                   limit: int = 100, latest: bool = False) -> list[LedgerEvent]:
+        """Read events through a caller-owned transaction for a consistent authorized snapshot."""
+        if not 1 <= limit <= 10000:
+            raise ValueError("limit must be between 1 and 10000")
+        order = "DESC" if latest else "ASC"
+        if aggregate_id is None:
+            rows = db.execute(f"SELECT * FROM ledger_events ORDER BY event_id {order} LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = db.execute(f"SELECT * FROM ledger_events WHERE aggregate_id=? ORDER BY event_id {order} LIMIT ?",
+                              (aggregate_id, limit)).fetchall()
         return [self._row_to_event(row) for row in rows]
 
     @staticmethod
@@ -158,7 +166,11 @@ class EventLedger:
     def verify_chain(self) -> tuple[bool, int | None]:
         """Return (valid, first_bad_event_id); hash chain is tamper-evident, not immutable storage."""
         with self._connect() as db:
-            rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
+            return self.verify_chain_in_transaction(db)
+
+    def verify_chain_in_transaction(self, db: sqlite3.Connection) -> tuple[bool, int | None]:
+        """Verify the complete chain using the caller's read/write snapshot."""
+        rows = db.execute("SELECT * FROM ledger_events ORDER BY event_id").fetchall()
         previous_hash = "GENESIS"
         for row in rows:
             if row["previous_hash"] != previous_hash:
@@ -168,7 +180,7 @@ class EventLedger:
                 "actor_version": row["actor_version"], "domain": row["domain"],
                 "event_type": row["event_type"], "aggregate_id": row["aggregate_id"],
                 "correlation_id": row["correlation_id"], "payload_json": row["payload_json"],
-                "previous_hash": row["previous_hash"],
+                "previous_hash": previous_hash,
             })
             expected = hashlib.sha256(material.encode("utf-8")).hexdigest()
             if expected != row["event_hash"]:
