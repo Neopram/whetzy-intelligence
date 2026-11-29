@@ -420,3 +420,13 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - No route, agent tool or worker was added. Raw DecisionJournal read projections remain internal primitives. InstitutionalGraph compartment enforcement and EventLedger actor-source reconciliation remain open.
 - No tests, scripts, Actions, runtime, workers, providers, paid/financial operations, deployment, merge or Whetzy writes occurred. No schema migration was introduced.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 23. GDI AST inventory DecisionJournal API correction — 2026-11-29
+
+- Corrected `scripts/wi_gdi_consumer_inventory.py`: its DecisionJournal target map previously listed obsolete method names and omitted the live API.
+- Added the complete current set of legacy writes, authenticated writes, Owner read/resolve methods and raw/authenticated Brier projections.
+- Expanded `tests/test_gdi_consumer_inventory.py` to detect the DecisionJournal constructor, authenticated envelope write and raw Brier-score read candidate.
+- Updated `WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` with the correction and limitations.
+- Tests and script remain NOT EXECUTED. This is static tooling improvement, not proof of call reachability or security closure.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
