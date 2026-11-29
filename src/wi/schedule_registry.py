@@ -19,6 +19,12 @@ from .ledger import EventLedger, utc_now
 class ScheduleRegistry:
     MISFIRE_POLICIES = {"SKIP", "CATCH_UP_ONCE"}
 
+    def _connect(self) -> sqlite3.Connection:
+        db = self._connect()
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, ledger: EventLedger, *, missions=None, scheduler=None):
         self.database = str(database)
         self.ledger = ledger
@@ -27,7 +33,7 @@ class ScheduleRegistry:
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise ValueError("Schedule registry and event ledger must share one database")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS scheduled_jobs (
                 schedule_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL,
                 department TEXT NOT NULL, local_time TEXT NOT NULL,
@@ -60,7 +66,7 @@ class ScheduleRegistry:
         if not isinstance(approval_ref,str) or not approval_ref.strip() or len(approval_ref)>200:
             raise ValueError("An explicit Owner approval reference is required")
         now=utc_now()
-        with sqlite3.connect(self.database,timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO schedule_recovery_policy
                 (policy_id,owner_id,max_lookback_days,reason_code,approval_ref,updated_at)
@@ -77,7 +83,7 @@ class ScheduleRegistry:
         return self.get_recovery_policy()
 
     def get_recovery_policy(self) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory=sqlite3.Row
             row=db.execute("SELECT * FROM schedule_recovery_policy WHERE policy_id='default'").fetchone()
         if row is None:
@@ -103,7 +109,7 @@ class ScheduleRegistry:
         if misfire_policy not in self.MISFIRE_POLICIES:
             raise ValueError("Unsupported misfire policy")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO scheduled_jobs
                 (schedule_id,owner_id,department,local_time,timezone_name,misfire_policy,enabled,created_at)
@@ -118,7 +124,7 @@ class ScheduleRegistry:
         return self.get(schedule_id)
 
     def get(self, schedule_id: str) -> dict:
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM scheduled_jobs WHERE schedule_id=?",
                              (schedule_id,)).fetchone()
@@ -133,7 +139,7 @@ class ScheduleRegistry:
         """Explicitly dispatch one occurrence only into an already-approved queued mission."""
         if self.missions is None or self.scheduler is None:
             raise RuntimeError("MissionStore and TaskScheduler must be injected for schedule dispatch")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             row = db.execute("""SELECT o.*,j.owner_id,j.department FROM schedule_occurrences o
                 JOIN scheduled_jobs j ON j.schedule_id=o.schedule_id
@@ -163,7 +169,7 @@ class ScheduleRegistry:
             if (task["mission_id"] != mission_id or task["assigned_agent_id"] != assigned_agent_id
                     or task["required_skill"] != required_skill or task["payload"] != payload):
                 raise RuntimeError("Deterministic scheduled task ID is bound to different task data")
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             changed = db.execute("""UPDATE schedule_occurrences SET status='DISPATCHED'
                 WHERE occurrence_id=? AND status='MATERIALIZED'""", (occurrence_id,)).rowcount
@@ -193,7 +199,7 @@ class ScheduleRegistry:
         if now.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         now_utc = now.astimezone(timezone.utc)
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             jobs = db.execute("SELECT * FROM scheduled_jobs WHERE enabled=1 ORDER BY schedule_id").fetchall()
         created = []
@@ -221,7 +227,7 @@ class ScheduleRegistry:
                 local_key = local_dt.replace(tzinfo=None).isoformat(timespec="minutes")
                 occurrence_id = f"{job['schedule_id']}:{local_key}"
                 scheduled_utc = local_dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-                with sqlite3.connect(self.database, timeout=10) as db:
+                with self._connect() as db:
                     db.execute("BEGIN IMMEDIATE")
                     inserted = db.execute("""INSERT OR IGNORE INTO schedule_occurrences
                         (occurrence_id,schedule_id,scheduled_local,scheduled_utc,status,materialized_at)
@@ -251,7 +257,7 @@ class ScheduleRegistry:
         if moment.tzinfo is None:
             raise ValueError("Schedule metrics time must be timezone-aware")
         stamp = moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT j.schedule_id,j.enabled,
                 COUNT(o.occurrence_id) AS total_occurrences,
