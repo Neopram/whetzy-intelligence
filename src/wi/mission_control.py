@@ -27,7 +27,6 @@ from .public_web_research import PublicWebResearch
 from .learning_memory import LearningMemory
 from .providers import TavilySearchAdapter, ProviderUnavailable
 from .resource_telemetry import resource_snapshot
-from .runtime import RuntimeDenied
 from .whetzy_integration_status import whetzy_integration_status
 from .clearance import RISK_MINIMUM_CLEARANCE, COMPARTMENT_MINIMUM_CLEARANCE
 from .policy import Action
@@ -4306,7 +4305,7 @@ class Handler(BaseHTTPRequestHandler):
                     erased=mailbox.retention_sweep_authenticated(
                         owner_sessions=self._owner_sessions_for(mailbox.owner_id),
                         owner_session=token,limit=payload.get("limit",500))
-                except RuntimeDenied:
+                except PermissionError:
                     self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
                 self._json({"payloads_erased":erased,"retention_policy":"EXPIRED_PAYLOAD_ERASURE"})
                 return
