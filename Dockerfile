@@ -5,7 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     WI_OWNER_ID=FGT \
     WI_DATA_DIR=/data \
-    WI_BIND_HOST=127.0.0.1
+    WI_BIND_HOST=127.0.0.1 \
+    WI_PRIVATE_DEPLOYMENT=false \
+    WI_PREPARE_RUNTIME_HOST=false \
+    PORT=8765
 
 WORKDIR /app
 
@@ -25,4 +28,4 @@ EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD ["python", "/app/scripts/healthcheck.py"]
 
-CMD ["sh", "-c", "python -m wi.mission_control --data-dir \"\u0024{WI_DATA_DIR:-/data}\" --host \"\u0024{WI_BIND_HOST:-127.0.0.1}\" --port \"\u0024{PORT:-8765}\""]
+CMD ["sh", "-c", "python -m wi.mission_control --data-dir \"$WI_DATA_DIR\" --host \"$WI_BIND_HOST\" --port \"$PORT\""]
