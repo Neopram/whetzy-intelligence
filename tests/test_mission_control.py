@@ -51,6 +51,7 @@ from wi.owner_auth import OwnerSessionAuthority, OwnerAuthenticationError
 from wi.profiles import ProfileStore
 from wi.operations import OperationsStore
 from wi.research_intelligence import ResearchIntelligence
+from wi.review_authorities import OwnerGrantedReviewerAuthority
 from wi.coordination import CoordinationFabric
 from wi.public_web_research import PublicWebResearch
 from wi.learning_memory import LearningMemory
@@ -2823,6 +2824,54 @@ class MissionControlHttpTests(unittest.TestCase):
         self.assertIsNone(server.runtime_host)
         self.assertIs(server.verify_principal, verifier)
         self.assertIsNone(coordination.verify_token)
+
+
+    def test_runtime_host_attach_wires_real_research_reviewer_authority_and_shared_sessions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "wi.sqlite"
+            owner_sessions = OwnerSessionAuthority(b"o" * 32, database, owner_id="FGT")
+            runtime_sessions = SessionAuthority(
+                b"r" * 32,
+                [AgentPrincipal("researcher-1", "v1", ("research",), ("evidence-review",))],
+                database,
+            )
+            reviewer = OwnerGrantedReviewerAuthority(
+                database,
+                owner_sessions=owner_sessions,
+                runtime_sessions=runtime_sessions,
+                owner_id="FGT",
+            )
+            research = ResearchIntelligence(
+                database,
+                EventLedger(database),
+                owner_id="FGT",
+                owner_sessions=owner_sessions,
+            )
+            verifier = lambda token: {"actor_id": "FGT", "role": "OWNER"}
+            coordination = SimpleNamespace(owner_id="FGT", verify_token=None)
+            server = SimpleNamespace(
+                runtime_host=None,
+                database=str(database),
+                owner_sessions=owner_sessions,
+                verify_principal=verifier,
+                coordination=coordination,
+                research_intelligence=research,
+            )
+            host = {
+                "sessions": runtime_sessions,
+                "owner_sessions": owner_sessions,
+                "reviewer_authority": reviewer,
+                "agent_ids": ["researcher-1"],
+            }
+            with patch("wi.mission_control.OwnerCoordinationBridge", return_value=object()):
+                result = attach_runtime_host(server, host)
+
+            self.assertIs(research.reviewer_authority, reviewer)
+            self.assertIs(reviewer.owner_sessions, owner_sessions)
+            self.assertIs(reviewer.runtime_sessions, runtime_sessions)
+            self.assertEqual(Path(reviewer.database).resolve(), database.resolve())
+            self.assertEqual("PREPARED_NOT_STARTED", result["status"])
+            self.assertFalse(result["workers_started"])
 
 if __name__ == "__main__":
     unittest.main()
