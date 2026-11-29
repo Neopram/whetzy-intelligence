@@ -213,7 +213,8 @@ class TaskScheduler:
         return self._get(row[0], include_lease_token=True) | {"event_id": event.event_id}
 
     def _atomic_transition(self, *, event_kwargs: dict[str, Any], mutate,
-                           extra_event_kwargs: dict[str, Any] | None = None) -> Any:
+                           extra_event_kwargs: dict[str, Any] | None = None,
+                           additional_event_kwargs: list[dict[str, Any]] | None = None) -> Any:
         """Commit a task mutation and one or more ledger events in one SQLite transaction."""
         if Path(self.ledger.database).resolve() != Path(self.database).resolve():
             raise RuntimeError("Scheduler and event ledger must share one database for atomic transitions")
@@ -223,6 +224,8 @@ class TaskScheduler:
             event = self.ledger.append_in_transaction(db, **event_kwargs)
             if extra_event_kwargs is not None:
                 self.ledger.append_in_transaction(db, **extra_event_kwargs)
+            for additional in additional_event_kwargs or []:
+                self.ledger.append_in_transaction(db, **additional)
             return event if result is None else (event, result)
     def heartbeat(self, *, task_id: str, agent_id: str, runtime_version: str,
                   lease_token: str, lease_seconds: int = 60) -> dict[str, Any]:
@@ -440,7 +443,8 @@ class TaskScheduler:
 
     def fail(self, *, task_id: str, agent_id: str, runtime_version: str,
              lease_token: str, error_code: str,
-             runtime_failure_event: dict[str, Any] | None = None) -> dict[str, Any]:
+             runtime_failure_event: dict[str, Any] | None = None,
+             additional_event_kwargs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Retry a failed task within its bounded attempt budget, else mark it failed."""
         task = self._get(task_id, include_lease_token=True)
         if task["status"] != "RUNNING" or not _lease_matches(task, agent_id, lease_token):
