@@ -81,7 +81,7 @@ class TokenLaunchAgent:
 
     def _initialize(self):
         with self._connect() as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS token_proposals (
                     proposal_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
