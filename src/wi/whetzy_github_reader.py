@@ -109,7 +109,10 @@ class GitHubAppInstallationTokenProvider:
         return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
 
     def _create_app_jwt(self) -> str:
-        pem = self.secret_manager.get_secret(self.private_key_secret_id)
+        try:
+            pem = self.secret_manager.get_secret(self.private_key_secret_id)
+        except Exception:
+            raise WhetzySourceReadDenied("GitHub App private-key secret is unavailable") from None
         if not isinstance(pem, bytes) or not 1 <= len(pem) <= self.MAX_RESPONSE_BYTES:
             raise WhetzySourceReadDenied("GitHub App private-key secret is unavailable or invalid")
         try:
