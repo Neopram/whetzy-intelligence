@@ -749,5 +749,24 @@ class ResourceBudgetTests(unittest.TestCase):
 
 
 
+    def test_authenticated_summary_verifies_owner_inside_read_transaction(self):
+        from wi.owner_auth import OwnerAuthenticationError,OwnerSessionAuthority
+        auth=OwnerSessionAuthority(b"resource-budget-owner-auth-secret-32-bytes",
+            self.db,owner_id="FGT",ttl_seconds=300)
+        token=auth.issue()
+        original=auth.verify
+        observed=[]
+        def verify_in_transaction(value,*,_connection=None):
+            observed.append(_connection is not None and _connection.in_transaction)
+            return original(value,_connection=_connection)
+        auth.verify=verify_in_transaction
+        result=self.budgets.summary_authenticated(owner_sessions=auth,owner_session=token)
+        self.assertIn("scope_count",result)
+        self.assertEqual(observed,[True])
+        revoked=auth.issue()
+        auth.revoke(revoked)
+        with self.assertRaises(OwnerAuthenticationError):
+            self.budgets.summary_authenticated(owner_sessions=auth,owner_session=revoked)
+
 if __name__ == "__main__":
     unittest.main()
