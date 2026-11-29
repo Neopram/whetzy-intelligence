@@ -13,7 +13,7 @@ Close the authority-substitution gap between the DecisionJournal's authenticated
 2. RuntimeHost now constructs DecisionJournal with the exact `sessions` object already used by the runtime.
 3. DecisionJournal centralizes authenticated-write validation in `_require_runtime_authority()`. The three authenticated write paths — decision creation, envelope submission and forecast recording — reject a different authority object even if it points to the same database.
 4. Mission Control attachment now checks object identity: `decision_journal.runtime_sessions is runtime_host["sessions"]`. The check occurs before any in-memory attachment is committed.
-5. Mission Control records the attached canonical authority reference for explicit downstream composition; this does not add an HTTP route or agent tool.
+5. Mission Control retains the canonical authority only through the already-attached RuntimeHost object; no redundant authority reference is added to the server and no HTTP route or agent tool is added.
 
 ## Regression coverage authored
 
