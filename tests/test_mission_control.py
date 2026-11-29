@@ -1608,11 +1608,17 @@ class MissionControlHttpTests(unittest.TestCase):
                 "messages": db.execute("SELECT COUNT(*) FROM coordination_messages").fetchone()[0],
             }
 
-        for endpoint in ("/api/whetzy", "/api/whetzy/summary", "/api/whetzy/not-a-route"):
+        expected_statuses = {
+            "/api/whetzy": 405,
+            "/api/whetzy/summary": 405,
+            "/api/whetzy/not-a-route": 405,
+            "/api/unsupported/route": 404,
+        }
+        for endpoint, expected_status in expected_statuses.items():
             with self.subTest(endpoint=endpoint):
                 with self.assertRaises(HTTPError) as raised:
                     self.request_json(endpoint, payload, token=self.owner_session)
-                self.assertEqual(raised.exception.code, 405)
+                self.assertEqual(raised.exception.code, expected_status)
 
         with sqlite3.connect(self.database) as db:
             after = {
