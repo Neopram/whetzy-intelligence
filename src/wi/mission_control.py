@@ -1694,7 +1694,13 @@ class Handler(BaseHTTPRequestHandler):
             mailbox=host.get("mailbox") if host else None
             if mailbox is None:
                 self._send(503,"Prepared runtime mailbox is not attached","text/plain; charset=utf-8"); return
-            self._json(mailbox.list_owner_outbox(owner_id=principal.get("actor_id"),limit=100)); return
+            if principal.get("actor_id")!=mailbox.owner_id:
+                self._send(403,"Canonical mailbox Owner principal required","text/plain; charset=utf-8"); return
+            try:
+                self._json(mailbox.list_owner_outbox_authenticated(
+                    owner_sessions=self._owner_sessions_for(mailbox.owner_id),owner_session=token,limit=100)); return
+            except PermissionError:
+                self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
         if path=="/api/owner/coordination/inbox":
             try: token=self._owner_token()
             except PermissionError:
@@ -4287,10 +4293,20 @@ class Handler(BaseHTTPRequestHandler):
                 mailbox=host.get("mailbox") if host else None
                 if mailbox is None:
                     self._send(503,"Prepared runtime mailbox is not attached","text/plain; charset=utf-8"); return
-                principal=self.server.verify_principal(token)
-                if principal.get("role")!="OWNER":
-                    self._send(403,"Owner principal required","text/plain; charset=utf-8"); return
-                erased=mailbox.retention_sweep(limit=payload.get("limit",500))
+                try:
+                    principal=self.server.verify_principal(token)
+                except PermissionError:
+                    self._send(401,"Invalid or expired Owner session","text/plain; charset=utf-8"); return
+                if principal.get("role")!="OWNER" or principal.get("actor_id")!=mailbox.owner_id:
+                    self._send(403,"Canonical mailbox Owner principal required","text/plain; charset=utf-8"); return
+                if not set(payload).issubset({"limit"}):
+                    raise ValueError("Mailbox retention sweep accepts only an optional limit")
+                try:
+                    erased=mailbox.retention_sweep_authenticated(
+                        owner_sessions=self._owner_sessions_for(mailbox.owner_id),
+                        owner_session=token,limit=payload.get("limit",500))
+                except RuntimeDenied:
+                    self._send(401,"Invalid or revoked Owner session","text/plain; charset=utf-8"); return
                 self._json({"payloads_erased":erased,"retention_policy":"EXPIRED_PAYLOAD_ERASURE"})
                 return
             if request_path=="/api/owner/resource-budgets/reconcile":
