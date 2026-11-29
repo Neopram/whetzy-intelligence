@@ -497,3 +497,6 @@ External-action revocation boundaries are extended: task sessions are checked af
 - Activation is claimed as `ACTIVATING` before the external call. Ambiguous adapter failure is held; Owner reconciliation records ACTIVATED / NOT_ACTIVATED / UNKNOWN and leaves every result in a manual recovery state.
 - Restart requests are claimed as `RESTARTING` before process-manager invocation. Transport errors or malformed responses become `RESTART_OUTCOME_UNCERTAIN`; only explicit negative acknowledgement is retryable. The rule applies to initial requests and retries.
 - Regression tests authored for each failure/interruption boundary; NOT EXECUTED.
+
+
+External-action and resource-budget reconciliation HTTP routes now verify Owner sessions inside the same SQLite transaction as the action/budget mutation or read. Revoked sessions cannot resolve actions, inspect unresolved-action history, or reconcile resource reservations. The key-rotation reconciliation route is FGT-only, phase-dispatched, and rejects unexpected payload fields. Regressions authored, not executed.
