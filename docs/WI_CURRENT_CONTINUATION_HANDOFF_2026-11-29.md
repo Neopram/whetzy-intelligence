@@ -1424,3 +1424,19 @@ The following six documents were reviewed and corrected against the implemented 
 The preview route remains non-persisting/non-dispatching. The separate mission-plan proposal route persists only an inert AWAITING_APPROVAL plan; exact FGT Owner dispatch is still required to enqueue tasks. Natural-language interpretation, end-to-end approval/status/report UX, runtime-wide mission budgets, reviewer conflict lifecycle and exact-SHA verification remain open.
 
 All implementation test sources remain AUTHORED / NOT EXECUTED / NOT ACCEPTED. This documentation correction promotes no acceptance control.
+
+
+## 68. Provider-outcome audit race closure — 2026-11-29
+
+A focused runtime review found that an Owner cancellation can commit while a provider adapter is still in flight. If the adapter subsequently times out, the task is already non-RUNNING; the fallback `runtime.execution.failed` event previously retained only `error_code`, dropping the provider invocation/outcome metadata required for reconciliation. The task was not automatically replayed, but the audit evidence was incomplete.
+
+Implemented on this WI OS branch:
+- The common failure payload now records `provider_invoked`, explicit `provider_response_received`, `provider_outcome` (`UNKNOWN` or `RESPONSE_RECEIVED_NOT_COMMITTED`), provider, model and attempt count whenever the adapter was invoked.
+- Both failure paths (normal scheduler transition and already-transitioned task fallback) append the same bounded failure payload; the fallback no longer truncates it to `error_code`.
+- Added `test_provider_timeout_after_owner_cancels_task_preserves_outcome_audit`: an adapter cancels the running task through the Owner path and then raises a timeout. The regression asserts the task remains CANCELLED (no automatic retry), the event preserves UNKNOWN invocation evidence, provider/compute reservations settle as estimated consumption, and the ledger hash chain verifies.
+
+**Verification boundary:** code and regression test are committed, but the test has NOT been executed. The exact candidate SHA `bb4b9b9620493d34d125f0ed84d1a7489e34f9d6` has no Actions run. PR #29 has no submitted reviews or inline review threads. Keep the PR Draft; do not infer acceptance from authored tests or mergeability.
+
+Actions evidence was rechecked through the repository-wide runs endpoint: the latest visible run on PR #28 (`7f2c11f9e9f381f9231a979ff8d0b75cc740fd82`, run `46278610352`) concluded `failure`, but its `unit-tests` job had zero steps and an empty log. This is a pre-step runner/workflow failure, not evidence that the test suite failed or passed. The child WI OS branch's `ci.yml` is manual `workflow_dispatch` only; no dispatch capability is exposed by this connection.
+
+At this checkpoint: WI OS branch is 64 commits ahead / 0 behind PR #27, with merge base `a29b01b23cb88a72d41b2876898a835337810fc3` and 21 changed paths. `main` remains `9365ade014114d50c90f57c3048faf9779199f9d`. PR #25, #27, #28 and #29 remain OPEN / DRAFT / unmerged; Whetzy remains untouched.
