@@ -280,15 +280,28 @@ class KnowledgeStore:
         )}
 
     def get_reviewed_document_bytes(self, document_id: str) -> tuple[dict[str, Any], bytes]:
-        """Return bytes only after a human has accepted the document into the reviewed corpus."""
+        """Return reviewed bytes only while the current source rights gate remains enabled."""
         with self._connect() as db:
-            row = db.execute("SELECT * FROM knowledge_documents WHERE document_id=?",
-                             (document_id,)).fetchone()
-        if not row:
-            raise KeyError(document_id)
-        if row["review_status"] != "REVIEWED":
-            raise PermissionError("Document must be reviewed before parser or retrieval access")
-        return self._document_summary(row), bytes(row["content_blob"])
+            # Keep review state and current source authorization in one read snapshot.
+            db.execute("BEGIN")
+            row = db.execute("""SELECT d.*, s.enabled AS source_enabled,
+                    s.license_status AS current_license_status
+                FROM knowledge_documents d
+                JOIN knowledge_sources s ON s.source_id=d.source_id
+                WHERE d.document_id=?""", (document_id,)).fetchone()
+            if not row:
+                raise KeyError(document_id)
+            if row["review_status"] != "REVIEWED":
+                raise PermissionError("Document must be reviewed before parser or retrieval access")
+            if not row["source_enabled"]:
+                raise PermissionError("Source is disabled; reviewed document retrieval is suspended")
+            if row["current_license_status"] in {"unknown", "permission_required"}:
+                raise PermissionError("Current source rights do not permit document retrieval")
+            if row["rights_status"] in {"unknown", "permission_required"}:
+                raise PermissionError("Document rights are not cleared for retrieval")
+            summary = self._document_summary(row)
+            content = bytes(row["content_blob"])
+        return summary, content
 
     def list_documents(self, *, review_status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         if not 1 <= limit <= 1000:
