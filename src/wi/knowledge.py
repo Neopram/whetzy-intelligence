@@ -350,6 +350,10 @@ class KnowledgeStore:
         This Owner-only facade does not grant department/agent access. A future
         bounded reader must add a separate purpose/compartment entitlement contract.
         """
+        if self.owner_sessions is None:
+            raise PermissionError(
+                "Persistent OwnerSessionAuthority is required for reviewed document-byte access"
+            )
         with self._connect() as db:
             db.execute("BEGIN")
             self._authorize_owner_read(db, owner_token)
