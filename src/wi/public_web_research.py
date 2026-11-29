@@ -63,7 +63,7 @@ class PublicWebResearch:
    self.ledger.append_in_transaction(db,actor_id=actor_id,actor_version="public-web-search-v1",domain="knowledge-source",
     event_type="research.web_search.completed",aggregate_id=search_id,correlation_id=search_id,
     payload={"query_hash":hashlib.sha256(query.encode()).hexdigest(),"result_count":len(cleaned),"results_hash":digest,"status":"QUARANTINED"})
-  return self.get(search_id)
+  return self.get_authenticated(search_id,owner_token=owner_session) if owner_session is not None else self.get(search_id)
  def _authorize_owner_read(self,db,owner_token):
   if self.owner_sessions is None:
    from .owner_auth import verify_owner_token
