@@ -180,6 +180,10 @@ class RuntimeHostLifecycle:
     stopped_at TEXT,interrupted_by TEXT,process_id INTEGER)""")
    columns={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
    if "process_id" not in columns:db.execute("ALTER TABLE runtime_host_sessions ADD COLUMN process_id INTEGER")
+   required={"session_id","status","started_at","stopped_at","interrupted_by","process_id"}
+   actual={row[1] for row in db.execute("PRAGMA table_info(runtime_host_sessions)")}
+   missing=required-actual
+   if missing:raise RuntimeError("Legacy runtime_host_sessions schema is missing required columns: "+", ".join(sorted(missing)))
    rows=db.execute("SELECT session_id,process_id FROM runtime_host_sessions WHERE status='RUNNING' ORDER BY started_at").fetchall()
    active=[row[0] for row in rows if row[1] is not None and self._process_is_alive(row[1])]
    if active:
