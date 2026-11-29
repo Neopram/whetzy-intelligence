@@ -430,3 +430,13 @@ Added a second integration layer in `tests/test_research_intelligence.py` compos
 - Updated `WI_GDI_00B_REPEATABLE_CONSUMER_INVENTORY_TOOL_2026-11-29.md` with the correction and limitations.
 - Tests and script remain NOT EXECUTED. This is static tooling improvement, not proof of call reachability or security closure.
 - GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
+
+
+## 24. EventLedger actor attribution inventory tooling — 2026-11-29
+
+- Added `scripts/wi_eventledger_actor_inventory.py` to enumerate source-level EventLedger append candidates and their actor/version expressions, event metadata and source scopes.
+- Added `tests/test_eventledger_actor_inventory.py` for canonical actor-expression capture, missing identity reporting, scope retention and parse-error visibility.
+- Added `WI_GDI_00B_EVENTLEDGER_ACTOR_INVENTORY_2026-11-29.md` and indexed it.
+- This is static discovery only. It does not authenticate actor expressions or prove transaction sharing. Tests and script remain NOT EXECUTED.
+- Next: classify each candidate as transaction-bound Owner, transaction-bound runtime principal, bounded system principal or legacy caller-asserted identity; do not rewrite historical ledger events.
+- GDI-00B remains IN_PROGRESS; no acceptance PASS or wave closure is claimed.
