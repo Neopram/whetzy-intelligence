@@ -32,7 +32,7 @@ class TreasuryCompartmentRegistry:
         self.database=str(database);self.owner_sessions=owner_sessions;self.runtime_sessions=runtime_sessions;self.owner_id=owner_id
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
         with sqlite3.connect(self.database) as db:
-            db.executescript("""
+            db.executescript("""BEGIN IMMEDIATE;
             CREATE TABLE IF NOT EXISTS treasury_compartment_versions(
               compartment_id TEXT PRIMARY KEY,compartment TEXT NOT NULL,version INTEGER NOT NULL,
               currency TEXT NOT NULL,account_codes_json TEXT NOT NULL,max_exposure_minor INTEGER NOT NULL,
