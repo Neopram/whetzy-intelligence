@@ -2,6 +2,7 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -10,7 +11,12 @@ from wi.venture import VentureFoundry
 
 
 class FakeOwnerSessions:
-    def verify(self, token):
+    def __init__(self, database):
+        self.database = str(Path(database).resolve())
+
+    def verify(self, token, *, _connection=None):
+        if _connection is None or not _connection.in_transaction:
+            raise AssertionError("Owner session must be verified inside the venture transaction")
         if token != "owner-token":
             raise PermissionError("invalid Owner session")
         return SimpleNamespace(owner_id="owner", nonce="n" * 32)
@@ -38,8 +44,9 @@ class VentureFoundryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "wi.sqlite3"
         self.ledger = EventLedger(self.db)
-        self.owner_sessions = FakeOwnerSessions()
+        self.owner_sessions = FakeOwnerSessions(self.db)
         self.governance = FakeGovernance()
+        self.governance.database = str(self.db.resolve())
         self.foundry = VentureFoundry(self.db, self.ledger, owner_id="owner",
             owner_sessions=self.owner_sessions, governance=self.governance)
         self.foundry.propose(venture_id="v1", title="Learning analytics tool",
@@ -82,6 +89,37 @@ class VentureFoundryTests(unittest.TestCase):
                 db.execute("UPDATE venture_governance_decisions SET evidence_ref='tampered' WHERE venture_id='v1'")
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM venture_governance_decisions WHERE venture_id='v1'")
+
+    def test_venture_dossier_writes_and_ledger_events_roll_back_together(self):
+        before = len(self.ledger.list_events())
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.foundry.propose(venture_id="v2", title="Atomic proposal",
+                    problem_statement="rollback", evidence_refs=["research:2"],
+                    cost_ceiling_eur=0, created_by="research-agent")
+        with sqlite3.connect(self.db) as db:
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM ventures WHERE venture_id='v2'").fetchone())
+        self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.foundry.attach_validation(venture_id="v1",
+                    validation_plan="atomic validation", actor_id="research-agent",
+                    evidence_refs=["research:atomic"])
+        self.assertIsNone(self.foundry.get("v1")["validation_plan"])
+        self.foundry.attach_validation(venture_id="v1", validation_plan="test",
+            actor_id="research-agent", evidence_refs=["research:3"])
+        self.foundry.transition("v1", "VALIDATION_DESIGNED", actor_id="research-agent")
+        self.foundry.transition("v1", "SANDBOX_PROTOTYPE", actor_id="engineer")
+        with patch.object(self.ledger, "append_in_transaction",
+                          side_effect=RuntimeError("injected ledger failure")):
+            with self.assertRaises(RuntimeError):
+                self.foundry.attach_prototype(venture_id="v1",
+                    prototype_ref="artifact:atomic", actor_id="engineer", cost_eur=0)
+        self.assertIsNone(self.foundry.get("v1")["prototype_ref"])
+        self.assertEqual(len(self.ledger.list_events()), before + 3)
 
     def test_paid_prototype_is_rejected(self):
         self.foundry.transition("v1", "EVIDENCE_DOSSIER", actor_id="research-agent")
