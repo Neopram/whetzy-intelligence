@@ -29,6 +29,12 @@ VENTURE_STAGES = {
 class VentureFoundry:
     """Track venture hypotheses through evidence, sandbox validation and owner decision."""
 
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
     def __init__(self, database: str | Path, ledger: EventLedger, *, owner_id: str,
                  owner_sessions: Any = None, governance: Any = None):
         self.database = str(Path(database).resolve())
@@ -45,7 +51,7 @@ class VentureFoundry:
         if not owner_id.strip():
             raise ValueError("owner_id is required")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS ventures (
                 venture_id TEXT PRIMARY KEY, title TEXT NOT NULL, problem_statement TEXT NOT NULL,
@@ -77,7 +83,7 @@ class VentureFoundry:
         if isinstance(cost_ceiling_eur, bool) or not isinstance(cost_ceiling_eur, (int, float)) or cost_ceiling_eur != 0:
             raise ValueError("Initial WI venture prototypes must have a zero EUR cost ceiling")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""INSERT INTO ventures
                 (venture_id,title,problem_statement,evidence_refs_json,validation_plan,prototype_ref,
@@ -98,7 +104,7 @@ class VentureFoundry:
         if not isinstance(validation_plan, str) or not validation_plan.strip() or not evidence_refs:
             raise ValueError("Validation plan and evidence references are required")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
@@ -124,7 +130,7 @@ class VentureFoundry:
         if isinstance(cost_eur, bool) or not isinstance(cost_eur, (int, float)) or cost_eur != 0:
             raise ValueError("Sandbox prototypes must have zero EUR cost")
         now = utc_now()
-        with sqlite3.connect(self.database, timeout=10) as db:
+        with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT stage FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
             if row is None:
@@ -170,7 +176,7 @@ class VentureFoundry:
         if not isinstance(actor_id, str) or not actor_id.strip():
             raise ValueError("Venture transition actor is required")
         now = utc_now()
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN IMMEDIATE")
             if target in decision_stages:
@@ -234,14 +240,14 @@ class VentureFoundry:
 
     def get(self, venture_id: str) -> dict[str, Any]:
         """Return a venture dossier with its stage and evidence links."""
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             row = db.execute("SELECT * FROM ventures WHERE venture_id=?", (venture_id,)).fetchone()
         if row is None:
             raise KeyError(venture_id)
         result = dict(row)
         result["evidence_refs"] = json.loads(result.pop("evidence_refs_json"))
-        with sqlite3.connect(self.database) as db:
+        with self._connect() as db:
             db.row_factory = sqlite3.Row
             decisions = db.execute("""SELECT from_stage,to_stage,governance_docket_id,
                 governance_decision_digest,evidence_ref,decided_by,decided_at
